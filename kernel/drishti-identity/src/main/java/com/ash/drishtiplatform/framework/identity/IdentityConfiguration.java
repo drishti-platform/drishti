@@ -48,7 +48,7 @@ public class IdentityConfiguration {
     }
 
     /** This node's name: {@code drishti.net.node-id}, else host and port. */
-    static String nodeName(org.springframework.core.env.Environment env) {
+    public static String nodeName(org.springframework.core.env.Environment env) {
         String node = env.getProperty("drishti.net.node-id", "");
         return node.isBlank() ? com.ash.drishtiplatform.framework.identity.content.ContentStoreNodes.localName(env.getProperty("server.port", "")) : node;
     }

@@ -82,6 +82,10 @@ public final class HotMetrics {
         Gauge.builder("drishti.hot.unscoped-reads", com.ash.drishtiplatform.api.hot.HotScope::unscopedReads)
                 .description("hot reads made with no reader scope (drishti.hot.strict-scopes off)").register(registry);
         gauge("drishti.hot.delete.pending", Tags.empty(), "entries whose delete waits for the last lease", s -> s.entries().stream().filter(HotStatus.Entry::deletePending).count());
+        if (hot instanceof HotMemoryService s && seen.add("cleanup")) {
+            Gauge.builder("drishti.hot.cleanup.failures", s, HotMemoryService::cleanupFailures)
+                    .description("clean-up steps that failed since the start (the next clean-up tries again)").register(registry);
+        }
         if (seen.add("health")) {
             Gauge.builder("drishti.hot.health", hot, h -> severity(h.health().level())).description("0 up, 1 degraded, 3 down").register(registry);
         }

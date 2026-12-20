@@ -76,6 +76,20 @@ class SourceWrittenTest {
         assertThat(Cached.REFRESHED).hasValue(1);
     }
 
+    /** A connector file lists no kinds: what its plugin serves counts. */
+    @Test
+    void aConnectorWithNoListOfKindsIsToldOfWhatItsPluginServes() throws Exception {
+        Cached.REFRESHED.set(0);
+        var props = new SourcesProperties(Map.of(), null, Map.of("cached", new SourcesProperties.PluginSettings(false, Map.of())), Duration.ofSeconds(1),
+                null, Map.of(), null, "off", null, Duration.ZERO);
+        try (SourceRegistry r = new SourceRegistry(List.of(new Cached()), props, new JsonCodec())) {
+            r.apply("results", new SourcesProperties.ConnectorSettings("cached", true, List.of(), Map.of()));
+            assertThat(r.written("official")).isEqualTo(1);
+            assertThat(Cached.REFRESHED).hasValue(1);
+            assertThat(r.written("unrelated")).isZero();
+        }
+    }
+
     /** Holds nothing of its kind, however often it is started; counts the starts. */
     public static final class Empty implements SourcePlugin {
         static final AtomicInteger STARTS = new AtomicInteger();

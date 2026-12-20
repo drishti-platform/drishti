@@ -43,10 +43,10 @@ class HotMemoryConfigurationTest {
     @Test
     void defaultsLiveUnderTheDataFolderAndEveryKeyIsReadFromTheEnvironment() throws Exception {
         MockEnvironment env = new MockEnvironment().withProperty("drishti.data.dir", tmp.toString()).withProperty("drishti.hot.resident-dates", "3")
-                .withProperty("drishti.hot.window-dates", "7").withProperty("drishti.hot.resident.mode", "touch");
+                .withProperty("drishti.hot.window-dates", "7").withProperty("drishti.net.node-id", "Node A").withProperty("drishti.hot.resident.mode", "touch");
         var node = node(env);
         try {
-            assertThat(node.service().config().dir()).isEqualTo(tmp.resolve("hot"));
+            assertThat(node.service().config().dir()).isEqualTo(tmp.resolve("hot").resolve("node-a"));
             assertThat(node.service().config().residentDates()).isEqualTo(3);
             assertThat(node.service().config().windowDates()).isEqualTo(7);
             assertThat(node.service().residentMode()).isEqualTo("touch");
@@ -69,5 +69,11 @@ class HotMemoryConfigurationTest {
     void windowSmallerThanResidentIsRefusedInWords() {
         MockEnvironment env = new MockEnvironment().withProperty("drishti.data.dir", tmp.toString()).withProperty("drishti.hot.resident-dates", "20");
         assertThatThrownBy(() -> node(env)).hasMessageContaining("window-dates");
+    }
+
+    @Test
+    void anEmptyWarmUpTimeTurnsTheClockOff() {
+        assertThat(HotConfig.from(java.util.Map.of("drishti.hot.warmup.at", "")::get, tmp).warmupAt()).isEmpty();
+        assertThat(HotConfig.from(java.util.Map.<String, String>of()::get, tmp).warmupAt()).isEqualTo("06:00");
     }
 }

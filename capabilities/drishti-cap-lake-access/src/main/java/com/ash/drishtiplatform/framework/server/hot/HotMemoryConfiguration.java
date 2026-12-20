@@ -44,8 +44,9 @@ public class HotMemoryConfiguration {
     public HotNode hotNode(Environment env, ObjectProvider<LoadService> loads,
             ObjectProvider<com.ash.drishtiplatform.framework.engine.time.BusinessDates> dates,
             ObjectProvider<com.ash.drishtiplatform.framework.engine.source.SourceRegistry> sources) throws IOException {
+        String node = com.ash.drishtiplatform.framework.identity.IdentityConfiguration.nodeName(env);
         Path data = Path.of(env.getProperty("drishti.data.dir", com.ash.drishtiplatform.api.pluginkit.Roots.data()));
-        HotConfig cfg = HotConfig.from(HotKeyAliases.apply(env::getProperty, m -> org.slf4j.LoggerFactory.getLogger(HotMemoryConfiguration.class).warn(m)), data);
+        HotConfig cfg = HotConfig.from(HotKeyAliases.apply(env::getProperty, m -> org.slf4j.LoggerFactory.getLogger(HotMemoryConfiguration.class).warn(m)), HotConfig.nodeFolder(data, node));
         // a hot read with no reader scope (H8-4): refused when strict (tests, drills), else counted, one WARN per call site, health DEGRADED
         com.ash.drishtiplatform.api.hot.HotScope.strict(cfg.strictScopes());
         com.ash.drishtiplatform.api.hot.HotScope.onUnscoped(w -> org.slf4j.LoggerFactory.getLogger("drishti.hot").warn(
@@ -58,11 +59,38 @@ public class HotMemoryConfiguration {
             }
         }
         HotPaths paths = new HotPaths(cfg.dir(), forbidden);
+        HotFolderLock lock = HotFolderLock.take(paths.root(), node);   // before anything is read or deleted in it
+        try {
+            return hotNode(cfg, paths, lock, loads, dates, sources);
+        } catch (RuntimeException e) {
+            lock.close();                                              // this server does not start: the folder is free again
+            throw e;
+        }
+    }
+
+    private static HotNode hotNode(HotConfig cfg, HotPaths paths, HotFolderLock lock, ObjectProvider<LoadService> loads,
+            ObjectProvider<com.ash.drishtiplatform.framework.engine.time.BusinessDates> dates,
+            ObjectProvider<com.ash.drishtiplatform.framework.engine.source.SourceRegistry> sources) {
         java.util.concurrent.atomic.AtomicInteger n = new java.util.concurrent.atomic.AtomicInteger();
         java.util.concurrent.ExecutorService builders = Executors.newFixedThreadPool(Math.max(1, cfg.warmupThreads()), r -> {
             Thread th = new Thread(r, "drishti-hot-build-" + n.incrementAndGet());
             th.setDaemon(true);
             th.setPriority(Thread.MIN_PRIORITY);                       // warm-up never competes with page requests
+            return th;
+        });
+        java.util.concurrent.ExecutorService readers = Executors.newFixedThreadPool(Math.max(2, cfg.warmupThreads()), r -> {
+            Thread th = new Thread(r, "drishti-hot-read-" + n.incrementAndGet());   // the builds a request waits for
+            th.setDaemon(true);
+            return th;
+        });
+        java.util.concurrent.ExecutorService books = Executors.newFixedThreadPool(Math.max(2, cfg.warmupThreads()), r -> {
+            Thread th = new Thread(r, "drishti-hot-book-" + n.incrementAndGet());   // the modules' files a request waits for: they read tables, whose files the readers build
+            th.setDaemon(true);
+            return th;
+        });
+        java.util.concurrent.ExecutorService warming = Executors.newSingleThreadExecutor(r -> {
+            Thread th = new Thread(r, "drishti-hot-warmup");
+            th.setDaemon(true);
             return th;
         });
         ScheduledExecutorService timers = Executors.newSingleThreadScheduledExecutor(r -> {
@@ -76,39 +104,143 @@ public class HotMemoryConfiguration {
                 throw new IOException("target " + spec.target() + " has no day-stamp provider: its builder does not know its tables");
             }
             return new com.ash.drishtiplatform.api.hot.HotInputs(spec.target(), date, s.dayStamps(date), Map.of());   // a source entry: the plugin's own tables
-        }, builders, java.time.Clock.systemUTC(), log::info);
-        sources.ifAvailable(r -> r.useHot(svc));                       // the source plugins lease their date entries through it (SourceContext.hot())
-        HotWarmup warmup = new HotWarmup(svc, timers, java.time.Clock.systemUTC(),
+        }, builders, readers, books, java.time.Clock.systemUTC(), log::info);
+        sources.ifAvailable(r -> r.useHot(cfg.enabled() ? svc : null));   // switched off: every table is read through the lake. The source plugins lease their date entries through it (SourceContext.hot())
+        HotWarmup warmup = new HotWarmup(svc, timers, job -> warming.execute(() -> guarded(job, log)), java.time.Clock.systemUTC(),
                 () -> dates.getIfAvailable() == null ? java.time.ZoneId.systemDefault() : dates.getObject().zone(),
                 () -> java.util.concurrent.ThreadLocalRandom.current().nextInt(0, 61));
+        svc.onWindowToRoll(warmup::roll);
         LoadService l = loads.getIfAvailable();
         if (l != null) {
             l.onReady(rec -> warmup.onTableReady(rec.kind()));
         }
+        sources.ifAvailable(r -> r.onWritten(warmup::onTableReady));   // data this server wrote itself (an official capture) is a load too
         log.info("hot memory: folder {}, window {} dates ({} resident), resident mode {}", paths.root(), cfg.windowDates(), cfg.residentDates(), svc.residentMode());
-        timers.scheduleWithFixedDelay(() -> {
-            try {
-                svc.tick();
-            } catch (RuntimeException e) {
-                log.warn("hot memory tick: {}", e.toString());
+        every(timers, 30, "tick", svc::tick, log);
+        every(timers, Math.max(5, cfg.retouch().toSeconds()), "re-touch", svc::retouch, log);
+        return new HotNode(svc, warmup, List.of(builders, readers, books, warming), timers, lock);
+    }
+
+    /** One job of the warm-up: its failure is logged and never ends the thread. */
+    private static void guarded(Runnable job, org.slf4j.Logger log) {
+        try {
+            job.run();
+        } catch (RuntimeException e) {
+            log.warn("hot memory warm-up: {}", e.toString());
+        }
+    }
+
+    /**
+     * The dates of a target: a table's as its builder tells them ({@link com.ash.drishtiplatform.framework.common.support.HotHeld}), all of its window built ahead;
+     * a module's as the first of its tables that holds any, its books built when the module opens them.
+     */
+    private record TablesDates(ObjectProvider<com.ash.drishtiplatform.framework.engine.source.SourceRouter> router) implements HotHeldDates {
+        @Override
+        public boolean warms(com.ash.drishtiplatform.api.hot.HotSpec spec) {
+            return spec.builder() instanceof com.ash.drishtiplatform.framework.common.support.HotHeld;
+        }
+
+        @Override
+        public List<java.time.LocalDate> held(com.ash.drishtiplatform.api.hot.HotSpec spec) {
+            if (spec.builder() instanceof com.ash.drishtiplatform.framework.common.support.HotHeld h) {
+                return List.copyOf(h.heldDates().orElseThrow(() -> new IllegalStateException("its table cannot be read")));
             }
-        }, 30, 30, java.util.concurrent.TimeUnit.SECONDS);
-        timers.scheduleWithFixedDelay(() -> {
-            try {
-                svc.retouch();
-            } catch (RuntimeException e) {
-                log.warn("hot memory re-touch: {}", e.toString());
+            for (String table : spec.tables()) {
+                java.util.Set<java.time.LocalDate> dates = router.getObject().heldDates(table).orElse(new java.util.TreeSet<>());
+                if (!dates.isEmpty()) {
+                    return List.copyOf(dates);
+                }
             }
-        }, Math.max(5, cfg.retouch().toSeconds()), Math.max(5, cfg.retouch().toSeconds()), java.util.concurrent.TimeUnit.SECONDS);
-        return new HotNode(svc, warmup, builders, timers);
+            throw new IllegalStateException("none of its tables tells its dates");
+        }
+    }
+
+    /**
+     * Once the server answers requests: the tables that were read hot before the restart (they have a folder) are declared again, stale files are removed
+     * and the window of each declared table is warmed, all in the background. The start waits for none of it.
+     */
+    @Bean
+    public org.springframework.context.ApplicationListener<org.springframework.boot.context.event.ApplicationReadyEvent> hotStart(HotNode node,
+            ObjectProvider<com.ash.drishtiplatform.framework.engine.source.SourceRegistry> sources,
+            ObjectProvider<com.ash.drishtiplatform.framework.engine.source.SourceRouter> router) {
+        node.service().heldDates(new TablesDates(router));
+        return e -> node.begin(() -> sources.ifAvailable(r -> r.plugins().forEach(p -> {
+            if (p instanceof com.ash.drishtiplatform.framework.common.support.HotDeclares d) {
+                d.declareHot(target -> java.nio.file.Files.isDirectory(node.service().root().resolve("lake").resolve(target)));
+            }
+        })));
+    }
+
+    /** Runs {@code job} {@code seconds} after its last run ended, for as long as the timers run: no failure of a run, a Java Error neither, ends the series. */
+    static void every(ScheduledExecutorService timers, long seconds, String what, Runnable job, org.slf4j.Logger log) {
+        timers.schedule(() -> {
+            boolean ended = false;
+            try {
+                job.run();
+                ended = true;
+            } catch (RuntimeException e) {
+                ended = true;
+                log.warn("hot memory {}: {}", what, e.toString());
+            } finally {
+                if (!ended) {
+                    log.error("hot memory {}: ended with a Java Error; it runs again in {} s", what, seconds);
+                }
+                if (!timers.isShutdown()) {
+                    every(timers, seconds, what, job, log);
+                }
+            }
+        }, seconds, java.util.concurrent.TimeUnit.SECONDS);
     }
 
     /** The node's hot memory with the things to stop. */
-    public record HotNode(HotMemoryService service, HotWarmup warmup, java.util.concurrent.ExecutorService builders, ScheduledExecutorService timers) {
-        /** Stops the timers and the builders; hot files stay (keep-on-shutdown) and are reused at the next start when their digest matches. */
+    public record HotNode(HotMemoryService service, HotWarmup warmup, List<java.util.concurrent.ExecutorService> workers, ScheduledExecutorService timers,
+            HotFolderLock lock) {
+        /** The server has started: {@code declare} declares the known targets, then the start-up sweep and the warm-up, on the warm-up's thread. */
+        void begin(Runnable declare) {
+            workers.getLast().execute(() -> guarded(() -> {
+                try {
+                    declare.run();
+                    service.start();
+                } finally {
+                    warmup.start();
+                }
+            }, org.slf4j.LoggerFactory.getLogger("drishti.hot")));
+        }
+
+        /**
+         * Stops the timers and the builders, then gives the folder up; hot files stay and are reused at the next start when their digest
+         * matches. A build that does not end keeps the folder locked until it does (or the process is gone).
+         */
         public void stop() {
             timers.shutdownNow();
-            builders.shutdownNow();
+            workers.forEach(java.util.concurrent.ExecutorService::shutdownNow);
+            service.close();
+            if (!released(java.time.Duration.ofSeconds(10))) {
+                org.slf4j.LoggerFactory.getLogger("drishti.hot").warn("hot memory: a build is still running; the folder {} stays locked until it ends", service.root());
+                Thread.ofVirtual().name("drishti-hot-release").start(() -> released(java.time.Duration.ofDays(1)));
+            }
+        }
+
+        /** Waits for the builders and the timers, then releases the folder; false when they did not end in time. */
+        private boolean released(java.time.Duration wait) {
+            try {
+                long end = System.nanoTime() + wait.toNanos();
+                for (java.util.concurrent.ExecutorService w : workers) {
+                    if (!w.awaitTermination(Math.max(0, end - System.nanoTime()), java.util.concurrent.TimeUnit.NANOSECONDS)) {
+                        return false;
+                    }
+                }
+                if (!timers.awaitTermination(Math.max(0, end - System.nanoTime()), java.util.concurrent.TimeUnit.NANOSECONDS)) {
+                    return false;
+                }
+                lock.close();
+                return true;
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return false;
+            } catch (IOException e) {
+                throw new java.io.UncheckedIOException("the hot folder's lock cannot be released", e);
+            }
         }
     }
 

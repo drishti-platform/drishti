@@ -24,7 +24,7 @@ import java.util.function.Function;
  * The ONE table of the old tiered-memory settings the hot memory replaces (Fable ruling 4): each old key and environment name, whether it still
  * MAPs to a {@code drishti.hot.*} key or is IGNOREd (logged with its replacement), and the release that removes it. Nothing else names an old key.
  * {@link #apply} wraps the settings resolver so {@link HotConfig#from} sees the new keys only: a new key beats an old one (logged); two old keys
- * into one: {@code max-disk-gb} is the sum of the positive values, {@code keep-on-shutdown} is true if either is true. A {@code 0} on an old
+ * into one: {@code max-disk-gb} is the sum of the positive values. A {@code 0} on an old
  * disk key means "not set" (the 50 GB default, logged); {@code 0} on the new key is "no byte cap".
  * The retired set ({@code ProductionProfile.RETIRED_NAMES}) and this set are disjoint (guard test); each row is a CONFIGURATION.md row
  * ({@link #markdownRows}).
@@ -40,19 +40,18 @@ public final class HotKeyAliases {
 
     public static final String REMOVED_IN = "i14";
     public static final String MAX_GB = HotConfig.PREFIX + "disk.max-gb";
-    public static final String KEEP = HotConfig.PREFIX + "keep-on-shutdown";
     public static final String DIR = HotConfig.PREFIX + "dir";
 
     public static final List<Alias> ALL = List.of(
             new Alias("drishti.var.tier.max-disk-gb", "DRISHTI_VAR_MAX_DISK_GB", Kind.MAP, MAX_GB, REMOVED_IN, "summed with the exposure key when both are positive"),
             new Alias("drishti.ccr.exposure.max-disk-gb", "DRISHTI_EXPOSURE_MAX_DISK_GB", Kind.MAP, MAX_GB, REMOVED_IN, "summed with the other old disk key when both are positive"),
-            new Alias("drishti.var.tier.keep-on-shutdown", "DRISHTI_VAR_KEEP_HOT_FILES", Kind.MAP, KEEP, REMOVED_IN, "true if either old key is true"),
-            new Alias("drishti.ccr.exposure.keep-on-shutdown", "DRISHTI_EXPOSURE_KEEP_HOT_FILES", Kind.MAP, KEEP, REMOVED_IN, "true if either old key is true"),
+            new Alias("drishti.var.tier.keep-on-shutdown", "DRISHTI_VAR_KEEP_HOT_FILES", Kind.IGNORE, HotConfig.PREFIX + "cleanup.grace", REMOVED_IN, "files always stay when the server stops and are used again while their digest matches"),
+            new Alias("drishti.ccr.exposure.keep-on-shutdown", "DRISHTI_EXPOSURE_KEEP_HOT_FILES", Kind.IGNORE, HotConfig.PREFIX + "cleanup.grace", REMOVED_IN, "files always stay when the server stops and are used again while their digest matches"),
+            new Alias("drishti.hot.keep-on-shutdown", "DRISHTI_HOT_KEEP_ON_SHUTDOWN", Kind.IGNORE, HotConfig.PREFIX + "cleanup.grace", REMOVED_IN, "files always stay when the server stops and are used again while their digest matches"),
             new Alias("drishti.var.tier.disk-dates", null, Kind.IGNORE, HotConfig.PREFIX + "window-dates", REMOVED_IN, "the disk is bounded by bytes, not by a count of dates"),
             new Alias("drishti.ccr.exposure.disk-dates", null, Kind.IGNORE, HotConfig.PREFIX + "window-dates", REMOVED_IN, "the disk is bounded by bytes, not by a count of dates"),
             new Alias("drishti.var.tier.close-grace-seconds", null, Kind.IGNORE, HotConfig.PREFIX + "cleanup.grace", REMOVED_IN, "a leased file stays mapped until its last reader is done"),
             new Alias("drishti.ccr.exposure.close-grace-seconds", null, Kind.IGNORE, HotConfig.PREFIX + "cleanup.grace", REMOVED_IN, "a leased file stays mapped until its last reader is done"),
-            new Alias("drishti.ccr.exposure.version-check", "DRISHTI_EXPOSURE_VERSION_CHECK", Kind.IGNORE, HotConfig.PREFIX + "freshness.interval", REMOVED_IN, "day stamps are compared by the hot memory"),
             new Alias("drishti.var.tier.dir", "DRISHTI_VAR_HOT_DIR", Kind.IGNORE, DIR, REMOVED_IN, "one hot folder for every module; old folders are removed by default only"),
             new Alias("drishti.ccr.exposure.hot-folder", "DRISHTI_EXPOSURE_HOT_DIR", Kind.IGNORE, DIR, REMOVED_IN, "one hot folder for every module; old folders are removed by default only"));
 
@@ -62,7 +61,6 @@ public final class HotKeyAliases {
     /** The resolver {@link HotConfig#from} reads: the given one, with the mapped old keys answered under their new keys. */
     public static Function<String, String> apply(Function<String, String> get, Consumer<String> log) {
         String maxGb = maxGb(get, log);
-        String keep = keep(get, log);
         for (Alias a : ALL) {
             if (a.kind() == Kind.IGNORE && set(get, a.oldKey(), a.oldEnv()) != null) {
                 log.accept(a.oldKey() + " is no longer read (removed in " + a.removedIn() + "): " + a.note() + "; use " + a.newKey());
@@ -72,9 +70,6 @@ public final class HotKeyAliases {
             String direct = get.apply(k);
             if (k.equals(MAX_GB) && (direct == null || direct.isBlank())) {
                 return maxGb;
-            }
-            if (k.equals(KEEP) && (direct == null || direct.isBlank())) {
-                return keep;
             }
             return direct;
         };
@@ -107,30 +102,6 @@ public final class HotKeyAliases {
         if (sum > 0) {
             log.accept("old max-disk-gb keys map to " + MAX_GB + "=" + sum + " (removed in " + REMOVED_IN + "): set " + MAX_GB + " instead");
             return Double.toString(sum);
-        }
-        return null;
-    }
-
-    private static String keep(Function<String, String> get, Consumer<String> log) {
-        String now = get.apply(KEEP);
-        boolean any = false;
-        boolean yes = false;
-        for (Alias a : mapped(KEEP)) {
-            String v = set(get, a.oldKey(), a.oldEnv());
-            if (v != null) {
-                any = true;
-                yes |= Boolean.parseBoolean(v);
-            }
-        }
-        if (now != null && !now.isBlank()) {
-            if (any) {
-                log.accept(KEEP + " wins over the old keep-on-shutdown keys (removed in " + REMOVED_IN + ")");
-            }
-            return null;
-        }
-        if (any) {
-            log.accept("old keep-on-shutdown keys map to " + KEEP + "=" + yes + " (removed in " + REMOVED_IN + "): set " + KEEP + " instead");
-            return Boolean.toString(yes);
         }
         return null;
     }

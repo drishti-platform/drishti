@@ -31,7 +31,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.regex.Pattern;
 
 /**
  * The lake plugin's side of the node's hot memory (i12 H7): one target per table ({@code lake-<connector>-<table>}), each built by an
@@ -47,6 +49,25 @@ final class LakeHot {
 
     LakeHot(LakeSourcePlugin p) {
         this.p = p;
+    }
+
+    /** The targets this connector has declared so far (registration is lazy: none until a table is first read hot). */
+    Set<String> targets() {
+        return registered.keySet().stream().map(specs::get).map(HotSpec::target).collect(java.util.stream.Collectors.toUnmodifiableSet());
+    }
+
+    /** A reason of the hot memory about one target: {@code <target>: ...} or {@code <target> unchecked since ...}; a node-wide reason never has this form. */
+    private static final Pattern OF_A_TARGET = Pattern.compile("^[a-z0-9][a-z0-9._-]*(:| unchecked since )");
+
+    /**
+     * Of the hot memory's reasons, those this connector reports: the ones about its own {@code targets} and the node-wide ones, never another's target's
+     * (its reads are not affected); none when it has declared no target (it reads cold anyway).
+     */
+    static List<String> own(Set<String> targets, List<String> reasons) {
+        if (targets.isEmpty()) {
+            return List.of();
+        }
+        return reasons.stream().filter(r -> targets.stream().anyMatch(t -> r.startsWith(t + ":") || r.startsWith(t + " ")) || !OF_A_TARGET.matcher(r).find()).toList();
     }
 
     static String targetOf(String connector, String kind) {
@@ -71,6 +92,9 @@ final class LakeHot {
             }
             HotAccess hot = p.context.hot().get();
             String target = register(hot, kind);
+            if (cold(hot, target, date)) {
+                return Optional.empty();
+            }
             HotLease lease = hot.lease(target, date);
             boolean ok = false;
             try {
@@ -134,7 +158,11 @@ final class LakeHot {
                 return Optional.empty();
             }
             HotAccess hot = p.context.hot().get();
-            HotLease lease = hot.lease(register(hot, r.kind()), date);
+            String target = register(hot, r.kind());
+            if (cold(hot, target, date)) {
+                return Optional.empty();
+            }
+            HotLease lease = hot.lease(target, date);
             boolean ok = false;
             try {
                 if (!(lease.view(HotView.class) instanceof ArrowDayBuilder.Mapped day) || day.file() == null
@@ -153,6 +181,32 @@ final class LakeHot {
             LakeSourcePlugin.LOG.warn("hot {} {}: no mapped file ({})", r.kind(), r.asOf().businessDate(), e.toString());
             return Optional.empty();
         }
+    }
+
+    /** A date older than the window is read through the lake, and no file is written for it. */
+    private static boolean cold(HotAccess hot, String target, LocalDate date) {
+        return hot instanceof com.ash.drishtiplatform.framework.common.support.HotColdDates w && w.cold(target, date);
+    }
+
+    /** Declares the targets of the tables read before a restart ({@code readBefore} knows them by name), so their window is warm before the first read. */
+    void declare(java.util.function.Predicate<String> readBefore) {
+        if (p.context == null || p.memoryOnly || p.context.hot().isEmpty()) {
+            return;
+        }
+        HotAccess hot = p.context.hot().get();
+        for (String kind : List.copyOf(p.promoted.keySet())) {
+            if (readBefore.test(targetOf(p.sourceName == null ? "lake" : p.sourceName, kind))) {
+                register(hot, kind);
+            }
+        }
+    }
+
+    /** The dates of a table the window counts: none for a table that is read cold by design; empty when its layout cannot be read now. */
+    private Optional<java.util.Set<LocalDate>> held(String kind) {
+        if (!p.promoted.containsKey(kind) || "effective".equals(p.modes.get(kind))) {
+            return Optional.of(Set.of());
+        }
+        return p.lakeTables.readableLayout(kind, null).map(l -> l.deletes() ? Set.<LocalDate>of() : new java.util.TreeSet<>(l.dates()));
     }
 
     /** The partition date that answers {@code asOf} when the table can be hot, else null. */
@@ -177,21 +231,40 @@ final class LakeHot {
         return spec.target();
     }
 
+    private TableSnapshot snapshot(String kind) throws IOException {
+        return p.lakeTables.readableLayout(kind, null).orElseThrow(() -> new IOException(kind + " has no readable layout"));
+    }
+
+    /** What a date of one snapshot is made of: its files, the columns, the deletes. */
+    private Map<String, String> stamps(String kind, TableSnapshot l, LocalDate date) {
+        java.security.MessageDigest md = com.ash.drishtiplatform.tools.codec.Hashes.sha256();
+        var key = p.lakeTables.key(kind, l, date);
+        com.ash.drishtiplatform.tools.codec.Hashes.update(md, key.dayStamp() + "|" + key.schema() + "|" + key.deletes());
+        return Map.of(kind, com.ash.drishtiplatform.tools.codec.Hashes.hex(md).substring(0, 24));
+    }
+
     private HotSpec spec(String kind) {
         String target = targetOf(p.sourceName == null ? "lake" : p.sourceName, kind);
         return new HotSpec(target, "lake", List.of(kind), new ArrowDayBuilder(kind, new ArrowDayBuilder.Host() {
             @Override
             public Map<String, String> dayStamps(LocalDate date) throws IOException {
-                TableSnapshot l = p.lakeTables.readableLayout(kind, null).orElseThrow(() -> new IOException(kind + " has no readable layout"));
-                java.security.MessageDigest md = com.ash.drishtiplatform.tools.codec.Hashes.sha256();
-                var key = p.lakeTables.key(kind, l, date);
-                com.ash.drishtiplatform.tools.codec.Hashes.update(md, key.dayStamp() + "|" + key.schema() + "|" + key.deletes());
-                return Map.of(kind, com.ash.drishtiplatform.tools.codec.Hashes.hex(md).substring(0, 24));
+                return stamps(kind, snapshot(kind), date);
             }
 
             @Override
-            public ArrowDayBuilder.Day read(LocalDate date) throws IOException {
-                TableSnapshot l = p.lakeTables.readableLayout(kind, null).orElseThrow(() -> new IOException(kind + " has no readable layout"));
+            public Optional<java.util.Set<LocalDate>> heldDates() {
+                return held(kind);
+            }
+
+            @Override
+            public ArrowDayBuilder.Day read(LocalDate date, Map<String, String> stamps) throws IOException {
+                TableSnapshot l = snapshot(kind);                  // the one snapshot this file is made of: its columns and its vectors
+                if (!stamps(kind, l, date).equals(stamps)) {
+                    throw new IOException(kind + " " + date + " changed before it was read");
+                }
+                if (l.deletes()) {
+                    throw new IOException(kind + " holds deleted rows: it is read cold");
+                }
                 Map<String, String> cols = p.lakeTables.promotedColumns(kind, l);
                 var all = p.lakeBulk.columnSet(kind, l, date, cols);
                 Map<String, Integer> at = new HashMap<>();
@@ -199,9 +272,9 @@ final class LakeHot {
                     at.putIfAbsent(all.ids()[i], i);
                 }
                 Map<String, double[][]> vectors = new LinkedHashMap<>();
-                for (String v : p.lakeBulk.vectorColumns(kind)) {
+                for (String v : p.lakeBulk.vectorColumns(kind, l)) {
                     double[][] rows = new double[all.ids().length][];
-                    boolean done = p.lakeBulk.vectors(kind, v, List.of(), AsOf.of(date), (id, values, length, texts) -> {
+                    boolean done = p.lakeBulk.vectors(kind, l, v, List.of(), date, null, (id, values, length, texts) -> {
                         Integer to = at.get(id);
                         if (to != null && length >= 0) {
                             rows[to] = java.util.Arrays.copyOf(values, length);

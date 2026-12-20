@@ -71,7 +71,7 @@ import java.util.concurrent.TimeUnit;
  * {@code max-concurrent-reads} (16) single-entity reads run at once (each decodes one row group of documents), and at most
  * {@code max-queued-reads} (4096) wait for one: more are refused at once, and a read whose caller stopped waiting leaves the queue.
  */
-public class LakeSourcePlugin implements SourcePlugin {
+public class LakeSourcePlugin implements SourcePlugin, com.ash.drishtiplatform.framework.common.support.HotDeclares {
     final LakeTables lakeTables = new LakeTables(this);
     final LakeCaches lakeCaches = new LakeCaches(this);
     final LakeIdMaps lakeIdMaps = new LakeIdMaps(this);
@@ -370,10 +370,10 @@ public class LakeSourcePlugin implements SourcePlugin {
         return memoryOnly;
     }
 
-    /** What the hot memory says is wrong now (none when the node has none or it is well). */
+    /** What the hot memory says is wrong now for this connector's own targets ({@link LakeHot#own}; none when the node has none or it is well). */
     List<String> hotProblems() {
         try {
-            return context == null || memoryOnly ? List.of() : context.hot().map(com.ash.drishtiplatform.api.hot.HotAccess::problems).orElse(List.of());
+            return context == null || memoryOnly ? List.of() : context.hot().map(h -> LakeHot.own(lakeHot.targets(), h.problems())).orElse(List.of());
         } catch (RuntimeException e) {
             return List.of();
         }
@@ -421,6 +421,10 @@ public class LakeSourcePlugin implements SourcePlugin {
     @Override
     public Optional<java.util.NavigableSet<LocalDate>> heldDates(String kind) {
         return lakeTables.heldDates(kind);
+    }
+    @Override
+    public void declareHot(java.util.function.Predicate<String> readBefore) {
+        lakeHot.declare(readBefore);
     }
     @Override
     public Map<LocalDate, Long> inventory(String kind, int maxDates) {
@@ -519,11 +523,15 @@ public class LakeSourcePlugin implements SourcePlugin {
     public Set<String> columnar(String kind) {
         return lakeBulk.columnar(kind);
     }
-    /** One date as views: mapped over the hot entry on a hot date (the lease closes with the answer), the default answer, from {@code columns} and {@code vectors}, otherwise. */
+    /**
+     * One date as views: mapped over the hot entry on a hot date (the lease closes with the answer), the default answer, from {@code columns} and
+     * {@code vectors} of one snapshot of the table, otherwise.
+     */
     @Override
     public Optional<com.ash.drishtiplatform.api.BulkRead> bulk(com.ash.drishtiplatform.api.BulkRequest request) throws Exception {
         Optional<com.ash.drishtiplatform.api.BulkRead> hot = lakeHot.bulk(request);
-        return hot.isPresent() || request.mappedOnly() ? hot : SourcePlugin.super.bulk(request);
+        return hot.isPresent() || request.mappedOnly() ? hot
+                : lakeTables.fromOneSnapshot(request.kind(), request.asOf() == null ? null : request.asOf().knownAt(), () -> SourcePlugin.super.bulk(request));
     }
     @Override
     public Optional<com.ash.drishtiplatform.api.Handover> handover(com.ash.drishtiplatform.api.BulkRequest request, String caller) {

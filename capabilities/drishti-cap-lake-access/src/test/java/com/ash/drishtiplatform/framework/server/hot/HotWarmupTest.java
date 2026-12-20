@@ -150,7 +150,7 @@ class HotWarmupTest {
         assertThat(capture.delays).containsExactly(3600L + 17);          // one hour to 06:00 New York, plus the node's 17 s
         t.set(now.plusSeconds(3600 + 17));                                // 06:00:17: the run fires
         capture.jobs.get(0).run();                                        // warms 3 dates, arms the next day
-        assertThat(s.status(HotFilter.ALL).entries()).hasSize(3);
+        awaitEntries(s, 3);
         assertThat(capture.delays).hasSize(2);
         assertThat(capture.delays.get(1)).isEqualTo(24 * 3600L - 17 + 17);   // tomorrow 06:00 from 06:00:17, plus the jitter
     }
@@ -179,7 +179,7 @@ class HotWarmupTest {
         HotMemoryService s = service(late, Map.of(), false);
         warmup(s, late, 0).start();
         assertThat(audit).anyMatch(a -> a.contains("missed run at start"));
-        assertThat(s.status(HotFilter.ALL).entries()).hasSize(3);
+        awaitEntries(s, 3);
         assertThat(tmp.resolve("hot/state/warmup-last.txt")).hasContent("2026-12-17");
         audit.clear();
         HotMemoryService again = service(late, Map.of(), false);
@@ -227,6 +227,22 @@ class HotWarmupTest {
         assertThat(builder.builds.get()).as("one build per date, the query joined").isEqualTo(3);
         assertThat(s.status(HotFilter.ALL).targets().get(0).warmed()).isEqualTo(3);
         assertThat(s.status(HotFilter.ALL).targets().get(0).inWork()).isEmpty();
+    }
+
+    @Test
+    void theTimerGoesOnWhileTheClockWarmUpBuilds() throws Exception {
+        Instant now = ny("2026-12-17T05:00:00");
+        HotMemoryService s = service(now, Map.of(), false);
+        warmup(s, now, 0).start();
+        builder.gate = new CountDownLatch(1);
+        var fired = java.util.concurrent.CompletableFuture.runAsync(capture.jobs.get(0));
+        try {
+            fired.get(5, TimeUnit.SECONDS);                               // the timer's job ends although no date is built
+            assertThat(s.status(HotFilter.ALL).entries()).isEmpty();
+        } finally {
+            builder.gate.countDown();
+        }
+        awaitEntries(s, 3);
     }
 
     private static void awaitEntries(HotMemoryService s, int n) throws InterruptedException {

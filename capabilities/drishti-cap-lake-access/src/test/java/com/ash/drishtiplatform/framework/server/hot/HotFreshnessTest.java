@@ -189,7 +189,7 @@ class HotFreshnessTest {
     void theTickChecksOnTheIntervalAndAZeroIntervalLeavesOnlyLoadEvents() throws Exception {
         svc.tick();                                                      // the first tick checks (nothing ran yet)
         int first = calls.get();
-        assertThat(first).isEqualTo(3 + 3 * 1);                            // 3 builds asked inputs once each; the check asks once per date
+        assertThat(first).isEqualTo(3 * 2 + 3 * 1);                        // 3 builds asked the inputs before and after; the check asks once per date
         now.set(T0.plusSeconds(600));
         svc.tick();
         assertThat(calls.get()).as("10 minutes: not yet").isEqualTo(first);

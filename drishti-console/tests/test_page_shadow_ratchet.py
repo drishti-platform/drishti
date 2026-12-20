@@ -171,6 +171,30 @@ def test_the_zoom_percent_joined_states_and_drill_links_are_normalised_but_real_
     assert any(g.startswith("links:/x") for g in C.diff(_page(links=[["/x", "", ""]], a11y=a11y), s))
 
 
+
+TICKS = ["−1.17m", "−1.03m", "−895k", "−760k", "−625k", "−490k", "−354k"]
+
+
+def _chart(ticks, marks=7, values="[[0,1],[1,4],[2,9]]", more=()):
+    """A page of one bar chart: its axis labels, the marks it drew, its values, and other texts it shows (a value label)."""
+    return _page(texts=[*ticks, *more], charts=[{"axes": [list(ticks)], "series": [["series.bar", marks, values]]}])
+
+
+def test_axis_labels_thinned_at_one_step_are_no_gap_and_anything_else_of_the_chart_is():
+    wide = _chart(TICKS)
+    assert C.diff(wide, _chart(TICKS[::3])) == [] and C.diff(wide, _chart(TICKS[::2])) == []
+    left_out = sorted(f"texts:{t}" for t in TICKS if t not in TICKS[::3])
+    assert C.diff(wide, _chart(TICKS[::3], marks=6)) == left_out                                             # a lost bar
+    assert C.diff(wide, _chart(TICKS[::3], values="[[0,1],[1,5],[2,9]]")) == left_out                        # a changed value
+    assert C.diff(wide, _page(texts=TICKS[::3])) == left_out                                                 # no chart at all
+    assert C.diff(_chart(TICKS, more=["+1,250"]), _chart(TICKS[::3])) == ["texts:+1,250"]                    # a lost value label
+    assert C.diff(_chart(TICKS, more=["−1.03m"]), _chart(TICKS[::3])) == ["texts:−1.03m"]                    # a lost value label that reads like a tick
+    one_missing = [t for t in TICKS[::2] if t != TICKS[2]]
+    assert f"texts:{TICKS[2]}" in C.diff(wide, _chart(one_missing))                                          # a tick missing in between
+    assert f"texts:{TICKS[6]}" in C.diff(wide, _chart(TICKS[::2][:-1]))                                      # ... at the end
+    assert f"texts:{TICKS[0]}" in C.diff(wide, _chart(TICKS[1::2]))                                          # ... at the start
+
+
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']

@@ -83,8 +83,26 @@ async (scopeSel) => {
   const headings = [...root.querySelectorAll('h1, h2, h3, h4, h5, h6, [role=heading]')].filter(vis).map((h) =>
     [h.tagName.match(/^H([1-6])$/) ? Number(h.tagName[1]) : Number(attr(h, 'aria-level') || 2), norm(h.textContent)]).filter((h) => h[1]);
   const title = headings.length ? headings[0][1] : '';
+  // every chart's values, drawn marks and the axis labels that are drawn (an axis lists a label it hides for want of room: only one with its text in the drawing counts)
+  const charts = [];
+  const chartsIn = (r) => r.querySelectorAll('*').forEach((e) => {
+    if (e.shadowRoot) { chartsIn(e.shadowRoot); }
+    const chart = e.hasAttribute('_echarts_instance_') && window.echarts ? window.echarts.getInstanceByDom(e) : null;
+    if (!chart) { return; }
+    const model = chart.getModel(), drawn = new Set([...e.querySelectorAll('svg text')].map((x) => norm(x.textContent))), axes = [], series = [];
+    ['xAxis', 'yAxis'].forEach((k) => model.eachComponent(k, (c) => axes.push(c.axis.getViewLabels().map((l) => norm(l.formattedLabel)).filter((l) => l && drawn.has(l)))));
+    model.eachSeries((s) => {
+      const d = s.getData(), values = [];
+      let marks = 0;
+      d.eachItemGraphicEl(() => { marks += 1; });
+      for (let i = 0; i < d.count(); i++) { values.push(d.getValues(i)); }
+      series.push([s.type, marks, JSON.stringify(values)]);
+    });
+    charts.push({ axes, series });
+  });
+  chartsIn(root);
   const se = document.scrollingElement;
-  return { painted, title, texts, links, controls, actions, states, a11y: { landmarks, headings }, overflow: se.scrollWidth - window.innerWidth, csp: window.__csp || [] };
+  return { painted, title, texts, charts, links, controls, actions, states, a11y: { landmarks, headings }, overflow: se.scrollWidth - window.innerWidth, csp: window.__csp || [] };
 }
 """
 
@@ -101,6 +119,8 @@ NORMALISE = {
     "zoom-percent": "a graph's readout of its size and zoom ('6 · 5 · 67%'): the zoom follows the width of the box the graph is drawn in, so the percentage differs between the two draws; both sides read it as 'N%'",
     "joined-states": "a status or alert region is a row of inline parts (a graph's '6 nodes · 5 edges drawn', 'layout layered in N ms', 'frame N ms'): the Jinja side reads them joined, the painter's parts are separate text nodes, so words are compared without the spaces between parts",
     "drill-link": "the address of a drill-down row ('?dr.drill=0'): the console's no-script form of a row that opens its children; the painter opens the row by its twisty button",
+    "axis-steps": "the tick labels of a chart's axis: how many fit follows the width of the box the chart is drawn in. A label the narrower drawing leaves out is no gap when both charts have the same marks and "
+                  "values and its labels are the wide one's at ONE constant step from the first, none missing (thinned_ticks); value labels, legends and titles are compared as ever (Fable 2026-12-19)",
     "inactive-words": "an inactive cell: the console adds the words 'not active' for a screen reader, the painter says it with the tone",
 }
 
@@ -125,6 +145,29 @@ def _key(item) -> str:
     return " | ".join(str(x) for x in item) if isinstance(item, (list, tuple)) else str(item)
 
 
+def one_step(wide: list[str], narrow: list[str]) -> bool:
+    """Whether ``narrow`` is ``wide`` taken at one constant step from the first label, with every label that step gives."""
+    return bool(narrow) and any(narrow == wide[::k] for k in range(1, len(wide) + 1))
+
+
+def thinned_ticks(jinja: dict, shadow: dict) -> dict[str, int]:
+    """NORMALISE "axis-steps": the axis labels the shadow's chart leaves out for want of width, each with how often: only of a chart whose series
+    (type, drawn marks, values) are the same on both sides, and only of an axis whose labels are the Jinja chart's at one constant step."""
+    out: dict[str, int] = {}
+    rest = list(shadow.get("charts") or [])
+    for wide in jinja.get("charts") or []:
+        twin = next((c for c in rest if c["series"] == wide["series"] and len(c["axes"]) == len(wide["axes"])), None)
+        if twin is None:
+            continue
+        rest.remove(twin)
+        for w, n in zip(wide["axes"], twin["axes"]):
+            if len(n) < len(w) and one_step(w, n):
+                for label in w:
+                    if label not in n:
+                        out[label] = out.get(label, 0) + 1
+    return out
+
+
 def diff(jinja: dict, shadow: dict) -> list[str]:
     """What the Jinja page shows that the shadow does not: sorted gap ids ``<part>:<what>`` (empty when the shadow shows everything)."""
     gaps: list[str] = []
@@ -133,8 +176,9 @@ def diff(jinja: dict, shadow: dict) -> list[str]:
         gaps.append(f"title:{jinja['title'][:80]}")
     elif jinja["title"] and shadow["title"].lower() != jinja["title"].lower():
         gaps.append(f"title-place:{jinja['title'][:80]}")
+    thinned = thinned_ticks(jinja, shadow)
     for t in dict.fromkeys(filter(None, (normalise_text(t) for t in jinja["texts"]))):
-        if t.lower() not in whole:
+        if t.lower() not in whole and (t not in thinned or jinja["texts"].count(t) != thinned[t]):     # NORMALISE "axis-steps": every place the Jinja page shows it is such a tick
             gaps.append(f"texts:{t[:100]}")
     for part in ("links", "controls", "actions"):
         have = {tuple(x) for x in shadow[part]}

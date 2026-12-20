@@ -256,7 +256,7 @@ public final class NamedResources {
         List<String> problems = new ArrayList<>();
         for (Map.Entry<String, String> e : settings.entrySet()) {
             String k = e.getKey();
-            if (e.getValue() != null && PATH_KEY.matcher(k).find() && !k.startsWith("client.") && !k.contains(".routes.")) {
+            if (e.getValue() != null && PATH_KEY.matcher(k).find() && !k.startsWith("client.") && !NamedKeys.connector(k)) {
                 out.put(k, com.ash.drishtiplatform.api.pluginkit.Roots.anchorValue(k, e.getValue(), home, problems));
             }
         }

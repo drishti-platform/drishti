@@ -155,6 +155,31 @@ class LaunchRootsTest {
         assertThat(LaunchRoots.PATH_ENV.matcher("DRISHTI_HOME").matches()).isFalse();
     }
 
+    /** A kind, a role or a node may be called {@code exposure-path}: what a setting says for it is not a file, whatever its name ends in. */
+    @Test
+    void aSettingThatEndsInANameSomeoneGaveIsNeverAPath(@TempDir Path tmp) {
+        java.util.List<String> named = java.util.List.of("drishti.security.roles.r.rows.", "drishti.security.oidc.role-map.", "drishti.sources.routes.", "drishti.sources.defaults.",
+                "drishti.search.columns.", "drishti.search.pivot.", "drishti.graph.badges.", "drishti.graph.impact.measures.", "drishti.graph.impact.formats.",
+                "drishti.approvals.due-days.", "drishti.collab.retention.kinds.", "drishti.memory.weights.", "drishti.homes.roles.", "drishti.mcp.tool-roles.",
+                "drishti.mcp.server-roles.", "drishti.mcp.server-features.", "drishti.embed.scopes.", "drishti.packs.registry.trusted-keys.", "drishti.packs.kinds.",
+                "drishti.analytics.exec.nodes.", "drishti.var.access.", "drishti.var.access.r.", "drishti.ccr.exposure.access.r.", "drishti.links.kinds.",
+                "drishti.sources.connectors.c.settings.mode.", "drishti.sources.plugins.p.settings.table.");
+        Map<String, String> s = new java.util.LinkedHashMap<>();
+        for (String prefix : named) {
+            for (String end : java.util.List.of("dir", "dirs", "file", "folder", "root", "path", "home", "url")) {
+                s.put(prefix + "exposure-" + end, "DESK = 'A'");
+                s.put(prefix + end, "DESK = 'A'");
+            }
+        }
+        assertThat(s.keySet()).as("each looks like a path by its ending").allMatch(k -> LaunchRoots.PATH_KEY.matcher(k).matches());
+        java.util.List<String> problems = new java.util.ArrayList<>();
+        assertThat(LaunchRoots.anchorSettings(java.util.List.copyOf(s.keySet()), s::get, tmp, problems)).isEmpty();
+        assertThat(LaunchRoots.anchorSettings(java.util.List.copyOf(s.keySet()), s::get, null, problems)).isEmpty();
+        assertThat(problems).isEmpty();
+        Map<String, String> real = Map.of("drishti.access.dir", "a", "drishti.pivot.rollups.dir", "b", "drishti.analytics.query.store-dir", "c", "drishti.sources.connectors.c.settings.root", "d");
+        assertThat(LaunchRoots.anchorSettings(java.util.List.copyOf(real.keySet()), real::get, tmp, problems)).as("a folder stays one").hasSize(real.size());
+    }
+
     @Test
     void aRelativePathSettingWithNoInstallFolderStopsTheStart() {
         java.util.List<String> problems = new java.util.ArrayList<>();

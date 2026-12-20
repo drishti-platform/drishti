@@ -467,6 +467,29 @@ final class PackagedServer implements AutoCloseable {
         Files.writeString(to.resolve("BUILT"), "copied from " + from + "\n");
     }
 
+    /** The caller's variables a lane server may have: what it needs to run, never the whole shell (a session token or any other secret there must not reach a file). */
+    private static final java.util.regex.Pattern ENV_KEEP = java.util.regex.Pattern.compile(
+            "PATH|HOME|LANG|LC_[A-Z_]+|TZ|TMPDIR|JAVA_HOME|DRISHTI_.*|AWS_.*|MINIO_.*");
+    /** A kept name that looks secret: its value goes to the server through the process environment, never into the command file. */
+    private static final java.util.regex.Pattern ENV_SECRET = java.util.regex.Pattern.compile(".*(TOKEN|SECRET|PASSWORD|KEY).*");
+
+    /** {@code caller} cut to {@link #ENV_KEEP}, secret names left out of the result and their names added to {@code inherit}. */
+    static Map<String, String> leanEnv(Map<String, String> caller, java.util.Collection<String> inherit) {
+        Map<String, String> env = new java.util.TreeMap<>();
+        for (Map.Entry<String, String> e : caller.entrySet()) {
+            String k = e.getKey();
+            if (!ENV_KEEP.matcher(k).matches()) {
+                continue;
+            }
+            if (ENV_SECRET.matcher(k).matches()) {
+                inherit.add(k);
+            } else {
+                env.put(k, e.getValue());
+            }
+        }
+        return env;
+    }
+
     /**
      * What a process the test starts must not inherit from its caller (the owner's stack and shell): every {@code DRISHTI_*} and {@code LAKE_*}
      * but {@code keep}, and the home folder (so {@code ~/drishti-envs/dev.ini} and {@code ~/.cache} are not read or written). The Python's own
@@ -607,7 +630,8 @@ final class PackagedServer implements AutoCloseable {
                 }
             }
         }
-        Map<String, String> env = new java.util.TreeMap<>(System.getenv());
+        List<String> inherit = new ArrayList<>();
+        Map<String, String> env = leanEnv(System.getenv(), inherit);
         isolate(env, Path.of("{work}", "home"), Set.of());
         env.put("HOME", "{work}/home");
         env.put("USERPROFILE", "{work}/home");
@@ -625,6 +649,7 @@ final class PackagedServer implements AutoCloseable {
                 "-Djava.io.tmpdir={work}/jvm-tmp", "-Ddrishti.home={work}", "-Ddrishti.data.dir={work}/data", "-Ddrishti.modules.home={work}/modules",
                 "-jar", execJar().toString()));
         spec.put("env", env);
+        spec.put("env_inherit", inherit);                                          // names only: the values travel in the process environment
         spec.put("dirs", List.of("jvm-tmp", "home", "config/connectors", "modules"));
         spec.put("links", links);
         spec.put("copies", copies);

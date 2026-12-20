@@ -46,7 +46,9 @@ profile (keyed by :func:`profile_key` when the command file runs a ``-jar`` over
 when none runs (or the one there is dead or unhealthy), its health asked until it answers, the given processes attached (a Java test fork
 and the Maven run that forked it: the server outlives the fork, never the run), and the state printed as one JSON line. The
 watchdog reaps it as it reaps every lane server: a killed fork leaves no orphan. The command file (:func:`start_from`): ``argv`` and ``env``
-(the whole environment), ``dirs``, ``links`` and ``copies`` made in the server's own work folder, ``log``, ``health`` (paths that must answer
+(only what the server needs: the helper's own settings and a short list of the caller's variables, never the caller's whole environment, which
+holds its secrets), ``env_inherit`` (names, never values: variables whose names look secret, such as AWS_SECRET_ACCESS_KEY, which the start
+takes from its own process environment instead of the file), ``dirs``, ``links`` and ``copies`` made in the server's own work folder, ``log``, ``health`` (paths that must answer
 200), ``setup`` (paths POSTed once, in order, by the start after ``health`` answers: the server-wide state every user of the profile reads,
 made before any of them asks), ``ready`` (paths that must answer 200 after ``setup``), ``authorization`` (a header, or none) and
 ``ready_seconds``; ``{work}`` and ``{port}`` in any string are the work folder and a free port."""
@@ -514,7 +516,8 @@ def start_from(spec: dict) -> Callable[[Path], dict]:
         argv = own_jar(s["argv"], work)
         log = work / s.get("log", "server.log")
         with open(log, "ab") as out:
-            p = subprocess.Popen(argv, cwd=work, env=s["env"], stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT,
+            env = {**s["env"], **{k: os.environ[k] for k in s.get("env_inherit", []) if k in os.environ}}   # secrets by name: handed over, never written
+            p = subprocess.Popen(argv, cwd=work, env=env, stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT,
                                  start_new_session=True)
         url = f"http://127.0.0.1:{port}"
         deadline = time.monotonic() + float(s.get("ready_seconds", 600))

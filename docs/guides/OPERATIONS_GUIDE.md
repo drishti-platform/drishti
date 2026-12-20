@@ -1126,7 +1126,7 @@ connector status says *memory lake: not managed*, because its tables are already
 A table with such deletes is not used by hot memory on any of its dates, and the server log names it once. Every read leaves the deleted rows out, and is slower. VaR and the other
 calculations over a whole date's vectors do not read such a table: one row deleted in place on any date refuses them on every date of the table, with `DRS-1003` and the reason, and never gives a
 figure that still has the deleted rows. To use the table again, write the deletes into its data files with the tool that made them (Delta: `REORG TABLE ... APPLY (PURGE)`; Iceberg:
-`rewrite_data_files`).
+`rewrite_data_files` with the option `delete-file-threshold` set to 1, since by default a file with few deleted rows is left as it is).
 
 **Where a problem shows.** A problem of the whole node (Java not open to Arrow, the resident limit, a read with no scope) shows in Admin "Hot memory", in the metric
 `drishti.hot.health`, and as DEGRADED on the connectors and modules that have hot targets; a problem of one target shows on the connector or module that owns it, and no other.

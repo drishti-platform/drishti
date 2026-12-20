@@ -180,7 +180,7 @@ def _explain_tabs(page, stack, workbook, snapshot=False):
     _card(page, "explain").wait_for(state="visible")
     page.click("[data-pf-explain]")
     drawer = _explained(page)
-    page.wait_for_timeout(300)                                          # the workbook part is asked beside the first one
+    page.wait_for_timeout(300)   # wait-ok: the workbook part is asked beside the first one, and a tab that stays hidden gives no signal to wait for
     return drawer, drawer.locator("[data-dx-tab='workbook']").is_visible()
 
 

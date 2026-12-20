@@ -158,26 +158,11 @@
   {% for w in h.net.warnings or [] %}<p class="t-warn" data-net-warning><b>Last administrator kept</b> {{ (w.at or '')[:19] | replace('T', ' ') }} UTC: {{ w.text }}</p>{% endfor %}
   {% for d in (h.net.modules or {}).disagree or [] %}<p class="t-neg" data-net-modules><b>Nodes disagree on modules</b> {{ d.text }} <a href="{{ BASE }}/admin/modules">Admin → Modules</a></p>{% endfor %}</div></section>
 {% endif %}
-{% if h.hierarchyWarnings %}
-<section class="ws-card" data-hierarchy-warnings><div class="ws-cb">
-  {% for k, why in h.hierarchyWarnings.items() %}<p class="t-warn"><b>Hierarchy warning</b> ({{ k }}): {{ why }}</p>{% endfor %}
+{% for note in module_notes or [] %}
+<section class="ws-card" data-module-note="{{ note.key }}"><div class="ws-cb">
+  {% for what, why in note.rows.items() %}<p class="t-warn"><b>{{ note.title }}</b> ({{ what }}): {{ why }}</p>{% endfor %}
 </div></section>
-{% endif %}
-{% if h.varMaturedWarnings %}
-<section class="ws-card" data-var-matured-warnings><div class="ws-cb">
-  {% for d, why in h.varMaturedWarnings.items() %}<p class="t-warn"><b>VaR matured items</b> ({{ d }}): {{ why }}</p>{% endfor %}
-</div></section>
-{% endif %}
-{% if h.varOfficialNotMade %}
-<section class="ws-card" data-var-official-not-made><div class="ws-cb">
-  {% for d, why in h.varOfficialNotMade.items() %}<p class="t-warn"><b>Official VaR record not made</b> ({{ d }}): {{ why }}</p>{% endfor %}
-</div></section>
-{% endif %}
-{% if h.exposureOfficialNotMade %}
-<section class="ws-card" data-exposure-official-not-made><div class="ws-cb">
-  {% for d, why in h.exposureOfficialNotMade.items() %}<p class="t-warn"><b>Official exposure record not made</b> ({{ d }}): {{ why }}</p>{% endfor %}
-</div></section>
-{% endif %}
+{% endfor %}
 {% if h.components %}
 <h2 class="ws-h">Components</h2>
 <section class="pnl" data-health-components aria-label="Every engine, connector, pack and module, worst first"><div class="pnl-b"><div class="tbl-wrap"><table class="tbl hl-tbl">

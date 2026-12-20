@@ -71,6 +71,13 @@ class HotFolderLockTest {
         return start(Map.of("drishti.data.dir", tmp.toString(), "drishti.net.node-id", id), builder);
     }
 
+    /** Two ports the operating system calls free; only their numbers are used, as names. */
+    private static List<String> freePorts() throws IOException {
+        try (var one = new java.net.ServerSocket(0); var two = new java.net.ServerSocket(0)) {
+            return List.of("" + one.getLocalPort(), "" + two.getLocalPort());
+        }
+    }
+
     private static void read(HotMemoryConfiguration.HotNode n) throws IOException {
         try (HotLease l = n.service().lease("tvar", D)) {
             assertThat(l.view(HotMemoryServiceTest.TextView.class).text).isEqualTo("stamp-1");
@@ -110,8 +117,9 @@ class HotFolderLockTest {
     void nodesOfOneDataFolderKeepTheirOwnFiles() throws Exception {
         var a = node("node-a");
         var b = node("node-b");
-        var c = start(Map.of("drishti.data.dir", tmp.toString(), "server.port", "18480"), builder);      // no node id: host and port
-        var d = start(Map.of("drishti.data.dir", tmp.toString(), "server.port", "18791"), builder);
+        List<String> ports = freePorts();
+        var c = start(Map.of("drishti.data.dir", tmp.toString(), "server.port", ports.get(0)), builder);      // no node id: host and port
+        var d = start(Map.of("drishti.data.dir", tmp.toString(), "server.port", ports.get(1)), builder);
         try {
             List<HotMemoryConfiguration.HotNode> all = List.of(a, b, c, d);
             assertThat(all.stream().map(n -> n.service().root()).distinct()).hasSize(4).allMatch(p -> p.getParent().endsWith("hot"));

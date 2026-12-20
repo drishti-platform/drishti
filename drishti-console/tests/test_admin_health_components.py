@@ -34,12 +34,13 @@ COMPONENTS = [
 ]
 
 
-def _health(client, backend, monkeypatch, components):
+def _health(client, backend, monkeypatch, components, **figures):
     data = {"status": "UP", "summary": {"sources": 1, "sourcesDown": 0, "sourcesDegraded": 0, "failedToStart": 0, "packs": 1, "packsWithProblems": 0},
             "server": {"version": "dev", "uptimeSeconds": 60, "java": "21", "heapUsedMb": 300, "heapMaxMb": 4000, "threads": 60, "cpus": 8},
             "sources": [{"name": "trades-live", "status": "DEGRADED", "health": "live updates paused: broker not reachable at h:9092; retrying",
                          "kinds": ["trade"], "reads": {}, "live": True}],
             "packs": [], "live": {}, "tmp": {}}
+    data.update(figures)
     if components is not None:
         data["components"] = components
 
@@ -74,6 +75,16 @@ def test_a_connector_only_paused_for_live_updates_is_degraded_on_its_row_and_the
 def test_a_server_without_components_shows_no_table(client, backend, monkeypatch):
     page = _health(client, backend, monkeypatch, None)
     assert "data-health-components" not in page
+
+
+def test_a_modules_warnings_and_records_not_made_are_shown_whatever_the_module(client, backend, monkeypatch):
+    """Every figure of a module that ends in Warnings or NotMade is drawn with its rows, titled by its key; an empty one and any other figure is not."""
+    page = _health(client, backend, monkeypatch, None, sampleLevelWarnings={"colour": "not promoted, promote COLOUR"},
+                   monthlyReportNotMade={"2026-09-30": "refused: one <load> was not complete", "2026-09-29": "given up"}, otherWarnings={}, sampleCount=3)
+    flat = _flat(page)
+    assert re.findall(r'data-module-note="([^"]+)"', page) == ["sampleLevelWarnings", "monthlyReportNotMade"]
+    assert "Sample level warnings (colour): not promoted, promote COLOUR" in flat
+    assert "Monthly report not made (2026-09-30): refused: one &lt;load&gt; was not complete" in flat and "Monthly report not made (2026-09-29): given up" in flat
 
 
 # --- test tags (tools/test_tags.py) ---

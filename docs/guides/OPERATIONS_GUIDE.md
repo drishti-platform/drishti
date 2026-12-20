@@ -1137,7 +1137,7 @@ connector status says *memory lake: not managed*, because its tables are already
    tests and drill servers set it on.
 
 **Switched off** (`drishti.hot.enabled: false`): every table is read through the lake and no file is written for it; nothing is warmed, resident or checked. A module that computes on its own file
-(a VaR or an exposure book) builds it when it opens a date and drops it when its last reader leaves; a file of an earlier run is not used. Files that an earlier run left stay until you delete
+(its book) builds it when it opens a date and drops it when its last reader leaves; a file of an earlier run is not used. Files that an earlier run left stay until you delete
 the hot folder while the server is stopped. Health is UP and says that the hot memory is switched off.
 
 Hot files are **node-local**: in a cluster each node warms, checks and cleans its own shard's files; none is shared or copied.

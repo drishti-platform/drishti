@@ -148,7 +148,7 @@ def connector_files(lake: Path, packs: str, packs_dir: Path = ROOT / "config" / 
         templates = packlake.with_modules(raw)       # the pack's templates and its source modules' (trade-endur ...), as written
         spec = packlake.view(raw)
         for name, c in (spec.get("connectors") or {}).items():
-            if c.get("plugin") != "delta":
+            if c.get("plugin") not in ("delta", "lake"):
                 continue
             st = c.get("settings") or {}
             template_settings = ((templates.get("connectors") or {}).get(name) or {}).get("settings") or st

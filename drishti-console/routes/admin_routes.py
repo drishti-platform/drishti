@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from urllib.parse import quote
 
 from fastapi import APIRouter, Request
@@ -794,6 +795,13 @@ async def busy_override(request: Request):
         return _problem(e)
 
 
+def module_notes(health: dict) -> list[dict]:
+    """What the modules' engines add to the health answer for people to read (``HealthFigures``): every figure whose key ends in ``Warnings`` or
+    ``NotMade`` and that holds rows (what -> why). The title is the key in words; the console names no module's figure."""
+    return [{"key": k, "title": re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", k).capitalize(), "rows": v}
+            for k, v in health.items() if k.endswith(("Warnings", "NotMade")) and isinstance(v, dict) and v]
+
+
 @router.get("/health")
 async def health(request: Request, partial: int = 0):
     """Connector and pack health (admins): the page, or only its body for the page's own refresh."""
@@ -815,7 +823,7 @@ async def health(request: Request, partial: int = 0):
         connectors = set()
     from core import channel_relay, external_lib, tmpdir
 
-    return render(request, "admin/_health_body.html" if partial else "admin/health.html", h=data, connectors=connectors, console_tmp=tmpdir.info(), console_ext=external_lib.info(),
+    return render(request, "admin/_health_body.html" if partial else "admin/health.html", h=data, module_notes=module_notes(data), connectors=connectors, console_tmp=tmpdir.info(), console_ext=external_lib.info(),
                   watch=request.app.state.backend_watch.snapshot(), relay=channel_relay.stats(request.app), server_facts=request.app.state.server_facts.health(),
                   console_cluster=(request.app.state.cluster.snapshot() if getattr(request.app.state, "cluster", None) is not None else None),
                   console_distribution=_console_distribution(request.app))

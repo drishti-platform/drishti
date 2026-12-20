@@ -25,9 +25,9 @@ ALLOWED, each with its reason (the list only shrinks).
 from __future__ import annotations
 
 import re
-import subprocess
 from pathlib import Path
 
+import domain_boundary
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -65,15 +65,15 @@ def allowed(path: str) -> bool:
 
 
 def offenders() -> list[str]:
-    out = subprocess.run(["git", "grep", "-n", "-I", "-i", "-E", r"java ?21|jdk[- ]?21|java-21|jdk-21|openjdk.21|temurin.?21|:21-j|>21<|\[21,|'21'|javase-21|java21_home|-v 21"],
-                         cwd=ROOT, capture_output=True, text=True)
-    assert out.returncode in (0, 1), out.stderr
     bad = []
-    for row in out.stdout.splitlines():
-        path, _, rest = row.partition(":")
-        line = rest.partition(":")[2]
-        if not allowed(path) and named(line):
-            bad.append(f"{path}:{rest[:200]}")
+    for p in domain_boundary._tracked():                    # the tracked files, read: a static test starts no process
+        path = p.relative_to(ROOT).as_posix()
+        if allowed(path) or not p.is_file():
+            continue
+        raw = p.read_bytes()
+        if b"21" not in raw or b"\0" in raw[:8000]:         # nothing to find, or a binary file
+            continue
+        bad += [f"{path}:{n}:{line[:200]}" for n, line in enumerate(raw.decode("utf-8", "replace").splitlines(), 1) if "21" in line and named(line)]
     return bad
 
 

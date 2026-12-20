@@ -57,8 +57,8 @@ pool) and the engines pool, which is what `squeeze-at` leaves: heap × (0.85 −
 | neither | 0.02 of the heap | none |
 
 Within its floor an engine is always given what it reserves. Above it the engine borrows while the pool has room, up to its ceiling. Bytes over
-the floor are warm by definition and are the first to be asked back. The shipped files: markets-pack has a share of 0.10 and a ceiling of 256 MB
-(a floor of 153 MB at a heap of 1536 MB), counterparty exposure a share of 0.12 and a ceiling of 768 MB.
+the floor are warm by definition and are the first to be asked back. The shipped files: the market-risk engine has a share of 0.10 and no ceiling of its own
+(a floor of 153 MB at a heap of 1536 MB; the engines pool is its limit), counterparty exposure a share of 0.12 and a ceiling of 768 MB.
 
 **The engines' answers.** The answer cache's total (the `engine.answers` pool's share) is split among the engines on by their floors, and the split
 always adds up to the total: an engine that holds little takes twice what it holds, and the rest goes to the others by floor, or to every engine on
@@ -202,7 +202,7 @@ schedule, delete, status, health) are the same interface. VaR, exposure and ever
   load-ready event the entries' day stamps are compared with it; only a changed (target, date) is rebuilt. VaR is accurate within that interval and is not real time.
 - **A swap is atomic.** A build writes `building/<uuid>.part`, forces it to disk, renames it and publishes it with one reference swap; a request in flight finishes on the old
   entry. A crash leaves only `.part` files and start-up deletes exactly those. The name of a file carries the SHA-256 of its inputs digest, so a file is reused only for exactly
-  that digest: a restart (`keep-on-shutdown`) reuses what is still true and rebuilds what changed.
+  that digest: a restart reuses what is still true (each node finds its own files again) and rebuilds what changed.
 - **Live screens.** A rebuilt date publishes one `hot.refreshed` event; the live layer turns it into one notice per board, report or alert that reads the table, which re-answers
   for that date only, under the live-redraw limits.
 

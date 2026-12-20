@@ -50,6 +50,7 @@ import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.test.annotation.DirtiesContext;
 
 /**
  * Every way a record leaves the server for a person, over HTTP (KERNEL_AND_MODULES.md section 19.10), as one table of requests. Each is asked
@@ -59,10 +60,12 @@ import org.springframework.boot.test.web.server.LocalServerPort;
  */
 @Tag("kernel")
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
+@DirtiesContext    // a node of a cluster with a data folder of its own: it stops after the class, and no later test finds its gossip or its peers.json
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {"drishti.sources.plugins.demo.settings.ticking=false",
         "drishti.rachana.hot-reload=false", "drishti.packs.enabled=workplan", "drishti.calc.enabled=true",
         "drishti.genui.enabled=true", "drishti.ai.enabled=true", "drishti.collab.snapshots.enabled=true", "drishti.collab.limits.comments-per-minute=1000",
-        "drishti.collab.limits.shares-per-minute=1000", "drishti.net.dir=${drishti.test.dir}/record-exits/net", "DRISHTI_NET_SECRET=a-test-cluster-key-of-at-least-32-bytes",
+        "drishti.collab.limits.shares-per-minute=1000", "drishti.net.dir=${drishti.test.dir}/record-exits/net", "drishti.data.dir=${drishti.test.dir}/record-exits/data",
+        "DRISHTI_NET_SECRET=a-test-cluster-key-of-at-least-32-bytes",
         "drishti.live-sets.dir=${user.dir}/src/test/resources/workplan/blotters-kept",
         "drishti.edit.file=${drishti.test.dir}/record-exits/edit.yaml", "DRISHTI_EDIT_ENABLED=true",
         "drishti.items.dir=${drishti.test.dir}/record-exits", "drishti.tables.root=${drishti.test.dir}/record-exits/tables",

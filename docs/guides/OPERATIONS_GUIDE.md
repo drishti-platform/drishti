@@ -1768,7 +1768,7 @@ Work through this for every shared installation. Each item says how to check it.
 
 Size the console's connection pool and its open files before go-live ([5.6a](#56a-sizing-the-consoles-connections-to-the-server)):
 
-0. **Console open-files limit at least 4096** (a systemd service: `LimitNOFILE=4096` or more; a shell: `ulimit -n 4096` before the start). Check on the running console: `grep 'Max open files' /proc/<console pid>/limits` shows the soft and hard limit (both 4096 or more), and `systemctl show <console service> -p LimitNOFILE` shows the service's.
+0. **Console open-files limit at least 4096** The shipped console service file already sets it (`LimitNOFILE=65536`); check it only if you start the console another way (a shell: `ulimit -n 4096` or more before the start; your own service: `LimitNOFILE=4096` or more). Check on the running console: `grep 'Max open files' /proc/<console pid>/limits` shows the soft and hard limit (both 4096 or more), and `systemctl show <console service> -p LimitNOFILE` shows the service's.
 
 1. **Server security on.** `DRISHTI_SECURITY_ENABLED=true` and `DRISHTI_TOKEN_SECRET` at least 32 bytes. Check: `curl -s
    localhost:18480/api/v1/sources` answers `{"title":"unauthenticated","status":401,"code":"DRS-5010","detail":"missing bearer token"}`.

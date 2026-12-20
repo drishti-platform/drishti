@@ -178,9 +178,10 @@ async def _start(request: Request, me, sutra: str | None, kind: str, id_: str, e
 async def newest_version(backend, me, name: str) -> str:
     """The newest loaded version of a Sutra by its bare name (404 DRS-2003 when none is loaded): one lookup for /studio and /sutra/view."""
     loaded = [s for s in await backend.sutras(me) if s.get("name") == name.strip()]
-    if not loaded:
+    numbers = [int(v) for s in loaded for v in (s.get("latest"), *(s.get("versions") or [])) if str(v or "").isdigit()]     # the server's list: one row a name
+    if not numbers:
         raise BackendError(404, "DRS-2003", f"no Sutra '{name}' is loaded")
-    return str(max(loaded, key=lambda s: int(str(s.get("version") or 0)) if str(s.get("version") or "0").isdigit() else 0).get("version"))
+    return str(max(numbers))
 
 
 @router.get("/example/{name}")

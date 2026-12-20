@@ -61,7 +61,8 @@ def test_a_bare_name_takes_the_newest_loaded_version(app_client, monkeypatch):
     be, rec = app_client.app.state.backend, _Recorder()
 
     async def sutras(ident=None):
-        return [{"name": "x", "version": 2, "kind": "trade"}, {"name": "x", "version": 10, "kind": "trade"}, {"name": "y", "version": 99}]
+        # as the server lists them (GET /api/v1/sutras): one row a name, its versions and the latest, no "version"
+        return [{"name": "x", "latest": 10, "versions": [2, 10], "kind": "trade"}, {"name": "y", "latest": 99, "versions": [99], "kind": "trade"}]
 
     monkeypatch.setattr(be, "sutras", sutras, raising=False)
     monkeypatch.setattr(be, "sutra_source", lambda name, version, ident=None: BackendClient.sutra_source(rec, name, version, ident), raising=False)

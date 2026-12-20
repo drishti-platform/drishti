@@ -17,6 +17,7 @@
 
 ## Unreleased (i12)
 
+- **A Sutra link by its bare name opens the newest version (i12).** `/studio?sutra=<name>` and `/sutra/view?sutra=<name>` answered 404 for every Sutra: the console looked for a field the server's list doesn't have (it gives `latest` and `versions`).
 - **Official results follow the Iceberg setting under both plugin names (i12).** A pack whose official-results reader says `plugin: lake` is switched to Iceberg by `<prefix>.format: iceberg` like one that says `plugin: delta`; before, the setting was ignored without a word.
 - **View audit (added)** for data contracts that say `audit: every-view`: reads of such a kind (record page, live stream, raw, history, search, CSV/JSONL
   export, grid page, pivot expand and cell, BI question, GenUI board, explain, ask, a module's own read) write one `data.view` line per kind and request to

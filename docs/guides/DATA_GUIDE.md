@@ -1209,7 +1209,7 @@ Points to remember:
   (Admin → Connectors, or `drishti.py connector reset <name>`) puts the pack's template back and keeps your text in the history.
 - **Switch one off** with `drishti.py connector disable fred-feed`: the command records a ledger entry for the whole cluster; or set `enabled: false` in the site file ([SWITCHES.md](../architecture/SWITCHES.md)).
 - **Keys the plugin does not read are ignored** (with a warning on the form and from the validator). Switching `macro-store` to `jdbc` and leaving `lake` in the file is
-  harmless. (Aerospike *does* read `domain`, as its set, and `layout`, as its promoted bins.)
+  harmless. (With `lake:` set, `root`, `domain` and `layout` are refused rather than ignored: they come from the lake file.)
 - **A file with no `plugin:`** fails to start. A file name that no pack names and that is not a typo of one defines a new site connector; a pack that names a
   connector nobody defined loads, and its kinds answer `DRS-1011 connector <name> is not configured` ([DATA_GUIDE.md section 9](#a-pack-names-a-connector-nobody-defined)).
 - **Between packs**, a child pack that redefines a parent's connector template replaces it *as a whole*, and the override is
@@ -1355,8 +1355,7 @@ settings:
 ```
 
 Remember that keys the new plugin does not read are
-simply ignored (`root` and `domain` above would be; but `domain` *is* read by `aerospike`, as the set, and so is `layout`, as the promoted
-bins). Routes stay the pack's (`routes:` in its `pack.yaml`).
+simply ignored (`root` and `domain` above would be; with `lake:` set they are refused, as the lake file supplies them). Routes stay the pack's (`routes:` in its `pack.yaml`).
 
 ### 8.5 Connectors built into the engine: derived, net and reactive
 
@@ -2150,7 +2149,7 @@ curl -s http://localhost:18480/api/v1/admin/health | jq '.packs[] | {name, conne
 | `rest` | `UP` (a failed start is under `failedToStart`; `DOWN: not started` only before `start` has run) |
 | `jdbc` | `UP`, `DOWN: not started`, `DOWN: <error> (reconnecting)` |
 | `delta` | `UP`, `DOWN: cannot reach <root>/<domain>`, `DOWN: no Delta tables under <root>/<domain>` |
-| `aerospike` | `UP`, `DOWN: not connected to Aerospike` |
+| `aerospike`, `postgres` (the lake plugin on a database lake) | as `delta`, with the reason: unreachable hosts or server, a refused login, a refused AP cluster |
 | `kafka` | `DOWN: not started`, `UP (catching up)`, `UP`, `DOWN: no connection to the broker (reconnecting)`, `DOWN: <message> (retrying)`, `DOWN: <Exception>: <message> (reconnecting)` |
 | `activemq` | `DOWN: not started`, `DOWN: connecting to <broker-url>`, `UP`, `DOWN: connection to the broker lost (reconnecting)`, `DOWN: <message> (reconnecting)`, `DOWN: <Exception>: <message> (reconnecting)`, `DOWN: <reason> (messages are not acknowledged and come again)`, `UP (state store over its budget: X of Y GB; the oldest entities are being evicted)`, `UP (state store over its budget: X of Y GB; nothing is dropped: raise state.max-gb or add disk)` |
 | `rabbitmq` | `DOWN: not started`, `DOWN: <Exception>: <message> (retrying)`, `UP`, `DOWN: connection lost (recovering)`, `DOWN: consumer cancelled on <queue>`, and the same three state-store texts as `activemq` |
@@ -2195,7 +2194,7 @@ depends on the connector:
 | `delta` | drops cached partitions, latest versions and time-travel versions; the next reads go to storage |
 | `kafka` | drops the memory cache and clears the disk cache; reads come back from Kafka by offset |
 | `activemq`, `rabbitmq` | drops the memory cache only: the state store is the only copy and is never purged |
-| `aerospike` | forgets the days of promoted bins and re-reads the kinds' dates and the ids now |
+| `aerospike`, `postgres` | as `delta`: drops cached partitions and versions; the next reads go to the store |
 | `s3` | drops cached reads and misses |
 | `feed` | clears the data, then refetches now (a failed refetch leaves nothing to serve until the next good refresh) |
 
@@ -2234,15 +2233,15 @@ drishti:
 ```
 
 A read that runs over ends with `DRS-1004 timed out reading <kind>/<id>`; the connector's own timeouts
-(`timeout-ms` for `rest`, `timeout-seconds` for `feed`, `connect-timeout-ms` for `aerospike`) should be at or below
+(`timeout-ms` for `rest`, `timeout-seconds` for `feed`, `read-timeout-ms` in the lake file's `database:` block for `aerospike`) should be at or below
 it.
 
 #### Capacity tips
 
 - **Memory per connector**: `delta` `cache-mb` (512) of partitions; `kafka` `cache-mb` (256) plus about 0.4–0.5 GB
   per million entities for its index and type-ahead (estimated); `activemq`/`rabbitmq` `cache-mb` (128) plus a few
-  hundred bytes per entity held (estimated); `aerospike` `columns-cache-mb` (1024) of promoted
-  bins plus one id per entity in the index set (not the days kept). Add them up across connectors when sizing the heap (`-Xmx`).
+  hundred bytes per entity held (estimated); `aerospike` and `postgres` `columns-cache-mb` (default: the shared cache, 20 % of the heap) of promoted
+  columns. Add them up across connectors when sizing the heap (`-Xmx`).
 - **Database connections**: `pool-size` (20, the site default `drishti.db.pool.size`) per database connector, per server; the sum of the pools of all
   servers must fit the database's `max_connections` ([OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md#148-capacity-figures-database-pools-and-bi-scale)).
 - **Writing a database connector**: do not open connections yourself. Build a `ResourcePool` from `com.ash.drishtiplatform.api.pool` with
@@ -2250,7 +2249,7 @@ it.
   (`try (var lease = pool.borrow()) { ... }`) for one unit of work, `lease.invalidate()` on a broken connection, and return `pool.stats()` from
   `SourcePlugin.poolStats()` so Admin and Prometheus show it. For a driver with its own pool (MongoDB, Aerospike) map the same settings onto it. `ConnectionDisciplineTest`
   fails the build on a connection opened outside a try-with-resources and on a field that holds one; the JDBC plugin's `JdbcPool` is the model.
-- **Background work**: `refresh-seconds` (Delta 10, with a search re-index every 6 × that; Aerospike 60),
+- **Background work**: `refresh-seconds` (10 for the lake plugin, whatever the store, with a search re-index every 6 × that),
   `rescan-seconds` (`file` 30, `s3` 60), `refresh-minutes` (feeds 60). Shorter means fresher search and more load on
   the store.
 - **Read latency** per connector is in `reads.p50Ms` and `reads.p99Ms`; a high `notHeld` count on a connector early in
@@ -2422,7 +2421,7 @@ Every connector with a network client reads these settings. This is what each do
 | [PostgreSQL](../../plugins/drishti-plugin-jdbc/README.md#security-tls-and-credentials) (`jdbc:postgresql:`) | `tls.enabled` | yes (also the log-in, `cert` in `pg_hba.conf`) | yes | yes (`sslmode=require`) | yes | PostgreSQL 18 in Docker, `ssl=on` |
 | [AI providers](ADMIN_GUIDE.md#271119-tls-the-same-block-as-the-connectors) (every `type:` in `config/ai`, the console's AI and MCP clients) | `https://` `base-url` | yes | yes (the console: `TLSv1.2` / `TLSv1.3`, OpenSSL cipher names; Bedrock: no) | yes (Bedrock: **refused**) | yes (`GET /api/v1/admin/ai`) | fake HTTPS servers with a test CA, mutual TLS and a CONNECT proxy tunnel, in Java and Python; the console reads PEM and PKCS12, not JKS |
 | other JDBC drivers | not mapped: the driver's own options in the URL | | | | | documented only |
-| [Aerospike](DATA_LAKE_GUIDE.md) (the lake file's `database:` block) | `tls.enabled` | yes (also the log-in, `auth-mode: pki`) | yes | yes (no TLS name is given) | yes | unit tests of the wiring; the live check is a manual procedure (the server's TLS is Enterprise Edition) |
+| [Aerospike](stores/aerospike.md) (the lake file's `database:` block) | `tls.enabled` | yes (also the log-in, `auth-mode: pki`) | yes | yes (no TLS name is given) | yes | unit tests of the wiring; the live check is a manual procedure (the server's TLS is Enterprise Edition) |
 | [Cassandra](../../plugins/drishti-plugin-cassandra/README.md#security) (also ScyllaDB; Astra: its bundle) | `tls.enabled` | yes | yes | yes | yes | Cassandra 5 in Docker, `client_encryption_options` with `require_client_auth: true` |
 | [Delta](../../plugins/drishti-plugin-lake/README.md#security-tls-and-credentials) | `https://` `s3.endpoint` | yes | yes | yes | yes | an HTTPS stand-in S3 in the test process |
 | [Iceberg](../../plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md#security-tls-and-credentials) (REST catalog's object store) | `https://` `s3.endpoint` | yes | checked, not narrowed | **refused** | yes | an HTTPS stand-in S3 in the test process; refused with `catalog: hadoop` |

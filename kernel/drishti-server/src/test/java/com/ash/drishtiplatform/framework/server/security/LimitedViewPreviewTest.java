@@ -32,9 +32,11 @@ import com.ash.drishtiplatform.framework.server.items.ItemService;
 import com.ash.drishtiplatform.framework.server.model.mq.ModelCatalog;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The owner of a model may look at it as another role. Whoever sees only some of a kind's records may not: the role's answer would hold the others. */
+@Tag("kernel")
 class LimitedViewPreviewTest {
 
     @Test

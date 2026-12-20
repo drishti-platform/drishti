@@ -27,6 +27,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.core.env.StandardEnvironment;
@@ -35,6 +36,7 @@ import org.springframework.core.env.StandardEnvironment;
  * An engine file a site changes (the module's default, the site's file over it, key over key) says the same to the host as the module's own
  * file: every value the site does not name keeps its type, a placeholder's too, and a value its author quoted stays a text.
  */
+@Tag("kernel")
 class EngineFileLayersTest {
 
     private static final String SHIPPED = """

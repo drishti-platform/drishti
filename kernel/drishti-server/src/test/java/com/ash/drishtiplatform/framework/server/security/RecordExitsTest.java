@@ -61,6 +61,7 @@ import org.springframework.test.annotation.DirtiesContext;
 @Tag("kernel")
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @DirtiesContext    // a node of a cluster with a data folder of its own: it stops after the class, and no later test finds its gossip or its peers.json
+@Tag("kernel")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {"drishti.sources.plugins.demo.settings.ticking=false",
         "drishti.rachana.hot-reload=false", "drishti.packs.enabled=workplan", "drishti.calc.enabled=true",
         "drishti.genui.enabled=true", "drishti.ai.enabled=true", "drishti.collab.snapshots.enabled=true", "drishti.collab.limits.comments-per-minute=1000",

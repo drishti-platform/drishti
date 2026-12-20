@@ -50,7 +50,7 @@ If you will change the code, start with [QUICKSTART_DEVELOPERS.md](QUICKSTART_DE
 | [architecture/](architecture/) | how Drishti is built: the architecture, the BI design (with the W1 model specification, Rūpaka and BI runs), the data architecture (live updates, history queries, Iceberg, reactive connectors, the content store, the database), the client renderer (with Elements and GenUI), a design study of Figma to Sutra ([FIGMA_INTEGRATION.md](plans/FIGMA_INTEGRATION.md)), the ViewModel contract, collaboration, resources and scale, cluster deployment (with Drishti\*net, AWS, the Delta lake in S3 and super scale), the implementation plan, [high-performance native integration and Java 25](plans/HIGH_PERFORMANCE_NATIVE.md) (the roadmap: BLAS, the Vector API, native libraries, embedded columnar engines), the [scale strategy](guides/CLUSTER_GUIDE.md#14-scale-strategy-for-one-server) (millions of rows a day, a year of history) and the [decision records](architecture/DECISIONS.md) (ADRs, one document); [engines in Drishti](architecture/ENGINES_IN_DRISHTI.md) (engine JARs in lib/engines, bound by configuration); what is built only, a design not built is in `plans/` |
 | [plans/](plans/) | the designs not built (high-performance native, Figma integration, the console on Spring Boot) and the engine design records the code cites: frozen until built, then folded into a guide and deleted |
 | [lenses/mockups/](lenses/mockups/) | the lens mock-ups; the lens product document is [architecture/LENSES.md](architecture/LENSES.md) |
-| [requirements/](requirements/), [publications/](publications/) | the reference mockups and logo; the design-and-evidence presentation |
+| [requirements/](requirements/) | the reference mockups and logo |
 
 There is no archive folder. An obsolete design is deleted: git keeps its history, so its live content moves into the current document
 first, and a document that still mentions it names the release tag where it last lived (for example "in git at tag v2.9.5"), as text,
@@ -460,7 +460,7 @@ The history of every QA run is in the [CHANGELOG](../CHANGELOG.md); the Windows 
 | Folder | Read this when… |
 |---|---|
 | [requirements/](requirements/) | you want the four reference mockups the first views reproduced, and the logo and icon |
-| [publications/](publications/) | you want the decks (each with a PDF beside it, each slide's notes naming their sources; estimates footnoted with how they were derived): **Drishti-Design-and-Evidence.pptx** (the idea, the design, editions and lenses, data and lakes, BI, security, the evidence, operating it, where it is going) and **Drishti-on-AWS.pptx** (the lake on S3 in Delta or Iceberg: how it works, the format choice, evidence, operating it, with setup, columns and runbooks in its appendix) |
+| the repository [drishti-publication](https://github.com/drishti-platform/drishti-publication) | you want the decks, each with its PDF |
 
 ## Words you will meet
 

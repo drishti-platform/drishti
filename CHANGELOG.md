@@ -6668,7 +6668,7 @@ The release train ships 2.9.11.e, 2.9.11.f, 2.9.11.g and 2.9.11.h as one tag, v2
 
 ## 2.9.7 — Four editions; stressed and 10-day VaR; the scenario matrix; VaR that scales with the scope; rolling upgrades; one configuration document (2026-11-01)
 
-- **The decks brought up to date (Drill B, B13)** ([docs/publications](docs/publications/)). Drishti-VaR-Engine (80 slides),
+- **The decks brought up to date (Drill B, B13)** (docs/publications). Drishti-VaR-Engine (80 slides),
   Drishti-Design-and-Evidence (96) and Drishti-on-AWS (126), each with its PDF. New: the VaR scaling algorithms with diagrams (scope
   membership as runs of ordinals, totals over every position with each whole position's standalone VaR cached per date, the row limit
   for display only, partial sums added in shard order, the parallel first open of a date); 10-day VaR and the confidence pickers;

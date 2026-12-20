@@ -74,7 +74,7 @@ class ViewAuditApiTest {
         List<Pack> with = new ArrayList<>(before);
         with.add(new Pack("view-audit-fixture", "1", "View audit fixture", "", dir, Map.of()));
         packs.replace(with);
-        assertThat(views.kinds()).contains("trade").doesNotContain("shipment");
+        assertThat(views.kinds()).contains("trade").doesNotContain("fx-spot");
     }
 
     @AfterEach
@@ -171,8 +171,8 @@ class ViewAuditApiTest {
     void aPlainKindWritesNoLine() throws Exception {
         String ada = as("ada", "admin");
         int all = audit.recent(5_000, null).stream().filter(e -> e.action().equals(ViewAudit.ACTION)).toList().size();
-        ok(get("/api/v1/views/shipment/SHP-10042"), ada);
-        ok(get("/api/v1/entities/shipment/SHP-10042/raw"), ada);
+        ok(get("/api/v1/views/fx-spot/EURUSD"), ada);
+        ok(get("/api/v1/entities/fx-spot/EURUSD/raw"), ada);
         views.flush(10_000);
         assertThat(audit.recent(5_000, null).stream().filter(e -> e.action().equals(ViewAudit.ACTION)).toList()).hasSize(all);
     }

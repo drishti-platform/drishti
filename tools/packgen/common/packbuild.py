@@ -154,7 +154,7 @@ def manifest(spec: PackSpec, known_fields: dict[str, tuple[str, str]]) -> dict:
         laid = {k.kind: {"columns": list(spec.layouts[k.kind])} for k in ks if spec.layouts.get(k.kind)}
         if laid:
             settings["layout"] = laid
-        m["connectors"][f"{d}-store"] = {"plugin": "delta", "enabled": "${DRISHTI_LAKE_ENABLED:true}", "kinds": [k.kind for k in ks],
+        m["connectors"][f"{d}-store"] = {"plugin": "lake", "enabled": "${DRISHTI_LAKE_ENABLED:true}", "kinds": [k.kind for k in ks],
                                          "settings": settings}
         m["routes"].update({k.kind: f"{d}-store" for k in ks})
     for name, c in spec.derived.items():

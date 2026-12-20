@@ -103,7 +103,7 @@ def _main(site: Path, lake: Path) -> dict[str, object]:
     for f in sorted((site / "connectors").glob("*.yaml")):
         d = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
         st = d.get("settings") or {}
-        if d.get("plugin") != "delta" or st.get("lake") != "demo":
+        if d.get("plugin") not in ("lake", "delta") or st.get("lake") != "demo":
             continue
         for kind in d.get("kinds") or []:
             mine = _tables_of(kind, st, entries)

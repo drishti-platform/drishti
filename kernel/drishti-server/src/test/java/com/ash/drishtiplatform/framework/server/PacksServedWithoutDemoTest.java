@@ -89,7 +89,7 @@ class PacksServedWithoutDemoTest {
         assertThat(unserved).as("kinds no non-demo connector serves (PACK_DEVELOPER_GUIDE: never rely on the demo connector)").isEmpty();
     }
 
-    /** True when a derived or reactive connector, or a Delta connector on by default with committed test data or reading the lake a
+    /** True when a derived or reactive connector, or a lake connector (plugin lake or an alias of it) on by default with committed test data or reading the lake a
      *  feed fills with the kind, serves the kind. */
     private static boolean served(String pack, String kind, JsonNode connectors, Map<String, JsonNode> datasets, Set<String> fed) {
         for (Map.Entry<String, JsonNode> e : connectors.properties()) {
@@ -100,6 +100,7 @@ class PacksServedWithoutDemoTest {
                 lists |= kind.equals(k.asText());
             }
             String plugin = c.path("plugin").asText();
+            boolean lake = com.ash.drishtiplatform.framework.engine.source.PluginAliases.LAKE.equals(com.ash.drishtiplatform.framework.engine.source.PluginAliases.target(plugin));
             if (!lists || "demo".equals(plugin)) {
                 continue;
             }
@@ -108,12 +109,12 @@ class PacksServedWithoutDemoTest {
                 return true;
             }
             JsonNode ds = datasets.get(pack + "/" + kind + "/" + e.getKey());
-            if ("delta".equals(plugin) && onByDefault(c.path("enabled")) && ds != null && committed(ds, kind)) {
+            if (lake && onByDefault(c.path("enabled")) && ds != null && committed(ds, kind)) {
                 return true;
             }
-            String lake = c.path("settings").path("lake").asText("");
-            if ("delta".equals(plugin) && onByDefault(c.path("enabled")) && !lake.isEmpty() && !"demo".equals(lake)
-                    && fed.contains(lake + "/" + pack + "/" + kind)) {
+            String lakeName = c.path("settings").path("lake").asText("");
+            if (lake && onByDefault(c.path("enabled")) && !lakeName.isEmpty() && !"demo".equals(lakeName)
+                    && fed.contains(lakeName + "/" + pack + "/" + kind)) {
                 return true;                                  // a feed loads it into the lake this connector reads
             }
         }

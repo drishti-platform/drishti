@@ -67,6 +67,7 @@ public class PivotController implements PivotSessions {
 
     /** The command word. */
     public static final String WORD = PivotInline.WORD;
+    private static final Pattern FIELD = Pattern.compile("[A-Za-z_][A-Za-z0-9_.]*(?![A-Za-z0-9_.]*\\()");
     private static final Pattern REF = Pattern.compile("pivot://([^/]+)/([^@/]+)(?:@(\\d+))?/([^\\[]+)\\[(.*)]");
 
     private final PivotCore core;
@@ -341,7 +342,26 @@ public class PivotController implements PivotSessions {
     public Map<String, Object> provenance(@RequestAttribute(Principal.ATTRIBUTE) Principal p, @PathVariable String id,
             @RequestParam(required = false) String cell) {
         on(p);
-        return core.provenance(id, cell);
+        Map<String, Object> out = core.provenance(id, cell);
+        kept(p, String.valueOf(out.get("source")));
+        for (Object f : out.get("functions") instanceof List<?> l ? l : List.of()) {
+            Matcher m = f instanceof Map<?, ?> fn ? FIELD.matcher(String.valueOf(fn.get("function"))) : null;
+            while (m != null && m.find()) {
+                if (entitlements.masked(p, m.group())) {
+                    throw new DrishtiException(ErrorCode.FORBIDDEN, m.group() + " is hidden for you: figures over it are not shown");
+                }
+            }
+        }
+        return out;
+    }
+
+    /** What was computed earlier is given again only while its kind is open to the person: figures over all its records are not read back under a row rule, nor after the kind was closed. */
+    void kept(Principal p, String source) {
+        String[] at = source.split("/", 3);
+        String kind = "panel".equals(at[0]) && at.length > 1 ? at[1] : source;
+        if (entitlements.limited(p, kind) || kinds.serves(kind)) {
+            entitlements.requireOpen(p, kind);
+        }
     }
 
     @GetMapping("/views")

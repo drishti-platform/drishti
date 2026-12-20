@@ -1,0 +1,594 @@
+# The routes of the server that hand out no record of a kind, with the reason (RecordExitsTest; KERNEL_AND_MODULES.md section 19.10).
+# A route that can hand out or change a record is not here: a way of RecordExitsTest asks it as a person with a row rule.
+# class: none  = it tells nothing of any record;  own = only what the person made themself;
+#        admin = refused to a person with a row rule (tested);  nodes = refused to a person's own session (tested);
+#        test  = another test shows it: Class.method first (checked to be there), then what it shows. "controller <name>": one this test's server does not run.
+#        module = the module answers for it: a module that shows single records asks the kind's row rule or refuses a person who has one.
+# format: METHOD path<TAB>class<TAB>reason
+ANY /api/v1/rdp	test	LiveIsolationTest.aSharedTableKeepsEveryReadAndEveryChangeToTheReadersScope: changes are read with the rule of each person
+ANY /api/v1/rdp/	test	LiveIsolationTest.aSharedTableKeepsEveryReadAndEveryChangeToTheReadersScope: changes are read with the rule of each person
+ANY /api/v1/rdp/changes	test	LiveIsolationTest.aSharedTableKeepsEveryReadAndEveryChangeToTheReadersScope: changes are read with the rule of each person
+ANY /api/v1/rdp/tables	test	LiveIsolationTest.aSharedTableKeepsEveryReadAndEveryChangeToTheReadersScope: changes are read with the rule of each person
+ANY /error	none	the server's error page
+DELETE /api/v1/admin/alerts/rules/{owner}/{name}	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+DELETE /api/v1/admin/artifacts/uninstalled/{id}	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+DELETE /api/v1/admin/collab/holds/{id}	admin	refused without the compliance power, which reads what people wrote about every record and is given to a person for that
+DELETE /api/v1/admin/collab/threads/{tid}	admin	refused without the compliance power, which reads what people wrote about every record and is given to a person for that
+DELETE /api/v1/admin/connectors/{name}	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+DELETE /api/v1/admin/dataload/upload/{id}	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+DELETE /api/v1/admin/embed/apps/{id}	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+DELETE /api/v1/admin/hot	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+DELETE /api/v1/admin/loads/{pack}/config	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+DELETE /api/v1/admin/modules/activation/{user}	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+DELETE /api/v1/admin/packs/deploy/{id}	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+DELETE /api/v1/admin/reports/{owner}/{name}	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+DELETE /api/v1/admin/role-definitions/{name}	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+DELETE /api/v1/admin/subscriptions/{owner}/{name}	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+DELETE /api/v1/admin/tokens/{id}	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+DELETE /api/v1/admin/users/{username}	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+DELETE /api/v1/alerts/rules/{name}	own	the person's own alert rules as they wrote them; what they find is asked by the alert ways
+DELETE /api/v1/auth/sessions/{id}	none	sign-in
+DELETE /api/v1/bi/mq/subscribe/{id}	none	names and definitions of models; a standing query is the same question as in the way "a generated dataset", asked as the person each time
+DELETE /api/v1/bi/runs/schedules/{id}	test	RunSharingTest.otherRowRulesAreRecomputedAsTheRecipientAndNoRowOfTheRunnersDesksAppears: a run's rows are computed as the person, or as the rules of both
+DELETE /api/v1/bi/runs/{id}/result	test	RunSharingTest.otherRowRulesAreRecomputedAsTheRecipientAndNoRowOfTheRunnersDesksAppears: a run's rows are computed as the person, or as the rules of both
+DELETE /api/v1/bi/runs/{id}/share/{recipient}	test	RunSharingTest.otherRowRulesAreRecomputedAsTheRecipientAndNoRowOfTheRunnersDesksAppears: a run's rows are computed as the person, or as the rules of both
+DELETE /api/v1/builder/designs	own	a Design's layout and its history; its samples are asked by the ways "a Design made earlier" and "a Design's samples"
+DELETE /api/v1/builder/designs/{id}	own	a Design's layout and its history; its samples are asked by the ways "a Design made earlier" and "a Design's samples"
+DELETE /api/v1/builder/designs/{id}/bind	own	what becomes of the person's own Design: files and proposals of its layout
+DELETE /api/v1/builder/designs/{id}/samples	own	a Design's layout and its history; its samples are asked by the ways "a Design made earlier" and "a Design's samples"
+DELETE /api/v1/builder/designs/{id}/share	own	what becomes of the person's own Design: files and proposals of its layout
+DELETE /api/v1/compute/requests/{id}	own	the person's own sandboxes and requests; asking is the way "a computed answer"
+DELETE /api/v1/compute/sandboxes/{id}	own	the person's own sandboxes and requests; asking is the way "a computed answer"
+DELETE /api/v1/drafts/{draft}	own	the person's own drafts as they typed them
+DELETE /api/v1/genui/boards/{id}	own	the person's own boards; their tables are read as the live tables of the way "live table, its rows"
+DELETE /api/v1/me/arrange/{sutra}	own	the person's own arrangement
+DELETE /api/v1/me/calc-snippets/{name}	own	the person's own snippets, the settings, and sums over the numbers in the request
+DELETE /api/v1/me/layouts/{sutra}/{kind}	own	the person's own arrangement of a page
+DELETE /api/v1/me/monitors/{name}	own	the person's own monitors as they wrote them
+DELETE /api/v1/me/pages/{kind}	own	the person's own choice of layouts
+DELETE /api/v1/me/reports/{name}	own	the person's own scheduled searches and the counts of their runs
+DELETE /api/v1/me/subscriptions/{name}	own	the person's own subscriptions as they wrote them; what they deliver is asked by the subscription ways
+DELETE /api/v1/me/tokens/{id}	own	the person's own tokens
+DELETE /api/v1/me/workspaces/{name}	own	the person's own workspaces: names of records, whose pages are asked one by one
+DELETE /api/v1/me/workspaces/{name}/share	own	the person's own workspaces: names of records, whose pages are asked one by one
+DELETE /api/v1/net/file	nodes	answers the cluster's signed calls and administrators only
+DELETE /api/v1/net/members/{id}	nodes	answers the cluster's signed calls and administrators only
+DELETE /api/v1/pivot/live/{id}	own	the live pivots the person opened; opening one is asked by the way "live pivot"
+DELETE /api/v1/pivot/rollups/{id}	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+DELETE /api/v1/pivot/views/{name}	none	saved views as they are written; every answer is computed by the pivot's one door, asked by the pivot ways
+DELETE /api/v1/pivot/views/{owner}/{name}/comments/{id}	none	what people wrote about a saved view
+DELETE /api/v1/tables/external/{name}	none	files of an external table the person declares, not a kind's records
+DELETE /api/v1/threads/{tid}/follow	none	moderation of comments, with the compliance power
+DELETE /api/v1/uploads/{name}	own	the person's own files
+GET /	none	the version
+GET /actuator	none	the server's own health and counters
+GET /actuator/health	none	the server's own health and counters
+GET /actuator/health/**	none	the server's own health and counters
+GET /actuator/info	none	the server's own health and counters
+GET /actuator/metrics	none	the server's own health and counters
+GET /actuator/metrics/{requiredMetricName}	none	the server's own health and counters
+GET /api/docs	none	the description of the API
+GET /api/docs.yaml	none	the description of the API
+GET /api/docs/swagger-config	none	the description of the API
+GET /api/docs/ui	none	the description of the API
+GET /api/v1/about	none	names and versions of packs, sources and layouts
+GET /api/v1/admin/access	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/access/stats	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/ai	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/alerts	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/artifacts	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/artifacts/impact	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/artifacts/uninstalled	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/audit	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/bindings	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/bindings/map	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/busy	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/caches	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/caches/{name}/dates	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/capacity	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/capacity.xlsx	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/capacity/live	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/cluster/modules	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/collab/bridges	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/collab/exports/{id}	admin	refused without the compliance power, which reads what people wrote about every record and is given to a person for that
+GET /api/v1/admin/collab/exports/{id}/download	admin	refused without the compliance power, which reads what people wrote about every record and is given to a person for that
+GET /api/v1/admin/collab/holds	admin	refused without the compliance power, which reads what people wrote about every record and is given to a person for that
+GET /api/v1/admin/collab/outbox	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/collab/shares	admin	refused without the compliance power, which reads what people wrote about every record and is given to a person for that
+GET /api/v1/admin/collab/threads	admin	refused without the compliance power, which reads what people wrote about every record and is given to a person for that
+GET /api/v1/admin/collab/threads/hidden	admin	refused without the compliance power, which reads what people wrote about every record and is given to a person for that
+GET /api/v1/admin/collab/threads/{tid}	admin	refused without the compliance power, which reads what people wrote about every record and is given to a person for that
+GET /api/v1/admin/collab/verify	admin	refused without the compliance power, which reads what people wrote about every record and is given to a person for that
+GET /api/v1/admin/commands	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/commands/history	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/commands/{code}/impact	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/compute	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/compute/reactive	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/connectors	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/connectors/plugins	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/connectors/types/{type}/readme	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/connectors/{name}	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/connectors/{name}/history/{id}	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/connectors/{name}/index	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/connectors/{name}/suggestion	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/data-out	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/dataload	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/dataload/choices	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/dataload/item/{id}	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/dataload/report	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/distributions	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/edits	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/edits/overlays	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/embed/apps	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/embed/apps/{id}	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/embed/usage	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/engines	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/engines/history	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/engines/host	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/engines/{id}/impact	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/engines/{id}/lifecycle	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/engines/{id}/template	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/feeds	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/health	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/hot	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/hot/budgets	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/hot/health	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/hot/schedules	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/lakes/files	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/lakes/maintenance	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/lakes/maintenance/runs/{id}	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/lakes/memory	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/lakes/memory/jobs	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/lakes/runs	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/lakes/tables	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/lakes/tables/detail	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/lifecycle	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/lifecycle/graph	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/loads/{pack}/config	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/mcp/{server}/tools	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/modules	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/modules/access	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/modules/available	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/modules/status	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/modules/{id}/settings	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/node	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/packs	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/packs/history	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/packs/samples	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/packs/{name}/datasource	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/packs/{name}/detail	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/packs/{pack}/data	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/registry	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/reports	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/retry	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/role-definitions	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/role-definitions/permissions	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/role-definitions/{name}	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/roles	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/settings	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/settings/paths	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/settings/proposals	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/settings/proposals/overrides	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/settings/proposals/overrides/history	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/sources/roots	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/status	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/subscriptions	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/tokens	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/users	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/users/{username}	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/{type:modules|packs|connectors|engines}/{name}/health	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/{type:modules|packs|connectors}/{name}/lifecycle	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/{type:modules|packs|connectors}/{name}/stats	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/ai/models	none	sends what the person wrote to the model or the tool they name, with their own token
+GET /api/v1/alerts/rules	own	the person's own alert rules as they wrote them; what they find is asked by the alert ways
+GET /api/v1/alerts/rules/{name}	own	the person's own alert rules as they wrote them; what they find is asked by the alert ways
+GET /api/v1/alerts/suggestions/{kind}	own	the person's own alert rules as they wrote them; what they find is asked by the alert ways
+GET /api/v1/auth/me	none	the person's own sign-in
+GET /api/v1/auth/sessions/{id}	none	sign-in
+GET /api/v1/bi/admin/runs	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/bi/datasets/{id}	none	names, definitions and refreshes of datasets; a dataset is asked as a model, by the way "a dataset over the kind, by its other routes"
+GET /api/v1/bi/datasets/{id}/layers	none	names, columns and counts of a dataset's layers; its rows are asked by the way "a dataset over the kind, by its other routes"
+GET /api/v1/bi/datasets/{id}/refresh	none	names, definitions and refreshes of datasets; a dataset is asked as a model, by the way "a dataset over the kind, by its other routes"
+GET /api/v1/bi/engine	none	names, definitions and refreshes of datasets; a dataset is asked as a model, by the way "a dataset over the kind, by its other routes"
+GET /api/v1/bi/expr/functions	none	checks the text of an expression
+GET /api/v1/bi/layer-datasets/{id}	none	names and definitions of models; a standing query is the same question as in the way "a generated dataset", asked as the person each time
+GET /api/v1/bi/lineage/{ref}	none	names and definitions of models; a standing query is the same question as in the way "a generated dataset", asked as the person each time
+GET /api/v1/bi/model/kinds	none	names, definitions and refreshes of datasets; a dataset is asked as a model, by the way "a dataset over the kind, by its other routes"
+GET /api/v1/bi/models	none	names and definitions of models; a standing query is the same question as in the way "a generated dataset", asked as the person each time
+GET /api/v1/bi/models/roles	none	names and definitions of models; a standing query is the same question as in the way "a generated dataset", asked as the person each time
+GET /api/v1/bi/models/{id}/consumers	none	names and definitions of models; a standing query is the same question as in the way "a generated dataset", asked as the person each time
+GET /api/v1/bi/models/{id}/impact	none	names and definitions of models; a standing query is the same question as in the way "a generated dataset", asked as the person each time
+GET /api/v1/bi/reports/{id}/envelope	none	names of the fields and measures a report asks for (ReportModels), never an answer; the report's answers are asked as in the way "a generated dataset"
+GET /api/v1/bi/runs	test	RunSharingTest.otherRowRulesAreRecomputedAsTheRecipientAndNoRowOfTheRunnersDesksAppears: a run's rows are computed as the person, or as the rules of both
+GET /api/v1/bi/runs/events	test	RunSharingTest.otherRowRulesAreRecomputedAsTheRecipientAndNoRowOfTheRunnersDesksAppears: a run's rows are computed as the person, or as the rules of both
+GET /api/v1/bi/runs/schedules	test	RunSharingTest.otherRowRulesAreRecomputedAsTheRecipientAndNoRowOfTheRunnersDesksAppears: a run's rows are computed as the person, or as the rules of both
+GET /api/v1/bi/runs/settings	test	RunSharingTest.otherRowRulesAreRecomputedAsTheRecipientAndNoRowOfTheRunnersDesksAppears: a run's rows are computed as the person, or as the rules of both
+GET /api/v1/bi/runs/{id}	test	RunSharingTest.otherRowRulesAreRecomputedAsTheRecipientAndNoRowOfTheRunnersDesksAppears: a run's rows are computed as the person, or as the rules of both
+GET /api/v1/bi/runs/{id}/result	test	RunSharingTest.otherRowRulesAreRecomputedAsTheRecipientAndNoRowOfTheRunnersDesksAppears: a run's rows are computed as the person, or as the rules of both
+GET /api/v1/builder/designs/binding	own	what becomes of the person's own Design: files and proposals of its layout
+GET /api/v1/business-date	none	the business date
+GET /api/v1/calc/settings	own	the person's own snippets, the settings, and sums over the numbers in the request
+GET /api/v1/changes/settings	none	the settings of changes
+GET /api/v1/collab	none	whether sharing is on for a kind
+GET /api/v1/command/aliases	own	the person's own aliases and the commands they typed
+GET /api/v1/command/history	own	the commands the person typed, as they typed them
+GET /api/v1/compute/peer/load	nodes	answers the cluster's signed calls and administrators only
+GET /api/v1/compute/requests/{id}/stream	own	state, progress and times of the person's own request, never its document; the document is asked by the way "a computed answer"
+GET /api/v1/compute/sandboxes	own	the person's own sandboxes and requests; asking is the way "a computed answer"
+GET /api/v1/console/bootstrap	none	settings and files of the console
+GET /api/v1/data	none	which datasets a person may open and how many dates each has
+GET /api/v1/directory	none	names of people
+GET /api/v1/distribution/status	own	the person's own subscriptions as they wrote them; what they deliver is asked by the subscription ways
+GET /api/v1/drafts/{draft}	test	DraftsTest.aDraftIsNotGivenBackToAPersonWhoNowSeesOnlySomeOfTheKindsRecords: a kept draft carries the record's values as they were
+GET /api/v1/embed/apps/origins	none	embedding applications and their tokens
+GET /api/v1/embed/check	none	embedding applications and their tokens
+GET /api/v1/embed/jwks	none	embedding applications and their tokens
+GET /api/v1/engines	test	PrincipalAccessModuleRowsTest.theRolesRuleAndTheModulesBothMustPass: an engine reads each kind with the person's row rule
+GET /api/v1/engines/platform	test	PrincipalAccessModuleRowsTest.theRolesRuleAndTheModulesBothMustPass: an engine reads each kind with the person's row rule
+GET /api/v1/engines/{id}	test	PrincipalAccessModuleRowsTest.theRolesRuleAndTheModulesBothMustPass: an engine reads each kind with the person's row rule
+GET /api/v1/engines/{id}/health	test	PrincipalAccessModuleRowsTest.theRolesRuleAndTheModulesBothMustPass: an engine reads each kind with the person's row rule
+GET /api/v1/engines/{id}/outputs/{output}	test	PrincipalAccessModuleRowsTest.theRolesRuleAndTheModulesBothMustPass: an engine reads each kind with the person's row rule
+GET /api/v1/engines/{id}/outputs/{output}/live	test	PrincipalAccessModuleRowsTest.theRolesRuleAndTheModulesBothMustPass: an engine reads each kind with the person's row rule
+GET /api/v1/engines/{id}/stats	test	PrincipalAccessModuleRowsTest.theRolesRuleAndTheModulesBothMustPass: an engine reads each kind with the person's row rule
+GET /api/v1/explain	module	the parts of a number come from the module or the pivot that computed it, asked as the person
+GET /api/v1/explain/kinds	module	the parts of a number come from the module or the pivot that computed it, asked as the person
+GET /api/v1/genui/ask	test	GenUiAskTest.theToolsAnswerAsTheSignedInUserAndNoRowGoesToTheModel: the model reads tables as the person
+GET /api/v1/genui/boards	test	GenUiBoardViewTest.aBoardOverAKindShowsNothingToAPersonWithARowRuleOnIt: a board holds its text, never a row; its tables are read as the person who opens it
+GET /api/v1/genui/boards/{id}	test	GenUiBoardViewTest.aBoardOverAKindShowsNothingToAPersonWithARowRuleOnIt: a board holds its text, never a row; its tables are read as the person who opens it
+GET /api/v1/genui/boards/{id}/version	own	the person's own boards; their tables are read as the live tables of the way "live table, its rows"
+GET /api/v1/genui/boards/{id}/view	test	GenUiBoardViewTest.aBoardOverAKindShowsNothingToAPersonWithARowRuleOnIt: a board holds its text, never a row; its tables are read as the person who opens it
+GET /api/v1/genui/fragments/{library}/{name}	none	the library's parts
+GET /api/v1/health/live	none	that the server is alive
+GET /api/v1/homes	module	a Home's tables, tiles and facts come from the modules that declare them, each asked with the person
+GET /api/v1/homes/facts	module	a Home's tables, tiles and facts come from the modules that declare them, each asked with the person
+GET /api/v1/homes/view	module	a Home's tables, tiles and facts come from the modules that declare them, each asked with the person
+GET /api/v1/homes/{home}	module	a Home's tables, tiles and facts come from the modules that declare them, each asked with the person
+GET /api/v1/homes/{home}/status	module	a Home's tables, tiles and facts come from the modules that declare them, each asked with the person
+GET /api/v1/homes/{home}/tables/{table}	module	a Home's tables, tiles and facts come from the modules that declare them, each asked with the person
+GET /api/v1/homes/{home}/why	module	a Home's tables, tiles and facts come from the modules that declare them, each asked with the person
+GET /api/v1/me/arrange/{sutra}	own	the person's own arrangement
+GET /api/v1/me/calc-snippets	own	the person's own snippets, the settings, and sums over the numbers in the request
+GET /api/v1/me/console	none	settings and files of the console
+GET /api/v1/me/layouts/{sutra}/{kind}	own	the person's own arrangement of a page
+GET /api/v1/me/layouts/{sutra}/{kind}/promotion	own	the person's own arrangement of a page
+GET /api/v1/me/monitors	own	the person's own monitors as they wrote them
+GET /api/v1/me/packs	none	names and versions of packs, sources and layouts
+GET /api/v1/me/pages	own	the person's own choice of layouts
+GET /api/v1/me/reports	own	the person's own scheduled searches and the counts of their runs
+GET /api/v1/me/reports/{name}	own	the person's own scheduled searches and the counts of their runs
+GET /api/v1/me/settings	own	the person's own settings
+GET /api/v1/me/studio-tests/{sutra}	own	the kinds and ids the person chose to test a layout with; the records are asked by the way "Studio preview"
+GET /api/v1/me/subscriptions	own	the person's own subscriptions as they wrote them; what they deliver is asked by the subscription ways
+GET /api/v1/me/token	own	the person's own tokens
+GET /api/v1/me/tokens	own	the person's own tokens
+GET /api/v1/me/tokens/scopes	own	the person's own tokens
+GET /api/v1/me/workspaces/{name}/share	own	the person's own workspaces: names of records, whose pages are asked one by one
+GET /api/v1/modules	none	names of modules
+GET /api/v1/modules/route	none	names, versions and files of modules
+GET /api/v1/modules/{id}/commands	none	words and commands of modules
+GET /api/v1/net/access	none	the cluster's own security settings; no record
+GET /api/v1/net/capabilities	none	the cluster's members, versions and health; no record
+GET /api/v1/net/changes/{kind}	nodes	answers the cluster's signed calls and administrators only
+GET /api/v1/net/digest	none	the cluster's members, versions and health; no record
+GET /api/v1/net/edits/follow	nodes	answers the cluster's signed calls and administrators only
+GET /api/v1/net/explain	none	which node answers a kind and how often; no record
+GET /api/v1/net/fetch/{kind}/{id}	nodes	answers the cluster's signed calls and administrators only
+GET /api/v1/net/file	nodes	answers the cluster's signed calls and administrators only
+GET /api/v1/net/file/revision	nodes	answers the cluster's signed calls and administrators only
+GET /api/v1/net/files	nodes	answers the cluster's signed calls and administrators only
+GET /api/v1/net/group/{kind}/{id}	nodes	answers the cluster's signed calls and administrators only
+GET /api/v1/net/history/{kind}/{id}	nodes	answers the cluster's signed calls and administrators only
+GET /api/v1/net/list/{kind}	nodes	answers the cluster's signed calls and administrators only
+GET /api/v1/net/members	none	the cluster's members, versions and health; no record
+GET /api/v1/net/modules/status	none	names, versions and files of modules
+GET /api/v1/net/ping	none	the cluster's members, versions and health; no record
+GET /api/v1/net/placement	nodes	answers the cluster's signed calls and administrators only
+GET /api/v1/net/search	nodes	answers the cluster's signed calls and administrators only
+GET /api/v1/net/security	none	the cluster's own security settings; no record
+GET /api/v1/net/subscribe/{kind}/{id}	nodes	answers the cluster's signed calls and administrators only
+GET /api/v1/net/switches	nodes	answers the cluster's signed calls and administrators only
+GET /api/v1/net/traffic	none	which node answers a kind and how often; no record
+GET /api/v1/notify/options	own	how the person is told
+GET /api/v1/packs	none	names and versions of packs, sources and layouts
+GET /api/v1/packs/{name}/console	none	settings and files of the console
+GET /api/v1/packs/{name}/console/files/**	none	settings and files of the console
+GET /api/v1/packs/{name}/readme	none	a pack's README
+GET /api/v1/pivot/catalogue	none	the fields of a source with their types, no value of a record
+GET /api/v1/pivot/functions	none	functions and saved views as they are written, tried on the sample in the request
+GET /api/v1/pivot/functions/{owner}/{name}	none	functions and saved views as they are written, tried on the sample in the request
+GET /api/v1/pivot/paths	none	an administrator's list of the document paths people typed; refused to everyone else
+GET /api/v1/pivot/rollups	none	the names of roll-ups; making one is an administrator's
+GET /api/v1/pivot/views	none	saved views as they are written; every answer is computed by the pivot's one door, asked by the pivot ways
+GET /api/v1/pivot/views/{owner}/{name}	none	saved views as they are written; every answer is computed by the pivot's one door, asked by the pivot ways
+GET /api/v1/pivot/views/{owner}/{name}/comments	none	what people wrote about a saved view
+GET /api/v1/pivot/views/{owner}/{name}/diff	none	functions and saved views as they are written, tried on the sample in the request
+GET /api/v1/pivot/views/{owner}/{name}/versions	none	functions and saved views as they are written, tried on the sample in the request
+GET /api/v1/pivot/views/{owner}/{name}/versions/{version}	none	functions and saved views as they are written, tried on the sample in the request
+GET /api/v1/rachana/blocks	none	the language's blocks and schema
+GET /api/v1/rachana/blocks/{name}/{version}	none	the language's blocks and schema
+GET /api/v1/rachana/schema	none	the language's blocks and schema
+GET /api/v1/rdp/links	test	LiveIsolationTest.aSharedTableKeepsEveryReadAndEveryChangeToTheReadersScope: changes are read with the rule of each person
+GET /api/v1/sources	none	names and versions of packs, sources and layouts
+GET /api/v1/sources/roots	none	folders
+GET /api/v1/studio/settings	none	layouts, and what is inferred from the document in the request
+GET /api/v1/sutras	none	names and versions of packs, sources and layouts
+GET /api/v1/sutras/library	none	layouts of the library
+GET /api/v1/sutras/library/{name}/{version}	none	layouts of the library
+GET /api/v1/sutras/problems	none	names and versions of packs, sources and layouts
+GET /api/v1/sutras/proposals	none	proposals of layouts
+GET /api/v1/sutras/proposals/{id}	none	proposals of layouts
+GET /api/v1/sutras/{name}/history	none	proposals of layouts
+GET /api/v1/sutras/{name}/{version}	none	names and versions of packs, sources and layouts
+GET /api/v1/sutras/{name}/{version}/source	none	layouts, and what is inferred from the document in the request
+GET /api/v1/tables/editor/history	none	definitions of tables and models; the records a definition shows are asked by the way "a table's preview"
+GET /api/v1/tables/editor/impact	none	definitions of tables and models; the records a definition shows are asked by the way "a table's preview"
+GET /api/v1/tables/editor/object	none	definitions of tables and models; the records a definition shows are asked by the way "a table's preview"
+GET /api/v1/tables/editor/objects	none	definitions of tables and models; the records a definition shows are asked by the way "a table's preview"
+GET /api/v1/tables/editor/prefs	none	definitions of tables and models; the records a definition shows are asked by the way "a table's preview"
+GET /api/v1/tables/editor/python/runtime	none	definitions of tables and models; the records a definition shows are asked by the way "a table's preview"
+GET /api/v1/tables/editor/python/templates	none	definitions of tables and models; the records a definition shows are asked by the way "a table's preview"
+GET /api/v1/tables/editor/sources	none	definitions of tables and models; the records a definition shows are asked by the way "a table's preview"
+GET /api/v1/tables/external	none	files of an external table the person declares, not a kind's records
+GET /api/v1/tables/external/{name}/preview	none	files of an external table the person declares, not a kind's records
+GET /api/v1/ui-kit	none	the library's files
+GET /api/v1/ui-kit/assets/**	none	the library's files
+GET /api/v1/uploads	own	the person's own files
+GET /api/v1/version	none	the version
+GET /api/v1/viewmodel/schema	none	the schema of a page
+GET /api/v1/views/switched-off/{kind}	none	which command a kind had
+GET /public/about	none	the product's name
+GET /public/modules/console	none	names, versions and files of modules
+GET /public/modules/console/{id}/{version}	none	names, versions and files of modules
+GET /public/modules/manifests	none	names, versions and files of modules
+PATCH /api/v1/builder/designs/{id}	own	a Design's layout and its history; its samples are asked by the ways "a Design made earlier" and "a Design's samples"
+PATCH /api/v1/me/settings	own	the person's own settings
+POST /api/v1/admin/ai/test	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/alerts/rules/{owner}/{name}/pause	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/alerts/rules/{owner}/{name}/resume	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/artifacts/bi	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/artifacts/bi/check	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/artifacts/disable	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/artifacts/enable	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/artifacts/uninstall	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/artifacts/uninstalled/{id}/restore	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/bindings/proposals	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/bindings/proposals/{id}/approve	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/bindings/proposals/{id}/reject	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/bindings/proposals/{id}/withdraw	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/bindings/reload	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/caches/{name}/purge	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/cluster/placement/plans	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/cluster/placement/plans/{id}/apply	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/cluster/placement/plans/{id}/reject	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/cluster/placement/plans/{id}/withdraw	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/cluster/placement/reload	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/collab/bridges/{name}/test	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/collab/comments/{cid}/hide	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/collab/comments/{cid}/unhide	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/collab/exports	admin	refused without the compliance power, which reads what people wrote about every record and is given to a person for that
+POST /api/v1/admin/collab/holds	admin	refused without the compliance power, which reads what people wrote about every record and is given to a person for that
+POST /api/v1/admin/collab/mail-test	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/collab/outbox/{seq}/retry	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/collab/retention/run	admin	refused without the compliance power, which reads what people wrote about every record and is given to a person for that
+POST /api/v1/admin/commands	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/compute/functions/clear	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/compute/functions/recheck	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/compute/pools/{pool}/build	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/compute/pools/{pool}/test	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/compute/requests/{id}/revoke	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/compute/running/{id}/cancel	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/connectors/{name}/enabled	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/connectors/{name}/index/reload	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/connectors/{name}/parse	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/connectors/{name}/preview	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/connectors/{name}/render	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/connectors/{name}/reset	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/connectors/{name}/restore/{id}	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/connectors/{name}/test	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/connectors/{name}/validate	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/data-out/streams/{id}/stop	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/dataload/pick	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/dataload/ready/check	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/dataload/ready/preview	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/dataload/ready/push	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/dataload/ready/read	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/dataload/retry	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/dataload/run	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/dataload/undo	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/dataload/upload	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/dataload/upload/part	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/edits/connectors/{name}	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/edits/overlays/{change}/withdraw	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/embed/apps	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/embed/apps/{id}/disable	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/embed/apps/{id}/enable	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/embed/apps/{id}/rotate-secret	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/engines	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/engines/{id}/asks/{name}	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/engines/{id}/lifecycle/{action}	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/feeds/{feed}/run	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/hot/load	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/hot/pin	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/hot/unpin	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/lakes/maintenance/command	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/lakes/maintenance/runs	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/lakes/maintenance/runs/{id}/cancel	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/lakes/maintenance/schedules	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/lakes/maintenance/schedules/delete	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/lakes/maintenance/schedules/pause	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/lakes/memory/refill/{table}	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/modules	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/modules/add	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/modules/remove	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/node/drain	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/packs/deploy	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/packs/deploy/{id}	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/packs/deploy/{id}/connectors	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/packs/{name}/load	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/packs/{name}/rollback	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/packs/{name}/unload	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/packs/{pack}/data	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/registry/{name}/rollback	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/registry/{name}/{version}/install	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/retry/{area}	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/settings/proposals	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/settings/proposals/overrides/reset	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/settings/proposals/overrides/restore	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/settings/proposals/{id}/approve	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/settings/proposals/{id}/reject	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/settings/proposals/{id}/withdraw	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/settings/secret-keys	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/sources/roots	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/subscriptions/{owner}/{name}/pause	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/subscriptions/{owner}/{name}/resume	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/uploads/sweep	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/users	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/users/{username}/enabled	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/users/{username}/password	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/{type:modules|packs|connectors}/{name}/lifecycle/{transition}	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/ai/chat	none	sends what the person wrote to the model or the tool they name, with their own token
+POST /api/v1/ai/mcp/{server}/tools/{tool}	none	sends what the person wrote to the model or the tool they name, with their own token
+POST /api/v1/alerts/rules/{name}/pause	own	the person's own alert rules as they wrote them; what they find is asked by the alert ways
+POST /api/v1/alerts/rules/{name}/resume	own	the person's own alert rules as they wrote them; what they find is asked by the alert ways
+POST /api/v1/alerts/{action:acknowledge|resolve|snooze|assign}	own	the person's own alert rules as they wrote them; what they find is asked by the alert ways
+POST /api/v1/auth/login	none	the person's own sign-in
+POST /api/v1/auth/oidc	none	sign-in
+POST /api/v1/auth/password	none	the person's own sign-in
+POST /api/v1/auth/sessions	none	sign-in
+POST /api/v1/bi/admin/runs/suggestions/{sid}/accept	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/bi/admin/runs/suggestions/{sid}/dismiss	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/bi/admin/runs/{id}/cancel	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/bi/datasets/validate	none	names, definitions and refreshes of datasets; a dataset is asked as a model, by the way "a dataset over the kind, by its other routes"
+POST /api/v1/bi/datasets/{id}/query	none	removed: always answers 410 with the query to ask instead
+POST /api/v1/bi/datasets/{id}/refresh	none	names, definitions and refreshes of datasets; a dataset is asked as a model, by the way "a dataset over the kind, by its other routes"
+POST /api/v1/bi/datasets/{id}/transform/run	none	removed: always refuses and says what to write instead
+POST /api/v1/bi/expr/validate	none	checks the text of an expression
+POST /api/v1/bi/models/validate	none	names and definitions of models; a standing query is the same question as in the way "a generated dataset", asked as the person each time
+POST /api/v1/bi/models/{ref}/preview-as	test	LimitedViewPreviewTest.anotherRolesAnswerIsNeverAskedForAPersonWithALimitedView: refused to a person with a limited view of a kind the model reads
+POST /api/v1/bi/mq/validate	none	names and definitions of models; a standing query is the same question as in the way "a generated dataset", asked as the person each time
+POST /api/v1/bi/runs	test	RunSharingTest.otherRowRulesAreRecomputedAsTheRecipientAndNoRowOfTheRunnersDesksAppears: a run's rows are computed as the person, or as the rules of both
+POST /api/v1/bi/runs/estimate	test	RunSharingTest.otherRowRulesAreRecomputedAsTheRecipientAndNoRowOfTheRunnersDesksAppears: a run's rows are computed as the person, or as the rules of both
+POST /api/v1/bi/runs/{id}/cancel	test	RunSharingTest.otherRowRulesAreRecomputedAsTheRecipientAndNoRowOfTheRunnersDesksAppears: a run's rows are computed as the person, or as the rules of both
+POST /api/v1/bi/runs/{id}/confirm	test	RunSharingTest.otherRowRulesAreRecomputedAsTheRecipientAndNoRowOfTheRunnersDesksAppears: a run's rows are computed as the person, or as the rules of both
+POST /api/v1/bi/runs/{id}/export	test	RunSharingTest.otherRowRulesAreRecomputedAsTheRecipientAndNoRowOfTheRunnersDesksAppears: a run's rows are computed as the person, or as the rules of both
+POST /api/v1/bi/runs/{id}/keep	test	RunSharingTest.otherRowRulesAreRecomputedAsTheRecipientAndNoRowOfTheRunnersDesksAppears: a run's rows are computed as the person, or as the rules of both
+POST /api/v1/bi/runs/{id}/promote	test	RunSharingTest.otherRowRulesAreRecomputedAsTheRecipientAndNoRowOfTheRunnersDesksAppears: a run's rows are computed as the person, or as the rules of both
+POST /api/v1/bi/runs/{id}/rerun	test	RunSharingTest.otherRowRulesAreRecomputedAsTheRecipientAndNoRowOfTheRunnersDesksAppears: a run's rows are computed as the person, or as the rules of both
+POST /api/v1/bi/runs/{id}/schedule	test	RunSharingTest.otherRowRulesAreRecomputedAsTheRecipientAndNoRowOfTheRunnersDesksAppears: a run's rows are computed as the person, or as the rules of both
+POST /api/v1/bi/runs/{id}/share	test	RunSharingTest.otherRowRulesAreRecomputedAsTheRecipientAndNoRowOfTheRunnersDesksAppears: a run's rows are computed as the person, or as the rules of both
+POST /api/v1/bi/sql/validate	none	checks the text of a query
+POST /api/v1/builder/design	none	works on the layout and the samples in the request
+POST /api/v1/builder/designs/import	own	what becomes of the person's own Design: files and proposals of its layout
+POST /api/v1/builder/designs/{id}/bind	own	what becomes of the person's own Design: files and proposals of its layout
+POST /api/v1/builder/designs/{id}/ops	own	a Design's layout and its history; its samples are asked by the ways "a Design made earlier" and "a Design's samples"
+POST /api/v1/builder/designs/{id}/propose	own	what becomes of the person's own Design: files and proposals of its layout
+POST /api/v1/builder/designs/{id}/rebase	own	what becomes of the person's own Design: files and proposals of its layout
+POST /api/v1/builder/designs/{id}/save-file	own	what becomes of the person's own Design: files and proposals of its layout
+POST /api/v1/builder/designs/{id}/share	own	what becomes of the person's own Design: files and proposals of its layout
+POST /api/v1/builder/designs/{id}/sync	own	what becomes of the person's own Design: files and proposals of its layout
+POST /api/v1/builder/edit	none	works on the layout and the samples in the request
+POST /api/v1/builder/shape	none	works on the layout and the samples in the request
+POST /api/v1/builder/suggest	none	works on the layout and the samples in the request
+POST /api/v1/calc/stats/{fn}	own	the person's own snippets, the settings, and sums over the numbers in the request
+POST /api/v1/compute/events	own	the person's own sandboxes and requests; asking is the way "a computed answer"
+POST /api/v1/compute/peer/cancel/{id}	nodes	answers the cluster's signed calls and administrators only
+POST /api/v1/compute/peer/run	nodes	answers the cluster's signed calls and administrators only
+POST /api/v1/compute/sandboxes	own	the person's own sandboxes and requests; asking is the way "a computed answer"
+POST /api/v1/compute/sandboxes/{id}/copy	own	the person's own sandboxes and requests; asking is the way "a computed answer"
+POST /api/v1/embed/sign-in-window	none	embedding applications and their tokens
+POST /api/v1/embed/token	none	embedding applications and their tokens
+POST /api/v1/engines/{id}/output	test	PrincipalAccessModuleRowsTest.theRolesRuleAndTheModulesBothMustPass: an engine reads each kind with the person's row rule
+POST /api/v1/explain	module	the parts of a number come from the module or the pivot that computed it, asked as the person
+POST /api/v1/forms/check	none	checks the values in the request
+POST /api/v1/genui/ask	test	GenUiAskTest.theToolsAnswerAsTheSignedInUserAndNoRowGoesToTheModel: the model reads tables as the person
+POST /api/v1/genui/boards	own	the person's own boards; their tables are read as the live tables of the way "live table, its rows"
+POST /api/v1/genui/boards/{id}/save	own	the person's own boards; their tables are read as the live tables of the way "live table, its rows"
+POST /api/v1/genui/check	none	checks the text of a board
+POST /api/v1/genui/fragments/search	none	the library's parts
+POST /api/v1/homes/admin/reload	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/homes/admin/snapshot	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/homes/state	module	a Home's tables, tiles and facts come from the modules that declare them, each asked with the person
+POST /api/v1/me/inbox/read	own	how many entries the person has, and that they read them
+POST /api/v1/me/layouts/{sutra}/{kind}/promotion	own	the person's own arrangement of a page
+POST /api/v1/me/subscriptions/{name}/pause	own	the person's own subscriptions as they wrote them; what they deliver is asked by the subscription ways
+POST /api/v1/me/subscriptions/{name}/resume	own	the person's own subscriptions as they wrote them; what they deliver is asked by the subscription ways
+POST /api/v1/me/tokens	own	the person's own tokens
+POST /api/v1/modules/needs	none	names, versions and files of modules
+POST /api/v1/modules/word	none	words and commands of modules
+POST /api/v1/net/console-event	nodes	answers the cluster's signed calls and administrators only
+POST /api/v1/net/drain	nodes	answers the cluster's signed calls and administrators only
+POST /api/v1/net/edits/append	nodes	answers the cluster's signed calls and administrators only
+POST /api/v1/net/edits/changed	nodes	answers the cluster's signed calls and administrators only
+POST /api/v1/net/engines	nodes	answers the cluster's signed calls and administrators only
+POST /api/v1/net/file/check	nodes	answers the cluster's signed calls and administrators only
+POST /api/v1/net/gossip	none	the cluster's members, versions and health; no record
+POST /api/v1/net/leave	nodes	answers the cluster's signed calls and administrators only
+POST /api/v1/net/modules/operation/{module}/{name}	nodes	answers the cluster's signed calls and administrators only
+POST /api/v1/net/pivot/partials	nodes	answers the cluster's signed calls and administrators only
+POST /api/v1/net/placement	nodes	answers the cluster's signed calls and administrators only
+POST /api/v1/net/rejoin	nodes	answers the cluster's signed calls and administrators only
+POST /api/v1/net/seeds	nodes	answers the cluster's signed calls and administrators only
+POST /api/v1/net/state	nodes	answers the cluster's signed calls and administrators only
+POST /api/v1/net/undrain	nodes	answers the cluster's signed calls and administrators only
+POST /api/v1/pivot/functions	none	functions and saved views as they are written, tried on the sample in the request
+POST /api/v1/pivot/functions/test	none	functions and saved views as they are written, tried on the sample in the request
+POST /api/v1/pivot/functions/{owner}/{ref}/revoke	none	functions and saved views as they are written, tried on the sample in the request
+POST /api/v1/pivot/functions/{owner}/{ref}/submit	none	functions and saved views as they are written, tried on the sample in the request
+POST /api/v1/pivot/inline	own	a pivot of the rows in the request
+POST /api/v1/pivot/promote	none	makes a layout of a saved view
+POST /api/v1/pivot/rollups	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/pivot/rollups/{id}/refresh	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/pivot/views	none	saved views as they are written; every answer is computed by the pivot's one door, asked by the pivot ways
+POST /api/v1/pivot/views/{name}/restore	none	functions and saved views as they are written, tried on the sample in the request
+POST /api/v1/pivot/views/{owner}/{name}/comments	none	what people wrote about a saved view
+POST /api/v1/pivot/views/{owner}/{name}/comments/{id}/reopen	none	what people wrote about a saved view
+POST /api/v1/pivot/views/{owner}/{name}/comments/{id}/resolve	none	what people wrote about a saved view
+POST /api/v1/rdp/changes/{sub}/window	test	LiveIsolationTest.aSharedTableKeepsEveryReadAndEveryChangeToTheReadersScope: changes are read with the rule of each person
+POST /api/v1/sources/inspect	none	files of an external table the person declares, not a kind's records
+POST /api/v1/studio/inferred	none	layouts, and what is inferred from the document in the request
+POST /api/v1/subscriptions/preview	own	the person's own subscriptions as they wrote them; what they deliver is asked by the subscription ways
+POST /api/v1/sutras	none	layouts, and what is inferred from the document in the request
+POST /api/v1/tables/editor/access	none	definitions of tables and models; the records a definition shows are asked by the way "a table's preview"
+POST /api/v1/tables/editor/check	none	definitions of tables and models; the records a definition shows are asked by the way "a table's preview"
+POST /api/v1/tables/editor/dax	none	definitions of tables and models; the records a definition shows are asked by the way "a table's preview"
+POST /api/v1/tables/editor/propose	none	definitions of tables and models; the records a definition shows are asked by the way "a table's preview"
+POST /api/v1/tables/editor/python/contract	none	definitions of tables and models; the records a definition shows are asked by the way "a table's preview"
+POST /api/v1/tables/editor/python/notebook	none	definitions of tables and models; the records a definition shows are asked by the way "a table's preview"
+POST /api/v1/tables/editor/python/run	none	reads its inputs through PythonTableRuns.read, the door of the way "a Python input", before anything runs
+POST /api/v1/tables/editor/save	none	definitions of tables and models; the records a definition shows are asked by the way "a table's preview"
+POST /api/v1/tables/editor/statement	none	definitions of tables and models; the records a definition shows are asked by the way "a table's preview"
+POST /api/v1/tables/external	none	files of an external table the person declares, not a kind's records
+POST /api/v1/tables/external/{name}/refresh	none	files of an external table the person declares, not a kind's records
+POST /api/v1/uploads	own	the person's own files
+POST /launcher/stop	none	stops the server for its launcher, with the launcher's own secret
+PUT /api/v1/admin/busy/override	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+PUT /api/v1/admin/connectors/{name}	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+PUT /api/v1/admin/embed/apps/{id}	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+PUT /api/v1/admin/lakes/maintenance/settings	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+PUT /api/v1/admin/loads/{pack}/config	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+PUT /api/v1/admin/packs/samples	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+PUT /api/v1/admin/packs/{name}	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+PUT /api/v1/admin/role-definitions/{name}	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+PUT /api/v1/admin/users/{username}	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+PUT /api/v1/bi/runs/schedules/{id}	test	RunSharingTest.otherRowRulesAreRecomputedAsTheRecipientAndNoRowOfTheRunnersDesksAppears: a run's rows are computed as the person, or as the rules of both
+PUT /api/v1/builder/designs/{id}/about	own	the About text of the person's own Design
+PUT /api/v1/builder/designs/{id}/form	own	the form of the person's own Design
+PUT /api/v1/command/aliases	own	the person's own aliases and the commands they typed
+PUT /api/v1/compute/sandboxes/{id}	own	the person's own sandboxes and requests; asking is the way "a computed answer"
+PUT /api/v1/drafts/{draft}	test	DraftsTest.aDraftIsNotGivenBackToAPersonWhoNowSeesOnlySomeOfTheKindsRecords: saved through the same door as a new draft, which the way "a draft" asks
+PUT /api/v1/genui/boards/{id}	own	the person's own boards; their tables are read as the live tables of the way "live table, its rows"
+PUT /api/v1/homes/me	module	a Home's tables, tiles and facts come from the modules that declare them, each asked with the person
+PUT /api/v1/me/arrange/{sutra}	own	the person's own arrangement
+PUT /api/v1/me/calc-snippets/{name}	own	the person's own snippets, the settings, and sums over the numbers in the request
+PUT /api/v1/me/packs	none	names and versions of packs, sources and layouts
+PUT /api/v1/me/pages/{kind}	own	the person's own choice of layouts
+PUT /api/v1/me/phone	own	how the person is told
+PUT /api/v1/me/studio-tests/{sutra}	own	the person's own test cases
+PUT /api/v1/me/workspaces/{name}	own	the person's own workspaces: names of records, whose pages are asked one by one
+PUT /api/v1/me/workspaces/{name}/share	own	the person's own workspaces: names of records, whose pages are asked one by one
+PUT /api/v1/modules/mine/{id}	none	words and commands of modules
+PUT /api/v1/net/access	none	the cluster's own security settings; no record
+PUT /api/v1/net/file	nodes	answers the cluster's signed calls and administrators only
+PUT /api/v1/tables/editor/prefs	none	definitions of tables and models; the records a definition shows are asked by the way "a table's preview"
+controller MarketLandingController	module	the Market home's figures: read through the kernel's services (search, documents, history) as the person, which refuse a kind a row rule limits; the figure is left out and the reason noted
+module Banking	module	closed by the module: a person with a row rule on one of its kinds sees totals, no single record (the tests are in Banking)

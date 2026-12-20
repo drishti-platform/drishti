@@ -503,7 +503,7 @@ public final class LaunchRoots implements EnvironmentPostProcessor, Ordered {
     static Map<String, String> anchorSettings(List<String> keys, Function<String, String> property, Path home, List<String> problems) {
         Map<String, String> out = new LinkedHashMap<>();
         for (String k : keys) {
-            if (k.equals(HOME) || k.contains(".routes.")) {      // a route maps a kind (such as exposure-path) to its source: a name, not a path
+            if (k.equals(HOME) || com.ash.drishtiplatform.framework.common.NamedKeys.server(k)) {   // ends in a name (the kind exposure-path, a role): not a path
                 continue;
             }
             String v = property.apply(k);

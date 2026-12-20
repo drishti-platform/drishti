@@ -314,8 +314,8 @@ class ModuleDoorsInventoryTest {
         });
         p.put(Door.LINK, f -> {
             String src = source("security/Entitlements.java");
-            return held(src.contains("mayOpen(p, i.link().kind())") && src.contains("mayOpen(p, k.link().kind())") && !f.entitlements.mayOpen(OUTSIDER, "QSRKIND"),
-                    "a link to a kind of the module (restrict follows mayOpen)");
+            return held(src.contains("mayOpenKind(p, i.link().kind())") && src.contains("mayOpenKind(p, k.link().kind())") && !f.entitlements.mayOpenKind(OUTSIDER, "QSRKIND"),
+                    "a link to a kind of the module (restrict follows mayOpenKind)");
         });
         p.put(Door.WORD, f -> held(!f.registry.functionAllowed(f.subject(OUTSIDER), "QSR"), "functionAllowed of a word of the module")
                 + control(f.registry.functionAllowed(f.subject(ANALYST), "QSR") && f.registry.functionAllowed(f.subject(ADMIN), "QSR"), "functionAllowed"));
@@ -352,8 +352,8 @@ class ModuleDoorsInventoryTest {
         p.put(Door.PACK_CONSOLE, f -> held(!f.entitlements.mayPack(OUTSIDER, "quasar-pack") && !f.entitlements.mayPack(OUTSIDER, "quasar-fragments"), "mayPack of a pack of the module")
                 + control(f.entitlements.mayPack(ANALYST, "quasar-pack") && f.entitlements.mayPack(ADMIN, "quasar-pack") && f.entitlements.mayPack(OUTSIDER, "a-core-pack"), "mayPack")
                 + held(source("api/CatalogController.java").contains("entitlements.mayPack(who, p.name())"), "the pack list does not ask mayPack"));
-        p.put(Door.FUNCTIONS_LIST, f -> held(source("switches/FunctionsController.java").contains("entitlements.mayOpen(p, c.kind())") && !f.entitlements.mayOpen(OUTSIDER, "QSRKIND"),
-                "the commands list shows a command of the module (it lists by mayOpen)"));
+        p.put(Door.FUNCTIONS_LIST, f -> held(source("switches/FunctionsController.java").contains("entitlements.mayOpenKind(p, c.kind())") && !f.entitlements.mayOpenKind(OUTSIDER, "QSRKIND"),
+                "the commands list shows a command of the module (it lists by mayOpenKind)"));
         p.put(Door.SHARE_REACH, f -> held(!f.entitlements.mayReach(OUTSIDER, "QSRKIND") && !"ok".equals(f.entitlements.reachState(OUTSIDER, "QSRKIND")),
                 "a share or a mention reaches a person without the module")
                 + control(f.entitlements.mayReach(ANALYST, "QSRKIND") && "ok".equals(f.entitlements.reachState(ANALYST, "QSRKIND")), "mayReach"));

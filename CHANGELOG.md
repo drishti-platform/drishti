@@ -17,6 +17,16 @@
 
 ## 2.9.11.i12 (2026-12-22; tag `v2.9.11.i_12`)
 
+- **A row rule holds on every way out of a record (security).** A person whose role has a `rows:` rule on a kind has a limited view of it: the record page, search and
+  the live tables show the records the rule lets through, and every other way to the kind's records (the raw document, history, exports, the Data page, Arrow Flight,
+  the pivot, alerts, comments, shares, changes and others) refuses them in words; the record page leaves these out. People without a rule see no change. **What to check:**
+  which people hold a role with a `rows:` rule, and whether one of them needs a way that refuses now; that needs a role that opens the kind without a rule. Modules:
+  `Entitlements.mayOpen` and `Access.requireOpen` now refuse a person with a row rule on the kind; code that applies the rule to each record itself asks `mayOpenKind`.
+  See KERNEL_AND_MODULES.md section 19.10.
+- **A row rule, and the sources a role may edit, follow the packs while the server runs (security).** A rule that comes, changes or goes with a pack holds for every new
+  request, without a restart. A rule that cannot be read shows no record and is named in the server log: **look for `row rule` in the log after the upgrade**.
+- **Fixed: a setting for a kind, a role or a node whose name ends like a file's.** `drishti.security.roles.<role>.rows.exposure-path`, a module's `access` by role and
+  node, a connector's `mode.<kind>` and others are taken as written, not as a path under the install folder.
 - **Fixed: adding or removing a module no longer shuts down the running engines.** After any module was added or removed on a running server, every hosted engine that
   ran since the start was shut down and shown as "switched off", and it was shut down again about a second after each later start of that server. Now only an engine whose file
   left with the removed module is shut down, shown as "not configured", and it starts again when the module comes back. An installed engine whose file first comes with an added

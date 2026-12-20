@@ -212,14 +212,14 @@ public final class ViewPipeline implements com.ash.drishtiplatform.framework.com
     /** As above, and a panel whose {@code source} is of a kind {@code mayOpen} refuses shows "no access" instead of that entity's data. */
     public ViewModel preview(Sutra sutra, EntityRef ref, AsOf asOf, ViewerContext who) {
         long t0 = System.nanoTime();
-        EntityDocument doc = fetch(ref, asOf);
+        EntityDocument doc = fetch(ref, asOf, who);
         return assemble(doc, t0, System.nanoTime(), Optional.of(sutra), false, asOf, who).view();
     }
 
     /** A view with the control values of the request ({@code ctl.leg=L2}); see {@link ControlValues}. */
     public ViewModel view(EntityRef ref, AsOf asOf, ViewerContext who, ControlValues values) {
         long t0 = System.nanoTime();
-        EntityDocument doc = seen(fetch(ref, asOf), who);
+        EntityDocument doc = fetch(ref, asOf, who);
         return assemble(doc, t0, System.nanoTime(), matcher.match(doc.ref().kind(), doc.data()), true, asOf, who, values).view();
     }
 
@@ -230,7 +230,7 @@ public final class ViewPipeline implements com.ash.drishtiplatform.framework.com
     public ViewModel view(EntityRef ref, AsOf asOf, ViewerContext who, ControlValues values,
             Optional<Sutra> chosen) {
         long t0 = System.nanoTime();
-        EntityDocument doc = seen(fetch(ref, asOf), who);
+        EntityDocument doc = fetch(ref, asOf, who);
         return assemble(doc, t0, System.nanoTime(), chosen.isPresent() ? chosen : matcher.match(doc.ref().kind(), doc.data()), true, asOf,
                 who, values).view();
     }
@@ -239,7 +239,7 @@ public final class ViewPipeline implements com.ash.drishtiplatform.framework.com
     public ViewModel preview(Sutra sutra, EntityRef ref, AsOf asOf, ViewerContext who,
             ControlValues values) {
         long t0 = System.nanoTime();
-        EntityDocument doc = fetch(ref, asOf);
+        EntityDocument doc = fetch(ref, asOf, who);
         return assemble(doc, t0, System.nanoTime(), Optional.of(sutra), false, asOf, who, values).view();
     }
 
@@ -298,7 +298,7 @@ public final class ViewPipeline implements com.ash.drishtiplatform.framework.com
     /** The view as the caller may see it: linked and sourced entities of kinds {@code mayOpen} refuses are never fetched or bound. */
     public ViewModel view(EntityRef ref, AsOf asOf, ViewerContext who) {
         long t0 = System.nanoTime();
-        EntityDocument doc = fetch(ref, asOf);
+        EntityDocument doc = fetch(ref, asOf, who);
         return assemble(doc, t0, System.nanoTime(), matcher.match(doc.ref().kind(), doc.data()), true, asOf, who).view();
     }
 
@@ -337,6 +337,7 @@ public final class ViewPipeline implements com.ash.drishtiplatform.framework.com
     /** The view of an already fetched document, with what explaining it needs; as {@link #view(EntityRef, AsOf, ViewerContext)}. */
     public Built built(EntityDocument doc, AsOf asOf, ViewerContext who) {
         long t0 = System.nanoTime();
+        seen(doc, who);
         return assemble(doc, t0, t0, matcher.match(doc.ref().kind(), doc.data()), true, asOf, who);
     }
 
@@ -364,7 +365,7 @@ public final class ViewPipeline implements com.ash.drishtiplatform.framework.com
     public com.ash.drishtiplatform.rachana.bind.PivotBinder.Records records(EntityRef ref, AsOf asOf, String panelId, ViewerContext who) {
         UnaryOperator<DataNode> redact = who.redact();
         Predicate<String> mayOpen = who.mayOpen();
-        EntityDocument doc = fetch(ref, asOf);
+        EntityDocument doc = fetch(ref, asOf, who);
         Optional<Sutra> sutra = matcher.match(ref.kind(), doc.data());
         Fingerprint fp = fingerprint(doc);
         EffectiveLayout layout = layout(doc, sutra, fp);
@@ -417,7 +418,7 @@ public final class ViewPipeline implements com.ash.drishtiplatform.framework.com
      */
     private ScreenWire.Screen screen(EntityRef ref, AsOf asOf, ViewerContext who, ControlValues values,
             Optional<Sutra> chosen, List<ScreenWire.Selection> fired) {
-        EntityDocument doc = fetch(ref, asOf);
+        EntityDocument doc = fetch(ref, asOf, who);
         Optional<Sutra> sutra = chosen.isPresent() ? chosen : matcher.match(ref.kind(), doc.data());
         Fingerprint fp = fingerprint(doc);
         EffectiveLayout layout = layout(doc, sutra, fp);
@@ -663,9 +664,33 @@ public final class ViewPipeline implements com.ash.drishtiplatform.framework.com
     /** The record, when the viewer's row rules let them see it; else as if there were none (404 DRS-1001: nothing says it exists). */
     private static EntityDocument seen(EntityDocument doc, ViewerContext who) {
         if (doc != null && who != null && !who.mayView().test(doc.ref().kind(), doc.data())) {
-            throw new DrishtiException(ErrorCode.ENTITY_NOT_FOUND, "no " + doc.ref().kind() + " " + doc.ref().id());
+            throw notFound(doc.ref());
         }
         return doc;
+    }
+
+    /**
+     * The document under the viewer's row rules, as {@link #fetch(EntityRef, AsOf)}. A viewer a rule limits reads the same words for a record that is
+     * not there as for one they may not see.
+     */
+    private EntityDocument fetch(EntityRef ref, AsOf asOf, ViewerContext who) {
+        return seen(augmented(document(ref, asOf, who), asOf), who);
+    }
+
+    /** The stored document of {@code ref} when the viewer's row rules let them see it; else as if there were none. */
+    public EntityDocument document(EntityRef ref, AsOf asOf, ViewerContext who) {
+        try {
+            return seen(stored(ref, asOf), who);
+        } catch (DrishtiException e) {
+            if (e.errorCode() == ErrorCode.ENTITY_NOT_FOUND && who != null && who.limits().test(ref.kind())) {
+                throw notFound(ref);
+            }
+            throw e;
+        }
+    }
+
+    private static DrishtiException notFound(EntityRef ref) {
+        return new DrishtiException(ErrorCode.ENTITY_NOT_FOUND, "no " + ref.kind() + " " + ref.id());
     }
 
     /** The document as views show it: the stored one, with what the augmenters of its kind add for the caller. */

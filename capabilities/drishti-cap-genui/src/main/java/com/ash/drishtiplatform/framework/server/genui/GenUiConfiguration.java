@@ -171,7 +171,7 @@ public class GenUiConfiguration {
                     return false;
                 }
                 var owned = packs.ownedKinds().stream().filter(k -> pack.equals(packs.ownerOf(k))).toList();
-                return owned.isEmpty() || owned.stream().anyMatch(k -> entitlements.mayOpen(who, k));
+                return owned.isEmpty() || owned.stream().anyMatch(k -> entitlements.mayOpenKind(who, k));
             }
         });
     }

@@ -16,7 +16,6 @@
 package com.ash.drishtiplatform.framework.server.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.ash.drishtiplatform.api.DataNode;
 import com.ash.drishtiplatform.framework.engine.source.RowPredicate;
@@ -89,8 +88,15 @@ class RowRulesTest {
     }
 
     @Test
-    void aRuleThatIsNotAPredicateSaysSo() {
-        Map<String, SecurityProperties.Role> bad = Map.of("x", role(Map.of("trade", "DESK = = 'A'"), List.of()));
-        assertThatThrownBy(() -> Entitlements.rowRule(bad, List.of("x"), "trade", Map.of())).hasMessageContaining("is not a row predicate");
+    void aRuleThatCannotBeReadShowsNoRecordAndTellsThePersonNothing() {
+        Map<String, SecurityProperties.Role> bad = Map.of("x", role(Map.of("trade", "DESK = = 'A'"), List.of()),
+                "folder", role(Map.of("trade", "/opt/drishti/DESK = 'A'"), List.of()), "y", role(Map.of("trade", "DESK = 'B'"), List.of()));
+        DataNode a = DataNode.of(Map.of("DESK", "A"));
+        DataNode b = DataNode.of(Map.of("DESK", "B"));
+        for (String role : List.of("x", "folder")) {
+            assertThat(Entitlements.rowRule(bad, List.of(role), "trade", Map.of()).orElseThrow().test(a)).as(role).isFalse();
+            assertThat(Entitlements.rowRule(bad, List.of(role, "y"), "trade", Map.of()).orElseThrow().test(b)).as("their other role's rule still shows its records").isTrue();
+            assertThat(Entitlements.rowRule(bad, List.of(role, "y"), "trade", Map.of()).orElseThrow().test(a)).isFalse();
+        }
     }
 }

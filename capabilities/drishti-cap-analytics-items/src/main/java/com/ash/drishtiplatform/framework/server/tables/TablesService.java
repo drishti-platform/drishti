@@ -237,7 +237,7 @@ public final class TablesService {
                 continue;
             }
             String kind = rootKind(c, t);
-            if (kind != null && who.mayOpen().test(kind) && edition.kindShown(kind)) {
+            if (kind != null && who.mayOpenKind(kind) && edition.kindShown(kind)) {
                 out.add(new Visible(t, kind));
             }
         }
@@ -266,7 +266,7 @@ public final class TablesService {
     /** The reads of one request for {@code p}: one per pivot view, Sutra page or Flight call, so a source is read once per date (V7). */
     public TableReads reads(ViewerContext who) {
         Loaded l = current();
-        TableReads r = new TableReads(catalogue(l, who), new KindRows(who), null, maxRows, clock);
+        TableReads r = new TableReads(catalogue(l, who), new KindRows(who, true), null, maxRows, clock);
         return enforce.getAsBoolean() ? r : r.rulesOff();
     }
 
@@ -319,7 +319,7 @@ public final class TablesService {
 
     /** The source as {@code who} may see it: each kind through its connector, their entitlement, the edition's kinds and their masks. */
     public SourceRows source(ViewerContext who) {
-        return new KindRows(who);
+        return new KindRows(who, false);
     }
 
     /**
@@ -509,9 +509,12 @@ public final class TablesService {
     /** A kind read through its connector for one person (their entitlement, the edition's kinds, their masks on every document). */
     final class KindRows implements SourceRows {
         private final ViewerContext who;
+        private final boolean published;
 
-        KindRows(ViewerContext who) {
+        /** {@code published}: for the tables of the catalogue, whose own rules decide their rows; else for a text being written, which no one has reviewed. */
+        KindRows(ViewerContext who, boolean published) {
             this.who = who;
+            this.published = published;
         }
 
         private DataViewService.Dataset dataset(TableDef.Source s) {
@@ -520,8 +523,9 @@ public final class TablesService {
                         ? "a table over files (a declared table) is read in place by the query engine (pivot, BI, Flight), not row by row here; a shared table over a lake reads the kind its pack serves: write from: { kind: ... }"
                         : "a lake table is read through the kind its pack serves here: write from: { kind: ... }");
             }
-            if (!who.mayOpen().test(s.kind())) {
-                throw new ModelAnswers.Refused(TableCodes.READ, "no access to " + s.kind());
+            if (!(published ? who.mayOpenKind(s.kind()) : who.mayOpen().test(s.kind()))) {
+                throw new ModelAnswers.Refused(TableCodes.READ, who.mayOpenKind(s.kind())
+                        ? com.ash.drishtiplatform.framework.server.security.Entitlements.limitedWords(s.kind()) : "no access to " + s.kind());
             }
             edition.requireKind(s.kind());
             return data.dataset(s.kind());

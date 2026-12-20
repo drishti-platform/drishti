@@ -121,7 +121,7 @@ public class LayoutController {
             @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
         require(p);
         Sutra s = sutraFor(sutra, kind);
-        entitlements.requireOpen(p, kind);
+        entitlements.requireOpenKind(p, kind);
         ObjectNode doc = LayoutOverlay.validate(body, s, kind);
         store.put(p.user(), NS, s.name(), doc);
         return LayoutOverlay.resolve(doc, s);

@@ -76,6 +76,7 @@ public class PreviewAsController {
             throw new DrishtiException(ErrorCode.BI_FORBIDDEN, "only a bi-admin or the model's owner (" + (owner == null || owner.isBlank() ? "none" : owner)
                     + ") may preview it as another role");
         }
+        catalog.requireNotLimited(p, mine);                                     // the role's answer may hold records a row rule hides from the asker
         JsonNode q = body.path("query");
         ObjectNode query = q.isObject() ? ((ObjectNode) q).deepCopy() : com.fasterxml.jackson.databind.node.JsonNodeFactory.instance.objectNode();
         query.put("mq", 1);

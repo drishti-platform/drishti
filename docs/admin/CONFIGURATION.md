@@ -491,8 +491,10 @@ install folder is named, or when a data folder nobody named holds no identity da
 `dir`, `dirs`, `file`, `folder`, `root`, `path` or `home`; `logging.file.name`; the TLS key and trust stores; the file of a local
 database URL, `jdbc:sqlite:`, `jdbc:duckdb:`, `jdbc:h2:file:`), and every variable `DRISHTI_*_DIR`, `_DIRS`, `_FILE`, `_FOLDER`,
 `_ROOT`, `_PATH` or `_HOME`, given as a relative path, is taken under the install folder; a list (`...dirs`, `...path`) entry by entry.
-A URL (`s3://`, `mem://`, `https:`), a JSON path (`$.X`) and a word (`none`, `auto`) are left as they are, and so is a route
-(`drishti.sources.routes.<kind>`, a kind's source by name). The `resolved paths:` block lists each such setting with its absolute value
+A URL (`s3://`, `mem://`, `https:`), a JSON path (`$.X`) and a word (`none`, `auto`) are left as they are, and so is the
+value of a setting whose last part is a name you gave: a kind, a role or a node may be called `parts-path`
+(`drishti.sources.routes.<kind>`, `drishti.security.roles.<role>.rows.<kind>`, a module's `access` by role and node, a connector's
+`mode.<kind>`). The `resolved paths:` block lists each such setting with its absolute value
 under "relative settings, taken under the install folder". With no install folder named, a relative path setting stops the start.
 
 The settings the configuration files' imports read before any of this runs, `drishti.data.dir` (`DRISHTI_DATA_DIR`),

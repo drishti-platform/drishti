@@ -128,6 +128,16 @@ class LiveStandingQueriesTest {
         service.close();
     }
 
+    @Test
+    void aSubscriptionIsNotReadAgainAfterThePersonsRolesChanged() {
+        Principal before = new Principal("rita", List.of("risk"));
+        Object id = standing.subscribe(before, MqParser.parse("{ mq: 1, model: live-desks, select: { measures: [MTM] } }"), Duration.ofMillis(1), "rows").get("subscription");
+        assertThat(standing.mine(before, List.of(String.valueOf(id)))).containsExactly(String.valueOf(id));
+        Principal now = new Principal("rita", List.of("limited"));
+        assertThatThrownBy(() -> standing.mine(now, List.of(String.valueOf(id)))).hasMessageContaining("DRS-9180");
+        assertThat(standing.mine(now, List.of())).isEmpty();
+    }
+
     static Principal who(String user) {
         return new Principal(user, List.of());
     }

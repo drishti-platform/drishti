@@ -130,6 +130,15 @@ public final class ImpactService implements com.ash.drishtiplatform.framework.co
 
     /** What depends on {@code target} as the caller may see it: {@code redact} masks what the caller's role may not see. */
     public Impact analyse(EntityRef target, Predicate<String> mayOpen, com.ash.drishtiplatform.api.AsOf asOf, UnaryOperator<DataNode> redact) {
+        return analyse(target, mayOpen, k -> false, asOf, redact);
+    }
+
+    /**
+     * As above; {@code limited}: the kinds of which a row rule shows the caller a part only. Their records are left out whole, without a count: how many
+     * depend on the target is told by records the caller may not see.
+     */
+    public Impact analyse(EntityRef target, Predicate<String> mayOpen, Predicate<String> limited, com.ash.drishtiplatform.api.AsOf asOf,
+            UnaryOperator<DataNode> redact) {
         long t0 = System.nanoTime();
         GraphProperties.Impact config = this.config;
         Ties ties = ties(target.kind(), redact);
@@ -137,6 +146,7 @@ public final class ImpactService implements com.ash.drishtiplatform.framework.co
         if (ties != Ties.NONE) {                                    // every field that names the target is masked: none
             mnemonics.all().values().forEach(m -> kinds.add(m.kind()));
         }
+        kinds.removeIf(limited);
         List<CompletableFuture<List<EntityRef>>> parts = new ArrayList<>();
         for (String kind : kinds) {
             parts.add(CompletableFuture.supplyAsync(() -> router.reverse(target, kind, asOf), executor));
@@ -175,6 +185,7 @@ public final class ImpactService implements com.ash.drishtiplatform.framework.co
         });
         rolled.keySet().removeAll(direct);
         rolled.remove(target);
+        rolled.keySet().removeIf(r -> limited.test(r.kind()));
         Map<String, List<EntityRef>> rolledByKind = new LinkedHashMap<>();
         rolled.keySet().forEach(r -> rolledByKind.computeIfAbsent(r.kind(), k -> new ArrayList<>()).add(r));
         rolledByKind.forEach((kind, refs) -> {

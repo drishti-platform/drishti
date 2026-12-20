@@ -181,6 +181,20 @@ class NamedResourcesTest {
         assertThat(NamedResources.section("broker", "edge")).containsEntry("bootstrap-servers", "edge:9092");
     }
 
+    /** A connector's setting by kind or by field: the name may end as a file's setting does, its value is never one. */
+    @Test
+    void aSettingOfAKindOrAFieldIsNeverAFile() {
+        System.setProperty("drishti.home", dir.toString());
+        Map<String, String> s = new java.util.LinkedHashMap<>();
+        for (String by : java.util.List.of("table", "mode", "kind", "id-field", "metadata-location", "set", "bind", "aliases", "header", "fields", "rows", "also-group-by", "x.routes")) {
+            for (String end : java.util.List.of("root", "dir", "dirs", "folder", "file", "keytab", "url", "path")) {
+                s.put(by + ".parts-" + end, "latest");
+            }
+        }
+        assertThat(NamedResources.anchored(s)).isEqualTo(s);
+        assertThat(NamedResources.anchored(Map.of("disk-cache.dir", "c"))).containsEntry("disk-cache.dir", dir.resolve("c").toString());
+    }
+
     @Test
     void relativeFilesAndFoldersAreTakenUnderTheInstallFolderNeverTheWorkingFolder() throws Exception {
         System.setProperty("drishti.home", dir.toString());

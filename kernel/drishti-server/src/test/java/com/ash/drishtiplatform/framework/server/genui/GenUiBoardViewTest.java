@@ -48,6 +48,7 @@ import org.springframework.test.web.servlet.MockMvc;
 @SpringBootTest(properties = {"drishti.sources.plugins.demo.settings.ticking=false", "drishti.rachana.hot-reload=false", "drishti.genui.enabled=true",
         "drishti.security.enabled=true", "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long", "drishti.identity.iterations=1000",
         "drishti.security.redact[0]=dv01", "drishti.security.roles.fut-desk.kinds[0]=trade",
+        "drishti.security.roles.fut-rule.kinds[0]=trade", "drishti.security.roles.fut-rule.rows.trade=productType = 'FUT'",
         "drishti.security.roles.all-desks.kinds[0]=trade", "drishti.security.roles.all-desks.raw=true",
         "drishti.identity.database-url=jdbc:sqlite:${drishti.test.dir}/identity-${random.uuid}/identity.db"})
 @AutoConfigureMockMvc
@@ -132,6 +133,18 @@ class GenUiBoardViewTest {
         assertThat(column(all, 0)).hasSizeGreaterThan(column(fut, 0).size()).anyMatch(x -> !"FUT".equals(x));
         assertThat(column(fut, 1)).allMatch(DataNode.MASK::equals);
         assertThat(column(all, 1)).anyMatch(x -> !x.isBlank() && !DataNode.MASK.equals(x));
+    }
+
+    @Test
+    void aBoardOverAKindShowsNothingToAPersonWithARowRuleOnIt() {
+        String board = BOARD.replace("source: { table: trading.trade_book, limit: 200 }", "source: { pack: finance, kind: trade, where: \"nonblank(@.productType)\", limit: 200 }")
+                .replace("@.PRODUCT", "@.productType").replace("@.MTM", "@.mtm");
+        var ruled = views.view(new Principal("ana", List.of("fut-rule")), "b-fut-view-0002", board);
+        var all = views.view(new Principal("bob", List.of("all-desks")), "b-all-view-0002", board);
+        assertThat(column(all, 0)).anyMatch(x -> !"FUT".equals(x));
+        var panel = ruled.panels().stream().filter(x -> x.id().equals("book")).findFirst().orElseThrow();
+        assertThat(panel.denied()).isEqualTo("no access to trade");
+        assertThat(json.valueToTree(panel.data()).path("rows")).isEmpty();
     }
 
     @Test

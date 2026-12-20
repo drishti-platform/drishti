@@ -68,7 +68,7 @@ public class SampleCheckService {
     private ViewModel render(Sutra sutra, String kind, Input in, Principal who, Predicate<String> mayOpen) {
         if (in.ref() != null) {
             if (!mayOpen.test(in.ref().kind())) {
-                throw new SampleChecker.NoAccess(Entitlements.DENIED + ": you may not open " + in.ref().kind() + " entities");
+                throw new SampleChecker.NoAccess(entitlements.refusal(who, in.ref().kind()));
             }
             return entitlements.restrict(who, pipeline.preview(sutra, in.ref(), AsOf.LATEST, entitlements.viewer(who)));
         }

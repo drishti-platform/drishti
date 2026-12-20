@@ -32,6 +32,12 @@ public interface ModelRuntime {
     /** The caller as the engine's row rules, masks and roles see them on a dataset. */
     QueryCaller caller(Principal p, Dataset ds);
 
+    /** Refuses a text no one has reviewed over a kind of which a row rule shows the person a part only: its row rules would be their own. */
+    void requireNotLimited(Principal p, Dataset ds);
+
+    /** {@link #requireNotLimited} when the item is the person's own or not published. */
+    void requireReviewed(Principal p, com.ash.drishtiplatform.framework.identity.items.ItemStore.Item item, Dataset ds);
+
     /** The current business date. */
     LocalDate currentDate();
 

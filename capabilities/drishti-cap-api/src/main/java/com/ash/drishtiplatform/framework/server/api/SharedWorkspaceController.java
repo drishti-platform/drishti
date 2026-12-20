@@ -70,7 +70,7 @@ public class SharedWorkspaceController {
         ws.withArray("panes").forEach(pane -> {
             JsonNode ref = pane.path("ref");
             if (ref.isObject() && !entitlements.mayOpen(p, ref.path("kind").asText())) {
-                ((ObjectNode) pane).putNull("ref").put("hidden", true);
+                ((ObjectNode) pane).putNull("ref").put("hidden", true).put("title", "");
             }
         });
         ws.put("owner", owner).put("name", name).put("readOnly", !owner.equals(p.user())).put("sharedAt", share.path("sharedAt").asText());

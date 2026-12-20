@@ -77,7 +77,11 @@ public class PackOverviewController {
                 .orElseThrow(() -> new DrishtiException(ErrorCode.BAD_REQUEST, "no pack '" + name + "' is switched on"));
         List<Map<String, Object>> kinds = new ArrayList<>();
         for (String kind : pack.kinds()) {
-            if (!entitlements.mayOpen(principal, kind)) {
+            if (!entitlements.mayOpenKind(principal, kind)) {
+                continue;
+            }
+            if (entitlements.limited(principal, kind)) {                  // how many there are, and which, is told by records outside their rule
+                kinds.add(limited(kind));
                 continue;
             }
             var listing = router.list(kind, "", search.maxScan() + 1, search.budget(), asOf, new com.ash.drishtiplatform.rachana.bind.SourceFailures());
@@ -105,6 +109,20 @@ public class PackOverviewController {
         return out;
     }
 
+    private Map<String, Object> limited(String kind) {
+        Map<String, Object> k = new LinkedHashMap<>();
+        k.put("kind", kind);
+        String code = mnemonics.codeFor(kind);
+        k.put("mnemonic", code);
+        k.put("label", code == null ? kind : mnemonics.of(code).map(m -> m.label()).orElse(kind));
+        k.put("count", null);
+        k.put("more", false);
+        k.put("failed", List.of());
+        k.put("example", null);
+        k.put("columns", search.columnsOf(kind).stream().map(c -> c.substring(2)).toList());
+        return k;
+    }
+
     /**
      * The pack's README ({@code modules/<module>/packs/<pack>/README.md}, the README standard): its front matter as {@code meta} and the markdown
      * after it, for the console and for AI. Like the overview it answers for a pack switched on for the caller, and the Data structures
@@ -126,7 +144,7 @@ public class PackOverviewController {
         }
         Set<String> hidden = new HashSet<>();
         for (String kind : pack.kinds()) {
-            if (!entitlements.mayOpen(principal, kind)) {
+            if (!entitlements.mayOpenKind(principal, kind)) {
                 hidden.add(kind);
             }
         }

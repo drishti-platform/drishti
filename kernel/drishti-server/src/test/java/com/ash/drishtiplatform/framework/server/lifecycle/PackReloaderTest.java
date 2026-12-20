@@ -90,6 +90,7 @@ class PackReloaderTest {
     @Autowired ConnectorManager connectors;
     @Autowired SamplePolicy samples;
     @Autowired com.ash.drishtiplatform.framework.server.security.RoleCatalog roles;
+    @Autowired com.ash.drishtiplatform.framework.server.security.PackAccess access;
     @Autowired com.ash.drishtiplatform.framework.engine.search.SearchProperties search;
     @Autowired com.ash.drishtiplatform.framework.graph.ReferenceCatalog references;
     @Autowired com.ash.drishtiplatform.rachana.format.Formats formats;
@@ -269,6 +270,47 @@ class PackReloaderTest {
         assertThat(references.kindOfField("gizmoRef")).isEmpty();
         assertThat(formats.has("gizmo-fmt")).isFalse();
         assertThat(about.sources()).extracting(s -> s.name()).doesNotContain("delta");
+    }
+
+    /**
+     * A row rule follows its pack while the server runs (KERNEL_AND_MODULES.md section 19.10): it holds from the moment its role opens the kind, a
+     * rule made tighter hides more at once, a rule taken away shows all, and a person is never let in by the role of a pack that has gone.
+     */
+    @Test
+    void aRowRuleArrivesTightensAndGoesWithItsPackWithoutARestart() throws Exception {
+        var security = new com.ash.drishtiplatform.framework.server.security.SecurityProperties(true, null, null, java.util.Map.of(), null, null, null, null, null, null, null, null, null);
+        var entitlements = new com.ash.drishtiplatform.framework.server.security.Entitlements(security, access, roles);
+        var ann = new com.ash.drishtiplatform.api.kernel.security.Principal("ann", List.of("gizmo-reader"));
+        var small = com.ash.drishtiplatform.api.DataNode.of(java.util.Map.of("size", 1, "colour", "red"));
+        var big = com.ash.drishtiplatform.api.DataNode.of(java.util.Map.of("size", 9, "colour", "red"));
+        String manifest = "pack: delta\nversion: 1.0.0\ntitle: Delta\nextends: []\nkinds: [gizmo]\nmnemonics:\n  GZM: {kind: gizmo, label: Gizmo}\n"
+                + "roles:\n  gizmo-reader: {kinds: [gizmo]%s}\n";
+        Files.createDirectories(root.resolve("packs/delta"));
+        Path yaml = root.resolve("packs/delta/pack.yaml");
+
+        Files.writeString(yaml, manifest.formatted(", rows: {gizmo: \"colour = 'red'\"}"));      // the pack comes, with its rule
+        until("the role", () -> roles.find("gizmo-reader").isPresent());
+        assertThat(entitlements.mayOpen(ann, "gizmo")).as("the rule holds as soon as the role does").isFalse();
+        until("the pack to serve", () -> entitlements.mayOpenKind(ann, "gizmo"));
+        assertThat(entitlements.limited(ann, "gizmo")).isTrue();
+        assertThat(entitlements.mayView(ann, "gizmo", big)).isTrue();
+
+        Files.writeString(yaml, manifest.formatted(", rows: {gizmo: \"colour = 'red' and size = 1\"}"));       // tighter
+        until("the tighter rule", () -> !entitlements.mayView(ann, "gizmo", big));
+        assertThat(entitlements.mayView(ann, "gizmo", small)).isTrue();
+        assertThat(entitlements.mayOpen(ann, "gizmo")).isFalse();
+
+        Files.writeString(yaml, manifest.formatted(""));                                               // taken away
+        until("the rule to be gone", () -> entitlements.mayOpen(ann, "gizmo"));
+        assertThat(entitlements.mayView(ann, "gizmo", big)).isTrue();
+
+        Files.writeString(yaml, manifest.formatted(", rows: {gizmo: \"colour = 'blue'\"}"));      // a rule for a role that had none
+        until("the new rule", () -> entitlements.limited(ann, "gizmo"));
+        assertThat(entitlements.mayView(ann, "gizmo", small)).isFalse();
+
+        remove("delta");
+        until("delta to be gone", () -> pack("delta") == null && roles.find("gizmo-reader").isEmpty());
+        assertThat(entitlements.mayOpenKind(ann, "gizmo")).isFalse();
     }
 
     @Test

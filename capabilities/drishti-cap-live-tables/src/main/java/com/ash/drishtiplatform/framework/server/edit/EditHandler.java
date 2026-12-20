@@ -208,7 +208,7 @@ public final class EditHandler implements Lanes.Applier {
             return p.user() + " no longer holds the edit power";
         }
         if (!entitlements.mayOpen(p, c.kind())) {
-            return p.user() + " may no longer open " + c.kind() + " records";
+            return entitlements.limited(p, c.kind()) ? Entitlements.limitedWords(c.kind()) : p.user() + " may no longer open " + c.kind() + " records";
         }
         boolean isNew = "new".equals(c.origin("mode"));
         for (Change.Item it : c.items()) {

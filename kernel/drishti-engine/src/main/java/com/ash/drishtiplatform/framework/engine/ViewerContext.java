@@ -36,16 +36,17 @@ import java.util.function.UnaryOperator;
  * @param redact their masks on a document (the identity when nothing is masked)
  * @param mayOpen the kinds they may open
  * @param mayView the records they may see under their row rules (kind and record; every record when none applies)
+ * @param limits the kinds a row rule limits them to part of ({@code mayOpen} refuses them: KERNEL_AND_MODULES.md section 19.10)
  * @param refusal the host's answer to a Sutra's {@code requires: <permission>} (Rachana level 1.4, SPEC 2.11.15; {@link #denied}): null when they
  *     hold it, the words why not (the action is drawn disabled with them), or {@code ""} (left out); null hook: every permission held
  */
 public record ViewerContext(String user, Set<String> roles, Map<String, List<Object>> attributes, boolean raw, UnaryOperator<DataNode> redact,
         Predicate<String> mayOpen, BiPredicate<String, DataNode> mayView, java.util.function.Function<String, String> refusal,
-        com.ash.drishtiplatform.framework.engine.rachana.PageAsk ask) implements com.ash.drishtiplatform.rachana.bind.Masker {
+        com.ash.drishtiplatform.framework.engine.rachana.PageAsk ask, Predicate<String> limits) implements com.ash.drishtiplatform.rachana.bind.Masker {
 
     public ViewerContext(String user, Set<String> roles, Map<String, List<Object>> attributes, boolean raw, UnaryOperator<DataNode> redact,
             Predicate<String> mayOpen, BiPredicate<String, DataNode> mayView, java.util.function.Function<String, String> refusal) {
-        this(user, roles, attributes, raw, redact, mayOpen, mayView, refusal, null);
+        this(user, roles, attributes, raw, redact, mayOpen, mayView, refusal, null, null);
     }
 
     public ViewerContext(String user, Set<String> roles, Map<String, List<Object>> attributes, boolean raw, UnaryOperator<DataNode> redact,
@@ -69,11 +70,22 @@ public record ViewerContext(String user, Set<String> roles, Map<String, List<Obj
         mayView = mayView == null ? (k, d) -> true : mayView;
         refusal = refusal == null ? permission -> null : refusal;
         ask = ask == null ? com.ash.drishtiplatform.framework.engine.rachana.PageAsk.NONE : ask;
+        limits = limits == null ? k -> false : limits;
+    }
+
+    /** The same viewer, with the kinds a row rule limits them to part of: {@code mayOpen} refuses these, {@link #mayOpenKind} does not. */
+    public ViewerContext limited(Predicate<String> kinds) {
+        return new ViewerContext(user, roles, attributes, raw, redact, mayOpen, mayView, refusal, ask, kinds);
+    }
+
+    /** Whether they may open the kind, if only part of its records: for what applies their rule itself or decides by rules of its own. */
+    public boolean mayOpenKind(String kind) {
+        return mayOpen.test(kind) || limits.test(kind);
     }
 
     /** The same viewer for a request that asked {@code next} of the page (chrome, overlay, page arguments): the one hook every route passes it by. */
     public ViewerContext withAsk(com.ash.drishtiplatform.framework.engine.rachana.PageAsk next) {
-        return new ViewerContext(user, roles, attributes, raw, redact, mayOpen, mayView, refusal, next);
+        return new ViewerContext(user, roles, attributes, raw, redact, mayOpen, mayView, refusal, next, limits);
     }
 
     /** A viewer known only by their masks and kinds (no person): what callers that name no person pass. */

@@ -60,7 +60,7 @@ public class FunctionsController {
         for (CommandCatalog.PackCommands pc : catalog.packs()) {
             List<Map<String, Object>> cmds = new ArrayList<>();
             for (CommandCatalog.Command c : pc.commands()) {
-                if (!entitlements.mayOpen(p, c.kind()) || !edition.codeShown(c.code())) {   // and a person's lens
+                if (!entitlements.mayOpenKind(p, c.kind()) || !edition.codeShown(c.code())) {   // and a person's lens
                     continue;
                 }
                 Map<String, Object> cm = new LinkedHashMap<>();

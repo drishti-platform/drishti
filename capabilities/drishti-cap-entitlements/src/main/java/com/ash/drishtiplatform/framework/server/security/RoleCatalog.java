@@ -60,6 +60,11 @@ public final class RoleCatalog implements RoleNames, com.ash.drishtiplatform.fra
         return () -> builtIn = next;
     }
 
+    /** The roles of the configuration and the packs as they are now, with their row rules and source systems; never the snapshot of the start. */
+    Map<String, SecurityProperties.Role> configured() {
+        return builtIn;
+    }
+
     public Optional<RoleDefinition> find(String name) {
         SecurityProperties.Role r = builtIn.get(name);
         if (r != null) {

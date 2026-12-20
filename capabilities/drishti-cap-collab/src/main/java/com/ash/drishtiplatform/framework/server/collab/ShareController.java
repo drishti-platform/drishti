@@ -66,7 +66,8 @@ public class ShareController {
     public Map<String, Object> config(@RequestAttribute(Principal.ATTRIBUTE) Principal p, @RequestParam(required = false) String kind,
             @RequestParam(required = false) String gateKind) {
         Map<String, Object> m = new LinkedHashMap<>();
-        m.put("enabled", props.enabled());
+        boolean limited = kind != null && !kind.isBlank() && entitlements.limited(p, kind.trim());   // a row rule: sharing and comments refuse on this kind
+        m.put("enabled", props.enabled() && !limited);
         m.put("store", props.store());
         m.put("email", shares.emailAvailable());
         m.put("maxText", props.share().maxText());
@@ -77,7 +78,7 @@ public class ShareController {
         m.put("minQuery", props.directory().minQuery());
         m.put("snapshots", kind != null && !kind.isBlank() && snapshots.allowed(kind.trim(), gateKind == null || gateKind.isBlank() ? null : gateKind.trim()));
         m.put("editWindowSeconds", props.threads().editWindow().toSeconds());
-        m.put("collaborate", props.enabled() && entitlements.mayCollaborate(p));
+        m.put("collaborate", props.enabled() && !limited && entitlements.mayCollaborate(p));
         m.put("compliance", entitlements.mayCompliance(p));
         return m;
     }

@@ -68,7 +68,7 @@ public final class FieldValueReader {
     public Reading read(AlertSpec spec, Principal who, LocalDate date) {
         AlertSpec.Source s = spec.source();
         if (!entitlements.mayOpen(who, s.kind())) {
-            return Reading.error("you cannot open " + s.kind() + " any more");
+            return Reading.error(entitlements.limited(who, s.kind()) ? Entitlements.limitedWords(s.kind()) : "you cannot open " + s.kind() + " any more");
         }
         EntityDocument doc;
         try {

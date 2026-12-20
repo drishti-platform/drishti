@@ -108,7 +108,7 @@
   }
 
   view.addEventListener('click', function (e) {
-    if (e.altKey || e.ctrlKey || e.metaKey) { return; }
+    if (e.altKey || e.ctrlKey || e.metaKey || view.hasAttribute('data-limited')) { return; }   // a limited view has no history to open
     var cell = e.target.closest('[data-path]');
     if (!cell || cell.tagName === 'TR' || e.target.closest('a')) { return; }
     var text = cell.textContent.trim();

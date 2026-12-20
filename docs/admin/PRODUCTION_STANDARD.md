@@ -175,7 +175,7 @@ The console (`drishti-console`) is a deployable of its own.
 | Rule | How it is met | Enforced by |
 |---|---|---|
 | Every loader stages under `<data>/tmp/loaders`, never the system temp folder | the loaders take their staging folder from the data folder's layout | `tools/lake/test_loader_staging.py` |
-| Every controller is classified for row-rule coverage | each controller route is listed in `row-rule-route-inventory.tsv` (test resources of the server) with how its rows are filtered; a new controller without a row fails the build | `RowRuleRouteInventoryGuardTest` |
+| No way out for a record a row rule, a mask or a closed kind hides | every way a record leaves is asked over HTTP by a person who may not see it; every route of the running server is one of those ways or is listed in `record-route-inventory.tsv` (test resources of the server) with why it tells no record; a new route without either fails the build | `RecordExitsTest` |
 
 ## 6. Tables
 

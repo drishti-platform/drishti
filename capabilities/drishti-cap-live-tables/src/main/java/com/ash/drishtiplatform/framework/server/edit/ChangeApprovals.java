@@ -128,7 +128,7 @@ public class ChangeApprovals implements ApprovalSource {
         ImpactService is = impact.getIfAvailable();
         if (is != null && entitlements.mayOpen(p, kind)) {
             try {
-                ImpactService.Impact im = is.analyse(EntityRef.of(kind, entity), k -> entitlements.mayOpen(p, k), AsOf.LATEST, entitlements.redactor(p));
+                ImpactService.Impact im = is.analyse(EntityRef.of(kind, entity), k -> entitlements.mayOpen(p, k), k -> entitlements.limited(p, k), AsOf.LATEST, entitlements.redactor(p));
                 for (ImpactService.Group g : im.groups()) {
                     effect.add("Level " + g.level() + ": " + (g.items().size() + g.more()) + " " + g.kind() + (g.total() == null ? "" : " (total " + g.total() + ")")
                             + (g.hidden() > 0 ? ", " + g.hidden() + " you may not see" : ""));

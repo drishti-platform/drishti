@@ -2596,20 +2596,53 @@ drishti:
 
 | Key | Meaning |
 |---|---|
-| `rows.<kind>` | A row predicate ([DATA_LAKE_GUIDE.md section 6.2](../guides/DATA_LAKE_GUIDE.md#62-shared-tables-where-set-and-map): `=`, `<>`, `in (...)`, `and`, `or`, `not`, `is null`; text quoted). `$user.<attribute>` is the person's attribute (`currencies`, `name`, `roles`, `email`, as the user directory gives them): a list after `in`, its one value otherwise; an attribute the person lacks matches nothing. |
+| `rows.<kind>` | A row predicate ([DATA_LAKE_GUIDE.md section 6.2](../guides/DATA_LAKE_GUIDE.md#62-shared-tables-where-set-and-map): `=`, `<>`, `in (...)`, `and`, `or`, `not`, `is null`; text quoted). `$user.<attribute>` is the person's attribute (`currencies`, `name`, `roles`, `email`, as the user directory gives them): a list after `in`, its one value otherwise; an attribute the person lacks matches nothing. A rule that cannot be read shows no record; the server log names it. |
 | `edit-systems` | The sources whose records the role may change through write-back; absent or empty: every source. |
 
 **Combining.** A person sees a record when any of their roles that opens the kind passes it; a role that opens the kind without a rule for
 it opens every record of it; an administrator and a server with sign-in off see every record. A person may change a record of a source when
 none of their roles lists `edit-systems`, or one of them lists that source.
 
-**Where they apply.** Row rules restrict **record views**: the live tables behind lists and blotters (Rachana's live tables) (the person's reader, per request,
-tested on every row and every live change; part of the audience, so two people with different rules never share a filled set), search (the
-rule joins the search's condition), FORM and Raw JSON (a record outside the rule is not found). **Aggregates keep their own scope model**:
-BI totals and other computed measures are not filtered by row rules (BI's dataset rules decide them).
+**Where they apply.** A person whose rule shows them part of a kind's records has a **limited view** of it. These ways test every record against the
+rule, and answer for a hidden record as for one that does not exist:
 
-**Tests.** `RowRulesTest` (two people on one canonical kind, a role without a rule, edit rights per source, a rule that is not a
-predicate), `LiveIsolationTest` (a reader's row scope on shared sets), `SourceRoutingTest` (write-back to the record's own source).
+- the record's page (FORM) with its live updates, its panels and its explanation;
+- search, with its CSV and JSON Lines, live search, and a command that names a record;
+- the live tables behind lists and blotters (per request, on every row and every live change; the rule is part of the audience, so two people with
+  different rules never share a filled set);
+- an engine's answer (the engine host hands it the rule with the question).
+
+**Every other way that shows or changes a record of the kind refuses** with a `403` that says so in words, the same for a record they may see, one they
+may not and one that is not there: the raw document, history, comparison, impact, exports of a page, the Data page and Arrow Flight, the pivot over
+the kind, calculations, alerts on a field, monitors, subscriptions, comments, shares, drafts, changes and their approval, questions to the AI about the page,
+Studio and Designer previews of stored records, a model looked at as another role. What was set up earlier (an alert, a subscription, a change awaiting its turn) is asked again when it
+runs. Where the kind is one of several, it is left out: suggestions, impact of another record (without a count), panels and linked records of
+another kind's page, data loads, the values a search form offers (the form stays; values are typed). The record page leaves out what would refuse.
+
+In code, `Entitlements.mayOpen` and `requireOpen` are closed for a limited view, so a new way refuses until it applies the rule; only a way that
+applies it, or that names a kind and no record, asks `mayOpenKind` or `requireOpenKind`. `Access.requireOpen` of `drishti-api` is the closed
+question. `RecordExitsTest` names the way of every route of the running server, and the way or test of every place that asks for the kind alone
+(`limited-view-calls.tsv`); a route or a call that is in neither list fails the build.
+
+**What row rules do not decide:**
+
+- **Published tables and BI have their own rules.** A published table with a rule of `true` shows records that a kind's row rule hides; whoever
+  publishes a table over a kind with row rules must give the table a rule. A person with a limited view cannot read a dataset that has no rule
+  of its own over the kind (a pack's generated datasets have none), nor one they wrote themself.
+- **Another kind made from the records** (a derived kind, a module's figures on a page) is a kind of its own: give it a rule too.
+- **What is already open keeps its rule.** A rule that comes, changes or goes with a pack while the server runs holds for every new request at once;
+  a live page, table or pivot that is open keeps the rule it was opened with for as long as it stays open. There is no time limit: it ends when the reader
+  closes it, the connection drops or the server stops. If a tighter rule must hold for open pages at once, restart the server. A live pivot, a pivot's kept figures and a
+  standing query are not read again from a new request once the person's view is limited.
+- **A module answers for its own pages and figures.** A module that shows single records of a kind must ask the kind's row rule, or refuse a person
+  who has one.
+- **Every node of a cluster must hold the same role settings.** The node that is asked applies the rule; nothing checks that the others agree. While a
+  changed pack is copied from node to node, each node answers by the pack it has.
+- **A site cannot yet** close a kind's records to a person and still let them calculate with them: a role that may use a kind in a calculation may
+  open its records, unless a row rule limits them.
+
+**Tests.** `RecordExitsTest` (every way a record leaves or is changed, over HTTP, for a rule, a mask and a closed kind), `RowRulesTest` (two people on one canonical kind, a role without a rule, edit rights per source, a rule that cannot
+be read), `PackReloaderTest` and `NetRowRulesClusterTest` (a rule that comes, changes and goes with its pack, on one server and on the nodes of a cluster), `LiveIsolationTest` (a reader's row scope on shared sets), `SourceRoutingTest` (write-back to the record's own source).
 
 ## 20. Drishti distributions
 

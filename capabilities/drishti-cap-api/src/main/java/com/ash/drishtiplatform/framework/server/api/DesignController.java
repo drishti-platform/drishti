@@ -399,7 +399,7 @@ public class DesignController implements com.ash.drishtiplatform.framework.serve
         java.util.function.Predicate<String> mayOpen = k -> entitlements.mayOpen(who, k);
         if (StoredDesign.REF.equals(info.type())) {
             if (!mayOpen.test(info.refKind())) {
-                throw new DrishtiException(ErrorCode.FORBIDDEN, Entitlements.DENIED + ": you may not open " + info.refKind() + " entities");
+                throw new DrishtiException(ErrorCode.FORBIDDEN, entitlements.refusal(who, info.refKind()));
             }
             return entitlements.restrict(who, pipeline.preview(s, EntityRef.of(info.refKind(), info.refId()), AsOf.LATEST,
                     entitlements.viewer(who), controls));
@@ -582,7 +582,7 @@ public class DesignController implements com.ash.drishtiplatform.framework.serve
             try {
                 if (StoredDesign.REF.equals(s.type())) {
                     if (!entitlements.mayOpen(who, s.refKind())) {
-                        skipped.add(new Skipped(s.name(), Entitlements.DENIED));
+                        skipped.add(new Skipped(s.name(), entitlements.limited(who, s.refKind()) ? Entitlements.limitedWords(s.refKind()) : Entitlements.DENIED));
                         continue;
                     }
                     EntityDocument doc = router.fetch(EntityRef.of(s.refKind(), s.refId())).get(FETCH.toMillis(), java.util.concurrent.TimeUnit.MILLISECONDS);

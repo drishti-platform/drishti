@@ -114,12 +114,12 @@ public final class DatasetService {
             Dataset.Table t = ds.tables().get(name);
             if (staged != null && staged.has(name)) {
                 inner.add(name);
-            } else if (t != null && t.kind() != null && viewAudit.audited(t.kind()) && entitlements.mayOpen(p, t.kind())) {
+            } else if (t != null && t.kind() != null && viewAudit.audited(t.kind()) && entitlements.mayOpenKind(p, t.kind())) {
                 kinds.add(viewAudit.auditedKind(t.kind()));
             }
         }
         if (!inner.isEmpty()) {
-            staged.kinds(inner).stream().filter(k -> viewAudit.audited(k) && entitlements.mayOpen(p, k)).map(viewAudit::auditedKind).forEach(kinds::add);
+            staged.kinds(inner).stream().filter(k -> viewAudit.audited(k) && entitlements.mayOpenKind(p, k)).map(viewAudit::auditedKind).forEach(kinds::add);
         }
         if (kinds.isEmpty()) {
             return;
@@ -662,6 +662,7 @@ public final class DatasetService {
         if (!r.ok()) {
             throw new DrishtiException(ErrorCode.DATASET_INVALID, "dataset '" + item.title() + "' has errors: " + r.firstError());
         }
+        requireReviewed(p, item, r.dataset());
         return new LoadedDataset(item.id(), Layers.key(item.id()), r.dataset(), hash(body));
     }
 
@@ -672,11 +673,41 @@ public final class DatasetService {
         Map<String, List<Object>> attrs = UserAttributes.of(p.user(), p.roles(), u.map(User::desk).orElse(""), u.map(User::email).orElse(""));
         Set<String> denied = new java.util.HashSet<>();
         ds.tables().values().stream().filter(t -> !Dataset.FRAME.equals(t.kind())).forEach(t -> {         // a composed or derived dataset's sources are checked in their own queries
-            if (!entitlements.mayOpen(p, t.kind())) {
+            if (!reads(p, ds, t)) {
                 denied.add(t.name());
             }
         });
         return new QueryCaller(p.user(), Set.copyOf(p.roles()), security.enabled(), attrs, masks(p, ds), denied);
+    }
+
+    /**
+     * Whether the person reads this table of the dataset. With a row rule on its kind they do only when the dataset declares row rules for the table:
+     * those then decide (KERNEL_AND_MODULES.md section 19.10). One without any, as every dataset a pack generates, is the kind itself under another name.
+     */
+    private boolean reads(Principal p, Dataset ds, Dataset.Table t) {
+        if (entitlements.mayOpen(p, t.kind())) {
+            return true;
+        }
+        Dataset.TableSecurity own = ds.security().tables().get(t.name());
+        boolean ruled = !ds.security().rows().isEmpty() || own != null && own.layers().stream().anyMatch(l -> !l.isEmpty());
+        return ruled && entitlements.mayOpenKind(p, t.kind());
+    }
+
+    /**
+     * Refuses a dataset the person writes themself, or a draft no one has reviewed, over a kind a row rule limits for them: its row rules would be
+     * their own, and could let every record pass.
+     */
+    public void requireNotLimited(Principal p, Dataset ds) {
+        ds.tables().values().stream().filter(t -> t.kind() != null && entitlements.limited(p, t.kind())).findFirst().ifPresent(t -> {
+            throw Entitlements.limitedRefusal(t.kind());
+        });
+    }
+
+    /** {@link #requireNotLimited(Principal, Dataset)} for an item that is the person's own or not published. */
+    public void requireReviewed(Principal p, ItemStore.Item item, Dataset ds) {
+        if (!item.isPublished() || p.user().equals(item.owner())) {
+            requireNotLimited(p, ds);
+        }
     }
 
     /** A column is masked for the caller when Drishti's field masks name it ({@code drishti.security.redact}) or the dataset lists it and the caller lacks {@code raw}. */
@@ -788,7 +819,7 @@ public final class DatasetService {
             tm.put("onLoad", t.onLoad());
             tm.put("schedule", t.schedule());
             tm.put("description", t.description());
-            tm.put("access", entitlements.mayOpen(p, t.kind()) ? "ok" : "no-access");
+            tm.put("access", reads(p, d, t) ? "ok" : "no-access");
             List<Map<String, Object>> cols = new ArrayList<>();
             boolean frame = Dataset.FRAME.equals(t.mode());                    // a composed or derived dataset's table has the columns it was built with and no more
             if (!frame) {
@@ -1023,6 +1054,7 @@ public final class DatasetService {
             throw new DrishtiException(ErrorCode.DATASET_INVALID, "the draft of '" + item.title() + "' has errors: " + r.firstError());
         }
         LoadedDataset ds = new LoadedDataset(item.id() + "~review", Layers.key(item.id() + "~review"), r.dataset(), hash(body));
+        requireNotLimited(p, ds.dataset());
         QueryResult res = queries.query(ds, q, caller(p, ds.dataset()), false, framesOf(p, ds, q));
         audit.record(p.user(), "bi-query", item.id(), "review preview: " + res.rows() + " rows from " + res.meta().layer());
         viewed(p, item.id(), ds.dataset(), q, "review preview", res.meta().tables(), res.rows(), null);

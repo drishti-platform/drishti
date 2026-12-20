@@ -328,6 +328,11 @@ public final class ModelCatalog {
         return bound(p, ofItem(p, item, true));
     }
 
+    /** Refuses the person when a row rule limits their view of a kind the model reads: for a way that answers with someone else's rules. */
+    public void requireNotLimited(Principal p, Found model) {
+        datasets.requireNotLimited(p, model.view().flat());
+    }
+
     /**
      * The implicit model of a {@code rachana: 2} dataset's text (a draft being checked or published), bound to the caller: what its data tests ask. The text's
      * own row rules and masks apply, with the caller's roles.
@@ -342,7 +347,9 @@ public final class ModelCatalog {
         if (d == null) {
             throw new MqException(MqException.Problem.of("DRS-9151", "model", problems.isEmpty() ? "the dataset cannot be resolved" : problems.get(0).message()));
         }
-        return bound(p, implicitOf(d));
+        Found f = implicitOf(d);
+        datasets.requireNotLimited(p, f.view().flat());
+        return bound(p, f);
     }
 
     /**
@@ -611,7 +618,9 @@ public final class ModelCatalog {
             if (d == null) {
                 throw new MqException(MqException.Problem.of("DRS-9151", "model", problems.isEmpty() ? "the dataset cannot be resolved" : problems.get(0).message()));
             }
-            return implicitOf(d);
+            Found f = implicitOf(d);
+            datasets.requireReviewed(p, readable, f.view().flat());
+            return f;
         }
         // the compatibility reader is gone (2.2, docs/architecture/ARCHITECTURE.md §28 › The model layer: the specification of wave W1, section 8.4): a 2.1 dataset is never read as a model
         throw new MqException(MqException.Problem.of("DRS-9151", "model", "'" + readable.title() + "' is a rachana: 1 dataset, no longer read as a model: "

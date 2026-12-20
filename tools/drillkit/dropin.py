@@ -198,7 +198,7 @@ class Install:
     def env(self) -> dict[str, str]:
         return clean_env(DRISHTI_DEMO_ENABLED="false", DRISHTI_OFFLINE="true", DRISHTI_MODULE_BANKING_VAR_SYSTEM_BASKETS_SEED="true",
                          DRISHTI_DROPIN_FILES=str(self.data / "dropin-files"),
-                         DRISHTI_VAR_HOT_DIR=str(self.data / "var" / "hot"), DRISHTI_VAR_OFFICIAL_ROOT=str(self.data / "var" / "official"),
+                         DRISHTI_HOT_DIR=str(self.data / "hot"), DRISHTI_VAR_OFFICIAL_ROOT=str(self.data / "var" / "official"),
                          DRISHTI_CCR_EXPOSURE_OFFICIAL_ROOT=str(self.data / "ccr" / "official"))
 
     def start(self) -> subprocess.CompletedProcess:

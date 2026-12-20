@@ -105,7 +105,7 @@ class SizingPlannerTest(unittest.TestCase):
 
     def test_the_explain_tab_states_the_figures(self):
         text = self.parts["xl/worksheets/sheet4.xml"]
-        for figure in ("-Xmx10g", "3,968", "24 GB", "450 GB", "8 cores", "-Xmx18g", "7,808", "48 GB", "700 GB", "12 cores", "183.3", "1,352", "2,213", "5,156", "6,899"):
+        for figure in ("-Xmx10g", "3,968", "24 GB", "450 GB", "8 cores", "-Xmx18g", "7,808", "48 GB", "550 GB", "12 cores", "183.3", "1,352", "2,213", "5,156", "6,899"):
             self.assertIn(figure, text)
 
     def test_the_command_line_and_the_settings(self):
@@ -146,7 +146,8 @@ class SizingPlannerTest(unittest.TestCase):
         self.assertEqual(lines[0], "drishti:")
         self.assertEqual(sum(1 for line in lines if line == "  var:"), 1)
         self.assertIn("        hot-dates: 10", lines)                 # drishti.module.banking.var.hot-dates: the module's own settings are one tree under module.banking
-        self.assertIn("      max-disk-gb: 58", lines)
+        self.assertIn("    window-dates: 15", lines)                  # drishti.hot: the node's one hot memory
+        self.assertIn("      max-gb: 50", lines)
         self.assertNotIn("  ccr:", lines)
         on = sp.evaluate({"ExposureOn": 1}).value("YamlBlock").split("\n")
         self.assertIn("  ccr:", on)

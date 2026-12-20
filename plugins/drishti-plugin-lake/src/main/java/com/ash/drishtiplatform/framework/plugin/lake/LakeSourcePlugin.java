@@ -92,7 +92,7 @@ public class LakeSourcePlugin implements SourcePlugin, com.ash.drishtiplatform.f
     static final int ANNOUNCE_IDS = 10_000;
 
     /** A table date of one connector ({@code owner}): connectors may share the caches (see {@link Shared}), and kinds repeat across them. */
-    record PartKey(String owner, String kind, LocalDate date, String dayStamp, String schema, String deletes) {
+    record PartKey(String owner, String kind, LocalDate date, String dayStamp, String schema) {
     }
 
     /** One partition in memory: documents by id, and a reverse index (referenced id to referring ids). */

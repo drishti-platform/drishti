@@ -17,6 +17,10 @@
 
 ## 2.9.11.i12 (2026-12-22; tag `v2.9.11.i_12`)
 
+- **Fixed: hot memory never gives rows of another version than the table's current one.** A date overwritten, appended to or given a new column kept its old hot file until the load signal or the 15-minute check, while the
+  connector already named the new version, so a figure could carry the new stamp and the old rows. Every read now compares what the file was made from with the table's snapshot; when they differ it reads the lake at
+  once and the file is made again in the background. The version of a date also moves when rows of that date are deleted, updated or merged in place (Delta deletion
+  vectors, Iceberg delete files); it did not in earlier releases. A date without such deletes keeps the version it had, so records and approvals of earlier releases still name the same data.
 - **Fixed: a console in a container starts.** Both console images (`deploy/docker/console.Dockerfile`, `deploy/docker/ecs/console.Dockerfile`) ship `tools/sdkwheel.py`, `tools/wheelpin.py` and `lib/api-wheel.pin`, which the start script reads before anything else.
 - **Hot memory is in the Admin menu (added).** Admin → Platform → *Hot memory* opens the page that was reached only from Admin → Caches, with the same rights as that page. Both links of API_REFERENCE.md and of this file that named a heading no longer there are repaired.
 - **The server jar says what it was built from (added).** `drishti.py build jar` and `build all` write `lib/drishti-server-exec.jar.build.json` beside the jar: its SHA-256, the git commit, and `clean`, whether the checkout was exactly that commit while it was built.

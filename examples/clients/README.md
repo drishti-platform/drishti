@@ -43,7 +43,7 @@ export DRISHTI_FLIGHT_CA=/path/to/ca.pem                              # the CA o
 
 ## Java (`java/`) and Excel (`excel/`)
 
-Java 17+ source launcher, no project; the Flight jars (19.0.0, the server's own) go in a `lib/` folder beside the programs:
+Java 17+ source launcher, no project; the Flight jars (20.0.0, the server's own) go in a `lib/` folder beside the programs:
 `mvn -f examples/clients/java/pom.xml dependency:copy-dependencies -DoutputDirectory=lib` (or `flight-core`, `arrow-memory-netty` and their dependencies from Maven Central).
 
 ```bash

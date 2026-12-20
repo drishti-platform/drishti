@@ -17,6 +17,8 @@
 
 ## Unreleased (i12)
 
+- **One Arrow and one Netty in the server: Apache Arrow 20.0.0 and Netty 4.1.142.Final.** The server's Arrow libraries move from 19.0.0 to the 20.0.0 that Drishti Lake
+  and Drishti Risk already use, and Spring Boot's Netty is pinned to the version Drishti Lake brings. The Java client example uses the same Arrow.
 - **View audit** for data contracts that say `audit: every-view`: reads of such a kind (record page, live stream, raw, history, search, CSV/JSONL export, grid page, pivot
   expand and cell, BI question, GenUI board, explain, ask, a module's own read) write one `data.view` line per kind and request to the audit trail: who, the kind, the record
   or query, the surface, the row count (the number of fragments for a board), the business date and the channel. Lines are written in the background, never dropped, and do not

@@ -15,7 +15,7 @@
 -->
 # Changelog
 
-## 2.9.11.i12 (2026-12-22; tag `v2.9.11.i_12`)
+## 2.9.11.i12 (2026-12-20; tag `v2.9.11.i_12`)
 
 - **A row rule holds on every way out of a record (security).** A person whose role has a `rows:` rule on a kind has a limited view of it: the record page, search and
   the live tables show the records the rule lets through, and every other way to the kind's records (the raw document, history, exports, the Data page, Arrow Flight,

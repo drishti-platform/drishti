@@ -801,8 +801,8 @@ New pack** writes them).
 
 **A table's page** (`/bi/ds/<name>`) says what one row is (*One row per economy per business date*), the keys, the time mode (*snapshot: a
 query without a date reads the latest business date with rows*), the source, every column with its type, role, meaning, the kind it
-references (`REGION_GROUP →`), its unit, whether it adds up and its default measure, the security, the YAML, its **Refresh** (section 5.6) and its
-**Expected values** (section 5.8). Its buttons: **Start a report on it**, **Make it a model**, and **Narrow it** (a table of your own over this
+references (`REGION_GROUP →`), its unit, whether it adds up and its default measure, the security, the YAML, its **Refresh** ([section 1.6](#16-layers-rollups-and-refresh)) and its
+**Expected values** ([section 1.8](#18-expected-values-tests)). Its buttons: **Start a report on it**, **Make it a model**, and **Narrow it** (a table of your own over this
 one: extra computed columns, a row filter, more masks; the pack's own stays read-only). **Datasets** in the rail lists the tables reports read,
 with their refresh.
 
@@ -961,7 +961,7 @@ grain: sums, counts, minimums and maximums; `avg` as a sum and a count), else th
 the first question and again when a data-load signal names the date), else the **source** itself. Every answer says which (`layer`,
 `rollup`); `"layer": "columns"` in a question forces the columns layer. A rollup answers a question of one table whose fields, filters and
 row-rule columns are among its `by` columns and whose measures it holds; `distinct`, `percentile`, a condition inside an aggregate and
-time measures are not rollup material. A heavy question asked often is offered as a rollup (section 15.14).
+time measures are not rollup material. A heavy question asked often is offered as a rollup ([Live reports and boards, section 3.14](LIVE_REPORTS_AND_BOARDS.md#314-rollup-suggestions)).
 
 **Refresh.** A data-load signal for a kind ([DATA_GUIDE.md](../DATA_GUIDE.md#1-telling-drishti-new-data-has-landed)) rebuilds that date of every
 published table that reads it, and only that date. `refresh:` on a table says when it is rebuilt on its own: `daily 06:00`, `weekdays 18:30`,
@@ -982,7 +982,7 @@ the API: `GET` and `POST /api/v1/bi/datasets/{id}/refresh`.
 
 A table with `materialize: { live: { rows, age } }` is the **current state of a kind**, kept in memory and updated by key as the source
 pushes changes ([section 6](#6-materialisation)); reports and boards over it redraw as it changes
-(section 13). What a report author sees:
+([Live reports and boards, section 1](LIVE_REPORTS_AND_BOARDS.md#1-live-reports-and-standing-queries)). What a report author sees:
 
 * A batch of changes is applied in one step, so a question never sees half a batch; a model's **rollups over a live table are kept by group**
   as rows change (a sum or count moves by the difference; a minimum or maximum is read again when the row that held it changes).
@@ -1014,7 +1014,7 @@ tests:
 
 `by` groups the answer and `row` picks one row (without it the answer must be one row); `filters` are report filters; `date` is the business
 date; `tolerance` widens a number or a range; `role` runs the test as a role. Each result is `pass`, `fail` (with the figure found) or `error`
-(why it could not run). A report's tests are in section 9.12.
+(why it could not run). A report's tests are in [The report file, section 1.12](REPORT_FILE_FORMAT_STATEMENTS.md#112-expected-values-in-a-report).
 
 ##### 1.9 Worked examples: the shipped models, row rules and masks
 
@@ -1145,7 +1145,7 @@ drishti.py bi expr validate "GDP_USD_BN * 1000" --scope row --model table:pack.w
 
 ##### 1.11 A run's result as a table snapshot
 
-A finished background run of a model query or SQL statement can be **promoted** (section 15.10): its result is frozen as a snapshot and
+A finished background run of a model query or SQL statement can be **promoted** ([Live reports and boards, section 3.10](LIVE_REPORTS_AND_BOARDS.md#310-promote-a-run)): its result is frozen as a snapshot and
 becomes a draft table (and optionally a draft report on it) you build on.
 
 ```yaml

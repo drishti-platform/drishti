@@ -90,6 +90,8 @@ ls data/dataload
 
 You should see `Load now: a cycle started` and, from `ls`, the folders `inbox` and `ledger`.
 
+The lake the inbox writes to is a lake file of `config/lakes/` (`drishti.dataload.lake`, `demo` by default), and that lake may be Delta, Iceberg, PostgreSQL or Aerospike: the inbox, the rules and the markers are the same for every store ([the stores guide](../guides/stores/README.md)).
+
 ## Step 2 · Write a routing rule
 
 A file goes to the table its rule names. The shipped `config/dataload.yaml` has no rules (`rules: []`), so every file would fail: a
@@ -149,9 +151,18 @@ pack: market_data
 kind: fx-spot
 connector: market-store
 business-date: 2026-09-30
+mode: replace-date                 # or append; replace-date replaces the business dates the file holds, so a day may be sent again
 ```
 
 **You should see** the file go from *no marker* to *ready*, with its business date from the name beside it.
+
+The same marker from the command line, checked before it is pushed (`--check` prints the `.ready` and the checks and writes nothing):
+
+```bash
+python3 tools/drishti.py dataload ready --inbox fx-rates.2026-09-30.jsonl.gz --table fx-spot --date 2026-09-30 --mode replace-date --check
+```
+
+You should see the exact `.ready` text and one line for each check, ending with whether it would be pushed.
 
 ### The same step from a screen: Admin → Data loads → Upload
 
@@ -167,7 +178,7 @@ python3 tools/drishti.py dataload ready --inbox fx-spot.2026-11-03.jsonl --table
 python3 tools/drishti.py dataload ready --inbox fx-spot.2026-11-03.jsonl --table fx-spot --mode append --push
 ```
 
-**The `.ready` it writes:**
+The load mode is one of two words, `append` (the default for `dataload ready`) or `replace-date` (replace the business dates the file holds); `--mode replace-date` writes the second. **The `.ready` it writes:**
 
 ```yaml
 table: fx-spot

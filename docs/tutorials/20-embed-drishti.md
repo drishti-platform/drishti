@@ -23,7 +23,7 @@ About 30 minutes.
 
 ## Before you start
 
-- The quick-start environment ([tutorial 1, Part A](01-first-15-minutes.md#part-a--install-start-and-look-around)): the demo lakes, the server and the console with sign-in on. The host page shows one entity of the `economy` kind of the `world-economy` pack (on by default), such as `ECON-ABW`.
+- The quick-start environment ([tutorial 1, Part A](01-first-15-minutes.md#step-2--start-the-server-and-the-console-with-sign-in-on)): the demo lakes, the server and the console with sign-in on. The host page shows one entity of the `economy` kind of the `world-economy` pack (on by default), such as `ECON-ABW`.
 - Embedding is **off by default**; step 1 turns it on. You need a third port for the host application (the commands below use 17944), and the two users `viewer` and `author` in Drishti (step 2).
 - The sample host [tools/elements-demo](../../tools/elements-demo/README.md) is a small Python program with its own sign-in and backend that does the token exchange of step 4; its page is written for its own kinds, so this tutorial uses it for its backend and the page of step 5 for the view. It signs with a **demo key** that ships in the repository: never use it for anything real.
 
@@ -36,7 +36,7 @@ About 30 minutes.
 
 ## Step 1 · Switch embedding on
 
-On the server and on the console, before they start (the same two addresses in both):
+**From the command line**, on the server and on the console, before they start (the same two addresses in both). This tutorial runs the host on the same machine as Drishti, so the addresses are loopback here; a real host names the machine's real address:
 
 ```bash
 export DRISHTI_EMBED_ENABLED=true
@@ -44,16 +44,28 @@ export DRISHTI_PUBLIC_URL=http://127.0.0.1:18480        # the server's address a
 export DRISHTI_CONSOLE_URL=http://127.0.0.1:17480       # the console's address as the browser reaches it (the token's audience)
 ```
 
+**The YAML** is the server's `drishti.embed` block (your site settings file; every key is in [CONFIGURATION.md](../admin/CONFIGURATION.md), the `drishti.embed.*` rows):
+
+```yaml
+drishti:
+  embed:
+    enabled: true                              # DRISHTI_EMBED_ENABLED
+    issuer: http://127.0.0.1:18480             # DRISHTI_PUBLIC_URL: the iss of embed tokens
+    audiences: [http://127.0.0.1:17480]        # DRISHTI_CONSOLE_URL: the consoles that may accept them
+```
+
+The console has its own `embed.enabled` (`DRISHTI_EMBED_ENABLED`) and `embed.max_streams`. **In the UI** nothing changes until Admin → Embedding opens, in step 3.
+
 (Sign-in must already be on: embedding needs `DRISHTI_SECURITY_ENABLED=true` on the server, which the run configuration sets. In the IDE, add the three
 variables to the run configurations **Drishti: run server (demo)** and **Drishti: run console** under *Environment variables*. The pictures were made on ports 18943 and 17943; yours are 18480 and 17480.) Restart both. Without the setting the embed calls are refused. You should see **Admin → Embedding** open once both are back (step 3).
 
 ## Step 2 · Two users the host will sign in
 
-The sample host has two users, `viewer` and `author`. A host application tells Drishti **who** its user is; Drishti refuses a stranger, so both must exist in Drishti too. As the administrator make them under **Admin → Users → New user**: `viewer` with the role `viewer` and `author` with the role `author`, any password (the host never asks for it; Drishti never sees it), *Must change at first sign-in* unticked. You should see both in the **Users** list.
+The sample host has two users, `viewer` and `author`. A host application tells Drishti **who** its user is; Drishti refuses a stranger, so both must exist in Drishti too. As the administrator make them under **Admin → Users → New user**: `viewer` with the role `viewer` and `author` with the role `author`, any password (the host never asks for it; Drishti never sees it), *Must change at first sign-in* unticked. You should see both in the **Users** list. **From the command line:** there is no `drishti.py` command that creates a user; **the YAML:** none, users are kept by the server.
 
 ## Step 3 · Register the host application
 
-Open **Admin → Embedding**.
+**In the UI.** Open **Admin → Embedding**.
 
 ![Admin, Embedding: "No host application is registered" and a New application button](img/t16/01-embedding-empty.jpg)
 
@@ -77,9 +89,11 @@ Press **Register**.
 
 You should see the client secret, shown **once** (Drishti keeps only a hash of it). Copy it; you give it to the host application's backend (an environment variable or a secret store, never a web page). Press **I have stored it**.
 
-You should see the application: its origin, the two ways it signs in, the scopes and kinds, `enabled`, and a usage column (`0 tokens · 0 calls`). Over the API the same registration is `POST /api/v1/admin/embed/apps`; a **rotate** (new secret, with a grace period during which the old one still works), **disable** and **delete** are buttons on the row.
+You should see the application: its origin, the two ways it signs in, the scopes and kinds, `enabled`, and a usage column (`0 tokens · 0 calls`). **From the command line** there is no `drishti.py` command for embedding; the registration is the call `POST /api/v1/admin/embed/apps` (the body is in [API_REFERENCE.md](../guides/API_REFERENCE.md), the same fields as the table) made as the signed-in administrator, as the page does. **The YAML:** each registered application is kept as one file under `admin/embed-apps/` of the content store (`drishti.embed.store: content`); the page writes it, you do not edit it. A a **rotate** (new secret, with a grace period during which the old one still works), **disable** and **delete** are buttons on the row.
 
 ## Step 4 · The host application
+
+**In the UI** this step is outside Drishti: the host's own page and backend. **The YAML:** none. **From the command line:**
 
 The host is a few files: a page, a script, and a **backend** that asks Drishti for a token for the signed-in user. Start it with the secret you copied:
 
@@ -135,6 +149,8 @@ Notice **five minutes** (`exp - iat = 300`), the application (`azp`), the **orig
 
 ## Step 5 · A live view in someone else's page
 
+**From the command line:** none (a browser step); `python3 tools/drishti.py view get economy/ECON-ABW` prints the same entity as the console shows it, for comparison with the masks. **The YAML:** none.
+
 Serve a page of your own from the host's origin (`http://127.0.0.1:17944`) with the script line, the token provider and the element above, and open it signed in as `author`.
 
 You should see **your** page's chrome around **Drishti's** view of `ECON-ABW`: its title, key figures and panels. The element draws what the server sends for the entity; your page decides which entity it shows (step 8). A click on a link inside the view raises the element's `drishti:navigate` event and your page decides what to do with it.
@@ -142,6 +158,8 @@ You should see **your** page's chrome around **Drishti's** view of `ECON-ABW`: i
 Embedded views **always mask**: the `author` role holds the `raw` power in the console, but through an embed token every masked field reads `•••`. Open the same entity in the console beside it to compare.
 
 ## Step 6 · The strict policy the page keeps
+
+**From the command line:** `curl -sI http://127.0.0.1:17944/ | grep -i content-security-policy` shows what your host really sends. **The YAML:** none in Drishti; the policy is the host's header.
 
 Serve the host page with the policy a careful host would have: no inline script or style, no frames, and **only the Drishti console beyond itself**:
 
@@ -153,7 +171,9 @@ You should see the console's address in exactly three directives (`script-src`, 
 
 ## Step 7 · Usage, limits and what to do when it says no
 
-Back in **Admin → Embedding**:
+**From the command line:** `GET /api/v1/admin/embed/apps` lists the applications with their usage. **The YAML:** `drishti.embed.token-max-seconds` (900) caps a token's life; an application's own rates and token life are fields of its registration (step 3).
+
+**In the UI.** Back in **Admin → Embedding**:
 
 ![The Embedding list after the host ran, scrolled to its Usage column: 7 tokens, 100 calls, 0 live, 0 refused, last used](img/t16/09-usage.jpg)
 
@@ -175,6 +195,8 @@ If an element stays in `loading` with no event at all, the token provider never 
 
 ## Step 8 · Your page picks the entity
 
+**In the UI** the host's input drives the element. **From the command line and the YAML:** none; it is the host's HTML.
+
 An embedded view is responsive like the console's own pages: at a phone width (390 px) its panels stack in one column.
 
 The element draws what the server sends for one entity; **what picks the entity is the host's own page**. Set `kind` and `entity` and the element reloads in place and cancels the request it was making:
@@ -195,7 +217,8 @@ You should see the view follow the id you type. Pinning the library version with
 
 - [INTEGRATION_GUIDE.md](../guides/INTEGRATION_GUIDE.md): every attribute, property, method and event of the elements ([1.5](../guides/INTEGRATION_GUIDE.md#15-the-elements-one-by-one)), pinning a version and the integrity file ([1.10](../guides/INTEGRATION_GUIDE.md#110-versions-integrity-and-lifecycle)), the React, Vue and Angular samples ([1.7](../guides/INTEGRATION_GUIDE.md#17-react-angular-and-vue)), the cookbook and the Content-Security-Policy.
 - [The distribution guide](../guides/rupaka/DISTRIBUTION_AND_ALERTS.md#1-distribution-the-reports-page-export-and-subscriptions): the reports a host application's users receive.
-- [Tutorial 17](17-data-out-with-arrow-flight.md): the same data to a program instead of a page.
+- [Tutorial 17](17-data-out-with-arrow-flight.md): the same data to a program instead of a page; the API 1.0 Python SDK is the third way out.
+- [Tutorial 24](24-customize-a-live-page.md): change a live page, not only embed it.
 
 ## If something goes wrong
 

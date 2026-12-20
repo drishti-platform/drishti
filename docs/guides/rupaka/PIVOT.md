@@ -138,7 +138,7 @@ did, in the default mode.
 |---|---|---|---|
 | A table (`bond`, `equity`, any stored kind) | Export data's table, read for you through its connector on the date | its columns, typed from the data contract (`string`, `date`, `number`) | the built-in functions over any field |
 | `panel/<kind>/<panel>/<id>` | a table's or ladder's rows on its page: the same document, Sutra and business date | the fields of its Sutra's `pivot:` (masked ones left out) | the built-in functions |
-| `table:<domain>.<name>` | a virtual table ([BI_GUIDE.md](TABLES_AND_MODELS.md)) read for you on the date: its source as you may see it, then the table's rules, masks and hidden columns | its columns, typed by the table (`integer` and `decimal` as `number`, `date` and `timestamp` as `date`); a column masked for you is left out | the built-in functions |
+| `table:<domain>.<name>` | a virtual table ([Tables and models](TABLES_AND_MODELS.md)) read for you on the date: its source as you may see it, then the table's rules, masks and hidden columns | its columns, typed by the table (`integer` and `decimal` as `number`, `date` and `timestamp` as `date`); a column masked for you is left out | the built-in functions |
 
 A virtual table is read through the layer and staged in the engine's in-memory DuckDB like a panel's rows, at most
 `drishti.tables.read-max-rows` rows (more is refused, never cut short); its date picker offers its source's dates. What was staged is
@@ -320,7 +320,7 @@ as two views.*
 A holistic function's total is its own figure, never a sum of its members' figures, so the members of a node can add up to more than the node: the gap
 (Σ children − total) is shown beside every open node's total as **Σ−total**, the diversification. A function has one name ([FUNCTION_CATALOGUE.md](../../architecture/FUNCTION_CATALOGUE.md));
 its sketch is how it is computed when ≈ is accepted, with a stated error, never a second name
-([section 23](PIVOT_SCALE_AND_CUBES.md#1-scale-sketches-rollups-progressive-answers-and-the-cluster)); custom functions are in [section 19](#19-custom-functions).
+([Pivot at scale, section 1](PIVOT_SCALE_AND_CUBES.md#1-scale-sketches-rollups-progressive-answers-and-the-cluster)); custom functions are in [section 19](#19-custom-functions).
 
 Show values as: a value may carry `showAs` (`pct-grand`, `pct-row`, `pct-column`, `pct-parent-row`, `rank`, `ntile:<n>`,
 `diff:<n>:<dimension>`, `pct-change:<n>:<dimension>`); it is computed from the finished figures, so a total is never broken. The same
@@ -499,7 +499,7 @@ differences.
 **Versions.** Every save of a view is kept: `GET /api/v1/pivot/views/{owner}/{name}/versions` lists them, `/diff?from=1&to=2` says what
 changed in the definition (rows, columns, values, filters, open nodes, sorts, top N, date) and `POST /api/v1/pivot/views/{name}/restore`
 with `{"version": 1}` saves an old one again as the next version (the versions between stay). A view keeps its definition, never numbers.
-Comments on its cells are kept beside its versions ([section 26](PIVOT_SCALE_AND_CUBES.md#4-cell-comments)).
+Comments on its cells are kept beside its versions ([Pivot at scale, section 4](PIVOT_SCALE_AND_CUBES.md#4-cell-comments)).
 
 ### 12. Who sees what
 
@@ -543,19 +543,19 @@ The answer has `rows` and `columns` in display order (each with `key`, `kind` no
 | `GET, POST /api/v1/pivot/views`, `GET /views/{owner}/{name}`, `DELETE /views/{name}` | saved views |
 | `POST /api/v1/pivot/promote` | a page table's view as its Sutra's `pivot:` arrangement (an author; `preview: true` shows the next version) |
 | `POST /api/v1/pivot/export` | `{view, what: pivot|rows|definition, format: xlsx|csv|jsonl|arrow, shape: cells|grid, delimiter, bom, coords}`, streamed |
-| `GET /api/v1/pivot/functions`, `GET /functions/{owner}/{name}?version=` | custom functions you may use (section 19) |
+| `GET /api/v1/pivot/functions`, `GET /functions/{owner}/{name}?version=` | custom functions you may use ([section 19](#19-custom-functions)) |
 | `POST /api/v1/pivot/functions/test` | a definition and sample rows: the harness and the playground; nothing saved |
 | `POST /api/v1/pivot/functions` | save a new version after its harness passes |
 | `POST /api/v1/pivot/functions/{owner}/{name}@{v}/submit`, `/approve`, `/revoke` | sharing: approval by someone who is not the author, withdrawal |
-| `POST /api/v1/explain` `{kind: pivot, measure: cell, view, from, to, fromDate, toDate, by, order, price, quantity}` | the one Explain of a cell: the difference in steps that add up (section 20) |
-| `POST /api/v1/pivot/whatif` | `{view, whatIf: {exclude, changes, add}}`: the view with the overlay beside the original (section 21) |
+| `POST /api/v1/explain` `{kind: pivot, measure: cell, view, from, to, fromDate, toDate, by, order, price, quantity}` | the one Explain of a cell: the difference in steps that add up ([section 20](#20-why-did-it-move-explain-the-difference)) |
+| `POST /api/v1/pivot/whatif` | `{view, whatIf: {exclude, changes, add}}`: the view with the overlay beside the original ([section 21](#21-what-if)) |
 | `GET /api/v1/pivot/views/{owner}/{name}/versions`, `/versions/{n}`, `/diff?from=&to=`; `POST /views/{name}/restore` `{version}` | a saved view's versions (every save kept), one version, what changed between two, an old one restored as the next version |
-| `POST /api/v1/pivot/query` with `"exact": true` or `false` | exact on request, or ≈ by the sketches at any size ([section 23.1](PIVOT_SCALE_AND_CUBES.md#11-sketches-with-a-stated-error-and-exact-on-request)) |
+| `POST /api/v1/pivot/query` with `"exact": true` or `false` | exact on request, or ≈ by the sketches at any size ([Pivot at scale, section 1.1](PIVOT_SCALE_AND_CUBES.md#11-sketches-with-a-stated-error-and-exact-on-request)) |
 | `POST /api/v1/pivot/query?progressive=true` | server-sent events: `approximate` (from a sample, with intervals) then `exact` |
 | `GET, POST /api/v1/pivot/rollups`, `DELETE /rollups/{id}`, `POST /rollups/{id}/refresh` | rollups: list with advice; define, remove, refresh (administrators) |
-| `POST /api/v1/pivot/query` with `"rollups": false`, `"progressive": false` | the screen's switches as options: no rollup answers, no ≈ first answer; every answer's `computedAs` says what was asked and what answered ([section 24](PIVOT_SCALE_AND_CUBES.md#2-the-screens-switches-exact-or--progressive-rollups)) |
-| `POST /api/v1/pivot/live`, `GET /live`, `GET /live/{id}/events`, `DELETE /live/{id}` | a live pivot: started (its first answer, id and node), listed, streamed (`answer`, `patch`, `reshape`, `status`), ended ([section 25](PIVOT_SCALE_AND_CUBES.md#3-live-pivots)) |
-| `GET, POST /api/v1/pivot/views/{owner}/{name}/comments`, `POST /comments/{id}/resolve`, `/reopen`, `DELETE /comments/{id}` | a saved view's cell comments ([section 26](PIVOT_SCALE_AND_CUBES.md#4-cell-comments)) |
+| `POST /api/v1/pivot/query` with `"rollups": false`, `"progressive": false` | the screen's switches as options: no rollup answers, no ≈ first answer; every answer's `computedAs` says what was asked and what answered ([Pivot at scale, section 2](PIVOT_SCALE_AND_CUBES.md#2-the-screens-switches-exact-or--progressive-rollups)) |
+| `POST /api/v1/pivot/live`, `GET /live`, `GET /live/{id}/events`, `DELETE /live/{id}` | a live pivot: started (its first answer, id and node), listed, streamed (`answer`, `patch`, `reshape`, `status`), ended ([Pivot at scale, section 3](PIVOT_SCALE_AND_CUBES.md#3-live-pivots)) |
+| `GET, POST /api/v1/pivot/views/{owner}/{name}/comments`, `POST /comments/{id}/resolve`, `/reopen`, `DELETE /comments/{id}` | a saved view's cell comments ([Pivot at scale, section 4](PIVOT_SCALE_AND_CUBES.md#4-cell-comments)) |
 
 Details and the error codes: [API_REFERENCE.md, Pivot engine](../API_REFERENCE.md#23-pivot-engine-apiv1pivot).
 
@@ -589,7 +589,7 @@ All under `drishti.pivot` in `config/engines/pivot.yaml` (the switch `drishti.en
 `export.rows-max`; custom functions under `functions` (`formula`, `sql-macros`, `require-approval`, `approver-role`,
 `holistic-max-rows`, `holistic-max-mb`, `harness.tolerance`, `harness.seeds`, `harness.max-ns-per-row`, `python.enabled`,
 `python.interpreter`, `python.workers`, `python.timeout-seconds`, `python.memory-mb`, `python.batch-rows`, `java.enabled`, `java.dir`);
-the scale keys of [section 23.6](PIVOT_SCALE_AND_CUBES.md#16-settings); and `drishti.admission.retry-after.pivot-view`.
+the scale keys of [Pivot at scale, section 1.6](PIVOT_SCALE_AND_CUBES.md#16-settings); and `drishti.admission.retry-after.pivot-view`.
 
 ### 17. Refusals and their codes
 
@@ -789,7 +789,7 @@ A pivot is "these measures, broken down by these fields, under these filters, on
 open a row lazily and another by a different field, check a top N's Others by hand, read a cell's provenance and rows, pivot the bonds'
 coupons with a document path, pivot a median by rating and see that the grand total's median is not the sum of the ratings', chart a selection, and save, share
 and export a view to Excel. Each step shows the UI, the command line and the view's JSON or YAML. The guide is
-[BI_GUIDE.md](README.md).
+the pivot's own page, above.
 
 ### Step 1 · A first pivot of the bonds
 
@@ -1004,7 +1004,7 @@ The built-in measures cover most questions; the rest you write yourself. In this
 weighted-return function in the playground and watch the harness prove that its split-and-merge answer equals one pass, save it, have
 someone else approve it and use it in a view, withdraw it, then explain why one rating's figure differs from another's in steps that
 add up, and try a what-if. Each step shows the UI, the command line and the JSON or YAML. The guide is
-[BI_GUIDE.md, sections 19 to 22](#19-custom-functions).
+[Custom functions](#19-custom-functions).
 
 ### Step 11 · A formula in a view
 
@@ -1181,7 +1181,7 @@ cell is gone from the what-if, and the issuer's rating moved by its price change
 ### Step 18 · Python (an administrator turns it on)
 
 Python functions are off as shipped. With `drishti.pivot.functions.python.enabled: true` in `config/engines/pivot.yaml` (and a restart),
-language **Python** takes a class decorated with `@function` ([BI_GUIDE.md section 19](#19-custom-functions));
+language **Python** takes a class decorated with `@function` ([Custom functions](#19-custom-functions));
 it runs in the node's sandboxed `pivot-fn` workers (no network, no files, no processes), started and watched by the node's one worker
 supervisor under the one interpreter (`drishti.python` or `DRISHTI_PYTHON`), fed Arrow batches over the supervisor's channel, and passes the same
 harness. With no Python the supervisor can run, a call says why in words (DRS-5713). Python functions never read memory-only data.
@@ -1192,21 +1192,21 @@ harness. With no Python the supervisor can run, a call says why in words (DRS-57
 
 Open a BI report with a matrix (the shipped *World economics* report). Every total and subtotal row comes from the pivot engine's
 one statement over the model's rows: the average's total is the average over all the rows, a sum's total is the engine's sum. A
-year-to-date measure shows a dash in the total row; the answer's warnings say why ([BI_GUIDE.md section 3.2](REPORT_FILE_FORMAT_STATEMENTS.md#17-true-totals)).
+year-to-date measure shows a dash in the total row; the answer's warnings say why ([True totals](REPORT_FILE_FORMAT_STATEMENTS.md#17-true-totals)).
 
 **You should see** the matrix's totals and subtotals as before (the figures are the same: `BiParityTest`) and a dash, with its reason,
 where a measure has no total.
 
 ### Next steps
 
-- [BI_GUIDE.md](README.md) section 2 (the screen: the View picker, the compact line, the panes and every key) and
-  sections 24 to 26: the switches, live pivots and cell comments in full.
+- [The screen](#2-the-screen) (the View picker, the compact line, the panes and every key) and, for the switches, live pivots and cell
+  comments in full, [Pivot at scale](PIVOT_SCALE_AND_CUBES.md).
 
 - The worked examples over documents, each with its figures, picture, command and saved view:
-  [BI_GUIDE.md, Documents](#documents-paths-lists-and-grains).
-- Every setting, the API and the refusals: [BI_GUIDE.md](README.md) sections 14 to 17.
+  [Documents: paths, lists and grains](#documents-paths-lists-and-grains).
+- Every setting, the API and the refusals: sections [The API](#14-the-api) to [Refusals and their codes](#17-refusals-and-their-codes).
 - Make a path a column read for everyone: promote it in the connector's `layout.<kind>.columns`
-  ([../guides/DATA_GUIDE.md section 8](../../guides/DATA_GUIDE.md#8-connectors)) or add it to a BI dataset as a `path:` column ([BI_GUIDE.md](README.md)).
-- [BI_GUIDE.md](README.md) sections 19 to 22: the languages, the harness, approval, explain, what-if, BI's totals.
+  ([../guides/DATA_GUIDE.md section 8](../../guides/DATA_GUIDE.md#8-connectors)) or add it to a BI dataset as a `path:` column ([Tables and models](TABLES_AND_MODELS.md)).
+- [Custom functions](#19-custom-functions) to [BI on the pivot engine](#22-bi-on-the-pivot-engine): the languages, the harness, approval, explain, what-if, BI's totals.
 - [ARCHITECTURE.md section 26](../../architecture/ARCHITECTURE.md#26-the-pivot-engine) sections 8, 10 and 12: the design.
 - The pivot at scale, live pivots, comments and presets: [Pivot at scale](PIVOT_SCALE_AND_CUBES.md).

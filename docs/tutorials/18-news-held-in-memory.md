@@ -29,7 +29,7 @@ About 20 minutes.
 ## Before you start
 
 - The news-and-markets pack enabled (it is by default) and `NEWS Apple` opening a page.
-- Sign in as an administrator (Admin → Lakes and the `lake memory` commands are for administrators), with the demo lakes built ([tutorial 1, Part A](01-first-15-minutes.md#part-a--install-start-and-look-around)).
+- Sign in as an administrator (Admin → Lakes and the `lake memory` commands are for administrators), with the demo lakes built ([tutorial 1, Part A](01-first-15-minutes.md#step-2--start-the-server-and-the-console-with-sign-in-on)).
 
 ## What you will learn
 
@@ -38,6 +38,10 @@ About 20 minutes.
 - what stays the same (pages, search, Export data) and what is refused (`DRS-5219`);
 - how the store's cap, eviction and compaction show on Admin → Lakes and Health;
 - how to go back to the disk lake.
+
+The in-memory lake is not the **hot memory**: hot memory keeps dates of an ordinary disk or database lake resident or mapped for speed and the lake stays the home of the data
+([OPERATIONS_GUIDE.md section 7.7](../guides/OPERATIONS_GUIDE.md#77-hot-memory-resident-mapped-and-cold-dates), `drishti.py hot ...`); an in-memory lake has no disk copy at all. The stores that do keep data on disk or in a database
+(Delta, Iceberg, PostgreSQL, Aerospike, files) are compared in [the stores guide](../guides/stores/README.md); PostgreSQL and Aerospike are full lake stores, equal to Delta.
 
 The reference is the [in-memory lake guide](../guides/stores/memory.md); the design is [IN_MEMORY_LAKE.md](../architecture/DATA_ARCHITECTURE.md#9-the-in-memory-lake-delta-tables-that-never-touch-a-disk).
 
@@ -72,6 +76,14 @@ settings:
   lake-tables: news.news-topic,news.listed-company,news.news,news.quote
 ```
 
+**The command line.**
+
+```bash
+python3 tools/drishti.py connector get news-store
+```
+
+You should see `connector news-store   origin file   plugin delta`, the settings `lake news` and `lake-tables ...`, and its health.
+
 **The UI.** Admin → Connectors → `news-store` shows the same text and its origin *your file*. Until the store exists the connector's health
 reads *mem://news is held in memory only and is empty now*.
 
@@ -88,7 +100,7 @@ in the server's working folder (the repository, for the scripts):
 cat config/examples/in-memory-lake.yaml >> application.local.yaml
 ```
 
-The `file:` of the two dated sources names the day of the snapshot in `data/testdata/news-and-markets/<kind>/`; use the date of the file you have.
+The `file:` of the two dated sources names the day of the snapshot in `data/testdata/news-and-markets/<kind>/`; after the `cat`, set the date in those two lines to the date of the file you have (`ls data/testdata/news-and-markets/news`).
 
 ```yaml
 drishti:
@@ -159,6 +171,8 @@ memory, how much smaller they are than their rows, the version and the next refi
 
 ## Step 4 · Read it as before
 
+**The YAML.** None; this step only reads.
+
 **The UI.** Type `NEWS Apple`, `QUOTE AAPL`, `CO AAPL`: the pages are the same. Export data (`DATA`) lists the four datasets and
 downloads a day as `.jsonl.gz`, streamed from memory with no temporary file, audited as `data.download … memory-only data`.
 
@@ -189,16 +203,22 @@ A share of a news page is sent as a link; with a picture or by e-mail it is refu
 run on the news is not stored (it is computed again when opened). Nothing of the news is written to the data folder: no document cache,
 no id-map files, no index segments for this connector.
 
+**The command line and the YAML.** There is no command for a report; the call below is the page's own. The YAML is none: the refusal is the store's contract, set in its lake file (`memory: {contract: ...}`, step 1).
+
 **The API.**
 
 ```bash
 curl -s -X PUT -H "Authorization: Bearer $DRISHTI_TOKEN" -H 'Content-Type: application/json' \
-  -d '{"query":"NEWS where COUNT > 1","schedule":"business-days 18:30"}' http://localhost:18480/api/v1/me/reports/news-daily
+  -d '{"query":"NEWS where COUNT > 1","schedule":"business-days 18:30"}' "$DRISHTI_SERVER/api/v1/me/reports/news-daily"
 ```
 
 **You should see** the save refused with `DRS-5219` and the contract named, and nothing of the news under the data folder.
 
 ## Step 6 · Refill on demand, and after a restart
+
+**The YAML.** Each table's `every:` (for example `15m`), `warm-up:` order and `pin:` in `drishti.lake.memory.tables` (step 2) decide when a refill runs by itself. **In the UI** the table's row on Admin → Lakes, *Held in memory only*, shows the next refill.
+
+**From the command line.**
 
 ```bash
 python3 tools/drishti.py lake memory refill news
@@ -223,6 +243,8 @@ pinned); while it runs the connector's health and the table's state say *refilli
 unpinned tables, least recently read first (`quote: held in memory only; evicted at 14:52 to make room, a refill is queued`), and
 refuses a write only when nothing more can go; the table then stays at its version.
 
+**The command line.** `python3 tools/drishti.py lake memory status` shows the store's use against its cap, evictions and refusals.
+
 **The UI.** Admin → Health, *In-memory lake*: amber with the refused write; the host checks (swap, heap dumps, JFR, the temporary folder
 on a RAM disk); red if the server was started with a direct-memory limit below the caps. Busy protection shows a gauge for the store.
 
@@ -233,6 +255,8 @@ Put `max-mb: 256` back.
 ![Admin → Health, Busy protection: the news store's gauge beside the server's own](img/t31/06-health.jpg)
 
 ## Step 8 · Go back to the disk lake
+
+**The YAML.** Remove what step 1 and step 2 added. **In the UI** Admin → Connectors shows the pack's own connector again. **From the command line:**
 
 ```bash
 rm config/connectors/news-store.yaml       # the pack's own connector reads data/delta/demo/news again

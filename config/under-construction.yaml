@@ -129,3 +129,31 @@ items:
     release: "not scheduled"
     treatment: under-construction
     contracts: ["docs/guides/WORLD_DATA_GUIDE.md#2010-later-sources"]
+
+  - id: financial-crime-engines
+    what: engine
+    about: "Financial crime engines for a bank's financial crime unit (anti-money-laundering, fraud and market-abuse scenarios and scores that show the evidence for every alert, with a playground): a design; the unit keeps the rules, thresholds, decisions and every report to a regulator"
+    release: "not scheduled"
+    treatment: under-construction
+    contracts: ["docs/plans/FINANCIAL_CRIME.md"]
+
+  - id: ifrs9-expected-credit-loss
+    what: engine
+    about: "IFRS 9 expected credit loss computed on demand from facility-grain inputs (staging, PD, LGD, EAD, weighted scenarios, overlays, aggregated to any scope and explained), with a playground: a design"
+    release: "not scheduled"
+    treatment: under-construction
+    contracts: ["docs/plans/IFRS9_ECL.md"]
+
+  - id: figma-to-sutra
+    what: decision
+    about: "Generating Sutras from Figma designs drawn from a Drishti component library: a design study; a Sutra is written in the designer or in YAML"
+    release: "not scheduled"
+    treatment: under-construction
+    contracts: ["docs/plans/FIGMA_INTEGRATION.md"]
+
+  - id: ai-management-console
+    what: decision
+    about: "One console for every AI setting (a rebuilt Admin AI page: providers, models, policy, usage and the MCP servers in one place): parked design; today providers are files in the provider folder and Admin has the test and audit views"
+    release: "not scheduled"
+    treatment: under-construction
+    contracts: ["docs/plans/AI_MANAGEMENT.md"]

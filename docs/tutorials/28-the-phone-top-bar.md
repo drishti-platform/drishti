@@ -25,7 +25,7 @@ About 10 minutes.
 
 ## Before you start
 
-- [Tutorial 1, Part A](01-first-15-minutes.md#part-a--install-start-and-look-around) done: a running server and console, signed in.
+- [Tutorial 1, steps 1 and 2](01-first-15-minutes.md#step-2--start-the-server-and-the-console-with-sign-in-on) done: a running server and console, signed in.
 - A narrow window: a phone, or a desktop browser window made 640 pixels wide or narrower (the bar changes at 640 pixels; wider windows keep the desktop bar).
 
 ## What you will learn
@@ -42,7 +42,7 @@ About 10 minutes.
 
 *The one row, in the Simple theme at 390 pixels.*
 
-**You should see** only that row; the five desktop menus are not in it. **On the command line** there is nothing to run: the bar is drawn by the console.
+**You should see** only that row; the five desktop menus are not in it. **On the command line** there is nothing to run: the bar is drawn by the console. **YAML:** none; the bar has no setting (it changes at 640 pixels by itself).
 
 ## Step 2 · Go to a page
 
@@ -54,11 +54,15 @@ About 10 minutes.
 
 **You should see** the Pivot page, the sheet closed and the title line saying `Views › Pivot`.
 
+**From the command line:** none; the menu's items are the functions your role and lens may open ([Admin → Functions](../guides/ADMIN_GUIDE.md) switches a mnemonic for the site). **YAML:** none; this step only reads.
+
 ## Step 3 · Pause live updates
 
 **In the UI.** Tap the **Live** chip: it is a link, and the page reloads with live updates paused; the chip now says **Paused** and the second line says `As of ...`. Tap it again to resume.
 
-**You should see** the chip change between *Live* and *Paused* (its accessible name says which and what a tap does).
+**You should see** the chip change between *Live* and *Paused* (its accessible name says which and what a tap does). While live, a page redraws at most four times a second and always with the newest values; paused, it draws nothing new.
+
+**From the command line:** none. **YAML:** none; the choice is yours and is kept with your own settings.
 
 ## Step 4 · Choose a business day, the theme and search
 
@@ -70,11 +74,15 @@ The **`>` button** beside the menu button opens the command line: the same one a
 
 *The more sheet: the business day, the themes, Search and the account.*
 
+**From the command line:** the bar itself has none; the same entity on a past business day is `python3 tools/drishti.py view get <kind>/<id> --date YYYY-MM-DD`. **YAML:** none.
+
 **You should see** the as-of line change to the earlier day, and the Live chip say **Paused**: a past day is not live ([Business dates](../guides/USER_GUIDE.md#business-dates-live-or-a-day-in-the-past)).
 
 ## Step 5 · Close a sheet, with a finger and with keys
 
 **In the UI.** Open a sheet. Tap the scrim: it closes. Open it again and press `Esc` on a keyboard: it closes. In both cases the focus is back on the button you used. Open it again and press `Tab` repeatedly: the focus goes through the sheet's controls, then the button that opened it, and round again; it never leaves for the page behind.
+
+**From the command line:** none. **YAML:** none; this step only reads.
 
 **You should see** the button's state change: an open sheet's button is announced as *expanded*, a closed one's as *collapsed*. Widen the window past 640 pixels with a sheet open: the sheet closes and the desktop bar returns.
 

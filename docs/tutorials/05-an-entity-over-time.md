@@ -67,7 +67,10 @@ python3 tools/drishti.py history fx-spot FX-EURUSD --days 30
 and one row per day with the columns of the pack's `history:` block (`MID`, `BID`, `ASK`, `CHANGE_1D`, Step 6); the command line keeps the command as typed, so `↑` recalls it.
 
 **Programs** read `GET /api/v1/history/fx-spot/FX-EURUSD?days=30`, or `Drishti.history("fx-spot", "FX-EURUSD", days=30)` in the Python client
-([API_REFERENCE.md (clients)](../guides/INTEGRATION_GUIDE.md#33-clients-scripts-notebooks-and-excel)).
+([clients](../guides/INTEGRATION_GUIDE.md#33-clients-scripts-notebooks-and-excel)).
+
+**The YAML.** The range is never written in a file; what it reads when you type none is the server setting `drishti.history.default-days` (30) and its ceiling
+`drishti.history.max-days` (366), both in [CONFIGURATION.md](../admin/CONFIGURATION.md) under `drishti.history`.
 
 ## Step 2 · Reading the table
 
@@ -84,6 +87,16 @@ You should see the table of Step 1 read like this:
   carries the masked icon.
 
 Move with `↑` `↓` (or `j` `k`). `←` `→` pick a column, and the cell is read out with its header. `?` lists every key.
+
+**From the command line,** the table of Step 1 is the same table as text; a changed cell carries `*`, a restated day `⟲`, a masked field `•••` and a day with no data is counted in the header line:
+
+```bash
+python3 tools/drishti.py history fx-spot FX-EURUSD --days 30
+```
+
+You should see the header line (the range, the days with data and how many changed), then one row per day, newest first.
+
+**The YAML.** The columns, the fields that never show (`exclude`) and the lists shown as counts (`parts`) are the kind's `history:` block, Step 6; masks come from `drishti.security.redact` in the server's settings ([CONFIGURATION.md](../admin/CONFIGURATION.md)). This step only reads.
 
 ## Step 3 · Changes only, and DIFF
 
@@ -125,6 +138,8 @@ python3 tools/drishti.py view get fx-spot/FX-EURUSD --date <the day>
 ```
 
 **You should see:** the pair's usual view with the date box on that day and the pinned banner, the rate as it was that day.
+
+**The YAML.** None; this step only reads.
 
 ## Step 5 · An equity: the chart and the headline numbers
 
@@ -234,6 +249,8 @@ kept as text.
 **You should see:** the header and 30 days, newest first, a column for each field of the `history:` block and a *Changed* column naming the paths
 that moved each day.
 
+**The YAML.** None; an export is a download of what the page shows. The pack's `history:` block decides the columns (Step 6).
+
 ## Step 8 · Limits and errors
 
 A history reads one entity on many days, so the server bounds it. The settings (`drishti.history.*`, in
@@ -250,7 +267,21 @@ it), `max-rows` rows and `timeout` for the whole request.
 | *Some days could not be read* | a source did not answer for some days in time (`DRS-1014`) | the rows that were read are shown, and the banner lists the missing days |
 
 In the console every error keeps the page's header and gives a link to today's view. On the command line, `drishti.py history` exits
-1 with the code and message.
+1 with the code and message:
+
+```bash
+python3 tools/drishti.py history fx-spot FX-EURUSD --days 500
+```
+
+**The YAML.** The limits are server settings (a pack's `max-days` can only lower them):
+
+```yaml
+drishti:
+  history:
+    max-days: 366
+    max-rows: 1000
+    timeout: 10s
+```
 
 **You should see:** for `FX FX-EURUSD 500`, the page with `DRS-4021`, its fix, and the links *Today's view of FX-EURUSD* and *The last 30
 days*.

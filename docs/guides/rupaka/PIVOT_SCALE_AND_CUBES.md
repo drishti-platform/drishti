@@ -68,7 +68,7 @@ the provenance popover.
 **Exact or ≈ is chosen by size, and you may always ask.** A view that reads more than `sketches.approximate-above-rows` rows (10 million)
 answers `distinct`, `median` and `percentile` by their sketches, with a note saying so; under it they are exact (cheap there). Ask
 for exact with `"exact": true` beside the view, or for ≈ at any size with `"exact": false` (on the screen: the Exact / Auto / ≈ switch,
-[section 24](#2-the-screens-switches-exact-or--progressive-rollups)):
+[section 2](#2-the-screens-switches-exact-or--progressive-rollups)):
 
 ```json
 { "view": { "source": "bond", "rows": ["RATING"], "values": [{"measure": "distinct(ISSUER_NAME)", "as": "Issuers"}] },
@@ -166,7 +166,7 @@ Under `drishti.pivot` in `config/engines/pivot.yaml`, in [CONFIGURATION.md](../.
 `sketches.kll-k` (200), `sketches.top-capacity-factor` (10), `sketches.approximate-above-rows` (10,000,000), `progressive.enabled`,
 `progressive.after-ms` (2000), `progressive.sample-fraction` (0.02), `rollups.enabled`, `rollups.refresh-seconds` (60),
 `rollups.advise-after-scans` (10), `rollups.dir`, `rollups.definitions`, `cluster.enabled`, `cluster.hedge-after-seconds` (20),
-`cluster.deadline-seconds` (300), `cluster.min-rows` (5,000,000); live pivots ([section 25](#3-live-pivots)): `drishti.pivot.live.enabled`,
+`cluster.deadline-seconds` (300), `cluster.min-rows` (5,000,000); live pivots ([section 3](#3-live-pivots)): `drishti.pivot.live.enabled`,
 `drishti.pivot.live.max-per-person` (5), `drishti.pivot.live.max-total` (200), `drishti.pivot.live.min-interval-ms` (1000), `drishti.pivot.live.max-cells` (5,000), `drishti.pivot.live.max-rows` (50,000,000),
 `drishti.pivot.live.idle-seconds` (60), `drishti.pivot.live.heartbeat-seconds` (15).
 
@@ -188,9 +188,9 @@ view says what is shown, these say how it is computed), and the line beside them
 | **Exact** | `"exact": true` | every figure from its values at any size: distinct counts and percentiles exact, every top N ranked over every member |
 | **Auto** (the default) | `"exact": "auto"` | distinct counts and percentiles exact on small data and ≈ by their sketches above `sketches.approximate-above-rows` (the note says so) |
 | **≈** | `"exact": false` | distinct counts and percentiles by their sketches with their stated error at any size, and a level's top N by a count chosen by a summary ([section 6](PIVOT.md#6-top-n-others-and-sorting)) |
-| **Progressive** | `"progressive": true` | a view estimated over `progressive.after-ms` shows ≈ from a sample first, then the exact answer replaces it ([section 23.3](#13-progressive-answers--first-then-exact)) |
+| **Progressive** | `"progressive": true` | a view estimated over `progressive.after-ms` shows ≈ from a sample first, then the exact answer replaces it ([section 1.3](#13-progressive-answers--first-then-exact)) |
 | **Use rollups** | `"rollups": false` when off | on: a covering rollup may answer (the same figures, faster); off: the table is read, for a check against the rollup |
-| **Live** | `POST /api/v1/pivot/live` | the view kept current ([section 25](#3-live-pivots)) |
+| **Live** | `POST /api/v1/pivot/live` | the view kept current ([section 3](#3-live-pivots)) |
 
 Changing a switch asks again. The line reads, joined by `;`: `exact`; `≈ from a 2% sample` (a progressive first answer);
 `≈ from a sketch (<measures>)`; `top N ≈ by a summary, figures exact`; `from rollup <id>` (or the node route, on a cluster);

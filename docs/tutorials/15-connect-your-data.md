@@ -28,7 +28,7 @@ About 30 minutes.
 
 ## Before you start
 
-- [Tutorial 1, Part A](01-first-15-minutes.md#part-a--install-start-and-look-around) done, with the token for the command line (`DRISHTI_SERVER` and `DRISHTI_TOKEN` set). You sign in as the development administrator: connectors are an administrator's page.
+- [Tutorial 1, Part A](01-first-15-minutes.md#step-2--start-the-server-and-the-console-with-sign-in-on) done, with the token for the command line (`DRISHTI_SERVER` and `DRISHTI_TOKEN` set). You sign in as the development administrator: connectors are an administrator's page.
 - The sample data of this tutorial, in the repository: `docs/tutorials/data/desk-quotes/` (ten business days, one `desk-quote.jsonl` of six quotes in each day's folder) and the connector files
   in `docs/tutorials/data/connectors/`. Start the server from the repository root (the run configurations do): the connector's `root` is relative to the folder the server runs in.
 - The kind is called `desk-quote`, not `quote`: `quote` already belongs to the `news-and-markets` pack (its market quotes), and two packs cannot own one kind.
@@ -42,6 +42,8 @@ About 30 minutes.
 - TLS settings, the outbound proxy block, the connection pool, and the retry line of a connector that is down.
 
 ## Step 1 · Look at the data
+
+**From the command line** (nothing here is Drishti's yet; it is the folder the connector will read). **In the UI:** none; **the YAML:** none, this step only reads.
 
 ```text
 $ ls docs/tutorials/data/desk-quotes | head -3
@@ -63,7 +65,7 @@ Choose **Admin**, then **Connectors**. Type `feed` in the filter box.
 You should see every connector, one row each, with its origin (`pack` is a pack's template, read in memory; `admin` a connector saved in Admin, kept in the database; `file` a file you placed in the connector folder, `config/connectors/`: the server only reads it), plugin, kinds, state, which packs use it and
 when it last changed. Filtered by `feed` there are five, all used by the market_data pack and all `disabled` until you switch them on: `ecb-estr-feed`, `ecb-fx-feed`, `fred-feed`, `nyfed-sofr-feed` and `us-treasury-feed`.
 
-**From the command line** the same list is `connector list` (Step 7 shows it whole).
+**From the command line** the same list is `connector list` (Step 7 shows it whole); `connector list --status <state>` narrows it. **The YAML:** each row is a connector file (`config/connectors/<name>.yaml`), a pack's template or an Admin override; the page's *origin* column says which.
 
 ## Step 3 · Create the file connector
 
@@ -79,7 +81,7 @@ text; leaving a tab carries the draft to the other. Now press **Test connection*
 
 You should see *Reachable: health UP* with the time it took, an amber note, and a table: kind `desk-quote`, business dates `2026-09-30`, `2026-09-29`, `2026-09-28` and 6 rows each.
 The note says `kind 'desk-quote' is not owned by a loaded pack`: Drishti reads the data, but no pack yet knows what a desk quote *is*, so no screen exists for it. Tutorial 19, Part A builds
-that pack. Test never changes what runs. Press **Save**.
+that pack. Test never changes what runs. Press **Save**. **The YAML** of this step is the **YAML** tab (the definition shown below); **from the command line** Step 4 does the same with `connector apply`.
 
 
 You should see `desk-quotes` in the list as origin `admin`, plugin `file`, state `running`. The server applied it without a restart. Saved here, it is kept in the database as an Admin override: the server writes no connector file (connectors are read only; a file in `config/connectors/` is yours to place). Its definition, as text:
@@ -174,7 +176,7 @@ desk-quotes (file): reachable, health UP, 2 ms
 
 ## Step 5 · A connector never holds a password
 
-**In the UI** the form refuses a literal password before it sends anything. **From the command line**: the file `desk-ledger-literal-password.yaml` has `password: hunter2` in it. Apply it:
+**The YAML** that is refused is `password: hunter2` in `desk-ledger-literal-password.yaml`. **In the UI** the form refuses a literal password before it sends anything. **From the command line**: the file `desk-ledger-literal-password.yaml` has `password: hunter2` in it. Apply it:
 
 ```text
 $ python3 tools/drishti.py connector apply docs/tutorials/data/connectors/desk-ledger-literal-password.yaml
@@ -188,7 +190,7 @@ file and the last good one keeps running.)
 
 ## Step 6 · A connector that cannot connect: TLS, a pool, Test and retry
 
-`desk-ledger.yaml` is a PostgreSQL connector (`jdbc` plugin) with `tls: enabled: true` and `pool-size: 5`, aimed at `127.0.0.1:59997`, where nothing listens. It is a stand-in for a database you do
+`desk-ledger.yaml` is a PostgreSQL connector (`jdbc` plugin) with `tls: enabled: true` and `pool-size: 5`, aimed at the closed port `59997` of this same machine (`127.0.0.1`, a single-machine stand-in; a real connector names the database host), where nothing listens. It is a stand-in for a database you do
 not have, so it can fail safely. Test first:
 
 ```text
@@ -289,7 +291,8 @@ You should see both commands answer in one line. Keep `desk-quotes`: tutorial 19
 
 - [Tutorial 19, Part A · Build a pack from your data](19-build-a-pack-and-a-screen.md#part-a--build-a-pack-from-your-data) gives the `desk-quote` kind a screen.
 - [../guides/DATA_GUIDE.md section 9](../guides/DATA_GUIDE.md#9-connector-files-and-admin--connectors) is the reference, with an example for every store; [DATA_GUIDE.md section 10](../guides/DATA_GUIDE.md#10-tls-and-the-outbound-proxy) the shared TLS settings;
-  [POSTGRES_CONNECTOR.md](../../plugins/drishti-plugin-jdbc/README.md) the real thing, with its own pool and a loader.
+  [the jdbc plugin's README](../../plugins/drishti-plugin-jdbc/README.md) the real thing, with its own pool and a loader.
+- A connector reads a source; where Drishti's own lake lives is a different choice, and PostgreSQL and Aerospike are full lake stores equal to Delta ([the stores guide](../guides/stores/README.md)); the newest dates of any store can be kept in memory ([hot memory](../guides/OPERATIONS_GUIDE.md#77-hot-memory-resident-mapped-and-cold-dates), `drishti.py hot ...`).
 - To try a real PostgreSQL, start your own throwaway container and point a connector at it; never aim a tutorial at a database that matters.
 
 ## If something goes wrong

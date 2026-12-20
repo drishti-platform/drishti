@@ -94,7 +94,7 @@ shared `tls.*` keys (the driver gets the module's trust and client certificate):
 
 The loader writes a segment with `COPY`, then adds one log entry that lists it: a load that stops leaves nothing visible, and its rows are
 removed by the sweep. A text value with a 0x00 byte (which PostgreSQL cannot store) is a counted reject of its row, with the reason in the
-summary; the other rows load. A table of `lake.append-only` refuses a replace, a delete of dates and an undo. A new table is loaded; nothing
+summary; the other rows load. Row retention (`retention: {ttl, on, max-rows}`, [the landing page](README.md#row-retention)) writes each affected date again without the dropped rows, in one commit. A table of `lake.append-only` refuses a replace, a delete of dates and an undo. A new table is loaded; nothing
 is migrated from another layout. The Python loader writes Delta only and refuses a postgres target in words. Reads stream through
 cursors, one transaction per date, on one reader pool per process (at most **2 x `pool.size`** connections); the filter is pushed to the
 database for equality, `IN` and `IS NULL` on text columns and every row is tested again, so the answer is identical to the other stores.
@@ -126,7 +126,7 @@ server node). A table is partitioned by day; filter on `business_date`. Measured
 | A time-travel version older than the sweep removed | refused ("no longer held"), never a shorter answer |
 | Mem and S3 locations | not applicable, because a database is no folder |
 | Tables another engine wrote | not read: the store reads only tables it wrote |
-| Hot memory | yes, through the Lake read API |
+| Hot memory | yes, through the Lake read API ([OPERATIONS_GUIDE.md section 7.7](../OPERATIONS_GUIDE.md#77-hot-memory-resident-mapped-and-cold-dates)) |
 | Reading a Delta lake *from* PostgreSQL | a separate page: [Lake's POSTGRES.md](https://github.com/drishti-platform/drishti-lake/blob/main/docs/POSTGRES.md) (pg_duckdb over Delta, read-only) |
 
 ## 10. Health check and monitoring

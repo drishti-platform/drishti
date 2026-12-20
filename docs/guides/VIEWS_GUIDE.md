@@ -55,7 +55,7 @@ doc:
   data:
     in-words: "One trade record (kind trade, PRODUCT_TYPE = GOVT_BOND)."
   keywords: ["trade", "review"]
-  since: "2.9.11"
+  since: "1.0"
 match: { kind: trade, where: "$.PRODUCT_TYPE == 'GOVT_BOND'", priority: 5 }
 args:
   focus: { type: text, default: books, options: [books, netting], label: Focus, doc: "which block is read first" }

@@ -25,7 +25,7 @@ About 15 minutes.
 
 ## Before you start
 
-- The server and console running on the demo lake ([tutorial 1, Part A](01-first-15-minutes.md#part-a--install-start-and-look-around)) with the `world-economy` pack on (the default).
+- The server and console running on the demo lake ([tutorial 1, Part A](01-first-15-minutes.md#step-2--start-the-server-and-the-console-with-sign-in-on)) with the `world-economy` pack on (the default).
 - Python 3.13 with `pyarrow` and `pandas`.
 - The server's certificate and its CA as PEM files (a test PKI is fine on your own machine).
 
@@ -38,9 +38,25 @@ About 15 minutes.
 
 ## Step 1 · Turn Flight on
 
-**UI.** Admin → Engines → Arrow Flight → On, with a reason; restart the server.
-**File.** `config/engines/flight.yaml`: `enabled: true`, `tls.certificate` and `tls.private-key` naming your PEM files.
-**Check.** Admin → Data out shows the port (18815 as shipped, `DRISHTI_FLIGHT_PORT`) and TLS.
+**In the UI.** Admin → Engines → Arrow Flight → On, with a reason; restart the server.
+
+**From the command line.** `drishti.py admin engines on flight --reason "notebooks"` is the same change, and `admin engines show flight` reads the row back. The engines endpoint is
+for an administrator signed in, never for a personal token (see below), so run the change on the page, or edit the file and restart:
+
+**The YAML.** `config/engines/flight.yaml`, the keys under `drishti.engines.flight` ([CONFIGURATION.md](../admin/CONFIGURATION.md), the `drishti.engines.flight.*` rows):
+
+```yaml
+drishti:
+  engines:
+    flight:
+      enabled: true                  # off as shipped (DRISHTI_FLIGHT_ENABLED); a restart opens the port
+      port: 18815                    # DRISHTI_FLIGHT_PORT
+      tls:                           # TLS is always on
+        certificate: ${drishti.config.dir}/tls/server.pem
+        private-key: ${drishti.config.dir}/tls/server.key
+```
+
+Check: Admin → Data out shows the port (18815 as shipped) and TLS.
 
 ![Admin, Engines: Arrow Flight on](img/t35/01-flight-on.jpg)
 
@@ -51,11 +67,11 @@ The row first says *restart needed* (the port opens at start). Turning an engine
 
 ## Step 2 · Make a token with data:read
 
-**UI.** My account → API tokens → name "notebook", 30 days, scope **data:read** → Create; copy the `drk_…` token.
+**In the UI.** My account → API tokens → name "notebook", 30 days, scope **data:read** → Create; copy the `drk_…` token.
 
 ![My account, API tokens: the token notebook with its scope data:read, without its secret](img/t35/02-token.jpg)
 
-**Command line.** A token cannot make tokens: the first one is always made signed in, on My account. The same call with a token is refused:
+**From the command line.** A token cannot make tokens: the first one is always made signed in, on My account. The same call with a token is refused (`POST /api/v1/me/tokens` is the route the page uses):
 
 ```bash
 curl -s -X POST -H "Authorization: Bearer $DRISHTI_TOKEN" -H "Content-Type: application/json" \
@@ -69,7 +85,19 @@ curl -s -X POST -H "Authorization: Bearer $DRISHTI_TOKEN" -H "Content-Type: appl
 **You should see** the secret shown once under **Create token**; after a reload, My account → API tokens lists the token with *Can: data:read*
 and its expiry, without its secret. Keep the secret in a file (`DRISHTI_TOKEN_FILE`) or `DRISHTI_TOKEN`.
 
+**The YAML.** None: a token is made through the page or the API and is kept by the server, never in a file.
+
 ## Step 3 · Who am I
+
+**In the UI.** None: this step is a client of Flight, run in a notebook or a Python session. **The YAML:** none; it only reads.
+
+**From the command line.** The one-file client (the `drishti-api` repository beside this one) is also a program:
+
+```bash
+python3 drishti-api/python/drishti_flight.py --url grpc+tls://<this machine's address>:18815 --token "$DRISHTI_TOKEN" --ca ca.pem whoami
+```
+
+(`--help` of that file lists its sub-commands; the sub-command names are in [INTEGRATION_GUIDE.md section 2.14.7.1](../guides/INTEGRATION_GUIDE.md#21471-python).) The same in Python:
 
 ```python
 from drishti_flight import Flight
@@ -84,6 +112,17 @@ The one-file client is `drishti-api/python/drishti_flight.py`.
 kinds, models and measures you may read.
 
 ## Step 4 · A kind in pandas
+
+**In the UI.** The Data view's filter lines are the same lines as `where` below. **The YAML:** none; it only reads.
+
+**From the command line.**
+
+```bash
+python3 drishti-api/python/drishti_flight.py --url grpc+tls://<this machine's address>:18815 --token "$DRISHTI_TOKEN" --ca ca.pem \
+    kind economy --paths NAME,GDP_USD_BN --where "REGION_NAME = Latin America & Caribbean" > economies.csv
+```
+
+You should see a CSV with a header line and one row per economy of that region. The same in pandas:
 
 ```python
 tbl = f.kind("economy", paths=["ECONOMY_ID", "NAME", "REGION_NAME", "GDP_USD_BN", "GROWTH", "INFLATION"])   # an Arrow table
@@ -102,7 +141,9 @@ economies of that region. The read is yours: your entitlements, row rules and ma
 
 ## Step 5 · Admin → Data out
 
-Open Admin → Data out: your live reads with their rows and bytes and, below, the last day's readers (Flight keeps them for
+**From the command line.** None for this page; the audit keeps every read for good ([INTEGRATION_GUIDE.md](../guides/INTEGRATION_GUIDE.md)). **The YAML:** `drishti.engines.flight.readers-hours` (24) sets how long finished reads are listed.
+
+**In the UI.** Open Admin → Data out: your live reads with their rows and bytes and, below, the last day's readers (Flight keeps them for
 `readers-hours`; the audit keeps them for good). A live stream can be stopped there with **Stop**; the reader ends with `DRS-5610`.
 
 ![Admin, Data out: the service, its nodes, live reads and the readers](img/t35/03-data-out.jpg)
@@ -121,4 +162,5 @@ The ten most likely errors, each with its cause and fix (`DRS-5601` no token, `D
 ## Next steps
 
 - [INTEGRATION_GUIDE.md](../guides/INTEGRATION_GUIDE.md): turning Flight on, tokens and scopes, what can be read, the cluster, limits and troubleshooting; the client pages for [Python](../guides/INTEGRATION_GUIDE.md#21471-python), [Java](../guides/INTEGRATION_GUIDE.md#21472-java), [JDBC](../guides/INTEGRATION_GUIDE.md#21473-jdbc-dbeaver-datagrip-any-jdbc-program) and ODBC.
+- [Tutorial 20](20-embed-drishti.md) and the API 1.0 Python SDK (`drishti-api`, the HTTP surface and its one-file clients) for the other ways out of Drishti.
 - The [client examples](../../examples/clients/README.md): notebooks and programs to start your own from.

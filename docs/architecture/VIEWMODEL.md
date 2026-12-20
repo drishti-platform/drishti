@@ -304,7 +304,7 @@ Record `ViewModel.PanelView`. Written with "leave out nulls": `inferred` and `em
 ### The 22 kinds
 
 Verified against `PanelKind` (Rachana's `PanelKind`) and the binders: the grammar has **twenty-two**
-kinds. (Older documents say twenty; `metric` and `map` came later.) Several kinds share one `data` record:
+kinds. Several kinds share one `data` record:
 
 | `data` record | Kinds |
 |---|---|

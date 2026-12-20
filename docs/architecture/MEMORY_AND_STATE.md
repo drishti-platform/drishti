@@ -24,7 +24,8 @@ settings is [OPERATIONS_GUIDE.md](../guides/OPERATIONS_GUIDE.md) section 14; eve
 ## 1. Principles
 
 Use as little heap as possible. Data that can be mapped is mapped, shared, and held in one copy: the caches, the Arrow data and the mapped files
-are shared by the kernel, the modules and the engines. The tiers of data are in [DATA_ARCHITECTURE.md](DATA_ARCHITECTURE.md) and
+are shared by the kernel, the modules and the engines. The newest business dates of the lake tables, and a module's own derived files, are
+kept as one mapped file per date by the hot memory (section 7); the heap never holds a copy of them. The tiers of data are in [DATA_ARCHITECTURE.md](DATA_ARCHITECTURE.md) and
 VAR_GUIDE.md Part III; they are not restated here.
 
 ## 2. The heap is read in one place
@@ -56,8 +57,8 @@ pool) and the engines pool, which is what `squeeze-at` leaves: heap × (0.85 −
 | neither | 0.02 of the heap | none |
 
 Within its floor an engine is always given what it reserves. Above it the engine borrows while the pool has room, up to its ceiling. Bytes over
-the floor are warm by definition and are the first to be asked back. The shipped files: markets-pack has a share of 0.10 and a ceiling of 256 MB
-(a floor of 153 MB at a heap of 1536 MB), counterparty exposure a share of 0.12 and a ceiling of 768 MB.
+the floor are warm by definition and are the first to be asked back. The shipped files: the market-risk engine has a share of 0.10 and no ceiling of its own
+(a floor of 153 MB at a heap of 1536 MB; the engines pool is its limit), counterparty exposure a share of 0.12 and a ceiling of 768 MB.
 
 **The engines' answers.** The answer cache's total (the `engine.answers` pool's share) is split among the engines on by their floors, and the split
 always adds up to the total: an engine that holds little takes twice what it holds, and the rest goes to the others by floor, or to every engine on
@@ -149,3 +150,78 @@ per-process folder `drishti-<pid>` under it and removes it at a clean stop. The 
 removed. Child processes inherit the folder through `TMPDIR`, `TEMP` and `TMP`; JavaCPP's cache is `<base>/javacpp`; the command-line tools use
 `<data>/tmp/cli`. Stale native-library copies in the base are removed at start. The settings are in
 [CONFIGURATION.md](../admin/CONFIGURATION.md); the guards are in [MICROKERNEL.md](MICROKERNEL.md) section 6.
+
+## 7. The hot memory
+
+The hot memory is the one service, on every node, that keeps the newest business dates ready: one file per (target, date), mapped into memory, read
+by screens, risk measures and Python workers without a trip to the lake. It is the design home of the subject. An operator's view, the tier table,
+the commands, the walk-through and the troubleshooting are [OPERATIONS_GUIDE.md section 7.7](../guides/OPERATIONS_GUIDE.md#77-hot-memory-resident-mapped-and-cold-dates);
+every `drishti.hot.*` setting with its default is [CONFIGURATION.md](../admin/CONFIGURATION.md#hot-memory-drishtihot); the source plugin that fills it
+is in [DATA_ARCHITECTURE.md](DATA_ARCHITECTURE.md) section 13.
+
+```
+ load ready / clock (warmup.at) / every freshness.interval / admin
+            |
+            v      warm(target, newest N held dates)          single-flight per (target, date, variant)
+ +--------------------------- HotMemory (one per node) ---------------------------+
+ |  targets   window roll (newest first, pins)   budgets (RAM, disk)   leases   audit |
+ |   RESIDENT  newest K held dates + pins   mapped, pre-touched, locked if allowed  |  the SAME file
+ |   MAPPED    next N-K dates + pins        mapped read-only                        |  under <hot.dir>
+ |   COLD      the rest                     no file: read through the lake          |
+ +-----------|------------------------------------------|--------------------------+
+             | source entries (arrow-day-1)             | derived entries (module builders)
+             v                                          v
+      the one source plugin > Lake read API > Delta | Iceberg | files | PostgreSQL | Aerospike  (read only)
+```
+
+### 7.1 One interface, three tiers
+
+A module declares a **target** (a `HotSpec` with a `HotBuilder`) and asks the service for a **lease** on (target, date); it receives views over the
+mapping and a stamp (as-of, refreshed-at, checked-at, inputs digest) and cannot see or choose the tier. The administrator's calls (pin, unpin,
+schedule, delete, status, health) are the same interface. VaR, exposure and every lake table use it alike.
+
+- **A tier is a state of one file.** Resident is the mapping pre-touched and, where the system allows, locked in RAM; mapped is the same mapping, whose
+  pages the operating system keeps or drops; cold is no file. A move between them copies nothing. A copy into the Java heap, or into a second off-heap
+  buffer, is never made: it would double the memory during the copy, could not be shared with a Python worker and would lose the page-cache file across a restart.
+- **The window is counted in dates the table holds.** Over those dates, newest first, the newest `resident-dates` (K, 5) are resident, the next up to
+  `window-dates` (N, 15) are mapped and the rest are cold, so a weekend or a holiday never takes a slot. A pin names a tier for a date and puts it outside the roll
+  and the clean-up.
+- **Two kinds of entry, one life cycle.** *Source entries* are a table's date as an Arrow IPC file (`arrow-day-1`: uncompressed, each column buffer
+  mapped on its own, so a date is never refused for its total size; only a column whose buffer is over 1.9 GB reads cold; vectors are fixed-size lists of the
+  type the table holds). *Derived entries* are a module's file built from the same inputs by its builder; the module keeps its format and its numbers, and the
+  framework owns the folder, the window, the tiers, the clean-up and the delete. The key is (target, date, variant): a reporting currency's or a shard's book is a variant of its date.
+- **Cold is always correct.** A table with deletes, an effective table, a time-travel read and a memory lake answer cold by design; a failed or
+  refused build serves the date cold and degrades health. A request never fails for the lack of a hot file.
+
+### 7.2 Warm-up, freshness, swap
+
+- **Warm-up** runs at `warmup.at` (06:00 in the business calendar's zone, with up to 60 s of random delay per node so the stores are not hit at once),
+  when a table's load is ready (`warmup.after-load`), once after a start and at once when the day's run was missed. Every trigger ends in the same
+  single-flight build per (target, date, variant), so a second trigger does nothing and a request that arrives while a date builds waits for it.
+- **Freshness.** The one version watcher of the lake source plugin is the only code that asks a store for versions. Every `freshness.interval` (15 minutes) and on every
+  load-ready event the entries' day stamps are compared with it; only a changed (target, date) is rebuilt. VaR is accurate within that interval and is not real time.
+- **A swap is atomic.** A build writes `building/<uuid>.part`, forces it to disk, renames it and publishes it with one reference swap; a request in flight finishes on the old
+  entry. A crash leaves only `.part` files and start-up deletes exactly those. The name of a file carries the SHA-256 of its inputs digest, so a file is reused only for exactly
+  that digest: a restart reuses what is still true (each node finds its own files again) and rebuilds what changed.
+- **Live screens.** A rebuilt date publishes one `hot.refreshed` event; the live layer turns it into one notice per board, report or alert that reads the table, which re-answers
+  for that date only, under the live-redraw limits.
+
+### 7.3 Leases, clean-up, isolation
+
+- **A read is a lease** held by the request's reader scope (a streamed answer's scope ends with the stream). A leased file is never unmapped or deleted; a retired or deleted
+  entry is released by its last reader, never by a timer. `strict-scopes` refuses a read made outside any scope.
+- **Clean-up never reaches the lake.** Every delete is the one guarded function of `HotPaths`, which resolves the real path and refuses anything not strictly under
+  `drishti.hot.dir`; the folder may not be, hold or lie inside a lake root, the data tmp folder or the id-map folder (the server refuses to start). The service holds no table writer.
+  The sweep removes stale parts, superseded files, files of dates outside the window older than the grace (1 day) and, over the disk budget, the least recently used file that is neither pinned nor leased.
+- **Session isolation.** A hot file holds unfiltered data keyed by (module, target, date, digest); no user, role or mask is part of a key. Visibility is applied per request above the lease.
+- **Bulk reads and hand-over.** `SourcePlugin.bulk` answers `columns` and `vectors` of a date from mapped views when the date is hot, and from the default read otherwise (the same values; a parity test per store compares
+  them). A worker process is handed the mapped file only when the host launched it on this machine and the date is hot; otherwise it gets a Flight ticket served as the caller
+  ([INTEGRATION_GUIDE.md](../guides/INTEGRATION_GUIDE.md)).
+- **Cluster.** Hot files are node-local: each node warms, checks and cleans its own shard's entries; nothing hot is shared or copied between nodes.
+
+### 7.4 Budgets and health
+
+The hot memory is a part of the budget, not beside it: the resident bytes are capped by `resident.max-mb` (above it the oldest unpinned resident date goes back to mapped) and the
+disk by `disk.max-gb` and `disk.min-free-pct`; all are off the Java heap and are shown with the other pools on Admin → Caches → Hot memory (`GET /api/v1/admin/hot/budgets`).
+Health is UP when every enabled target has its window warm and checked within two intervals, DEGRADED with the reasons in words, and DOWN only when the hot folder is unusable; it never stops the start
+and reads still go cold. The older per-module hot-file settings are read through a mapping table, listed in CONFIGURATION.md.

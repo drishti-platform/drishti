@@ -47,13 +47,13 @@ location of this kind: its address is the database. The stores side by side are 
 
 | Store | Local disk | S3 and compatible | Memory | Other |
 |---|---|---|---|---|
-| Delta | yes | yes (`s3://`; `s3a://` is read as `s3://`) | yes | none in this release |
+| Delta | yes | yes (`s3://`; `s3a://` is read as `s3://`) | yes | none |
 | Iceberg | yes | yes (`s3://`, `s3a://`; S3 Tables and Glue through their catalogs) | yes | `abfs://`, `gs://` and `hdfs://` are refused by name |
 | Files | yes | no | no | |
 | PostgreSQL | not a folder: `postgresql://host:port/database/schema` | | | |
 | Aerospike | not a folder: `aerospike://host:port/namespace` | | | |
 
-Microsoft OneLake (Fabric) is not a location of this release: no root of that kind is read or written. Reading a Fabric lake through a
+Microsoft OneLake (Fabric) is not a location: no root of that kind is read or written. Reading a Fabric lake through a
 shortcut or an export to S3 is the way today.
 
 ## 3. The lake file for it
@@ -137,7 +137,7 @@ is shown in the line; `via proxy host:port` shows a proxy in use. `lake status` 
 | `tls.* is set but s3.endpoint is not https://` | give the `https://` endpoint or remove `tls.*` |
 | `PKIX path building failed` | the store's certificate is not signed by a CA in `tls.ca-file` |
 | a commit fails on S3 | the bucket must support conditional writes; run the check script above |
-| a root with `abfs://`, `gs://` or `hdfs://` is refused | not supported in this release; use S3 or a local folder |
+| a root with `abfs://`, `gs://` or `hdfs://` is refused | not supported; use S3 or a local folder |
 
 ## 12. Related guides and the parity-kit cases
 

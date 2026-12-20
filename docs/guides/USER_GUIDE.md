@@ -160,7 +160,7 @@ On a phone the panels of your Home stack in the order of your Home ([On a phone]
 
 ## Home: the fact of the day
 
-The product's page, what a signed-out visitor sees (and what `/?home=none` opens), puts **Did you know** beside the headline *See what your data hasn't told you yet.*: one
+The product's page (a signed-out visitor sees it without the tile; signed in, `/?home=none` opens it, and **Did you know** is drawn only for a signed-in person) puts **Did you know** beside the headline *See what your data hasn't told you yet.*: one
 surprising fact about your data on the business date you are on, worked out from the data itself. The tile shows:
 
 - the domain and the date (**Fact of the day · Funds and companies**, 2026-10-27);
@@ -178,12 +178,12 @@ On the demo data of 2026-10-27 the facts read:
 | Domain | The fact | Opens |
 |---|---|---|
 | Funds and companies | 87 of the largest US funds hold Nvidia and own **21.19%** of its shares | `HELD NVDA` |
-| Funds and companies | VOO and IVV, run by two different managers, are **99.3%** the same portfolio | `FUND VOO` |
+| Funds and companies | VOO and IVV, run by two different managers, are about **99%** the same portfolio | `FUND VOO` |
 | Funds and companies | PIMCO Income Fund (PONAX) holds investments weighing **150.01%** of its net assets | `FUND PONAX` |
 
 The tile draws at once as a placeholder and fills when the facts are ready (the first visit of a business date computes them, a few
 seconds at most on the demo data; later visits that day read them back). When no fact holds, or the server cannot be reached, the tile
-is left out and the headline stands alone. Under the headline, **quick cards** open *Funds and ETFs* (`FUND SPY`) and *Data map* (`DATAMAP`); a card whose pack is off is not shown. An administrator turns the tile off
+is left out and the headline stands alone. Under the headline, for a signed-in person, **quick cards** open *Funds and ETFs* (`FUND SPY`) and *Data map* (`DATAMAP`); a card whose pack is off is not shown. An administrator turns the tile off
 with `ui.facts.enabled: false` (`DRISHTI_HOME_FACTS=false`) and sets the cards under `ui.home_cards` in the console's
 `application.yaml`; a pack author adds facts as the [pack developer guide](BUILD_GUIDE.md#74-facts-for-home) describes.
 
@@ -221,7 +221,7 @@ you are on is highlighted.
 
 | Menu | Column | Entries |
 |---|---|---|
-| **Views** | Look up | *Terminal* (`/t`), *Search & pick lists* (`/s`), *Forms* (`/forms`: the [forms home](#the-forms-home), query by form), *Functions* (`/func`, also `FUNC <GO>`: every command you can use, what it does and an example; administrators switch commands on or off there, [ADMIN_GUIDE.md (Functions)](ADMIN_GUIDE.md#20-functions-func-every-command-and-turning-one-on-or-off)), *Data map* (`/datamap`, also `DATAMAP <GO>`: every kind of data, how it joins and how much there is, [The data map](CLI_REFERENCE.md#205-the-data-map)), *Export data* (`/data`, also `EXPORT <GO>`: every dataset and its dates, a simple selection, a day downloaded as `.jsonl.gz`, [Export data](CLI_REFERENCE.md#206-export-data)), *My data* (`/data/mine`: the tables you declared over files under an approved folder, with Add data, Refresh, Delete and the drift in words, [Declared tables](DATA_GUIDE.md#declared-tables-point-at-a-file-preview)), *Reports* (`/reports`: every scheduled report and subscription, with a box to find one, and links to your alerts and the BI reports) |
+| **Views** | Look up | *Terminal* (`/t`), *Search & pick lists* (`/s`), *Forms* (`/forms`: the [forms home](#the-forms-home), query by form), *Functions* (`/func`, also `FUNC <GO>`: every command you can use, what it does and an example; administrators switch commands on or off there, [ADMIN_GUIDE.md (Functions)](ADMIN_GUIDE.md#20-functions-func-every-command-and-turning-one-on-or-off)), *Data map* (`/datamap`, also `DATAMAP <GO>`: every kind of data, how it joins and how much there is, [The data map](CLI_REFERENCE.md#205-the-data-map)), *Export data* (`/data`, also `EXPORT <GO>`: every dataset and its dates, a simple selection, a day downloaded as `.jsonl.gz`, [Export data](CLI_REFERENCE.md#206-export-data)), *My data* (`/data/mine`: the tables you declared over files under an approved folder, with Add data, Refresh, Delete and the drift in words, [Declared tables](DATA_GUIDE.md#declared-tables-point-at-a-file-preview)), *Reports* (`/reports`: every scheduled report and subscription, with a box to find one, and links to your alerts and the BI reports), *Pivot* (`/pivot`, also `PIVOT <GO>`: [Pivot](#pivot-slice-a-table-your-way)), *My boards* (`/genui/boards`: the views generated for you, private to you, [GENUI_GUIDE.md](GENUI_GUIDE.md#5-boards-ephemeral-kept-saved); where GenUI is on) |
 | | Watch | *Workspaces* (`/w`), *Monitors* (`/m`), *Alerts* (`/alerts`), *Approvals* (`/approvals`: [the one queue](#approvals), with the number waiting) |
 | **Domains** (named after its one domain when only one is active) | a column per menu a module brings (Markets, Companies, Economies ...) | each entry of a column runs its command; administrators also see *Admin → Engines* |
 | **Create** (BI: people with the `bi` power) | Business intelligence | *Catalogue* (`/bi/catalogue`), *My workspace* (`/bi/w/me`), *My runs*, *Workspaces* |
@@ -232,7 +232,7 @@ you are on is highlighted.
 | **Admin** (admins only) | People & access | *Users*, *Roles*, *API tokens*, *Who looked at what*, *Audit log* |
 | | Data | *Packs*, *Connectors*, *Data bindings*, *Data loads*, *Lakes*, *Record edits*, *Data out*, *Installed items* |
 | | Platform | *Configuration* ([the configuration editor](OPERATIONS_GUIDE.md#62-admin--configuration-the-configuration-editor)), *White label*, *Modules*, *Engines*, *Python workers*, *Cluster* (Drishti\*net: [CLUSTER_GUIDE.md](CLUSTER_GUIDE.md#1-several-servers-as-one-drishtinet)), *Collaboration*, *Embedded views*, *Health*, *Caches*, *Capacity* |
-| **Help** | Learn | *Help centre* (`/help`, also `F1`), *Knowledge* (`WHAT <GO>`), *Install and run*, *What's new*, *About* |
+| **Help** | Learn | *Help centre* (`/help`, also `F1`), *Knowledge* (`WHAT <GO>`), *Install and run*, *What's new*, *About*, *Competitive analysis* (administrators) |
 
 **One sitemap.** Every way round the product is drawn from one file, `drishti-console/config/sitemap.yaml`: the menus above, the tabs
 along the top of every Admin page (the Admin menu, in its order), the BI rail (the BI menu), the sections of the help centre and the
@@ -963,7 +963,7 @@ On the demo lakes, open `ECON ECON-CAN` (Sutra `economy`):
   arrangement.
 - **When the Sutra changes**, your layout follows: panels the Sutra no longer has are dropped from it, and panels it
   gained appear at the end of their column, as the Sutra places them.
-- You keep at most 50 layouts (one per Sutra).
+- You keep one layout per Sutra.
 
 ### Promote to Sutra: offering your layout to everyone
 
@@ -1287,6 +1287,10 @@ its figures for a few seconds.
   keep as many live tabs and workspaces open as you like (one per screen, say): new pages still load at once.
   A view open in several tabs is followed once. One browser follows at most 32 live things at a time; a view over
   that says *Static*, and why.
+- **How often a screen redraws.** A live screen limits its redraws per second and every redraw shows the newest value: a burst of ticks is one
+  redraw, an older value is never drawn after a newer one, the last value always appears, and a tab in the background draws nothing until you show
+  it, then the newest once. The least time between two redraws is `rupaka.live.min_interval_ms` (default 250 ms, so four a second; 100 to 5000;
+  [CONFIGURATION.md](../admin/CONFIGURATION.md)); the live grids ask the server for the same interval, so it sends the newest row per key at that pace.
 - The dot turns **amber** when the connection dropped or cannot be had (*Reconnecting…*): the page reconnects and
   repaints by itself, and everything else on the page keeps working meanwhile.
 - It also turns amber when the tab was in the background for 10 seconds and gave its live updates back
@@ -1310,7 +1314,7 @@ and blotters work in every distribution.
 ### One engine, and what uses it
 
 A **live table** (Rachana's live tables, `rachana-live`, served on the Data Protocol at `/api/v1/rdp`) is the snapshot of a kind's records
-from its durable store (Delta, Iceberg or files, through the bindings), plus the live changes of the kind's `live:` binding (Kafka,
+from its durable store (a lake in any [store](stores/README.md): Delta, Iceberg, PostgreSQL, Aerospike or files, through the bindings), plus the live changes of the kind's `live:` binding (Kafka,
 RabbitMQ, ActiveMQ), merged **by key and version**, plus an optional edit path and an optional retention. Drishti's adapter
 (`com.ash.drishtiplatform.framework.server.live`) gives the engine its snapshots, streams, rights and write-back. What uses it:
 
@@ -1464,7 +1468,7 @@ its checks, roles and approval rules are the write-back's own.
 
 One engine behind every blotter and every FORM result: Rachana's live tables, with Drishti's adapter (`com.ash.drishtiplatform.framework.server.live`):
 
-1. **Snapshot, paged from the store**: a kind a lake keeps as columns (Delta, Iceberg or files, through the bindings) is never read into
+1. **Snapshot, paged from the store**: a kind a lake keeps as columns (in any store, through the bindings) is never read into
    memory (the source's tier `columns`). For each order, filter and audience the table keeps an *index*: the keys of the rows that hold the
    condition, in order, with the sort column's values, read in one projection of the columns it lists. A page fetches only its own rows
    whole, by id; the total is the index's count. The index is read again when the store's version moves (a load). Other kinds are read
@@ -1543,8 +1547,8 @@ writes:
 | Idempotency | the message key is the change id (a command), the record's change-id field (a document); every message carries the header `drishti-change-id` | `already-applied` |
 | Confirmed by | the broker's acknowledgement | the statement's reply, or the next load |
 
-A change of several fields sends one message per field (`<id>#1`, `#2`); a document's later fields build on the earlier ones. The Delta,
-Iceberg and file connectors never write per change.
+A change of several fields sends one message per field (`<id>#1`, `#2`); a document's later fields build on the earlier ones. The lake connectors (every
+store) never write per change.
 
 ### The API
 
@@ -1635,9 +1639,9 @@ messaging connector) and gives the connector the `adjust-stock` command under `w
 ### Retention in every store
 
 `retention:` bounds the **live side** ([The engine: snapshot, deltas, scale, retention](#the-engine-snapshot-deltas-scale-retention)). The durable stores keep their own: the in-memory lake's tables carry
-`retention: {ttl: 1d, on: SOURCE_UPDATE_TIME}` and drop older rows at compaction; Delta and Iceberg tables drop whole partitions older than the
-period the lake's retention names, one partition at a time; the file store prunes its dated folders. The three behave alike
-([DATA_LAKE_GUIDE.md](DATA_LAKE_GUIDE.md)).
+`retention: {ttl: 1d, on: SOURCE_UPDATE_TIME}` and drop older rows at compaction; every durable store (Delta, Iceberg, PostgreSQL, Aerospike, files) drops whole dates older than the
+period the lake's retention names, and rows past a `ttl` or `max-rows` where the table asks for it, one date at a time. They behave alike
+([the stores](stores/README.md#row-retention), [DATA_LAKE_GUIDE.md](DATA_LAKE_GUIDE.md)).
 
 ### Tutorial: a Kafka feed, a ticking blotter, an edit with four eyes, written back, Pivot
 
@@ -1723,7 +1727,7 @@ With a date picked, the clock field beside it (**Known at**) asks *as known when
 are left out. The **×** clears it and returns to the latest knowledge. A thing that did not yet exist at that time is said in words, with a link to the day as it stands.
 
 Use it to answer "what did we report at 6 pm, before the restatement?". Sources that keep versions
-(Delta Lake, Iceberg) honour it. A dated store that keeps no versions (files, a database, Redis …) says so
+(the lake stores: Delta Lake, Iceberg, PostgreSQL and Aerospike) honour it. A dated store that keeps no versions (a database connector, Redis …) says so
 instead (`DRS-1007 … keeps no earlier versions`) rather than showing today's data as if it were what was known then;
 a search names it and says *partial*. Undated sources have only one version and show it.
 
@@ -1979,7 +1983,6 @@ The buttons in a view's title line, and the **↓** in each panel header.
 | Pivot as Excel, CSV or Arrow | **Export** (`X`) on the [pivot screen](#pivot-slice-a-table-your-way) | The pivot as shown with Excel's own outline levels, SUM formulas only where a figure adds up and a Provenance sheet; CSV one row per cell and measure, or the grid; the cell's rows; the view as YAML (rupaka/README.md section 10) |
 | Comparison as CSV or JSON Lines | **CSV** on the Compare page; the same address ending `.jsonl` | One row per change |
 | View as PDF, PNG, Excel, CSV or JSON Lines | **Export** in the title line | The view as you see it, with the controls and filters you set |
-
 | Document as JSON | **JSON** in the title line | The whole document, as your role may see it |
 | Print or PDF | **Print** | A clean light page without the top bar and buttons; choose *Save as PDF* in the print dialog |
 | Share | **Share** (`Alt+S`), or a panel's **send** icon | A [dialog](#share-a-view-with-a-note): send the view, or one panel, to people with a note; **Copy link** is in it |
@@ -2433,7 +2436,7 @@ Plain `/studio` opens a scratch design on the showcase example; use **Create →
 Worked example: add the population to an economy's strip.
 
 1. Choose *economy@1* under **Create → New screen → an existing Sutra** (or open `/studio?sutra=economy@1&kind=economy&id=ECON-CAN`) and add
-   `ECON-CAN` as a stored entity). The YAML tab shows the Sutra; the preview shows `ECON-CAN`.
+   `ECON-CAN` as a stored entity. The YAML tab shows the Sutra; the preview shows `ECON-CAN`.
 2. Near the top, under `rachana:` and `sutra: economy`, change `version: 1` to `version: 2`.
 3. Under `strip:`, after the `Debt / GDP` line, add the line shown below this list
    (same indentation as the other strip lines).
@@ -2662,7 +2665,7 @@ The form says where (the site's policy may only make it stricter):
 | **Owned** (`owned`) | the record's value itself, in the Drishti database (Drishti is its system of record) | every page that reads the record |
 | **Source** (`source`) | a command of the connector's `writes:`, sent to the source system in its own transaction ([Writing to a source](ADMIN_GUIDE.md#284-writing-to-a-source-writes)) | the page shows the value as pending until the source confirms it; a refusal withdraws it and the page shows the source's value again |
 
-The lake's files (Delta, Iceberg) are never written per change: pages read the correction from the Drishti database and lay it over the
+The lake's tables (in any store) are never written per change: pages read the correction from the Drishti database and lay it over the
 source's record.
 
 ### The Approvals queue
@@ -2679,11 +2682,12 @@ approvals tool (the badge beside the bell).
 | BI item | Data | a bi-steward, or a member of the workspace with the approve power | *Propose for review* on a dataset, model, report or board ([TABLES_AND_MODELS.md](rupaka/TABLES_AND_MODELS.md)) |
 | Pivot function | Data | an approver (a Java plug-in: an administrator); with a sharing scope | `pivot functions submit` |
 | Compute package | Access | an administrator (and the roles `compute.approval.roles` names) | a connector or pool that needs packages |
+| Module items | Risk, or the module's own | the approvers the module names | the module's own screens: the stress windows and report sign-offs of the risk modules (CLI kinds `stress-window`, `var-report`, `module`) |
 
 #### The list
 
 *Waiting for me* is your inbox: everything you may decide now, never your own. Items with a due date near (a scheduled run's due date)
-are **pinned on top** under *Due soon*; the rest are newest first. Filter by area (*Data · Screens · Access*) or by kind; *Mine
+are **pinned on top** under *Due soon*; the rest are newest first. Filter by area (*Data · Screens · Access*, and *Risk* where a module brings items) or by kind; *Mine
 sent* lists what you asked for; *Done* what was decided. How near a due date pins an item is a setting (`drishti.approvals`).
 
 #### One item
@@ -2922,6 +2926,6 @@ and the colleague sees the view **with their own permissions**.
    see it. **Open as it was** takes a reader to the data the comment was written against.
 
 Everything else (the recipient rules, the no-access page, edit and retract, resolve and follow, the email opt-outs on the account page,
-moderation) is in the user guide: [Share a view with a note](/help/user-guide#share-a-view-with-a-note),
-[Your inbox](/help/user-guide#your-inbox), [Discussion](/help/user-guide#discussion). If something did not arrive or
-opened the wrong data, see [Troubleshooting](/help/operations#21-troubleshooting).
+moderation) is above: [Share a view with a note](#share-a-view-with-a-note),
+[Your inbox](#your-inbox), [Discussion](#discussion). If something did not arrive or
+opened the wrong data, see [Troubleshooting](OPERATIONS_GUIDE.md#21-troubleshooting).

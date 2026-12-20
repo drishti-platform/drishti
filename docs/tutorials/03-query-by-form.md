@@ -23,7 +23,7 @@ About 20 minutes.
 
 ## Before you start
 
-[Tutorial 1, Part A](01-first-15-minutes.md#part-a--install-start-and-look-around) done (demo lakes built, server and console running, signed in). The form belongs to the `world-economy` pack (`modules/external_data/packs/world-economy`), and searches the economies of the demo lakes.
+[Tutorial 1](01-first-15-minutes.md), Steps 1 to 4, done (demo lakes built, server and console running, signed in). The form belongs to the `world-economy` pack (`modules/external_data/packs/world-economy`), and searches the economies of the demo lakes.
 
 ## What you will learn
 
@@ -88,6 +88,17 @@ Fill in:
 You should see, inside a dropdown, a box to filter the values as you type, **Select all** and **Clear** (they act on the values the filter leaves), and a tick box for each value. The arrow keys move, Space ticks, a letter jumps to a value, Enter or Esc closes.
 When it is closed it reads `All`, the value, or `2 selected: ...`. Press **Search** (or Enter).
 
+**From the command line,** the values a dropdown offers are the ones the data holds; list them for the two choice fields (the server answers in the same call as Step 1):
+
+```bash
+curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" 'http://localhost:18480/api/v1/forms/world-economy?kind=economy' \
+    | python3 -c "import json,sys; [print(f['path'], f['values'][:3]) for f in json.load(sys.stdin)['form']['fields'] if f['path'] in ('REGION_NAME','INCOME_NAME')]"
+```
+
+You should see the first three values of `REGION_NAME` and `INCOME_NAME`, as the dropdowns list them.
+
+**The YAML.** A field with `type: enum` (see the `form:` block of Step 1) is a dropdown of the data's values when there are many and a row of tick boxes when there are few; nothing in the file lists the values, so a new region in the data appears by itself.
+
 ## Step 3 · Read the search it wrote
 
 You should see the form fold to **one line of your criteria** so the table gets the room.
@@ -116,6 +127,8 @@ curl -s -G -H "Authorization: Bearer $DRISHTI_TOKEN" http://localhost:18480/api/
 
 You should see the first call answer with `{"command": "ECON where ..."}`, the command the form writes, and the second print how many economies match.
 
+**The YAML.** None for this step; the command is built from the criteria and the field types of the `form:` block (Step 1).
+
 ## Step 4 · A regular expression
 
 Press **Edit as text**: the command opens in the search box. Replace the conditions with a regular expression over the name:
@@ -143,6 +156,8 @@ curl -s -G -H "Authorization: Bearer $DRISHTI_TOKEN" http://localhost:18480/api/
 
 You should see a 400 problem answer whose `detail` starts `DRS-4010 back-references are not offered` and whose `code` is `DRS-4010`.
 
+**The YAML.** None; the regular expression lives in the search text. The limits (200 characters, 50 ms a value) are the defaults of the server JVM properties `drishti.search.regex.max-pattern` and `drishti.search.regex.timeout-ms`.
+
 ## Step 5 · Keep the search
 
 Go back to the results of Step 3. Under the table are four ways to keep it.
@@ -163,6 +178,19 @@ You should see a monitor page: a list with one card for each of the first 50 res
 monitor is kept under your account. **Add an entity** adds a row (type `ECON ECON-CAN`), **×** removes one, **Delete monitor** removes the list. **Share link** copies the
 form's address, which opens the same form with the same criteria for anyone who may see the pack. **Schedule a report** is the reports tutorial, Part E. (On the demo lakes the cards change when
 a day is loaded; a live source would make them tick.)
+
+**From the command line,** a saved search is one of the signed-in user's preferences, and a monitor is a named list of entities (one to 50) under `/api/v1/me/monitors`:
+
+```bash
+curl -s -X PUT -H "Authorization: Bearer $DRISHTI_TOKEN" -H 'Content-Type: application/json' http://localhost:18480/api/v1/me/monitors/europe-growth-watch \
+    -d '{"entities": [{"kind": "economy", "id": "ECON-DEU"}, {"kind": "economy", "id": "ECON-FRA"}]}'
+curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" http://localhost:18480/api/v1/me/monitors
+curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" http://localhost:18480/api/v1/me/settings | python3 -c "import json,sys; print(json.load(sys.stdin).get('savedSearches'))"
+```
+
+You should see the first call answer with the two entities, the second list `europe-growth-watch` (and `Europe growth watch` once you made it in the page), and the third your saved searches, each with a name and a path that starts `/form/` or `/s?`. `DELETE /api/v1/me/monitors/<name>` removes a monitor.
+
+**The YAML.** None; saved searches and monitors are rows of your own preferences, not files. The form they were made from is the pack's `form:` block (Step 1).
 
 ## Next steps
 

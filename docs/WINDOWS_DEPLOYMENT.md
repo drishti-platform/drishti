@@ -206,6 +206,8 @@ py -3.13 tools\drishti.py --settings $S start all --demo
 
 *You should see* the pages and calls answer for that date. The setting lasts for this PowerShell window: set it again in a new window before `start`.
 
+**Many live pages.** On Windows, a console with several processes (4 by default) can watch about 512 sockets per process (a limit built into Python's `select`), browser connections included. Plan for at most about 250 live pages per process: set `backend.pool_size` to 200, or `server.workers: 1`. More in [the operations guide, section 5.6a](guides/OPERATIONS_GUIDE.md#56a-sizing-the-consoles-connections-to-the-server).
+
 ## 10. Open the console and run the acceptance check
 
 1. In a browser open `http://<host>:17480`, where `<host>` is the machine's real address (`ipconfig`, the IPv4 line), not `localhost`.

@@ -1321,7 +1321,7 @@ and blotters work in every distribution.
 ### One engine, and what uses it
 
 A **live table** (Rachana's live tables, `rachana-live`, served on the Data Protocol at `/api/v1/rdp`) is the snapshot of a kind's records
-from its durable store (a lake in any [store](stores/README.md): Delta, Iceberg, PostgreSQL, Aerospike or files, through the bindings), plus the live changes of the kind's `live:` binding (Kafka,
+from its durable store (a lake in any [store](stores/README.md): Delta, Iceberg, PostgreSQL or Aerospike, through the bindings), plus the live changes of the kind's `live:` binding (Kafka,
 RabbitMQ, ActiveMQ), merged **by key and version**, plus an optional edit path and an optional retention. Drishti's adapter
 (`com.ash.drishtiplatform.framework.server.live`) gives the engine its snapshots, streams, rights and write-back. What uses it:
 

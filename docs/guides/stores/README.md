@@ -15,7 +15,7 @@
 -->
 # Storage: the stores, side by side
 
-Drishti keeps a lake's tables in one of five **stores**, or in memory, through one interface. A store changes where the bytes live and
+Drishti keeps a lake's tables in one of four **stores**, or in memory, through one interface. A store changes where the bytes live and
 nothing else: every operation exists on every store, and a parity kit holds each store's answer equal to the others', case by case. A
 difference is a defect, not a documented limit. This page compares the stores, says how to choose one and how the whole stack moves from one
 to another; one guide per store follows.
@@ -37,7 +37,6 @@ to another; one guide per store follows.
 | Apache Iceberg | `iceberg` | `iceberg` | local folder, S3, memory; a REST, S3 Tables or JDBC catalog | your estate already speaks Iceberg, or several writers share a catalog | `root`, `storage`, `catalog`, as Delta | [Iceberg](iceberg.md) |
 | PostgreSQL | `postgres` | `postgres` | a PostgreSQL 14+ schema | operations already run PostgreSQL; recent days beside years of Delta | `database: {url, schema, user, password-env, tls, pool}` | [PostgreSQL](postgresql.md) |
 | Aerospike | `aerospike` | `aerospike` | an Aerospike namespace (Community Edition enough) | recent days read by key at high rates | `database: {hosts, namespace, user, password-env, tls, tls-name, auth-mode, accept-ap-risk, max-row-bytes, timeouts}` | [Aerospike](aerospike.md) |
-| Plain files | `files` | `files` | a local folder of JSON Lines day files | a small lake you read and edit with ordinary tools | `root` | [Files](files.md) |
 | In memory | `mem://<store>` root, Delta tables | `memory` | the server's memory, under a hard cap | a feed that may never reach a disk | `root: mem://<store>`, `memory: {max-mb, chunk-kb, contract, owner, idle-trim-minutes}` | [In memory](memory.md) |
 
 Where a lake can live (local disk, S3 and compatible stores, memory; what is not a location) is one page:
@@ -65,7 +64,7 @@ Hot memory (the resident, mapped and cold dates a connector keeps, `drishti.hot.
 3. Take **PostgreSQL** or **Aerospike** when the operations team wants the data in a database it already runs; either can hold the recent
    days while Delta holds the years (two connectors for one kind: the source router reads the first that holds the day).
 4. Take **memory** only for data that contractually may not reach a disk.
-5. Take **files** for something small you want to open in an editor.
+5. For something small you want to open in an editor, plain files (the File connector's layout) are not a lake store: see [Files](files.md).
 
 One lake has one store, and one connector reads one store; a table in a lake may name another store with its own `format:`, and a kind can be
 served by several connectors in order.
@@ -110,7 +109,7 @@ Upload** into the lake after its file changed. A table the lake file pins to a s
 ## Row retention
 
 A table can drop rows for their age, not only whole business dates. The option is one block, `retention:`, and it means the same in every store
-(memory, Delta, Iceberg, PostgreSQL, Aerospike and files); a table's scalar `retention: 7y` ([DATA_LAKE_GUIDE.md section 2.6](../DATA_LAKE_GUIDE.md#26-retention-maintenance-time-travel-properties)) is
+(memory, Delta, Iceberg, PostgreSQL and Aerospike); a table's scalar `retention: 7y` ([DATA_LAKE_GUIDE.md section 2.6](../DATA_LAKE_GUIDE.md#26-retention-maintenance-time-travel-properties)) is
 unchanged, and a block may carry both (`dates: 7y`):
 
 ```yaml
@@ -137,12 +136,11 @@ tables:
 | Iceberg | the same run (`lake maintain --format iceberg`, with `--ttl --on --max-rows`) | each day holding a dropped row is replaced by one Iceberg commit (a day left empty: its partition is deleted); the old files go when snapshot expiry (`maintenance.expire-snapshots`) says |
 | PostgreSQL | the same run (`lake maintain`, a database lake) | each date holding a dropped row is replaced by one commit of the segment log; the segments the commit stopped using are removed by the sweep (`--vacuum-hours`) |
 | Aerospike | the same run | the same: each affected date is written again without the dropped rows, one log entry; no record expires on its own, so this is the one way a row leaves |
-| Files | the same run for a maintenance lake of `format: files` (`<root>/<domain>/<date>/<kind>.jsonl`) | each affected day file is rewritten through a temporary file moved into place, so a running server never reads half a day |
 
 Where the block is written: a lake file's table entry (the table's own), or `row-retention:` in the maintenance file's lake or table settings
 (`lakes[].tables.<domain>/<table>`), the table's own over the lake's. A domain's floor ([DATA_LAKE_GUIDE.md section 2.6](../DATA_LAKE_GUIDE.md#26-retention-maintenance-time-travel-properties)) is kept: a ttl under
 the kept years is raised to them and a `max-rows` is not applied. `drishti.py lake maintain --dry-run` counts the rows a run would drop per date.
-A Delta or files run reads the table's rows to judge them, so its memory is about the table's size (an Iceberg run keeps only each row's age in memory and spills the rewrite); a table too large for that is better trimmed by `retention: 520d` (whole dates). Admin → Lakes shows a memory table's retention and the rows it dropped, and a durable table's page the rows it keeps. A memory table that is also
+A Delta run reads the table's rows to judge them, so its memory is about the table's size (an Iceberg run keeps only each row's age in memory and spills the rewrite); a table too large for that is better trimmed by `retention: 520d` (whole dates). Admin → Lakes shows a memory table's retention and the rows it dropped, and a durable table's page the rows it keeps. A memory table that is also
 bound to a durable table keeps its own retention in each place: the memory table's ttl trims the memory only, and the durable table keeps what its
 own block says (none by default).
 
@@ -154,7 +152,7 @@ own block says (none by default).
 | [Iceberg](iceberg.md) | the Iceberg store: catalogs, S3 Tables, Glue, spec compliance |
 | [PostgreSQL](postgresql.md) | a lake in one PostgreSQL schema |
 | [Aerospike](aerospike.md) | a lake in one Aerospike namespace, and its consistency rule |
-| [Files](files.md) | plain JSON Lines day files |
+| [Files](files.md) | plain JSON Lines day files: the File connector's layout, not a lake store |
 | [In memory](memory.md) | the memory-only lake: replenish jobs, the cap, the guard |
 | [Locations](locations.md) | local disk, S3 and compatible stores, memory |
 

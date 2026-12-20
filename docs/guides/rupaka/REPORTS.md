@@ -751,6 +751,8 @@ colours the states by their own figure. Press **World** in the breadcrumb.
 
 You should see the world again and the chip still in place: the breadcrumb moves the map, the chip (or **Reset**, or `Esc`) clears the filter. Click a second country with `Ctrl` held to add it to the selection.
 
+**Two limits to know.** In a chart ordered by its date, which is the default, the drill-down step from year to quarter can show an error (`DRS-9020`); no wrong figure is shown. Order the chart by its measure and the drill-down works. A masked name is shown as a dash in a chart; the name itself stays hidden, and tables and exports show the mask.
+
 ### Step 7 · Publish
 
 A draft in **My workspace** is private. To publish, move it to a **shared workspace** (that is where people are members and where review can be required). Choose **Workspaces** and fill in **New workspace**.

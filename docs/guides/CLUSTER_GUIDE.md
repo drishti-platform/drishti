@@ -1819,7 +1819,7 @@ formula live) and `drishti.py admin capacity`. All three read one file,
   `drishti.engine.bind-parallelism` (0: a thread a core); Delta reads `max-concurrent-reads` 16 and `max-queued-reads` 4,096; BI queries
   `drishti.analytics.query.max-concurrent` 8 and `max-concurrent-per-user` 3, DuckDB `drishti.analytics.query.threads` 2 and `memory-limit` 768 MB; BI runs
   `workers` 2 (`config/runs/runs.yaml`); history `drishti.history.max-concurrent` 16 and `parallel-days` 8; the database pool
-  `drishti.db.pool.size` 20; the console 4 processes and 64 connections to the servers (`backend.pool_size`).
+  `drishti.db.pool.size` 20; the console 4 processes, each with 512 connections to each server (`backend.pool_size`; [OPERATIONS_GUIDE.md 5.6a](OPERATIONS_GUIDE.md#56a-sizing-the-consoles-connections-to-the-server)).
 
 ### 15.8 Disk
 

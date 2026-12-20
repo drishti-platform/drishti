@@ -657,6 +657,25 @@ many users. A stop closes open live streams after `server.shutdown_seconds` (5);
 Consoles on several hosts relay to each other (`DRISHTI_CONSOLE_RELAY_ACROSS_HOSTS=true`, one `DRISHTI_CONSOLE_RELAY_KEY`, ports 17490 to
 17493 open between them), so a load balancer needs no sticky sessions ([CLUSTER_GUIDE.md](CLUSTER_GUIDE.md)).
 
+### 5.6a Sizing the console's connections to the server
+
+The console keeps a pool of connections to the server (`backend.pool_size`, default 512). The pool belongs to each console **process** and each server: the console runs `server.workers` processes (4 by default, [5.6](#56-the-consoles-worker-processes)), each with its own pool. Ordinary page calls take one only for the moment of the call. A live view keeps one open for as long as it is open:
+
+- one per open browser, for alerts;
+- one per followed visual of each open live report, and one per live report for its tick;
+- one while a run card or the Runs tab is open;
+- one per live view, monitor or live pivot.
+
+A browser holds at most 32 live subscriptions (`live.max_subscriptions`). Size the pool to the people you expect at the busiest time. People spread over the processes, not always evenly, so size each process with a margin and do not divide exactly by the number of processes:
+
+`pool_size` at least **people × (1 + the live visuals each has open) + 16**
+
+For example, 30 people with 6 live visuals each need 30 × 7 + 16 = 226, so the default holds. Above 512, set a larger `backend.pool_size`. Every stream also takes one file descriptor in its console process towards the server, and every browser connection one more, so the open-files limit, which is also per process, must be at least 4096 (section 11.1, item 0).
+
+**On Windows**, a console with several processes (`server.workers` above 1; the default is 4) can watch about 512 sockets per process (a limit built into Python's `select`), browser connections included. Plan for at most about 250 live pages per process. Set `backend.pool_size` to 200, or run one process (`server.workers: 1`).
+
+At the limit every page, sign-in included, waits for a connection up to `backend.timeout_seconds` (15 seconds by default; some pages give up sooner) and then fails with `DRS-1004`. Nothing is lost, and it clears when tabs are closed.
+
 ### 5.7 The console as its own deployable
 
 The console (`drishti-console`, Python) is a program of its own: it holds its templates, its static files and its own configuration, and it reaches the
@@ -1082,7 +1101,7 @@ one way out, audited.
 
 The hot memory keeps the newest business dates of the tables people read as **one file per date, mapped into memory**, so a screen, a
 risk measure or a Python worker reads them without going to the lake. It is one service on each node (`drishti.hot.*`,
-[CONFIGURATION.md](../admin/CONFIGURATION.md#hot-memory-drishtihot)); the same service sits under every store (Delta, Iceberg, files,
+[CONFIGURATION.md](../admin/CONFIGURATION.md#hot-memory-drishtihot)); the same service sits under every store (Delta, Iceberg,
 PostgreSQL, Aerospike) and under the modules' own files, and a reader never says which tier answered.
 
 | Tier | What it is | Which dates |
@@ -1748,6 +1767,10 @@ The rules a production server must meet, and the checks that enforce them, are i
 Work through this for every shared installation. Each item says how to check it.
 
 ### 11.1 The checklist
+
+Size the console's connection pool and its open files before go-live ([5.6a](#56a-sizing-the-consoles-connections-to-the-server)):
+
+0. **Console open-files limit at least 4096** The shipped console service file already sets it (`LimitNOFILE=65536`); check it only if you start the console another way (a shell: `ulimit -n 4096` or more before the start; your own service: `LimitNOFILE=4096` or more). Check on the running console: `grep 'Max open files' /proc/<console pid>/limits` shows the soft and hard limit (both 4096 or more), and `systemctl show <console service> -p LimitNOFILE` shows the service's.
 
 1. **Server security on.** `DRISHTI_SECURITY_ENABLED=true` and `DRISHTI_TOKEN_SECRET` at least 32 bytes. Check: `curl -s
    localhost:18480/api/v1/sources` answers `{"title":"unauthenticated","status":401,"code":"DRS-5010","detail":"missing bearer token"}`.
@@ -2744,7 +2767,7 @@ summary, the connectors that read it, business dates with rows and partitions, c
 **Commits** (the table's own log: version, time, operation, parameters, metrics, engine; the newest 50), **Protocol** (reader and writer versions
 and features; for a store that keeps none, in words), **Properties** (the table's own, such as `delta.appendOnly` and the retention intervals),
 and maintenance. The server reads them through Drishti Lake's one table-log API: for Delta from the log through Delta Kernel, for Iceberg from the
-snapshots, format version and properties, and a files store, which keeps no such log, says so in words.
+snapshots, format version and properties; plain files are not listed there.
 
 ```text
 $ drishti.py lake status --lake delta
@@ -3511,6 +3534,7 @@ quote values with `{$.path}` so each reader sees their own.
 | You see | Cause and fix |
 |---|---|
 | "The server is very busy right now", or a panel counting down (`503 DRS-9501` to `DRS-9505`) | busy protection ([14.7](#147-busy-protection-refuse-politely-never-fall-over)): Health → Busy protection shows which reading is past its marker and the last refusals; the log says `busy protection: new ... waits: ...`. A short peak needs nothing; daily: more heap or another member, fewer concurrent heavy jobs, or move the levels; an urgent sign-off: the operator override |
+| `DRS-1004` on every page, sign-in included, after the wait (up to `backend.timeout_seconds`, 15 s by default), while the server is healthy | the console's connection pool is full of live views (alerts, followed visuals, monitors) | close tabs, or raise `backend.pool_size` by the rule in [5.6a](#56a-sizing-the-consoles-connections-to-the-server) |
 | `DRS-1004 … timed out` opening an entity | one read over `drishti.sources.fetch-timeout` (10 s): the first read of a date on a large lake, large row groups, a network share, an antivirus scanning reads. Open it again (the id map is then held); load with `lake build`; a local SSD excluded from scanning; or raise the timeout, keeping the console's `backend.timeout_seconds` (15) longer |
 | A grouped page is slow or times out | its grouped pages are being built (after a load, or the first time: about 45 s a million documents); the log `derived pages <connector> (…): reading every document in one pass` then `built in N s`. Wait; if every restart rebuilds, keep `<data>/derived/<connector>` between runs |
 | Health `<connector> DEGRADED: out of memory building the pages`, or `partial: … built from the first 100,000 of …` | `store: heap` did not fit or hit `max-stream`: `store: disk`, or more heap; then **Admin → Caches → Purge** the connector |
@@ -3573,6 +3597,13 @@ BI reads only tables and models of the table layer, and only Rachana. Nothing is
 | A total shows `–` | a measure that does not add up was refused or is masked for you (hover); a matrix needs `subtotals: true` |
 | No live indicator; a tile does not update; **Stale**, **Feed failing**, **Disconnected**, **Paused (tab in background)** | the dataset has no `mode: live` table, the channel failed, or `drishti.analytics.live.enabled` false (`GET /api/v1/bi/datasets/{id}/layers`: `live.state`); Stale: nothing heard for 30 s, or the source stopped pushing (`drishti.analytics.live.stale-after`); Feed failing: no running connector serves the kind (`DRS-9026`); Disconnected: reconnects by itself (`DRS-9051`: too many streams) |
 | The live table has fewer rows; `pushes: false` and updates every 30 s | `drishti.analytics.live.follow-max` (2,000), `live: { rows }`, `max-rows` (50,000), `live: { age }`; no connector serving the kind pushes: name one that does (`source: { connector: <name>, kind: trade }`), or lower `resync` |
+| A page mixing live tables and tables read from the lake shows a new lake load only with the next live update | the lake tables are re-read when the live tables next change | wait for the next live update, or reload the page |
+| Intraday P&L updates look late, or are missing | intraday is a preview in this release and not for production use: the Kafka stream is off unless a site turns it on, and files act only when a site loads a batch of run kind `INTRADAY`; end-of-day VaR is not affected | do not rely on intraday figures; use the end-of-day run |
+| The server refuses a lake file that says `format: files` | a whole lake on plain files is not supported yet | use `delta` or `iceberg` ([the files layout](stores/files.md)) |
+| Inserting a library fragment in the Studio does nothing useful | the report is at language level 1.7 and the insert needs 1.8 | under Advanced change the report's first line to `rachana: 1.8`, and insert again |
+| A chart drilling from year to quarter shows `DRS-9020` | the chart is ordered by its date, the default | order the chart by its measure; no wrong figure is shown |
+| A masked name is a dash in a chart | the mask is applied in charts as a dash; the name stays hidden | tables and exports show the mask |
+| A page stops waiting for a VaR answer on a large date | the console waits one minute (two for some pages); the server goes on building the date | ask again a little later |
 | A visual says Stale, Not updating (`DRS-9181`/`9182`/`9183`), Asked once | the channel dropped; too many standing queries (`drishti.model.mq.max-subscriptions-per-user`) or a past date; the page follows 12 visuals (a board 16) |
 | A Perspective grid, pivot or chart of an older report is a plain table; `•••` in a column | no BI page loads WebAssembly: change the visual to a `matrix` or a chart; the column is masked for you |
 | A board tile says "Not available"; never changes colour | the report or visual is gone or not yours (`GET /api/v1/bi/boards/{id}`: `problems` with `DRS-9052`); `on:` names a column the tile lacks, or the value is masked |
@@ -4198,6 +4229,7 @@ EnvironmentFile=/etc/drishti/secrets.env
 ExecStart=/bin/sh -c 'exec /opt/drishti/current/python/bin/python3.13 "$DRISHTI_HOME"/drishti-console/run_drishti_web.py --settings /etc/drishti/prod.ini'
 Restart=on-failure
 RestartSec=5
+LimitNOFILE=65536
 NoNewPrivileges=true
 
 [Install]

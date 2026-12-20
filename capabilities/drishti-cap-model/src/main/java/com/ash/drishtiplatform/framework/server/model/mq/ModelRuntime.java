@@ -47,6 +47,9 @@ public interface ModelRuntime {
     /** One engine request on a model's dataset; the datasets whose rows are other questions' answers are staged as the reader. */
     QueryResult queryModel(Principal p, ModelView view, Dataset ds, String hash, ModelQuery q, boolean explain);
 
+    /** The reader was given an answer of the model's dataset that read {@code tables}: the view audit ({@link MqRunner#viewed}). */
+    void viewed(Principal p, ModelView view, Dataset ds, ModelQuery q, java.util.List<String> tables, int rows);
+
     /** What the request would read, from metadata only; opaque to the model layer (the engine's footprint). */
     Object footprint(Principal p, ModelView view, Dataset ds, String hash, ModelQuery q);
 

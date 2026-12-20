@@ -83,8 +83,9 @@ public class GenUiConfiguration {
 
     @Bean
     @ConditionalOnProperty(name = "drishti.genui.enabled", havingValue = "true")
-    GenUiBoardView genUiBoardView(com.ash.drishtiplatform.framework.engine.ViewPipeline pipeline, Entitlements entitlements, com.ash.drishtiplatform.framework.common.JsonCodec codec) {
-        return new GenUiBoardView(pipeline, entitlements, codec);
+    GenUiBoardView genUiBoardView(com.ash.drishtiplatform.framework.engine.ViewPipeline pipeline, Entitlements entitlements, com.ash.drishtiplatform.framework.common.JsonCodec codec,
+            TablesService tables) {
+        return new GenUiBoardView(pipeline, entitlements, codec, tables);
     }
 
     @Bean

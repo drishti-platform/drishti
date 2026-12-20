@@ -117,6 +117,7 @@ public class RecordReads {
             }
             points.add(new Point(list.get(i), v, doc.provenance().businessDate(), doc.provenance().source(), doc.provenance().generation()));
         }
+        com.ash.drishtiplatform.framework.server.security.ViewAudit.rows(points.stream().filter(x -> x.source() != null || x.dataDate() != null).count());
         return new Series(new ViewModelRef(kind, id), expr, HistoryController.label(expr.substring(2)), points, dated);
     }
 }

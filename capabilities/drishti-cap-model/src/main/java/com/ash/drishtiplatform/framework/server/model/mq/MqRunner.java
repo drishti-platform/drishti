@@ -25,4 +25,11 @@ public interface MqRunner {
     default java.util.Optional<Object> footprint(Dataset ds, com.ash.drishtiplatform.api.analytics.ModelQuery q) {
         return java.util.Optional.empty();
     }
+
+    /**
+     * The reader was given an answer to {@code q} that read {@code tables} (computed now or served from a cache): what the view audit of a contract's
+     * {@code audit: every-view} writes its one line from. Called once per question, whatever number of requests it took.
+     */
+    default void viewed(Dataset ds, com.ash.drishtiplatform.api.analytics.ModelQuery q, java.util.List<String> tables, int rows) {
+    }
 }

@@ -304,6 +304,45 @@ class ModelAcceptanceTest {
         assertThat(check.path("problems").toString()).contains("DRS-9109");
     }
 
+    @Autowired com.ash.drishtiplatform.framework.identity.AuditLog viewAuditTrail;
+    @Autowired com.ash.drishtiplatform.framework.server.security.ViewAudit viewAudit;
+    @Autowired com.ash.drishtiplatform.framework.packs.PackRegistry viewPacks;
+
+    @Test
+    void aModelOverAnotherModelsAnswerNamesTheAuditedKindUnderneathAlsoWhenTheAnswerIsCached(@org.junit.jupiter.api.io.TempDir Path dir) throws Exception {
+        Files.createDirectories(dir.resolve("contracts"));
+        Files.writeString(dir.resolve("contracts/trade.contract.yaml"), "kind: trade\naudit: every-view\n");
+        var before = viewPacks.packs();
+        var with = new java.util.ArrayList<>(before);
+        with.add(new com.ash.drishtiplatform.framework.packs.Pack("view-audit-fixture", "1", "View audit fixture", "", dir, Map.of()));
+        viewPacks.replace(with);
+        try {
+            Map<String, Object> q = Map.of("mq", 1, "model", "desk-view@1", "select", Map.of("fields", List.of("books.desk"), "measures", List.of("Book trades")),
+                    "time", Map.of("as-of", "2026-10-07"));
+            int n = viewLines();
+            JsonNode first = ok(call("POST", "/api/v1/bi/mq", reader("rita"), q));
+            assertThat(first.path("meta").path("cached").asBoolean()).isFalse();
+            assertThat(viewLines()).as("one line for the one question, naming the kind underneath").isEqualTo(n + 1);
+            JsonNode second = ok(call("POST", "/api/v1/bi/mq", reader("rita"), q));
+            assertThat(second.path("meta").path("cached").asBoolean()).as(second.path("meta").toString()).isTrue();
+            assertThat(viewLines()).as("served from the cache: still a view of the kind").isEqualTo(n + 2);
+            // a live subscription: one view for each subscriber, the second one's too, who is given the answer kept for the first
+            Map<String, Object> live = Map.of("mq", 1, "model", "acc-trades", "select", Map.of("fields", List.of("trades.book"), "measures", List.of("Trades")));
+            for (String who : List.of("rita", "rob")) {
+                int m = viewLines();
+                ok(call("POST", "/api/v1/bi/mq/subscribe", reader(who), Map.of("query", live, "throttle", "100ms")));
+                assertThat(viewLines()).as(who + "'s subscription").isEqualTo(m + 1);
+            }
+        } finally {
+            viewPacks.replace(before);
+        }
+    }
+
+    private int viewLines() {
+        viewAudit.flush(10_000);
+        return (int) viewAuditTrail.recent(5_000, "trade").stream().filter(e -> e.action().equals("data.view")).count();
+    }
+
     // ---- a report bound to a model -----------------------------------------------------------------------------------
 
     // ---- W1 QA: rows extracts, shared models, read on a model, roles without a rule, alerts that can be watched ---------------------

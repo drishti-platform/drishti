@@ -45,6 +45,11 @@ public interface StagedTables {
     /** Asks the inner query of the table as the reader. */
     Answer answer(String table);
 
+    /** The kinds the inner questions of these tables are built on, for the view audit of the outer answer. */
+    default java.util.Set<String> kinds(java.util.Set<String> tables) {
+        return java.util.Set.of();
+    }
+
     /**
      * An inner answer: the result, for each physical column of the table the answer's column that fills it (absent: null), and the business date the rows
      * are as of (null: none).

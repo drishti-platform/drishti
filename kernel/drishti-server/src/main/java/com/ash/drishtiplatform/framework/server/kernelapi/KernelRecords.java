@@ -58,7 +58,7 @@ public class KernelRecords implements Records {
         RequestPerson p = RequestPerson.of(person);
         Map<String, Object> m = doors.call(p, "GET", "/api/v1/search", () -> searches.search(query, p.asOf(), p.principal()));
         SearchAnswer a = json.convertValue(m, SearchAnswer.class);
-        recorded(p, "search", null, null, query);
+        recorded(p, "search", null, null, query, m.get("rows") instanceof java.util.List<?> rows ? Long.valueOf(rows.size()) : null);
         return a;
     }
 
@@ -75,14 +75,14 @@ public class KernelRecords implements Records {
             }
             throw e;
         }
-        recorded(p, "raw", ref.kind(), ref.id(), null);
+        recorded(p, "raw", ref.kind(), ref.id(), null, 1L);
         return Optional.of(new RawRecord(ref, r.provenance(), r.data()));
     }
 
-    private void recorded(RequestPerson p, String action, String kind, String id, String detail) {
+    private void recorded(RequestPerson p, String action, String kind, String id, String detail, Long rows) {
         AccessRecorder a = access.getIfAvailable();
         if (a != null) {
-            a.record(p.principal(), action, kind, id, detail, p.dateBox());
+            a.record(p.principal(), action, kind, id, detail, p.dateBox(), rows);
         }
     }
 }

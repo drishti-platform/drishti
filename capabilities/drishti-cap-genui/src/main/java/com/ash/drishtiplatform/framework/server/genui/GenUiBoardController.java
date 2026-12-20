@@ -55,6 +55,7 @@ public class GenUiBoardController {
     private final GenUiAudit audit;
     private final String urlTemplate;
     private final GenUiBoardView views;
+    private com.ash.drishtiplatform.framework.server.security.ViewAudit viewAudit = com.ash.drishtiplatform.framework.server.security.ViewAudit.off();
 
     public GenUiBoardController(GenUiBoards boards, GenUiCheck check, GenUiAudit audit, @Value("${drishti.genui.board-url:}") String urlTemplate) {
         this(boards, check, audit, urlTemplate, null);
@@ -114,7 +115,9 @@ public class GenUiBoardController {
      * The board as the reader sees it: its newest version (or {@code ?version=N}) compiled as the caller into a ViewModel, for the console's board
      * page. Another user's, an unknown and an expired board answer 404 as every other route of the set does; a Sutra that no longer compiles for the
      * reader (a table that is no longer theirs) answers {@code 422 RGK-172}. The page's read of the board ({@code GET /boards/{id}}) is the access-log event;
-     * this one adds none (the rows it draws are read, and logged, as any table read is).
+     * this one adds none to it. A board whose tables are rooted in a kind whose contract says {@code audit: every-view} writes, for each such kind, one
+     * {@code data.view} line to the audit trail per request: surface {@code genui}, the board as the record, its fragments and tables in the query, and the
+     * board as the channel ({@code through=board <id> (<how the person came>)}).
      */
     @GetMapping("/{id}/view")
     public ViewModel view(@PathVariable String id, @RequestParam(name = "version", required = false) Integer version, @RequestAttribute(Principal.ATTRIBUTE) Principal who) {
@@ -122,7 +125,22 @@ public class GenUiBoardController {
         if (b == null || views == null) {
             throw GenUiException.notFound("board");
         }
-        return views.view(who, id, b.sutra());
+        ViewModel model = views.view(who, id, b.sutra());
+        if (!viewAudit.kinds().isEmpty()) {                     // no audited kind on this server: not even the catalogue is asked
+            String query = "board " + b.name() + " v" + b.version() + ": " + (model.panels() == null ? 0 : model.panels().size()) + " fragments over tables "
+                    + String.join(",", b.tables());
+            String through = "board " + id + " (" + com.ash.drishtiplatform.framework.server.security.ViewAudit.through(who) + ")";
+            for (String kind : views.kinds(who, b.tables())) {
+                viewAudit.viewed(who, new com.ash.drishtiplatform.framework.server.security.ViewAudit.View("genui", kind, id, query, null, null, through));
+            }
+        }
+        return model;
+    }
+
+    /** The view audit; off unless the server has one (a server with no audited kind asks nothing more). */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void viewAudit(com.ash.drishtiplatform.framework.server.security.ViewAudit viewAudit) {
+        this.viewAudit = viewAudit == null ? com.ash.drishtiplatform.framework.server.security.ViewAudit.off() : viewAudit;
     }
 
     /**

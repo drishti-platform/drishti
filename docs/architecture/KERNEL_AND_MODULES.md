@@ -1228,6 +1228,9 @@ binding-hint:                 # what a site usually binds; never a connector nam
 
 The kernel reads `contract-format: 1`; a module declaring `contracts: ">=1 <2"` is checked at V3.
 
+A contract may add `audit: every-view`: every read of the kind by a person is then a line in the audit trail
+([ARCHITECTURE.md section 18, View audit](ARCHITECTURE.md#18-security-and-identity)). The module writes nothing for it.
+
 ### 5.3 Data needs (`data/needs.yaml`)
 
 Each need: the kind, the contract version range, `use` (`read`, `write`, `live`), `required` (true / false), `any-of` groups, the

@@ -182,6 +182,12 @@ final class StandingQueryRegistry implements AutoCloseable {
         }
         g.members.add(subId);
         g.emptySince = null;
+        Maintainer kept = g.maintainer;
+        Snapshot given = g.snapshot;
+        if (kept != null && given != null && given.body() != null) {            // this subscriber's view, also of an answer another reader's subscription computed
+            List<String> tables = given.body().get("meta") instanceof Map<?, ?> m && m.get("tables") instanceof List<?> l ? l.stream().map(String::valueOf).toList() : List.of();
+            kept.viewed(b, tables, given.rows().size());
+        }
         if (throttle.compareTo(g.throttle) < 0) {
             g.throttle = throttle;
         }
@@ -381,7 +387,7 @@ final class StandingQueryRegistry implements AutoCloseable {
             }
         }
         try {
-            MqService.Answer a = mq.ask(b, g.query, false);
+            MqService.Answer a = mq.askUnseen(b, g.query);
             List<List<Object>> rows = MqService.rows(a.result());
             long gen = catalog.generation(g.owner, b.view());
             Maintainer m = g.maintainer;

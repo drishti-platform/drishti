@@ -152,6 +152,11 @@ public final class Maintainer {
         }
     }
 
+    /** A subscriber was given the kept answer: one view, however often the answer is kept up after it. */
+    void viewed(MqBound reader, List<String> tables, int rows) {
+        reader.runner().viewed(prepared.compiled().dataset(), prepared.main(), tables, rows);
+    }
+
     /** The whole question was asked again with the live tables at these generations: forget the kept state, and skip the notices it already holds. */
     void synced(Map<String, Long> generations) {
         states.clear();
@@ -190,7 +195,7 @@ public final class Maintainer {
         }
         ModelQuery narrowed = new ModelQuery(query.mq(), query.model(), query.define(), query.fields(), query.measures(), where, query.having(), query.time(), query.sort(),
                 query.limit(), null, query.drill(), query.shape(), query.params(), query.options(), query.ext());
-        MqService.Ran ran = mq.run(bound, narrowed, false, engineLimit);
+        MqService.Ran ran = mq.runUnseen(bound, narrowed, false, engineLimit);
         List<List<Object>> fresh = MqService.rows(ran.shown());
         List<List<Object>> out = new ArrayList<>();
         int n = fields.size();

@@ -258,8 +258,42 @@ public class LiveTablesController {
      * {@code {table, query, live, page, search}} ({@link FormResults#answer}). The page's next ones and the changes are the protocol's.
      */
     @GetMapping("/searches")
-    public ResponseEntity<Object> search(@RequestParam String q, com.ash.drishtiplatform.api.AsOf asOf, @RequestAttribute(Principal.ATTRIBUTE) Principal principal) {
-        return ResponseEntity.ok(forms.answer(q, asOf, principal));
+    public ResponseEntity<Object> search(@RequestParam String q, com.ash.drishtiplatform.api.AsOf asOf, @RequestAttribute(Principal.ATTRIBUTE) Principal principal,
+            HttpServletRequest request) {
+        Map<String, Object> answer = forms.answer(q, asOf, principal);
+        if (answer.get("table") instanceof String table) {
+            audited(principal, request, table, q, answer.get("page"), asOf == null || asOf.businessDate() == null ? null : asOf.businessDate().toString());
+        }
+        return ResponseEntity.ok(answer);
+    }
+
+    private com.ash.drishtiplatform.framework.server.security.ViewAudit views = com.ash.drishtiplatform.framework.server.security.ViewAudit.off();
+
+    /** The view audit (ARCHITECTURE.md section 18): a grid page of a kind whose contract says {@code audit: every-view} is one line. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void viewAudit(com.ash.drishtiplatform.framework.server.security.ViewAudit v) {
+        if (v != null) {
+            this.views = v;
+        }
+    }
+
+    /** One grid page answered: the view audit's line when the table's kind is audited (nothing else is done for a plain kind). */
+    private void audited(Principal principal, HttpServletRequest request, String table, Object query, Object page, String date) {
+        com.ash.drishtiplatform.rachana.table.LiveTableSpec spec = DrishtiLiveTables.spec(tables, table);
+        String kind = spec == null ? null : DrishtiAuthoriser.kind(spec);
+        if (!views.audited(kind)) {
+            return;
+        }
+        Long rows = page instanceof Map<?, ?> m ? (m.get("values") instanceof List<?> v ? Long.valueOf(v.size())
+                : m.get("rows") instanceof List<?> r ? Long.valueOf(r.size()) : null) : null;
+        String asked;
+        try {
+            asked = query instanceof String text ? text : json.writeValueAsString(query);
+        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+            asked = String.valueOf(query);
+        }
+        views.viewed(principal, new com.ash.drishtiplatform.framework.server.security.ViewAudit.View("grid", kind, null, "table " + table + " " + asked, rows, date,
+                com.ash.drishtiplatform.framework.server.security.ViewAudit.through(request, principal)));
     }
 
     /**
@@ -552,6 +586,9 @@ public class LiveTablesController {
         return ResponseEntity.noContent().build();
     }
 
+    /** A page of a table's rows: {@code GET /tables/<name>/rows} or {@code POST /tables/<name>/query}. */
+    private static final java.util.regex.Pattern PAGE = java.util.regex.Pattern.compile("/tables/([^/]+)/(rows|query)");
+
     /** Every other route of the protocol, answered by the host as the person (a write is handed to the write-back as them). */
     @RequestMapping(path = {"", "/", "/tables", "/tables/**"}, produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<Object> route(HttpServletRequest request, @RequestParam Map<String, String> params,
@@ -561,6 +598,11 @@ public class LiveTablesController {
         Object parsed = body == null ? null : json.convertValue(body, Object.class);
         String path = rel;
         ProtocolHost.Answer a = DrishtiChangeSink.as(principal, () -> host.handle(principal, request.getMethod(), path, params, parsed));
+        java.util.regex.Matcher page = PAGE.matcher(path);
+        if (a.status() == 200 && page.matches() && ("GET".equals(request.getMethod()) ? "rows".equals(page.group(2)) : "query".equals(page.group(2)))
+                && !(parsed instanceof Map<?, ?> doc && doc.get("frame") != null)) {          // a frame run writes its own audit line (frame-run)
+            audited(principal, request, page.group(1), "GET".equals(request.getMethod()) ? params : parsed, a.body(), null);
+        }
         if (a.status() == 200 && "GET".equals(request.getMethod()) && path.matches("/tables/[^/]+") && a.body() instanceof Map<?, ?> m) {
             // a table's schema carries Drishti's profile (its kind and links) and whether it has a tray: the grid's record panel reads them
             com.ash.drishtiplatform.rachana.table.LiveTableSpec spec = DrishtiLiveTables.spec(tables, path.substring("/tables/".length()));

@@ -456,4 +456,56 @@ class DatasetApiTest {
         assertThat(e.path("limits").path("maxRows").asInt()).isEqualTo(100000);
     }
 
+
+    @Autowired com.ash.drishtiplatform.framework.identity.AuditLog audit;
+    @Autowired com.ash.drishtiplatform.framework.server.security.ViewAudit viewAudit;
+    @Autowired com.ash.drishtiplatform.framework.packs.PackRegistry packs;
+
+    @Test @Order(13)
+    void aDatasetBuiltOnAnEveryViewKindWritesOneViewLineNamingTheKindBesideItsOneBiLine() throws Exception {
+        Path dir = root.resolve("view-audit-fixture");
+        Files.createDirectories(dir.resolve("contracts"));
+        Files.writeString(dir.resolve("contracts/trade.contract.yaml"), "kind: trade\nmnemonic: TRD\naudit: every-view\n");
+        List<com.ash.drishtiplatform.framework.packs.Pack> before = packs.packs();
+        List<com.ash.drishtiplatform.framework.packs.Pack> with = new ArrayList<>(before);
+        with.add(new com.ash.drishtiplatform.framework.packs.Pack("view-audit-fixture", "1", "View audit fixture", "", dir, Map.of()));
+        String body = "{\"fields\":[\"trades.desk\"],\"measures\":[\"Notional\",\"Trades\"],\"dates\":{\"from\":\"2026-10-07\"}}";
+        packs.replace(with);
+        try {
+            assertThat(viewAudit.kinds()).contains("trade");
+            int views = viewLines().size();
+            int bi = biLines().size();
+            JsonNode a = query(rita(), body);
+            List<com.ash.drishtiplatform.framework.identity.AuditLog.Event> lines = viewLines();
+            assertThat(lines.subList(0, lines.size() - views)).as("one line for the one query").singleElement().satisfies(e -> {
+                assertThat(e.actor()).isEqualTo("rita");
+                assertThat(e.subject()).as("the kind, not the dataset").isEqualTo("trade");
+                assertThat(e.detail()).startsWith("surface=bi; query=dataset ").contains("1 fields, 2 measures; rows=" + a.path("rowCount").asInt() + "; date=2026-10-07; through=session");
+            });
+            assertThat(biLines()).as("the BI line itself is still one").hasSize(bi + 1);
+            assertThat(biLines().get(0).subject()).as("the BI line names the dataset").isNotEqualTo("trade");
+            assertThat(lines.get(0).detail()).contains("dataset " + biLines().get(0).subject() + ":");
+            // the same question again is served from a cache: a second view all the same
+            assertThat(query(rita(), body).path("meta").path("cached").asBoolean()).isTrue();
+            assertThat(viewLines()).hasSize(views + 2);
+            // a question of the same model that reads only its books is no view of a trade
+            int after = viewLines().size();
+            query(rita(), "{\"fields\":[\"books.name\"],\"dates\":{\"from\":\"2026-10-07\"}}");
+            assertThat(viewLines()).as("a table the question did not read").hasSize(after);
+        } finally {
+            packs.replace(before);
+        }
+        int views = viewLines().size();
+        query(rita(), body);
+        assertThat(viewLines()).as("a plain kind writes no view line").hasSize(views);
+    }
+
+    List<com.ash.drishtiplatform.framework.identity.AuditLog.Event> viewLines() {
+        viewAudit.flush(10_000);
+        return audit.recent(5_000, "trade").stream().filter(e -> e.action().equals(com.ash.drishtiplatform.framework.server.security.ViewAudit.ACTION)).toList();
+    }
+
+    List<com.ash.drishtiplatform.framework.identity.AuditLog.Event> biLines() {
+        return audit.recent(5_000, null).stream().filter(e -> e.action().equals("bi-query") || e.action().equals("bi-mq")).toList();
+    }
 }

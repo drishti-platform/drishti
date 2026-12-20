@@ -47,11 +47,42 @@ public final class GenUiBoardView {
     private final ViewPipeline pipeline;
     private final Entitlements entitlements;
     private final JsonCodec codec;
+    private final com.ash.drishtiplatform.framework.server.tables.TablesService tables;
 
     public GenUiBoardView(ViewPipeline pipeline, Entitlements entitlements, JsonCodec codec) {
+        this(pipeline, entitlements, codec, null);
+    }
+
+    /** With the tables catalogue, so a board's tables can be named by the kinds they are rooted in (the view audit's subject). */
+    public GenUiBoardView(ViewPipeline pipeline, Entitlements entitlements, JsonCodec codec, com.ash.drishtiplatform.framework.server.tables.TablesService tables) {
         this.pipeline = pipeline;
         this.entitlements = entitlements;
         this.codec = codec;
+        this.tables = tables;
+    }
+
+    /**
+     * The kinds the named tables are rooted in, as {@code who} sees the catalogue (a table they may not read names none), in the order of the tables, once each.
+     * Empty without a catalogue or without tables.
+     */
+    java.util.List<String> kinds(Principal who, java.util.List<String> names) {
+        if (tables == null || names == null || names.isEmpty()) {
+            return java.util.List.of();
+        }
+        Map<String, String> kindOf = new java.util.HashMap<>();
+        for (com.ash.drishtiplatform.framework.server.tables.TablesService.Visible v : tables.visibleTables(entitlements.viewer(who))) {
+            if (v.kind() != null) {
+                kindOf.put(v.def().name(), v.kind());
+            }
+        }
+        java.util.LinkedHashSet<String> out = new java.util.LinkedHashSet<>();
+        for (String n : names) {
+            String k = kindOf.get(n);
+            if (k != null) {
+                out.add(k);
+            }
+        }
+        return java.util.List.copyOf(out);
     }
 
     /**

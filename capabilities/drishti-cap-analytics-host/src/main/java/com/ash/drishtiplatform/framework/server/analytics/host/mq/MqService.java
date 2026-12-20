@@ -193,6 +193,11 @@ public final class MqService {
         return answer(b, run(b, q, explain, false));
     }
 
+    /** As {@link #ask} for a question nobody is shown yet (a standing query's upkeep): no view is audited, the caller says when a reader is given the answer. */
+    Answer askUnseen(MqBound b, ModelQuery q) {
+        return answer(b, runUnseen(b, q, false, false));
+    }
+
     /**
      * Validates, compiles and runs a query as the bound reader, without writing the answer. {@code engineLimit}: a query without a {@code limit} keeps the
      * engine's rule (refused over {@code drishti.analytics.query.max-rows}, {@code DRS-9022}) instead of the language's default cut; the consumers that predate the
@@ -217,7 +222,16 @@ public final class MqService {
         return new Prepared(c, compiled, plan, main);
     }
 
+    /** Runs the query and tells the runner once that the reader has the answer (the view audit), computed or served from a cache. */
     public Ran run(MqBound b, ModelQuery q, boolean explain, boolean engineLimit) {
+        Ran ran = runUnseen(b, q, explain, engineLimit);
+        QueryMeta m = ran.raw().meta();
+        b.runner().viewed(ran.compiled().dataset(), ran.compiled().main(), m == null ? List.of() : m.tables(), ran.shown().rows());
+        return ran;
+    }
+
+    /** As {@link #run} without telling of a view: a question inside another question, whose own view names the kinds underneath. */
+    Ran runUnseen(MqBound b, ModelQuery q, boolean explain, boolean engineLimit) {
         ModelQuery.Budget budget = q.ext().budget();
         if (budget.equals(ModelQuery.Budget.NONE)) {
             return runIn(b, q, explain, engineLimit);

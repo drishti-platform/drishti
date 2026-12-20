@@ -45,7 +45,7 @@ class EngineAnswerSharesTest {
     }
 
     private static EngineHostSettings settings(java.util.Map<String, String> site, long heapMb, long freeMb) {
-        java.nio.file.Path home = java.nio.file.Path.of("target/answers-home").toAbsolutePath();
+        java.nio.file.Path home = java.nio.file.Path.of(System.getProperty("lake.module.root"), "target", "answers-home");   // a name only, nothing is written
         return EngineHostSettings.of(site::get, home, home.resolve("config"), home.resolve("data"), heapMb * MB, freeMb * MB);
     }
 

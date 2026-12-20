@@ -34,6 +34,11 @@
 - **Fixed: the data comes back with the module.** When a module, pack or sample pack was taken out of a running server and brought back, its connectors stayed stopped until a restart
   unless a file in `config/connectors` named them: its pages and engines found no data. A connector defined only by the pack's template now starts again as well; one switched off or
   deleted in Admin stays as it is. i11 has the same code.
+- **Fixed: the answers of large dates are kept.** The engines' answer cache had 40 MB of heap and 1024 MB of files whatever the server's size. The index of a date of a million
+  positions needs about 50 MB and 650 MB, so it was computed again at every ask. Both limits now follow the server when they are not set: `drishti.engine-lib.answers-mb` is the larger
+  of 40 MB and 5 % of the heap, and `drishti.engine-lib.answers-mapped-mb` is 13 times that, at most a quarter of what the data folder's disk has free at the start and never under
+  1024 MB. The start log and Admin → Caches (`engines.answers`, `limits`) show both and where they come from. **What to check:** a site that set either keeps its number; the files
+  are under `<data>/engines`, so a server with a large heap may use more of that disk.
 - **Fixed: hot memory never gives rows of another version than the table's current one.** A date overwritten, appended to or given a new column kept its old hot file until the load signal or the 15-minute check, while the
   connector already named the new version, so a figure could carry the new stamp and the old rows. Every read now compares what the file was made from with the table's snapshot; when they differ it reads the lake at
   once and the file is made again in the background. The version of a date also moves when rows of that date are deleted, updated or merged in place (Delta deletion

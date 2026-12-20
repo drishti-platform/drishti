@@ -885,7 +885,11 @@ previous release's JARs come with it). A JAR copied into `lib/ext` is not loaded
 installation: Admin → Engines shows each engine's JAR, state and card.
 
 - **Answers cache.** The host keeps one answer cache for every engine: Admin → Caches, `engines.answers`, sized by
-  `drishti.engine-lib.answers-mb` (default 40: the heap tier; larger answers sit in the mapped tier). An answer is kept under the stamp of the data it read, so a load makes the next ask compute
+  `drishti.engine-lib.answers-mb` (the heap tier; empty, as shipped: the larger of 40 MB and 5 % of the heap) and `drishti.engine-lib.answers-mapped-mb` (the files
+  larger answers are read from in place; empty, as shipped: 13 times the heap tier, at most a quarter of what the data folder's disk has free at the start, never under
+  1024 MB). Raise `answers-mb` when the prepared dates times the groups of viewers with row limits grow: each keeps an index of its own. That page shows the bytes held
+  against the limit, where both limits come from (`limits`, also in the start log), the files (`mappedBytes` against `mappedLimitBytes`) and, for each engine,
+  `oversized`: answers too heavy to keep, computed again at every ask. An answer is kept under the stamp of the data it read, so a load makes the next ask compute
   again and nothing stale is served; its hits, misses and bytes are on that page ([ENGINES_IN_DRISHTI.md](../architecture/ENGINES_IN_DRISHTI.md)).
 - **Python worker processes have one cap.** `drishti.python-workers-max` (64; 0: none) covers every compute pool, every hosted engine and the pivot
   functions: a set that does not fit is cut down to what is left, and one with nothing left is off in words (`ENG-7001`, naming the setting).

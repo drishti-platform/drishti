@@ -117,7 +117,7 @@ written once to `<data>/engines/<id>/answers/<2 hex>/<40 hex>.ans` and its table
 handles (`512 + 96 x columns` bytes) stay on the heap, so a date's answer is counted a few KB instead of megabytes of `double[]` and `String`. The
 mapping is the JDK's (`KeptImages.Mapper.JDK`) and is never released by a call: it goes when the last table reading it is collected, and the file is
 deleted when its entry leaves the cache (a purge, an eviction, a refusal). The folder is emptied at the host's start and close. The mapped bytes have
-their own bound, `drishti.engine-lib.answers-mapped-mb` (default 1024; disk and page cache, never heap), shared among the engines like the heap
+their own bound, `drishti.engine-lib.answers-mapped-mb` (not set: 13 times `answers-mb`, at most a quarter of the free space of the data folder's disk at the start, never under 1024; disk and page cache, never heap), shared among the engines like the heap
 share, and at most 16,384 spilled answers an engine; the pool `engines.answers.mapped` shows them in the budget's off-heap list and Admin -> Caches
 lists `mappedBytes`, `mappedEntries` and `spillFailures` per engine (a file that could not be written leaves the answer on the heap, counted).
 

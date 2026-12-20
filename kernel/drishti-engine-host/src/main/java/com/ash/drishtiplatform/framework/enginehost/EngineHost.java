@@ -610,6 +610,7 @@ public final class EngineHost implements AutoCloseable {
             engines = java.util.Collections.unmodifiableMap(all);
             slices(all, switches);
             answersMaximum(answersMaximum);
+            LOG.info("engines: the answers kept hold {}; the memory budget may lend less heap", settings.answersWords());
             checkPackUses();
             pruneWork();
             for (HostedEngine h : all.values()) {

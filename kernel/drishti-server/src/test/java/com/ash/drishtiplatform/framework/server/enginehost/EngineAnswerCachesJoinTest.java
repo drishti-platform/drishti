@@ -35,7 +35,8 @@ class EngineAnswerCachesJoinTest {
     @Test
     void theJoinHappensBeforeTheEnginesAreMade(@TempDir Path root) throws Exception {
         EngineHostSettings s = EngineHostSettings.of(k -> null, root, Files.createDirectories(root.resolve("config")), root.resolve("data"));
-        assertThat(s.answersBytes()).isEqualTo(40L << 20);
+        assertThat(s.answersBytes()).as("the larger of 40 MB and 5 % of this JVM's heap")
+                .isEqualTo(Math.max(40L << 20, Runtime.getRuntime().maxMemory() / 20 >> 20 << 20));
         EngineHost host = new EngineHost(s, getClass().getClassLoader(), new EngineHost.Ports(null, null, null, null, null, null, java.util.Set.of(),
                 java.util.function.Function.identity(), id -> false, null));
         assertThat(host.answerCaches()).as("no engine scanned yet").isEmpty();
@@ -44,5 +45,20 @@ class EngineAnswerCachesJoinTest {
         new EngineAnswerCaches(beans.getBeanProvider(EngineHost.class)).join(budget);
         assertThat(budget.memberNames()).contains("engines.answers");
         assertThat(host.answersMaximum()).isLessThanOrEqualTo(budget.poolBytes("engine.answers"));
+    }
+
+    @Test
+    void theAutomaticLimitNeverPassesThePoolAndAdminShowsWhereItComesFrom(@TempDir Path root) {
+        for (long heap : new long[] {512L << 20, 1536L << 20, 4L << 30, 32L << 30}) {
+            EngineHostSettings s = EngineHostSettings.of(k -> null, root, root.resolve("config"), root.resolve("data"), heap, 1L << 40);
+            EngineHost host = new EngineHost(s, getClass().getClassLoader(), new EngineHost.Ports(null, null, null, null, null, null, java.util.Set.of(),
+                    java.util.function.Function.identity(), id -> false, null));
+            MemoryBudget budget = new MemoryBudget(0.35, Map.of(), 0.85, heap);
+            EngineAnswerCaches caches = new EngineAnswerCaches(new StaticListableBeanFactory(Map.of("host", host)).getBeanProvider(EngineHost.class));
+            caches.join(budget);
+            assertThat(host.answersMaximum()).as("heap " + (heap >> 20) + " MB").isPositive()
+                    .isEqualTo(Math.min(s.answersBytes(), budget.poolBytes("engine.answers")));
+            assertThat(caches.reports().get(0).stats()).containsEntry("limits", s.answersWords());
+        }
     }
 }

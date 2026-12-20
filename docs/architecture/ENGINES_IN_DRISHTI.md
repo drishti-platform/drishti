@@ -102,10 +102,10 @@ from the cache. An input read across every date (an official-records history) is
 date is a new stamp. A start or an options change drops the engine's answers; a closed session's answers stay (each is valid for the
 versions its stamp names) and leave least recently used first. Single flight: one caller computes a stamp, the others asking it meanwhile
 wait within their own deadline for its answer or its failure. It is bounded in **bytes**
-(`drishti.engine-lib.answers-mb`, 40 on the heap, the mapped spill the second tier; 0 off) and joins the memory budget's `engine.answers` pool like every other answer cache of the
+(`drishti.engine-lib.answers-mb` on the heap, not set: the larger of 40 MB and 5 % of the heap; the mapped spill the second tier; 0 off) and joins the memory budget's `engine.answers` pool like every other answer cache of the
 server; Admin → Caches lists it as `engines.answers` (bytes, entries, hits, misses, mapped bytes and entries per engine) and purges it whole or per business date.
 A final answer of at least `drishti.engine-lib.answers-spill-kb` (8) is written once to a file under `<data>/engines/<id>/answers` and kept read in
-place from its mapping (`drishti.engine-lib.answers-mapped-mb`, 1024, bounds the mapped bytes); its tables answer the `Columns` view without copying a
+place from its mapping (`drishti.engine-lib.answers-mapped-mb` bounds the mapped bytes; not set: 13 times `answers-mb`, see MEMORY_AND_STATE section 4); its tables answer the `Columns` view without copying a
 column, the output gate and the kernel API read cell by cell, and a late answer (a caller that left) is spilled like any other. See MEMORY_AND_STATE section 4.
 An engine keeps no answer cache of its own, and a module keeps none either: what a module derives from an answer (an index of the date,
 rows by key, figures by node) it keeps **with the answer** through the kernel API's `EngineAnswer.shaped`, so it is counted, evicted and

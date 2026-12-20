@@ -44,6 +44,45 @@ class EngineAnswerSharesTest {
         return s;
     }
 
+    private static EngineHostSettings settings(java.util.Map<String, String> site, long heapMb, long freeMb) {
+        java.nio.file.Path home = java.nio.file.Path.of("target/answers-home").toAbsolutePath();
+        return EngineHostSettings.of(site::get, home, home.resolve("config"), home.resolve("data"), heapMb * MB, freeMb * MB);
+    }
+
+    private static List<Long> limits(EngineHostSettings s) {
+        return List.of(s.answersBytes() / MB, s.answersMappedBytes() / MB);
+    }
+
+    @Test
+    void theLimitsFollowTheHeapAndTheFreeDiskWhenTheSiteSetsNone() {
+        long room = 1_000_000;
+        assertThat(limits(settings(java.util.Map.of(), 512, room))).as("a small heap: the floors").containsExactly(40L, 1024L);
+        assertThat(limits(settings(java.util.Map.of(), 4096, room))).as("5 % of 4 GB, 13 x that in files").containsExactly(204L, 13 * 204L);
+        EngineHostSettings large = settings(java.util.Map.of(), 32 * 1024, room);
+        assertThat(limits(large)).containsExactly(1638L, 13 * 1638L);
+        assertThat(large.answersWords()).contains("1638 MB", "5 % of the 32768 MB heap", "21294 MB", "13 x the heap limit");
+        // the disk caps the files, never the heap tier, and never under the floor
+        EngineHostSettings tight = settings(java.util.Map.of(), 32 * 1024, 40_000);
+        assertThat(limits(tight)).containsExactly(1638L, 10_000L);
+        assertThat(tight.answersWords()).contains("a quarter of the 40000 MB free");
+        assertThat(limits(settings(java.util.Map.of(), 32 * 1024, 2_000))).containsExactly(1638L, 1024L);
+        assertThat(limits(settings(java.util.Map.of(), 32 * 1024, 0))).as("a disk that does not tell").containsExactly(1638L, 1024L);
+    }
+
+    @Test
+    void aNumberTheSiteSetsWinsAndZeroIsOff() {
+        assertThat(limits(settings(java.util.Map.of("drishti.engine-lib.answers-mb", "100"), 32 * 1024, 1_000_000))).containsExactly(100L, 1300L);
+        EngineHostSettings both = settings(java.util.Map.of("drishti.engine-lib.answers-mb", "7", "drishti.engine-lib.answers-mapped-mb", "9"), 32 * 1024, 10);
+        assertThat(limits(both)).containsExactly(7L, 9L);
+        assertThat(both.answersWords()).contains("set by drishti.engine-lib.answers-mb", "set by drishti.engine-lib.answers-mapped-mb");
+        assertThat(limits(settings(java.util.Map.of("drishti.engine-lib.answers-mb", "0", "drishti.engine-lib.answers-mapped-mb", "0"), 32 * 1024, 1_000_000)))
+                .containsExactly(0L, 0L);
+        assertThat(limits(settings(java.util.Map.of("drishti.engine-lib.answers-mb", "", "drishti.engine-lib.answers-mapped-mb", " "), 4096, 1_000_000)))
+                .as("empty, as shipped, is not set").containsExactly(204L, 2652L);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> settings(java.util.Map.of("drishti.engine-lib.answers-mb", "many"), 4096, 1))
+                .hasMessageContaining("drishti.engine-lib.answers-mb is many: a whole number");
+    }
+
     @Test
     void sharesAlwaysSumToTheTotal() {
         long[] w = {122 * MB, 146 * MB};

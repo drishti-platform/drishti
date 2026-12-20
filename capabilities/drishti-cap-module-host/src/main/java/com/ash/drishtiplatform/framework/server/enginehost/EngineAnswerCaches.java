@@ -101,6 +101,7 @@ public class EngineAnswerCaches implements CacheReport.Owner, com.ash.drishtipla
                             Map.entry("spillFailures", h.spillFailures(e.id()))));
         }
         long evictions = caches.values().stream().mapToLong(com.ash.drishtiplatform.api.engine.host.AnswerCache::evictions).sum();
+        each.put("limits", h.settings().answersWords());
         each.put("evictions", evictions);
         each.put("mappedBytes", h.answersMappedBytes());
         each.put("mappedLimitBytes", h.answersMappedMaximum());

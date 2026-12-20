@@ -15,8 +15,7 @@
 -->
 # IFRS 9 expected credit loss: staging, PD, LGD, EAD, scenarios and the provision explained
 
-Status: design, not built. Requested by the product owner on 2026-11-02 ("put IFRS 9 expected credit loss on the roadmap; design
-first"); proposed for release 2.9.20, placement to confirm ([the release notes](../../RELEASE_NOTES.md)).
+Status: design, not built; placement to confirm.
 It follows the engine pattern of the sensitivities guide: the method with its formulas, the data
 contracts, the API, command line and screens, the playground with its critique-and-reproduce switches, hand-built cases, parameters as
 configuration and the decisions.
@@ -595,7 +594,7 @@ under 10 % of facilities for PD, all for ageing), so it costs about two to four 
 
 | # | Question | Decided (as recommended) |
 |---|---|---|
-| 1 | Release placement | 2.9.20 as proposed, after the executive release; nothing earlier moves |
+| 1 | Placement | after the executive reporting work; nothing earlier moves |
 | 2 | Period granularity | **monthly** by default (banks' retail books amortise monthly), annual as a setting; the hand-built cases use annual for readability |
 | 3 | Staging basis | **one stage per facility on the weighted lifetime PD**; per-scenario staging as a switch |
 | 4 | Models | **consume the bank's PD, LGD, CCF and scenario outputs**; no macro-to-PD model fitting in Drishti in this release (a later candidate with its own playground) |

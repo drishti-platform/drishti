@@ -15,9 +15,7 @@
 -->
 # Financial crime: AML, fraud and market-abuse engines for the financial crime unit
 
-Status: design, not built. Requested by the product owner on 2026-11-02 ("put AML / fraud / financial-crime unit engines on the
-roadmap; design first"); proposed for releases 2.9.21 and 2.9.22, placement to confirm
-([the release notes](../../RELEASE_NOTES.md)). It follows the engine pattern of
+Status: design, not built; placement to confirm. It follows the engine pattern of
 the sensitivities guide and [IFRS9_ECL.md](IFRS9_ECL.md): method, data contracts, outputs, API and
 screens, playground, hand-built cases, parameters as configuration, decisions.
 
@@ -453,7 +451,7 @@ log's signatures; an auditor role reads, never changes.
 
 ## 12. Regulatory reporting
 
-On 2.9.8's report framework (definitions, checks, frozen runs, sign-off;
+On the report framework (definitions, checks, frozen runs, sign-off;
 REGULATORY_VAR_REPORTING.md section 6):
 a report is a definition mapping Drishti's records to the regulator's fields, checked, signed off by the reporting officer, and exported in
 the regulator's electronic format. **Drishti prepares; the bank submits** through its FINTRAC reporting channel (the API or web
@@ -618,7 +616,7 @@ The demo runs in seconds. A large bank's FCU engines belong on dedicated nodes o
 
 | # | Question | Decided (as recommended) |
 |---|---|---|
-| 1 | Split | **two releases**: 2.9.21 *AML core* (transaction monitoring with tuning, alerts and cases, CRR, FINTRAC reports, effectiveness) and 2.9.22 *Screening, networks, surveillance and fraud*; each keeps two large items |
+| 1 | Split | **two phases**: *AML core* (transaction monitoring with tuning, alerts and cases, CRR, FINTRAC reports, effectiveness) and then *Screening, networks, surveillance and fraud*; each phase keeps two large items |
 | 2 | First jurisdiction | **Canada (FINTRAC)** first, as for the regulatory risk measure reports; FinCEN and the EU later as report definitions |
 | 3 | Who submits reports | **the bank**, from Drishti's signed export; direct submission only on request, later |
 | 4 | Scenario library | ship the starting scenarios of sections 4 and 5 as **documented examples, off until the bank's FCU approves each version** |
@@ -628,23 +626,23 @@ The demo runs in seconds. A large bank's FCU engines belong on dedicated nodes o
 | 8 | Screens | mock-ups first, three options each (alert queue, case, replay, screening match, CRR, tuning, effectiveness); recommended default A with B and C as views |
 | 9 | Real time | near-real-time monitoring from streams only; **never in the authorisation path** |
 | 10 | Data protection | FCU schema separate and encrypted; AI off for FCU data; FCU roles never implied by administrator; retention 5 years after closing |
-| 11 | Network depth | bounded algorithms (components, cycles to 6, 3 hops) in 2.9.22; community detection and graph learning later on request |
+| 11 | Network depth | bounded algorithms (components, cycles to 6, 3 hops) in the second phase; community detection and graph learning later on request |
 
 ## 21. Build checklist
 
-| # | Item | Release | Size |
+| # | Item | Phase | Size |
 |---|---|---|---|
-| F1 | The `financial-crime` pack: contracts of section 2 (customer, account, transaction, watchlist, device, card authorisation) with pages; the seeded generator with planted patterns and ground truth | 2.9.21 | M |
-| F2 | The scenario framework and transaction monitoring: windows in one pass, segments, suppression, BTL events, the eight scenarios; `config/engines/fcu-transaction-monitoring.yaml` | 2.9.21 | **L** |
-| F3 | The threshold-tuning playground and workbook | 2.9.21 | M |
-| F4 | Alerts and case management on write-back: states, queues, SLAs, four eyes, evidence pinning, audit; data protection (roles, masking, tipping-off rule, retention, the separate schema) | 2.9.21 | **L** |
-| F5 | Customer risk rating with its playground | 2.9.21 | M |
-| F6 | FINTRAC STR, LCTR and EFTR on the report framework | 2.9.21 | M |
-| F7 | Rule effectiveness and the model inventory | 2.9.21 | S |
-| F8 | Sanctions and PEP screening: lists, normalisation, transliteration, blocking, scoring, decisions, rescreening, its playground | 2.9.22 | **L** |
-| F9 | Trade surveillance: `order-event`, `market-tick`, five scenarios, the order-book replay, its playground | 2.9.22 | **L** |
-| F10 | Network analytics: the graph, five patterns, the network tab, its playground | 2.9.22 | M |
-| F11 | Fraud scoring: streaming rules, the transparent scorecard, reason codes, its playground | 2.9.22 | M |
+| F1 | The `financial-crime` pack: contracts of section 2 (customer, account, transaction, watchlist, device, card authorisation) with pages; the seeded generator with planted patterns and ground truth | 1 | M |
+| F2 | The scenario framework and transaction monitoring: windows in one pass, segments, suppression, BTL events, the eight scenarios; `config/engines/fcu-transaction-monitoring.yaml` | 1 | **L** |
+| F3 | The threshold-tuning playground and workbook | 1 | M |
+| F4 | Alerts and case management on write-back: states, queues, SLAs, four eyes, evidence pinning, audit; data protection (roles, masking, tipping-off rule, retention, the separate schema) | 1 | **L** |
+| F5 | Customer risk rating with its playground | 1 | M |
+| F6 | FINTRAC STR, LCTR and EFTR on the report framework | 1 | M |
+| F7 | Rule effectiveness and the model inventory | 1 | S |
+| F8 | Sanctions and PEP screening: lists, normalisation, transliteration, blocking, scoring, decisions, rescreening, its playground | 2 | **L** |
+| F9 | Trade surveillance: `order-event`, `market-tick`, five scenarios, the order-book replay, its playground | 2 | **L** |
+| F10 | Network analytics: the graph, five patterns, the network tab, its playground | 2 | M |
+| F11 | Fraud scoring: streaming rules, the transparent scorecard, reason codes, its playground | 2 | M |
 | F12 | The hand-built cases as tests and drill rows; the guide and a tutorial per engine | both | S each |
 
 ## 22. Sources

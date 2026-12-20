@@ -223,4 +223,40 @@ class EngineSlicesTest {
             assertThat(floors).as("the floors at " + heapMb + "m (" + sum + " of the heap) against the engines pool of " + (pool >> 20) + " MB").isLessThanOrEqualTo(pool);
         }
     }
+
+    /** A share alone (market-risk's default now): no ceiling but the pool; reservations beyond the pool are refused, and a neighbour's floor stays reservable. */
+    @Test
+    void aShareAloneHasNoCeilingButThePoolAndTheSecondReservationBeyondItIsRefused(@TempDir Path root) throws Exception {
+        EngineHost host = host(root, 40 * MB, "        memory-share: 0.1\n        memory-mb: 0\n", "        memory-share: 0.2\n");
+        try {
+            host.start();
+            HostedEngine faulty = host.require(EngineFaultJar.FAULTY);
+            HostedEngine neighbour = host.require(EngineFaultJar.NEIGHBOUR);
+            assertThat(faulty.slice().ceiling()).as("memory-mb 0: no ceiling").isEqualTo(Long.MAX_VALUE);
+            faulty.ask(hold(30 * MB), FaultHome.ANN);                  // 20 MB over its floor, borrowed from the pool
+            neighbour.ask(hold(15 * MB), FaultHome.ANN);               // the neighbour's own floor is still given
+            assertThat(used(neighbour)).isEqualTo(15 * MB);
+            assertThatThrownBy(() -> faulty.ask(hold(45 * MB), FaultHome.ANN)).as("beyond the pool of 40 MB: no ceiling of its own, the pool is the limit")
+                    .isInstanceOfSatisfying(EngineException.class, e -> assertThat(e.code()).isEqualTo("ENG-5002"));
+            assertThat(used(neighbour)).as("the neighbour's floor is still its own").isEqualTo(15 * MB);
+        } finally {
+            host.close();
+        }
+    }
+
+    /** 32 GB of heap: the engines pool is 8 GB; two builds of a million VaR rows (16 MB + 1,536 bytes a row, about 1.5 GB each) are both given, by arithmetic. */
+    @Test
+    void twoMillionRowVarBuildsBothFitTheEnginesPoolOfA32GigabyteHeap() throws Exception {
+        long gb = 1L << 30;
+        long pool = (long) (32 * gb * (0.85 - 0.35 - 0.25));
+        assertThat(pool).isEqualTo(8 * gb);
+        long build = 16 * MB + 1_536L * 1_000_000;
+        var shared = new BudgetPool(pool);
+        var market = new com.ash.drishtiplatform.api.engine.host.Budget((long) (32 * gb * 0.10), Long.MAX_VALUE, shared);
+        try (var first = market.reserve(build, "build 1"); var second = market.reserve(build, "build 2")) {
+            assertThat(market.used()).isEqualTo(2 * build);
+            assertThat(shared.used()).isEqualTo(2 * build).isLessThan(pool);
+            assertThat(market.refusals()).isZero();
+        }
+    }
 }

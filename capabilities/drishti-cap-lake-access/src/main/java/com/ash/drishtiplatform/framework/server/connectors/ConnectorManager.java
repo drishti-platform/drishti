@@ -295,6 +295,14 @@ public final class ConnectorManager {
                     acted.add(n);
                 }
             }
+            for (String n : before) {                                 // let go and defined only by a template: scan() sees files only, so start it here
+                if (!names.contains(n) && !hidden().contains(n) && !hasSite(n) && registry.applied(n).isEmpty()) {
+                    template(n).map(Template::definition).ifPresent(t -> {
+                        registry.apply(n, fromTemplate(n, t));        // the switch ledger decides on or off, as at a start
+                        acted.add(n);
+                    });
+                }
+            }
             return acted;
         } finally {
             scanLock.unlock();

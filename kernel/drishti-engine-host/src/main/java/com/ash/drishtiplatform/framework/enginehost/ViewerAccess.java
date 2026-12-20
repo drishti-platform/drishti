@@ -46,6 +46,22 @@ public interface ViewerAccess {
     /** Whether the caller sees the field masked. */
     boolean masked(String field);
 
+    /** {@code access.opens}: true when the list is empty (everyone who may reach the server), or the caller is an administrator, holds a named role or opens a named pack. */
+    static boolean opens(ViewerAccess viewer, java.util.List<String> opens) {
+        if (opens == null || opens.isEmpty() || viewer.admin()) {
+            return true;
+        }
+        for (String o : opens) {
+            if (o.startsWith("role:") && viewer.roles().contains(o.substring(5))) {
+                return true;
+            }
+            if (o.startsWith("pack:") && viewer.mayOpenPack(o.substring(5))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** A system identity that sees every row (a schedule's {@code as: system}). */
     static ViewerAccess system(String name) {
         return new ViewerAccess() {

@@ -308,7 +308,11 @@ public class EngineHostConfiguration {
         ctx.getBeanProvider(MeterRegistry.class).ifAvailable(m -> host.engines().forEach(h -> metrics(m, host, h)));
     }
 
-    /** An engine whose file came with an added module joins the engine switches at once, as the engines of the start do (after the host hosted it). */
+    /**
+     * An engine whose file came with an added module joins the engine switches at once, as the engines of the start do. It always runs after the
+     * host hosted the engine: the host's own listener is registered when the bean moduleSnapshotRegistry is made, the followers only once every
+     * singleton exists, and listeners run in the order they were registered.
+     */
     @Bean
     public com.ash.drishtiplatform.framework.server.modules.ModuleSetFollower hostedEngineSwitches(EngineHost host, ObjectProvider<EngineRegistry> registry,
             ConfigurableEnvironment env, ObjectProvider<PackRegistry> packs) {

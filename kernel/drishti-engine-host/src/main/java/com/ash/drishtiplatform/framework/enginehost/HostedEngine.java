@@ -1336,7 +1336,7 @@ public final class HostedEngine implements AutoCloseable {
         if (file == null) {
             throw unavailable();
         }
-        if (!opens(viewer, file.access().opens())) {
+        if (!ViewerAccess.opens(viewer, file.access().opens())) {
             throw new EngineException("ENG-4003", Kind.NOT_PERMITTED, viewer.actor() + " may not open " + id);
         }
         for (String o : outputs) {
@@ -1345,7 +1345,7 @@ public final class HostedEngine implements AutoCloseable {
                 throw new EngineException("ENG-5031", Kind.UNAVAILABLE, id + "." + o + " is switched off in config/engines/" + id + ".yaml");
             }
             Object opens = use == null ? null : use.access().get("opens");
-            if (opens instanceof List<?> l && !opens(viewer, l.stream().map(String::valueOf).toList())) {
+            if (opens instanceof List<?> l && !ViewerAccess.opens(viewer, l.stream().map(String::valueOf).toList())) {
                 throw new EngineException("ENG-4003", Kind.NOT_PERMITTED, viewer.actor() + " may not ask " + id + "." + o);
             }
         }
@@ -1738,22 +1738,6 @@ public final class HostedEngine implements AutoCloseable {
             default -> "ENG-5033";
         };
         return new EngineException(codeNow, Kind.UNAVAILABLE, id + " is " + st + (words().isBlank() ? "" : ": " + words()));
-    }
-
-    /** True when the list is empty (everyone who may reach the server), or the caller is an administrator, holds a named role or opens a named pack. */
-    private static boolean opens(ViewerAccess viewer, List<String> opens) {
-        if (opens == null || opens.isEmpty() || viewer.admin()) {
-            return true;
-        }
-        for (String o : opens) {
-            if (o.startsWith("role:") && viewer.roles().contains(o.substring(5))) {
-                return true;
-            }
-            if (o.startsWith("pack:") && viewer.mayOpenPack(o.substring(5))) {
-                return true;
-            }
-        }
-        return false;
     }
 
     /** The snapshot asked, with a missing {@code date} dimension filled with the newest date of the first bound input. */

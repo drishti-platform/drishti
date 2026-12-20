@@ -31,6 +31,9 @@
   ran since the start was shut down and shown as "switched off", and it was shut down again about a second after each later start of that server. Now only an engine whose file
   left with the removed module is shut down, shown as "not configured", and it starts again when the module comes back. An installed engine whose file first comes with an added
   module starts without a restart. The switch in Admin → Engines acts on the engine that runs now. i11 has the same code.
+- **Fixed: the data comes back with the module.** When a module, pack or sample pack was taken out of a running server and brought back, its connectors stayed stopped until a restart
+  unless a file in `config/connectors` named them: its pages and engines found no data. A connector defined only by the pack's template now starts again as well; one switched off or
+  deleted in Admin stays as it is. i11 has the same code.
 - **Fixed: hot memory never gives rows of another version than the table's current one.** A date overwritten, appended to or given a new column kept its old hot file until the load signal or the 15-minute check, while the
   connector already named the new version, so a figure could carry the new stamp and the old rows. Every read now compares what the file was made from with the table's snapshot; when they differ it reads the lake at
   once and the file is made again in the background. The version of a date also moves when rows of that date are deleted, updated or merged in place (Delta deletion

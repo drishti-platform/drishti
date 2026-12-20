@@ -88,6 +88,7 @@ class PackReloaderTest {
     @Autowired Mnemonics mnemonics;
     @Autowired SutraRegistry sutras;
     @Autowired ConnectorManager connectors;
+    @Autowired com.ash.drishtiplatform.framework.engine.source.SourceRegistry sources;
     @Autowired SamplePolicy samples;
     @Autowired com.ash.drishtiplatform.framework.server.security.RoleCatalog roles;
     @Autowired com.ash.drishtiplatform.framework.server.security.PackAccess access;
@@ -366,10 +367,12 @@ class PackReloaderTest {
         reloader.reconcile("test", "hidden", Set.of());
         assertThat(pack("sam")).isNull();
         assertThat(connectors.suppressed()).contains("sam-feed");
+        assertThat(sources.applied("sam-feed")).as("held back with its pack").isEmpty();
         samples.set("visible");
         reloader.reconcile("test", "visible", Set.of());
         assertThat(pack("sam")).isNotNull();
         assertThat(connectors.suppressed()).doesNotContain("sam-feed");
+        assertThat(sources.applied("sam-feed")).as("no file names it: the pack's template alone starts it again").isPresent();
     }
 
     @Test

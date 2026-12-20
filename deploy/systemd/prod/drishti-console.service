@@ -31,6 +31,7 @@ EnvironmentFile=/etc/drishti/secrets.env
 ExecStart=/bin/sh -c 'exec /opt/drishti/current/python/bin/python3.13 "$DRISHTI_HOME"/drishti-console/run_drishti_web.py --settings /etc/drishti/prod.ini'
 Restart=on-failure
 RestartSec=5
+LimitNOFILE=65536
 NoNewPrivileges=true
 
 [Install]

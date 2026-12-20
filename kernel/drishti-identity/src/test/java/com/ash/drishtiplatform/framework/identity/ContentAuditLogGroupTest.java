@@ -261,6 +261,34 @@ class ContentAuditLogGroupTest {
     }
 
     @Test
+    void aLineOfYesterdayWrittenAfterTodaysFirstKeepsItsTimeAndTheChainAlsoAfterARestart() {
+        Store store = new Store();
+        ContentAuditLog log = new ContentAuditLog(store, "node-a");
+        log.recordAll(List.of(at("2026-10-07T23:59:50Z", "1"), at("2026-10-07T23:59:59Z", "2"), at("2026-10-08T00:00:01Z", "3")));
+        log.recordAll(List.of(at("2026-10-07T23:59:58Z", "late"), at("2026-10-08T00:00:02Z", "4")));
+        assertThat(log.verify(10)).isEmpty();
+        ContentAuditLog restarted = new ContentAuditLog(store, "node-a");
+        restarted.recordAll(List.of(at("2026-10-07T23:59:57Z", "later")));
+        restarted.recordAt(at("2026-10-06T12:00:00Z", "a clock set back"));
+        restarted.recordAt(at("2026-10-08T00:00:03Z", "5"));
+        assertThat(restarted.verify(10)).isEmpty();
+        assertThat(store.list(ContentAuditLog.ROOT)).containsExactly("audit/2026-10-07/node-a-0000.jsonl", "audit/2026-10-08/node-a-0000.jsonl");
+        assertThat(details()).as("each with its own day, newest first").containsExactly("5", "4", "3", "2", "late", "later", "1", "a clock set back");
+        assertThat(log.recent(5, null)).extracting(AuditLog.Event::at).last().isEqualTo(Instant.parse("2026-10-07T23:59:58Z"));
+    }
+
+    @Test
+    void aSecondProcessOfTheNodeThatOpenedTheNewDayKeepsTheFirstOneOutOfYesterday() {
+        ContentAuditLog mine = new ContentAuditLog(new Store(), "node-a");
+        ContentAuditLog other = new ContentAuditLog(new FileContentStore(root), "node-a");
+        mine.recordAt(at("2026-10-07T23:59:50Z", "1"));
+        other.recordAt(at("2026-10-08T00:00:01Z", "2"));
+        mine.recordAt(at("2026-10-07T23:59:58Z", "3"));
+        assertThat(mine.verify(10)).isEmpty();
+        assertThat(details()).containsExactly("2", "3", "1");
+    }
+
+    @Test
     void anEventThatCannotBeALineFailsItsOwnCallerOnly() throws Exception {
         Store store = new Store();
         store.putMillis = 5;

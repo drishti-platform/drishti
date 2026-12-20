@@ -40,7 +40,8 @@ import java.util.concurrent.locks.ReentrantLock;
  * The audit trail in the content store (DATA_ARCHITECTURE.md › The content store: user content every node reaches, section 9): append-only, so no two nodes ever write the same document. Each node
  * appends to its own per-day segments {@code audit/<yyyy-MM-dd>/<node>-<nnnn>.jsonl} (a new segment past 512 KB), one JSON line per event,
  * each chained to the node's previous line by hash ({@code hash = sha256(prev, fields)}); {@code audit-heads/<node>.json} holds the node's
- * count and newest hash, so removed rows show. A read merges every node's segments, newest first.
+ * count and newest hash, so removed rows show. A read merges every node's segments, newest first. The lines follow the folders: an event whose time is of
+ * an earlier day than the node's newest folder (a line that waited over midnight, a clock set back) keeps its time and goes into that newest folder.
  *
  * <p><b>Group commit.</b> A put writes the whole segment again, so one put per event would make many callers wait for each other's. A caller
  * puts its event in a queue and waits for its turn to write; whoever gets the turn writes every event waiting (at most {@link #GROUP}) with
@@ -62,6 +63,10 @@ public final class ContentAuditLog {
     /** The turn to write: held during the store's calls; guards the fields below and {@link Waiting}'s. */
     private final ReentrantLock turn = new ReentrantLock();
     private String day;
+    /** The newest day folder this node has in the store: no line goes into an older one. */
+    private String newest = "";
+    /** The line number of the last head this log wrote: another one in the store means another process of this node wrote. */
+    private long written = -1;
     private int segment;
     private String segmentVersion;
     private StringBuilder segmentText;
@@ -112,6 +117,23 @@ public final class ContentAuditLog {
         await(w);
     }
 
+    /** Appends events together, each at its own time, in their order; returns when all are stored, or throws the first failure. */
+    public void recordAll(List<AuditLog.Event> events) {
+        if (events.isEmpty()) {
+            return;
+        }
+        List<Waiting> mine = events.stream().map(e -> new Waiting(new AuditLog.Event(e.at(), e.actor() == null ? "" : e.actor(), e.action(),
+                e.subject() == null ? "" : e.subject(), e.detail() == null ? "" : e.detail()))).toList();
+        queueLock.lock();
+        try {
+            queue.addAll(mine);
+        } finally {
+            queueLock.unlock();
+        }
+        await(mine.get(mine.size() - 1));                                   // the queue is in order: when the last is done, all are
+        mine.forEach(ContentAuditLog::orThrow);
+    }
+
     /** Appends an event at its own time (the import of older events). */
     public void recordAt(AuditLog.Event e) {
         Waiting w = new Waiting(e);
@@ -152,6 +174,10 @@ public final class ContentAuditLog {
         } finally {
             turn.unlock();
         }
+        orThrow(mine);
+    }
+
+    private static void orThrow(Waiting mine) {
         if (mine.failed instanceof RuntimeException ex) {
             throw ex;
         }
@@ -185,8 +211,8 @@ public final class ContentAuditLog {
             JsonNode h = read(headItem.get().bytes());
             head = new Tail(h.path("count").asLong(), h.path("hash").asText(""));
         }
-        if (loaded && group.stream().anyMatch(w -> !w.stored && w.event.at() != null && !dayOf(w.event.at()).equals(day))) {
-            loaded = false;                                                 // a new day opens another segment, which no longer shows what was added to the last one
+        if (loaded && (head.count() != written || group.stream().anyMatch(w -> !w.stored && w.event.at() != null && dayOf(w.event.at()).compareTo(day) > 0))) {
+            loaded = false;                                                 // another process may have opened a newer folder; a new day no longer shows what was added to the last one
         }
         Tail tail = loaded ? head : beyond(head);
         List<Waiting> unsaved = new ArrayList<>();
@@ -199,6 +225,7 @@ public final class ContentAuditLog {
             String d;
             try {
                 d = dayOf(w.event.at());
+                d = d.compareTo(newest) < 0 ? newest : d;
                 next = new Tail(tail.count() + 1, hashOf(tail.hash(), w.event, node, tail.count() + 1));
                 text = lineOf(w.event, next);
             } catch (RuntimeException ex) {
@@ -208,6 +235,7 @@ public final class ContentAuditLog {
             if (!loaded || !d.equals(day)) {
                 save(unsaved);
                 openSegment(d);
+                newest = d;
             }
             if (segmentText.length() > SEGMENT_BYTES) {
                 save(unsaved);
@@ -226,6 +254,7 @@ public final class ContentAuditLog {
             h.put("hash", tail.hash());
             store.put(HEADS + node + ".json", h.toString().getBytes(StandardCharsets.UTF_8), headItem.map(ContentStore.Item::version).orElse(null));
         }
+        written = tail.count();
     }
 
     /** Puts the open segment when it has unsaved lines. */
@@ -258,6 +287,7 @@ public final class ContentAuditLog {
      */
     private Tail beyond(Tail head) {
         List<String> mine = new ArrayList<>(store.list(ROOT).stream().filter(this::isMine).toList());
+        newest = mine.isEmpty() ? "" : mine.get(mine.size() - 1).substring(ROOT.length(), mine.get(mine.size() - 1).lastIndexOf('/'));
         List<Line> after = new ArrayList<>();
         for (int i = mine.size() - 1; i >= 0; i--) {                         // newest segment first, until one that the head covers
             List<Line> ls = lines(store.get(mine.get(i)).map(ContentStore.Item::text).orElse(""));
@@ -333,11 +363,15 @@ public final class ContentAuditLog {
             }
         }
         List<AuditLog.Event> out = new ArrayList<>();
-        for (List<String> keys : days.values()) {
-            List<Line> all = new ArrayList<>();
-            for (String k : keys) {
+        List<Line> older = new ArrayList<>();                               // lines of an earlier day than the folder they are in: shown with their own day
+        days.put("", List.of());                                            // last: whatever is left
+        for (Map.Entry<String, List<String>> folder : days.entrySet()) {
+            List<Line> all = older;
+            for (String k : folder.getValue()) {
                 store.get(k).ifPresent(it -> all.addAll(lines(it.text())));
             }
+            older = new ArrayList<>(all.stream().filter(l -> dayOf(l.event().at()).compareTo(folder.getKey()) < 0).toList());
+            all.removeAll(new java.util.HashSet<>(older));
             all.sort(Comparator.comparing((Line l) -> l.event().at()).thenComparing(Line::node).thenComparingLong(Line::n).reversed());
             for (Line l : all) {
                 if (subject == null || subject.isBlank() || subject.equals(l.event().subject()) || subject.equals(l.event().actor())) {

@@ -66,6 +66,54 @@ class AskScopeTest {
         }
     }
 
+    /** An engine's read that asks again, once, on its own ask thread: what was bound there before the inner ask and after it. */
+    static final class AsksAgain extends Fixtures.Kinds {
+        volatile java.util.concurrent.Callable<Status> inner;
+        volatile List<Object> before;
+        volatile List<Object> after;
+        volatile Status innerStatus;
+
+        @Override
+        public Optional<ColumnSet> columns(String kind, Collection<String> paths, LocalDate date) {
+            java.util.concurrent.Callable<Status> ask = inner;
+            if (ask != null) {
+                inner = null;
+                before = bindings();
+                try {
+                    innerStatus = ask.call();
+                } catch (Exception e) {
+                    throw new IllegalStateException(e);
+                }
+                after = bindings();
+            }
+            return super.columns(kind, paths, date);
+        }
+
+        private static List<Object> bindings() {
+            return List.of(LakeInputs.CURRENT.get(), HostedEngine.ASKING.get(), HostedEngine.ASKING_CLASS.get(), HostedEngine.ASKING_SESSION.get());
+        }
+    }
+
+    @Test
+    void anAskInsideAnAskLeavesTheOuterItsOwnControlKeyAndSession(@TempDir Path root) throws Exception {
+        EngineHostSettings s = Fixtures.home(root, Fixtures.sampleJar(), Map.of("group-totals", Fixtures.GROUP_TOTALS), null);
+        AsksAgain data = new AsksAgain();
+        data.put("item", Fixtures.items().sets.get("item"));
+        ViewerAccess bob = Fixtures.viewer("bob", Map.of("item", Fixtures.eq("GROUP", "A")), Set.of());
+        try (EngineHost host = Fixtures.host(s, data)) {
+            host.start();
+            HostedEngine gt = host.require("group-totals");
+            data.inner = () -> gt.ask(TOTALS, bob).status();
+            assertThat(gt.ask(TOTALS, ANN).status()).isEqualTo(Status.COMPLETE);
+            assertThat(data.innerStatus).as("bob's ask, inside ann's").isEqualTo(Status.COMPLETE);
+            assertThat(data.after).as("ann's control, key, class and session, the same objects").hasSameSizeAs(data.before);
+            for (int i = 0; i < data.before.size(); i++) {
+                assertThat(data.after.get(i)).isSameAs(data.before.get(i));
+            }
+            assertThat(anyBound()).isFalse();
+        }
+    }
+
     private static boolean anyBound() {
         return LakeInputs.CURRENT.isBound() || HostedEngine.ASKING.isBound() || HostedEngine.ASKING_CLASS.isBound() || HostedEngine.ASKING_SESSION.isBound();
     }

@@ -15,7 +15,7 @@
 -->
 # Lens proposals: designs, gaps, mock-ups and data lists
 
-Status: proposed. It holds the designs of what the Market and World lenses and the module screens do not do yet: per lens, who uses it and the questions they ask, the gaps and proposals with the data each needs, and the mock-up panels still to build. A panel that is built is described in [LENSES.md](../architecture/LENSES.md) and is not listed here. The Risk, Trading, oversight and cube lenses belong to the Banking application and are designed in its own documentation. What each lens answers today, and the design of the lens mechanism, are in [LENSES.md](../architecture/LENSES.md).
+Status: proposed. It holds the designs of what the Market and World lenses and the module screens do not do yet: per lens, who uses it and the questions they ask, the gaps and proposals with the data each needs, and the mock-up panels still to build. A panel that is built is described in [LENSES.md](../architecture/LENSES.md) and is not listed here. The Risk, Trading, oversight and cube lenses belong to a domain application and are designed in its own documentation. What each lens answers today, and the design of the lens mechanism, are in [LENSES.md](../architecture/LENSES.md).
 
 ## Mock-ups
 

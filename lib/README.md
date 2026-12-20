@@ -24,6 +24,8 @@ Every jar sits under the install folder, every piece of data under the data fold
   the file system has none), written by the same build: `drishti.py start server` (the PyCharm server launchers) runs it, and IntelliJ attaches its debugger to that server. `lib/server.args` in a service install or an image
 holds the server's JVM options (`deploy/jvm/*.args`, generated from the function `drishti.py start server` runs). The tools never read it
   (their pattern `drishti-server-*-exec.jar` does not match it).
+- `<home>/lib/drishti-server-exec.jar.build.json` says what that jar was built from: its SHA-256, the git commit, and `clean`: whether the checkout was exactly that commit
+  while it was built (the files that differed are listed). Written by the same build; `commit` is empty where the install is no git checkout.
 - `<home>/lib/ext` holds YOUR jars (JDBC drivers, connector plugins, a company's own libraries): kept on an upgrade, read by the server
   at start (`drishti.lib.path`, `DRISHTI_LIB_PATH`; see below). A Drishti server jar put there is skipped.
 - `<home>/lib/engines` holds engine JARs (`drishti.engine-lib.path`; see lib/engines below): each read at start in its

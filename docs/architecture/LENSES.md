@@ -22,7 +22,7 @@ Drishti on a full instance (`drishti.lenses`, shown in Views and Home); run as `
 instance into a focused product. How an administrator sets lenses up, switches, customises and white-labels them is
 [ADMIN_GUIDE.md section 12 onwards](../guides/ADMIN_GUIDE.md#12-what-a-lens-is) and is not repeated here. This document holds, per lens, what it answers today (linking the guide that describes it), then the design of the lens mechanism itself
 ([section 3](#3-the-lens-mechanism-the-design)). Who uses the Market and World lenses, their gaps and the panels not built yet are in
-[docs/plans/LENSES_PROPOSALS.md](../plans/LENSES_PROPOSALS.md); the Risk, Trading and cube lenses are the Banking application's and are documented there. A module that brings its own lenses documents them in that application's own documentation.
+[docs/plans/LENSES_PROPOSALS.md](../plans/LENSES_PROPOSALS.md); the Risk, Trading and cube lenses belong to a domain application and are documented there. A module that brings its own lenses documents them in that application's own documentation.
 
 ## Contents
 

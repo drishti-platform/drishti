@@ -384,11 +384,10 @@ The memory of the workers is the slice's workers RAM ([MEMORY_AND_STATE.md](MEMO
 `engines/<engine id>.yaml` (inputs, asks, outputs, triggers, access). While the module is on, the host's one scan of `lib/engines` also reads the module's `engines/*.jar` and installs the engines;
 the settings are read from the module's folder, and a site's `config/engines/<id>.yaml` sits above them. Switching the module off or removing it removes the engines with it. The one way to ship a Python engine is `engines.jars`. The older form, `python.engines` (a pool `m-<id>` run by the kernel), is read with one log line and not extended; an engine named both there and in a shipped JAR is refused in words. A new module uses the shell.
 
-**The template.** `sa_cva_py` in drishti-modules is the working example and the model for new modules: a pure-Python SA-CVA and reduced BA-CVA calculation of supplied sensitivities and exposures under
-OSFI CAR 2027 Chapter 8 (standard library only, parameters in a versioned file that cites the paragraph of each value), two engines on the shell (`SaCva`, `BaCva`) that write the kinds `sacva-capital` and
-`bacva-capital`, contracts, a pack, Sutras with an Explain grid, a seeded sample data generator, tests and a command-line tool (`python -m sa_cva capital|explain`). It is labelled **SAMPLE**: its figures are a template's, and a product's capital figure is Drishti Quant's.
-`python tools/modgen.py new --from sa_cva_py --id <new_id>_py [--engine-id ...] [--package ...]` copies it, renames the module, the engine ids, the package and the generated classes, regenerates the content and runs the layout and
-conformance checks on the copy. The author guide is the module's own [GUIDE.md](https://github.com/drishti-platform/drishti-modules/blob/main/modules/sa_cva_py/docs/GUIDE.md) and the
+**The template.** The sample Python module of drishti-modules is the working example and the model for new modules: a pure-Python capital calculation of supplied figures under
+a published regulation (standard library only, parameters in a versioned file that cites the paragraph of each value), two engines on the shell that each write a kind of their own, contracts, a pack, Sutras with an Explain grid, a seeded sample data generator, tests and a command-line tool (`python -m <package> capital|explain`). It is labelled **SAMPLE**: its figures are a template's, and a product's capital figure is Drishti Quant's.
+`python tools/modgen.py new --id <new_id>_py [--engine-id ...] [--package ...]` copies it, renames the module, the engine ids, the package and the generated classes, regenerates the content and runs the layout and
+conformance checks on the copy. The author guide is the module's own `docs/GUIDE.md` and the
 [MODULE_DEVELOPER_GUIDE](https://github.com/drishti-platform/drishti-modules/blob/main/docs/MODULE_DEVELOPER_GUIDE.md); a Rust worker is a later kind of the same shell.
 
 **Reading from outside the engine.** A script, a notebook or a module's command line (not an engine, which has no network) reads and writes the lake through the server with `drishti_lake.source`

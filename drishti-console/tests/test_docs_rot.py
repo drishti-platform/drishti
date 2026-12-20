@@ -472,12 +472,40 @@ def areas() -> frozenset[str]:
     return frozenset(found)
 
 
+@functools.lru_cache(maxsize=None)
+def built_keys() -> frozenset[str]:
+    """The setting names the Java code puts together around a variable, with ``\0`` where the variable stands: ``PREFIX + "target." + target + "."`` and then
+    ``own + "enabled"`` give ``drishti.hot.target.\0.enabled`` (a name is followed through the strings its own file gives it). A document's
+    ``drishti.hot.target.<name>.enabled`` exists only when such a name is here: the same words before and after the variable."""
+    term = r'(?:"[^"\\\n]*"|[A-Za-z_][\w.]*(?:\(\))?)'
+    chain = re.compile(rf"{term}(?:\s*\+\s*{term})+")
+    out: set[str] = set()
+    for p in code_tracked():
+        if not p.endswith(".java") or "/src/test/" in p:
+            continue
+        text = (ROOT / p).read_text(encoding="utf-8", errors="ignore") if (ROOT / p).is_file() else ""
+        if '"drishti.' not in text:
+            continue
+        given = {m.group(1): m.group(2) for m in re.finditer(rf"\bString\s+(\w+)\s*=\s*({term}(?:\s*\+\s*{term})*)\s*;", text)}
+
+        def whole(expr: str, depth: int = 0) -> str:
+            parts = []
+            for t in re.findall(term, expr):
+                parts.append(t[1:-1] if t.startswith('"') else whole(given[t], depth + 1) if t in given and depth < 5 else "\0")
+            return "".join(parts)
+
+        out.update(k for m in chain.finditer(text) if (k := whole(m.group(0))).startswith("drishti.") and "\0" in k)
+    return frozenset(out)
+
+
 def setting_exists(key: str) -> bool:
     """``drishti.a.b.c``: in an application*.yaml or written in the code (a @Value, a plugin's settings catalogue), or
     its area ``drishti.a`` exists and its last segment is a field or map key the code has (a @ConfigurationProperties
     record's ``maxStreams``, a per-pack map's ``"share-enabled"``). ``*`` and ``<name>`` stand for any segment."""
     while re.search(r"\.(\*|<[a-z-]+>)$", key):
         key = re.sub(r"\.(\*|<[a-z-]+>)$", "", key)
+    if re.sub(r"(?<=\.)(\*|<[a-z-]+>)(?=\.)", "\0", key) in built_keys():
+        return True
     key = re.sub(r"\.(\*|<[a-z-]+>)\.", ".x.", key)
     if key in server_keys() or key in code_text():
         return True
@@ -704,6 +732,12 @@ def test_every_repository_path_named_exists():
 
 def test_every_drishti_py_command_named_exists():
     _fail(command_problems(), "CLI commands the CLI does not have")
+
+
+def test_a_setting_name_with_a_placeholder_exists_only_as_the_code_builds_it():
+    assert setting_exists("drishti.hot.target.<name>.enabled") and setting_exists("drishti.hot.target.<name>.window-dates")
+    for typed_wrong in ("drishti.hot.target.<name>.enable", "drishti.hot.targets.<name>.enabled", "drishti.hot.target.<name>.windowdates", "drishti.hot.<name>.enabled"):
+        assert not setting_exists(typed_wrong), typed_wrong
 
 
 def test_every_setting_and_environment_variable_named_exists():

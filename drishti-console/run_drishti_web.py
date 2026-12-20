@@ -83,7 +83,8 @@ def pip_line() -> str:
     if not offline:
         lib = HERE.parent / "lib"
         pins = {n: wheelpin.read_pin(f).get("version", "") for n, f in wheelpin.pins(lib).items() if n in wheelpin.DISTRIBUTIONS}
-        files = [str(Path("..", "lib", "wheels", f"{wheelpin.DISTRIBUTIONS[n].replace('-', '_')}-{v}-py3-none-any.whl")) for n, v in pins.items() if v]
+        wheels = os.path.relpath(lib / "wheels", HERE) + os.sep
+        files = [f"{wheels}{wheelpin.DISTRIBUTIONS[n].replace('-', '_')}-{v}-py3-none-any.whl" for n, v in pins.items() if v]
         own = f"{py} -m pip install --no-index --no-deps {' '.join(files)}   then   " if files else ""
     return (f"cd {q(str(HERE))}   then   {own}{py} -m pip install {offline}-r requirements.txt   then   {py} -m pip install {offline}-r {lock}"
             f"   (or {setup_line()}, which checks every library)")

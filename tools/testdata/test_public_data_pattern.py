@@ -82,7 +82,8 @@ class PublicDataPattern(unittest.TestCase):
             for kind in SNAP.PACKS[pack]["keys"]:
                 ds = next(d for d in M["datasets"] if d["pack"] == pack and d["kind"] == kind)
                 conn = spec["connectors"][ds["connector"]]
-                self.assertEqual((conn["plugin"], conn["settings"]["lake"]), ("lake", "demo"), f"{pack}/{kind}")
+                self.assertEqual(conn["plugin"], "lake", f"{pack}/{kind}")
+                self.assertEqual(conn["settings"]["lake"], "demo", f"{pack}/{kind}")
                 self.assertIn(kind, conn["kinds"])
 
     def test_the_testdata_readme_table_lists_every_snapshot_with_its_refresh_command(self):

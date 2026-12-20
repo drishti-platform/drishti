@@ -122,6 +122,7 @@ moved:
   - {from: 'docs/plans/ELEMENTS_SPLIT_RUNBOOK.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'docs/plans/G4_REHEARSAL.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'docs/plans/GAP_FORECAST.md', to: '', how: delete, note: 'deleted outright'}
+  - {from: 'docs/plans/H2_INVENTORY.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'docs/plans/I7A_BUILD_PLAN.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'docs/plans/I7A_IMPACT.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'docs/plans/I7A_PREDRILL_REVIEW.md', to: '', how: delete, note: 'deleted outright'}

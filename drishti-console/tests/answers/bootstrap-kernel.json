@@ -421,5 +421,25 @@
     "id" : "public-sector-further-sources",
     "menus" : [ ],
     "treatment" : "under-construction"
+  }, {
+    "help" : [ ],
+    "id" : "financial-crime-engines",
+    "menus" : [ ],
+    "treatment" : "under-construction"
+  }, {
+    "help" : [ ],
+    "id" : "ifrs9-expected-credit-loss",
+    "menus" : [ ],
+    "treatment" : "under-construction"
+  }, {
+    "help" : [ ],
+    "id" : "figma-to-sutra",
+    "menus" : [ ],
+    "treatment" : "under-construction"
+  }, {
+    "help" : [ ],
+    "id" : "ai-management-console",
+    "menus" : [ ],
+    "treatment" : "under-construction"
   } ]
 }

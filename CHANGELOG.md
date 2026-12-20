@@ -17,6 +17,9 @@
 
 ## 2.9.11.i12 (2026-12-22; tag `v2.9.11.i_12`)
 
+- **Fixed: a console in a container starts.** Both console images (`deploy/docker/console.Dockerfile`, `deploy/docker/ecs/console.Dockerfile`) ship `tools/sdkwheel.py`, `tools/wheelpin.py` and `lib/api-wheel.pin`, which the start script reads before anything else.
+- **Hot memory is in the Admin menu (added).** Admin → Platform → *Hot memory* opens the page that was reached only from Admin → Caches, with the same rights as that page. Both links of API_REFERENCE.md and of this file that named a heading no longer there are repaired.
+- **The server jar says what it was built from (added).** `drishti.py build jar` and `build all` write `lib/drishti-server-exec.jar.build.json` beside the jar: its SHA-256, the git commit, and `clean`, whether the checkout was exactly that commit while it was built.
 - **Fixed: the ECS console image copies the wheels its requirements name.** `deploy/docker/ecs/console.Dockerfile` installed `drishti-lake` and `drishti-client` from `../lib/wheels` without copying that folder, so the image could not be built; it copies it now, as `deploy/docker/console.Dockerfile` does.
 - **Fixed: a Sutra link by its bare name opens the newest version.** `/studio?sutra=<name>` and `/sutra/view?sutra=<name>` answered 404 for every Sutra, in i11.3 too: the console looked for a field the server's list doesn't have (it gives `latest` and `versions`).
 - **Official results follow the Iceberg setting under both plugin names (i12).** A pack whose official-results reader says `plugin: lake` is switched to Iceberg by `<prefix>.format: iceberg` like one that says `plugin: delta`; before, the setting was ignored without a word.
@@ -3450,7 +3453,7 @@ The Python commands release. The build still reports its version as 2.9.11.g (th
 ### Pivot: the fields made manageable
 
 - **The View picker in front of one compact line is how every pivot opens** (Views → Pivot, the MR and CCR cubes, the Pivot under a page's
-  table and above search results; the mock-ups and their build checklist: [LENSES.md section 6.4.4](docs/plans/LENSES_PROPOSALS.md#644-pivot-fields-the-view-picker-the-compact-line-and-the-panes)).
+  table and above search results; the mock-ups and their build checklist: [LENSES.md](docs/architecture/LENSES.md)).
   No field list on screen: Rows · Columns · Filters · Values on one line, a picker behind each (`R`, `C`, `V`, `F`), a hierarchy as one chip
   (`⋔ MGMT ▾ Desk › Book`) with a level stepper (`Alt+↑`, `Alt+↓`), the lit measure toggles as the values; the grid gets the screen.
   **Customize ›** (`\`) opens the Fields and Build panes (Power BI's), which close to a rail; the BI designer keeps its panes. A preset, a

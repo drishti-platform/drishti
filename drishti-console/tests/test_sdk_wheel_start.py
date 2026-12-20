@@ -84,6 +84,18 @@ def test_the_hook_is_the_start_scripts_alone_and_runs_before_core():
     assert first_core is None or hook.start() < first_core.start(), "the hook runs before the start script's first core import"
 
 
+def test_the_command_the_start_prints_puts_our_own_wheels_in_first(monkeypatch, tmp_path):
+    """``pip_line`` with no wheel pack in the home folder (the form that uses a package index): its first install is offline, without dependencies, and names
+    both of our wheels as files that exist seen from the console's folder; only then does requirements.txt ask an index."""
+    import run_drishti_web
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    steps = run_drishti_web.pip_line().split("   then   ")
+    ours = [w for w in steps[1].split() if w.endswith(".whl")]
+    assert "--no-index --no-deps" in steps[1] and "-r requirements.txt" not in steps[1] and "-r requirements.txt" in steps[2], steps
+    assert {re.sub(r".*[/\\]", "", w).split("-")[0] for w in ours} == {"drishti_lake", "drishti_client"} and all((CONSOLE / w.replace("\\", "/")).is_file() for w in ours), ours
+
+
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']

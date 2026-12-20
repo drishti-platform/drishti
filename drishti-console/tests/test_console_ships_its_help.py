@@ -18,6 +18,7 @@ content, not the server's): every console image copies the documents Help render
 (detached_console.SHIPPED). A console image that left one out would serve Help's pages as 404 on a machine without the repository."""
 from __future__ import annotations
 
+import ast
 import re
 from pathlib import Path
 
@@ -54,6 +55,37 @@ def test_every_console_image_ships_the_documents_help_renders(image):
     for name in detached_console.SHIPPED:
         assert name in got, f"{image} does not copy {name}: Help would answer 404 for it on a console without the repository"
         assert got[name].rstrip("/") in (f"{home}/{name}", home), f"{image} copies {name} to {got[name]}, not beside the console ({home})"
+
+
+def started_with(rel: str, seen: set[str] | None = None) -> set[str]:
+    """The files of tools/ the start of ``rel`` needs: what it and, in turn, those files import at their top, or load by file name (``_tool_file``)."""
+    seen = set() if seen is None else seen
+    tree = ast.parse((REPO / rel).read_text(encoding="utf-8"))
+    lazy = {id(n) for f in ast.walk(tree) if isinstance(f, (ast.FunctionDef, ast.AsyncFunctionDef)) for n in ast.walk(f)}
+    names = set()
+    for n in ast.walk(tree):
+        if id(n) in lazy:
+            continue
+        if isinstance(n, ast.Import):
+            names |= {a.name.split(".")[0] + ".py" for a in n.names}
+        elif isinstance(n, ast.ImportFrom) and n.module and not n.level:
+            names.add(n.module.split(".")[0] + ".py")
+        elif isinstance(n, ast.Call) and getattr(n.func, "id", "") == "_tool_file" and n.args and isinstance(n.args[0], ast.Constant):
+            names.add(n.args[0].value)
+    for name in sorted(names):
+        tool = f"tools/{name}"
+        if tool not in seen and (REPO / tool).is_file() and not (REPO / "drishti-console" / name).is_file():
+            seen.add(tool)
+            started_with(tool, seen)
+    return seen
+
+
+@pytest.mark.parametrize("image", IMAGES)
+def test_every_console_image_holds_the_tools_files_its_start_script_imports(image):
+    needed = started_with("drishti-console/run_drishti_web.py")
+    assert {"tools/sdkwheel.py", "tools/wheelpin.py"} <= needed, "the reader of the start script finds nothing: " + str(needed)
+    missing = sorted(needed - set(copied(image)))
+    assert not missing, f"{image} does not copy {missing}: run_drishti_web.py imports them, so a console from this image would not start"
 
 
 # --- test tags (tools/test_tags.py) ---

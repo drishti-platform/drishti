@@ -44,6 +44,10 @@ COPY config/lenses/ /opt/drishti/config/lenses/
 COPY config/distributions/ /opt/drishti/config/distributions/
 COPY config/profiles/profile-names.json /opt/drishti/config/profiles/profile-names.json
 COPY tools/packbundle.py /opt/drishti/tools/packbundle.py
+# the start script checks its libraries with these two and the pin of the Drishti API wheel (run_drishti_web.py)
+COPY tools/sdkwheel.py /opt/drishti/tools/sdkwheel.py
+COPY tools/wheelpin.py /opt/drishti/tools/wheelpin.py
+COPY lib/api-wheel.pin /opt/drishti/lib/api-wheel.pin
 COPY .mvn/maven.config /opt/drishti/.mvn/maven.config
 COPY LICENSE CHANGELOG.md RELEASE_NOTES.md THIRD-PARTY-NOTICES.md /opt/drishti/
 COPY deploy/docker/ecs/console-entrypoint.sh /opt/drishti/bin/entrypoint.sh

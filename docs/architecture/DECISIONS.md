@@ -859,8 +859,8 @@ Admin shows each engine's slice on Admin → Engines and Admin → Caches. An en
 | Accepted (built) | 2026-12-17 | Ashutosh Sinha |
 
 ### Context
-Each module that needed its newest business dates fast (VaR, exposure) kept its own hot files, its own open and close rules and its own clean-up, and a screen over a plain lake table had none. Nobody wants real-time
-VaR; everybody wants it accurate within minutes and ready before the first user logs in. The data must never grow the Java heap and the clean-up must never be able to touch the lake.
+Each module that needed its newest business dates fast kept its own hot files, its own open and close rules and its own clean-up, and a screen over a plain lake table had none. Nobody wants real-time
+risk figures; everybody wants them accurate within minutes and ready before the first user logs in. The data must never grow the Java heap and the clean-up must never be able to touch the lake.
 
 ### Decision
 One service per node, `HotMemory`, under every store and every module. A date of a target is one file; the tier (resident, mapped, cold) is the state of that file, so a move copies nothing. The window is counted over the dates a
@@ -904,4 +904,4 @@ in `engines/`. The engine API is unchanged. The one way is `engines.jars`; the m
 
 ### Consequences
 A Python engine has every property of an engine: switch, slice of the engines pool, API gate, routing, health and the kit. A new kind of worker is one row, one API kind and a frame loop that passes the same kit cases. The sample module
-`sa_cva_py` is the template. [ENGINES_IN_DRISHTI.md](ENGINES_IN_DRISHTI.md) section 10.
+The sample Python module of drishti-modules is the template. [ENGINES_IN_DRISHTI.md](ENGINES_IN_DRISHTI.md) section 10.

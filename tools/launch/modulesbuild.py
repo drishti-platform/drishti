@@ -33,8 +33,11 @@ The freshness rule (R2): a package whose module folder changed since it was buil
 (``module fresh`` of the server jar); this file only asks."""
 from __future__ import annotations
 
+import hashlib
+import json
 import os
 import subprocess
+import time
 from pathlib import Path
 
 import procs  # noqa: F401 - puts tools/ on the path
@@ -191,6 +194,36 @@ def holding_jar(home: Path) -> None:
                           "(drishti.py stop server, or the IDE's stop button); then build again")
 
 
+#: beside the installed server jar: what it was built from (read by whoever must know that a jar belongs to a commit, such as a release drill)
+JAR_STAMP = "drishti-server-exec.jar.build.json"
+
+
+def tree_state(home: Path) -> tuple[str, list[str]]:
+    """The commit checked out in ``home`` and the files that differ from it (changed, added, untracked; ignored files are not asked for). ("", [])
+    where the install is no git checkout (a release zip) or there is no git."""
+    def git(*args: str) -> str:
+        return subprocess.run(["git", "-C", str(home), *args], capture_output=True, text=True, check=True).stdout
+    try:
+        if Path(git("rev-parse", "--show-toplevel").strip()).resolve() != Path(home).resolve():
+            return "", []
+        return git("rev-parse", "HEAD").strip(), [line[3:] for line in git("status", "--porcelain").splitlines()]
+    except (OSError, subprocess.CalledProcessError):
+        return "", []
+
+
+def stamp_jar(jar: Path, before: tuple[str, list[str]], after: tuple[str, list[str]]) -> Path:
+    """:data:`JAR_STAMP`: the jar's SHA-256, the commit, and whether the tree was exactly that commit from the start of the build to its end."""
+    changed = sorted({*before[1], *after[1]})
+    with jar.open("rb") as f:
+        digest = hashlib.file_digest(f, "sha256").hexdigest()
+    out = jar.with_name(JAR_STAMP)
+    part = out.with_name(out.name + ".part")
+    part.write_text(json.dumps({"jar": jar.name, "sha256": digest, "commit": before[0], "clean": bool(before[0]) and before[0] == after[0] and not changed,
+                                "changed": changed[:20], "changedFiles": len(changed), "built": time.strftime("%Y-%m-%dT%H:%M:%S%z")}, indent=1) + "\n", encoding="utf-8")
+    os.replace(part, out)
+    return out
+
+
 def build(a, what: str, env: dict | None = None) -> int:
     """``drishti.py build jar|modules|all``: the Maven command (Java from the one lookup, Maven's temp files in the data folder), then what
     the modules folder holds, in words."""
@@ -218,6 +251,7 @@ def build(a, what: str, env: dict | None = None) -> int:
     tmp.mkdir(parents=True, exist_ok=True)
     if "-Djava.io.tmpdir=" not in env.get("MAVEN_OPTS", ""):
         env["MAVEN_OPTS"] = f"-Djava.io.tmpdir={tmp} " + env.get("MAVEN_OPTS", "")
+    before = tree_state(home)
     if subprocess.run(cmd, cwd=str(home), env=env).returncode:
         say("the build failed: see Maven's messages above")
         return 1
@@ -225,6 +259,8 @@ def build(a, what: str, env: dict | None = None) -> int:
         say("built; --no-copy: the jar stays in kernel/drishti-server/target and the packages in packaging/dist/target/dmod")
         return 0
     jar = javacmd.server_jar(None, home)
+    if what != "modules":
+        stamp_jar(jar, before, tree_state(home))
     if what == "jar":
         say(f"built {jar.name}; it is in {jar.parent}")
         problems = missing_report(modules) + fresh_report(modules, jar)

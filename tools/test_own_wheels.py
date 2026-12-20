@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "tools" / "launch")]
 import pylibs  # noqa: E402
 
-REQUIREMENTS = ROOT / "drishti-console" / "requirements.txt"
+REQUIREMENTS = ROOT / pylibs.REQ_FILE
 INSTALL = re.compile(r"\b(?:pip3?|uv pip)\s+(?:install|download|wheel)\b(?P<args>[^;&|`]*)")
 
 
@@ -87,13 +87,12 @@ def test_the_images_install_every_one_of_our_wheels_at_its_pinned_version(name):
 
 
 def test_the_commands_drishti_prints_for_an_index_put_our_wheels_in_first(monkeypatch, tmp_path):
-    sys.path.insert(0, str(ROOT / "drishti-console"))
-    import run_drishti_web
+    """The console's own line (run_drishti_web.pip_line) is held to the same by drishti-console/tests/test_sdk_wheel_start.py."""
     monkeypatch.setenv("HOME", str(tmp_path)); monkeypatch.setenv("USERPROFILE", str(tmp_path))          # no wheel pack there: the form that uses an index
-    for line in (pylibs.install_commands(sys.executable, ROOT)[-1], run_drishti_web.pip_line()):
-        assert own_asked(line) == [] and "-r requirements.txt" in line, line
-        first = line.split("   then   ")[1]
-        assert "--no-index --no-deps" in first and all(w in first for w in pylibs.own_wheels(ROOT)), line
+    line = pylibs.install_commands(sys.executable, ROOT)[-1]
+    assert own_asked(line) == [] and "-r requirements.txt" in line, line
+    first = line.split("   then   ")[1]
+    assert "--no-index --no-deps" in first and all(w in first for w in pylibs.own_wheels(ROOT)), line
     win = pylibs.install_commands("C:/Python313/python.exe", ROOT, win=True, version=(3, 13))[-1]
     assert "--no-index --no-deps ..\\lib\\wheels\\drishti_" in win
 

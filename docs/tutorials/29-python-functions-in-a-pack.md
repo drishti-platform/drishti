@@ -293,7 +293,7 @@ not installed); fix it and press **Check packages again**.
 - [ENGINE_DEVELOPER_GUIDE.md section 11](../guides/ENGINE_DEVELOPER_GUIDE.md#11-calling-catalogue-functions-from-an-engine): a Java engine calling a catalogue function.
 - [OPERATIONS_GUIDE.md section 15](../guides/OPERATIONS_GUIDE.md): the pools, the sandbox and the limits of the compute workers.
 - [Tutorial 25 · Computed panels](25-computed-panels.md): the reactive connector that computes a kind on request.
-- [ENGINES_IN_DRISHTI.md](../architecture/ENGINES_IN_DRISHTI.md) and [ENGINE_DEVELOPER_GUIDE.md](../guides/ENGINE_DEVELOPER_GUIDE.md): where a Python engine sits in the platform and how to write one; the `sa_cva_py` module (in the Drishti Modules repository) is the worked example with its own tutorial and Playground.
+- [ENGINES_IN_DRISHTI.md](../architecture/ENGINES_IN_DRISHTI.md) and [ENGINE_DEVELOPER_GUIDE.md](../guides/ENGINE_DEVELOPER_GUIDE.md): where a Python engine sits in the platform and how to write one; the sample Python module of the Drishti Modules repository (the template of its `tools/modgen.py`) is the worked example with its own tutorial and Playground.
 
 ## If something goes wrong
 

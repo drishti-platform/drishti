@@ -57,7 +57,7 @@ pool) and the engines pool, which is what `squeeze-at` leaves: heap × (0.85 −
 | neither | 0.02 of the heap | none |
 
 Within its floor an engine is always given what it reserves. Above it the engine borrows while the pool has room, up to its ceiling. Bytes over
-the floor are warm by definition and are the first to be asked back. The shipped files: the market-risk engine has a share of 0.10 and no ceiling of its own
+the floor are warm by definition and are the first to be asked back. The shipped files: the risk module's engine has a share of 0.10 and no ceiling of its own
 (a floor of 153 MB at a heap of 1536 MB; the engines pool is its limit), counterparty exposure a share of 0.12 and a ceiling of 768 MB.
 
 **The engines' answers.** The answer cache's total (the `engine.answers` pool's share) is split among the engines on by their floors, and the split
@@ -178,7 +178,7 @@ is in [DATA_ARCHITECTURE.md](DATA_ARCHITECTURE.md) section 13.
 
 A module declares a **target** (a `HotSpec` with a `HotBuilder`) and asks the service for a **lease** on (target, date); it receives views over the
 mapping and a stamp (as-of, refreshed-at, checked-at, inputs digest) and cannot see or choose the tier. The administrator's calls (pin, unpin,
-schedule, delete, status, health) are the same interface. VaR, exposure and every lake table use it alike.
+schedule, delete, status, health) are the same interface. Every engine's own results and every lake table use it alike.
 
 - **A tier is a state of one file.** Resident is the mapping pre-touched and, where the system allows, locked in RAM; mapped is the same mapping, whose
   pages the operating system keeps or drops; cold is no file. A move between them copies nothing. A copy into the Java heap, or into a second off-heap
@@ -199,7 +199,7 @@ schedule, delete, status, health) are the same interface. VaR, exposure and ever
   when a table's load is ready (`warmup.after-load`), once after a start and at once when the day's run was missed. Every trigger ends in the same
   single-flight build per (target, date, variant), so a second trigger does nothing and a request that arrives while a date builds waits for it.
 - **Freshness.** The one version watcher of the lake source plugin is the only code that asks a store for versions. Every `freshness.interval` (15 minutes) and on every
-  load-ready event the entries' day stamps are compared with it; only a changed (target, date) is rebuilt. VaR is accurate within that interval and is not real time.
+  load-ready event the entries' day stamps are compared with it; only a changed (target, date) is rebuilt. An engine's answer is accurate within that interval and is not real time.
 - **A swap is atomic.** A build writes `building/<uuid>.part`, forces it to disk, renames it and publishes it with one reference swap; a request in flight finishes on the old
   entry. A crash leaves only `.part` files and start-up deletes exactly those. The name of a file carries the SHA-256 of its inputs digest, so a file is reused only for exactly
   that digest: a restart reuses what is still true (each node finds its own files again) and rebuilds what changed.

@@ -147,7 +147,7 @@ descriptor may throw `XYZ-nnnn` codes for refusals particular to it, each listed
 **Shipped in a module, and engines in Python.** A module carries its engines as JARs: `engines/<name>.jar`, named in `engines: {jars: [<name>.jar]}` of
 `module.yaml`, with each engine's settings in `engines/<id>.yaml`; `module pack --jar` places a given JAR there. The engine host installs them with the
 node's own, under the same rules as above. A computation written in Python is an engine JAR too (a Maven project `engines/<project>/` with the generated
-worker shell and the Python package; the worker runs in the host's supervised pool): the SA-CVA module (`sa_cva_py`) is the worked shape, and
+worker shell and the Python package; the worker runs in the host's supervised pool): the sample Python module of drishti-modules (the template of its `tools/modgen.py`) is the worked shape, and
 [DEVELOPER_GUIDE.md section 1.6d](DEVELOPER_GUIDE.md#16d-a-module-written-in-python) describes the layout.
 
 **The engine file** (SPEC 9; `config/engines/wmean.yaml`, the specification's example):

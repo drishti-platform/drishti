@@ -190,6 +190,30 @@ def test_this_checkouts_packages_are_current():
     assert modulesbuild.session_refusal(ROOT) is None
 
 
+def test_the_jar_says_the_commit_it_was_built_from_and_whether_the_tree_was_that_commit(tmp_path):
+    import hashlib
+    import json
+    import subprocess
+    import modulesbuild as mb
+    git = lambda *a: subprocess.run(["git", "-C", str(tmp_path), "-c", "user.name=t", "-c", "user.email=t@example.com", *a], check=True, capture_output=True, text=True).stdout.strip()      # noqa: E731
+    assert mb.tree_state(tmp_path) == ("", [])                              # no checkout: no commit to name
+    git("init", "-q")
+    (tmp_path / "a.txt").write_text("1")
+    git("add", "-A")
+    git("commit", "-q", "-m", "one")
+    clean = mb.tree_state(tmp_path)
+    assert clean == (git("rev-parse", "HEAD"), [])
+    (tmp_path / "lib").mkdir()
+    jar = tmp_path / "lib" / "drishti-server-1-exec.jar"
+    jar.write_bytes(b"jar")
+    said = json.loads(mb.stamp_jar(jar, clean, clean).read_text(encoding="utf-8"))
+    assert (said["jar"], said["sha256"], said["commit"], said["clean"]) == (jar.name, hashlib.sha256(b"jar").hexdigest(), clean[0], True)
+    (tmp_path / "a.txt").write_text("2")                                    # changed while it was built
+    said = json.loads(mb.stamp_jar(jar, clean, mb.tree_state(tmp_path)).read_text(encoding="utf-8"))
+    assert said["clean"] is False and "a.txt" in said["changed"] and said["commit"] == clean[0]
+    assert json.loads(mb.stamp_jar(jar, ("", []), ("", [])).read_text(encoding="utf-8"))["clean"] is False
+
+
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']

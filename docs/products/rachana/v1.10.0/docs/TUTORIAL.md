@@ -13,7 +13,7 @@ static site that any web server can serve. About 20 minutes. Guides behind each 
 
 | You need | Check |
 |---|---|
-| JDK 21 (to build the compiler bundles) | `java -version` |
+| JDK 25 (to build the compiler bundles) | `java -version` |
 | Node 20 or later | `node --version` |
 | Python 3 | `python3 --version` |
 
@@ -117,9 +117,9 @@ studio http://127.0.0.1:4500/  (core 1.0.0, finance 1.0.0; Ctrl+C to stop)
 ```
 
 1. Open `http://127.0.0.1:4500/`, choose `overview.sutra.yaml` in **Sutra**.
-2. In **Fragments**, search `ranked` and choose **ranked-bars** (core).
-3. In **Fragment properties**, set the title to `Revenue by product`, choose the table `sales` and map `label` to `product` and
-   `value` to `revenue`; press **Insert into Sutra**. The `use:` block appears in the source, `libraries: [core@1]` is added, and
+2. In **Fragments**, search `ranked` and choose **ranked-bars** (core). Its card shows at the top of **Properties**: what it is for, when to use it, and a small preview.
+3. Under **Parameters** in the same card, set the title to `Revenue by product`, choose the table `sales` and map `label` to `product` and
+   `value` to `revenue`; press **Insert ranked-bars**. The line under the form says "Inserted core/ranked-bars: no problem found". The `use:` block appears in the source, `libraries: [core@1]` is added, and
    the preview shows the new panel.
 4. A ranking should have one bar per product, so in the source change the `rows:` line to the grouped rows (below). **Changes** shows
    the diff; press **Save** (Ctrl+S).
@@ -344,7 +344,7 @@ second user approve the change before it is written back to the file. Guides: [S
 
 ### Prepare your environment (part 3)
 
-JDK 21, Python 3 and `curl`. From the repository root, build the runtime bundle first, then the jars (the server jar carries the bundle):
+JDK 25, Python 3 and `curl`. From the repository root, build the runtime bundle first, then the jars (the server jar carries the bundle):
 
 ```bash
 python3 tools/js/build_js.py

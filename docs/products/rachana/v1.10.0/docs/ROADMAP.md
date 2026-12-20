@@ -13,7 +13,7 @@ level and the owner's decision first. Text is measured by code point in every ru
 The aim: the one expression language a person or a model needs for a data screen, with the function names of Excel, the table work of
 SQL and dataframes, the safety of CEL and Starlark, and what none of them has together: the same bytes in Java, JavaScript and Python,
 and a value that can explain how it was computed. Built already: exact numbers, the Python-style syntax batch of level 1.1 (records,
-spread, slices, pipe, `??`, lambdas, comments), `let` and `functions` (level 1.2) and library functions.
+spread, slices, pipe, `??`, lambdas, comments), `let` and `functions` (level 1.2) and library functions; [SPEC.md](../spec/1/SPEC.md) records every level up to 1.8.
 
 **Time and money.** Typed `date`, `time`, `timestamp`, `duration` and calendar `period` (values stay ISO 8601 text on the wire), so
 date arithmetic is checked and exact; time zones from a pinned zone pack so the three runtimes never disagree; `money` as an exact

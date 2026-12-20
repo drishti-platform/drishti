@@ -6,7 +6,7 @@ How to run what you wrote: embed Rachana and Elements in your own Flask or FastA
 ## Rachana and Elements in your own Flask or FastAPI application
 
 You have a Python web application and you want Rachana screens in it: a Sutra file for the layout, a Python function for each table, and
-the painter ([Drishti Elements](../js/vendor/drishti-elements/4.1.0/) through `<rachana-view>`) in the browser. This guide shows
+the painter ([Drishti Elements](../js/vendor/drishti-elements/4.2.0/) through `<rachana-view>`) in the browser. This guide shows
 the few lines for FastAPI and for Flask, live tables, the choice between a static site and a data server, and how to run the
 `live-orders` example both ways. Everything below was run against this repository unless a line says it was not.
 
@@ -45,7 +45,7 @@ front (section 8). For sign-in, edits and approvals use the [Rachana server](IN_
 | Flask 3 or later, or FastAPI 0.110 or later with uvicorn | extras `flask`, `fastapi` of the package; uvicorn you install yourself |
 | the `drishti_rachana` package | **not on a public index**: install it from a checkout (below) or from a wheel you built |
 | the runtime bundle `rachana.runtime.js` | the browser needs it to compile the Sutra. It is **committed** in `python/src/drishti_rachana/bundle/` (with `rachana.tools.js` for the `rachana` command), so a zip of the platform needs no build: see "Rebuild the runtime bundle" |
-| Java | **not needed to run your app.** JDK 21 (and Node 20 for the checks) is needed only to rebuild the runtime bundle with `tools/js/build_js.py`. The Java compiler and server are only for the [Rachana server](IN_YOUR_APP.md#the-rachana-server) |
+| Java | **not needed to run your app.** JDK 25 (and Node 20 for the checks) is needed only to rebuild the runtime bundle with `tools/js/build_js.py`. The Java compiler and server are only for the [Rachana server](IN_YOUR_APP.md#the-rachana-server) |
 | Node | not needed to run your app |
 
 Optional extras of the package: `arrow` (Arrow IPC rows), `polars`, `v8` (compile and lint in Python: `python -m drishti_rachana lint`; it
@@ -73,7 +73,7 @@ You can also run without installing: `PYTHONPATH=python/src python -m uvicorn ..
 The bundle is committed, so there is nothing to build to run an app. Rebuild it only after a change to the Java core:
 
 ```bash
-python3 tools/js/build_js.py            # JDK 21 and Node 20; writes js/packages/rachana/dist/ and the package's bundle/ folder (commit the result)
+python3 tools/js/build_js.py            # JDK 25 and Node 20; writes js/packages/rachana/dist/ and the package's bundle/ folder (commit the result)
 ```
 
 If `rachana.runtime.js` is missing from your copy, the page says so (instead of staying blank) and the console shows a 404 for
@@ -138,7 +138,7 @@ That is the whole backend. `uvicorn app:app` now serves `/dash/` (the list of Su
 ```python
 @app.get("/", response_class=HTMLResponse)
 def home():
-    el = "/dash/static/vendor/drishti-elements/4.1.0"
+    el = "/dash/static/vendor/drishti-elements/4.2.0"
     return f"""<!doctype html><meta charset=utf-8><title>My app</title>
 <link rel=stylesheet href="{el}/drishti-elements.css"><script src="{el}/drishti-elements.js"></script>
 <script type=module>import "/dash/static/rachana/src/rachana_view.js";</script>
@@ -220,14 +220,14 @@ an update row may carry only the changed columns (the example's updates carry `o
 |---|---|---|---|
 | Data | CSV, JSON or Arrow files built into the site | your functions: database, queue, API, files | files, JDBC, REST, in a config file |
 | Live changes | no change stream | yes: `@live` over SSE | yes |
-| Backend | none: any static web server | your Flask or FastAPI process | the Java server (JDK 21) |
+| Backend | none: any static web server | your Flask or FastAPI process | the Java server (JDK 25) |
 | Sign-in, edits, approvals | no | no: yours to add | yes |
 | Make it | `rachana build` (Node CLI) | this guide | [Server](IN_YOUR_APP.md#the-rachana-server) |
 
 Static mode: `cd examples/static-sales && rachana build` writes `site/` (one page per Sutra; the page answers the Data Protocol itself from
 the table files). Details in [static-sales](../examples/static-sales/README.md) and
 [Command line and SDKs](IN_YOUR_APP.md#command-line-and-sdks). The static CLI and the server were **not** run for this guide. Both need the compiler bundles
-(and the server a JDK 21 and its jar).
+(and the server a JDK 25 and its jar).
 
 Choose the adapter when the data already lives in your Python process or behind your Python code. Choose the server when you need
 sign-in, row rules, write-back or approvals without writing them.
@@ -267,7 +267,7 @@ The epoch (`008b`) differs on each start.
 
 | You see | Cause and fix |
 |---|---|
-| the page says the runtime bundle is missing, or is blank with a 404 for `rachana.runtime.js` | `python/src/drishti_rachana/bundle/rachana.runtime.js` is missing from your copy: unzip again or `git checkout` it; to rebuild: `python3 tools/js/build_js.py` (JDK 21) |
+| the page says the runtime bundle is missing, or is blank with a 404 for `rachana.runtime.js` | `python/src/drishti_rachana/bundle/rachana.runtime.js` is missing from your copy: unzip again or `git checkout` it; to rebuild: `python3 tools/js/build_js.py` (JDK 25) |
 | `ModuleNotFoundError: drishti_rachana` | not installed in this interpreter: `pip install -e 'python[flask,fastapi]'` from the repository root, or set `PYTHONPATH` to `python/src` |
 | `ModuleNotFoundError: flask` or `fastapi` | the extra is missing: install it (`flask`, `fastapi` and `uvicorn`) into the interpreter the launcher uses |
 | `/dash/` lists no Sutra | `sutras=` points at a folder without `*.sutra.yaml` files below it, or the file name does not end in `.sutra.yaml`; the page name is the file name without the suffix |
@@ -636,7 +636,7 @@ Java entry surface (`Rachana`, `RachanaOptions`, `Node`, `ElCompiler`, `Expr`, `
 ### The `rachana` command (Node 20+)
 
 The CLI is `js/packages/rachana-cli/bin/rachana.js` (no npm dependencies). It needs the compiler bundles:
-`python3 tools/js/build_js.py` (JDK 21) writes them to `js/packages/rachana/dist/`. Below, `rachana` stands for
+`python3 tools/js/build_js.py` (JDK 25) writes them to `js/packages/rachana/dist/`. Below, `rachana` stands for
 `node js/packages/rachana-cli/bin/rachana.js`.
 
 | Command | What it does |
@@ -680,7 +680,7 @@ JSON.parse(rachana.check(JSON.stringify({ sutra: yamlText })));                 
 `rachana.runtime.js` compiles, binds and diffs; `rachana.tools.js` adds the editing tools (Studio uses it). In a page:
 
 ```html
-<script src="/vendor/drishti-elements/4.1.0/drishti-elements.js"></script>
+<script src="/vendor/drishti-elements/4.2.0/drishti-elements.js"></script>
 <script type="module" src="/rachana/src/rachana_view.js"></script>
 <rachana-view src="/sutras/sales.sutra.yaml" data="/data/v1" runtime="/rachana/dist/rachana.runtime.js" live></rachana-view>
 ```
@@ -688,7 +688,7 @@ JSON.parse(rachana.check(JSON.stringify({ sutra: yamlText })));                 
 Attributes: `src`, `data` (the Data Protocol base), `elements` (the address of `drishti-elements.js`; a `worker` view imports the pack there to read tables with `rdpSource`; default the page's script tag for it), `runtime`, `formats`, `today`, `allow` (other data origins), `live`, `form`
 (`json`, `arrow` or `ndjson` rows), `libraries`. Properties: `sutra` (text instead of `src`), `record`, `controls`, `host` (the page's
 handling of `notify` and `host` effects), `linkResolver`, `fetch`, `files`. Events: `rachana-view:links` (the link map was read: `version`, `kinds`, `signIn`, `error`), `rachana-view:ready`, `rachana-view:change`,
-`rachana-view:error`, `rachana-view:write`. Three more things: the `worker` attribute binds the Sutra in a Web Worker (the page's main thread then only paints; the same ViewModel comes either way, and the view falls back to the main thread by itself when Workers are unavailable, `fetch` was given or wrapped, or `form="arrow"`); `as-of="2026-11-27"` (or an ISO instant, or the host's own position text) reads every table as of that point, the view is `historical` (no write, no live follow); `registerKind(name, def)` (exported by `rachana_view.js`, also `RachanaView.registerKind`) adds a panel kind of the host's own to the painter. The painter is Drishti Elements, vendored under `js/vendor/drishti-elements/4.1.0/`; it is also the one Data Protocol client (`rdpSource` of `drishti-data-rdp`: HTTP, Arrow, NDJSON, the bridge, the change stream), so a page loads `drishti-elements.js` with `drishti-data` before `rachana_view.js`.
+`rachana-view:error`, `rachana-view:write`. Three more things: the `worker` attribute binds the Sutra in a Web Worker (the page's main thread then only paints; the same ViewModel comes either way, and the view falls back to the main thread by itself when Workers are unavailable, `fetch` was given or wrapped, or `form="arrow"`); `as-of="2026-11-27"` (or an ISO instant, or the host's own position text) reads every table as of that point, the view is `historical` (no write, no live follow); `registerKind(name, def)` (exported by `rachana_view.js`, also `RachanaView.registerKind`) adds a panel kind of the host's own to the painter. The painter is Drishti Elements, vendored under `js/vendor/drishti-elements/4.2.0/`; it is also the one Data Protocol client (`rdpSource` of `drishti-data-rdp`: HTTP, Arrow, NDJSON, the bridge, the change stream), so a page loads `drishti-elements.js` with `drishti-data` before `rachana_view.js`.
 The full list is the header of [rachana_view.js](../js/packages/rachana/src/rachana_view.js).
 
 ### Python
@@ -722,7 +722,7 @@ in the tutorial [A live board in Flask](TUTORIAL.md#part-4-a-live-board-in-flask
 
 ### Java
 
-The reactor `java/` (group `com.ash.drishtiplatform.rachana`, Java 21, named modules): `rachana-api` (the `Node` value interface), `rachana-core` (the
+The reactor `java/` (group `com.ash.drishtiplatform.rachana`, Java 25, named modules): `rachana-api` (the `Node` value interface), `rachana-core` (the
 compiler, binder and ViewModel), `rachana-tools` (generators, library tool), `rachana-data` (the Data Protocol host and client),
 `rachana-live` (live tables), `rachana-server`, `rachana-cli`, plus the conformance runtime and the guards.
 

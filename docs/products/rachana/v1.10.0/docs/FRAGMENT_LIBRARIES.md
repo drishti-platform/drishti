@@ -155,6 +155,14 @@ many results (default 10).
 
 Run them whenever you add a fragment: they are how a library stays searchable as it grows.
 
+### In a host's designer
+
+Rachana Studio lists every fragment of the libraries it was given under Fields, one heading per library with its count (`core (12)`), and one search box. Choosing a fragment
+shows its card at the top of Properties: the summary, the description, the `use-when` list, the tags and keywords, and a small preview painted from the fragment's base golden view
+(a fragment with no golden says so). Under the card, **Parameters** is the form of the fragment's typed parameters, with "Only rows where" filter rows for a table parameter (written as a
+new `data:` entry with a `where:`; **Advanced** shows the YAML that Insert will write). After **Insert** the check line says "no problem found" or names the first three problems.
+Which libraries a person is offered is the host's decision. See [Rachana Studio](WRITING_SUTRAS.md#rachana-studio).
+
 ## 5. How SAJHA uses the libraries
 
 All MCP tools for agents live in SAJHA as the plug-in `rachana-genui` (`tools/sajha/`). It adds six tools; SAJHA itself is unchanged.

@@ -1067,6 +1067,11 @@ Studio is the visual editor of a folder of Sutras: a palette of library fragment
 type, a parameter form that inserts a fragment, and the unsaved changes as a diff. It edits the same YAML files every other tool
 reads; it adds nothing of its own to them.
 
+Choosing a fragment under Fields (library headings with their count, one search box) shows its **card** at the top of Properties: summary, description, "Use it when", tags, a small
+preview, then the Parameters form. A table parameter has "Only rows where" rows (column, condition, value; **+ Add a filter**); a filter is written as a new `data:` entry
+`<table>_2: { table: <table>, where: "..." }` that the use reads. **Advanced** (closed) shows the YAML that **Insert** writes; the line under the form says "Inserted <library>/<name>: no
+problem found", or the first three problems, each a click to its line; Ctrl+Z removes the insert. There is no command-line form of this.
+
 ### 1. Open it
 
 ```bash

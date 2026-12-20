@@ -70,7 +70,7 @@ class HotSwitchAndWindowTest {
                 "drishti.hot.resident.mode", "touch");
         HotMemoryService svc = new HotMemoryService(HotConfig.from(cfg::get, tmp), new HotPaths(tmp.resolve("hot"), List.of()),
                 f -> new HotMapping(ByteBuffer.wrap(Files.readAllBytes(f)), () -> { }), (spec, d) -> new HotInputs(spec.target(), d, Map.of("t", "1"), Map.of()),
-                builders, urgent, new HotWarmupTest.Moving(now, ZoneOffset.UTC), x -> { });
+                builders, urgent, urgent, new HotWarmupTest.Moving(now, ZoneOffset.UTC), x -> { });
         svc.onWindowToRoll(toRoll::add);
         svc.heldDates(new HotHeldDates() {
             @Override

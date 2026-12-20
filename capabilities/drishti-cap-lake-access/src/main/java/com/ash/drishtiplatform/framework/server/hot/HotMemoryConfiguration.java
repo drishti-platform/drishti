@@ -83,6 +83,11 @@ public class HotMemoryConfiguration {
             th.setDaemon(true);
             return th;
         });
+        java.util.concurrent.ExecutorService books = Executors.newFixedThreadPool(Math.max(2, cfg.warmupThreads()), r -> {
+            Thread th = new Thread(r, "drishti-hot-book-" + n.incrementAndGet());   // the modules' files a request waits for: they read tables, whose files the readers build
+            th.setDaemon(true);
+            return th;
+        });
         java.util.concurrent.ExecutorService warming = Executors.newSingleThreadExecutor(r -> {
             Thread th = new Thread(r, "drishti-hot-warmup");
             th.setDaemon(true);
@@ -99,7 +104,7 @@ public class HotMemoryConfiguration {
                 throw new IOException("target " + spec.target() + " has no day-stamp provider: its builder does not know its tables");
             }
             return new com.ash.drishtiplatform.api.hot.HotInputs(spec.target(), date, s.dayStamps(date), Map.of());   // a source entry: the plugin's own tables
-        }, builders, readers, java.time.Clock.systemUTC(), log::info);
+        }, builders, readers, books, java.time.Clock.systemUTC(), log::info);
         sources.ifAvailable(r -> r.useHot(cfg.enabled() ? svc : null));   // switched off: every table is read through the lake. The source plugins lease their date entries through it (SourceContext.hot())
         HotWarmup warmup = new HotWarmup(svc, timers, job -> warming.execute(() -> guarded(job, log)), java.time.Clock.systemUTC(),
                 () -> dates.getIfAvailable() == null ? java.time.ZoneId.systemDefault() : dates.getObject().zone(),
@@ -114,7 +119,7 @@ public class HotMemoryConfiguration {
         log.info("hot memory: folder {}, window {} dates ({} resident), resident mode {}", paths.root(), cfg.windowDates(), cfg.residentDates(), svc.residentMode());
         every(timers, 30, "tick", svc::tick, log);
         every(timers, Math.max(5, cfg.retouch().toSeconds()), "re-touch", svc::retouch, log);
-        return new HotNode(svc, warmup, List.of(builders, readers, warming), timers, lock);
+        return new HotNode(svc, warmup, List.of(builders, readers, books, warming), timers, lock);
     }
 
     /** One job of the warm-up: its failure is logged and never ends the thread. */
@@ -127,8 +132,9 @@ public class HotMemoryConfiguration {
     }
 
     /**
-     * The dates of a target: a table's as its builder tells them ({@link com.ash.drishtiplatform.framework.common.support.HotHeld}), a module's as the first
-     * of its tables that holds any. The window of both is built ahead; a module that does not want that for its books says so ({@code warmAtStart} false).
+     * The dates of a target: a table's as its builder tells them ({@link com.ash.drishtiplatform.framework.common.support.HotHeld}), a module's as its builder
+     * tells them ({@link com.ash.drishtiplatform.framework.common.support.HotReadyDates}), else those of the first of its tables that holds any. The
+     * window of both is built ahead; a module that does not want that for its books says so ({@code warmAtStart} false).
      */
     private record TablesDates(ObjectProvider<com.ash.drishtiplatform.framework.engine.source.SourceRouter> router) implements HotHeldDates {
         @Override
@@ -140,6 +146,9 @@ public class HotMemoryConfiguration {
         public List<java.time.LocalDate> held(com.ash.drishtiplatform.api.hot.HotSpec spec) {
             if (spec.builder() instanceof com.ash.drishtiplatform.framework.common.support.HotHeld h) {
                 return List.copyOf(h.heldDates().orElseThrow(() -> new IllegalStateException("its table cannot be read")));
+            }
+            if (spec.builder() instanceof com.ash.drishtiplatform.framework.common.support.HotReadyDates r) {
+                return List.copyOf(r.readyDates().orElseThrow(() -> new IllegalStateException("its tables cannot be read")));
             }
             for (String table : spec.tables()) {
                 java.util.Set<java.time.LocalDate> dates = router.getObject().heldDates(table).orElse(new java.util.TreeSet<>());

@@ -67,6 +67,14 @@ def test_no_image_workflow_or_script_could_ask_an_index_for_our_names():
     assert not bad, f"install our wheels first, from their files (--no-index --no-deps): {bad}"
 
 
+def test_every_workflow_is_valid_yaml():
+    """A workflow file that does not parse never runs: every push shows a red run of no seconds and nothing is checked."""
+    import yaml
+
+    for f in sorted((ROOT / ".github" / "workflows").glob("*.yml")):
+        assert "jobs" in yaml.safe_load(f.read_text(encoding="utf-8")), f.name
+
+
 @pytest.mark.parametrize("name", ["console.Dockerfile", "ecs/console.Dockerfile"])
 def test_the_images_install_every_one_of_our_wheels_at_its_pinned_version(name):
     """The image step takes the wheels from requirements.txt with sed: the same two expressions here name exactly the pinned files."""

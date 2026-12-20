@@ -30,8 +30,10 @@ jobs:
       TOOLS_TAG: v1.3.0          # the products are built from their release tags, never fetched from Maven Central (see fast.yml)
       RACHANA_TAG: v1.10.0
       LAKE_TAG: v0.11.0
-      ENGINE_REF: v0.1.3 # Drishti Engine, as fast.yml
-      ENGINES_REF: v0.1.0            # drishti-platform-engines (the five platform engines), the released tag
+      MATH_TAG: v0.3.0
+      API_TAG: v1.0.0
+      AI_TAG: v0.10.0
+      ENGINES_TAG: v0.5.0        # drishti-platform-engines (the platform engines)
     defaults:
       run: { shell: pwsh }
     steps:
@@ -42,9 +44,9 @@ jobs:
         with: { distribution: temurin, java-version: '25', cache: maven }
       - uses: actions/setup-python@v5
         with: { python-version: '3.13' }
-      - name: Build Drishti Tools, Rachana and Lake from their release tags
+      - name: Build Drishti Tools, Math, Rachana, Lake, API and AI from their release tags, in this order
         run: |
-          foreach ($spec in @("drishti-tools:$env:TOOLS_TAG", "drishti-rachana:$env:RACHANA_TAG", "drishti-lake:$env:LAKE_TAG")) {
+          foreach ($spec in @("drishti-tools:$env:TOOLS_TAG", "drishti-math:$env:MATH_TAG", "drishti-rachana:$env:RACHANA_TAG", "drishti-lake:$env:LAKE_TAG", "drishti-api:$env:API_TAG", "drishti-ai:$env:AI_TAG")) {
             $repo, $tag = $spec -split ':'
             git clone -q --depth 1 --branch $tag "https://github.com/drishti-platform/$repo.git" "$env:RUNNER_TEMP/$repo"
             if ($LASTEXITCODE -ne 0) { throw "clone of $repo $tag failed" }
@@ -53,11 +55,9 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw "build of $repo $tag failed" }
             Pop-Location
           }
-      - name: Build Drishti API, then drishti-platform-engines beside the checkout (their engine JARs go into lib/engines)
+      - name: Build drishti-platform-engines beside the checkout (their engine JARs go into lib/engines)
         run: |
-          git clone -q --depth 1 --branch $env:ENGINE_REF "https://github.com/drishti-platform/drishti-api.git" "$env:RUNNER_TEMP/drishti-api"
-          Push-Location "$env:RUNNER_TEMP/drishti-api/java"; ./mvnw.cmd -B -q install -DskipTests; if ($LASTEXITCODE -ne 0) { throw "build of drishti-api failed" }; Pop-Location
-          git clone -q --depth 1 --branch $env:ENGINES_REF "https://github.com/drishti-platform/drishti-platform-engines.git" "$env:GITHUB_WORKSPACE/../drishti-platform-engines"
+          git clone -q --depth 1 --branch $env:ENGINES_TAG "https://github.com/drishti-platform/drishti-platform-engines.git" "$env:GITHUB_WORKSPACE/../drishti-platform-engines"
           Push-Location "$env:GITHUB_WORKSPACE/../drishti-platform-engines/java"; ./mvnw.cmd -B -q package -DskipTests; if ($LASTEXITCODE -ne 0) { throw "build of drishti-platform-engines failed" }; Pop-Location
       - name: Build (no tests)
         run: ./mvnw.cmd -B -q install -DskipTests

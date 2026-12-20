@@ -69,7 +69,7 @@ merge:
     heavy: quick
   # the rules on the Java code and the server jar (seconds each, no server, no container); the static gate is Python only and does not run them
   - name: java-rules
-    run: ./mvnw -B -o -Dmaven.repo.local="$DRISHTI_LOCAL_MAVEN_REPO" test -pl :drishti-it -Dtest='*Guard*Test,*Rules*Test,Microkernel*Test,KernelNames*Test,No*Test,*Bounded*Test,ServerJarHoldsNoModuleTest,HostAppIsThinAssemblyTest,EngineHostBindingOnlyTest,ConnectionDisciplineTest,AggregationOwnerTest,LicenseHeaderTest,SourceFileSizeTest'
+    run: ./mvnw -B -o -Dmaven.repo.local="$DRISHTI_LOCAL_MAVEN_REPO" test -pl :drishti-it -Ddrishti.exec.jar="$PWD/lib/drishti-server-exec.jar" -Dtest='*Guard*Test,*Rules*Test,Microkernel*Test,KernelNames*Test,No*Test,*Bounded*Test,ServerJarHoldsNoModuleTest,HostAppIsThinAssemblyTest,EngineHostBindingOnlyTest,ConnectionDisciplineTest,AggregationOwnerTest,LicenseHeaderTest,SourceFileSizeTest'
     needs: java jar env:DRISHTI_LOCAL_MAVEN_REPO
     paths: ["**/*.java", "**/pom.xml", "lib/*.jar"]
     heavy: slot

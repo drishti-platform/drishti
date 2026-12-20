@@ -404,4 +404,4 @@ def register(cli, sub, add, srv, js) -> None:
     p.add_argument("key", help="<file>.<setting>: node.tags, gossip.interval, routing.max-hops, access.roles.<role>.nodes, peers.<name>.url")
     p.add_argument("value", nargs="?", default="", help="the value; a list setting takes a comma-separated value; empty removes the setting")
     add(sub, "members", wrap(cmd_members), "net members: the member table of a running server (administrator)", [srv],
-        "example:\n  drishti.py net members --server http://127.0.0.1:18783")
+        "example:\n  drishti.py net members --server http://<host-a>:18783")

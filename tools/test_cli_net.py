@@ -119,6 +119,13 @@ class NetFolder(ServerCase):
         self.assertEqual(1, code)
         self.assertIn("loopback or wildcard", out)
 
+    def test_the_members_help_example_names_no_loopback_address(self):
+        code, out, _ = run("net", "members", "--help")
+        self.assertEqual(0, code)
+        self.assertIn("<host-a>", out)
+        for bad in ("127.0.0.1", "localhost", "0.0.0.0"):
+            self.assertNotIn(bad, out)
+
     def test_every_spelling_of_loopback_wildcard_link_local_and_bridge_is_refused(self):
         """QA1-09: the spellings that got through: inet_aton forms, a trailing dot, the IPv6 names, link-local, this machine's bridges and
         its own host name when it resolves to 127.0.1.1."""

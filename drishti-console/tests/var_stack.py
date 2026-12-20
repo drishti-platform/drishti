@@ -161,7 +161,7 @@ def var_server(tmp_path_factory, lake: Path, shared: bool = False, auth: bool = 
     # follows it unless named, so a server of its own would hold no system basket (PORT:<id> 404). None in the framework alone; ``env`` wins.
     seed = {lane_profile.BASKETS_ENV: "true"} if lane_profile.BASKETS_ENV else {}
     settings = {"DRISHTI_DELTA_ROOT": str(lake), "DRISHTI_DEMO_ENABLED": "false", "DRISHTI_OFFLINE": "true",
-                **SHARED_TODAY, **seed, **folders, **env}
+                **lane_profile.store_lakes(lake), **SHARED_TODAY, **seed, **folders, **env}
     if own:
         from wb_live import own_stack
         yield from own_stack(tmp_path_factory, settings, auth=auth, heap=heap, ready=ready)

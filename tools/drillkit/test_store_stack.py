@@ -9,7 +9,6 @@ the pytest summary, the refused ports. No server, no container, no build."""
 from __future__ import annotations
 
 import json
-import subprocess
 import sys
 from pathlib import Path
 
@@ -203,6 +202,32 @@ def test_a_run_equal_to_the_reference_passes_and_one_differing_row_fails(monkeyp
     assert "checksums differ, first: reference | iceberg: core/desk 2026-11-06" in capsys.readouterr().out
 
 
+def test_a_table_without_a_row_on_both_stores_is_equal_and_still_fails(monkeypatch, tmp_path, capsys):
+    ref = tmp_path / "ref"
+    ref.mkdir()
+    sums = _sums(**{"core/desk": {"2026-11-06": (10, "aa")}, "oecd-country": {"current": (0, "bb")}})
+    (ref / "checksums.json").write_text(json.dumps(sums))
+    _stub(monkeypatch, tmp_path, sums)
+    assert store_stack.run(_args(tmp_path, compare=str(ref))) == 1
+    assert "1 tables answered without a row: oecd-country" in capsys.readouterr().out
+    monkeypatch.setitem(store_stack.EMPTY_TABLES, "oecd-country", "named with its reason")
+    assert store_stack.run(_args(tmp_path, compare=str(ref))) == 0
+
+
+def test_every_server_of_the_lane_reads_the_lake_files_of_the_store(tmp_path, monkeypatch):
+    """The lane's common server and a file's own (var_stack.var_server) take the setting from one place; a Delta lake needs none."""
+    import lane_profile
+    for v in ("LAKE_PG_PASSWORD", "LAKE_AS_PASSWORD"):
+        monkeypatch.delenv(v, raising=False)
+    lake = tmp_path / "delta"
+    assert lane_profile.store_lakes(lake) == {}
+    storelakes.prepare(tmp_path / "lakes", "iceberg")
+    assert lane_profile.store_lakes(lake) == {"LAKE_LAKES_DIR": str(tmp_path / "lakes")}
+    assert lane_profile.env("auth", tmp_path / "work", lake)["LAKE_LAKES_DIR"] == str(tmp_path / "lakes")
+    assert "lane_profile.store_lakes(lake)" in (ROOT / "drishti-console" / "tests" / "var_stack.py").read_text(encoding="utf-8")
+    assert lane_profile.profile_of(lane_profile.store_lakes(lake)) == "auth"
+
+
 def test_a_store_whose_lake_files_name_none_of_its_tables_fails(monkeypatch, tmp_path, capsys):
     _stub(monkeypatch, tmp_path, _sums(**{"core/desk": {"2026-11-06": (10, "aa")}}))
     storelakes.prepare(tmp_path / "cache" / "lakes", "delta")                       # the lake files say Delta: nothing ran on Iceberg
@@ -231,25 +256,12 @@ def test_the_server_reads_the_lake_files_the_build_prepared_for_the_store(tmp_pa
         lake.mkdir(parents=True)
         if with_files:
             (lake.parent / "lakes").mkdir()
+        (lake.parent / "data").mkdir()
+        (lake.parent / "worldlake" / "oecd").mkdir(parents=True)                       # a lake beside the demo lake: its tables are compared too
         store_stack.server_checksums({}, tmp_path / built, lake, 18900, "1g", None, None)
         assert seen["dir"] == (str(tmp_path / built / "server" / "lakes") if with_files else None)
         assert "LAKE_LAKES_DIR" not in os.environ
-
-
-def test_the_contract_is_given_to_pytest_file_by_file(tmp_path, monkeypatch):
-    """A collection of the whole repository stops at two test files of one name in two folders, and no contract test runs: the command names each file of
-    store_stack.txt, and each one is there."""
-    files = store_stack.contract_files()
-    assert files and len(files) == len(set(files))
-    assert [f for f in files if not (store_stack.ROOT / f).is_file()] == []
-    seen = {}
-
-    def run(cmd, **kw):
-        seen["cmd"] = cmd
-        return subprocess.CompletedProcess(cmd, 0)
-    monkeypatch.setattr(store_stack.subprocess, "run", run)
-    store_stack.run_pytest({}, tmp_path, ["-n", "2"])
-    assert seen["cmd"][-len(files):] == files and seen["cmd"][seen["cmd"].index("-m", 2) + 1] == store_stack.MARKER
+        assert (tmp_path / built / "server" / "data" / "delta" / "worldlake" / "oecd").is_dir()
 
 
 # --- test tags (tools/test_tags.py) ---

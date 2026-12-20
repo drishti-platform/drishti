@@ -153,6 +153,14 @@ public class EngineHostConfiguration {
         return out;
     }
 
+    /**
+     * Whether the registry lists {@code id} as an engine of the server's or a module's own code. The engines this host runs are listed there too,
+     * once started ({@link #startEngines}): those are the host's, and their files are read again at each change of the module set.
+     */
+    private static boolean builtIn(EngineRegistry registry, String id) {
+        return registry != null && registry.known(id) && !(registry.engine(id) instanceof HostedComputeEngine);
+    }
+
     /** Admin -> Engines shows each hosted engine's card ({@link EngineHostController#card}). */
     @Bean
     public com.ash.drishtiplatform.framework.server.engines.HostedCard hostedCard(EngineHost engineHost) {
@@ -177,7 +185,7 @@ public class EngineHostConfiguration {
         Outputs outputs = new Outputs(new LakeOutputStore(env::resolveRequiredPlaceholders, env.getRequiredProperty("drishti.engine-lib.store-format")));
         EngineHost.Ports ports = new EngineHost.Ports(new RouterKindData(router, Duration.ofSeconds(env.getProperty("drishti.engine-lib.read-seconds",
                 Long.class, 60L))), KindContracts.of(manifests), PackUses.of(manifests), new ElWhere(), outputs, auditor, VISIBILITY_RULES,
-                env::resolvePlaceholders, id -> catalogue.get(id).isPresent() || registry.getIfAvailable() != null && registry.getIfAvailable().known(id),
+                env::resolvePlaceholders, id -> catalogue.get(id).isPresent() || builtIn(registry.getIfAvailable(), id),
                 EngineHostConfiguration::nextCron,
                 (id, file) -> env.getProperty("drishti.engines." + id + ".enabled", Boolean.class, file),   // the ledger above the file: the one precedence
                 workerSupervisor);

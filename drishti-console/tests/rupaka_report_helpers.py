@@ -60,6 +60,7 @@ def sign_in(browser, user, next_path="/bi/catalogue", **ctx):
     want = next_path.split("?")[0]
     page.wait_for_url(lambda url: url.split("?")[0].endswith(want))     # the catalogue adds its tab and sort to the address (?kind=reports&sort=use)
     page.errors = errors
+    page.signed_in_as = user                                            # the name really used: the worker's copy on the lane's shared server
     return page
 
 

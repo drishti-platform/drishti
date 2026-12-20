@@ -15,7 +15,7 @@
 -->
 # Changelog
 
-## Unreleased (i12)
+## 2.9.11.i12 (2026-12-22; tag `v2.9.11.i_12`)
 
 - **Fixed: the ECS console image copies the wheels its requirements name.** `deploy/docker/ecs/console.Dockerfile` installed `drishti-lake` and `drishti-client` from `../lib/wheels` without copying that folder, so the image could not be built; it copies it now, as `deploy/docker/console.Dockerfile` does.
 - **Fixed: a Sutra link by its bare name opens the newest version.** `/studio?sutra=<name>` and `/sutra/view?sutra=<name>` answered 404 for every Sutra, in i11.3 too: the console looked for a field the server's list doesn't have (it gives `latest` and `versions`).

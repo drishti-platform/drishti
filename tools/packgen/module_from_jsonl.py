@@ -157,7 +157,7 @@ def write_module(a, an, mod: pathlib.Path, pack: pathlib.Path) -> dict:
     manifest = {"format": 1, "id": a.name, "version": a.version, "title": title,
                 "about": a.description or f"{title}: {', '.join(kinds)} from JSON Lines", "domain": a.pack_domain if a.pack_domain != "core" else a.name,
                 "publisher": {"id": a.publisher, "name": a.publisher}, "licence": {"feature": a.name},
-                "kernel": ">=0.2 <1.0", "rachana": ">=1.0", "contracts": ">=1.0", "plugin-api": ">=2.0", "elements": elements_range(),
+                "kernel": ">=1.0 <2.0", "rachana": ">=1.0", "contracts": ">=1.0", "plugin-api": ">=2.0", "elements": elements_range(),
                 "provides": {"kinds": {a.name: kinds}}, "packs": {"folder": "packs", "list": [a.name]}, "data": {"needs": "data/needs.yaml"},
                 "console": {"plugin": "console/plugin.yaml", "menus": []}, "functions": sorted(mn),
                 "docs": {"readme": "docs/README.md", "help": "docs/help.yaml", "domains": [], "guides": ["docs/guide.md"], "tutorials": ["docs/tutorial.md"]},

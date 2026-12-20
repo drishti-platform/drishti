@@ -41,7 +41,7 @@ public final class TestModule {
 
     final String id;
     String version = "1.0.0";
-    String kernel = ">=0.1 <1.0";
+    String kernel = ">=1.0 <2.0";
     String prefix;
     String requires = "";
     String conflicts = "";

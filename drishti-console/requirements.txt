@@ -16,9 +16,9 @@ pyarrow>=16
 # ../lib/wheels. Its dependencies (deltalake, pyarrow, pyyaml, jsonschema) come with it, at the versions it pins; a wheel is pure Python and installs
 # the same on Linux, macOS and Windows. The version below is held to the pin's by tools/lake/test_lakewheel.py.
 --find-links ../lib/wheels
-drishti-lake==0.10.0
+drishti-lake==0.11.0
 # The Drishti API's Python SDK (drishti_sdk: the settings files and their layers, the product version), in the drishti-client wheel built
 # from the drishti-api ref Drishti pins (lib/api-wheel.pin: ref, version and SHA-256; how to build it is written there), put in ../lib/wheels.
 # Standard library only, pure Python. The version below is held to the pin's by tools/test_sdkwheel.py.
-drishti-client==0.11.0
+drishti-client==1.0.0
 # optional, allow-listed when installed: scipy>=1.13, statsmodels>=0.14

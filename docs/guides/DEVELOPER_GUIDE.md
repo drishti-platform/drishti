@@ -3280,7 +3280,7 @@ about: Shipments, lanes and their costs     # required: one line
 domain: logistics                           # required: the Help domain and the distribution's grouping
 publisher: {name: Example Logistics, id: com.example}   # required: both keys
 licence: {feature: freight}                 # required: the licence feature that must include it (V5)
-kernel: ">=0.2 <1.0"                        # required, all five: the API ranges it is built for (V3)
+kernel: ">=1.0 <2.0"                        # required, all five: the API ranges it is built for (V3)
 rachana: ">=1.0"
 contracts: ">=1.0"
 plugin-api: ">=2.0"

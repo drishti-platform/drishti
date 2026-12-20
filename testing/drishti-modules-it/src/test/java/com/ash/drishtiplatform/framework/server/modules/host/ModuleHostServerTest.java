@@ -369,7 +369,7 @@ class ModuleHostServerTest {
                 domain: testing
                 publisher: {name: Drishti tests, id: drishti-tests}
                 licence: {feature: demo}
-                kernel: ">=0.3 <1.0"
+                kernel: ">=1.0 <2.0"
                 rachana: ">=1.0"
                 contracts: ">=1.0"
                 plugin-api: ">=2.0"

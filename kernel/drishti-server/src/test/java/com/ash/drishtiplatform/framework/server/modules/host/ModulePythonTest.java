@@ -85,7 +85,7 @@ class ModulePythonTest {
                 domain: testing
                 publisher: {name: Drishti tests, id: drishti-tests}
                 licence: {feature: pyeng}
-                kernel: ">=0.1 <1.0"
+                kernel: ">=1.0 <2.0"
                 rachana: ">=1.0"
                 contracts: ">=1.0"
                 plugin-api: ">=2.0"
@@ -197,7 +197,7 @@ class ModulePythonTest {
                 domain: testing
                 publisher: {name: Drishti tests, id: drishti-tests}
                 licence: {feature: pynew_py}
-                kernel: ">=0.1 <1.0"
+                kernel: ">=1.0 <2.0"
                 rachana: ">=1.0"
                 contracts: ">=1.0"
                 plugin-api: ">=2.0"

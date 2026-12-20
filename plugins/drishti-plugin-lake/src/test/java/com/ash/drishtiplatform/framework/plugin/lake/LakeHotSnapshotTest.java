@@ -140,7 +140,8 @@ class LakeHotSnapshotTest {
                     assertThat(day.rows()).isEqualTo(rows);
                     assertThat(day.numberPaths()).contains("QTY");
                     assertThat(day.vectorNames()).isEmpty();
-                    assertThat(day.coldNotes()).singleElement().satisfies(n -> assertThat(n).contains("SCEN").contains("COLD"));
+                    assertThat(day.coldNotes()).singleElement().satisfies(n -> assertThat(n).contains("SCEN").contains("COLD").contains("Every answer is right")
+                            .contains("a heap of at least 1 GB"));
                 }
             }
             assertThat(p.lakeHot.vectorRows).as("vector rows taken into a build").hasValue(0);

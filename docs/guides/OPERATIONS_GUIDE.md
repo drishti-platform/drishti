@@ -1109,7 +1109,17 @@ begins with an empty folder and leaves the last one behind.
 
 **What reads cold, and says why.** A date is never refused for its size: each column is mapped on its own, and only a column whose buffer is over 1.9 GB
 is read cold while the others stay hot. The vectors of a date are held in memory while its file is written: when they need more than a quarter of the server's heap, the
-column that does not fit is not read in, its reads go cold, and the file is written again once the server has the heap for it. The reason is in words in the target's last error (Admin and `hot status`) and in the health reasons. A table with deletes,
+column that does not fit is not read in, its reads go cold, and the file is written again once the server has the heap for it. The reason is in words in the target's last error (Admin and `hot status`) and in the health reasons.
+
+**DEGRADED because a column is cold for its size.** Nothing is wrong with the figures: every answer is right. What reads that column goes to the lake, so it is slower: the first answer of a VaR or exposure
+date, and the first one after a load, takes longer; later ones come from the date once it is open. The server keeps saying DEGRADED while such a date is in the window, so that a large book is not slow unnoticed. What changes it:
+
+| The reason says | What to do |
+|---|---|
+| the vectors of its date need more than a quarter of the heap | Give the server the heap the reason names (where it is set for each way to start: the first table of [section 14](#14-memory-caches-and-capacity)) and restart it: it writes the file again with the column in it. As a rule, the heap is 4 × 8 bytes × the date's rows × the length of a vector, over all vector columns of the table: 200,000 trades with 509 scenarios need about 3.1 GB |
+| the column needs more than one mapping holds (1.9 GB) | No setting changes it, and more heap does not help: about 490,000 trades with 509 scenarios is the most one column holds. The column is read from the lake |
+
+A table with deletes,
 an effective table (a row only when an entity changes), a time-travel read (`known_at` or a version) and a memory lake (`mem://`) read cold by design; a memory lake's
 connector status says *memory lake: not managed*, because its tables are already in memory and no file is written for it.
 

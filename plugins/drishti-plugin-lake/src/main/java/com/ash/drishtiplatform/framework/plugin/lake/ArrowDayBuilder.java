@@ -89,6 +89,9 @@ final class ArrowDayBuilder implements HotBuilder, HotStamping, com.ash.drishtip
         }
     }
 
+    /** What a cold column means to who asks. */
+    private static final String SLOWER = ". Every answer is right; what reads the column goes to the lake and is slower";
+
     /** The metadata key of a vector column left out of the file. */
     private static final String COLD = "cold:";
 
@@ -310,9 +313,11 @@ final class ArrowDayBuilder implements HotBuilder, HotStamping, com.ash.drishtip
                     if (needs.fit(room)) {
                         throw new IOException("written without " + key.substring(COLD.length()) + " for want of memory, and there is room for it now");
                     }
-                    coldNotes.add("vector column " + key.substring(COLD.length()) + " needs at least " + (needs.column() >> 20) + " MB, the vectors of its date " + (needs.date() >> 20)
-                            + " MB: more than one mapping holds (" + (MAX_BYTES >> 20) + " MB) or than a file may take of the heap while it is written (" + (room >> 20)
-                            + " MB), so reads of it are COLD");
+                    String why = "vector column " + key.substring(COLD.length()) + " is COLD for its size: ";
+                    coldNotes.add(needs.column() > MAX_BYTES
+                            ? why + "it needs at least " + (needs.column() >> 20) + " MB, more than one mapping holds (" + (MAX_BYTES >> 20) + " MB)" + SLOWER + "; no setting changes it"
+                            : why + "the vectors of its date need at least " + (needs.date() >> 20) + " MB of heap while the file is written, and a date may take " + (room >> 20) + " MB, a quarter of it"
+                                    + SLOWER + "; a heap of at least " + Math.ceilDiv(needs.date() * 4, 1L << 30) + " GB keeps it hot (drishti.launch.heap, or -Xmx)");
                 }
             }
             int b = 0;
@@ -338,7 +343,7 @@ final class ArrowDayBuilder implements HotBuilder, HotStamping, com.ash.drishtip
                     }
                     if (len > cap) {
                         cold = "column " + name.substring(2) + " buffer is " + (len >> 20) + " MB: more than one mapping holds (" + (cap >> 20)
-                                + " MB), so reads of it are COLD";
+                                + " MB), so reads of it are COLD" + SLOWER + "; no setting changes it";
                     } else {
                         bufs[k] = part(mapper, file, off, len, cap);
                     }

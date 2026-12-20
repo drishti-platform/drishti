@@ -127,6 +127,7 @@ consistent namespace, or accept the risk with `accept-ap-risk: true` in the `dat
 | Feature | Aerospike |
 |---|---|
 | Atomic commits, replace and append, a batch committed once, undo, delete of dates, time travel, compact, the sweep | yes (the segment log's) |
+| Rows changed behind the store: another client writing the records | not supported: the commit log does not name the change, so open screens, hot memory and engines go on with the rows they have. Load, replace or delete through the Lake |
 | Concurrent writers | yes (a generation check on the log) |
 | Server-side filters | none: every row is tested by the same filter as in the other stores |
 | Tables another engine wrote | not read: the store reads only tables it wrote |

@@ -3600,6 +3600,9 @@ BI reads only tables and models of the table layer, and only Rachana. Nothing is
 | Intraday P&L updates look late, or are missing | intraday is a preview in this release and not for production use: the Kafka stream is off unless a site turns it on, and files act only when a site loads a batch of run kind `INTRADAY`; end-of-day VaR is not affected | do not rely on intraday figures; use the end-of-day run |
 | The server refuses a lake file that says `format: files` | a whole lake on plain files is not supported yet | use `delta` or `iceberg` ([the files layout](stores/files.md)) |
 | Inserting a library fragment in the Studio does nothing useful | the report is at language level 1.7 and the insert needs 1.8 | under Advanced change the report's first line to `rachana: 1.8`, and insert again |
+| A chart drilling from year to quarter shows `DRS-9020` | the chart is ordered by its date, the default | order the chart by its measure; no wrong figure is shown |
+| A masked name is a dash in a chart | the mask is applied in charts as a dash; the name stays hidden | tables and exports show the mask |
+| A page stops waiting for a VaR answer on a large date | the console waits one minute (two for some pages); the server goes on building the date | ask again a little later |
 | A visual says Stale, Not updating (`DRS-9181`/`9182`/`9183`), Asked once | the channel dropped; too many standing queries (`drishti.model.mq.max-subscriptions-per-user`) or a past date; the page follows 12 visuals (a board 16) |
 | A Perspective grid, pivot or chart of an older report is a plain table; `•••` in a column | no BI page loads WebAssembly: change the visual to a `matrix` or a chart; the column is masked for you |
 | A board tile says "Not available"; never changes colour | the report or visual is gone or not yours (`GET /api/v1/bi/boards/{id}`: `problems` with `DRS-9052`); `on:` names a column the tile lacks, or the value is masked |

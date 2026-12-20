@@ -29,7 +29,7 @@ Drishti runs code people write in two places only: **SQL on the server** and **P
 how to use both: the **Notebook** (SQL and Python cells over the rows you may see), **Python measures and visuals** in reports,
 **Transforms** and the **Transform editor** for data prep, the command line, the limits and errors, and what an administrator does to
 turn Python on. How the runtime is built (the pool, its workers, the sandbox, the lock file) is in
-[ARCHITECTURE.md](../../architecture/ARCHITECTURE.md) section 29. Reports themselves are in [BI_GUIDE.md](README.md); a
+[ARCHITECTURE.md](../../architecture/ARCHITECTURE.md) section 29. Reports themselves are in [Reports and the designer](REPORTS.md); a
 walk-through of everything here is [the Notebook tutorial](NOTEBOOK_AND_PYTHON.md).
 
 ### Contents
@@ -73,8 +73,8 @@ pool, which runs it in a strict sandbox (no network, its own folder, time and me
 | a chart the visual catalogue does not have | a **Python visual** ([section 3](#3-python-measures-and-visuals)) |
 | a join or reshaping easier in pandas, published as a dataset | a **Transform** ([section 4](#4-transforms-a-table-in-a-table-out)) |
 | clean raw rows step by step, without typing YAML | the **Transform editor** ([section 5](#5-data-prep-the-transform-editor)) |
-| a table whose rows a build function makes | a **Python-driven table** ([BI_GUIDE.md](TABLES_AND_MODELS.md#114-python-driven-tables-and-models)) |
-| slice and total a table | the **Pivot** ([BI_GUIDE.md](PIVOT.md)), then a report |
+| a table whose rows a build function makes | a **Python-driven table** ([Python-driven tables and models](TABLES_AND_MODELS.md#114-python-driven-tables-and-models)) |
+| slice and total a table | the **Pivot** ([Pivot](PIVOT.md)), then a report |
 
 Python runs only once an administrator has switched on the compute pool ([section 9](#9-for-administrators-turning-python-on)), and
 only on a Linux server; elsewhere every page says why it cannot run.
@@ -183,7 +183,7 @@ packages a cell may import are the pinned allow-list ([section 9.3](#93-the-pinn
 
 **Save as a notebook** stores the extract's definition and every cell as a BI item of kind **`notebook`**: in *My workspace* (or, if you
 opened a notebook you may edit, as a new version of it). It has versions, diffs, review and publishing like any item
-([BI_GUIDE.md](README.md)); *Open in the Notebook* on the item page (or `/bi/notebook?item=<id>`, or the notebook picker)
+([Publishing and governance](GOVERNANCE_AND_AI.md#2-publishing-and-governance-versions-review-certification-lineage-impact-environments)); *Open in the Notebook* on the item page (or `/bi/notebook?item=<id>`, or the notebook picker)
 reopens it: the extract is rebuilt for whoever opens it, so **a notebook shared with someone else shows *their* rows**. Outputs are not
 stored, only the code.
 
@@ -208,7 +208,7 @@ cells:
 A cell is `sql` or `python`; slicing is the Pivot's, so a notebook saved with a `slice` cell opens with that cell left out and a line
 saying so. A notebook may also carry the catalogue's keys (`sample`, `tags`, `endorsement`, `owner`, `audience`); a shipped one is
 `modules/<domain>/rupaka/notebooks/pnl-vs-exposure-pandas.notebook.yaml`. A notebook's cells can also become a Python-driven table's build
-function ([BI_GUIDE.md](TABLES_AND_MODELS.md#114-python-driven-tables-and-models)).
+function ([Python-driven tables and models](TABLES_AND_MODELS.md#114-python-driven-tables-and-models)).
 
 #### 2.6 Promote
 
@@ -381,7 +381,7 @@ A Python item lives where every BI item lives: **shipped** in `config/rupaka/pyt
 governance is special:
 
 * every save is a saved state (diff, restore); **publish** checks the manifest and refuses a bad one with `DRS-9070`; a workspace that
-  requires review needs a second person to approve it ([BI_GUIDE.md](README.md));
+  requires review needs a second person to approve it ([Publishing and governance](GOVERNANCE_AND_AI.md#2-publishing-and-governance-versions-review-certification-lineage-impact-environments));
 * a report that names the item runs **what was published** for every viewer; someone who edits the item (a contributor or better in its
   workspace) runs the **draft**, so a change can be tried before it is published; the run line under the visual shows the version;
 * it has an owner, tags, endorsement and an audience like any item, and appears in the catalogue (`kind=python`) and in bundles.
@@ -408,7 +408,7 @@ checked, so the measure is shown by a **python visual** (below), not mixed into 
 `by` and `inputs` that this person may see, and the pool calls the item once per group. Checks: the item is named, `inputs` is not empty,
 every name is a column, all of one table (`DRS-9012`); `expr` and `python` together are `DRS-9010`. The model is checked **without**
 looking the item up (an item can be published after it), so a wrong item name appears when a report runs it (`DRS-9001`/`9070`). The
-keys of a model's measures are in [BI_GUIDE.md](TABLES_AND_MODELS.md).
+keys of a model's measures are in [Tables and models](TABLES_AND_MODELS.md).
 
 #### 3.6 The python visual in a report
 
@@ -478,7 +478,7 @@ def render(table, params):
 
 What comes back from the worker is data, as with ECharts: `{"kind": "vega-lite", "spec": {...}, "ms": 258}`. The page has no Vega:
 drishti-chart translates the specification (`fromVegaLite`) and draws it, and a feature it does not translate is refused in words with what
-to use instead (`DRS-9077`; the list is with the report's own Vega-Lite visuals in [BI_GUIDE.md](README.md)). The rules:
+to use instead (`DRS-9077`; the list is with the report's own Vega-Lite visuals in [Vega-Lite visuals](REPORT_FILE_FORMAT_STATEMENTS.md#16-vega-lite-visuals)). The rules:
 
 * **The data is inside the specification** (`data.values`). A `url` or a `loader` anywhere in it is refused, in the sandbox (`DRS-9073`: "a
   Vega-Lite specification may not load anything from a URL or name a loader") and again in the page. An expression such as
@@ -501,7 +501,7 @@ def render(table, params):
 ```
 
 The answer is at most 4 MB. A report can also hold a Vega-Lite visual with **no Python at all** (`type: vega-lite`,
-[BI_GUIDE.md](README.md)).
+[Vega-Lite visuals](REPORT_FILE_FORMAT_STATEMENTS.md#16-vega-lite-visuals)).
 
 #### 3.9 Tests shipped with an item
 
@@ -602,7 +602,7 @@ PUT /api/v1/alerts/rules/Vol
  "condition": {"type": "threshold", "op": "above", "value": 5000}, "trigger": {"mode": "after-load"}}
 ```
 
-The rest of alerts (conditions, triggers, delivery) is in [BI_GUIDE.md](README.md).
+The rest of alerts (conditions, triggers, delivery) is in [Alerts on numbers](DISTRIBUTION_AND_ALERTS.md#2-alerts-on-numbers).
 
 ### 4. Transforms: a table in, a table out
 
@@ -964,7 +964,7 @@ in [OPERATIONS_GUIDE.md › Compute workers](../OPERATIONS_GUIDE.md#15-compute-w
 
 1. Use a **Linux** server with Landlock (kernel 5.13 or later) and unprivileged user namespaces ([section 7.1](#71-what-the-sandbox-enforces)).
 2. In `config/compute/compute.yaml` set `compute.enabled: true` (or the environment variable `DRISHTI_COMPUTE_ENABLED=true`), and point
-   `drishti.python` (`DRISHTI_PYTHON`) at the interpreter the workers use (the one Python of the node; the old `compute.python` key in compute.yaml is retired and stops the start).
+   `drishti.python` (`DRISHTI_PYTHON`) at the interpreter the workers use (the one Python of the node; a `compute.python` key in compute.yaml stops the start).
 3. Keep the shipped pool `python` as it is: `engines: [drishti_engine_python.items:ItemsEngine]`, `isolation: strict`, `mode: fork`. A pool that
    is missing or not strict makes every run answer `DRS-9074`.
 4. Restart the server, then check `GET /api/v1/bi/python/runtime` (or open the Notebook): `"runs": true`.
@@ -1270,7 +1270,7 @@ limit: 10000
 
 To put desks down, currencies across and notional in the cells, use the **Pivot**, the one grid for slicing any table: the *Pivot* link in the BI rail,
 or the Notebook's own line *To slice and total a table, use the Pivot*. Its totals are the whole table's, worked out by the server
-([BI_GUIDE.md](README.md)); **on the command line** `PIVOT <table> <GO>` opens it on a table, and a pivot view is saved as YAML there.
+([Pivot](PIVOT.md)); **on the command line** `PIVOT <table> <GO>` opens it on a table, and a pivot view is saved as YAML there.
 The Notebook is for what a grid cannot say: SQL over the model and Python.
 
 You should see the Pivot open with its source picker: choose the trades' table, then drag `DESK` to Rows, `CURRENCY` to Columns and `NOTIONAL` to Values.
@@ -1410,7 +1410,7 @@ CP-BRAMBLE           Bramble Asset Management      Asset management  6,448,473.6
 ```
 
 The item is `modules/<domain>/rupaka/python/pnl-vs-exposure.python.yaml` (the model queries hand their columns over as the models name them, `NAME` and `SECTOR`;
-the Transform renames them to the table's own `name` and `sector`); the reference is [BI_GUIDE.md › Python in BI: measures, visuals and data prep written in Python, section 13](#4-transforms-a-table-in-a-table-out).
+the Transform renames them to the table's own `name` and `sector`); the reference is [Transforms: a table in, a table out](#4-transforms-a-table-in-a-table-out).
 
 How would you write such a Transform? In the **Notebook**, with **two extracts**. Open the notebook **Desk P&L vs counterparty exposure, in pandas** (the Notebook box in the Extract card).
 
@@ -1429,7 +1429,7 @@ You should see, beside the button, that a Python Transform draft was saved in yo
 cell's `result` is returned, and the next step is *a dataset of its table: source: { python: <this item>, inputs: { <name>: <a model query> } }, one
 input per parameter of run(), in this order*. Open the draft, **Check the Python**, publish it, and make that dataset. Nothing is published by promoting.
 
-**In the UI** the Python dataset is the dataset wizard's source **A Python Transform** ([BI_GUIDE.md › Datasets: the YAML, the expression language and the security rules, section 15](TABLES_AND_MODELS.md#110-a-table-of-your-own-step-by-step)):
+**In the UI** the Python dataset is the dataset wizard's source **A Python Transform** ([A table of your own, step by step](TABLES_AND_MODELS.md#110-a-table-of-your-own-step-by-step)):
 **Models → New dataset**, choose the Transform by its title, give each input of `run()` its model query (a model, the fields and the measures to hand
 over), and list the columns the Transform returns with their types; **Preview** runs it for you before you save. **From the YAML** it is the
 `source: { python: ..., inputs: { ... } }` above; **Make it a model** on its page puts a model over it, where its measures go.
@@ -1448,7 +1448,7 @@ A Python item can also carry **tests**. Open the item **Desk P&L volatility** (t
 
 ![Check on the Python measure: the manifest and source checks, then its three tests, each run in the sandbox](../../tutorials/img/t14/18-python-tests.jpg)
 
-You should see `Tests: 3 of 3 passed.` and a line for each (`passed · the standard deviation of one desk · 1.2909944487358056`). The sample is shipped (read-only); in a copy of it in your own workspace, change a number in an `expect:` and check again: that test says `FAILED` with what it expected and got, and **publishing** through the console is refused (`DRS-9076`) until it passes. [BI_GUIDE.md](#3-python-measures-and-visuals) sections 14 and 15 have the rules.
+You should see `Tests: 3 of 3 passed.` and a line for each (`passed · the standard deviation of one desk · 1.2909944487358056`). The sample is shipped (read-only); in a copy of it in your own workspace, change a number in an `expect:` and check again: that test says `FAILED` with what it expected and got, and **publishing** through the console is refused (`DRS-9076`) until it passes. [Tests shipped with an item](#39-tests-shipped-with-an-item) has the rules.
 
 ### Step 10 · Where a SQL cell runs, and promote into a report you already have
 
@@ -1487,7 +1487,7 @@ filter `trade.CURRENCY eq USD`) below what was there. The reader understands Dri
 ```
 
 A SQL cell of **another** model is not added to an existing report (a report reads one model: `DRS-9070` names both); promote it to a new draft.
-[USER_GUIDE.md › The Notebook](../USER_GUIDE.md#the-notebook) section 6 has the details.
+[The Notebook in the user guide](../USER_GUIDE.md#the-notebook) has the details.
 
 ### Step 11 · Calc: the BI engine as a DataFrame; a Python measure in an alert
 
@@ -1565,8 +1565,7 @@ total** (group by `PORTFOLIO` and `tenor_bucket`, the column `NOTIONAL`, `sum`).
 
 You should see `Ran 5 steps on trades 1,000 rows` and nine rows, `BOOK-COMM-1 1-2Y 90,937,298.74` first. Pick any step to see its own rows again; ✎ edits
 a step, ↑ ↓ move it, × removes it. Under **4. Save**, tick `PORTFOLIO` and `tenor_bucket` (*Each row is one*) and **Save as drafts**: you should see
-*Saved as two drafts in your workspace: the Python item and the dataset*. Check and publish the Python item, then the dataset ([BI_GUIDE.md › Python in BI: measures, visuals and data prep written in Python,
-section 13](#4-transforms-a-table-in-a-table-out)).
+*Saved as two drafts in your workspace: the Python item and the dataset*. Check and publish the Python item, then the dataset ([Transforms: a table in, a table out](#4-transforms-a-table-in-a-table-out)).
 
 **The YAML** was written for you; open *YAML: what is saved* to read it (and edit it, then **Read the YAML back**, if you like). The Python item
 ([data/endur-trades-cleaned.python.yaml](../../tutorials/data/endur-trades-cleaned.python.yaml)) holds the steps after their `# step:` comments:
@@ -1625,13 +1624,12 @@ bi-04b126d3c4  dataset  ENDUR trades, cleaned  draft in My workspace
 ```
 
 The steps run where every Python item runs, on the server's compute pool; the snippets write each value as a literal, never as code. The reference is
-[BI_GUIDE.md › Python in BI: measures, visuals and data prep written in Python, section 17](#5-data-prep-the-transform-editor).
+[Data prep: the Transform editor](#5-data-prep-the-transform-editor).
 
 ### Next steps
 
 - [Tutorial 10](../../tutorials/10-ai-assistant.md): ask the data in words.
-- [BI_GUIDE.md](#3-python-measures-and-visuals): the manifest, where Python runs, the sandbox in full, `DRS-9070` to `9075`, section 13 for the Transform and
-  section 17 for the Transform editor and the snippets. [USER_GUIDE.md](../USER_GUIDE.md#the-notebook): the page, limits and notebooks. [USER_GUIDE.md](CALC.md) is Calc, the Python panel inside a screen.
+- [Python measures and visuals](#3-python-measures-and-visuals): the manifest, where Python runs, the sandbox in full, `DRS-9070` to `9075`; [Transforms](#4-transforms-a-table-in-a-table-out) and [the Transform editor](#5-data-prep-the-transform-editor) for data prep and the snippets. [The Notebook in the user guide](../USER_GUIDE.md#the-notebook): the page, limits and notebooks. [Calc](CALC.md) is the Python panel inside a screen.
 
 ### If something goes wrong
 

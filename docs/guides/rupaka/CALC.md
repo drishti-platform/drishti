@@ -390,8 +390,8 @@ Give it:
 - **Configuration or a pack**: `calc: true` on the role (`roles: { quant: { kinds: ["*"], calc: true } }`).
 - **API**: `PUT /api/v1/admin/role-definitions/{name}` with `"calc": true` ([ADMIN_GUIDE.md](../ADMIN_GUIDE.md#11-the-users-and-roles-api)).
 
-The power is kept in the identity database's `drishti_role_power` table (one row per role and power), which a
-database made by an earlier release gains at the next start, without a migration.
+The power is kept in the identity database's `drishti_role_power` table (one row per role and power), which the
+database creates at start, without a migration.
 
 ## 10. Saving your own snippets
 
@@ -530,7 +530,7 @@ Server endpoints (under `/api/v1`, with a token as usual):
 | `GET` | `/me/calc-snippets` | The caller's snippets (needs `calc`) |
 | `PUT` / `DELETE` | `/me/calc-snippets/{name}` | Save `{"code", "description", "kind"}` / delete one (needs `calc`) |
 | `GET` | `/search/columns/{kind}?paths=PRICE,SECTOR&limit=` | Whole columns of the business date (needs `calc` and the kind); without `paths`, the fields kept as columns |
-| `GET` | `/packs` | Each pack now carries `python: {enabled, snippets: [{title, description, kinds, code, file}]}` |
+| `GET` | `/packs` | Each pack carries `python: {enabled, snippets: [{title, description, kinds, code, file}]}` |
 
 The console's own (same-origin, for the page): `GET /api/calc/snippets?kind=`, `PUT` / `DELETE /api/calc/snippets/{name}`,
 `GET /api/calc/search?q=`, `GET /api/calc/columns/{kind}?paths=&limit=`, each refusing users without `calc` (`403

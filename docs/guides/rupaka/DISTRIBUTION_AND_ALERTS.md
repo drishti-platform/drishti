@@ -22,7 +22,7 @@
 Business intelligence: [Index](README.md) · [Pivot](PIVOT.md) · [Pivot at scale and the risk cubes](PIVOT_SCALE_AND_CUBES.md) · [Tables and models](TABLES_AND_MODELS.md) · [Reports and the designer](REPORTS.md) · [The report file, formatting and statements](REPORT_FILE_FORMAT_STATEMENTS.md) · [Models and datasets for reports](TABLES_AND_MODELS.md#models-and-datasets-for-reports) · [Live reports, boards and background runs](LIVE_REPORTS_AND_BOARDS.md) · **Distribution, subscriptions and alerts** · [Governing BI and AI in BI](GOVERNANCE_AND_AI.md) · [The Notebook and Python](NOTEBOOK_AND_PYTHON.md) · [Calc: Python in your own browser](CALC.md) · [Groupings and analytics](GROUPINGS_AND_ANALYTICS.md)
 <!-- nav:end -->
 
-The Reports page and scheduled searches, export (PDF, PNG, Excel, CSV), subscriptions, webhooks and text messages, alerts on numbers, and embedding a report; with the tutorials for BI that runs itself and for scheduled searches.
+The Reports page and scheduled searches, export (PDF, PNG, Excel, CSV), subscriptions, webhooks and text messages, and alerts on numbers; with the tutorials for BI that runs itself and for scheduled searches. A Drishti view inside your own web page is [tutorial 20](../../tutorials/20-embed-drishti.md).
 
 ## Contents
 
@@ -81,7 +81,7 @@ the business date.
 
 In a PDF or PNG of a report, a card is its value, a chart (bar, column, line, area, pie, donut, waterfall, treemap) is bars of its first measure
 above its data (a line or area as lines over the whole series), every other type its data table; text, images, buttons and slicers are left out
-(the slicers' choices are written in the header). A statement page exports as the statement (section 12). A view is drawn as a share's picture
+(the slicers' choices are written in the header). A statement page exports as the statement ([The report file, section 4](REPORT_FILE_FORMAT_STATEMENTS.md#4-statements-paginated-reports-page-exact-one-per-reader)). A view is drawn as a share's picture
 is, with "Exported by …" across the page.
 
 **Charts in the workbook.** A bar, column, line, area, pie or donut visual is written with a real Excel chart on its data sheet, reading the
@@ -183,7 +183,7 @@ that attaches a file says in the body what it holds, with a link to open it in D
   with an address keeps it, but it is skipped at every send.
 * **Who may subscribe whom.** Anyone may subscribe **themselves**; subscribing other people or a role needs `bi-author` or an administrator
   (`DRS-9061` otherwise). The subscriber must be able to open the target.
-* **Statements** are burst, one per recipient (section 12.6).
+* **Statements** are burst, one per recipient ([The report file, section 4.6](REPORT_FILE_FORMAT_STATEMENTS.md#46-pdf-excel-and-bursting-through-subscriptions)).
 * **A written summary** at the top of each email (*Open the email with a short written summary*, `narrative: true`): offered only when AI is on.
   Each recipient's email opens with two or three sentences that word **their own** figures, written as that recipient under the feature
   `subscription-narrative`, from their render with every masked column left out (at most
@@ -254,11 +254,11 @@ row rules and masks, by the same engine call the screen makes; a number masked f
 | **A visual of a report** (`type: visual`) | `report`, `page`, `visual`, optionally `measure` (a column), `reduce` and `state` (the filters you had on the screen; the date is never kept) | the column of the visual's answer; for many rows `reduce`: `first`, `last`, `sum`, `min`, `max`, `avg`, `count` | when the model has a live table |
 | **A measure of a model** (*Watch: measure of a model*) | the model (or a pack table), one of **its measures**, optional filters chosen from its fields | the measure over the latest business date (a model query; `reduce` when it could answer several rows) | when the model has a live table |
 | **A field of a Sutra entity** (`type: field`) | `kind`, `id`, `field` (a path or any Rachana expression over the entity) | the field, through your field masks | when the source pushes |
-| **A board tile** | the tile's `notify:` (section 14.3) | its colour as a level | when the report is live |
+| **A board tile** | the tile's `notify:` ([Live reports and boards, section 2.3](LIVE_REPORTS_AND_BOARDS.md#23-alerts-a-tile-changes-colour)) | its colour as a level | when the report is live |
 
 *Alert me* is on every visual that shows numbers, and in the dialog that opens when you click a number on a view (beside *Discuss*). A **Python
 measure** can be watched too: it is read for each person it is judged for, on the server's compute pool, over that person's rows; prefer a schedule
-or `after-load` to `live` for it ([BI_GUIDE.md](README.md)). An alert whose number is masked for its owner when it is saved is refused
+or `after-load` to `live` for it ([Alerts on numbers](#2-alerts-on-numbers)). An alert whose number is masked for its owner when it is saved is refused
 (*the value this alert watches (MTM) is masked for you, so it could never be read*); a question that answers several rows without `reduce` is
 refused with the way to choose one.
 
@@ -278,7 +278,7 @@ PUT /api/v1/alerts/rules/Vol
 
 | Trigger | Keys | The alert looks |
 |---|---|---|
-| **schedule** (default `hourly`) | `schedule`: the words of subscriptions (section 18.3) | at those times; after a restart it does not catch up |
+| **schedule** (default `hourly`) | `schedule`: the words of subscriptions ([section 1.3](#13-subscriptions)) | at those times; after a restart it does not catch up |
 | **after-load** | `kind` (optional) | `load-delay` (5 s) after a data load announced ready ([DATA_GUIDE.md](../DATA_GUIDE.md#1-telling-drishti-new-data-has-landed)); a "no data" alert looks after every load |
 | **live** | `debounce` (default 10 s) | when the source changes, once changes have been quiet for the debounce, and at least every `live-max-wait` (2 min); needs a live source |
 
@@ -306,7 +306,7 @@ reading that cannot be judged (masked, no data yet, an error) never fires and ne
 |---|---|---|
 | **Inbox** | a row of type `alert` (the *Alerts* tab), a toast and a count on the bell | always on unless you turn it off ([USER_GUIDE.md](../USER_GUIDE.md)) |
 | **Email** | one mail to **the address on your account**, `Drishti alert: <title>` | users only; a failed send is retried (`drishti.retry.alerts.*`, `drishti.alerts.max-attempts`, 4), a refused address is permanent |
-| **Webhook** | a signed post (section 18.4) | one per alert per cooldown, **never a number** |
+| **Webhook** | a signed post ([section 1.4](#14-webhooks-and-text-messages)) | one per alert per cooldown, **never a number** |
 | **Text** | a text to your own number | the title, severity and a link |
 | **Chat bridges** | a post to every bridge whose route lists `alert` | **never a number**; at most one post per alert per cooldown ([CONFIGURATION.md](../../admin/CONFIGURATION.md), `drishti.alerts.bridges`) |
 
@@ -438,11 +438,11 @@ yet), and **as YAML** (what the UI writes, which you can keep in git).
 
 A dataset keeps its rows in layers it builds from the source. They are rebuilt when a data load arrives (tutorial 12), when someone
 asks, and on a **schedule** set on the dataset. A dataset is a table of the **table layer** (`rachana: 3`): it says where the rows come from and
-what one row is, and its measures live in a **model** over it ([BI_GUIDE.md section 23](TABLES_AND_MODELS.md#1-models-and-datasets-what-a-report-reads)).
+what one row is, and its measures live in a **model** over it ([Models and datasets: what a report reads](TABLES_AND_MODELS.md#1-models-and-datasets-what-a-report-reads)).
 
 **In the UI** there are two ways to set the schedule, and neither needs the YAML:
 
-- **In the dataset wizard** (**Models → New dataset**, the wizard of [BI_GUIDE.md › Datasets: the YAML, the expression language and the security rules, section 15](TABLES_AND_MODELS.md#110-a-table-of-your-own-step-by-step)):
+- **In the dataset wizard** (**Models → New dataset**, the wizard of [A table of your own, step by step](TABLES_AND_MODELS.md#110-a-table-of-your-own-step-by-step)):
   on the *Columns* step choose **Refresh** *business days at 06:30* (or *when new data loads*); the YAML of the *Save* step shows the line it writes,
   `refresh: business-days 06:30`.
 - **On the dataset's own page**, when it has no schedule: the **Refresh** section says *No refresh schedule* and, for an author who may edit the draft,
@@ -830,7 +830,7 @@ DESK-INFL,-1.28917764794E9
 and one line per desk, the largest MTM first. Large amounts are written in exponent form (`4.4844818514400015E9` is 4,484,481,851.44): spreadsheets read
 them as numbers. Every export carries your **business date and slicer choices**, is built as you (masked fields stay
 masked), and is audited; limits (rows per sheet, file size, time) are settings of `drishti.distribution.export.*`. There is no YAML: an export is a
-request, and a **subscription** (step 31) is the export written down. [BI_GUIDE.md](#1-distribution-the-reports-page-export-and-subscriptions) has them.
+request, and a **subscription** (step 31) is the export written down. [Distribution: the Reports page, export and subscriptions](#1-distribution-the-reports-page-export-and-subscriptions) has them.
 
 ### Step 36 · Say what a number should be
 
@@ -922,13 +922,13 @@ fail  Every desk has trades: expected 1 or more, found 0
 
 You should see the same tests fail **as `viewer`**: the model's row rule names `admin`, `risk` and `bi-writer`, and a role no rule names sees no rows
 (the model designer's **Security** tab warns about exactly this, `DRS-9131`). A test run as a role is the quickest way to see what a reader gets. The
-same words work in a report and in a model; [BI_GUIDE.md › Reports: the YAML, the visuals and how they behave, section 17](REPORT_FILE_FORMAT_STATEMENTS.md#112-expected-values-in-a-report) has every form of `expect`.
+same words work in a report and in a model; [Expected values in a report](REPORT_FILE_FORMAT_STATEMENTS.md#112-expected-values-in-a-report) has every form of `expect`.
 
 ### Step 37 · Charts in the workbook, a summary in the mail, a webhook and a text
 
-Four small things make what leaves Drishti more useful; none changes how you work.
+Four small things make what leaves Drishti more useful.
 
-**Charts in Excel.** Export the *Overview* page as Excel again: a bar, column, line, area, pie or donut visual now has a **native Excel chart** beside its data (open it in Excel or LibreOffice and edit it as any chart). It reads the sheet's own cells, so a column masked for the reader is text and never plotted.
+**Charts in Excel.** Export the *Overview* page as Excel: a bar, column, line, area, pie or donut visual has a **native Excel chart** beside its data (open it in Excel or LibreOffice and edit it as any chart). It reads the sheet's own cells, so a column masked for the reader is text and never plotted.
 
 ![The Excel export of the Overview page, opened in LibreOffice: the data sheet with its native chart](../../tutorials/img/t11/18-excel-chart.jpg)
 
@@ -936,7 +936,7 @@ Four small things make what leaves Drishti more useful; none changes how you wor
 
 **A webhook and a text.** An administrator defines webhooks and one text gateway (`drishti.notify.*`, [CONFIGURATION.md](../../admin/CONFIGURATION.md#drishtinotify--webhooks-and-text-messages-for-alerts-and-subscriptions)); the form then offers them by name, plus a field for your own mobile number:
 
-You should see a webhook per defined name and, once a gateway is set up, *Text each recipient who has given a number a link to it* (the picture is in [BI_GUIDE.md › Distribution: scheduled reports, export, subscriptions, alerts and embedding, section 6](#14-webhooks-and-text-messages)). A webhook post is signed (`X-Drishti-Signature`) and holds the title and a link, never a figure; so does a text. The alert form has the same two boxes. In the subscription's YAML they are `webhooks: [ops]` and `sms: true`. [BI_GUIDE.md › Distribution: scheduled reports, export, subscriptions, alerts and embedding, section 6](#14-webhooks-and-text-messages).
+You should see a webhook per defined name and, once a gateway is set up, *Text each recipient who has given a number a link to it* (the picture is in [Webhooks and text messages](#14-webhooks-and-text-messages)). A webhook post is signed (`X-Drishti-Signature`) and holds the title and a link, never a figure; so does a text. The alert form has the same two boxes. In the subscription's YAML they are `webhooks: [ops]` and `sms: true`. [Webhooks and text messages](#14-webhooks-and-text-messages).
 
 #### Part E · Scheduled searches and subscriptions
 
@@ -1117,4 +1117,4 @@ $ curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" http://localhost:18480/api/v
 Swap for Vera | after-load trade | pdf | vera | load
 ```
 
-You should see one line for each, its name, schedule, format or destination, recipients and which day's data. [BI_GUIDE.md](#1-distribution-the-reports-page-export-and-subscriptions) lists the whole API (`PUT /api/v1/me/subscriptions/{name}` and friends, for a session, not a token) and the retry rules.
+You should see one line for each, its name, schedule, format or destination, recipients and which day's data. [Distribution: the Reports page, export and subscriptions](#1-distribution-the-reports-page-export-and-subscriptions) lists the whole API (`PUT /api/v1/me/subscriptions/{name}` and friends, for a session, not a token) and the retry rules.

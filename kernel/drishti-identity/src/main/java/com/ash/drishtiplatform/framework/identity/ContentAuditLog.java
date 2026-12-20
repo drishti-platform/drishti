@@ -26,6 +26,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -40,16 +41,26 @@ import java.util.concurrent.locks.ReentrantLock;
  * appends to its own per-day segments {@code audit/<yyyy-MM-dd>/<node>-<nnnn>.jsonl} (a new segment past 512 KB), one JSON line per event,
  * each chained to the node's previous line by hash ({@code hash = sha256(prev, fields)}); {@code audit-heads/<node>.json} holds the node's
  * count and newest hash, so removed rows show. A read merges every node's segments, newest first.
+ *
+ * <p><b>Group commit.</b> A put writes the whole segment again, so one put per event would make many callers wait for each other's. A caller
+ * puts its event in a queue and waits for its turn to write; whoever gets the turn writes every event waiting (at most {@link #GROUP}) with
+ * one segment put and one head put, and the others find theirs stored. {@link #record} still returns only when the event and the head are in
+ * the store, and a write that fails is thrown to every caller of the group.
  */
 public final class ContentAuditLog {
 
     static final String ROOT = "audit/";
     static final String HEADS = "audit-heads/";
     static final int SEGMENT_BYTES = 512 * 1024;
+    /** The most events one turn writes. */
+    static final int GROUP = 500;
 
     private final ContentStore store;
     private final String node;
-    private final ReentrantLock lock = new ReentrantLock();
+    private final ReentrantLock queueLock = new ReentrantLock();
+    private final ArrayDeque<Waiting> queue = new ArrayDeque<>();
+    /** The turn to write: held during the store's calls; guards the fields below and {@link Waiting}'s. */
+    private final ReentrantLock turn = new ReentrantLock();
     private String day;
     private int segment;
     private String segmentVersion;
@@ -76,50 +87,158 @@ public final class ContentAuditLog {
         return Seals.sha(prev + '\u001e' + Seals.join(node, n, e.at(), e.actor(), e.action(), e.subject(), e.detail()));
     }
 
+    /** An event whose caller waits for it: read and written by whoever holds the turn. */
+    private static final class Waiting {
+        final AuditLog.Event event;
+        /** Its line is in a stored segment (the head may still be behind). */
+        boolean stored;
+        boolean done;
+        Throwable failed;
+
+        Waiting(AuditLog.Event event) {
+            this.event = event;
+        }
+    }
+
     public void record(String actor, String action, String subject, String detail) {
-        recordAt(new AuditLog.Event(Instant.now(), actor == null ? "" : actor, action, subject == null ? "" : subject, detail == null ? "" : detail));
+        Waiting w;
+        queueLock.lock();
+        try {                                                               // the time is taken in the queue's order: no line of yesterday after one of today
+            w = new Waiting(new AuditLog.Event(Instant.now(), actor == null ? "" : actor, action, subject == null ? "" : subject, detail == null ? "" : detail));
+            queue.add(w);
+        } finally {
+            queueLock.unlock();
+        }
+        await(w);
     }
 
     /** Appends an event at its own time (the import of older events). */
     public void recordAt(AuditLog.Event e) {
-        lock.lock();
+        Waiting w = new Waiting(e);
+        queueLock.lock();
         try {
-            for (int attempt = 0; ; attempt++) {
+            queue.add(w);
+        } finally {
+            queueLock.unlock();
+        }
+        await(w);
+    }
+
+    /** Waits for the turn, and writes what waits until {@code mine} is done (the queue is in order, so that is the events before it and one group). */
+    private void await(Waiting mine) {
+        turn.lock();
+        try {
+            while (!mine.done) {
+                List<Waiting> group = new ArrayList<>();
+                queueLock.lock();
                 try {
-                    append(e);
-                    return;
-                } catch (DrishtiException ex) {
-                    if (ex.errorCode() != ErrorCode.CONTENT_CONFLICT || attempt >= 5) {
-                        throw ex;
+                    while (group.size() < GROUP && !queue.isEmpty()) {
+                        group.add(queue.poll());
                     }
-                    loaded = false;                                         // another process writes as this node: re-read and retry
+                } finally {
+                    queueLock.unlock();
+                }
+                Throwable failure = null;
+                try {
+                    write(group);
+                } catch (RuntimeException | Error ex) {
+                    failure = ex;
+                }
+                for (Waiting w : group) {
+                    w.failed = w.failed == null ? failure : w.failed;
+                    w.done = true;
                 }
             }
         } finally {
-            lock.unlock();
+            turn.unlock();
+        }
+        if (mine.failed instanceof RuntimeException ex) {
+            throw ex;
+        }
+        if (mine.failed instanceof Error err) {
+            throw err;
         }
     }
 
-    private void append(AuditLog.Event e) {
+    private void write(List<Waiting> group) {
+        for (int attempt = 0; ; attempt++) {
+            try {
+                append(group);
+                return;
+            } catch (RuntimeException | Error ex) {
+                loaded = false;                                             // the kept text may hold lines that are not stored: read the segment again
+                if (!(ex instanceof DrishtiException d) || d.errorCode() != ErrorCode.CONTENT_CONFLICT || attempt >= 5) {
+                    throw ex;
+                }
+                // another process writes as this node: re-read and retry what is not stored yet
+            }
+        }
+    }
+
+    /** The newest line of this node's chain: its number and hash. */
+    private record Tail(long count, String hash) {}
+
+    private void append(List<Waiting> group) {
         Optional<ContentStore.Item> headItem = store.get(HEADS + node + ".json");
-        long count = 0;
-        String prev = "";
+        Tail head = new Tail(0, "");
         if (headItem.isPresent()) {
             JsonNode h = read(headItem.get().bytes());
-            count = h.path("count").asLong();
-            prev = h.path("hash").asText("");
+            head = new Tail(h.path("count").asLong(), h.path("hash").asText(""));
         }
-        String d = dayOf(e.at());
-        if (!loaded || !d.equals(day)) {
-            openSegment(d);
+        if (loaded && group.stream().anyMatch(w -> !w.stored && w.event.at() != null && !dayOf(w.event.at()).equals(day))) {
+            loaded = false;                                                 // a new day opens another segment, which no longer shows what was added to the last one
         }
-        if (segmentText.length() > SEGMENT_BYTES) {
-            segment++;
-            segmentVersion = null;
-            segmentText = new StringBuilder();
+        Tail tail = loaded ? head : beyond(head);
+        List<Waiting> unsaved = new ArrayList<>();
+        for (Waiting w : group) {
+            if (w.stored || w.failed != null) {
+                continue;
+            }
+            String text;
+            Tail next;
+            String d;
+            try {
+                d = dayOf(w.event.at());
+                next = new Tail(tail.count() + 1, hashOf(tail.hash(), w.event, node, tail.count() + 1));
+                text = lineOf(w.event, next);
+            } catch (RuntimeException ex) {
+                w.failed = ex;                                              // an event that cannot be a line fails its own caller only
+                continue;
+            }
+            if (!loaded || !d.equals(day)) {
+                save(unsaved);
+                openSegment(d);
+            }
+            if (segmentText.length() > SEGMENT_BYTES) {
+                save(unsaved);
+                segment++;
+                segmentVersion = null;
+                segmentText = new StringBuilder();
+            }
+            segmentText.append(text);
+            unsaved.add(w);
+            tail = next;
         }
-        long n = count + 1;
-        String hash = hashOf(prev, e, node, n);
+        save(unsaved);
+        if (tail.count() > head.count()) {
+            ObjectNode h = ContentDocs.JSON.createObjectNode();
+            h.put("count", tail.count());
+            h.put("hash", tail.hash());
+            store.put(HEADS + node + ".json", h.toString().getBytes(StandardCharsets.UTF_8), headItem.map(ContentStore.Item::version).orElse(null));
+        }
+    }
+
+    /** Puts the open segment when it has unsaved lines. */
+    private void save(List<Waiting> unsaved) {
+        if (unsaved.isEmpty()) {
+            return;
+        }
+        segmentVersion = store.put(segmentKey(day, segment), segmentText.toString().getBytes(StandardCharsets.UTF_8), segmentVersion);
+        unsaved.forEach(w -> w.stored = true);
+        unsaved.clear();
+    }
+
+    private String lineOf(AuditLog.Event e, Tail at) {
         ObjectNode line = ContentDocs.JSON.createObjectNode();
         line.put("at", e.at().toString());
         line.put("actor", e.actor());
@@ -127,16 +246,38 @@ public final class ContentAuditLog {
         line.put("subject", e.subject());
         line.put("detail", e.detail());
         line.put("node", node);
-        line.put("n", n);
-        line.put("hash", hash);
-        String text = segmentText + line.toString() + "\n";
-        String v = store.put(segmentKey(day, segment), text.getBytes(StandardCharsets.UTF_8), segmentVersion);
-        segmentVersion = v;
-        segmentText = new StringBuilder(text);
-        ObjectNode head = ContentDocs.JSON.createObjectNode();
-        head.put("count", n);
-        head.put("hash", hash);
-        store.put(HEADS + node + ".json", head.toString().getBytes(StandardCharsets.UTF_8), headItem.map(ContentStore.Item::version).orElse(null));
+        line.put("n", at.count());
+        line.put("hash", at.hash());
+        return line + "\n";
+    }
+
+    /**
+     * The end of the chain when the head is behind it: lines whose segment was stored and whose head was not (the write failed or the process stopped
+     * between the two puts, or another process of this node is between them now). They are valid lines, so the chain goes on after them; a line
+     * that does not follow the head is left for {@link #verify} to show.
+     */
+    private Tail beyond(Tail head) {
+        List<String> mine = new ArrayList<>(store.list(ROOT).stream().filter(this::isMine).toList());
+        List<Line> after = new ArrayList<>();
+        for (int i = mine.size() - 1; i >= 0; i--) {                         // newest segment first, until one that the head covers
+            List<Line> ls = lines(store.get(mine.get(i)).map(ContentStore.Item::text).orElse(""));
+            after.addAll(0, ls.stream().filter(l -> l.n() > head.count()).toList());
+            if (ls.isEmpty() || ls.get(0).n() <= head.count() + 1) {
+                break;
+            }
+        }
+        Tail tail = head;
+        for (Line l : after) {
+            if (l.n() != tail.count() + 1 || !hashOf(tail.hash(), l.event(), node, l.n()).equals(l.hash())) {
+                break;
+            }
+            tail = new Tail(l.n(), l.hash());
+        }
+        return tail;
+    }
+
+    private boolean isMine(String key) {
+        return key.matches(java.util.regex.Pattern.quote(ROOT) + "[^/]+/" + java.util.regex.Pattern.quote(node) + "-\\d+\\.jsonl");
     }
 
     private void openSegment(String d) {

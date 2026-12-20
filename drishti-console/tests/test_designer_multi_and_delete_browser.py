@@ -33,13 +33,16 @@ pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install
 from playwright.sync_api import expect, sync_playwright  # noqa: E402
 
 import rupaka_report_stack  # noqa: E402
-from rupaka_report_helpers import clean, sign_in  # noqa: E402
+from rupaka_report_helpers import clean, sign_in, signed_in_name  # noqa: E402
 from rupaka_report_stack import api  # noqa: E402
 from select_helpers import has_option, options
 
 pytestmark = RA.requires_rupaka_pages     # the module's pages are the rupaka console part's (tests/rupaka_assets.py)
 
-WES = ("wes", ["bi-writer"])
+
+def wes():
+    """The author on the screen, for the API: the name sign_in uses (this worker's copy on the lane's shared server)."""
+    return signed_in_name("wes"), ["bi-writer"]
 
 
 @pytest.fixture(scope="module")
@@ -61,7 +64,7 @@ def browser(stack):
 
 
 def make(kind, title, body="", workspace="me"):
-    s, r = api("POST", f"/bi/workspaces/{workspace}/items", *WES, {"kind": kind, "title": title, "description": "", "body": body})
+    s, r = api("POST", f"/bi/workspaces/{workspace}/items", *wes(), {"kind": kind, "title": title, "description": "", "body": body})
     assert s in (200, 201), r
     return r["id"]
 

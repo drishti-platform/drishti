@@ -2657,7 +2657,7 @@ You should see uvicorn report `Uvicorn running on http://127.0.0.1:17481`.
 | `backend.check_every` | `5s` | How often each server of the list is checked (`GET /public/about`). |
 | `backend.fail_after` | `2` | Failed requests or checks in a row before a server is set aside. |
 | `backend.data_dir` | empty (`DRISHTI_CONSOLE_DATA_DIR`) | The console's own folder (`net/servers.json`); empty: `<data dir>/console`. |
-| `backend.pool_size` | `512` | Pooled HTTP connections to the server (per server, when there are several). |
+| `backend.pool_size` | `512` | Pooled HTTP connections to the server (per server, when there are several). Each process of `server.workers` has its own pool. |
 | `collab.bridge_test_timeout_seconds` | `30` | How long Admin > Collaboration waits for a bridge **Test** (the server waits for the bridge's own `drishti.collab.bridges.timeout`, default 10 s, so keep this longer). When it runs out the page says `DRS-7013` and names `drishti.collab.bridges.timeout`. |
 
 ### `servers` — one console, many servers
@@ -4225,7 +4225,7 @@ One file per shipped module, `config/modules/<module>.yaml` (`DRISHTI_MODULES_DI
 | `backend.url` | string | empty | `DRISHTI_SERVER` | console | where the server is (one server; backend.urls for several). Blank: development and demo use http://127.0.0.1:18480; the production profile refuses to start (no default server) | restart |  | admin |
 | `backend.timeout_seconds` | integer | `15` |  | console | per call to the server; longer than the server's own read limit (drishti.sources.fetch-timeout, 10 s), so its answer comes through | restart |  | expert |
 | `backend.require_compatible_api` | boolean | `true` | `DRISHTI_CONSOLE_REQUIRE_API` | console | at start the console asks the server's API version (/api/v1/version) and refuses to start against one outside its supported range (core/api\_compat.py); false: skip | restart |  | admin |
-| `backend.pool_size` | integer | `512` |  | console | pooled HTTP connections to the server (per server, when there are several) | restart |  | expert |
+| `backend.pool_size` | integer | `512` |  | console | pooled HTTP connections to the server (per server, when there are several); each process of server.workers has its own | restart |  | expert |
 | `backend.check_seconds` | integer | `5` | `DRISHTI_CONSOLE_BACKEND_CHECK_SECONDS` | console | how often the console asks each server if it is there (0 = never); pages show a banner and recover when it returns | restart |  | admin |
 | `backend.urls` | string | empty | `DRISHTI_SERVERS` | console | Several servers of one Drishti\*net cluster (docs/guides/OPERATIONS\_GUIDE.md, "The console and several servers"): one is enough, the console learns the rest. Empty: backend.url, as before. Each session keeps to one server while it answers and falls over to the next when it does not. e.g. https://drishti-a:8480,https://drishti-b:8480 | restart |  | admin |
 | `backend.discover` | boolean | `true` | `DRISHTI_BACKEND_DISCOVER` | console | pull the cluster's member list from the server in use, and keep it (&lt;console data dir&gt;/net/servers.json) | restart |  | admin |

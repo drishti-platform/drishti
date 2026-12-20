@@ -35,7 +35,7 @@ pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install
 from playwright.sync_api import expect, sync_playwright  # noqa: E402
 
 import rupaka_report_stack  # noqa: E402
-from rupaka_report_helpers import clean, sign_in  # noqa: E402
+from rupaka_report_helpers import clean, sign_in, signed_in_name  # noqa: E402
 from rupaka_report_stack import api  # noqa: E402
 import select_helpers  # noqa: E402
 from browser_harness import unique  # noqa: E402
@@ -43,7 +43,10 @@ from select_helpers import has_option, values
 
 pytestmark = RA.requires_rupaka_pages     # the module's pages are the rupaka console part's (tests/rupaka_assets.py)
 
-WES = ("wes", ["bi-writer"])
+
+def wes():
+    """The author on the screen, for the API: the name sign_in uses (this worker's copy on the lane's shared server)."""
+    return signed_in_name("wes"), ["bi-writer"]
 state = {}
 
 
@@ -73,7 +76,7 @@ def page(browser):
 
 
 def item(item_id):
-    s, r = api("GET", f"/bi/items/{item_id}", *WES)
+    s, r = api("GET", f"/bi/items/{item_id}", *wes())
     assert s == 200, r
     return r
 
@@ -113,13 +116,13 @@ def seed(*_):
     the file's server: every test asks for it (a resumed or re-run test sees the same seed whichever tests ran before it)."""
     if state.get("ws"):
         return
-    s, ws = api("POST", "/bi/workspaces", *WES, {"name": unique(None, "Wizard Lab"), "description": "where the tables and models live"})
+    s, ws = api("POST", "/bi/workspaces", *wes(), {"name": unique(None, "Wizard Lab"), "description": "where the tables and models live"})
     assert s in (200, 201), ws
     state["ws"] = ws["id"]
     for kind, title, body in (("table", "Wizard trades table", TABLE), ("model", "Wizard trades", MODEL)):
-        s, it = api("POST", f"/bi/workspaces/{state['ws']}/items", *WES, {"kind": kind, "title": title, "description": "", "body": body})
+        s, it = api("POST", f"/bi/workspaces/{state['ws']}/items", *wes(), {"kind": kind, "title": title, "description": "", "body": body})
         assert s in (200, 201), it
-        s, r = api("POST", f"/bi/items/{it['id']}/publish", *WES, {"note": "first"})
+        s, r = api("POST", f"/bi/items/{it['id']}/publish", *wes(), {"note": "first"})
         assert s == 200, r
         state[kind] = it["id"]
     state["dataset"] = state["model"]
@@ -238,7 +241,7 @@ def test_a_python_item_starts_from_a_form_with_a_valid_body(stack, page):
 
 def test_the_designer_start_copies_a_sample_into_a_chosen_workspace_and_lists_drafts_everywhere(stack, page):
     desk = unique(None, "Wizard Desk")
-    s, ws = api("POST", "/bi/workspaces", *WES, {"name": desk, "description": "for the copy"})
+    s, ws = api("POST", "/bi/workspaces", *wes(), {"name": desk, "description": "for the copy"})
     assert s in (200, 201), ws
     page.goto(f"{rupaka_report_stack.CONSOLE_URL}/bi/designer")
     page.wait_for_selector("[data-sample-copy]", timeout=20000)
@@ -255,7 +258,7 @@ def test_the_designer_start_copies_a_sample_into_a_chosen_workspace_and_lists_dr
 
 
 def test_a_member_is_found_by_typing_part_of_a_name(stack, page):
-    s, ws = api("POST", "/bi/workspaces", *WES, {"name": unique(None, "People Desk"), "description": ""})
+    s, ws = api("POST", "/bi/workspaces", *wes(), {"name": unique(None, "People Desk"), "description": ""})
     assert s in (200, 201), ws
     page.goto(f"{rupaka_report_stack.CONSOLE_URL}/bi/w/{ws['id']}")
     page.click("[data-share-hint] a")                                                       # a workspace with only you in it says where people are added (BIR-14)
@@ -277,7 +280,7 @@ def make_report(title, visuals, workspace=None):
     body = f"rachana: 1\nreport: {title.lower().replace(' ', '-')}\ntitle: {title}\nmodel: wiz-trades@1\npages:\n  - id: page1\n    title: Page 1\n    visuals:\n{visuals}"
     if not visuals:
         body = body.replace("    visuals:\n", "    visuals: []\n")
-    s, r = api("POST", f"/bi/workspaces/{workspace or state['ws']}/items", *WES, {"kind": "report", "title": title, "description": "", "body": body})
+    s, r = api("POST", f"/bi/workspaces/{workspace or state['ws']}/items", *wes(), {"kind": "report", "title": title, "description": "", "body": body})
     assert s in (200, 201), r
     return r["id"]
 
@@ -308,7 +311,7 @@ def test_two_tabs_on_one_draft_the_second_save_is_refused_and_offers_reload_copy
 
 def test_a_proposed_draft_opens_read_only_with_a_banner_instead_of_failing_on_save(stack, browser):
     rid = make_report("Frozen", "")
-    s, r = api("POST", f"/bi/items/{rid}/propose", *WES, {"note": "please"})
+    s, r = api("POST", f"/bi/items/{rid}/propose", *wes(), {"note": "please"})
     assert s == 200, r
     pg = sign_in(browser, "wes", "/bi/designer")
     pg.goto(f"{rupaka_report_stack.CONSOLE_URL}/bi/design/{rid}")
@@ -341,13 +344,13 @@ EMPTY_BOARD = "rachana: 1\nboard: kpi-board\ntitle: KPI board\npages:\n  - id: p
 
 
 def shared_workspace(name):
-    s, ws = api("POST", "/bi/workspaces", *WES, {"name": unique(None, name), "description": ""})     # a name no other test of the lane uses
+    s, ws = api("POST", "/bi/workspaces", *wes(), {"name": unique(None, name), "description": ""})     # a name no other test of the lane uses
     assert s in (200, 201), ws
     return ws["id"]
 
 
 def make(ws, kind, title, body):
-    s, it = api("POST", f"/bi/workspaces/{ws}/items", *WES, {"kind": kind, "title": title, "body": body})
+    s, it = api("POST", f"/bi/workspaces/{ws}/items", *wes(), {"kind": kind, "title": title, "body": body})
     assert s in (200, 201), it
     return it["id"]
 
@@ -380,7 +383,7 @@ def test_a_board_page_lists_a_draft_report_draws_its_tile_and_refuses_to_publish
     page.goto(f"{rupaka_report_stack.CONSOLE_URL}/bi/i/{brd}")
     page.get_by_role("button", name="Publish", exact=True).click()
     expect(page.locator("[data-actions] .bi-near.bi-bad")).to_contain_text("Publish it first")
-    s, r = api("POST", f"/bi/items/{rep}/publish", *WES, {})
+    s, r = api("POST", f"/bi/items/{rep}/publish", *wes(), {})
     assert s == 200, r
     page.get_by_role("button", name="Publish", exact=True).click()
     expect(page.locator("[data-actions] .bi-near").first).to_contain_text("Published")                   # and the success is beside the same button
@@ -392,10 +395,10 @@ def test_view_as_readers_see_it_shows_the_published_version_not_the_draft(stack,
     ws = shared_workspace("Reader Lab")
     rep = make(ws, "report", "Two views", REPORT_BODY)
     never = make(ws, "report", "Never out", REPORT_BODY)
-    s, r = api("POST", f"/bi/items/{rep}/publish", *WES, {})
+    s, r = api("POST", f"/bi/items/{rep}/publish", *wes(), {})
     assert s == 200, r
     two = REPORT_BODY + "      - { id: card-2, type: card, title: Notional, at: { x: 3, y: 0, w: 3, h: 2 }, wells: { values: [Notional] } }\n"
-    s, r = api("PUT", f"/bi/items/{rep}", *WES, {"body": two})
+    s, r = api("PUT", f"/bi/items/{rep}", *wes(), {"body": two})
     assert s == 200, r
     page.goto(f"{rupaka_report_stack.CONSOLE_URL}/bi/design/{never}")
     page.wait_for_selector("[data-design-root][data-ready=yes]", timeout=30000)

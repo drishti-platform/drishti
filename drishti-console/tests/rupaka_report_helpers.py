@@ -43,11 +43,16 @@ MARK = """([vis, category]) => {
 }"""
 
 
+def signed_in_name(user):
+    """The name ``sign_in`` really uses for the cast member ``user``, asked at the call (the stack's start decides): what a test writes through the API for
+    the person on the screen is written under this name, or it lies in somebody else's workspace."""
+    return lane_profile.cast_user(user) if rupaka_report_stack.SHARED_LANE else user
+
+
 def sign_in(browser, user, next_path="/bi/catalogue", **ctx):
     """Signs ``user`` in. On the lane's shared server it is this worker's copy of the cast member (lane_profile.cast_user): workers sharing one user cancel each
     other's runs of a report page (DRS-9083)."""
-    if rupaka_report_stack.SHARED_LANE:
-        user = lane_profile.cast_user(user)
+    user = signed_in_name(user)
     context = browser.new_context(**{"viewport": {"width": 1600, "height": 900}, **ctx})
     context.add_init_script(VIOLATIONS)
     page = context.new_page()

@@ -113,6 +113,7 @@ def mail_stack(request, tmp_path_factory):
     for s in wb_live.own_group_stack(request, GROUP, ("mail",), make):
         rupaka_report_stack.SERVER = f"http://127.0.0.1:{rupaka_report_stack.SERVER_PORT}"          # this stack's, whatever another file pointed them at
         rupaka_report_stack.CONSOLE_URL = f"http://127.0.0.1:{rupaka_report_stack.CONSOLE_PORT}"
+        rupaka_report_stack.SHARED_LANE = False                        # and its cast: seeded once, no copy a worker
         s.smtp.messages.clear()
         s.receiver.requests.clear()
         yield s

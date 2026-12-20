@@ -176,8 +176,9 @@ class OwnReportStack:
         """Called with the server's scratch directory after the fixture content is copied in and before the server starts: a test changes the content here."""
 
     def start(self) -> "OwnReportStack":
-        global SERVER, CONSOLE_URL
+        global SERVER, CONSOLE_URL, SHARED_LANE
         SERVER, CONSOLE_URL = f"http://127.0.0.1:{SERVER_PORT}", f"http://127.0.0.1:{CONSOLE_PORT}"
+        SHARED_LANE = False                                       # an earlier file of this worker may have had the lane's server: this stack seeds the cast once, without copies
         try:
             return self._start()
         except BaseException:

@@ -232,7 +232,7 @@ def test_the_statement_designer_sets_the_paper_and_previews_page_by_page(stack, 
     sheet = page.locator("[data-st-sheet]")
     expect(sheet).to_have_attribute("data-st-page", "1")
     texts = page.eval_on_selector_all("[data-st-sheet] .bi-st-text", "els => els.map(e => e.textContent)")
-    assert "Desk statement" in texts and "For wes" in texts and f"Page 1 of {pages}" in texts and "Positions for wes" in texts, texts
+    assert "Desk statement" in texts and f"For {page.signed_in_as}" in texts and f"Page 1 of {pages}" in texts and f"Positions for {page.signed_in_as}" in texts, texts
     page.click("[data-st-next]")
     expect(sheet).to_have_attribute("data-st-page", "2")
     texts = page.eval_on_selector_all("[data-st-sheet] .bi-st-text", "els => els.map(e => e.textContent)")

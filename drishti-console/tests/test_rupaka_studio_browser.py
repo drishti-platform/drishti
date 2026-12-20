@@ -35,7 +35,7 @@ pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install
 from playwright.sync_api import expect, sync_playwright  # noqa: E402
 
 import rupaka_report_stack  # noqa: E402
-from rupaka_report_helpers import CHART, card_value, clean, control_values, pick_in_control, row_settled, settled, sign_in  # noqa: E402
+from rupaka_report_helpers import CHART, card_value, clean, control_values, pick_in_control, row_settled, settled, sign_in, signed_in_name  # noqa: E402
 from rupaka_report_stack import trade  # noqa: E402
 import select_helpers  # noqa: E402
 from browser_harness import unique  # noqa: E402
@@ -268,14 +268,14 @@ def test_the_viewer_draws_the_desk_pack(stack, browser):
 
 def test_a_theme_is_made_published_and_offered_to_reports(stack, browser):
     # the desk's shared workspace (the setting up, not the authoring): a theme made in the Studio goes there, so it can be published for others
-    s, ws = rupaka_report_stack.api("POST", "/bi/workspaces", "wes", ["bi-writer"], {"name": unique(None, "Desk themes"), "description": "the desk's look"})
+    s, ws = rupaka_report_stack.api("POST", "/bi/workspaces", signed_in_name("wes"), ["bi-writer"], {"name": unique(None, "Desk themes"), "description": "the desk's look"})
     assert s in (200, 201), ws
-    s, _ = rupaka_report_stack.api("PUT", "/bi/workspaces/" + ws["id"], "wes", ["bi-writer"], {"reviewRequired": False})
+    s, _ = rupaka_report_stack.api("PUT", "/bi/workspaces/" + ws["id"], signed_in_name("wes"), ["bi-writer"], {"reviewRequired": False})
     assert s == 200
     page = sign_in(browser, "wes")
     # the theme is made in THIS workspace: /bi/design/theme/new picks the first shared workspace the user can write, and on the shared lane stack
     # that is any earlier test's (one that requires review answers "Proposed for review", not "Published")
-    s, made = rupaka_report_stack.api("POST", "/bi/workspaces/" + ws["id"] + "/items", "wes", ["bi-writer"], {"kind": "theme", "title": "My theme", "description": "", "body": 'rachana: 1\ntheme: my-theme\ntitle: My theme\npalette: ["#1f4e79", "#2e75b6", "#9dc3e6"]\n'})
+    s, made = rupaka_report_stack.api("POST", "/bi/workspaces/" + ws["id"] + "/items", signed_in_name("wes"), ["bi-writer"], {"kind": "theme", "title": "My theme", "description": "", "body": 'rachana: 1\ntheme: my-theme\ntitle: My theme\npalette: ["#1f4e79", "#2e75b6", "#9dc3e6"]\n'})
     assert s in (200, 201), made
     page.goto(rupaka_report_stack.CONSOLE_URL + "/bi/design/theme/" + made["id"])
     page.wait_for_selector("[data-theme-root][data-ready=yes]", timeout=60000)

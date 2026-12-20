@@ -969,6 +969,11 @@ Tests may use `@Autowired` fields (`@Autowired MockMvc mvc;`), because test clas
 - **Do not hold a monitor across I/O.** Guard I/O with a `ReentrantLock`, not `synchronized`, so a blocked virtual thread releases its
   carrier. The code says so where it matters, for example in `TopicHub` (`a ReentrantLock: the upstream subscribe may do I/O, and
   synchronized would pin`), `FileAuditLog` and the BI store's single-flight builds (`analytics.host.query.Layers`).
+- **Request context is a scoped value.** What one piece of work carries for the code it calls (the BI work class and budget,
+  `QueryContext`; a read's deadline, `ReadDeadline`; the write-back's caller, `DrishtiChangeSink.as`; an engine ask's control, key,
+  class and session in the engine host) is a `ScopedValue` bound for the call (`ScopedValue.where(...).call(...)`), never a
+  `ThreadLocal` set and removed by hand: nothing outlives the call on a pooled thread and a nested binding restores the outer one. It is
+  not inherited: work handed to another thread binds its own on that thread (the engine host re-binds an ask on its ask thread).
 - **Thread safety is the default expectation.** `SourcePlugin` implementations are called concurrently from many virtual threads.
   Shared state is either immutable and swapped whole (`HitIndex` keeps an immutable list in an `AtomicReference`; `PackStateStore` keeps
   an immutable snapshot map that readers use lock-free), or guarded by a lock for writers only. Each class says in its Javadoc whether

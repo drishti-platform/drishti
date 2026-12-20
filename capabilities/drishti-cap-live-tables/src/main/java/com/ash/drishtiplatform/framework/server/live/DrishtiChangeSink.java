@@ -49,7 +49,8 @@ public final class DrishtiChangeSink implements ChangeSink {
     public static final String PANEL = "edit";
 
     private static final ObjectMapper JSON = new ObjectMapper();
-    private static final ThreadLocal<Principal> CALLER = new ThreadLocal<>();
+    /** The person a write runs as, bound for the extent of {@link #as} (a scoped value, Java 25). */
+    private static final ScopedValue<Principal> CALLER = ScopedValue.newInstance();
 
     private final Function<String, LiveTableSpec> specs;
     private final BiFunction<Principal, JsonNode, List<Map<String, Object>>> submit;
@@ -69,7 +70,7 @@ public final class DrishtiChangeSink implements ChangeSink {
 
     /** The person the calling thread writes as (the mount's mark), or null outside a write. */
     static Principal caller() {
-        return CALLER.get();
+        return CALLER.isBound() ? CALLER.get() : null;
     }
 
     @Override
@@ -104,23 +105,13 @@ public final class DrishtiChangeSink implements ChangeSink {
 
     /** Runs a write as the person (the sink submits as them); the mark is the calling thread's and is removed after. */
     public static <T> T as(Principal p, java.util.function.Supplier<T> write) {
-        Principal before = CALLER.get();
-        CALLER.set(p);
-        try {
-            return write.get();
-        } finally {
-            if (before == null) {
-                CALLER.remove();
-            } else {
-                CALLER.set(before);
-            }
-        }
+        return ScopedValue.where(CALLER, p).call(write::get);
     }
 
     @Override
     @SuppressWarnings("unchecked")
     public Outcome accept(Change c) {
-        Principal p = CALLER.get();
+        Principal p = caller();
         if (p == null || !p.user().equals(c.by())) {
             return new Outcome(State.REFUSED, "the change was not made through a signed-in request", null);
         }

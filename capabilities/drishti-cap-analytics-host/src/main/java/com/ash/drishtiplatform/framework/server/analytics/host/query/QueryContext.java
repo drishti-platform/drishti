@@ -39,28 +39,22 @@ public final class QueryContext {
         }
     }
 
-    private static final ThreadLocal<Ctx> CURRENT = new ThreadLocal<>();
+    /** Bound for the extent of {@link #with} (a scoped value, Java 25): never left behind on a pooled thread, restored on leaving a nested scope. */
+    private static final ScopedValue<Ctx> CURRENT = ScopedValue.newInstance();
 
     private QueryContext() {}
 
     /** The context of this thread (interactive when nobody set one). */
     public static Ctx current() {
-        Ctx c = CURRENT.get();
+        Ctx c = CURRENT.isBound() ? CURRENT.get() : null;
         return c == null ? Ctx.INTERACTIVE : c;
     }
 
-    /** Runs {@code work} in {@code ctx}, restoring the context before it. */
+    /**
+     * Runs {@code work} in {@code ctx}, restoring the context before it. The context is this thread's only: work handed to another thread
+     * binds its own ({@code with} on that thread), as before.
+     */
     public static <T> T with(Ctx ctx, Supplier<T> work) {
-        Ctx before = CURRENT.get();
-        CURRENT.set(ctx);
-        try {
-            return work.get();
-        } finally {
-            if (before == null) {
-                CURRENT.remove();
-            } else {
-                CURRENT.set(before);
-            }
-        }
+        return ScopedValue.where(CURRENT, ctx).call(work::get);
     }
 }

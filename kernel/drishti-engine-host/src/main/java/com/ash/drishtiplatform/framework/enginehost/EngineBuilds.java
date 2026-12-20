@@ -53,7 +53,7 @@ final class EngineBuilds {
      */
     static BuildQueue.Waiter waiter(String engine, RequestClass c, Duration openWait, String snapshot) {
         return new BuildQueue.Waiter(engine, c, openWait, words -> {
-            Control ctl = LakeInputs.CURRENT.get();
+            Control ctl = LakeInputs.CURRENT.isBound() ? LakeInputs.CURRENT.get() : null;
             if (ctl != null) {
                 ctl.progress(ctl instanceof HostControl h ? h.progress() : 0, words);
             }

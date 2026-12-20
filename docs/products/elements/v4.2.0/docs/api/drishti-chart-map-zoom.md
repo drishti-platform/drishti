@@ -18,7 +18,7 @@
 
 The map's drill and pick, moved out of drishti-chart-map: the crumb back to the world, the shading of a zoomed country's regions (ISO 3166-2 items of the shade), and the report of a clicked place (interact.by); a lazy part loaded by the first map that says drill or interact.by
 
-Bundle `elements/drishti-chart-map-zoom/drishti_chart_map_zoom.js`, global `Drishti.elements.chart_map_zoom`, declarations `elements/drishti-chart-map-zoom/drishti-chart-map-zoom.d.ts`; layer 1, stability stable, since 4.0.2, bundle 4,070 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-chart-map-zoom/drishti_chart_map_zoom.js`, global `Drishti.elements.chart_map_zoom`, declarations `elements/drishti-chart-map-zoom/drishti-chart-map-zoom.d.ts`; layer 1, stability stable, since 4.0.2, bundle 4,259 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|

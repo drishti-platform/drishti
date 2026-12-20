@@ -18,7 +18,7 @@
 
 The painter's map panel, moved out of the chart panels: drawMap draws a map panel with a map helper (world and region modes, shading, links, bubbles, drill with a crumb back to the world); a lazy part loaded by the first map panel
 
-Bundle `elements/drishti-chart-map/drishti_chart_map.js`, global `Drishti.elements.chart_map`, declarations `elements/drishti-chart-map/drishti-chart-map.d.ts`; layer 4, stability stable, since 4.0.2, bundle 8,442 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-chart-map/drishti_chart_map.js`, global `Drishti.elements.chart_map`, declarations `elements/drishti-chart-map/drishti-chart-map.d.ts`; layer 4, stability stable, since 4.0.2, bundle 8,686 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|

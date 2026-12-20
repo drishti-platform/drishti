@@ -17,6 +17,7 @@
 
 ## Unreleased (i12)
 
+- **Official results follow the Iceberg setting under both plugin names (i12).** A pack whose official-results reader says `plugin: lake` is switched to Iceberg by `<prefix>.format: iceberg` like one that says `plugin: delta`; before, the setting was ignored without a word.
 - **View audit (added)** for data contracts that say `audit: every-view`: reads of such a kind (record page, live stream, raw, history, search, CSV/JSONL
   export, grid page, pivot expand and cell, BI question, GenUI board, explain, ask, a module's own read) write one `data.view` line per kind and request to
   the audit trail with who, the kind, the record or query, the surface, the row count (the number of fragments for a board), the business date and the
@@ -34,7 +35,7 @@
   single node). `ShardPeers.alone()` answers whether any other member is known: one that is away, suspect or still expected keeps the wait;
   one that left on purpose does not.
 - **Vendored front-end libraries refreshed:** Bootstrap 5.3.9, Bootstrap Icons 1.13.2 (2,078 icons); VENDOR.md rows with hashes. Drishti
-  Elements 4.2.0 re-vendored (commit a6d9538a: Apache Arrow JS 21.2.0, CodeMirror 5.65.21, the icons of Bootstrap Icons 1.13.2).
+  Elements 4.2.0 re-vendored (tag v4.2.0, commit a6d9538a: Apache Arrow JS 21.2.0, CodeMirror 5.65.21, the icons of Bootstrap Icons 1.13.2).
 - **Console:** the command bar suggests module page words (CVAPLAY); `kernel/page.html` links the Elements chart stylesheets as it links the grid's.
 - **Storage stack.** Delta Kernel 4.5.0, Apache Iceberg 1.12.0, Parquet 1.18.2 and the Hadoop client 3.5.0: the same four versions as Drishti Lake. Table features are unchanged (Delta protocol reader 1 / writer 2, Iceberg format version 2); tables written on these versions are read by the previous release.
 - **Request context as scoped values (Java 25, i12 T2).** `ReadDeadline`, `DrishtiChangeSink.as`, `QueryContext` and the engine host's ask (`LakeInputs.CURRENT`, `HostedEngine.ASKING*`) bind with `ScopedValue.where(...).call(...)` instead of a `ThreadLocal` set and removed by hand: nothing outlives the call on a pooled thread, a nested binding restores the outer one, a hand-off to another thread binds its own (the engine host re-binds an ask on its ask thread). Same accessors and signatures; nothing in drishti-api changed. Tests: `ReadDeadlineScopeTest`, `DrishtiChangeSinkScopeTest`, `QueryContextScopeTest`, `AskScopeTest`. DEVELOPER_GUIDE: request context is a scoped value.

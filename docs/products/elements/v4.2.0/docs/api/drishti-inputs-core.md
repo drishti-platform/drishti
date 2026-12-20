@@ -18,7 +18,7 @@
 
 The everyday controls: buttons, switch, select, multi-select, combobox, tree picker, field picker, file drop, tabs, split pane, lists; InputBase, Popover, Listbox
 
-Bundle `elements/drishti-inputs-core/drishti_inputs_core.js`, global `Drishti.elements.inputs_core`, declarations `elements/drishti-inputs-core/drishti-inputs-core.d.ts`; layer 2, stability stable, since 3.7.0, bundle 114,584 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-inputs-core/drishti_inputs_core.js`, global `Drishti.elements.inputs_core`, declarations `elements/drishti-inputs-core/drishti-inputs-core.d.ts`; layer 2, stability stable, since 3.7.0, bundle 114,616 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|
@@ -1439,6 +1439,7 @@ Returns `void`.
 | `id` | `string` |  |
 | `label` | `string` |  |
 | `[detail]` | `string` | a second line of words, searched too |
+| `[keywords]` | `string` | words searched but never shown (synonyms, ids, the long text of a catalogue entry) |
 | `[group]` | `string` | the heading it sits under (top-level items) |
 | `[children]` | `NavItem[]` | makes it a branch |
 | `[disabled]` | `boolean` |  |

@@ -71,12 +71,15 @@ public final class OfficialReaders {
         return out;
     }
 
+    /** The plugin names a pack gives its Delta reader: {@code lake} (the store is a setting) and the older alias. */
+    private static final java.util.Set<String> DELTA_READERS = java.util.Set.of("lake", "delta");
+
     private OfficialReaders() {
     }
 
     /** The prefix of the publisher whose results the template reads, or null when it is not a reader of official results. */
     static String prefixOf(Map<String, Object> t) {
-        if (t == null || !(t.get("settings") instanceof Map<?, ?> s) || !"delta".equals(String.valueOf(t.get("plugin")))) {
+        if (t == null || !(t.get("settings") instanceof Map<?, ?> s) || !DELTA_READERS.contains(String.valueOf(t.get("plugin")))) {
             return null;
         }
         if (lakes().containsKey(String.valueOf(s.get("lake")))) {
@@ -112,6 +115,7 @@ public final class OfficialReaders {
         }
         Map<String, Object> out = new LinkedHashMap<>(t);
         Map<String, Object> settings = new LinkedHashMap<>((Map<String, Object>) t.get("settings"));
+        settings.remove("format");                                         // the plugin name says the store now
         if (lakes().containsKey(String.valueOf(settings.get("lake")))) {   // the lake form: root and storage come from the lake file
             out.put("plugin", "iceberg");
             settings.put("engine", "native");

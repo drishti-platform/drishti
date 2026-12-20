@@ -25,6 +25,8 @@ import java.util.function.UnaryOperator;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.core.env.MapPropertySource;
 import org.springframework.core.env.StandardEnvironment;
 
@@ -122,5 +124,22 @@ class OfficialReadersTest {
         Map<String, Object> exposure = new java.util.LinkedHashMap<>(Map.of("plugin", "delta", "kinds", List.of("exposure-official-cpty"),
                 "settings", Map.of("lake", "partner-official")));
         assertThat(server(Map.of("drishti.ccr.exposure.official.format", "iceberg")).apply(exposure).get("plugin")).isEqualTo("iceberg");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"lake", "delta"})
+    @SuppressWarnings("unchecked")
+    void theOfficialResultsFollowTheIcebergSettingUnderBothPluginNames(String plugin) {
+        Map<String, Object> explicit = Map.of("plugin", plugin, "kinds", List.of("sample-official"), "settings", Map.of("domain", "risk-results", "format", "delta"));
+        Map<String, Object> lakeForm = Map.of("plugin", plugin, "kinds", List.of("sample-official"), "settings", Map.of("lake", "sample-official"));
+        Map<String, Object> other = Map.of("plugin", plugin, "kinds", List.of("pnl-vector"), "settings", Map.of("domain", "risk"));
+        UnaryOperator<Map<String, Object>> ice = server(Map.of("drishti.var.official.format", "iceberg"));
+        for (Map<String, Object> reader : List.of(explicit, lakeForm)) {
+            Map<String, Object> read = ice.apply(reader);
+            assertThat(read.get("plugin")).isEqualTo("iceberg");
+            assertThat((Map<String, Object>) read.get("settings")).containsEntry("engine", "native").doesNotContainKey("format");
+            assertThat(server(Map.of("drishti.var.official.format", "delta")).apply(reader)).isSameAs(reader);
+        }
+        assertThat(ice.apply(other)).isSameAs(other);
     }
 }

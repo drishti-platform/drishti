@@ -18,7 +18,7 @@
 
 The one icon library of Drishti Elements: one set (Bootstrap Icons, MIT), drawn as aria-hidden SVG in the colour of the text beside it, on a 16 by 16 grid; Rachana's closed set of icon names names them semantically, a host may draw any Bootstrap Icons id
 
-Bundle `elements/drishti-icons/drishti_icons.js`, global `Drishti.elements.icons`, declarations `elements/drishti-icons/drishti-icons.d.ts`; layer 1, stability stable, since 3.7.0, bundle 182,282 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-icons/drishti_icons.js`, global `Drishti.elements.icons`, declarations `elements/drishti-icons/drishti-icons.d.ts`; layer 1, stability stable, since 3.7.0, bundle 183,041 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|

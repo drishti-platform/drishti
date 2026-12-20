@@ -18,7 +18,7 @@
 
 The painter's charts: what a ViewModel chart panel draws with (the option of each panel kind, its tokens, compact formats and tooltips, and PanelCharts over the page's or the host's ECharts)
 
-Bundle `elements/drishti-chart-panels/drishti_chart_panels.js`, global `Drishti.elements.chart_panels`, declarations `elements/drishti-chart-panels/drishti-chart-panels.d.ts`; layer 3, stability stable, since 3.7.0, bundle 35,628 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-chart-panels/drishti_chart_panels.js`, global `Drishti.elements.chart_panels`, declarations `elements/drishti-chart-panels/drishti-chart-panels.d.ts`; layer 3, stability stable, since 3.7.0, bundle 32,820 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|
@@ -81,24 +81,13 @@ The theme's colours as the console names them (--d-ink, --d-link, ...) and its m
 
 Returns `Object&lt;string, string&gt;`: ink, muted, faint, border, link, accent, neg, pos, ok, warn, bad, surface, bg-2, mono.
 
-### `labelFit(steps, size)`
-
-Where a waterfall's step labels go: flat above the bars, turned up, or none, from the step count and the chart's size.
-
-| Parameter | Type | Meaning |
-|---|---|---|
-| `steps` | `Array&lt;{text: string}&gt;` |  |
-| `[size]` | `{width: number, height: number}` |  |
-
-Returns `{mode: ('flat'\|'up'\|'none'), top: number}`.
-
 ### `panelOption(kind, data, tokens, size, view)`
 
 A panel's chart option: the console's, from the panel's data and the theme's tokens (panelTokens).
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `kind` | `string` | one of PANEL_KINDS but map and graph (line, area, waterfall, histogram, scatter, candlestick, donut, surface; a graph panel is drishti-graph's: PanelCharts hands it over) |
+| `kind` | `string` | one of PANEL_KINDS but map, graph and the kinds of VIA_REPORT (A9a: a donut, treemap, ... is drawn by drishti-chart-report's reportOption from panelVisualOf; here: line, area, candlestick, surface; a graph panel is drishti-graph's: PanelCharts hands it over) |
 | `data` | `Object` | the panel's data |
 | `tokens` | `Object&lt;string, string&gt;` | panelTokens of the view |
 | `[size]` | `{width: number, height: number}` | the drawing's size (the waterfall's labels use it) |
@@ -169,7 +158,7 @@ Returns `void`.
 
 ### `pointOf(kind, d, p)`
 
-The mark a click on a panel chart chose, when it carries its row (contract 1.2 ev): a line's or an area's point (the series' ev beside x, else the chart's), a surface's cell (its ev), else the record the option item holds (a point, a step, a candle, an event).
+The mark a click on a panel chart chose, when it carries its row (contract 1.2 ev): a surface's cell (its ev), else the record the option item holds (a point, a step, a candle, an event).
 
 | Parameter | Type | Meaning |
 |---|---|---|
@@ -178,6 +167,47 @@ The mark a click on a panel chart chose, when it carries its row (contract 1.2 e
 | `p` | `Object` | the engine's click (seriesIndex, dataIndex, data) |
 
 Returns `?{ev: string, series: (string\|undefined), set: (Object\|undefined)}`.
+
+## drishti_chart-panels-visual.js
+
+### `VIA_REPORT`
+
+The panel kinds drawn by the report part (the others are PanelCharts' own: candlestick, graph, surface).
+
+### `labelFit(steps, size)`
+
+Where a waterfall's step labels go: flat above the bars, turned up, or none, from the step count and the chart's size.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `steps` | `Array&lt;{text: string}&gt;` |  |
+| `[size]` | `{width: number, height: number}` |  |
+
+Returns `{mode: ('flat'\|'up'\|'none'), top: number}`.
+
+### `panelVisualOf(kind, data, env)`
+
+The visual and the answer of a console panel kind, for the report part's reportOption.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `kind` | `string` | one of VIA_REPORT |
+| `data` | `Object` | the panel's data |
+| `[env]` | `Object` | panelReportEnv of the view (a waterfall's colours and the size its labels are fitted to) |
+
+Returns `{spec: Object, res: Object, evs: Array&lt;Object&gt;}} evs: per mark, in the order of the answer's rows, {name, at, s?, i?, ev?, set?, link?`.
+
+### `panelReportEnv(t, size, kind)`
+
+The report part's adapter for a console panel: the view's colour tokens, palette and number words (the panel's figures are the server's text or the compact tick).
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `t` | `Object&lt;string, string&gt;` | panelTokens of the view |
+| `[size]` | `{width: number, height: number}` | the drawing's size (a waterfall's labels are fitted to it) |
+| `[kind]` | `string` | the panel kind (a line's and an area's ticks are the console's own: fixed decimals) |
+
+Returns `Object`: ReportEnv.
 
 ## Types of drishti-chart-panels
 
@@ -189,6 +219,7 @@ Returns `?{ev: string, series: (string\|undefined), set: (Object\|undefined)}`.
 | `[gl]` | `function(): Promise&lt;void&gt;` | loads ECharts GL (the surface in 3D); without it a 3D surface is drawn as its heatmap |
 | `[geo]` | `function(): Promise&lt;Object&gt;` | resolves with the map helper (load('drishti-maps').then((P) =&gt; P.geoHelper()), or a host's own of the same shape); without it a map says it did not load |
 | `[graph]` | `function(): Promise&lt;Object&gt;` | loads drishti-graph and resolves with its API (drawGraphPanel draws a graph panel); without it a graph panel says it did not load |
+| `[report]` | `function(): Promise&lt;Object&gt;` | loads drishti-chart-report and resolves with its API (reportOption draws the panel kinds of VIA_REPORT: one option builder for a console panel and a report visual); without it such a panel says it did not load |
 | `[onLink]` | `function(Object, HTMLElement): void` | a point, a node or a place that names an entity was clicked ({kind, id}, the container) |
 | `[onPoint]` | `function(Object, HTMLElement): void` | a mark that carries its row was clicked ({ev, series?, set?}, the container; contract 1.2) |
 | `[interactOf]` | `function(HTMLElement): ?Object` | a container's panel's interact mapping ({as, by}); a map with `by` reports the place a click picks through onPoint |

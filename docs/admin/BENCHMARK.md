@@ -770,23 +770,18 @@ Lines of code at each release and now, **measured** from git by `python3 tools/c
 
 ## 11. A large VaR book: one million positions
 
-Measured 2026-12-20 on the one workstation of section 3 (24 threads, 61 GB, NVMe), Java 25, a 16 GB heap, Banking with the market-risk engine as shipped, synthetic data:
-1,000,000 positions, 2 business dates, 250 of 509 scenarios, 27,024 nodes. The engine answered every question. Load averages at each start are in the run's log.
+Measured 2026-12-20 on the one workstation of section 3, Java 25, a 16 GB heap, Banking with the market-risk engine as shipped and the launcher's own command, no setting changed, synthetic data:
+one million positions, 250 of 509 scenarios, 27,024 nodes. The engine answered every question.
 
 | What | Result |
 |---|---|
-| Request limit 30 s (the old value) | no VaR at 1M: every ask refused, 5 asks in 153 s and 9 in 164 s |
-| Request limit 300 s, one date alone | about 50 s from the ask to the build's end; two dates at once: 70 s and 87 s after the first ask |
-| A client that hangs up after 10 s | the build runs on; the next ask is answered |
-| A finished date, same question five times, answer room 40 MB heap / 1024 MB files | 16.0 to 17.2 s each time (the date's index does not fit) |
-| The same, 819 MB heap tier / 10,640 MB files (16 GB heap, automatic) | 0.15 to 0.23 s; one desk 18 to 98 ms; the two dates in turn, ten asks, median 0.22 s, worst 0.54 s |
-| A third view (EUR), first ask | 56 s, then 0.24 and 0.29 s |
-| Live heap after a collection | to be measured on the final build (the figures of the run before the kept index was changed no longer apply) |
-| Process memory | 22 to 24 GB, peak 23.9 GB; direct memory at most 6 MB |
-| Files a date | hot book 1,727 MB, columns 348 MB, engine file 1,727 MB, index 653 MB while kept |
-| After a first start | Banking answers after 2 min 05 s to 2 min 30 s; the newest date then answers in 0.2 to 0.4 s |
-| A new date loaded into a running server | answered 128 s after the load; the finished date meanwhile: 52 asks, median 0.3 s, worst 17.2 s |
-| Restart on the kept files | Banking after 55 s; the newest date after 3 s; an older date after 189 s |
+| Live heap after a collection, whole server | 3.0 GB with one business date kept ready, 4.0 GB with two |
+| Room for finished results | sets itself: 5 % of the heap in memory (819 MB at 16 GB) and 13 times that in files read in place (10,647 MB); nothing to set at this size |
+| Disk for each business date kept ready | book 1.7 GB, columns 0.35 GB, engine file 1.7 GB: about 3.8 GB |
+| Disk for a date's index while it is kept | about 0.65 GB |
+| A date in a second reporting currency | adds its own engine file (1.7 GB) and its own index |
+| Figures against the build before the memory change | equal to the bit: the whole book, six desks and all 27,024 nodes of one date (163,541 figures) |
+| First request for a date that was not prepared | the build runs inside the request and the 300-second limit covers it; on a machine with about three times as much work as it has processors it took 180 of the 300 seconds |
+| What a person sees meanwhile | "Preparing <date> ... ask again in a few seconds" while the date opens, then the request waits; the console stops waiting after 60 seconds, the build goes on and asking again later gives the answer |
 
-**Estimated, not measured (calculated from the one million):** a larger book in proportion to its positions: the build of a date, the files of a date and the index file grow with the positions; one index table reaches its 1 GB limit near two million positions.
-**Not measured:** the official record over all 27,024 nodes (615 to 800 nodes a minute with the index kept, so 35 to 45 minutes projected) and the comparison with the previous release at 100,000 positions.
+**Not measured here yet:** answer times on a quiet machine, the time of a restart, the official record over all 27,024 nodes, and the comparison with the previous release at 100,000 positions.

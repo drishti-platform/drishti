@@ -311,7 +311,7 @@ The same holds for the store. A lake states its format once, at the lake level, 
 
 ### 2.6 Retention, maintenance, time travel, properties
 
-Drishti Lake owns the upkeep of every table, Delta, Iceberg and plain files alike: `drishti.py lake maintain` (and Admin → Lakes'
+Drishti Lake owns the upkeep of every table of a lake, Delta, Iceberg, PostgreSQL and Aerospike alike: `drishti.py lake maintain` (and Admin → Lakes'
 maintenance) runs Lake's `lake maintain` with the table's own settings over the maintenance file's (`<data>/lakes/lake-maintenance.yaml`),
 and never below a domain's floor where a module sets one. The options (retention by business dates with
 the drop guard, compaction and relayout, checkpoint, vacuum and snapshot expiry, time travel, table properties), what each does and the

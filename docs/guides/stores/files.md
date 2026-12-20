@@ -15,7 +15,7 @@
 -->
 # The files store
 
-Operator guide to a Drishti lake kept as plain JSON Lines day files with a commit log. The landing page with the other stores is [the stores landing page](README.md).
+Operator guide to tables kept as plain JSON Lines day files with a commit log. The landing page with the other stores is [the stores landing page](README.md).
 
 ## Contents
 
@@ -39,37 +39,29 @@ The files store keeps a table as plain JSON Lines day files, `<root>/<domain>/<d
 JDK alone: no Parquet, no catalog, nothing to install. Every lake operation exists on it and its answers are held equal to Delta's by the
 parity kit.
 
-Choose it for a small lake you want to read and edit with ordinary tools (a laptop, a demonstration, a hand-fed reference table), or where a
-Parquet engine is not allowed. Choose Delta or Iceberg when the lake is large: they are columnar and keep file statistics.
+Choose it for a small table you want to read and edit with ordinary tools (a laptop, a demonstration, a hand-fed reference table), or where a
+Parquet engine is not allowed. Choose Delta or Iceberg when the data is large: they are columnar and keep file statistics.
 
-The File connector (`plugin: file`, `config/connectors.examples/files/`) is a different thing: it reads JSON Lines folders directly,
-with no lake file and no log. The files **store** is a lake of `format: files` read by `plugin: files`.
+**A lake file with `format: files` is not supported yet.** A lake file's `format:` is `delta`, `iceberg`, `postgres` or `aerospike`; a lake file that says `format: files`, for the lake or for one of its tables, is refused when the server starts. Use Delta or Iceberg for a lake. The files store is, for now, a table the loader writes (section 3), not a lake that Admin → Data loads → Lakes lists.
+
+The File connector (`plugin: file`, `config/connectors.examples/files/`) is a different thing: it reads JSON Lines folders directly, with no lake file and no log.
 
 ## 2. Where it can live
 
 Local disk only ([locations](locations.md)); there is no S3, memory or database form.
 
-## 3. The lake file for it
+## 3. Writing a table as files
+
+A load file names the files store as its target and gives the table's folder; no lake file is involved:
 
 ```yaml
-# config/lakes/files.yaml
-lake: files
-format: files
-root: ./data/files                 # a folder
-tables:
-  market.ir-curve: null
+# a load file
+source: { files: ./in/*.jsonl, id: id }
+target: { format: files, path: ./data/files/market/ir-curve, domain: market, kind: ir-curve }
 ```
 
-```yaml
-# config/connectors/market-store.yaml
-plugin: files                      # the same plugin as plugin: lake with format: files
-settings:
-  lake: files
-  lake-tables: market.ir-curve
-```
-
-A table's own properties are kept in `_log/<table>/properties.json`. UI: **Admin → Data loads → Lakes** (the table list says what the files
-store keeps no log of, in words) and **Admin → Connectors**.
+A table's own properties are kept in `_log/<table>/properties.json`. Reading such a table through a connector, the lake commands (`lake undo`, `lake delete`, `lake maintain`)
+and the Admin pages of lakes are written for lakes that a lake file names, so they are not promised for a table of this kind.
 
 ## 4. Credentials and security
 
@@ -77,15 +69,8 @@ Not applicable, because it is a folder: only the file permissions of the server'
 
 ## 5. Load, read, delete, undo, retention
 
-| Do | UI | CLI | YAML |
-|---|---|---|---|
-| Load | Admin → Data loads → Upload, or the inbox | `python3 tools/drishti.py data load --store files data/demo-files` (the demo data); `lake build --lake files --from trades.jsonl.gz` | `target.format: files` in a load file |
-| Undo a load | Admin → Data loads → Inbox → Undo a load | `python3 tools/drishti.py lake undo <load-id> --lake files` | |
-| Delete dates | Admin → Data loads → Lakes | `python3 tools/drishti.py lake delete --lake files --table market/ir-curve --date 2026-11-06 --format files` | |
-| Retention | Admin → Data loads → Lakes → Maintain | `python3 tools/drishti.py lake maintain --once --tables market/ir-curve` | `retention:` in the table |
-
-`python3 tools/drishti.py data ingest --store files --root data/files ...` loads your own JSON Lines the same way
-([CLI_REFERENCE.md](../CLI_REFERENCE.md#data-ingest-your-json-lines-into-a-lake-or-files)).
+Load with `target.format: files` and a `path` in a load file (section 3). Undo, delete of dates and retention are operations of the lakes that a lake file names
+(Delta, Iceberg, PostgreSQL, Aerospike: [DATA_LAKE_GUIDE.md](../DATA_LAKE_GUIDE.md)); this guide does not promise them for plain files.
 
 ## 6. Maintenance
 

@@ -37,7 +37,7 @@ to another; one guide per store follows.
 | Apache Iceberg | `iceberg` | `iceberg` | local folder, S3, memory; a REST, S3 Tables or JDBC catalog | your estate already speaks Iceberg, or several writers share a catalog | `root`, `storage`, `catalog`, as Delta | [Iceberg](iceberg.md) |
 | PostgreSQL | `postgres` | `postgres` | a PostgreSQL 14+ schema | operations already run PostgreSQL; recent days beside years of Delta | `database: {url, schema, user, password-env, tls, pool}` | [PostgreSQL](postgresql.md) |
 | Aerospike | `aerospike` | `aerospike` | an Aerospike namespace (Community Edition enough) | recent days read by key at high rates | `database: {hosts, namespace, user, password-env, tls, tls-name, auth-mode, accept-ap-risk, max-row-bytes, timeouts}` | [Aerospike](aerospike.md) |
-| Plain files | `files` | `files` | a local folder of JSON Lines day files | a small lake you read and edit with ordinary tools | `root` | [Files](files.md) |
+| Plain files (a table, not yet a lake) | not supported in a lake file yet: use Delta or Iceberg; a load file's `target.format: files` writes one table | | a local folder of JSON Lines day files | a small table you read and edit with ordinary tools | `path` of the load file's target | [Files](files.md) |
 | In memory | `mem://<store>` root, Delta tables | `memory` | the server's memory, under a hard cap | a feed that may never reach a disk | `root: mem://<store>`, `memory: {max-mb, chunk-kb, contract, owner, idle-trim-minutes}` | [In memory](memory.md) |
 
 Where a lake can live (local disk, S3 and compatible stores, memory; what is not a location) is one page:

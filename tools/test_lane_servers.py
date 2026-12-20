@@ -427,3 +427,27 @@ def test_the_stop_fails_when_a_server_ends_with_unscoped_hot_reads(tmp_path, mon
     finally:
         srv.shutdown()
         with_reap(p.pid)
+
+
+def test_the_command_file_never_holds_a_secret_and_a_secret_name_still_reaches_the_server(tmp_path, monkeypatch):
+    """The caller's secrets stay out of every file of the lane folder; a name in ``env_inherit`` reaches the server through the process environment."""
+    monkeypatch.setenv("CLAUDE_X_TOKEN", "tok-value-9f3")
+    monkeypatch.setenv("FOO_SECRET", "sec-value-7a1")
+    jvm = subprocess.Popen(["sleep", "300"], start_new_session=True)
+    try:
+        spec = _http_spec(tmp_path)
+        spec["env"] = {k: v for k, v in spec["env"].items() if k not in ("CLAUDE_X_TOKEN", "FOO_SECRET")}
+        spec["env_inherit"] = ["FOO_SECRET"]
+        res = _ensure(tmp_path, [jvm.pid], spec)
+        assert res.returncode == 0, res.stderr
+        state = json.loads(res.stdout.strip().splitlines()[-1])
+        environ = Path(f"/proc/{state['pids'][0]}/environ").read_bytes()
+        assert b"FOO_SECRET=sec-value-7a1" in environ and b"CLAUDE_X_TOKEN" not in environ
+        for f in list((tmp_path / "lane").rglob("*")) + list(tmp_path.glob("*.cmd.json")):   # the lane folder and the command file
+            if f.is_file():
+                text = f.read_bytes()
+                assert b"tok-value-9f3" not in text and b"sec-value-7a1" not in text, f
+        assert lane_servers.stop_all(tmp_path / "lane") == 1
+    finally:
+        jvm.kill()
+        jvm.wait()

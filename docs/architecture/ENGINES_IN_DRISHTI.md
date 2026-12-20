@@ -145,9 +145,13 @@ someone asks:
   `snapshot.viewers` (8) per date, the least recently used viewer's leaving first. A preparation (start, data version) prepares the
   date as its `as` identity and then as each viewer with a session open, so a viewer reading before a load finds the new version ready;
   a viewer's very first ask of a date opens its own book (per-viewer isolation).
-- A stale session keeps answering, each answer noted ("a newer version of 2026-09-30 is being prepared; this answer is of the version
-  before"), while its successor opens from the new data; the host swaps when the successor is ready. A snapshot the lake has moved past is
-  never served without that note.
+- A stale session keeps answering while its successor opens from the new data; the host swaps when the successor is ready. A snapshot the
+  lake has moved past is never served without a note in the answer's `notes` (and in a live output's), whose first word says which case it is:
+  - `PREVIOUS_VERSION since <time>: a newer version of 2026-09-30 is being prepared; this answer is of the version of <time>`;
+  - `NEWER_VERSION_FAILED since <time>: <code> …; this answer is of the version of <time>`: the newer version could not be opened. The last good
+    version goes on answering. The reason's own words are in Admin → Engines only, for they may quote the data. The host
+    tries again at the next ask and after the next load; once a version opens, the note is gone, without a restart.
+  A module reads the first word and decides what it still gives out: a figure on a page with the warning, yes; an official record, no.
 - An interactive ask for a date that is opening waits at most `limits.open-wait-seconds` (default 2), then is answered `503` with
   `DRS-1024` (from the engine's `ENG-5025`), `Retry-After` and words: "Preparing 2026-09-30", the stage the engine names while it opens.
   Every page shows it as the console's one busy message (the countdown, asked again by itself); no page has code of its own for it.

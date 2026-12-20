@@ -88,22 +88,41 @@ def _installed(local, group, version, artifacts=("a-api", "a-core")):
 def _root(tmp_path):
     root = tmp_path / "root"
     root.mkdir()
-    (root / "pom.xml").write_text("<properties><drishti.rachana.version>0.11.0</drishti.rachana.version>"
-                                  "<drishti.lake.version>0.9.0</drishti.lake.version><drishti.tools.version>1.0.0</drishti.tools.version></properties>")
+    (root / "pom.xml").write_text(_pins(**PINS))
     return root
 
 
-def test_the_three_pinned_products_are_carried_at_their_pinned_versions(tmp_path):
+#: one version per pinned family in these tests' root pom
+PINS = {"rachana": "0.11.0", "lake": "0.9.0", "tools": "1.0.0", "math": "0.3.0", "ai": "0.10.0", "api": "1.0.1", "engines": "0.5.0"}
+
+
+def _pins(**versions) -> str:
+    return "<properties>" + "".join(f"<drishti.{k}.version>{v}</drishti.{k}.version>" for k, v in versions.items()) + "</properties>"
+
+
+def _install_the_families(local, version=None):
+    """Every group the SDK carries, installed at its pinned version (or all at ``version``)."""
+    for prop, group in sdkbuild.PINNED_PRODUCTS:
+        _installed(local, group, version or PINS[prop.split(".")[1]])
+
+
+def test_the_pinned_products_are_carried_at_their_pinned_versions(tmp_path):
     root, local, repo = _root(tmp_path), tmp_path / "m2", tmp_path / "sdk" / "repo"
-    for group, version in (("com.ash.drishtiplatform.rachana", "0.11.0"), ("com.ash.drishtiplatform.lake", "0.9.0"), ("com.ash.drishtiplatform.tools", "1.0.0")):
-        _installed(local, group, version)
+    _install_the_families(local)
+    fat = local / "com/ash/drishtiplatform/api/engine/a-core/1.0.1/a-core-1.0.1-cli.jar"
+    fat.write_bytes(b"the stand-alone command")
     _installed(local, "com.ash.drishtiplatform.rachana", "0.10.0")                                   # another version: not carried
     written = sdkbuild.copy_pinned_products(root, repo, local)
     assert "com/ash/drishtiplatform/rachana/a-core/0.11.0/a-core-0.11.0.jar" in written
     assert "com/ash/drishtiplatform/lake/a-api/0.9.0/a-api-0.9.0.pom" in written
     assert "com/ash/drishtiplatform/tools/a-core/1.0.0/a-core-1.0.0.jar" in written
+    assert "com/ash/drishtiplatform/api/engine/a-api/1.0.1/a-api-1.0.1.jar" in written
+    assert "com/ash/drishtiplatform/math/a-core/0.3.0/a-core-0.3.0.jar" in written
+    assert "com/ash/drishtiplatform/engines/a-core/0.5.0/a-core-0.5.0.pom" in written
+    assert "com/ash/drishtiplatform/ai/a-api/0.10.0/a-api-0.10.0.jar" in written
+    assert not any("-cli.jar" in w for w in written)
     assert all((repo / w).is_file() for w in written)
-    assert not any("0.10.0" in w or "_remote" in w or "metadata" in w or "sources" in w for w in written)
+    assert not any("rachana/a-core/0.10.0" in w or "_remote" in w or "metadata" in w or "sources" in w for w in written)
 
 
 def test_a_product_missing_from_the_local_repository_is_refused_by_name(tmp_path):
@@ -176,8 +195,7 @@ def _framework_root(tmp_path, server_in_reactor=True):
     (root / ".mvn" / "maven.config").write_text("-Drevision=1.2.3")
     mods = "<module>m/a</module><module>m/b</module>" + ("<module>k/s</module>" if server_in_reactor else "")
     (root / "pom.xml").write_text(f"<project><modules>{mods}<module>modules/x</module></modules>"
-                                  "<properties><drishti.rachana.version>1</drishti.rachana.version><drishti.lake.version>1</drishti.lake.version>"
-                                  "<drishti.tools.version>1</drishti.tools.version></properties></project>")
+                                  + _pins(**dict.fromkeys(PINS, "1")) + "</project>")
     for rel, a in (("m/a", "aa"), ("m/b", "bb"), *((("k/s", "drishti-server"),) if server_in_reactor else ())):
         (root / rel / "target").mkdir(parents=True)
         (root / rel / "pom.xml").write_text(f"<project><artifactId>{a}</artifactId></project>")
@@ -189,8 +207,7 @@ def _framework_root(tmp_path, server_in_reactor=True):
     (root / "tools" / "sdk_harness.py").write_text("")
     (root / "tools" / "domain_foreign_words.yaml").write_text((ROOT / "tools" / "domain_foreign_words.yaml").read_text(encoding="utf-8"))
     local = tmp_path / "m2"
-    for group, version in (("com.ash.drishtiplatform.rachana", "1"), ("com.ash.drishtiplatform.lake", "1"), ("com.ash.drishtiplatform.tools", "1")):
-        _installed(local, group, version)
+    _install_the_families(local, "1")
     return root, local
 
 
@@ -302,3 +319,90 @@ def test_the_harness_folder_carries_every_module_the_harness_imports(tmp_path):
 def test_the_real_harness_closure_holds_javacmd():
     names = {p.name for p in sdkbuild.harness_files(ROOT)}
     assert {"sdk_harness.py", "javacmd.py"} <= names, names
+
+
+def _pom(repo, group, artifact, version, body=""):
+    d = repo.joinpath(*group.split("."), artifact, version)
+    d.mkdir(parents=True, exist_ok=True)
+    (d / f"{artifact}-{version}.pom").write_text(f"<project><groupId>{group}</groupId><artifactId>{artifact}</artifactId><version>{version}</version>{body}</project>")
+
+
+def _gav(group, artifact, version, more=""):
+    return f"<groupId>{group}</groupId><artifactId>{artifact}</artifactId><version>{version}</version>{more}"
+
+
+def test_every_drishti_artifact_a_pom_names_must_be_in_the_sdk(tmp_path):
+    """A parent, an imported bom and a dependency (its version a property, or managed by the parent) are each found missing, by name; a library of
+    another house, a dependency's own test scope and an optional one are not the SDK's business."""
+    import pytest
+    own, repo = "com.ash.drishtiplatform", tmp_path / "repo"
+    _pom(repo, f"{own}.framework", "app", "1", f"""<parent>{_gav(f"{own}.framework", "app-parent", "1")}</parent><dependencies>
+      <dependency><groupId>{own}.math</groupId><artifactId>math-core</artifactId></dependency>
+      <dependency>{_gav(f"{own}.ai", "ai-api", "${ai.version}")}</dependency>
+      <dependency>{_gav(f"{own}.tools", "tools-testkit", "1", "<scope>test</scope>")}</dependency>
+      <dependency>{_gav(f"{own}.tools", "tools-xlsx", "1", "<optional>true</optional>")}</dependency>
+      <dependency>{_gav("org.slf4j", "slf4j-api", "2")}</dependency></dependencies>""")
+    assert f"{own}.framework:app-parent:1 (named by app)" in sdkbuild.missing_artifacts(repo)
+    _pom(repo, f"{own}.framework", "app-parent", "1", f"""<properties><ai.version>0.10</ai.version></properties><dependencyManagement><dependencies>
+      <dependency>{_gav(f"{own}.math", "math-core", "0.3")}</dependency>
+      <dependency>{_gav(f"{own}.lake", "lake-bom", "0.9", "<type>pom</type><scope>import</scope>")}</dependency></dependencies></dependencyManagement>""")
+    assert sdkbuild.missing_artifacts(repo) == [f"{own}.ai:ai-api:0.10 (named by app)", f"{own}.lake:lake-bom:0.9 (named by app-parent)",
+                                                f"{own}.math:math-core:0.3 (named by app)"]
+    with pytest.raises(sdkbuild.LaunchError, match="3 Drishti artifact.*ai-api:0.10 .named by app"):
+        sdkbuild.check_complete(repo)
+    for group, artifact, version in (("ai", "ai-api", "0.10"), ("lake", "lake-bom", "0.9"), ("math", "math-core", "0.3")):
+        _pom(repo, f"{own}.{group}", artifact, version)
+    sdkbuild.check_complete(repo)
+
+
+def test_the_sdk_build_refuses_a_folder_that_is_not_complete(tmp_path, monkeypatch):
+    """``build sdk`` itself runs the check on the folder it wrote."""
+    import argparse
+    import javacmd
+    import pytest
+    own = "com.ash.drishtiplatform"
+    monkeypatch.setattr(javacmd, "launch_roots", lambda *a: {"home": (tmp_path, "test")})
+    monkeypatch.setattr(sdkbuild, "assemble", lambda home, sdk, *a, **k: _pom(
+        sdk / "repo", f"{own}.framework", "app", "1", f"<dependencies><dependency>{_gav(f'{own}.math', 'absent', '1')}</dependency></dependencies>") or [])
+    with pytest.raises(sdkbuild.LaunchError, match="math:absent:1 .named by app"):
+        sdkbuild.build_sdk(argparse.Namespace(no_maven=True, offline=True, dry_run=False, java_home=None), {"DRISHTI_LOCAL_MAVEN_REPO": str(tmp_path / "m2")})
+
+
+def test_a_module_resolves_every_drishti_artifact_from_the_sdk_folder_alone(tmp_path):
+    """The real poms: the SDK folder written from this checkout and the configured repository, then Maven, offline, on a module project that names every
+    Drishti artifact the module parent manages, with a local Maven repository that holds no Drishti artifact (the other houses' libraries are links)."""
+    import os
+    import subprocess
+    import envsetup
+    import javacmd
+    local = sdkbuild.configured_maven_repository()
+    assert local is not None, "no local Maven repository is configured: set DRISHTI_LOCAL_MAVEN_REPO (or -Dmaven.repo.local in MAVEN_OPTS); ~/.m2 is never read"
+    sdk, empty = tmp_path / "sdk", tmp_path / "m2"
+    sdkbuild.assemble(ROOT, sdk, None, lenient=True, local_repo=local)
+    sdkbuild.check_complete(sdk / "repo")
+    own = ("com", "ash", "drishtiplatform")
+    for depth in range(len(own)):                        # every folder beside the path to Drishti's own groups is a link; that path is left out
+        into = empty.joinpath(*own[:depth])
+        into.mkdir(parents=True, exist_ok=True)
+        for child in local.joinpath(*own[:depth]).iterdir():
+            if child.is_dir() and child.name != own[depth]:
+                (into / child.name).symlink_to(child, target_is_directory=True)
+    parent = ET.parse(sdk / "drishti-module-parent" / "pom.xml").getroot()
+    managed = [(d.findtext("{*}groupId"), d.findtext("{*}artifactId")) for d in parent.findall("{*}dependencyManagement/{*}dependencies/{*}dependency")
+               if d.findtext("{*}groupId").startswith(sdkbuild.OWN_GROUPS) and d.findtext("{*}artifactId") != "drishti-server"]
+    assert "drishti-kernel-api" in {a for _, a in managed}, managed
+    rows = "".join(f"<dependency><groupId>{g}</groupId><artifactId>{a}</artifactId></dependency>" for g, a in managed)
+    version = parent.findtext("{*}properties/{*}revision")
+    (tmp_path / "module").mkdir()
+    (tmp_path / "module" / "pom.xml").write_text(
+        f"<project xmlns='http://maven.apache.org/POM/4.0.0'><modelVersion>4.0.0</modelVersion><parent>{_gav(parent.findtext('{*}groupId'), 'drishti-module-parent', version)}"
+        f"<relativePath/></parent><artifactId>alone</artifactId><dependencies>{rows}</dependencies></project>")
+    env = {k: v for k, v in os.environ.items() if k not in ("MAVEN_OPTS", "MAVEN_ARGS")}
+    env["JAVA_HOME"] = javacmd.java_home_of(javacmd.find_java(None, None, env))
+    done = subprocess.run([*envsetup.maven_command(ROOT), "-B", "-o", "-Daether.offline.protocols=file", "-s", str(sdk / "settings.xml"), f"-Dmaven.repo.local={empty}",
+                           f"-Ddrishti.home={tmp_path}", "-f", str(tmp_path / "module" / "pom.xml"), "test-compile"], env=env, capture_output=True, text=True, timeout=300)
+    # every one of Drishti's own came out of the SDK folder; a library of another house that this machine never fetched is not this test's question
+    unresolved = [line for line in done.stdout.splitlines() if line.startswith("[ERROR]") and sdkbuild.OWN_GROUPS in line.split("drishti-sdk (file:")[0]
+                  and "Failed to execute goal" not in line]
+    absent = [f"{g}:{a}" for g, a in managed if not list(empty.joinpath(*g.split("."), a).rglob(f"{a}-*.jar"))]
+    assert not unresolved and not absent, (unresolved, absent, done.stdout[-3000:])

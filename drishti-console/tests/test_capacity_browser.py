@@ -67,7 +67,7 @@ def test_the_page_opens_on_today_against_the_plan(browser, stack):
     shot(pg, "today", full=True)
     assert pg.get_attribute(".adm-tabs a[href='/admin/capacity']", "aria-current") == "page"
     tabs = pg.eval_on_selector_all(".adm-tabs a", "as => as.map(a => a.getAttribute('href'))")
-    assert tabs.index("/admin/capacity") == tabs.index("/admin/caches") + 1
+    assert tabs.index("/admin/capacity") == tabs.index("/admin/caches/hot") + 1 == tabs.index("/admin/caches") + 2
     states = pg.eval_on_selector_all("[data-cap-kpi]", "ks => ks.map(k => [k.dataset.capKpi, k.className.split(' ')[1], k.querySelector('.v').textContent])")
     assert [s[0] for s in states] == ["heap", "ram", "disk", "cores"]
     for _id, state, word in states:

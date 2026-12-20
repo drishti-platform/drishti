@@ -23,6 +23,8 @@ import re
 import subprocess
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 NAME = "." + "venv"                                    # spelled so: this guard holds no such literal itself
 MAKES = re.compile(r"-m\s+" + "venv" + r"\b|\buv\s+" + "venv" + r"\b|(?<![-\w])virtual" + "env\\b|venv" + r"\.create|EnvBuilder|"
@@ -42,6 +44,7 @@ def files() -> list[Path]:
             and "vendor" not in f.parts and "testdata" not in f.parts]
 
 
+@pytest.mark.slow_test(seconds=180, reason="reads every tracked text file of the repository: went over 60 s beside other suites")
 def test_no_file_names_a_virtual_environment_but_as_an_ignore_pattern():
     found = []
     for f in files():

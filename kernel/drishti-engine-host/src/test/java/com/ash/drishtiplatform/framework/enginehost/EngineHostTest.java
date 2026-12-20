@@ -502,6 +502,72 @@ class EngineHostTest {
         }
     }
 
+    /**
+     * A newer load that cannot be opened: the old figure goes on and every answer says so with the code, the reason's words stand on
+     * the engine card only; the host's own look tries the next load, and then the note is gone, without a restart.
+     */
+    @Test
+    void aLoadThatCannotBeOpenedIsSaidOnEveryAnswerAndTheNextLoadIsTriedByTheLook(@TempDir Path root) throws Exception {
+        String file = Fixtures.GROUP_TOTALS.replace("      access:", "      triggers:\n        - { on: request }\n        - { on: data-version, ask: warm }\n"
+                + "      asks:\n        warm: { prepare: true, as: system, outputs: [ totals ] }\n      access:");
+        EngineHostSettings s = Fixtures.home(root, Fixtures.sampleJar(), Map.of("group-totals", file), null);
+        java.util.concurrent.atomic.AtomicBoolean broken = new java.util.concurrent.atomic.AtomicBoolean();
+        Fixtures.Kinds data = new Fixtures.Kinds() {
+            @Override
+            public java.util.Optional<String> stamp(String kind, LocalDate date) {
+                if (broken.get() && StackWalker.getInstance().walk(f -> f.anyMatch(x -> x.getMethodName().equals("inputsFor")))) {   // while a session opens
+                    throw new IllegalStateException("row i7 of group SECRET has no QTY");
+                }
+                return super.stamp(kind, date);
+            }
+        };
+        data.sets.putAll(Fixtures.items().sets);
+        data.stamps.putAll(Fixtures.items().stamps);
+        ViewerAccess ops = ViewerAccess.system("ops");
+        try (EngineHost host = Fixtures.host(s, data)) {
+            host.start();
+            HostedEngine gt = host.require("group-totals");
+            Answer before = gt.ask(TOTALS, ANN);
+            gt.ask(TOTALS, ops);
+            assertThat(before.notes()).isEmpty();
+
+            broken.set(true);
+            data.stamps.put("item", "v2");
+            gt.lookAtDataVersions();
+            for (ViewerAccess who : List.of(ANN, ops)) {
+                Answer old = until(gt, who, a -> a.notes().toString().contains("NEWER_VERSION_FAILED"));
+                assertThat(rows(old)).containsExactlyElementsOf(rows(before));
+                assertThat(old.notes()).singleElement().asString().startsWith("NEWER_VERSION_FAILED since ").contains(": ENG-9000 ", "; this answer is of the version of ");
+                assertThat(old.notes().toString()).as("the failure's words may quote the data").doesNotContain("SECRET");
+            }
+            assertThat(gt.sessionStates()).as("the engine card, for administrators").anySatisfy(x -> assertThat(x.stage()).contains("row i7 of group SECRET has no QTY"));
+
+            broken.set(false);
+            data.put("item", new ColumnSet(new String[] {"i1"}, Map.of("QTY", new double[] {99}, "AMOUNT", new double[] {9.0}),
+                    Map.of("GROUP", new String[] {"A"}), LocalDate.of(2026, 11, 20)));
+            data.stamps.put("item", "v3");
+            for (long end = System.nanoTime() + 30_000_000_000L; System.nanoTime() < end && gt.sessionStates().stream().anyMatch(x -> !"ready".equals(x.state()));) {
+                gt.lookAtDataVersions();                                // no one asks: the look finds the next load and prepares it
+                Thread.sleep(20);
+            }
+            assertThat(gt.sessionStates()).allSatisfy(x -> assertThat(x.state()).isEqualTo("ready"));
+            Answer now = gt.ask(TOTALS, ANN);
+            assertThat(now.notes()).isEmpty();
+            assertThat(rows(now)).containsExactly(new Object[] {"A", 1L, 99L, 9.0});
+        }
+    }
+
+    /** Asks until the answer is as {@code done} says, at most 30 seconds; returns the last answer. */
+    private static Answer until(HostedEngine e, ViewerAccess who, java.util.function.Predicate<Answer> done) throws Exception {
+        Answer a = e.ask(TOTALS, who);
+        for (long end = System.nanoTime() + 30_000_000_000L; System.nanoTime() < end && !done.test(a);) {
+            Thread.sleep(20);
+            a = e.ask(TOTALS, who);
+        }
+        assertThat(done.test(a)).as(a.notes().toString()).isTrue();
+        return a;
+    }
+
     /** Items whose first read finds another writer's commit (v2: one row) made between the session's open and the read. */
     private static Fixtures.Kinds movingOnFirstRead() {
         java.util.concurrent.atomic.AtomicBoolean moveOnRead = new java.util.concurrent.atomic.AtomicBoolean(true);

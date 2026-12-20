@@ -53,6 +53,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "lake"))
 sys.path.insert(0, str(HERE))
 
+import lane_profile  # noqa: E402 - the lakes beside the demo lake
 import storelakes  # noqa: E402
 
 FORBIDDEN = {18480, 18791, 18792, 17480, 8765}           # the owner's own stack and console: never touched
@@ -140,6 +141,15 @@ def totals(sums: dict) -> dict:
     return {"tables": len(sums), "table_dates": sum(len(v) for v in sums.values()), "rows": sum(r for t in sums.values() for r, _ in t.values())}
 
 
+#: the tables of the demo lake that hold no row, each with its reason; any other table without a row makes the run red
+EMPTY_TABLES: dict[str, str] = {}
+
+
+def empty_tables(sums: dict) -> list[str]:
+    """The tables the server answered without one row, the named ones left out: two stores that both show nothing are equal and prove nothing."""
+    return sorted(t for t, days in sums.items() if not sum(r for r, _ in days.values()) and t not in EMPTY_TABLES)
+
+
 def parse_pytest(text: str) -> dict:
     """The counts of pytest's last summary line (``3 failed, 40 passed, 2 skipped in 12.3s``); {} when none."""
     last = [ln for ln in text.splitlines() if re.search(r"\b(passed|failed|error|errors|skipped|deselected)\b.* in [\d.]+s", ln)]
@@ -186,6 +196,12 @@ def server_checksums(env: dict, work: Path, lake: Path, port: int, heap: str, mo
     for name, target in (("lake", lake), ("data", lake.parent / "data"), ("connectors", lake.parent / "connectors"), ("lakes", lake.parent / "lakes")):
         if target.exists():
             (d / name).symlink_to(target, target_is_directory=True)
+    for own in lane_profile.OWN_LAKES:                   # the lakes beside the demo lake: the server reads them below its data folder
+        if (lake.parent / own).exists():
+            at = d / "data" / "delta" / own
+            at.parent.mkdir(parents=True, exist_ok=True)
+            if not at.exists():
+                at.symlink_to(lake.parent / own, target_is_directory=True)
     saved = dict(os.environ)
     os.environ.update({k: v for k, v in env.items() if k.startswith(("LAKE_", "APP_TEST_"))})
     if (d / "lakes").exists():                           # the lake files the build prepared for the store: without them the server reads config/lakes (Delta)
@@ -201,11 +217,17 @@ def server_checksums(env: dict, work: Path, lake: Path, port: int, heap: str, mo
         server.stop()
 
 
+def contract_files() -> list[str]:
+    """The files that store_stack.txt names. Named to pytest one by one: a collection of the whole repository stops at two test files of one name in two folders."""
+    lines = (Path(__file__).with_name("store_stack.txt")).read_text(encoding="utf-8").splitlines()
+    return [f"drishti-console/tests/{n}" for n in (l.split("#", 1)[0].strip() for l in lines) if n]
+
+
 def run_pytest(env: dict, work: Path, extra: list[str]) -> tuple[int, dict]:
     """``pytest -m store_stack`` over the lake of the store; (exit code, counts)."""
     log = work / "logs" / "pytest.log"
     log.parent.mkdir(parents=True, exist_ok=True)
-    cmd = [sys.executable, "-m", "pytest", "-m", MARKER, "-q", "-p", "no:cacheprovider", *extra]
+    cmd = [sys.executable, "-m", "pytest", "-m", MARKER, "-q", "-p", "no:cacheprovider", *extra, *contract_files()]
     with open(log, "w", encoding="utf-8") as fh:
         r = subprocess.run(cmd, env=env, cwd=ROOT, stdout=fh, stderr=subprocess.STDOUT, text=True)
     return r.returncode, parse_pytest(log.read_text(encoding="utf-8", errors="replace"))
@@ -238,6 +260,10 @@ def run(a: argparse.Namespace) -> int:
             code = 1
         if store != "delta" and summary["lake_files"].get(store, 0) == 0:
             print(f"the lake files name no {store} table: nothing ran on the store")
+            code = 1
+        summary["empty"] = empty_tables(sums)
+        if summary["empty"]:
+            print(f"{len(summary['empty'])} tables answered without a row: {', '.join(summary['empty'])} (does the server see their lake? its log: {work / 'server' / 'logs' / 'server.log'})")
             code = 1
         if a.compare:
             diff = compare_checksums(load_checksums(Path(a.compare)), sums, "reference | " + store + ": ")

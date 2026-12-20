@@ -841,8 +841,10 @@ A hot file (a module engine's memory-mapped copy of lake data) is a **copy** of 
    official records follow. The same signal fires alerts and tells people.
 2. **The inputs' digest (the safety net).** A hot file is named after a digest of its inputs: the **data versions** of the tables it was
    built from (for Delta, a stamp of the date's files in the table's current version, read from its `_delta_log`, so a commit to another
-   date leaves it unchanged; for Iceberg, the date's data files in the current snapshot) and the engine's own parameters. When a date is opened or reloaded and any
-   version has moved, the digest no longer matches: the file is not used, a new one is built from the lake, and the old one is deleted. A
+   date leaves it unchanged; for Iceberg, the date's data files in the current snapshot; for both with the deletion vectors
+   or delete files that apply to them; where a table is read through another table's schema and carries
+   deletes on the date, the table's version, so that date counts as changed at every commit) and the engine's own parameters. A table's hot file is compared at every read: when any
+   version has moved, the digest no longer matches: the file is not used, the read goes to the lake, a new file is built, and the old one is deleted. A
    file is never patched in place to follow a restatement.
 3. **Provenance on every answer.** Every figure names the data version and batch it came from, so anyone can see which state
    of the lake an answer reflects.

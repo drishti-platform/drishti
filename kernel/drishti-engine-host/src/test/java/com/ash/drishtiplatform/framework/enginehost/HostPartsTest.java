@@ -129,6 +129,29 @@ class HostPartsTest {
                 .isInstanceOfSatisfying(EngineException.class, e -> assertThat(e.code()).isEqualTo("ENG-5025")).hasMessageContaining("item=v2");
     }
 
+    /** Two kinds of one figure, stamped together: the one that moved between the two reads is refused, so no figure is of two moments. */
+    @Test
+    void aSecondKindThatMovedBetweenTwoReadsOfOneSessionIsRefused() throws Exception {
+        int from = DESCRIPTOR.indexOf("  items:\n");
+        String input = DESCRIPTOR.substring(from, DESCRIPTOR.indexOf("outputs:"));
+        Descriptor d = Descriptors.parse(DESCRIPTOR.replace("outputs:", input.replace("items", "others") + "outputs:"));
+        Fixtures.Kinds data = owned();
+        data.put("other", data.sets.get("item"));
+        Map<String, InputBinder.Bound> bound = new java.util.HashMap<>();
+        for (String name : List.of("items", "others")) {
+            bound.put(name, new InputBinder.Bound(name, "sample/item@1", List.of(name.substring(0, name.length() - 1)), 1, "named", Map.of("GROUP", "TT_GROUP"), null));
+        }
+        LakeInputs in = new LakeInputs(d, bound, data, Fixtures.viewer("ann", Map.of(), Set.of()), null, Map.of(), new AtomicLong());
+        assertThat(in.table("items").stamp()).isEqualTo("item=v1");
+        assertThat(in.table("others").stamp()).isEqualTo("other=v1");
+        Scan ids = new Scan(List.of("ID"), Filter.ALL, 100);
+        in.table("items").scan(ids, b -> { });
+        data.stamps.put("other", "v2");
+        assertThatThrownBy(() -> in.table("others").scan(ids, b -> { })).isInstanceOfSatisfying(EngineException.class, e -> assertThat(e.code()).isEqualTo("ENG-5025"))
+                .hasMessageContaining("other=v2");
+        in.table("items").scan(ids, b -> { });
+    }
+
     /**
      * An input the engine declares {@code per: []} (not read per date: an official-records history) holds the rows of every date its
      * kind holds, oldest first, each date's read under the caller's rule; an input without {@code per} holds the snapshot date's rows.

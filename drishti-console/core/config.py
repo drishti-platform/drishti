@@ -187,6 +187,11 @@ SHARED = {"drishti.home": "DRISHTI_HOME", "drishti.data.dir": "DRISHTI_DATA_DIR"
 ROOT_KEYS = ("drishti.home", "drishti.data.dir")
 
 
+def is_file_path(distribution: str) -> bool:
+    """Whether a distribution is given as a file's path (only the server takes one: it compiles the file), not as a name."""
+    return "/" in distribution or "\\" in distribution or distribution.lower().endswith((".yaml", ".yml"))
+
+
 def local_file(config_dir: Path) -> Path:
     """The console's own site file (``application.local.yaml``), the ONE place it is read and written: ``<site>/console/application.local.yaml``
     when the install names a site folder (``drishti.site.dir`` / ``DRISHTI_SITE_DIR``: production, the release folder is never written), else
@@ -210,6 +215,8 @@ def _shared(named: str) -> dict[str, Any]:
         value = str(entries.get(key) or "").strip()
         if not value:
             continue
+        if key == "drishti.distribution" and is_file_path(value):
+            continue        # an application's distribution file (its install writes it here) is the server's: the console names none and follows the server
         value = drishti_settings.home_value(value, home)
         old = (os.environ.get(var) or "").strip()
         if key in ROOT_KEYS and old and old != value:

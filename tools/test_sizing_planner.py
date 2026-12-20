@@ -219,7 +219,7 @@ class SizingPlannerTest(unittest.TestCase):
 
 
     def test_the_committed_workbook_is_current(self):
-        self.assertEqual(sp.main(["--check"]), 0, "run python3 tools/sizing_planner.py")
+        self.assertEqual(sp.main(["--check"]), 0, "run python3 tools/drishti.py admin capacity-workbook")
 
 
 if __name__ == "__main__":

@@ -42,6 +42,10 @@ import java.util.regex.Pattern;
  * Registration is lazy (the node's hot memory may start after the plugin) and a date that cannot be hot (a table with deletes, an
  * effective table, a lake in memory, a time-travel read, a date over one mapping, a build that failed) is read cold, through the default
  * answer, so a reader never sees the difference but in speed.
+ *
+ * <p>Rows are given from a hot file only when it was made from what the table holds of the date now, in the same snapshot the connector names
+ * its data version from ({@link LakeTables#dataVersion(String, LocalDate)}): whoever wrote the table, and whether or not this server was told.
+ * A file of anything else is not read; its rebuild starts at once and no reader waits for it. The freshness pass is about speed only.
  */
 final class LakeHot {
     private final LakeSourcePlugin p;
@@ -105,16 +109,20 @@ final class LakeHot {
         }
         String kind = r.kind();
         try {
-            LocalDate date = eligible(kind, r.asOf());
-            if (date == null) {
+            Day now = eligible(kind, r.asOf());
+            if (now == null) {
                 return Optional.empty();
             }
+            LocalDate date = now.date();
             HotAccess hot = p.context.hot().get();
             String target = register(hot, kind);
             if (cold(hot, target, date)) {
                 return Optional.empty();
             }
-            HotLease lease = hot.lease(target, date);
+            HotLease lease = current(hot, target, kind, now);
+            if (lease == null) {
+                return Optional.empty();
+            }
             boolean ok = false;
             try {
                 if (!(lease.view(HotView.class) instanceof ArrowDayBuilder.Mapped day)) {
@@ -172,16 +180,19 @@ final class LakeHot {
             return Optional.empty();
         }
         try {
-            LocalDate date = eligible(r.kind(), r.asOf());
-            if (date == null) {
+            Day now = eligible(r.kind(), r.asOf());
+            if (now == null) {
                 return Optional.empty();
             }
             HotAccess hot = p.context.hot().get();
             String target = register(hot, r.kind());
-            if (cold(hot, target, date)) {
+            if (cold(hot, target, now.date())) {
                 return Optional.empty();
             }
-            HotLease lease = hot.lease(target, date);
+            HotLease lease = current(hot, target, r.kind(), now);
+            if (lease == null) {
+                return Optional.empty();
+            }
             boolean ok = false;
             try {
                 if (!(lease.view(HotView.class) instanceof ArrowDayBuilder.Mapped day) || day.file() == null
@@ -202,6 +213,47 @@ final class LakeHot {
         }
     }
 
+    /** The date that answers a read, in the snapshot of its table the read found. */
+    private record Day(LocalDate date, TableSnapshot table) {}
+
+    /** A rebuild asked for because a reader found the file older than its table: for which inputs, and when. */
+    private record Renewal(String digest, long at) {}
+
+    /** The last rebuild asked for per target and date; taken out when it is done. */
+    private final Map<String, Renewal> renewals = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** How long a rebuild for the same inputs is not asked for again (one that failed: health names the date and why). */
+    static final long RENEW_PAUSE_NANOS = java.time.Duration.ofMinutes(1).toNanos();
+
+    /**
+     * The hot entry of the day when it was made from what the table holds of it in that snapshot, held for the reader; null when it is of another
+     * state: the reader goes to the lake and the entry is made again behind it.
+     */
+    private HotLease current(HotAccess hot, String target, String kind, Day now) throws IOException {
+        String digest = specs.get(kind).builder().inputsDigest(new com.ash.drishtiplatform.api.hot.HotInputs(target, now.date(), stamps(kind, now.table(), now.date()), Map.of()));
+        HotLease lease = hot.lease(target, now.date());
+        if (digest.equals(lease.stamp().inputsDigest())) {
+            return lease;
+        }
+        lease.close();
+        renew(hot, target, now.date(), digest);
+        return null;
+    }
+
+    /** Has the date made again, once for these inputs however many readers ask. */
+    private void renew(HotAccess hot, String target, LocalDate date, String digest) {
+        String key = target + " " + date;
+        Renewal mine = new Renewal(digest, System.nanoTime());
+        if (renewals.compute(key, (k, was) -> was != null && was.digest().equals(digest) && mine.at() - was.at() < RENEW_PAUSE_NANOS ? was : mine) != mine) {
+            return;
+        }
+        hot.warm(target, date).whenComplete((stamp, failed) -> {
+            if (failed == null) {
+                renewals.remove(key, mine);
+            }
+        });
+    }
+
     /** A date older than the window is read through the lake, and no file is written for it. */
     private static boolean cold(HotAccess hot, String target, LocalDate date) {
         return hot instanceof com.ash.drishtiplatform.framework.common.support.HotColdDates w && w.cold(target, date);
@@ -220,25 +272,40 @@ final class LakeHot {
         }
     }
 
+    /** The tables read cold because they carry deletes, named in the log once. */
+    private final java.util.Set<String> withDeletes = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** Whether the table carries rows deleted in place on any date: it is read through the lake, all of it, until its deletes are written into its files. */
+    private boolean deletes(String kind, TableSnapshot l) {
+        if (!l.deletes()) {
+            withDeletes.remove(kind);
+            return false;
+        }
+        if (withDeletes.add(kind)) {
+            LakeSourcePlugin.LOG.info("{}: {} carries rows deleted in place (deletion vectors or delete files): every date of it is read from the lake, not from hot memory, until the table is compacted", p.sourceName, kind);
+        }
+        return true;
+    }
+
     /** The dates of a table the window counts: none for a table that is read cold by design; empty when its layout cannot be read now. */
     private Optional<java.util.Set<LocalDate>> held(String kind) {
         if (!p.promoted.containsKey(kind) || "effective".equals(p.modes.get(kind))) {
             return Optional.of(Set.of());
         }
-        return p.lakeTables.readableLayout(kind, null).map(l -> l.deletes() ? Set.<LocalDate>of() : new java.util.TreeSet<>(l.dates()));
+        return p.lakeTables.readableLayout(kind, null).map(l -> deletes(kind, l) ? Set.<LocalDate>of() : new java.util.TreeSet<>(l.dates()));
     }
 
-    /** The partition date that answers {@code asOf} when the table can be hot, else null. */
-    private LocalDate eligible(String kind, AsOf asOf) {
+    /** The partition date that answers {@code asOf}, with the snapshot that says so, when the table can be hot; else null. */
+    private Day eligible(String kind, AsOf asOf) {
         if (!p.promoted.containsKey(kind) || "effective".equals(p.modes.get(kind))) {
             return null;
         }
         Optional<TableSnapshot> l = p.lakeTables.readableLayout(kind, null);
-        if (l.isEmpty() || l.get().deletes()) {
+        if (l.isEmpty() || deletes(kind, l.get())) {
             return null;
         }
         List<LocalDate> dates = p.lakeTables.candidates(kind, l.get(), asOf.businessDate());
-        return dates.isEmpty() ? null : dates.get(0);
+        return dates.isEmpty() ? null : new Day(dates.get(0), l.get());
     }
 
     /** Declares the table's target to {@code hot} (once per hot memory: the spec and its builder are made once and re-declared only to another node). */
@@ -258,7 +325,7 @@ final class LakeHot {
     private Map<String, String> stamps(String kind, TableSnapshot l, LocalDate date) {
         java.security.MessageDigest md = com.ash.drishtiplatform.tools.codec.Hashes.sha256();
         var key = p.lakeTables.key(kind, l, date);
-        com.ash.drishtiplatform.tools.codec.Hashes.update(md, key.dayStamp() + "|" + key.schema() + "|" + key.deletes());
+        com.ash.drishtiplatform.tools.codec.Hashes.update(md, key.dayStamp() + "|" + key.schema() + "|");
         return Map.of(kind, com.ash.drishtiplatform.tools.codec.Hashes.hex(md).substring(0, 24));
     }
 

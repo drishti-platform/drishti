@@ -122,6 +122,32 @@ def test_the_settings_file_beats_a_stale_environment_for_the_roots(tmp_path, mon
     assert not (tmp_path / "drishti-orig").exists()
 
 
+def test_an_applications_distribution_file_is_the_servers_and_the_console_follows_the_server(tmp_path, monkeypatch):
+    """An application's install writes ``drishti.distribution=<its file>`` beside the server's other keys: the console reads the same settings files,
+    names no distribution of its own and starts. A name there is still the console's too, and a path given to the console itself is refused."""
+    import os
+    import pytest
+    from pathlib import Path
+    from core import edition
+    from core.config import load_settings
+    config = Path(__file__).resolve().parents[1] / "config"
+    ini = tmp_path / "app.ini"
+    for path in ("/srv/app/distribution/drishti.app.yaml", "C:\\app\\drishti.app.yaml", "drishti.app.yml"):
+        monkeypatch.setenv("DRISHTI_DISTRIBUTION", "")          # restored by monkeypatch whatever the load puts there
+        ini.write_text(f"drishti.distribution={path}\n", encoding="utf-8")
+        s = load_settings(config, ["--settings", str(ini)])
+        assert os.environ["DRISHTI_DISTRIBUTION"] == "" and edition.selected(s) == ("all", False), path
+        edition.refuse_retired(s)                                # does not stop the start
+    ini.write_text("drishti.distribution=finance\n", encoding="utf-8")
+    assert edition.selected(load_settings(config, ["--settings", str(ini)])) == ("finance", True)
+    monkeypatch.setenv("DRISHTI_DISTRIBUTION", "/srv/app/distribution/drishti.app.yaml")
+    with pytest.raises(SystemExit, match="is a file path"):
+        edition.refuse_retired(load_settings(config, ["--settings", str(ini)]))
+    monkeypatch.setenv("DRISHTI_DISTRIBUTION", "")
+    with pytest.raises(SystemExit, match="is a file path"):
+        edition.refuse_retired(load_settings(config, ["--settings", str(ini), "--distribution=/srv/app/distribution/drishti.app.yaml"]))
+
+
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']

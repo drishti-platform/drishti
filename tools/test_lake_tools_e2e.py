@@ -267,6 +267,7 @@ def test_maintain_compacts_keeps_days_and_vacuums(fmt, work, jar):
 
 # ---- lake publish: a table into another folder (the S3 route, locally) ---------------------------------------------------------------
 
+@pytest.mark.slow_test(seconds=180, reason="several runs of the server jar's lake tools, each a JVM start: went over 60 s beside other suites")
 def test_publish_adds_the_dates_to_a_target_and_delete_removes_them(work, jar):
     root = lake_root(work, "delta")
     build(work, "delta", jsonl(work.dir / "a" / "tk.jsonl", 5), jar, "--as-of", D1)

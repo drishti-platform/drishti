@@ -263,11 +263,11 @@ the install's Maven wrapper; it runs `package`, never `install`, so nothing reac
 
 | In `sdk/` | What it is |
 |---|---|
-| `repo/` | a Maven file repository: `drishti-kernel-api` and what it needs (`drishti-api`, `drishti-common`, and the Drishti Tools jars they use), the product's parent pom, `drishti-module-parent` and `drishti-module-archetype`, all at the product's version |
+| `repo/` | a Maven file repository with every Drishti artifact a module build asks for: `drishti-kernel-api`, the test kit, the product's parent pom, `drishti-module-parent`, `drishti-module-archetype`, and Drishti Tools, Rachana, Lake, Math, AI, the Drishti API (engine API and engine kit) and the platform engines at the versions the product pins. `build sdk` refuses to finish when a pom in it names a Drishti artifact it does not hold, so a module also builds with an empty local Maven repository; other libraries and Maven's plugins come from your own repository or mirror |
 | `settings.xml` | a Maven settings file naming `repo/` by its absolute path: `mvn -s <Drishti folder>/sdk/settings.xml ...` finds the parent and the kernel API in a project that names no path |
 | `drishti-module-parent/pom.xml` | the parent pom, for a project that names it by `relativePath` (a sample project does) |
 
-**The framework tier (`build sdk --framework`).** An application repository that is more than a module (it compiles against framework classes beyond the kernel API and runs the framework's own test helpers) takes the framework at one exact revision. `python tools/drishti.py build sdk --framework` writes the same folder with every artifact of the reactor in `repo/` (the application modules, the packaging, the examples and the integration tests are left out), and the `-tests` jar of each module that builds one (`drishti-engine`, `drishti-server`); the folder's `README.md` marks everything beyond the seven artifacts above as *lockstep: exact version only*, with no API promise. The application's poms name the framework's parent at that one revision (`-Drevision=...`). The build also installs the stamped `drishti-module-parent` (with `drishti.framework.version` set) into the local Maven repository it was given (`DRISHTI_LOCAL_MAVEN_REPO`, else the `-Dmaven.repo.local` of `MAVEN_ARGS` or `MAVEN_OPTS`, else the default local Maven repository), over the copy that drishti-api's own build leaves there unset, so an application resolving the parent by version finds the stamped one. The test-jars need no change to the reactor: those two modules' poms already build them at `package` (`-DskipTests` still builds the test classes), and the SDK copies them.
+**The framework tier (`build sdk --framework`).** An application repository that is more than a module (it compiles against framework classes beyond the kernel API and runs the framework's own test helpers) takes the framework at one exact revision. `python tools/drishti.py build sdk --framework` writes the same folder with every artifact of the reactor in `repo/` (the application modules, the packaging, the examples and the integration tests are left out), and the `-tests` jar of each module that builds one (`drishti-engine`, `drishti-server`); the folder's `README.md` marks everything beyond the artifacts the README lists first as *lockstep: exact version only*, with no API promise. The application's poms name the framework's parent at that one revision (`-Drevision=...`). The build also installs the stamped `drishti-module-parent` (with `drishti.framework.version` set) into the local Maven repository it was given (`DRISHTI_LOCAL_MAVEN_REPO`, else the `-Dmaven.repo.local` of `MAVEN_ARGS` or `MAVEN_OPTS`, else the default local Maven repository), over the copy that drishti-api's own build leaves there unset, so an application resolving the parent by version finds the stamped one. The test-jars need no change to the reactor: those two modules' poms already build them at `package` (`-DskipTests` still builds the test classes), and the SDK copies them.
 
 The parent's own `<repositories>` entry reads `${drishti.home}/sdk/repo` (`-Ddrishti.home=<Drishti folder>` only: the parent never reads an environment variable, so a build never reads another install).
 **Quickstart with Maven: archetype → build → load.** Run these from the Drishti folder (the repository root, or the install folder of a release).
@@ -275,13 +275,35 @@ The parent's own `<repositories>` entry reads `${drishti.home}/sdk/repo` (`-Ddri
 ```bash
 python3 tools/drishti.py build sdk
 mvn -B -s sdk/settings.xml archetype:generate -DarchetypeGroupId=com.ash.drishtiplatform.framework -DarchetypeArtifactId=drishti-module-archetype \
-    -DarchetypeVersion=$(python3 tools/version.py) -DarchetypeRepository=file://$PWD/sdk/repo \
+    -DarchetypeVersion=$(ls sdk/repo/com/ash/drishtiplatform/framework/drishti-module-archetype) -DarchetypeRepository=file://$PWD/sdk/repo \
     -DgroupId=com.example.greet -DartifactId=greet -Dpackage=com.example.greet
 cd greet && mvn -s ../sdk/settings.xml -Ddrishti.home=.. verify    # the test, java/greet/target/dmod/greet-0.1.0.dmod, then "C1 No kernel internals: passed" ... C18
 cp java/greet/target/dmod/greet-0.1.0.dmod ../modules/             # the modules folder beside the jar: a server loads its packages at start
 curl -s localhost:18480/api/v1/greet/greeting/Asha                 # the module's REST API, mounted by the kernel (after a restart)
 rm ../modules/greet-0.1.0.dmod                                     # removed the same way: its paths are unknown (404) at the next start
 ```
+
+`archetype:generate` runs Maven's own `maven-archetype-plugin`, which is not in the SDK: Maven takes it, as any other plugin, from the repository
+your settings name. Where that repository does not hold it, make the same project folder from the template in the SDK and go on with `cd greet`:
+
+```bash
+unzip -q sdk/repo/com/ash/drishtiplatform/framework/drishti-module-archetype/*/*.jar 'archetype-resources/*' && mv archetype-resources greet
+mv greet/java/__artifactId__ greet/java/greet && mv greet/packs/__artifactId__-pack greet/packs/greet-pack
+mv greet/packs/greet-pack/contracts/__artifactId__-greeting.yaml greet/packs/greet-pack/contracts/greet-greeting.yaml
+for s in main test; do mkdir -p greet/java/greet/src/$s/java/com/example/greet && mv greet/java/greet/src/$s/java/*.java greet/java/greet/src/$s/java/com/example/greet/; done
+find greet -type f -exec sed -i 's/${artifactId}/greet/g; s/${artifactId.toUpperCase()}/GREET/g; s/${groupId}/com.example.greet/g; s/${package}/com.example.greet/g; s/${version}/0.1.0/g; s/${domain}/general/g; s/${drishtiVersion}/1.0.0/g' {} +
+```
+
+**A company repository (Artifactory, Nexus).** `-s sdk/settings.xml` takes the place of your own user settings file of Maven, with the mirror it names. Give
+your company's file beside it: `mvn -gs <company settings.xml> -s sdk/settings.xml ...`. For the commands that call Maven themselves
+(`tools/app.py` of an application) set it once: `export MAVEN_ARGS="-gs <company settings.xml>"`. The mirror in that file must leave the SDK's folder alone:
+
+```xml
+<mirror><id>company</id><mirrorOf>external:*</mirrorOf><url>https://maven.example.com/all</url></mirror>
+```
+
+With `<mirrorOf>*</mirrorOf>` Maven asks the company repository for the SDK's parts too and does not find them. Maven with no network at all (`-o`) also
+refuses a repository in a folder: add `-Daether.offline.protocols=file` to the command or to `MAVEN_ARGS` (it has no effect in a settings file).
 
 (To keep your `$DRISHTI_LOCAL_MAVEN_REPO` untouched while trying it, add `-Dmaven.repo.local=<folder> -Dmaven.repo.local.tail=$DRISHTI_LOCAL_MAVEN_REPO` to each
 Maven command: writes go to the folder, reads fall back to `$DRISHTI_LOCAL_MAVEN_REPO`.) The `.dmod` sits directly in `<Drishti folder>/modules` (one folder for every tool and the

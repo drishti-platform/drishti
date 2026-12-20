@@ -594,14 +594,18 @@ def start_console(stack: dict, c: dict) -> bool:
         say(f"{proc}: port {port} is in use by another process: not started")
         return False
     by_name = {n["name"]: n for n in stack["nodes"]}
-    env = {**os.environ, **{k: str(v) for k, v in (stack.get("settings") or {}).items()}, **{k: str(v) for k, v in (c.get("settings") or {}).items()}}
+    import consolestart
+    env = {**os.environ, **{k: str(v) for k, v in (stack.get("settings") or {}).items()}}
+    if consolestart.is_file_path(env.get("DRISHTI_DISTRIBUTION") or ""):
+        del env["DRISHTI_DISTRIBUTION"]               # a distribution file is the servers' (as start all): the console names none and follows them
+    env.update({k: str(v) for k, v in (c.get("settings") or {}).items()})
     env.pop("DRISHTI_DATA_DIR", None)
     env["DRISHTI_PYTHON"] = python()
     host = stack_host(stack)
     servers = ",".join(f"http://{host}:{by_name[s]['port']}" for s in (c.get("servers") or [stack["nodes"][0]["name"]]))
     args = ["--server", servers, "--port", str(port), "--data-dir", str(at.data), "--env-file", str(at.secrets), "--background"]
     if c.get("distribution"):
-        args += ["--distribution", str(c["distribution"])]              # risk, finance, public-sector, all, or a file (KERNEL_AND_MODULES.md)
+        args += ["--distribution", str(c["distribution"])]              # risk, finance, public-sector or all; a file is the server's (KERNEL_AND_MODULES.md)
     if proc != CONSOLE:
         args += ["--name", proc[len(CONSOLE) + 1:]]
     settings = settings_for(stack)

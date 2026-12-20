@@ -18,9 +18,11 @@ A third party builds a module from this folder alone, with no kernel source::
 
     <home>/sdk/repo/                     a Maven file repository: the kernel API (drishti-kernel-api and what it needs), the product's
                                          parent pom, drishti-module-parent and the archetype
-    <home>/sdk/repo/com/ash/drishtiplatform/{rachana,lake,tools}/   the pinned Drishti products (drishti-rachana, drishti-lake, drishti-tools): every jar and pom of
+    <home>/sdk/repo/com/ash/drishtiplatform/{rachana,lake,tools,math,ai,api,engines}/   the pinned Drishti products: every jar and pom of
                                          the version the product's pom pins, copied from the local Maven repository (the owner installs a
-                                         released product there from its tag) - one rule for all three, never a build of them here
+                                         released product there from its tag) - one rule for all, never a build of them here. The folder is
+                                         complete: every Drishti artifact a pom in it names is in it too (``check_complete``), so a module builds
+                                         with an empty local Maven repository
     <home>/sdk/repo/com/ash/drishtiplatform/framework/     with ``--framework``: every artifact of the reactor (the lockstep tier), and the ``-tests`` jar of each
                                          module that builds one (drishti-engine, drishti-server); an application builds against that exact revision.
                                          Every jar the install's exec jar carries is copied out of it (one build: the SDK's drishti-server jar
@@ -59,11 +61,12 @@ ARTIFACTS = (("", "drishti-parent", "pom"),
              ("kernel/drishti-common", "drishti-common", "jar"),
              (API_MARK + "java/drishti-kernel-api", "drishti-kernel-api", "jar"),
              (API_MARK + "java/drishti-analytics-api", "drishti-analytics-api", "jar"),
+             ("lake/drishti-lake-host", "drishti-lake-host", "jar"),
              ("testing/drishti-testkit", "drishti-testkit", "jar"),
              (API_MARK + "java/drishti-module-parent", "drishti-module-parent", "pom"),
              (API_MARK + "java/drishti-module-archetype", "drishti-module-archetype", "jar"))
-#: SDK artifacts that ship but are outside the frozen API promise (an implementation kit for plugin authors)
-OUTSIDE_PROMISE = ("drishti-plugin-kit",)
+#: SDK artifacts that ship but are outside the frozen API promise (an implementation kit for plugin authors; what the test kit needs to resolve)
+OUTSIDE_PROMISE = ("drishti-plugin-kit", "drishti-lake-host")
 #: the parent pom's property the SDK build writes the framework revision into (the server jar and the test kit a module runs on)
 FRAMEWORK_VERSION_PROPERTY = "drishti.framework.version"
 #: the reactor folders ``--framework`` leaves out: the application modules (they are not the framework's surface), the distribution
@@ -81,9 +84,17 @@ TYPINGS_RENDER = "drishti-console/web/static/render"
 #: the pinned products carried in repo/: (the property of the root pom that pins the version, the Maven group path; every artifact of the group)
 PINNED_PRODUCTS = (("drishti.rachana.version", "com.ash.drishtiplatform.rachana"),
                    ("drishti.lake.version", "com.ash.drishtiplatform.lake"),
-                   ("drishti.tools.version", "com.ash.drishtiplatform.tools"))
-#: the files of a version folder that are not part of the repository (Maven's bookkeeping)
-_SKIP = re.compile(r"(_remote\.repositories|maven-metadata.*\.xml.*|.*\.lastUpdated|resolver-status\.properties|.*-(sources|javadoc|tests)\.jar.*)$")
+                   ("drishti.tools.version", "com.ash.drishtiplatform.tools"),
+                   ("drishti.math.version", "com.ash.drishtiplatform.math"),
+                   ("drishti.ai.version", "com.ash.drishtiplatform.ai"),
+                   ("drishti.api.version", "com.ash.drishtiplatform.api"),
+                   ("drishti.api.version", "com.ash.drishtiplatform.api.engine"),
+                   ("drishti.engines.version", "com.ash.drishtiplatform.engines"))
+#: the groups of Drishti's own artifacts: no public repository has them, so the SDK must
+OWN_GROUPS = "com.ash.drishtiplatform."
+#: the files of a version folder that are not part of the repository (Maven's bookkeeping; a stand-alone command, the
+#: classifier cli of any product: today the engine kit's two, 170 MB, which no module builds against)
+_SKIP = re.compile(r"(_remote\.repositories|maven-metadata.*\.xml.*|.*\.lastUpdated|resolver-status\.properties|.*-(sources|javadoc|tests|cli)\.jar.*)$")
 SCHEMAS = (("tools/contracts.schema.json", "contract.schema.json"),)
 
 
@@ -193,7 +204,7 @@ def local_maven_repository(env: dict | None = None) -> Path:
 
 
 def pinned_versions(root: Path) -> dict[str, str]:
-    """The group path to the version the root pom pins, for each of the pinned products."""
+    """The group path to the version the root pom pins, for each group of the pinned products."""
     text = (root / "pom.xml").read_text(encoding="utf-8")
     out = {}
     for prop, group in PINNED_PRODUCTS:
@@ -205,8 +216,9 @@ def pinned_versions(root: Path) -> dict[str, str]:
 
 
 def copy_pinned_products(root: Path, repo: Path, local: Path) -> list[str]:
-    """Copies every artifact (jar and pom) of the three pinned products, at the pinned version, from the local Maven repository into the SDK's
-    ``repo/`` in the same layout; the files written, repository-relative. A product not installed there is refused by name."""
+    """Copies every artifact (jar and pom) of the pinned products, at the pinned version, from the local Maven repository into the SDK's
+    ``repo/`` in the same layout; the files written, repository-relative. A product not installed there is refused by name; an artifact the SDK
+    build has already written (drishti-api's, from its own build) is left as it is."""
     written = []
     for group, version in pinned_versions(root).items():
         base = local.joinpath(*group.split("."))
@@ -215,12 +227,86 @@ def copy_pinned_products(root: Path, repo: Path, local: Path) -> list[str]:
             raise LaunchError(f"{group} {version} is not in the local Maven repository {local}: install the product's release there from its tag "
                               f"(or set DRISHTI_LOCAL_MAVEN_REPO) and build the SDK again")
         for folder in folders:
+            if (repo / folder.relative_to(local)).is_dir():
+                continue
             for src in sorted(p for p in folder.iterdir() if p.is_file() and not _SKIP.match(p.name)):
                 rel = src.relative_to(local)
                 (repo / rel).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(src, repo / rel)
                 written.append(rel.as_posix())
     return written
+
+
+class _Pom:
+    """What :func:`missing_artifacts` needs of one pom of the SDK's repository, its parent's and imported properties and versions included."""
+
+    def __init__(self, repo: Path, coords: tuple, seen: dict):
+        seen[coords] = self
+        root = ET.parse(pom_path(repo, coords)).getroot()
+        self.needs: list[tuple] = []          # (group, artifact, version) of the parent, the imported boms and the dependencies a build resolves
+        self.props: dict[str, str] = {}
+        self.managed: dict[tuple, str] = {}
+        parent = root.find("{*}parent")
+        if parent is not None:
+            up = tuple((parent.findtext("{*}" + k) or "").strip() for k in ("groupId", "artifactId", "version"))
+            self.needs.append(up)
+            self._inherit(repo, up, seen, props=True)
+            self.props["project.parent.version"] = up[2]
+        own = root.find("{*}properties")
+        self.props.update({e.tag.split("}")[-1]: (e.text or "").strip() for e in (own if own is not None else []) if isinstance(e.tag, str)})
+        self.props.update({"project.groupId": coords[0], "project.version": coords[2]})
+        for d in root.findall("{*}dependencyManagement/{*}dependencies/{*}dependency"):
+            c = self._coords(d)
+            if d.findtext("{*}scope") == "import":
+                self.needs.append(c)
+                self._inherit(repo, c, seen, props=False)
+            else:
+                self.managed[c[:2]] = c[2]
+        for d in root.findall("{*}dependencies/{*}dependency"):
+            if (d.findtext("{*}scope") or "").strip() != "test" and (d.findtext("{*}optional") or "").strip() != "true":   # never resolved by who uses it
+                c = self._coords(d)
+                self.needs.append((c[0], c[1], c[2] or self.managed.get(c[:2], "")))
+
+    def _inherit(self, repo, coords, seen, props):
+        if not coords[0].startswith(OWN_GROUPS) or not pom_path(repo, coords).is_file():
+            return
+        up = seen.get(coords) or _Pom(repo, coords, seen)
+        self.managed.update(up.managed)
+        if props:
+            self.props.update(up.props)
+
+    def _coords(self, d) -> tuple:
+        def value(tag):
+            text = (d.findtext("{*}" + tag) or "").strip()
+            for _ in range(8):
+                text = re.sub(r"\$\{([^}]+)\}", lambda m: self.props.get(m.group(1), m.group(0)), text)
+            return text
+        return value("groupId"), value("artifactId"), value("version")
+
+
+def pom_path(repo: Path, coords: tuple) -> Path:
+    group, artifact, version = coords
+    return repo.joinpath(*group.split("."), artifact, version, f"{artifact}-{version}.pom")
+
+
+def missing_artifacts(repo: Path) -> list[str]:
+    """Every Drishti artifact that a pom of ``repo`` names (as parent, imported bom or dependency, test scope and optional ones left out) and ``repo`` does not hold, as
+    ``group:artifact:version (named by artifact)``. Read from the poms alone: what Maven would ask another repository for."""
+    out, seen = set(), {}
+    for pom in sorted(repo.rglob("*.pom")):
+        folder = pom.parent
+        coords = (".".join(folder.parent.parent.relative_to(repo).parts), folder.parent.name, folder.name)
+        for need in (seen.get(coords) or _Pom(repo, coords, seen)).needs:
+            if need[0].startswith(OWN_GROUPS) and not pom_path(repo, need).is_file():
+                out.add(f"{':'.join(need)} (named by {coords[1]})")
+    return sorted(out)
+
+
+def check_complete(repo: Path) -> None:
+    """Refuses an SDK whose poms name a Drishti artifact it does not hold: such an SDK only builds a module on a machine that built the platform."""
+    missing = missing_artifacts(repo)
+    if missing:
+        raise LaunchError(f"the SDK's repository {repo} is not complete, {len(missing)} Drishti artifact(s) are missing: " + "; ".join(missing))
 
 
 def kernel_libraries(jar: Path | None) -> str | None:
@@ -538,5 +624,6 @@ def build_sdk(a, env: dict | None = None) -> int:
         jar = None
         say(f"no server jar in {home / 'lib'}: the SDK has no kernel-libraries.txt (python tools/drishti.py build jar, then build sdk again)")
     files = assemble(home, sdk, jar, lenient=no_maven, local_repo=local_maven_repository(env), framework=framework)
+    check_complete(sdk / "repo")
     say(f"{len(files)} file(s) in {sdk / 'repo'}; the parent pom in {sdk / 'drishti-module-parent'}")
     return 0

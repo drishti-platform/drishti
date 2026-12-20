@@ -48,7 +48,7 @@ import org.springframework.test.web.servlet.MockMvc;
 /**
  * Live records from Kafka: with a stream connector on (the fixture testing/connectors/curve-stream, over the market_data pack's interest rate
  * curves), a record published to the topic is what Live shows, and a tombstone reaches an open view's live stream as a {@code deleted} patch
- * and takes the record out of type-ahead. (Before the banking module left the framework, the trading pack's trade stream was the fixture.)
+ * and takes the record out of type-ahead.
  */
 @Tag("kernel")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {"drishti.sources.plugins.demo.settings.ticking=false", "drishti.packs.enabled=market_data",

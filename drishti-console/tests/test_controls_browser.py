@@ -48,6 +48,7 @@ class ControlsBackend(TickingBackend):
     def __init__(self):
         super().__init__()
         self.asked = []                                   # (controls, panels) of every view request
+        self.slow = 0.0                                   # seconds a panels request takes
 
     def state(self, ctl):
         c = lambda k, d="": ctl.get("ctl." + k, d)  # noqa: E731
@@ -112,6 +113,8 @@ class ControlsBackend(TickingBackend):
 
     async def view(self, kind, id_, user, controls=None, panels=None):
         self.asked.append((dict(controls or {}), panels))
+        if panels is not None and self.slow:
+            await asyncio.sleep(self.slow)
         vm = await super().view(kind, id_, user)
         st = self.state(controls or {})
         everything = {"schedule": self.schedule(st), "byleg": self.byleg(), "other": self.other(st)}
@@ -328,6 +331,37 @@ def test_a_live_tick_keeps_the_filter_also_after_a_change(browser, url, backend)
     assert {r.split("|")[0] for r in rows(pg)} == {"1"}
     assert chips(pg, "legs") == ["1"]                                                             # the header control survived the live swap
     ctx.close()
+
+
+def test_a_tick_still_waiting_for_its_draw_is_not_drawn_over_the_new_filter(page):
+    """A frame is drawn at most once per data-live-min: one built with the old filter and still held when a control changes is dropped."""
+    page.evaluate("""() => {
+      window.seen = [];
+      new MutationObserver(() => window.seen.push([...document.querySelectorAll('#p-schedule tbody tr')].map(r => r.cells[0].textContent).join('')))
+        .observe(document.querySelector('[data-view]'), { childList: true, subtree: true });
+    }""")
+    for leg, left in (("1", "222"), ("1", None), ("2", "111"), ("2", None), ("1", "222")):       # each change lands at another moment of the ticks
+        done(page, lambda leg=leg: toggle(page, "legs", leg))
+        page.evaluate("window.seen = []")                                                     # the answer's panel is in: from here only its own rows
+        page.wait_for_timeout(700)   # wait-ok: the window in which nothing old may be drawn (two draws of data-live-min and a tick)
+        drawn = set(page.evaluate("window.seen"))
+        assert drawn <= {left or "121212"}, drawn
+
+
+def test_a_choice_made_while_an_answer_is_under_way_is_kept_and_both_are_answered(page, backend):
+    """The answer to an older choice never sets a control back that was changed since, and a panel only the older choice asked for is still drawn."""
+    backend.slow = 0.5
+    try:
+        toggle(page, "legs", "1")                                                              # asks for the schedule and the totals by leg
+        page.wait_for_timeout(350)   # wait-ok: the next choice is made while the first answer (0.5 s) is under way: the order under test
+        page.locator("[data-ctl='q'] input").fill("2026-12")                                   # its pause ends after the first answer arrived
+        page.wait_for_timeout(200)   # wait-ok: the first answer arrives while the typed choice waits for its pause: the order under test
+        page.locator("[data-ctl='view'] [data-value='B']").click()                              # reads another panel
+        page.wait_for_function("document.querySelector('#p-other').textContent.includes(' B ') && document.querySelectorAll('#p-schedule tbody tr').length === 1", timeout=10000)
+    finally:
+        backend.slow = 0.0
+    assert page.locator("[data-ctl='q'] input").input_value() == "2026-12" and "ctl.q=2026-12" in query(page)
+    assert [r.rsplit("|", 1)[0] for r in rows(page)] == ["2|2026-12-20"] and chips(page, "legs") == ["2"]
 
 
 # ---- cross-filtering -----------------------------------------------------------------------------------------------------------------

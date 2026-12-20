@@ -20,6 +20,7 @@ import com.ash.drishtiplatform.api.engine.Snapshot;
 import com.ash.drishtiplatform.api.engine.Table;
 import com.ash.drishtiplatform.api.engine.Tables;
 import com.ash.drishtiplatform.api.engine.host.EngineFile;
+import com.ash.drishtiplatform.api.engine.host.Sessions;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -51,8 +52,11 @@ public final class Outputs {
         private final List<Change> changes = new ArrayList<>();
         private final AtomicLong version = new AtomicLong();
         private static final int KEEP = 10_000;
+        /** Why these rows are of an older version than the lake's, when they are (the answer's note). */
+        private List<String> older = List.of();
 
-        synchronized long apply(Table t) {
+        synchronized long apply(Table t, List<String> notes) {
+            older = notes.stream().filter(n -> n.startsWith(Sessions.PREVIOUS_VERSION) || n.startsWith(Sessions.NEWER_VERSION_FAILED)).toList();
             Map<List<String>, Map<String, Object>> next = new LinkedHashMap<>();
             List<Object[]> all = Tables.rows(t);
             List<String> key = t.schema().key();
@@ -95,6 +99,9 @@ public final class Outputs {
             } else {
                 m.put("rows", List.copyOf(rows.values()));
             }
+            if (!older.isEmpty()) {
+                m.put("notes", older);
+            }
             return m;
         }
     }
@@ -116,7 +123,7 @@ public final class Outputs {
                 continue;
             }
             if (use.live()) {
-                long v = live.computeIfAbsent(engine + "/" + output, k -> new Live()).apply(t);
+                long v = live.computeIfAbsent(engine + "/" + output, k -> new Live()).apply(t, answer.notes());
                 notes.add(output + ": live version " + v);
             }
             if (use.store() != null && store != null) {

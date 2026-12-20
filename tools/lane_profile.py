@@ -370,6 +370,16 @@ def flight_tls(work: Path) -> None:
     (folder / "server.key").write_bytes(key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()))
 
 
+def store_lakes(lake: Path) -> dict[str, str]:
+    """The settings with which a server reads a stack's lake on another store (tools/drillkit/store_stack.py): the lake files the lake was
+    built with. Without them it reads config/lakes (Delta) and answers no row of that lake. A Delta lake has none: empty."""
+    lakes = Path(lake).parent / "lakes"
+    if not (lakes / "demo.yaml").is_file():
+        return {}
+    # a database lake's password: its variable, passed on as it is (never printed)
+    return {"LAKE_LAKES_DIR": str(lakes), **{v: os.environ[v] for v in ("LAKE_PG_PASSWORD", "LAKE_AS_PASSWORD") if os.environ.get(v)}}
+
+
 def env(profile: str, work: Path, lake: Path, python: str = sys.executable) -> dict[str, str]:
     """The server's environment for ``profile`` (its folder ``work``, the shared lake's ``delta/`` folder ``lake``)."""
     if profile not in PROFILES:
@@ -399,12 +409,7 @@ def env(profile: str, work: Path, lake: Path, python: str = sys.executable) -> d
         # a share may carry a picture of the view (the share dialog's Include a picture: test_share_picture_browser.py)
         "DRISHTI_COLLAB_SNAPSHOTS_ENABLED": "true",
     }
-    lakes = lake.parent / "lakes"                    # a stack on another store (tools/drillkit/store_stack.py): the lake files the lake was built with
-    if (lakes / "demo.yaml").is_file():
-        out["LAKE_LAKES_DIR"] = str(lakes)
-        for var in ("LAKE_PG_PASSWORD", "LAKE_AS_PASSWORD"):      # a database lake's password: its variable, passed on as it is (never printed)
-            if os.environ.get(var):
-                out[var] = os.environ[var]
+    out.update(store_lakes(lake))
     if _tls_possible():                              # Arrow Flight on (a free port) with TLS (prepare writes the PKI): the Data out page's service
         out.update({"DRISHTI_FLIGHT_ENABLED": "true", "DRISHTI_FLIGHT_PORT": "0", "DRISHTI_FLIGHT_TLS_CERT": str(work / "flight-tls" / "server.pem"),
                     "DRISHTI_FLIGHT_TLS_KEY": str(work / "flight-tls" / "server.key")})
@@ -435,7 +440,7 @@ BASKETS_ENV = f"DRISHTI_MODULE_{LANE_MODULE.upper()}_VAR_SYSTEM_BASKETS_SEED" if
 #: profile's own value (var_stack.var_server's); anything else is refused
 SAME_AS_PROFILE = {"DRISHTI_DELTA_ROOT", "DRISHTI_DEMO_ENABLED", "DRISHTI_OFFLINE", BASKETS_ENV, "DRISHTI_BUSINESS_TODAY",
                    "DRISHTI_HOT_DIR", "DRISHTI_VAR_OFFICIAL_ROOT", "DRISHTI_CCR_EXPOSURE_OFFICIAL_ROOT", "LAKE_VAR_OFFICIAL_ROOT",
-                   "LAKE_CCR_OFFICIAL_ROOT", "DRISHTI_SECURITY_ENABLED", "DRISHTI_TOKEN_SECRET"} - {""}
+                   "LAKE_CCR_OFFICIAL_ROOT", "DRISHTI_SECURITY_ENABLED", "DRISHTI_TOKEN_SECRET", "LAKE_LAKES_DIR", "LAKE_PG_PASSWORD", "LAKE_AS_PASSWORD"} - {""}
 
 
 def profile_of(extra_env: dict) -> str | None:

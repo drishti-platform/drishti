@@ -659,20 +659,20 @@ Consoles on several hosts relay to each other (`DRISHTI_CONSOLE_RELAY_ACROSS_HOS
 
 ### 5.6a Sizing the console's connections to the server
 
-The console keeps a pool of connections to the server (`backend.pool_size`, default 512, per console and per server). Ordinary page calls take one only for the moment of the call. A live view keeps one open for as long as it is open:
+The console keeps a pool of connections to the server (`backend.pool_size`, default 512). The pool belongs to each console **process** and each server: the console runs `server.workers` processes (4 by default, [5.6](#56-the-consoles-worker-processes)), each with its own pool. Ordinary page calls take one only for the moment of the call. A live view keeps one open for as long as it is open:
 
 - one per open browser, for alerts;
 - one per followed visual of each open live report, and one per live report for its tick;
 - one while a run card or the Runs tab is open;
 - one per live view, monitor or live pivot.
 
-A browser holds at most 32 live subscriptions (`live.max_subscriptions`). Size the pool to the people you expect at the busiest time:
+A browser holds at most 32 live subscriptions (`live.max_subscriptions`). Size the pool to the people you expect at the busiest time. People spread over the processes, not always evenly, so size each process with a margin and do not divide exactly by the number of processes:
 
 `pool_size` at least **people × (1 + the live visuals each has open) + 16**
 
-For example, 30 people with 6 live visuals each need 30 × 7 + 16 = 226, so the default holds. Above 512, set a larger `backend.pool_size`. Every stream also takes one file descriptor on the console towards the server, and every browser connection one more, so the console's open-files limit must be at least 4096 (section 11.1, item 0). Run several consoles and each has its own pool.
+For example, 30 people with 6 live visuals each need 30 × 7 + 16 = 226, so the default holds. Above 512, set a larger `backend.pool_size`. Every stream also takes one file descriptor in its console process towards the server, and every browser connection one more, so the open-files limit, which is also per process, must be at least 4096 (section 11.1, item 0).
 
-At the limit every page, sign-in included, waits about 5 seconds for a connection and then fails with `DRS-1004`. Nothing is lost, and it clears when tabs are closed.
+At the limit every page, sign-in included, waits for a connection up to `backend.timeout_seconds` (15 seconds by default; some pages give up sooner) and then fails with `DRS-1004`. Nothing is lost, and it clears when tabs are closed.
 
 ### 5.7 The console as its own deployable
 
@@ -3531,7 +3531,7 @@ quote values with `{$.path}` so each reader sees their own.
 | You see | Cause and fix |
 |---|---|
 | "The server is very busy right now", or a panel counting down (`503 DRS-9501` to `DRS-9505`) | busy protection ([14.7](#147-busy-protection-refuse-politely-never-fall-over)): Health → Busy protection shows which reading is past its marker and the last refusals; the log says `busy protection: new ... waits: ...`. A short peak needs nothing; daily: more heap or another member, fewer concurrent heavy jobs, or move the levels; an urgent sign-off: the operator override |
-| `DRS-1004` on every page, sign-in included, after about 5 seconds, while the server is healthy | the console's connection pool is full of live views (alerts, followed visuals, monitors) | close tabs, or raise `backend.pool_size` by the rule in [5.6a](#56a-sizing-the-consoles-connections-to-the-server) |
+| `DRS-1004` on every page, sign-in included, after the wait (up to `backend.timeout_seconds`, 15 s by default), while the server is healthy | the console's connection pool is full of live views (alerts, followed visuals, monitors) | close tabs, or raise `backend.pool_size` by the rule in [5.6a](#56a-sizing-the-consoles-connections-to-the-server) |
 | `DRS-1004 … timed out` opening an entity | one read over `drishti.sources.fetch-timeout` (10 s): the first read of a date on a large lake, large row groups, a network share, an antivirus scanning reads. Open it again (the id map is then held); load with `lake build`; a local SSD excluded from scanning; or raise the timeout, keeping the console's `backend.timeout_seconds` (15) longer |
 | A grouped page is slow or times out | its grouped pages are being built (after a load, or the first time: about 45 s a million documents); the log `derived pages <connector> (…): reading every document in one pass` then `built in N s`. Wait; if every restart rebuilds, keep `<data>/derived/<connector>` between runs |
 | Health `<connector> DEGRADED: out of memory building the pages`, or `partial: … built from the first 100,000 of …` | `store: heap` did not fit or hit `max-stream`: `store: disk`, or more heap; then **Admin → Caches → Purge** the connector |

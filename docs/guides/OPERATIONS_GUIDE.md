@@ -2498,6 +2498,7 @@ benchmark's users phase at a small heap with more users than it holds: expect re
 
 ### 14.8 Capacity figures, database pools and BI scale
 
+- A hosted engine over a large book (a million positions or more) builds each business date once, keeps the file and the finished answers, and can prepare dates ahead. The time one request may take, the dates prepared, the dates kept and the room for answers (`drishti.engine-lib.answers-mb`, `answers-mapped-mb`, `kept-max-gb`) are the engine's and the node's settings; Banking's market-risk engine has its own chapter with the sizes and the checks (its VaR guide, "Large books: what to set and how to check it"). Admin → Engines, Caches and Hot memory show the result.
 - A warm view builds in a few milliseconds (gate: p99 < 50 ms), a cold one in about 14 ms; one topic fans out to 10,000 listeners; live streams are
   capped per server by `drishti.live.max-streams` (20,000); each browser holds one connection to the console. Measured figures:
   [BENCHMARK.md](../admin/BENCHMARK.md).

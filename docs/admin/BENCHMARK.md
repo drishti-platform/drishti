@@ -767,3 +767,26 @@ Lines of code at each release and now, **measured** from git by `python3 tools/c
 - **The extrapolations are straight lines** through a few points. Read them as orders of magnitude.
 - **Live heap after a full GC is not `-Xmx`.** Size the heap from the heap with the data open, the working set and the cache share, not from a live-heap line.
 - **To be measured** cells are filled by the next full run with the commands of section 2; nothing in them is estimated.
+
+## 11. A large VaR book: one million positions
+
+Measured 2026-12-20 on the one workstation of section 3 (24 threads, 61 GB, NVMe), Java 25, a 16 GB heap, Banking with the market-risk engine as shipped, synthetic data:
+1,000,000 positions, 2 business dates, 250 of 509 scenarios, 27,024 nodes. The engine answered every question. Load averages at each start are in the run's log.
+
+| What | Result |
+|---|---|
+| Request limit 30 s (the old value) | no VaR at 1M: every ask refused, 5 asks in 153 s and 9 in 164 s |
+| Request limit 300 s, one date alone | about 50 s from the ask to the build's end; two dates at once: 70 s and 87 s after the first ask |
+| A client that hangs up after 10 s | the build runs on; the next ask is answered |
+| A finished date, same question five times, answer room 40 MB heap / 1024 MB files | 16.0 to 17.2 s each time (the date's index does not fit) |
+| The same, 819 MB heap tier / 10,640 MB files (16 GB heap, automatic) | 0.15 to 0.23 s; one desk 18 to 98 ms; the two dates in turn, ten asks, median 0.22 s, worst 0.54 s |
+| A third view (EUR), first ask | 56 s, then 0.24 and 0.29 s |
+| Live heap after a collection | to be measured on the final build (the figures of the run before the kept index was changed no longer apply) |
+| Process memory | 22 to 24 GB, peak 23.9 GB; direct memory at most 6 MB |
+| Files a date | hot book 1,727 MB, columns 348 MB, engine file 1,727 MB, index 653 MB while kept |
+| After a first start | Banking answers after 2 min 05 s to 2 min 30 s; the newest date then answers in 0.2 to 0.4 s |
+| A new date loaded into a running server | answered 128 s after the load; the finished date meanwhile: 52 asks, median 0.3 s, worst 17.2 s |
+| Restart on the kept files | Banking after 55 s; the newest date after 3 s; an older date after 189 s |
+
+**Estimated, not measured (calculated from the one million):** a larger book in proportion to its positions: the build of a date, the files of a date and the index file grow with the positions; one index table reaches its 1 GB limit near two million positions.
+**Not measured:** the official record over all 27,024 nodes (615 to 800 nodes a minute with the index kept, so 35 to 45 minutes projected) and the comparison with the previous release at 100,000 positions.

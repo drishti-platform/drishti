@@ -293,7 +293,7 @@ GET /api/v1/packs	none	names and versions of packs, sources and layouts
 GET /api/v1/packs/{name}/console	none	settings and files of the console
 GET /api/v1/packs/{name}/console/files/**	none	settings and files of the console
 GET /api/v1/packs/{name}/readme	none	a pack's README
-GET /api/v1/pivot/catalogue	none	saved views as they are written; every answer is computed by the pivot's one door, asked by the pivot ways
+GET /api/v1/pivot/catalogue	none	the fields of a source with their types, no value of a record
 GET /api/v1/pivot/functions	none	functions and saved views as they are written, tried on the sample in the request
 GET /api/v1/pivot/functions/{owner}/{name}	none	functions and saved views as they are written, tried on the sample in the request
 GET /api/v1/pivot/paths	none	an administrator's list of the document paths people typed; refused to everyone else

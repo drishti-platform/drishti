@@ -62,7 +62,10 @@ public class PivotLiveController {
     private final PivotLiveConfiguration.Live live;
     private final AuditLog audit;
     private final ObjectProvider<PeerCalls> peers;
-    /** Who opened a live pivot, with the roles they had: the most a person may hold each, dropped when they open another. */
+    /**
+     * Who opened a live pivot, with the roles they had: the most a person may hold each, dropped when they open another. In this node's
+     * memory like the live pivot itself: another node, or this one after a restart, knows neither and answers that there is none (DRS-5704).
+     */
     private final Map<String, Opened> opens = new java.util.concurrent.ConcurrentHashMap<>();
 
     private record Opened(String user, Set<String> roles) {}

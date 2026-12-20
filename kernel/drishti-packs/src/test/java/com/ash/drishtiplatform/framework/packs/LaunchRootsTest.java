@@ -196,6 +196,29 @@ class LaunchRootsTest {
     }
 
     @Test
+    void noFolderOrFileOfAShippedConnectorIsTakenForAGivenName() throws Exception {
+        java.util.Set<String> paths = new java.util.TreeSet<>();
+        Path root = Path.of(System.getProperty("lake.repo.root"));
+        try (java.util.stream.Stream<Path> files = Files.walk(root.resolve("config"))) {
+            for (Path f : files.filter(x -> x.toString().contains("connectors") && x.toString().endsWith(".yaml")).toList()) {
+                for (Object doc : new org.yaml.snakeyaml.Yaml().loadAll(Files.readString(f))) {
+                    keys("", doc, paths);
+                }
+            }
+        }
+        paths.removeIf(k -> !k.matches("(?:.*[.-])?(?:root|dir|dirs|folder|file|keytab|krb5-conf|truststore|keystore|ticket-cache)"));
+        assertThat(paths).isNotEmpty().noneMatch(com.ash.drishtiplatform.framework.common.NamedKeys::connector);
+    }
+
+    private static void keys(String at, Object node, java.util.Set<String> into) {
+        if (node instanceof Map<?, ?> m) {
+            m.forEach((k, v) -> keys(at.isEmpty() ? String.valueOf(k) : at + "." + k, v, into));
+        } else if (!at.isEmpty()) {
+            into.add(at);
+        }
+    }
+
+    @Test
     void aRelativePathSettingWithNoInstallFolderStopsTheStart() {
         java.util.List<String> problems = new java.util.ArrayList<>();
         LaunchRoots.anchorSettings(java.util.List.of("drishti.collab.dir"), k -> "collab", null, problems);

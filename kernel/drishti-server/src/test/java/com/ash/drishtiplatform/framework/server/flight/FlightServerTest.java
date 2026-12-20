@@ -56,7 +56,8 @@ import org.springframework.test.context.DynamicPropertySource;
 @Tag("kernel")
 @SpringBootTest(properties = {"drishti.sources.plugins.demo.settings.ticking=false", "drishti.rachana.hot-reload=false",
         "drishti.security.enabled=true", "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long",
-        "drishti.security.roles.trades-only.kinds[0]=trade", "drishti.security.redact[0]=dv01",
+        "drishti.security.roles.trades-only.kinds[0]=trade", "drishti.security.roles.swaps-only.kinds[0]=trade",
+        "drishti.security.roles.swaps-only.rows.trade=productType = 'IRS'", "drishti.security.redact[0]=dv01",
         "drishti.identity.database-url=jdbc:sqlite:${drishti.test.dir}/identity-${random.uuid}/identity.db",
         "drishti.engines.flight.enabled=true", "drishti.engines.flight.port=0", "drishti.engines.flight.bind=127.0.0.1",
         "drishti.engines.flight.advertise=127.0.0.1"})
@@ -127,6 +128,20 @@ class FlightServerTest {
         }
         assertThat(audit.recent(50, "fiona")).anySatisfy(e -> assertThat(e.action()).isEqualTo("data.flight"));
         assertThat(audit.recent(50, "trade")).anySatisfy(e -> assertThat(e.action()).isEqualTo("data.flight"));
+    }
+
+    @Test
+    void aRowRuleHoldsForAReadOverFlight() throws Exception {
+        String all = token("otto", Set.of("trades-only"), List.of("data:read"));
+        String ruled = token("petra", Set.of("swaps-only"), List.of("data:read"));
+        byte[] ask = kind("trade", List.of("tradeId", "productType"));
+        try (BufferAllocator a = ArrowMemory.child("flight-server-test", 0); FlightClient c = connect(a)) {
+            assertThat(read(c, c.authenticateBasicToken("otto", all).orElseThrow(), ask).get("productType")).as("the control").contains("IRS", "FXSWAP");
+            CallOption petra = c.authenticateBasicToken("petra", ruled).orElseThrow();
+            assertThat(read(c, petra, ask).get("productType")).isNotEmpty().containsOnly("IRS");
+            // a rule on a field the request does not name holds too
+            assertThat(read(c, petra, kind("trade", List.of("tradeId"))).get("tradeId")).contains("IRS-48213").doesNotContain("FXS-20931");
+        }
     }
 
     @Test

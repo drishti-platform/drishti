@@ -147,7 +147,8 @@ def start(tmp: Path, server: str, extra: dict | None = None, seconds: float = 12
     env = {"PATH": os.environ.get("PATH", ""), "HOME": str(tmp), "PYTHONPATH": str(hook), "PYTHONDONTWRITEBYTECODE": "1",
            "DRISHTI_DATA_DIR": str(data), "DRISHTI_CONSOLE_TMP_DIR": str(data / "tmp"),
            "DRISHTI_AUDIT_LOG": str(log), "DRISHTI_AUDIT_CODE": str(copy),
-           "DRISHTI_AUDIT_ALLOW": os.pathsep.join([str(copy), str(data), str(hook), *[str(tmp / n) for n in SHIPPED]]),
+           "DRISHTI_AUDIT_ALLOW": os.pathsep.join([str(copy), str(data), str(hook), *[str(tmp / n) for n in SHIPPED],
+                                                 str(tmp / "tools")]),      # the copy's own tools folder: the shipped files above are all it holds (the import system lists it)
            "DRISHTI_AUDIT_WATCH": os.pathsep.join([str(tmp), str(REPO)])}
     plugins = os.environ.get("DRISHTI_CONSOLE__PLUGINS__DIRS", "")     # the module console parts the test run serves (conftest.py: APP_TEST_RUPAKA): the thin console serves them too, and may read them
     if plugins:

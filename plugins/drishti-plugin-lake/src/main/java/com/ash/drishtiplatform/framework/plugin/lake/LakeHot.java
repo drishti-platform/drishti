@@ -23,6 +23,7 @@ import com.ash.drishtiplatform.api.hot.HotAccess;
 import com.ash.drishtiplatform.api.hot.HotLease;
 import com.ash.drishtiplatform.api.hot.HotSpec;
 import com.ash.drishtiplatform.api.hot.HotView;
+import com.ash.drishtiplatform.framework.common.support.KernelMemory;
 import com.ash.drishtiplatform.lake.read.TableSnapshot;
 import java.io.IOException;
 import java.time.LocalDate;
@@ -51,7 +52,7 @@ final class LakeHot {
      * The most bytes the vectors of one date may take on the heap while its file is written: a quarter of it, for the warm-up builds two at a time.
      * A vector column beyond that is read cold. The tests set a small one.
      */
-    volatile long room = Runtime.getRuntime().maxMemory() / 4;
+    volatile long room = KernelMemory.heapBytes() / 4;
 
     /** The vector rows the builds have taken into memory since the start. */
     final java.util.concurrent.atomic.AtomicLong vectorRows = new java.util.concurrent.atomic.AtomicLong();

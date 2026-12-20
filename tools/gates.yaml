@@ -67,6 +67,12 @@ merge:
     run: python3 -m pytest -q -rs -p no:cacheprovider -m static tools/test_domain_boundary.py
     paths: ["**/*.java", "**/*.py", "**/*.js", "**/*.html", "**/*.yaml", "**/*.md"]
     heavy: quick
+  # the rules on the Java code and the server jar (seconds each, no server, no container); the static gate is Python only and does not run them
+  - name: java-rules
+    run: ./mvnw -B -o -Dmaven.repo.local="$DRISHTI_LOCAL_MAVEN_REPO" test -pl :drishti-it -Dtest='*Guard*Test,*Rules*Test,Microkernel*Test,KernelNames*Test,No*Test,*Bounded*Test,ServerJarHoldsNoModuleTest,HostAppIsThinAssemblyTest,EngineHostBindingOnlyTest,ConnectionDisciplineTest,AggregationOwnerTest,LicenseHeaderTest,SourceFileSizeTest'
+    needs: java jar env:DRISHTI_LOCAL_MAVEN_REPO
+    paths: ["**/*.java", "**/pom.xml", "lib/*.jar"]
+    heavy: slot
   - name: gate
     run: bash tools/drill.sh --gate
     heavy: slot

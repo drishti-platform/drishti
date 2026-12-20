@@ -98,7 +98,7 @@ public final class ContentAuditLog {
         /** Its line is in a stored segment (the head may still be behind). */
         boolean stored;
         boolean done;
-        Throwable failed;
+        RuntimeException failed;
 
         Waiting(AuditLog.Event event) {
             this.event = event;
@@ -160,15 +160,20 @@ public final class ContentAuditLog {
                 } finally {
                     queueLock.unlock();
                 }
-                Throwable failure = null;
+                RuntimeException failure = null;
+                boolean ended = false;
                 try {
                     write(group);
-                } catch (RuntimeException | Error ex) {
+                    ended = true;
+                } catch (RuntimeException ex) {
                     failure = ex;
-                }
-                for (Waiting w : group) {
-                    w.failed = w.failed == null ? failure : w.failed;
-                    w.done = true;
+                    ended = true;
+                } finally {                                                 // an Error goes on to this caller; the others must not wait for ever, nor take their events for stored
+                    failure = ended ? failure : new IllegalStateException("the audit trail was not written: the write of " + group.size() + " events broke off");
+                    for (Waiting w : group) {
+                        w.failed = w.failed == null ? failure : w.failed;
+                        w.done = true;
+                    }
                 }
             }
         } finally {
@@ -178,25 +183,25 @@ public final class ContentAuditLog {
     }
 
     private static void orThrow(Waiting mine) {
-        if (mine.failed instanceof RuntimeException ex) {
-            throw ex;
-        }
-        if (mine.failed instanceof Error err) {
-            throw err;
+        if (mine.failed != null) {
+            throw mine.failed;
         }
     }
 
     private void write(List<Waiting> group) {
         for (int attempt = 0; ; attempt++) {
+            boolean stored = false;
             try {
                 append(group);
+                stored = true;
                 return;
-            } catch (RuntimeException | Error ex) {
-                loaded = false;                                             // the kept text may hold lines that are not stored: read the segment again
-                if (!(ex instanceof DrishtiException d) || d.errorCode() != ErrorCode.CONTENT_CONFLICT || attempt >= 5) {
+            } catch (DrishtiException ex) {
+                if (ex.errorCode() != ErrorCode.CONTENT_CONFLICT || attempt >= 5) {
                     throw ex;
                 }
                 // another process writes as this node: re-read and retry what is not stored yet
+            } finally {
+                loaded = loaded && stored;                                  // after any failure the kept text may hold lines that are not stored: read the segment again
             }
         }
     }

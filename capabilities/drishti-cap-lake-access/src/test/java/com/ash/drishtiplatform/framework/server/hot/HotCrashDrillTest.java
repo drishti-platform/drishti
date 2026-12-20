@@ -93,7 +93,7 @@ class HotCrashDrillTest {
     /** Starts the child in {@code mode}, waits until it says it is at the chosen point, kills it with kill -9 by its PID and returns its exit code. */
     private int crash(String mode) throws Exception {
         String java = Path.of(System.getProperty("java.home"), "bin", "java").toString();
-        Process p = new ProcessBuilder(java, "--add-opens=java.base/java.nio=ALL-UNNAMED", "-Xmx128m", "-cp", System.getProperty("java.class.path"),
+        Process p = new ProcessBuilder(java, "--add-opens=java.base/java.nio=ALL-UNNAMED", "-Xmx128m", "-Djava.io.tmpdir=" + tmp, "-cp", System.getProperty("java.class.path"),
                 HotCrashChild.class.getName(), mode, hot.toString(), lake.toString(), signal.toString())
                 .redirectErrorStream(true).redirectOutput(tmp.resolve("child-" + mode + ".log").toFile()).start();
         long pid = p.pid();

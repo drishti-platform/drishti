@@ -197,6 +197,62 @@ class ContentAuditLogGroupTest {
         assertThat(log.verify(10)).isEmpty();
     }
 
+    /** An Error (here: no memory) goes to the caller that was writing; the others of its group are told, and nobody waits for ever. */
+    @Test
+    void anErrorInAWriteReachesItsWriterTheOthersOfTheGroupAreToldAndTheNextEventIsWritten() throws Exception {
+        Store store = new Store();
+        ContentAuditLog log = new ContentAuditLog(store, "node-a");
+        log.record("ann", "a", "s", "first");
+        CountDownLatch held = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        AtomicInteger segments = new AtomicInteger();
+        store.before = k -> {
+            if (k.startsWith(ContentAuditLog.ROOT)) {
+                int n = segments.incrementAndGet();
+                if (n == 1) {
+                    held.countDown();
+                    try {
+                        release.await();
+                    } catch (InterruptedException e) {
+                        throw new IllegalStateException(e);
+                    }
+                } else if (n == 2) {
+                    throw new OutOfMemoryError("made by the test");
+                }
+            }
+        };
+        Thread holder = Thread.ofVirtual().start(() -> log.record("ann", "a", "s", "holder"));
+        held.await();
+        List<Throwable> failed = Collections.synchronizedList(new ArrayList<>());
+        List<Thread> group = new ArrayList<>();
+        for (int i = 0; i < 5; i++) {
+            group.add(Thread.ofPlatform().start(() -> {
+                try {
+                    log.record("ann", "a", "s", "lost");
+                } catch (Throwable e) {
+                    failed.add(e);
+                }
+            }));
+        }
+        for (Thread t : group) {                                            // all five wait while the first put is held: one group
+            while (t.getState() != Thread.State.WAITING) {
+                Thread.sleep(1);
+            }
+        }
+        release.countDown();
+        holder.join();
+        for (Thread t : group) {
+            t.join();
+        }
+        assertThat(failed).hasSize(5);
+        assertThat(failed).filteredOn(OutOfMemoryError.class::isInstance).as("the writer").hasSize(1);
+        assertThat(failed).filteredOn(IllegalStateException.class::isInstance).as("the others").hasSize(4)
+                .allSatisfy(e -> assertThat(e).hasMessage("the audit trail was not written: the write of 5 events broke off"));
+        log.record("ann", "a", "s", "after");
+        assertThat(details()).containsExactlyInAnyOrder("first", "holder", "after");
+        assertThat(log.verify(10)).isEmpty();
+    }
+
     @Test
     void aHeadPutThatFailsAfterItsSegmentWasStoredLeavesAChainTheNextEventContinues() {
         Store store = new Store();

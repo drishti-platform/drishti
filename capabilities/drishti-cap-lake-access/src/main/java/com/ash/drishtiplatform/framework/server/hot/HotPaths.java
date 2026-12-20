@@ -27,6 +27,7 @@ import java.nio.file.attribute.BasicFileAttributes;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.locks.ReentrantLock;
 
 /**
  * The ONE place a hot file is named and deleted (i12 hybrid memory design H9). Every delete of the hot-memory service goes through
@@ -38,7 +39,7 @@ public final class HotPaths {
 
     private final Path root;
     private final List<Path> forbidden;
-    private final Object folders = new Object();   // held only to make a folder with its file in it, or to remove one empty folder
+    private final ReentrantLock folders = new ReentrantLock();   // held only to make a folder with its file in it, or to remove one empty folder
 
     /**
      * @param hotDir    the hot folder (created if missing)
@@ -126,21 +127,25 @@ public final class HotPaths {
 
     /** Moves a finished build to its final name; the folder it makes for it is never removed before the file is in it. */
     void publish(Path part, Path dest) throws IOException {
-        synchronized (folders) {
+        folders.lock();
+        try {
             Files.createDirectories(dest.getParent());
             Files.move(part, dest, StandardCopyOption.ATOMIC_MOVE);
+        } finally {
+            folders.unlock();
         }
     }
 
     /** Removes one folder if it is empty; false when it holds something. */
     private boolean removeIfEmpty(Path d) throws IOException {
-        synchronized (folders) {
-            try {
-                Files.deleteIfExists(d);
-                return true;
-            } catch (DirectoryNotEmptyException inUse) {
-                return false;
-            }
+        folders.lock();
+        try {
+            Files.deleteIfExists(d);
+            return true;
+        } catch (DirectoryNotEmptyException inUse) {
+            return false;
+        } finally {
+            folders.unlock();
         }
     }
 

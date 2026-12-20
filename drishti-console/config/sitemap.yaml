@@ -162,7 +162,7 @@ menus:
           - { id: embedding, href: /admin/embedding, icon: window-stack, label: Embedded views, desc: Host applications that show views in their own pages, match: /admin/embedding, requires: [admin, admin-page:embedding] }
           - { id: health, href: /admin/health, icon: heart-pulse, label: Health, desc: "Connectors, packs, live streams", match: /admin/health, requires: [admin, admin-page:health] }
           - { id: caches, href: /admin/caches, icon: hdd-stack, label: Caches, desc: "What each cache holds; purge", match: "", requires: [admin, admin-page:caches] }
-          - { id: hot-memory, href: /admin/caches/hot, icon: lightning-charge, label: Hot memory, desc: "The newest business dates kept ready: what is warm, the budget, the schedules", match: /admin/caches/hot, tab: caches, requires: [admin, admin-page:caches] }
+          - { id: hot-memory, href: /admin/caches/hot, icon: lightning-charge, label: Hot memory, desc: "The newest business dates kept ready: what is warm, the budget, the schedules", match: /admin/caches/hot, requires: [admin, admin-page:caches] }
           - { id: capacity, href: /admin/capacity, icon: speedometer, label: Capacity, desc: "Today against the plan: headroom, what breaks first, growth; the planner", match: /admin/capacity, requires: [admin, admin-page:capacity] }
   - id: help
     label: Help

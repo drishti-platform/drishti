@@ -23,7 +23,7 @@
 {% block content %}
 <div class="adm" data-hot>
   <h1>Caches</h1>
-  {% with tab='caches' %}{% include "admin/_nav.html" %}{% endwith %}
+  {% with tab='hot-memory' %}{% include "admin/_nav.html" %}{% endwith %}
   <nav class="adm-subtabs" aria-label="Caches"><a href="{{ BASE }}/admin/caches">Caches by name</a><a href="{{ BASE }}/admin/caches/hot" aria-current="page">Hot memory</a></nav>
   <p class="text-muted-d">The hot copies of business dates: resident (locked in RAM), mapped (page cache) and cold (read from the lake on demand). A pin keeps
     every variant of a date together, exempt from the window roll and from clean-up. Delete removes hot files only, never the lake. Every action is audited.</p>

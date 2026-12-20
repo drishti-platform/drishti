@@ -12,6 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
+import re
 
 
 def test_admins_see_and_purge_caches(client):
@@ -38,6 +39,14 @@ def test_the_hot_memory_tab_lists_entries_and_acts(client, backend):
     assert client.delete("/admin/api/hot/entries?target=var&date=2026-12-16&variant=eur").json()["deleted"] == 1
     assert calls[-1] == ("DELETE", "/hot", {"target": "var", "date": "2026-12-16", "variant": "eur"})
     assert "/admin/caches/hot" in client.get("/admin/caches").text
+
+
+def test_caches_and_hot_memory_are_two_entries_of_the_admin_menu_and_each_page_marks_its_own(client):
+    """The menu and the Admin tabs draw the sitemap's items: the hot memory page's address lies under the caches page's, and only one of the two is current."""
+    for path, own, other in (("/admin/caches", "Caches", "Hot memory"), ("/admin/caches/hot", "Hot memory", "Caches")):
+        page = client.get(path).text.split('<nav class="adm-subtabs"')[0]
+        current = [" ".join(re.sub(r"<[^>]+>", " ", m).split()) for m in re.findall(r'<a [^>]*aria-current="page"[^>]*>(.*?)</a>', page, re.S)]
+        assert current and all(c.startswith(own) for c in current) and not any(c.startswith(other) for c in current), (path, current)
 
 
 def test_the_hot_memory_load_is_a_form_not_a_prompt(client, backend):

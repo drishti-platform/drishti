@@ -185,6 +185,7 @@ def test_the_live_report_redraws_in_place_as_the_bonds_tick_and_says_when(stack,
     assert TIME.search(page.inner_text("[data-live-bar]")), page.inner_text("[data-live-bar]")
     assert "Live" in page.inner_text(".bi-live-state [data-live-text]")
     # the rolling line collects one point for each update
+    page.wait_for_function("() => echarts.getInstanceByDom(document.querySelector('[data-visual=\"rolling\"] :is(.bi-chart, .dv-report-chart, .dv-chart)')).getOption().series[0].data.length >= 3", timeout=60000)          # a point a second: three rounds may take less
     points = page.evaluate("echarts.getInstanceByDom(document.querySelector('[data-visual=\"rolling\"] :is(.bi-chart, .dv-report-chart, .dv-chart)')).getOption().series[0].data.length")
     assert points >= 3
     first = table_rows(page, "latest")[0][0]                                                      # the table (the Sutra painter's, or the grid's model)

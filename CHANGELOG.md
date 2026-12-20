@@ -17,6 +17,11 @@
 
 ## Unreleased (i12)
 
+- **View audit** for data contracts that say `audit: every-view`: reads of such a kind (record page, live stream, raw, history, search, CSV/JSONL export, grid page, pivot
+  expand and cell, BI question, GenUI board, explain, ask, a module's own read) write one `data.view` line per kind and request to the audit trail: who, the kind, the record
+  or query, the surface, the row count (the number of fragments for a board), the business date and the channel. Lines are written in the background, never dropped, and do not
+  depend on `drishti.access-log.enabled`. BI answers served from a cache and live BI subscriptions count as views. Pivot runs, frame runs, downloads and Arrow Flight keep their
+  own audit lines. The access log now also records JSONL search exports.
 - **A node that is the only member stops at once.** The drain of a measure's shards waited for a next owner that could not come (90 s on a
   single node). `ShardPeers.alone()` answers whether any other member is known: one that is away, suspect or still expected keeps the wait;
   one that left on purpose does not.

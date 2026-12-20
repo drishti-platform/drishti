@@ -23,6 +23,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent), str(HERE)]
+sys.path.insert(0, str(HERE.parents[1] / "tools"))
+import sdkwheel  # noqa: E402,F401 - the pinned Drishti API wheel on the path before any core import, as run_drishti_web.py does (this process is started with a PYTHONPATH of its own)
 
 
 def console_settings(backend: str, auth: bool, token_secret: str):

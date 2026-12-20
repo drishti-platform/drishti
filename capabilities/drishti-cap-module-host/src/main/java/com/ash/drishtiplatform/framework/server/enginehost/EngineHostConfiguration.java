@@ -304,11 +304,33 @@ public class EngineHostConfiguration {
             LOG.warn("engines: the engine lib folder {} could not be read: {}; no hosted engine runs", host.settings().libPathsText(), e.toString());
             return;
         }
-        PackUses uses = PackUses.of(manifests(ctx.getBean(PackRegistry.class)));
-        EngineRegistry registry = ctx.getBean(EngineRegistry.class);
+        list(host, ctx.getBean(EngineRegistry.class), env, ctx.getBean(PackRegistry.class));
+        ctx.getBeanProvider(MeterRegistry.class).ifAvailable(m -> host.engines().forEach(h -> metrics(m, host, h)));
+    }
+
+    /** An engine whose file came with an added module joins the engine switches at once, as the engines of the start do (after the host hosted it). */
+    @Bean
+    public com.ash.drishtiplatform.framework.server.modules.ModuleSetFollower hostedEngineSwitches(EngineHost host, ObjectProvider<EngineRegistry> registry,
+            ConfigurableEnvironment env, ObjectProvider<PackRegistry> packs) {
+        return new com.ash.drishtiplatform.framework.server.modules.ModuleSetFollower() {
+            @Override
+            public String name() {
+                return "engine-switches";
+            }
+
+            @Override
+            public void modulesChanged() {
+                registry.ifAvailable(r -> packs.ifAvailable(p -> list(host, r, env, p)));
+            }
+        };
+    }
+
+    /** Lists the host's configured engines with the engine switches; those listed already stay as they are. */
+    private static void list(EngineHost host, EngineRegistry registry, ConfigurableEnvironment env, PackRegistry packs) {
+        PackUses uses = PackUses.of(manifests(packs));
         for (HostedEngine h : host.engines()) {
-            if (h.file() == null && h.problems().isEmpty() || h.descriptor() == null) {
-                continue;                                    // not configured, or not installed: listed by the host's own view
+            if (h.file() == null && h.problems().isEmpty() || h.descriptor() == null || registry.engine(h.id()) instanceof HostedComputeEngine) {
+                continue;                                    // not configured, or not installed: listed by the host's own view; or listed already
             }
             Path file = host.settings().enginesDir().resolve(h.id() + ".yaml");
             env.getPropertySources().addLast(new MapPropertySource("Config resource 'file [" + file + "]' via the engine host",
@@ -319,7 +341,6 @@ public class EngineHostConfiguration {
                 LOG.warn("engines: {} could not be listed with the engine switches: {}", h.id(), e.getMessage());
             }
         }
-        ctx.getBeanProvider(MeterRegistry.class).ifAvailable(m -> host.engines().forEach(h -> metrics(m, host, h)));
     }
 
     private static Map<String, Map<String, Object>> manifests(PackRegistry packs) {

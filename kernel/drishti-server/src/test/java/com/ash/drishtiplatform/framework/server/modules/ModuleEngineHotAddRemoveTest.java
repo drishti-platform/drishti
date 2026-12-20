@@ -108,6 +108,8 @@ class ModuleEngineHotAddRemoveTest {
         assertThat(state(OF_MODULE)).as("its file left with the module").isEqualTo("not configured");
         add(brings);
         awaitState(OF_MODULE, "running");
+        switchOffAndOn(OF_MODULE);                                       // listed with the engine switches from its arrival, not from the next start
+        mvc.perform(get("/api/v1/admin/engines")).andExpect(r -> assertThat(r.getResponse().getContentAsString()).contains("\"" + OF_MODULE + "\""));
         remove("hotengine");
         assertThat(host.require(AT_START)).as("no change of another module touched it").isSameAs(atStart);
         assertThat(state(AT_START)).isEqualTo("running");
@@ -120,11 +122,16 @@ class ModuleEngineHotAddRemoveTest {
         add(plain);
         awaitState(AT_START, "running");
         assertThat(host.require(AT_START)).isNotSameAs(atStart);
-        for (boolean on : new boolean[] {false, true}) {                // Admin's switch acts on the engine that runs now
-            registry.apply(java.util.List.of(new com.ash.drishtiplatform.framework.server.engines.EngineRegistry.Change(AT_START, on)), "the engine test", "root", false, false);
-            awaitState(AT_START, on ? "running" : "off");
-        }
+        switchOffAndOn(AT_START);
         remove("hotplain");
+    }
+
+    /** Admin's switch acts on the engine that runs now. */
+    private void switchOffAndOn(String id) throws Exception {
+        for (boolean on : new boolean[] {false, true}) {
+            registry.apply(java.util.List.of(new com.ash.drishtiplatform.framework.server.engines.EngineRegistry.Change(id, on)), "the engine test", "root", false, false);
+            awaitState(id, on ? "running" : "off");
+        }
     }
 
     private void add(Path file) throws Exception {

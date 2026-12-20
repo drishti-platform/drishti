@@ -360,7 +360,7 @@ def _example(title: str, figures: dict, shape: str) -> tuple:
             f"collector {e['GcChoice']}. drishti.var.open-heap-mb {e['SetOpenHeapMB']} (the automatic net would be {e['AutoNetMB']} MB). A hot file "
             f"is {e['HotFileBookMB']} MB a date; the open dates' page cache {e['PageCacheMB']} MB. RAM {e['RamRecommendedGB']} GB recommended "
             f"({e['RamMinimumGB']} GB the smallest workable). Disk: the VaR lake for a year {e['DiskLakeVarGB']} GB, intraday batches in it "
-            f"{e['DiskIntradayLakeGB']} GB, hot files {e['DiskHotGB']} GB, {e['DiskUsedGB']} GB in all: {e['DiskRecommendedGB']} GB recommended, "
+            f"{e['DiskIntradayLakeGB']} GB, the hot folder {e['HotFolderGB']} GB, {e['DiskUsedGB']} GB in all: {e['DiskRecommendedGB']} GB recommended, "
             f"{e['DiskLocalRecommendedGB']} GB of local disk if the lakes live elsewhere. CPU: {e['CoresRecommended']} cores. A date's first open "
             f"about {e['FirstOpenSec']} s.")
 
@@ -421,7 +421,7 @@ def explain() -> list:
          "buffers, threads, the allocator), the operating system and the console. The smallest workable RAM keeps only the date being read resident: "
          "it works, but a question on another date reads the disk first."),
         ("Disk, by folder",
-         "The lake keeps every date for the years you keep; var/hot keeps up to 60 hot files (disk-dates) plus the pinned dates on disk and currency books "
+         "The lake keeps every date for the years you keep; the hot folder keeps the hot files of the window (drishti.hot.window-dates, 15 dates) plus the pinned dates on disk and currency books "
          "for the 5 newest dates; tmp/server needs three times the largest hot file for each load running (the disk guard checks this before a build); "
          "logs rotate; a heap dump is the heap's size; the trade connectors keep id maps, grouped pages, a document cache and the type-ahead index; BI "
          "keeps layers and runs. The recommendation leaves the free-space guard's margin: 10% of the disk and 20 GB free. When the lakes live on object "
@@ -437,7 +437,7 @@ def explain() -> list:
          "exceed it, the least recently used dates' currency books, then stress books, then whole dates close (never a protected one, never one read in "
          "the last 120 seconds). Its automatic value (0.4 × heap − 512 MB − load-threads × 1.6 GB) is often smaller than ten dates need, so the planner "
          "gives an explicit value. drishti.var.memory-budget-mb bounds the heap tier only and stays 0 on the mapped tier. -Dlake.parquet.footer-cache-mb "
-         "is a JVM property. drishti.var.load-threads, drishti.var.tier.max-disk-gb, disk-dates, currencies, stress and the exposure dates follow. "
+         "is a JVM property. drishti.var.load-threads, drishti.hot.window-dates, drishti.hot.disk.max-gb, currencies, stress and the exposure dates follow. "
          "Each setting is given in its three forms with its exact key, as CONFIGURATION.md names it: YAML for ./application.local.yaml in the "
          "server's working directory (the recommended form), the environment variable (CONFIGURATION.md's name, or Spring's relaxed binding of the "
          "key when it names none: drop the dashes, dots to underscores, upper case) and the server argument (--key=value). The YAML block to paste "

@@ -34,10 +34,8 @@ ENV DRISHTI_HOME=/opt/drishti \
     DRISHTI_DATA_DIR=/opt/drishti/data \
     DRISHTI_MODULES_HOME=/opt/drishti/modules \
     DRISHTI_LIB_PATH=/opt/drishti/data/lib \
-    MALLOC_ARENA_MAX=2 \
-    DRISHTI_VAR_KEEP_HOT_FILES=true \
-    DRISHTI_EXPOSURE_KEEP_HOT_FILES=true
-# the hot files are kept across restarts (PO-10, 2.9.7): the disk is bounded (drishti.var.tier.max-disk-gb, the free-space guard)
+    MALLOC_ARENA_MAX=2
+# the hot files stay on the data volume across restarts: the disk is bounded (drishti.hot.disk.max-gb, the free-space guard)
 # the container's health is liveness (a restart decision); readiness (CD1: DOWN while a date opens or a shard builds, OUT_OF_SERVICE while
 # drained) is for routing: load balancers and the rolling upgrade runner (CLUSTER_DEPLOYMENT.md section 9.1)
 HEALTHCHECK --interval=15s --timeout=3s CMD wget -qO- http://localhost:18480/actuator/health/liveness || exit 1

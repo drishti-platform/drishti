@@ -378,7 +378,7 @@ def env(profile: str, work: Path, lake: Path, python: str = sys.executable) -> d
     out = {
         # the one lake, read only; the server's own results inside its folder
         "DRISHTI_DELTA_ROOT": str(lake), "DRISHTI_DEMO_ENABLED": "false", "DRISHTI_OFFLINE": "true", "DRISHTI_BUSINESS_TODAY": AS_OF,
-        "DRISHTI_VAR_HOT_DIR": str(data / "var" / "hot"), "DRISHTI_VAR_OFFICIAL_ROOT": str(data / "var" / "official"),
+        "DRISHTI_HOT_DIR": str(data / "hot"), "DRISHTI_VAR_OFFICIAL_ROOT": str(data / "var" / "official"),
         "LAKE_VAR_OFFICIAL_ROOT": str(data / "var" / "official"), "DRISHTI_CCR_EXPOSURE_OFFICIAL_ROOT": str(data / "ccr" / "official"),
         "LAKE_CCR_OFFICIAL_ROOT": str(data / "ccr" / "official"),
         # the engine's deadline is the load's, not a test's
@@ -434,7 +434,7 @@ BASKETS_ENV = f"DRISHTI_MODULE_{LANE_MODULE.upper()}_VAR_SYSTEM_BASKETS_SEED" if
 #: the settings a not-yet-converted file may still pass to wb_live._stack(shared=True) and land on the common server: each is the
 #: profile's own value (var_stack.var_server's); anything else is refused
 SAME_AS_PROFILE = {"DRISHTI_DELTA_ROOT", "DRISHTI_DEMO_ENABLED", "DRISHTI_OFFLINE", BASKETS_ENV, "DRISHTI_BUSINESS_TODAY",
-                   "DRISHTI_VAR_HOT_DIR", "DRISHTI_VAR_OFFICIAL_ROOT", "DRISHTI_CCR_EXPOSURE_OFFICIAL_ROOT", "LAKE_VAR_OFFICIAL_ROOT",
+                   "DRISHTI_HOT_DIR", "DRISHTI_VAR_OFFICIAL_ROOT", "DRISHTI_CCR_EXPOSURE_OFFICIAL_ROOT", "LAKE_VAR_OFFICIAL_ROOT",
                    "LAKE_CCR_OFFICIAL_ROOT", "DRISHTI_SECURITY_ENABLED", "DRISHTI_TOKEN_SECRET"} - {""}
 
 

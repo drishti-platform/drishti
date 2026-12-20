@@ -72,8 +72,7 @@ set -- -XX:+UseCompactObjectHeaders
 # Diagnostics of a long run (OPERATIONS_GUIDE.md): heap dump on OutOfMemoryError in data/dumps, a rotated GC log (5 x 20 MB) in data/logs;
 # the JVM does not start when the GC log's folder is missing, so both are made first
 export MALLOC_ARENA_MAX="${MALLOC_ARENA_MAX:-2}"
-# the hot files kept across restarts on the node's disk (PO-10, 2.9.7): bounded by max-disk-gb and the free-space guard
-export DRISHTI_VAR_KEEP_HOT_FILES="${DRISHTI_VAR_KEEP_HOT_FILES:-true}" DRISHTI_EXPOSURE_KEEP_HOT_FILES="${DRISHTI_EXPOSURE_KEEP_HOT_FILES:-true}"
+# the hot files stay on the node's disk across restarts: bounded by drishti.hot.disk.max-gb and the free-space guard
 mkdir -p "$D/data/logs" "$D/data/dumps/server"
 # the stop (CD2, CLUSTER_GUIDE.md section 4.6): on ECS's SIGTERM the server drains itself first (drishti.node.drain.on-stop: forwarded
 # work and VaR shards handed over, at most DRISHTI_DRAIN_WAIT, 90 s, inside the task's stopTimeout of 120 s), then shuts down gracefully

@@ -170,8 +170,12 @@ class McpLiveStreamConcurrencyTest {
         stream.subscribe(new Rec());
         fake.gate.release();                                                // the old read answers: it is dropped
         assertThat(tryAcquire(fake.entered)).as("the new chain reads again").isTrue();
+        long over = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);       // the dropped read's task may still be on its way out of its thread
+        while (chains(s) > 1 && System.nanoTime() < over) {
+            Thread.sleep(1);
+        }
         int most = 0;
-        for (int i = 0; i < 300; i++) {                                     // sampled while the new read is blocked
+        for (int i = 0; i < 300; i++) {                                     // sampled while the new read is blocked: a second chain would stay
             most = Math.max(most, chains(s));
             Thread.sleep(1);
         }

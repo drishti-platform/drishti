@@ -17,6 +17,10 @@
 
 ## 2.9.11.i12 (2026-12-22; tag `v2.9.11.i_12`)
 
+- **Fixed: adding or removing a module no longer shuts down the running engines.** After any module was added or removed on a running server, every hosted engine that
+  ran since the start was shut down and shown as "switched off", and it was shut down again about a second after each later start of that server. Now only an engine whose file
+  left with the removed module is shut down, shown as "not configured", and it starts again when the module comes back. An installed engine whose file first comes with an added
+  module starts without a restart. The switch in Admin → Engines acts on the engine that runs now. i11 has the same code.
 - **Fixed: hot memory never gives rows of another version than the table's current one.** A date overwritten, appended to or given a new column kept its old hot file until the load signal or the 15-minute check, while the
   connector already named the new version, so a figure could carry the new stamp and the old rows. Every read now compares what the file was made from with the table's snapshot; when they differ it reads the lake at
   once and the file is made again in the background. The version of a date also moves when rows of that date are deleted, updated or merged in place (Delta deletion

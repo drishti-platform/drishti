@@ -62,7 +62,7 @@ class EngineComesAndGoesTest {
             for (int cycle = 0; cycle < 3; cycle++) {
                 Files.delete(file);                                         // the module that brought the file is removed
                 assertThat(host.filesChanged(Duration.ofSeconds(10))).singleElement().asString().contains("shut down");
-                assertThat(host.require("group-totals").state()).as("shut down: its file left").isNotEqualTo("running");
+                assertThat(host.require("group-totals").state()).as("shut down: its file left").isEqualTo("not configured");
                 assertThat(host.scheduled("group-totals")).as("no timer left on the engine that left (cycle %s)", cycle).isZero();
 
                 Files.writeString(file, SCHEDULED);                         // and added again
@@ -70,6 +70,19 @@ class EngineComesAndGoesTest {
                 awaitRunning(host);
                 assertThat(host.scheduled("group-totals")).as("one timer, never one more per cycle (cycle %s)", cycle).isEqualTo(1);
             }
+        }
+    }
+
+    /** The JAR was installed before any file named its engine (a module added later brings the file): the engine starts without a restart. */
+    @Test
+    void anInstalledEngineWhoseFileComesForTheFirstTimeIsStarted(@TempDir Path root) throws Exception {
+        EngineHostSettings s = Fixtures.home(root, Fixtures.sampleJar(), Map.of(), null);
+        try (EngineHost host = Fixtures.host(s, Fixtures.items())) {
+            host.start();
+            assertThat(host.require("group-totals").state()).isEqualTo("not configured");
+            Files.writeString(root.resolve("config/engines/group-totals.yaml"), SCHEDULED);
+            assertThat(host.filesChanged(Duration.ofSeconds(10))).singleElement().asString().contains("hosted");
+            awaitRunning(host);
         }
     }
 

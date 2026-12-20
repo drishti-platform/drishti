@@ -137,6 +137,30 @@
     </resources>
     <plugins>
       <plugin>
+        <!-- the sample engine's JAR for ModuleEngineHotAddRemoveTest, copied into a lib folder of its own as a site does: never a dependency -->
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-dependency-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>sample-engine-jar</id>
+            <phase>generate-test-resources</phase>
+            <goals><goal>copy</goal></goals>
+            <configuration>
+              <artifactItems>
+                <artifactItem>
+                  <groupId>com.ash.drishtiplatform.api.engine</groupId>
+                  <artifactId>engine-sample</artifactId>
+                  <version>${drishti.engine.version}</version>
+                  <type>jar</type>
+                  <destFileName>engine-sample-1.0.0.jar</destFileName>
+                </artifactItem>
+              </artifactItems>
+              <outputDirectory>${project.build.directory}/engines</outputDirectory>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
         <!-- each test run starts with no connector files in the forks' folders: a file generated from an older pack template is
              kept as if edited (a pack's newer template never reaches it), so a test that lands in that fork read the old connector -->
         <groupId>org.apache.maven.plugins</groupId>
@@ -160,6 +184,7 @@
         <artifactId>maven-surefire-plugin</artifactId>
         <configuration>
           <systemPropertyVariables>
+            <engine.sample.jar>${project.build.directory}/engines/engine-sample-1.0.0.jar</engine.sample.jar>
             <drishti.sdk.archetype>${drishti.api.home}/java/drishti-module-archetype/src/main/resources</drishti.sdk.archetype>
             <!-- the one folder a test fork writes into (TestRun in the tests): every path below and in the tests' properties is
                  under it, and the fork removes it when it ends, so a run leaves nothing in target/ but the build's own output -->

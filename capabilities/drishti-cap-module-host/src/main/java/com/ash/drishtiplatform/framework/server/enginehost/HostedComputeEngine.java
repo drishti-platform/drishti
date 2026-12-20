@@ -30,22 +30,28 @@ import java.util.List;
 final class HostedComputeEngine implements ComputeEngine {
 
     private final EngineHost host;
-    private final HostedEngine engine;
+    private final HostedEngine listed;
     private volatile String actor = "";
     private volatile Boolean running;
 
     HostedComputeEngine(EngineHost host, HostedEngine engine) {
         this.host = host;
-        this.engine = engine;
+        this.listed = engine;
+    }
+
+    /** The engine as the host has it now: another one after its file left with a module and came again; the listed one when its JAR left too. */
+    private HostedEngine engine() {
+        return host.engine(listed.id()).orElse(listed);
     }
 
     @Override
     public String id() {
-        return engine.id();
+        return listed.id();
     }
 
     @Override
     public void start() {
+        HostedEngine engine = engine();
         if (!engine.startable()) {
             throw new IllegalStateException(engine.words() + (engine.code() == null ? "" : " (" + engine.code() + ")"));
         }
@@ -58,7 +64,7 @@ final class HostedComputeEngine implements ComputeEngine {
             throw new IllegalStateException((engine.code() == null ? "" : engine.code() + " ") + engine.words());
         }
         try {
-            host.transition(engine.id(), "start", actor, null);
+            host.transition(listed.id(), "start", actor, null);
         } catch (EngineException e) {
             throw new IllegalStateException(e.code() + " " + e.getMessage(), e);
         }
@@ -72,7 +78,7 @@ final class HostedComputeEngine implements ComputeEngine {
     @Override
     public void stop() {
         try {
-            host.transition(engine.id(), "shutdown", actor, null);
+            host.transition(listed.id(), "shutdown", actor, null);
         } catch (EngineException e) {
             throw new IllegalStateException(e.getMessage(), e);
         }
@@ -80,17 +86,17 @@ final class HostedComputeEngine implements ComputeEngine {
 
     @Override
     public long memoryBytes() {
-        return engine.memoryBytes();
+        return engine().memoryBytes();
     }
 
     @Override
     public int datesOpen() {
-        return engine.sessionsOpen();
+        return engine().sessionsOpen();
     }
 
     @Override
     public List<String> threadPrefixes() {
-        return List.of("drishti-engine-" + engine.id() + "-");
+        return List.of("drishti-engine-" + listed.id() + "-");
     }
 
     @Override

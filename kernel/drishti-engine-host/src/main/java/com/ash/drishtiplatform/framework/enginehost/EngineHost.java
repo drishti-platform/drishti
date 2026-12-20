@@ -767,7 +767,7 @@ public final class EngineHost implements AutoCloseable {
                         h.shutdown("");
                         board.unregister(e.id());
                     }
-                    HostedEngine n = hosted(e, f);
+                    HostedEngine n = hosted(configured(e, switches), f);
                     all.put(e.id(), n);
                     if (n.startable() && switches.getOrDefault(e.id(), false)) {
                         boot.add(n);
@@ -777,7 +777,7 @@ public final class EngineHost implements AutoCloseable {
                     unschedule(e.id());                                  // its schedule triggers go with it (fix U1)
                     h.shutdown("");
                     board.unregister(e.id());
-                    all.put(e.id(), hosted(e, null));
+                    all.put(e.id(), hosted(configured(e, switches), null));
                     out.add(e.id() + ": shut down (its file left with a module)");
                 }
             }
@@ -793,6 +793,22 @@ public final class EngineHost implements AutoCloseable {
         }
         boot.forEach(HostedEngine::boot);
         return out;
+    }
+
+    /** An installed engine's entry as the engine files are now: the library's scan read them once, at the start ({@code switches}: the files read, by id). */
+    private static EngineLib.Entry configured(EngineLib.Entry e, Map<String, Boolean> switches) {
+        if (e.state() == EngineLib.State.BLOCKED || e.state() == EngineLib.State.NOT_INSTALLED) {
+            return e;
+        }
+        String name = e.id() + " " + e.engine().version();
+        String jar = String.valueOf(e.jar().path().getFileName());
+        Boolean on = switches.get(e.id());
+        if (on == null) {
+            return new EngineLib.Entry(e.id(), EngineLib.State.NOT_CONFIGURED, name + " is installed (" + jar + ") but has no engine file now: it left with its module.",
+                    "ENG-5034", e.engine(), e.jar());
+        }
+        return on ? new EngineLib.Entry(e.id(), EngineLib.State.RUNNING, name + " from " + jar, null, e.engine(), e.jar())
+                : new EngineLib.Entry(e.id(), EngineLib.State.OFF, name + " is switched off", "ENG-5031", e.engine(), e.jar());
     }
 
     /** Waits at most {@code bound} until no engine of this node is starting: true when none is. */

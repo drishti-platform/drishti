@@ -201,4 +201,39 @@ class LakeHotFreshnessTest {
             assertThat(p.fetch(com.ash.drishtiplatform.api.EntityRef.of(LakeSourceParityTest.KIND, "POS-03"), com.ash.drishtiplatform.api.AsOf.of(LakeSourceParityTest.D1))).isPresent();
         });
     }
+
+    /**
+     * A table with a row deleted in place names no columns ({@code columnar}), so a calculation asks for every column it knows: it is refused
+     * with the reason and the remedy, on every date of the table. Asked for a column the table keeps, the vectors come without the deleted row.
+     */
+    @org.junit.jupiter.api.Test
+    void aWholeDatesVectorsOfATableWithDeletesAreRefusedInWords() throws Exception {
+        withLake("delta", (p, hot, table) -> {
+            String kind = LakeSourceParityTest.KIND;
+            com.ash.drishtiplatform.api.AsOf d1 = com.ash.drishtiplatform.api.AsOf.of(LakeSourceParityTest.D1);
+            com.ash.drishtiplatform.api.AsOf d2 = com.ash.drishtiplatform.api.AsOf.of(LakeSourceParityTest.D2);
+            List<String> ids = new java.util.ArrayList<>();
+            com.ash.drishtiplatform.api.VectorSink sink = (id, v, n, t) -> ids.add(id);
+            List<String> blind = List.of("DESK", "A_COLUMN_THE_TABLE_DOES_NOT_KEEP");
+            assertThat(p.vectors(kind, "SCEN", blind, d1, sink)).as("no deletes: another source may answer").isFalse();
+            assertThat(p.vectors(kind, "SCEN", List.of("DESK"), d1, sink)).isTrue();
+            assertThat(ids).contains("POS-02");
+            try (NativeEngine writer = NativeEngine.create(com.ash.drishtiplatform.framework.lakehost.DrishtiLake.runtime())) {
+                DeletionVectorFixture.delete(writer, Path.of(table), LakeSourceParityTest.D1.toString(), "POS-02");
+            }
+            p.refreshVersions();
+            for (com.ash.drishtiplatform.api.AsOf d : List.of(d1, d2)) {
+                org.assertj.core.api.Assertions.assertThatThrownBy(() -> p.vectors(kind, "SCEN", blind, d, sink)).as("on " + d)
+                        .isInstanceOfSatisfying(com.ash.drishtiplatform.api.error.DrishtiException.class,
+                                e -> assertThat(e.errorCode()).isEqualTo(com.ash.drishtiplatform.api.error.ErrorCode.SOURCE_FAILED))
+                        .hasMessageContaining("the table of " + kind + " carries rows deleted in place").hasMessageContaining("REORG TABLE")
+                        .hasMessageContaining("rewrite_data_files").hasMessageNotContaining("POS-02");
+            }
+            com.ash.drishtiplatform.api.AsOf none = com.ash.drishtiplatform.api.AsOf.of(LocalDate.of(2020, 1, 1));
+            assertThat(p.vectors(kind, "SCEN", blind, none, sink)).as("a date this table does not hold: another source may").isFalse();
+            ids.clear();
+            assertThat(p.vectors(kind, "SCEN", List.of("DESK"), d1, sink)).isTrue();
+            assertThat(ids).isNotEmpty().doesNotContain("POS-02");
+        });
+    }
 }

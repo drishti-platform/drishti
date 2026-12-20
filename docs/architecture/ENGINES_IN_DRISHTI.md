@@ -386,8 +386,8 @@ the settings are read from the module's folder, and a site's `config/engines/<id
 
 **The template.** The sample Python module of drishti-modules is the working example and the model for new modules: a pure-Python capital calculation of supplied figures under
 a published regulation (standard library only, parameters in a versioned file that cites the paragraph of each value), two engines on the shell that each write a kind of their own, contracts, a pack, Sutras with an Explain grid, a seeded sample data generator, tests and a command-line tool (`python -m <package> capital|explain`). It is labelled **SAMPLE**: its figures are a template's, and a product's capital figure is Drishti Quant's.
-`python tools/modgen.py new --id <new_id>_py [--engine-id ...] [--package ...]` copies it, renames the module, the engine ids, the package and the generated classes, regenerates the content and runs the layout and
-conformance checks on the copy. The author guide is the module's own `docs/GUIDE.md` and the
+In the drishti-modules checkout, `python tools/modgen.py new --id <new_id>_py [--engine-id ...] [--package ...]` copies it, renames the module, the engine ids, the package and the generated classes, regenerates the content and runs the layout and
+conformance checks on the copy. The author guide is the `GUIDE.md` in the module's own `docs` folder and the
 [MODULE_DEVELOPER_GUIDE](https://github.com/drishti-platform/drishti-modules/blob/main/docs/MODULE_DEVELOPER_GUIDE.md); a Rust worker is a later kind of the same shell.
 
 **Reading from outside the engine.** A script, a notebook or a module's command line (not an engine, which has no network) reads and writes the lake through the server with `drishti_lake.source`

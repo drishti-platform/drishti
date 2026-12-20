@@ -3916,7 +3916,7 @@ for a small machine (Admin → Health → Disk shows what holds it).
 #### 4.1 The settings file
 
 `/etc/drishti/prod.ini` holds every folder and named resource, by absolute path; the example with every lake, database and broker form is
-`config/settings.examples/prod.ini`. A minimal file:
+`config/settings.examples/prod.ini`. A minimal file for the folders (production also needs the settings of [4.7](#47-first-start-with-the-production-profile): the profile, TLS, the licence files, pinned engines and the official roots):
 
 ```ini
 # /etc/drishti/prod.ini: no secret in this file; a value runs to the end of its line, so no comment after a value
@@ -3953,6 +3953,7 @@ sudo tee /etc/drishti/secrets.env >/dev/null <<EOF
 DRISHTI_TOKEN_SECRET=$(openssl rand -hex 32)
 DRISHTI_SESSION_SECRET=$(openssl rand -hex 32)
 DRISHTI_NET_SECRET=$(openssl rand -hex 32)
+DRISHTI_SEED_ADMIN=true
 DRISHTI_SEED_USERNAME=<the first administrator's user name>
 DRISHTI_SEED_PASSWORD=<a long password of your own>
 EOF
@@ -3986,12 +3987,12 @@ Local lakes use an absolute path (`root=/srv/drishti/data/delta/market`); in a c
 #### 4.4 The first administrator
 
 Sign-in is on in production (`DRISHTI_SECURITY_ENABLED=true`, `DRISHTI_AUTH_ENABLED=true`, [4.5](#45-the-environment-file)). The server creates the
-first administrator at the first start with no users, from `DRISHTI_SEED_USERNAME` and `DRISHTI_SEED_PASSWORD` (the log says *Created the
+first administrator at the first start with no users, when `DRISHTI_SEED_ADMIN=true` is set (production does not make one otherwise), from `DRISHTI_SEED_USERNAME` and `DRISHTI_SEED_PASSWORD` (the log says *Created the
 first administrator ... with the password from the configuration*). Then:
 
 1. Sign in, create the real administrators (**Admin → Users**), and give each their own password.
 2. Disable or delete the first one if it was only for set-up.
-3. Delete the two `DRISHTI_SEED_*` lines from `/etc/drishti/secrets.env`; once the store holds users they are not read again.
+3. Delete the three `DRISHTI_SEED_*` lines from `/etc/drishti/secrets.env`; once the store holds users they are not read again.
 
 The built-in development administrator `drishti-dev-admin` with its default password is what a start gets when `DRISHTI_SEED_USERNAME` and
 `DRISHTI_SEED_PASSWORD` are not set: never start production without the two variables. With `DRISHTI_SEED_ADMIN=false` and an empty store
@@ -4051,6 +4052,23 @@ under the data folder. Change the heap here. The GC log's folder must exist or t
 ZGC is generational only, so the unit's command line needs no extra option for it. A shipped starting point is
 `deploy/jvm/server-service.args` (a 4 GB heap, data folder `/opt/drishti/data`: change the paths).
 
+#### 4.7 First start with the production profile
+
+Under `drishti.profile=production` (spelled `prod` too; the profile is also on when the server runs with the Spring profile `prod` or `production`) the server refuses to start while any
+of the settings below is unsafe or missing, and the log names every refusal with its fix. Work through these steps in order **before the first start**; the file of 4.1 holds the folders only.
+
+1. **The profile and its settings** in `prod.ini` or the environment (the placeholders are in [CONFIGURATION.md](../admin/CONFIGURATION.md#every-placeholder)):
+   `drishti.profile=production`; `drishti.site.dir` and `drishti.data.dir` as absolute folders outside the release folder; `drishti.production.tls` (`DRISHTI_PRODUCTION_TLS=proxy` when a proxy ends TLS in front, or `server.ssl` enabled);
+   `drishti.security.secret` of at least 32 bytes (`DRISHTI_TOKEN_SECRET`, the same on the console); `drishti.access.dir` holding the `licence.yaml` you were issued; `drishti.engine-lib.licence`, the engines' licence file;
+   for official results, the official root of each module that publishes them. A cluster also needs `drishti.production.net-tls` or an `https://` advertised address, and PostgreSQL for the identity database.
+2. **The identity database is made by its administrator, not by the server.** Under production the server only *compares* the identity database with the release's schema file and refuses to start on any difference; an empty database is a difference.
+   Before the first start the database administrator runs the schema file of the release against the database: `db/schema-sqlite.sql` for the SQLite file (`<data>/identity/drishti.db`) or `db/schema-postgres.sql` for PostgreSQL (both are in the server's jar under `db/`).
+   If you start without it, the refusal lists each missing table, column or index with the statement that adds it. `drishti.identity.schema-verify-only` stays at its production default (on); setting it off is itself refused.
+3. **The first administrator.** Under production the first administrator is made only when `DRISHTI_SEED_ADMIN=true` is set, with your own `DRISHTI_SEED_USERNAME` (not `drishti-dev-admin`) and `DRISHTI_SEED_PASSWORD` (not the built-in one); `DRISHTI_SEED_DEMO_USERS` must not be set. Without `DRISHTI_SEED_ADMIN=true` an empty store has no administrator at all. After the first sign-in remove the three variables ([4.4](#44-the-first-administrator)).
+4. **Engines are pinned.** `drishti.engine-lib.trust` must be `pinned`. Each engine then needs, in the site folder, a file `engines/<id>.yaml` with `engine.version` and `engine.sha384` (the SHA-384 of its JAR), and the kit's certificate `<jar name>.certificate.json` beside the JAR in the engine folder. An engine without both is **blocked** (`ENG-1012`): the server starts, but VaR, exposure and everything the engine computes are missing; Admin → Engines names the reason. A new release carries new engine JARs, so renew the pin and the certificate of every engine at each upgrade ([11](#11-upgrade-and-rollback)).
+5. **Start, then check.** `curl -s http://127.0.0.1:18480/actuator/health/readiness` says `UP`; Admin → Engines shows every engine **ready**, none blocked; sign in as the administrator of step 3.
+6. **Acceptance.** `doctor --acceptance` is for the demo stack ([9](#9-check-it-works)); under production it needs `--server` (or `DRISHTI_SERVER`) and the first administrator's `DRISHTI_SEED_USERNAME` and `DRISHTI_SEED_PASSWORD` in its environment, and is meant for the rehearsal, not for a running site: verify a production server with the checks of section 9.
+
 ### 5. Database
 
 Drishti keeps users, roles, sessions, audit and the content store in one **identity database**.
@@ -4061,8 +4079,7 @@ Drishti keeps users, roles, sessions, audit and the content store in one **ident
 | Where | `<data>/identity/drishti.db` | a database you run, with its own backup and high availability |
 | Settings | none | `[db.identity]` (and `[db.store]` for the content store) in `prod.ini`, the password in `secrets.ini` |
 
-PostgreSQL: create an empty database and a user that owns it. Drishti applies its **complete schema file** (`CREATE ... IF NOT EXISTS`,
-idempotent, **no migrations**) at every start.
+PostgreSQL: create an empty database and a user that owns it. The identity schema is one **complete schema file** (`CREATE ... IF NOT EXISTS`, idempotent, **no migrations**). Under production the server only compares the database with it and refuses to start on a difference, so the database administrator runs the file once before the first start ([4.7](#47-first-start-with-the-production-profile)); outside production the server runs it at every start.
 
 ```bash
 sudo -u postgres psql -c "CREATE ROLE drishti LOGIN PASSWORD '<password>'" -c "CREATE DATABASE drishti OWNER drishti"
@@ -4524,7 +4541,7 @@ curl -s http://127.0.0.1:18480/actuator/health/readiness
 ```
 
 Accepted: the version is the new one, readiness is `UP`, Admin → Health shows `UP` and a view opens ([section 9](#9-check-it-works)). Remove nothing yet: keep the previous release, its Python
-and the backup until the new release has run a business day. The database schema is applied again at the start (idempotent; **there are no
+and the backup until the new release has run a business day. The identity schema is compared with the new release's file at the start (under production nothing is changed: a difference refuses the start and names the statements the database administrator runs; **there are no
 migrations**), which is why the backup of step 2 is the way back if the new release changed stored data.
 
 #### 11.4 When a retired settings key stops the start

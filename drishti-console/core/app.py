@@ -397,7 +397,7 @@ def create_app(settings: Settings) -> FastAPI:
         pool = getattr(app.state, "cluster", None)
         if getattr(app.state, "backend", None) is None:      # one pooled client per server (tests bring their own)
             app.state.backend = Switch({s.id: BackendClient(s.url, float(settings.get("backend.timeout_seconds", 15)),
-                                                            int(settings.get("backend.pool_size", 64)),
+                                                            int(settings.get("backend.pool_size", 512)),
                                                             servers=pool if s.id == catalogue.default else None) for s in catalogue.all()},
                                        catalogue.default)
         # several servers (backend.urls, Drishti*net): health every check_every, the member list every discover_every (core/cluster.py)

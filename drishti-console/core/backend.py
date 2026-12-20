@@ -121,7 +121,7 @@ def entity_path(kind: str, id_: str) -> tuple[str, dict]:
 class BackendClient:
     """Thin, typed-by-convention wrapper over ``/api/v1``. Safe to share across requests."""
 
-    def __init__(self, base_url: str, timeout: float = 5.0, pool: int = 64, servers=None):
+    def __init__(self, base_url: str, timeout: float = 5.0, pool: int = 512, servers=None):
         """``servers``: a :class:`core.cluster.ServerPool` when ``backend.urls`` names several servers (Drishti*net): every call then goes
         to the server the session uses, and a read that fails there is tried once on another; None for the one ``base_url``."""
         # one client for every person: it keeps no cookie a server sets (a jar whose policy accepts none), so a cookie one person's answer

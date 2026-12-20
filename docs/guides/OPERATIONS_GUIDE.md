@@ -1123,8 +1123,8 @@ A table that carries rows deleted in place on any of its dates (Delta deletion v
 an effective table (a row only when an entity changes), a time-travel read (`known_at` or a version) and a memory lake (`mem://`) read cold by design; a memory lake's
 connector status says *memory lake: not managed*, because its tables are already in memory and no file is written for it.
 
-A table with such deletes is not used by hot memory on any of its dates, and the server log names it once. Every read leaves the deleted rows out, and is slower. VaR and the other
-calculations over a whole date's vectors do not read such a table: one row deleted in place on any date refuses them on every date of the table, with `DRS-1003` and the reason, and never gives a
+A table with such deletes is not used by hot memory on any of its dates, and the server log names it once. Every read leaves the deleted rows out, and is slower. A calculation
+over a whole date's vectors does not read such a table: one row deleted in place on any date refuses it on every date of the table, with `DRS-1003` and the reason, and never gives a
 figure that still has the deleted rows. To use the table again, write the deletes into its data files with the tool that made them (Delta: `REORG TABLE ... APPLY (PURGE)`; Iceberg:
 `rewrite_data_files` with the option `delete-file-threshold` set to 1, since by default a file with few deleted rows is left as it is).
 

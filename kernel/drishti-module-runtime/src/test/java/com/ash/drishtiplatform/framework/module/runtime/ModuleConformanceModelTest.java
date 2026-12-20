@@ -132,7 +132,8 @@ class ModuleConformanceModelTest {
         passes(run(sutra).get("C17"));
 
         TestModule none = new TestModule("land_none");
-        passes(run(none).get("C17"));                                              // optional until the kernel API 1.0
+        assertThat(run(none).get("C17").status()).isNotEqualTo(ModuleConformance.Status.PASS);      // compulsory from the kernel API 1.0
+        assertThat(run(none).get("C17").problems()).singleElement().asString().contains("has no `landing:`");
     }
 
     @Test

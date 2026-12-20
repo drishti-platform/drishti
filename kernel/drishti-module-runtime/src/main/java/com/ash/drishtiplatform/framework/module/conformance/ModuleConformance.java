@@ -281,7 +281,7 @@ public final class ModuleConformance {
     /**
      * C17: {@code landing:} names something of the module's own package: {@code home:<id>} a Home it ships (its {@code home:} section, or
      * {@code homes/<id>.home.yaml}), {@code route:<id>} a route of its console plugin, {@code sutra:<kind>} a kind it provides. Pointing into
-     * another module or the kernel, or at nothing, is a finding. A manifest with none passes until the kernel API 1.0, where it is required.
+     * another module or the kernel, or at nothing, is a finding. From the kernel API 1.0 a manifest with none is a finding.
      */
     static List<String> landing(Path dir, DmodManifest m, List<String> files, KernelFacts facts) {
         String landing = m.landing();

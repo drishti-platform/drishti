@@ -3983,3 +3983,7 @@ nothing of ours collides with theirs:
 `drishti-console/tests/test_asset_names.py` refuses a new file, global, event, storage key or custom element without the prefix, and a new
 generic class or third-party data- attribute. `tools/dev/asset_prefix.py` makes the change on any checkout (`scan`, `apply`, `check`), from
 the mapping in `tools/dev/asset_prefix_map.yaml`; a second run changes nothing.
+
+## Known limitations and workarounds
+
+The list of what to know before deploying, with the Linux and PowerShell commands for each workaround, is in [the deployment and QA guide](../DEPLOYMENT_AND_QA_GUIDE.md#known-limitations-and-workarounds). For a module built from the quickstart, give both `DRISHTI_HOME` and `-Ddrishti.home` as full paths; for large dates, a date's build is limited to 600 seconds (`DRISHTI_MARKET_RISK_REQUEST_SECONDS`).

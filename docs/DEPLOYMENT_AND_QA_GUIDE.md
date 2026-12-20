@@ -2212,3 +2212,81 @@ once a day; **Delete permanently** needs the name typed. Everything above is in 
 
 *Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved.
 Proprietary and confidential. Unauthorised copying, use or distribution is prohibited.*
+
+## Known limitations and workarounds
+
+Each item says what you see and what to do; commands are given for Linux and for PowerShell.
+
+### Building a module from the quickstart
+
+Name the framework folder by its full path, for the module's conformance step and for Maven alike.
+
+```bash
+cd greet && DRISHTI_HOME="$(cd .. && pwd)" mvn -s ../sdk/settings.xml -Ddrishti.home="$(cd .. && pwd)" verify
+```
+
+```powershell
+cd greet
+$env:DRISHTI_HOME = (Resolve-Path ..).Path
+mvn -s ..\sdk\settings.xml "-Ddrishti.home=$env:DRISHTI_HOME" verify
+```
+
+### Building Banking beside Risk
+
+Install Drishti Risk into your own Maven local repository (`~/.m2/repository`; on Windows `%USERPROFILE%\.m2\repository`), then build Banking against that same repository. A separate Maven repository for Risk and for Banking fails: Banking does not find the Risk it is built beside.
+
+```bash
+(cd drishti-risk/java && ./mvnw clean install -DskipTests)
+cd drishti-banking
+python3 tools/app.py --framework <framework> --risk-home <risk> --maven-repo ~/.m2/repository check
+python3 tools/app.py --framework <framework> --risk-home <risk> --maven-repo ~/.m2/repository build
+python3 tools/app.py --framework <framework> --risk-home <risk> --maven-repo ~/.m2/repository pack
+```
+
+```powershell
+Push-Location drishti-risk\java; .\mvnw.cmd clean install -DskipTests; Pop-Location
+Set-Location drishti-banking
+$repo = "$env:USERPROFILE\.m2\repository"
+py -3.13 tools\app.py --framework <framework> --risk-home <risk> --maven-repo $repo check
+py -3.13 tools\app.py --framework <framework> --risk-home <risk> --maven-repo $repo build
+py -3.13 tools\app.py --framework <framework> --risk-home <risk> --maven-repo $repo pack
+```
+
+### A date's build has a time limit
+
+The first VaR of a large date is built inside the request, and a build may take at most 600 seconds (`DRISHTI_MARKET_RISK_REQUEST_SECONDS`). A build that reaches the limit is ended and nothing is kept, so the next ask starts it again. The nightly preparation keeps to the same limit. For very large dates raise it, then restart:
+
+```bash
+export DRISHTI_MARKET_RISK_REQUEST_SECONDS=900
+```
+
+```powershell
+$env:DRISHTI_MARKET_RISK_REQUEST_SECONDS = "900"
+```
+
+A page stops waiting for a VaR answer after one minute (two for some pages) while the server goes on building the date. Open the page again a little later.
+
+### Many people on live pages
+
+The console keeps a pool of connections to the server (`backend.pool_size`, 512 per console process, four processes by default); the sizing rule is in [the operations guide, section 5.6a](guides/OPERATIONS_GUIDE.md#56a-sizing-the-consoles-connections-to-the-server).
+
+- **Linux:** the console service needs `LimitNOFILE=65536` (the shipped service file sets it; check it if you start the console another way: `grep 'Max open files' /proc/<console pid>/limits`).
+- **Windows:** a console with several processes can watch about 512 sockets per process, browser connections included: plan for at most about 250 live pages per process. Set `backend.pool_size` to 200, or run one process (`server.workers: 1`).
+
+### Smaller limits in reports and the VaR cube
+
+| What you see | What to do |
+|---|---|
+| Drilling down a date in a chart shows `DRS-9020` | the chart is ordered by its date (the default); order it by its measure. No wrong figure is shown. Among the shipped Banking reports this is the cashflow ladder |
+| A masked name is a dash in a chart | the name stays hidden; tables and exports show the mask. Mask the identifiers too if they reveal the names |
+| A book that sits under two desks | give the hierarchy ids as the path, not the leaf |
+| A very small bar in a chart | pick it in the table instead |
+| A page that mixes live and lake tables shows a new lake load with the next live update | wait for the next live update, or reload |
+| A person follows at most 20 visuals; a visual says "Too many live queries" | reload the page after closing others |
+
+### Preview and unsupported parts
+
+- **Intraday P&L is a preview** and not for production use. Keep the stream off (`DRISHTI_VAR_PV_STREAM` off); files act only when a site loads a batch of run kind `INTRADAY`.
+- **A whole lake on plain files cannot be configured:** a lake file that says `format: files` is refused. Use Delta or Iceberg; the File connector reading JSON Lines folders is a separate feature.
+- **Inserting a library fragment in the Studio** is refused with `RCH-2008` unless the report is at language level 1.8: under Advanced change its first line to `rachana: 1.8` and insert again.
+- **PostgreSQL and Aerospike lakes were not tested in this release.** Use them only after your own acceptance run.

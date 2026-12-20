@@ -4789,3 +4789,7 @@ All jars live under the home. Drishti's own jar (the server's executable jar, ex
 driver or a connector plugin; an upgrade keeps them. The data folder holds `run`, `logs`, `tmp`, `dumps`, `delta` and `modules/` (the `.dmod` cache and leftovers; the packages themselves sit in `<home>/modules`):
 [ADMIN_GUIDE.md section 22.1](ADMIN_GUIDE.md#221-module-packages-and-the-shared-lib-folder). Every option, the environment they read, a cluster of three on one machine and
 on three machines, and the errors: [DEPLOYMENT_AND_QA_GUIDE.md section 7](../DEPLOYMENT_AND_QA_GUIDE.md#7-start-the-server-and-the-console).
+
+## Known limitations and workarounds
+
+The list of what to know before deploying, with the Linux and PowerShell commands for each workaround, is in [the deployment and QA guide](../DEPLOYMENT_AND_QA_GUIDE.md#known-limitations-and-workarounds). For a module built from the quickstart, give both `DRISHTI_HOME` and `-Ddrishti.home` as full paths; for large dates, a date's build is limited to 600 seconds (`DRISHTI_MARKET_RISK_REQUEST_SECONDS`).

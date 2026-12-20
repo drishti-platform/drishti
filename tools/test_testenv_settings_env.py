@@ -30,6 +30,12 @@ def test_the_conftest_roots_are_left_out_and_the_harness_variables_stay(monkeypa
     assert testenv.settings_env(DRISHTI_DATA_DIR="/y")["DRISHTI_DATA_DIR"] == "/y"      # one a test names itself stays
 
 
+def test_the_minio_binary_reaches_the_s3_tests(monkeypatch):
+    monkeypatch.setenv("DRISHTI_MINIO_BIN", "/x/minio")
+    assert testenv.settings_env()["DRISHTI_MINIO_BIN"] == "/x/minio"
+    assert "DRISHTI_MINIO_BIN" in testenv.HARNESS_KEEP
+
+
 def test_a_test_that_writes_a_data_dir_settings_file_and_starts_a_command_uses_the_helper():
     """The class of the i10b reds (pack make, lake maintain): such a test file must take its environment from testenv.settings_env or clean_env/install_env/an explicit
     env; `env=dict(os.environ)` or no env beside a written `drishti.data.dir=` line inherits the conftest's DRISHTI_DATA_DIR, which beats the file."""

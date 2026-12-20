@@ -1413,7 +1413,7 @@ public final class HostedEngine implements AutoCloseable {
                     // the stamp after the lease: the session is open, so the stamp names the input versions it holds; a stamp naming a
                     // source with no version is never kept nor served (two contents could share it)
                     String stamp = cache == null || unversioned(running.lease.session()) ? null : context.stamp(snapshot, request).text();
-                    String note = running.lease.note();                 // read before the call: after it the lease may be closed (R3)
+                    Sessions.Older from = running.lease.older();        // read before the call: after it the lease may be closed (R3)
                     AskContext asking = new AskContext(key, running.lease.session(), control);
                     Flight got = stamp == null ? null : singleFlight(stamp, cache, control,
                             () -> askSession(i, running, asking, request, late -> kept(i, held, late, snapshot)), snapshot);
@@ -1424,9 +1424,9 @@ public final class HostedEngine implements AutoCloseable {
                     } else {
                         a = got.answer();
                     }
-                    if (note != null) {                                 // a stale session answering while its successor opens (7.2 rule 4)
+                    if (from != null) {                                 // a stale session answering: its newer version opens or failed to (7.2 rule 4)
                         List<String> notes = new ArrayList<>(a.notes());
-                        notes.add(note);
+                        notes.add(from.text(false));                    // the code, never the failure's own words: a module may keep what it shapes for others
                         a = new Answer(a.status(), a.tables(), a.missing(), a.stamp(), notes);
                     }
                     return new Flight(a, got == null ? null : got.kept());
@@ -2395,7 +2395,10 @@ public final class HostedEngine implements AutoCloseable {
         java.util.Set<String> movedWatched = new java.util.HashSet<>();
         boolean prepareNow = false;
         for (Sessions.Key key : s.keys()) {                            // an open session whose inputs' versions moved since it read them
-            if (s.isStale(key) || stale.contains(key.snapshot()) || !(s.inputsOf(key) instanceof LakeInputs in)) {
+            // a stale session whose newer version could not be opened: the versions that failed are the ones to compare, so a later load is tried
+            boolean failed = s.newerFailed(key);
+            if (s.isStale(key) && !failed || stale.contains(key.snapshot())
+                    || !((failed ? inputsByKey.get(key) : s.inputsOf(key)) instanceof LakeInputs in)) {
                 continue;
             }
             SortedMap<String, String> current = in.currentStamps();

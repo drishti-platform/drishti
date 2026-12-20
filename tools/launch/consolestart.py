@@ -69,6 +69,11 @@ def prepared_python(a, env: dict | None = None, keys: dict | None = None, home: 
     return console_python(env, keys, home, javacmd.settings()[0])
 
 
+def is_file_path(distribution: str) -> bool:
+    """Whether a distribution is a file's path, not a name (the console's own rule: drishti-console/core/config.py)."""
+    return "/" in distribution or "\\" in distribution or distribution.lower().endswith((".yaml", ".yml"))
+
+
 def start(a, env: dict | None = None) -> int:
     """Starts the console from the options of ``drishti.py start console``; the exit code."""
     env = dict(os.environ if env is None else env)
@@ -88,6 +93,8 @@ def start(a, env: dict | None = None) -> int:
     pid_file, log = data / "run" / f"{stem}.pid", data / "logs" / f"{stem}.log"
     if a.distribution:
         env["DRISHTI_DISTRIBUTION"] = a.distribution
+    if getattr(a, "with_server", False) and is_file_path(env.get("DRISHTI_DISTRIBUTION") or ""):
+        del env["DRISHTI_DISTRIBUTION"]               # start all: a distribution file is the server's (it compiles it); the console names none and follows it
     dist = env.get("DRISHTI_DISTRIBUTION") or ""
     if a.name:
         env.setdefault("DRISHTI_CONSOLE_TMP_DIR", str(data / "tmp" / stem))   # its own temp folder beside the others

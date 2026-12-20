@@ -164,13 +164,76 @@ def test_start_all_takes_both_ports_from_the_settings_file(monkeypatch):
     monkeypatch.setattr(consolestart, "prepared_python", lambda ns: sys.executable)
     monkeypatch.setattr(procs, "port_in_use", lambda port: seen.setdefault("checked", port) and False)
     monkeypatch.setattr(serverstart, "start", lambda ns: seen.setdefault("server", ns.port) and 0)
-    monkeypatch.setattr(consolestart, "start", lambda ns: seen.update(console=ns.port, url=ns.server) or 0)
+    monkeypatch.setattr(consolestart, "start", lambda ns: seen.update(console=ns.port, url=ns.server, beside=ns.with_server) or 0)
     p = argparse.ArgumentParser()
     launchcli.add_options(p, "start", "all")
     a = p.parse_args([])
     a.what = "all"
     assert launchcli.cmd_start(a, []) == 0
-    assert seen == {"checked": 17997, "server": 18997, "console": 17997, "url": ["http://127.0.0.1:18997"]}
+    assert seen == {"checked": 17997, "server": 18997, "console": 17997, "url": ["http://127.0.0.1:18997"], "beside": True}
+
+
+def test_start_all_gives_a_distribution_file_to_the_server_alone(tmp_path, monkeypatch):
+    """``start all --distribution <file>`` (or the variable): the server compiles the file, the console follows it; a name is given to both, and
+    ``start console`` alone still passes on what it was given (the console refuses a file)."""
+    import consolestart
+    (tmp_path / "run").mkdir()
+
+    class Started(Exception):
+        pass
+
+    def console_env(with_server, distribution=None, variable=None):
+        seen = {}
+        monkeypatch.setattr(consolestart, "prepared_python", lambda *a: sys.executable)
+        monkeypatch.setattr(procs, "port_in_use", lambda port: False)
+        monkeypatch.setattr(procs, "http_ok", lambda url: True)
+
+        def spawn(cmd, home, env, log=None):
+            seen.update(env)
+            raise Started
+        monkeypatch.setattr(procs, "spawn", spawn)
+        import launchcli
+        ns = launchcli._console_ns(argparse.Namespace(data_dir=str(tmp_path), distribution=distribution), port=17999, background=True,
+                                   server=["http://127.0.0.1:18999"], **({"with_server": True} if with_server else {}))
+        try:
+            consolestart.start(ns, {"DRISHTI_HOME": str(ROOT), **({"DRISHTI_DISTRIBUTION": variable} if variable else {})})
+        except Started:
+            pass
+        assert seen, "the console was not started"
+        return seen.get("DRISHTI_DISTRIBUTION")
+
+    file = "/srv/app/distribution/drishti.app.yaml"
+    assert console_env(True, distribution=file) is None and console_env(True, variable=file) is None
+    assert console_env(True, distribution="finance") == "finance" and console_env(True, variable="finance") == "finance"
+    assert console_env(False, distribution=file) == file
+    for given, is_file in ((file, True), ("C:\\app\\drishti.app.yaml", True), ("drishti.app.yml", True), ("finance", False), ("", False)):
+        assert consolestart.is_file_path(given) is is_file, given          # the console's own rule (drishti-console/tests/test_settings.py), the same paths
+
+
+def test_a_clusters_console_is_not_given_the_servers_distribution_file(tmp_path, monkeypatch):
+    """The same rule in a cluster file: the variable of the shell or of the stack's settings, when it names a file, is the servers'; a name, and what the
+    console's own entry says, go to the console."""
+    import clusterctl
+    seen = {}
+    monkeypatch.setattr(clusterctl, "running", lambda proc: None)
+    monkeypatch.setattr(clusterctl, "listening", lambda port: False)
+    monkeypatch.setattr(clusterctl, "stack_host", lambda stack: "192.0.2.7")
+    monkeypatch.setattr(clusterctl, "settings_for", lambda stack: "")
+    monkeypatch.setattr(clusterctl, "at", argparse.Namespace(data=tmp_path, secrets=tmp_path / "secrets.env"))
+    monkeypatch.setattr(clusterctl, "run_command", lambda module, verb, args, env: seen.update(args=args, distribution=env.get("DRISHTI_DISTRIBUTION")) or 0)
+
+    def given(shell=None, stack=None, own=None, named=None):
+        monkeypatch.delenv("DRISHTI_DISTRIBUTION", raising=False)
+        if shell:
+            monkeypatch.setenv("DRISHTI_DISTRIBUTION", shell)
+        c = {"port": 17999, "settings": {"DRISHTI_DISTRIBUTION": own} if own else {}, **({"distribution": named} if named else {})}
+        assert clusterctl.start_console({"nodes": [{"name": "n1", "port": 18999}], "settings": {"DRISHTI_DISTRIBUTION": stack} if stack else {}}, c)
+        return seen["distribution"]
+
+    file = "/srv/app/distribution/drishti.app.yaml"
+    assert given(shell=file) is None and given(stack=file) is None
+    assert given(shell="finance") == "finance" and given(stack=file, own="risk") == "risk" and given(own=file) == file
+    assert given(shell=file, named="risk") is None and seen["args"][seen["args"].index("--distribution") + 1] == "risk"
 
 
 # ---- S8, S9: setup is idempotent and ends with its verdict (row 02) -------------------------------------------------------------------

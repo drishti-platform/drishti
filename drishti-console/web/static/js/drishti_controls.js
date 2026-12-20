@@ -51,7 +51,7 @@
     var defs = parse(view.getAttribute('data-controls'), []);
     var selects = parse(view.getAttribute('data-selects'), []);
     if (!defs.length) { return null; }
-    var byId = {}, ui = {}, cur = {}, touched = {}, undo = [], pending = {}, timer = 0, token = 0, ctl = null, status, memo = options.scope || '';
+    var byId = {}, ui = {}, cur = {}, touched = {}, undo = [], pending = {}, unanswered = {}, timer = 0, token = 0, ctl = null, status, memo = options.scope || '';
     var urlState = options.urlState !== false && root === document;
     var PFX = options.idPrefix || 'p-';                // the panels' id prefix (the workbench's small preview rewrites the ids it draws)
     var rewrite = options.rewrite || function (h) { return h; };
@@ -319,17 +319,19 @@
     function fire() {
       var ids = Object.keys(pending); pending = {}; timer = 0;
       var parts = {};
-      ids.forEach(function (id) { (byId[id].reads || []).forEach(function (p) { parts[p] = true; }); });
+      ids.forEach(function (id) { unanswered[id] = true; });           // an answer dropped for a newer ask: its controls' panels are asked for again with it
+      Object.keys(unanswered).forEach(function (id) { (byId[id].reads || []).forEach(function (p) { parts[p] = true; }); });
       (root === document ? document : root).dispatchEvent(new CustomEvent('drishti:controls', { bubbles: true, composed: true, detail: { query: query(), changed: ids } }));
       if (parts.title) { location.reload(); return; }
       var panels = Object.keys(parts).filter(function (p) { return p !== 'strip'; });
-      if (!panels.length && !parts.strip) { reconcileOnly(ids); return; }
+      if (!panels.length && !parts.strip) { unanswered = {}; reconcileOnly(ids); return; }
       var mine = ++token, t0 = performance.now(), qs = query();
       var url = options.panelsUrl ? options.panelsUrl((panels.length ? 'panels=' + panels.map(encodeURIComponent).join(',') + '&' : (parts.strip ? 'panels=-&' : '')) + qs) : null;
       if (!url) { return; }
       view.setAttribute('aria-busy', 'true');
       Promise.resolve(options.fetchJson(url)).then(function (r) {
         if (mine !== token) { return; }
+        unanswered = {};
         view.removeAttribute('aria-busy');
         var done = [];
         (r.panels || []).forEach(function (p) { if (swap(p)) { done.push(p.title || p.id); } });
@@ -408,6 +410,7 @@
         if (ui[n.id] && ui[n.id].sig !== sig && !focused) {
           var was = ui[n.id].wrap; ui[n.id] = field(d); was.replaceWith(ui[n.id].wrap);
         }
+        if (pending[n.id]) { return; }                    // changed again since this answer was asked for: the newer choice stands and is asked for next
         if (cur[n.id] !== v) { cur[n.id] = v; if (ui[n.id]) { ui[n.id].set(); } if (touched[n.id]) { syncUrl(); } }
       });
     }

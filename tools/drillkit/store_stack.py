@@ -201,11 +201,17 @@ def server_checksums(env: dict, work: Path, lake: Path, port: int, heap: str, mo
         server.stop()
 
 
+def contract_files() -> list[str]:
+    """The files that store_stack.txt names. Named to pytest one by one: a collection of the whole repository stops at two test files of one name in two folders."""
+    lines = (Path(__file__).with_name("store_stack.txt")).read_text(encoding="utf-8").splitlines()
+    return [f"drishti-console/tests/{n}" for n in (l.split("#", 1)[0].strip() for l in lines) if n]
+
+
 def run_pytest(env: dict, work: Path, extra: list[str]) -> tuple[int, dict]:
     """``pytest -m store_stack`` over the lake of the store; (exit code, counts)."""
     log = work / "logs" / "pytest.log"
     log.parent.mkdir(parents=True, exist_ok=True)
-    cmd = [sys.executable, "-m", "pytest", "-m", MARKER, "-q", "-p", "no:cacheprovider", *extra]
+    cmd = [sys.executable, "-m", "pytest", "-m", MARKER, "-q", "-p", "no:cacheprovider", *extra, *contract_files()]
     with open(log, "w", encoding="utf-8") as fh:
         r = subprocess.run(cmd, env=env, cwd=ROOT, stdout=fh, stderr=subprocess.STDOUT, text=True)
     return r.returncode, parse_pytest(log.read_text(encoding="utf-8", errors="replace"))

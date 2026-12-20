@@ -34,6 +34,7 @@ from typing import Any
 
 from core import engines as _engines
 from core import modules as _modules
+from core.config import is_file_path
 
 LOG = logging.getLogger("drishti.console.edition")
 LENS_HEADER = "X-Drishti-Lens"                       # the server's EditionContext.HEADER: the person's lens, on every backend call
@@ -473,7 +474,7 @@ def retired(settings) -> list[str]:
 def refuse_retired(settings) -> None:
     """Stops the console's start when a retired key is set, naming the new key of each, or when the distribution is given as a file path."""
     name, _ = selected(settings)
-    if "/" in name or "\\" in name or name.lower().endswith((".yaml", ".yml")):
+    if is_file_path(name):
         raise SystemExit(f"the console cannot start: its distribution '{name}' is a file path. The console names a distribution "
                          "(risk, finance, public-sector, all) and the server compiles it; give the file to the server "
                          "(--distribution <path> on its start, DRISHTI_DISTRIBUTION) and leave the console's distribution empty to follow it")

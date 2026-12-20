@@ -31,3 +31,4 @@ drishti:
         memory-mb: 32         # the ceiling with the loan from the engines pool
       access:
         visibility: row-rules   # who sees which rows: row-rules (the row rules of the person, by ECONOMY)
+        direct: all   # who may ask its routes directly: all (who may open it) or admin (administrators only)

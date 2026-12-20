@@ -150,7 +150,7 @@ def cmd_start(a, extra) -> int:
         procs.load_env_file(a.env_file, env)
     sport = procs.pick_port(a.server_port, "DRISHTI_PORT", "server.port", procs.DEFAULT_SERVER_PORT, env, keys, "the server's port")
     cport = procs.pick_port(a.console_port, "DRISHTI_CONSOLE_PORT", "console.server.port", procs.DEFAULT_CONSOLE_PORT, env, keys, "the console's port")
-    console = _console_ns(a, port=cport, background=True, server=[f"http://127.0.0.1:{sport}"])
+    console = _console_ns(a, port=cport, background=True, server=[f"http://127.0.0.1:{sport}"], with_server=True)
     rc = _run(lambda ns: consolestart.prepared_python(ns) and 0, console)   # the console's Python first: an unprepared one stops before the server starts
     if rc:
         return rc

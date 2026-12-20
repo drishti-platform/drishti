@@ -133,6 +133,7 @@
   }
   document.addEventListener('drishti:controls', function (e) {
     if (deletedAt || key(e.detail.query) === current) { return; }          // the stream already has these values
+    waiting.clear();                                  // patches still held for a draw were built with the values before: never drawn over the new panels
     off(); first = true; off = subscribe(e.detail.query);
   });
   // THE live redraw rule (Drishti.pace, the Elements kernel's one scheduler): strip and panel patches wait here, the newest per target, and

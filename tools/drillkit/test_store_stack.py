@@ -9,6 +9,7 @@ the pytest summary, the refused ports. No server, no container, no build."""
 from __future__ import annotations
 
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -233,6 +234,22 @@ def test_the_server_reads_the_lake_files_the_build_prepared_for_the_store(tmp_pa
         store_stack.server_checksums({}, tmp_path / built, lake, 18900, "1g", None, None)
         assert seen["dir"] == (str(tmp_path / built / "server" / "lakes") if with_files else None)
         assert "LAKE_LAKES_DIR" not in os.environ
+
+
+def test_the_contract_is_given_to_pytest_file_by_file(tmp_path, monkeypatch):
+    """A collection of the whole repository stops at two test files of one name in two folders, and no contract test runs: the command names each file of
+    store_stack.txt, and each one is there."""
+    files = store_stack.contract_files()
+    assert files and len(files) == len(set(files))
+    assert [f for f in files if not (store_stack.ROOT / f).is_file()] == []
+    seen = {}
+
+    def run(cmd, **kw):
+        seen["cmd"] = cmd
+        return subprocess.CompletedProcess(cmd, 0)
+    monkeypatch.setattr(store_stack.subprocess, "run", run)
+    store_stack.run_pytest({}, tmp_path, ["-n", "2"])
+    assert seen["cmd"][-len(files):] == files and seen["cmd"][seen["cmd"].index("-m", 2) + 1] == store_stack.MARKER
 
 
 # --- test tags (tools/test_tags.py) ---

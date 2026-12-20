@@ -22,6 +22,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -49,9 +50,11 @@ class NetRowRulesClusterTest {
     static NetNodes cluster;
     static Path root;
     static String manifest;
+    static Set<Thread> before;
 
     @BeforeAll
     static void start() throws Exception {
+        before = gossip();
         root = com.ash.drishtiplatform.framework.server.TestRun.root().resolve(Path.of("net-it", "row-rules-" + System.nanoTime()));
         Path from = Path.of(System.getProperty("lake.module.root")).resolve("src/test/resources/workplan/packs/workplan");
         for (String node : List.of("a", "b")) {
@@ -88,10 +91,15 @@ class NetRowRulesClusterTest {
     }
 
     @AfterAll
-    static void stop() {
+    static void stop() throws InterruptedException {
         if (cluster != null) {
             cluster.close();
         }
+        assertThat(NetNodes.await(20_000, () -> gossip().stream().noneMatch(t -> !before.contains(t)))).as("no thread of the three nodes is left: " + gossip()).isTrue();
+    }
+
+    private static Set<Thread> gossip() {
+        return Thread.getAllStackTraces().keySet().stream().filter(t -> t.getName().startsWith("drishti-net-gossip")).collect(java.util.stream.Collectors.toSet());
     }
 
     /** The node's pack with this row rule in its role. */

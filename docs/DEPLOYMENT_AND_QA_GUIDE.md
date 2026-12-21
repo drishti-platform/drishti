@@ -186,6 +186,8 @@ engine host applies to a pack's `uses.engines`. Write both keys, and quote the r
 module <module> requires the engine 'query', which is installed as 0.0.9 (found: 0.0.9; wanted: >=0.1). Fix: install the engine 'query' in /opt/drishti/lib/engines at >=0.1 (drishti.engine-lib.path), or mark it `required: false` in the module's manifest if the module can run without it
 ```
 
+   **Pins and certificates in one command.** `python tools/drishti.py production profile --site <site settings folder> --kit <the engine build's target/kit> --module <a .dmod with Python engines>` writes each installed engine's version and SHA-384 to `<site>/engines/<id>.yaml`, copies the kit certificate beside each JAR (a Python engine's into `<site>/engines/`), then checks every pin as the server does and prints each engine that would be blocked, with the reason; it exits 1 when there is one. `--check` writes nothing. Run it again at every upgrade. At start-up the server prints one `engines: BLOCKED <id>: ...` line (error level) for each blocked engine.
+
 3. An engine built into the server and supplied by its module is found at its module's version; an engine JAR is found at the version its descriptor states.
 
 ### 1.5 Environment variables

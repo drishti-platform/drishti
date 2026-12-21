@@ -194,6 +194,23 @@ def build_parser(h) -> argparse.ArgumentParser:
     g.add_argument("--tests-dir", type=pathlib.Path, help="put the samples here instead of <out>/tests")
     g.add_argument("--no-lint", action="store_true", help="do not run `sutra lint` on the result")
 
+    # production -------------------------------------------------------------------------------------------
+    pg = group("production", "Production: the engine pins and kit certificates a pinned-trust site needs")
+    pp = add(pg, "profile", h.cmd_production_profile, "production profile: write the version and SHA-384 pin of every installed engine (engine JARs and the Python engines of modules) "
+             "into <site>/engines/<id>.yaml, copy each kit certificate beside its JAR (Python engines: into <site>/engines/), then check them the way the server does and name each engine that would be blocked, and why", [],
+             "examples:\n  drishti.py production profile --site /etc/drishti --kit drishti-risk/java/target/kit --module dist/price-0.2.0.dmod\n"
+             "  drishti.py production profile --site /etc/drishti --check\n"
+             "Run it again at every upgrade: a new release carries new JARs and digests. The server prints one BLOCKED line for each blocked engine at start-up.\n"
+             "exit: 0 every engine pinned and certified, 1 an engine would be blocked, 2 usage")
+    pp.add_argument("--site", required=True, help="the site settings folder (the pins go to <site>/engines/<id>.yaml)")
+    pp.add_argument("--home", help="the Drishti folder (default: this one); its lib/engines is the engine folder")
+    pp.add_argument("--engines", action="append", help="an engine folder instead of <home>/lib/engines (repeatable)")
+    pp.add_argument("--kit", action="append", default=[], help="a folder to search for <jar name>.certificate.json (the engine build's target/kit); repeatable")
+    pp.add_argument("--module", action="append", default=[], help="a module .dmod or folder whose Python engines are pinned (repeatable)")
+    pp.add_argument("--kit-major", help="also require this kit major in each JAR certificate (the tck field)")
+    pp.add_argument("--check", action="store_true", help="write nothing: check the pins already there")
+    pp.add_argument("--json", action="store_true", help="the verdict as JSON")
+
     # module -----------------------------------------------------------------------------------------------
     mg = group("module", "Modules: pack a folder into a reproducible .dmod, verify a package and run the conformance checks C1-C18, inspect one; run one module alone (the server jar's own packer and verifier)")
     mp = add(mg, "pack", h.cmd_module, "module pack: a module folder (module.yaml at its root) -> <out>/<id>-<version>.dmod, the same bytes on every run, plus its .sha256; "

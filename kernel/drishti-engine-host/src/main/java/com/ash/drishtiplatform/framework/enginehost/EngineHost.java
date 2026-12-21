@@ -691,6 +691,12 @@ public final class EngineHost implements AutoCloseable {
             LOG.info("engines: {}; {} in {}: {}; starting {}", settings.provided().line(), lib.jars().size() == 1 ? "1 JAR" : lib.jars().size() + " JARs",
                     settings.libPathsText(), all.values().stream().filter(h -> !boot.contains(h)).map(h -> h.id() + " " + h.state()).toList(),
                     boot.stream().map(HostedEngine::id).toList());
+            for (HostedEngine h : all.values()) {                    // one loud line for each blocked engine: which one and why, the code first
+                if ("blocked".equals(h.state())) {
+                    String code = h.problems().isEmpty() ? "" : h.problems().get(0).code() + " ";
+                    LOG.error("engines: BLOCKED {}: {}{} (Admin -> Engines shows it; the engine's results are missing until this is mended)", h.id(), code, h.words());
+                }
+            }
             // review D3: the host's one watch thread runs the health board's rounds (each call bounded, on the board's own poll threads)
             // and only dispatches the data-version looks and the schedule triggers to each engine's own threads: a slow ask of one
             // engine never stalls another's poll or look

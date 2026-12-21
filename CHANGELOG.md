@@ -15,6 +15,23 @@
 -->
 # Changelog
 
+## Unreleased
+
+- **A module can be written entirely in Python, with no Java.** A module names each Python engine in `module.yaml` (`engines: {python: [{id, entry: package.module:Class}]}`)
+  with its descriptor in `engines/descriptors/<id>.engine.yaml` and its settings in `engines/<id>.yaml`; the server hosts it through one adapter over the engine worker,
+  with no pom, no Maven step, no generated Java and no JAR. Such an engine is held to every rule an engine JAR is: the switch, the version pin, the kit certificate,
+  `health()`, node limits, row rules and entitlements, error codes, module on/off/removal, cluster nodes and worker restart. Its integrity is one SHA-384 digest over the
+  module id, the `engines` and `python` sections of `module.yaml` and every file of the package; the same module gives the same digest from its folder and from its
+  `.dmod`, and a pin's `sha384` and a certificate name that digest. The node's Python interpreter and its installed libraries are outside the digest (checked by
+  `python.version` and `python.host-requires`). New command: `module kit <folder or .dmod>` runs the engine kit on a module's Python engines and writes a certificate per engine.
+  A module folder runs Python engines only on a single developer node; elsewhere the engines are BLOCKED in words. **What to check:** such a module needs this server
+  (kernel API 1.1); the server before it refuses the package by name. Modules packed earlier with an engine JAR (`engines.jars`) load as before, and both kinds can be on together.
+- **One engine id shipped by two modules is blocked, naming both.** Before, the later module's engine could take the id. Now, while both modules are on, the engine is
+  BLOCKED (`ENG-1006`) on every node with both module names; turning one module off frees it. **What to check:** Admin → Engines after upgrading, if two of your modules
+  ship an engine with the same id.
+- **Kernel API level 1.1.** The kernel API is unchanged; the level is raised so a module that names Python engines in `module.yaml` can require a server that reads them.
+  Engine API 1.1.0 and platform engines 0.6.0 are pinned.
+
 ## 2.9.11.i12 (2026-12-20; tag `v2.9.11.i_12`)
 
 - **A row rule holds on every way out of a record (security).** A person whose role has a `rows:` rule on a kind has a limited view of it: the record page, search and

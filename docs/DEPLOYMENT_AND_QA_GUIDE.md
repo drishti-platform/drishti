@@ -2252,6 +2252,21 @@ py -3.13 tools\app.py --framework <framework> --risk-home <risk> --maven-repo $r
 py -3.13 tools\app.py --framework <framework> --risk-home <risk> --maven-repo $repo pack
 ```
 
+### A module's Python engines and the node's Python
+
+An engine a module names in `module.yaml` (`engines.python`) is checked against the digest of the module's Python code, but the node's own Python interpreter and its
+installed libraries are not part of that digest: they are checked only against the module's `python.version` and `python.host-requires`. Keep the node's Python under your
+own change control, and run `doctor` after changing it. Such a module needs a server whose kernel API is 1.1 or later; an older server refuses its package by name. A module
+folder (not a `.dmod`) runs its Python engines only on a single node with the developer switch on; install the `.dmod` everywhere else.
+
+```bash
+python3 tools/drishti.py doctor
+```
+
+```powershell
+python tools\drishti.py doctor
+```
+
 ### A date's build has a time limit
 
 The first VaR of a large date is built inside the request, and a build may take at most 600 seconds (`DRISHTI_MARKET_RISK_REQUEST_SECONDS`). A build that reaches the limit is ended and nothing is kept, so the next ask starts it again. The nightly preparation keeps to the same limit. For very large dates raise it, then restart:

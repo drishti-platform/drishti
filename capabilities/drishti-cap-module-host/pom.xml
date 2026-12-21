@@ -65,5 +65,7 @@
     <dependency><groupId>org.springframework</groupId><artifactId>spring-aop</artifactId></dependency>
     <dependency><groupId>com.fasterxml.jackson.dataformat</groupId><artifactId>jackson-dataformat-yaml</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.api.engine</groupId><artifactId>engine-host-arrow</artifactId></dependency>
+    <!-- the worker shell: the one adapter that runs a module's Python engines (engines.python), no JAR -->
+    <dependency><groupId>com.ash.drishtiplatform.engines</groupId><artifactId>engines-worker</artifactId></dependency>
   </dependencies>
 </project>

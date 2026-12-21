@@ -166,13 +166,13 @@ class PythonPartTest {
         assertThat(p.oldForm()).isTrue();
         assertThat(p.engines()).containsExactly("calc.engine:Square");
         assertThat(p.threads()).isEqualTo(2);
-        assertThat(PythonPart.oldFormNote("pyeng_py")).contains("pyeng_py", "removed in i14", "engine JAR");
+        assertThat(PythonPart.oldFormNote("pyeng_py")).contains("pyeng_py", "removed in i14", "engines.python");
     }
 
     @Test
     void aPoolWithoutEnginesIsRefusedNamingTheEngineSettingsFile() {
         assertThatThrownBy(() -> manifest("  version: \"3.11\"\n  pool: {workers: {min: 0, max: 1}}\n").python()).isInstanceOf(ModuleRefusedException.class)
-                .hasMessageContainingAll("python.pool", "python.engines", "engines/<id>.yaml", "engine JAR", "pyeng_py 1.0.0");
+                .hasMessageContainingAll("python.pool", "python.engines", "engines/<id>.yaml", "`engines.python`", "pyeng_py 1.0.0");
         assertThatThrownBy(() -> manifest("  version: \"3.11\"\n  pool: {threads: 2}\n").python()).isInstanceOf(ModuleRefusedException.class)
                 .hasMessageContaining("remove `python.pool`");
         assertThat(manifest("  version: \"3.11\"\n  pool: {}\n").python().orElseThrow().engines()).isEmpty();

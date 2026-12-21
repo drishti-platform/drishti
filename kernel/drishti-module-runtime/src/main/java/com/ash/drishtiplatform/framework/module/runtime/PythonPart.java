@@ -38,7 +38,7 @@ import java.util.zip.ZipFile;
  * The Python a module declares (the manifest's {@code python:} section, KERNEL_AND_MODULES.md section 3.3): the least Python version, its
  * package folders, the pure-Python wheels it vendors, and the libraries the node's own Python must have ({@code host-requires}). Nothing is
  * installed from a network and nothing native is allowed: a wheel is {@code py3-none-any} and holds no compiled code. A module's Python
- * engines are engine JARs ({@code engines/<project>/}, shipped as {@code engines/*.jar}); {@code engines:} and {@code pool:} here are the OLD
+ * engines are named by {@code engines.python} of the manifest ({@link DmodManifest#pythonEngines}); {@code engines:} and {@code pool:} here are the OLD
  * form: optional, frozen, read with one log line, removed in i14 (docs/architecture/KERNEL_AND_MODULES.md).
  *
  * <pre>
@@ -48,7 +48,7 @@ import java.util.zip.ZipFile;
  *   wheels: python/wheels                 # the vendored wheels folder (default python/wheels; absent: none)
  *   requires: ["tabulate==0.9.0"]         # each needs a wheel in the folder
  *   host-requires: {numpy: ">=2.0"}       # the node's own Python must have these (never installed by Drishti)
- *   engines: [helix_py.variants:VariantEngine]    # OLD form, optional, frozen, removed in i14: ship an engine JAR
+ *   engines: [helix_py.variants:VariantEngine]    # OLD form, optional, frozen, removed in i14: name it in engines.python
  *   pool: {workers: {min: 0, max: 2}, mode: auto, timeout: 30s}    # OLD form, only with engines
  * </pre>
  *
@@ -56,7 +56,7 @@ import java.util.zip.ZipFile;
  * @param path     package folders, relative to the module
  * @param wheels   the wheels folder, relative to the module
  * @param requires the declared requirements ({@code name} or {@code name==version})
- * @param engines  the OLD form's engine entry points ({@code module:Class}); empty (the way of every new module): its engines are JARs
+ * @param engines  the OLD form's engine entry points ({@code module:Class}); empty (the way of every new module)
  * @param pool     the OLD form's pool settings as compute.yaml writes them (empty: the defaults)
  * @param hostRequires libraries the node's own Python must already have: distribution name to version condition ({@code >=2.0,<3}); never installed
  * @param threads  {@code python.pool.threads}: the cap of threads of native libraries (OMP, OpenBLAS, MKL, NumExpr, Polars) in a worker, default 1
@@ -91,7 +91,7 @@ public record PythonPart(String version, List<String> path, String wheels, List<
         List<String> engines = DmodManifest.strings(p.get("engines"));
         if (engines.isEmpty() && p.get("pool") != null && !DmodManifest.map(p.get("pool")).isEmpty()) {
             throw new ModuleRefusedException("V1", m.label() + ": `python.pool` is the setting of the old worker pool, which only `python.engines` starts (a frozen form, "
-                    + "removed in i14): a Python engine is an engine JAR, and its settings are the options of its engines/<id>.yaml; remove `python.pool`");
+                    + "removed in i14): a Python engine is named in `engines.python`, and its settings are the options of its engines/<id>.yaml; remove `python.pool`");
         }
         String wheels = DmodManifest.str(p.get("wheels"));
         List<String> requires = DmodManifest.strings(p.get("requires"));
@@ -157,7 +157,7 @@ public record PythonPart(String version, List<String> path, String wheels, List<
 
     /** The log line of the old form, once per install ({@code python.engines} is read, not extended). */
     public static String oldFormNote(String moduleId) {
-        return "module " + moduleId + ": python.engines is an old form, removed in i14: ship an engine JAR (engines/<project>/, engines/<id>.yaml)";
+        return "module " + moduleId + ": python.engines is an old form, removed in i14: name the engine in engines.python (with engines/descriptors/<id>.engine.yaml and engines/<id>.yaml)";
     }
 
     /**
@@ -201,7 +201,7 @@ public record PythonPart(String version, List<String> path, String wheels, List<
             }
         }
         for (String e : engines) {
-            engineProblem(e, roots, out);
+            engineProblem("python.engines", e, roots, out);
         }
         for (Path r : roots) {
             try (Stream<Path> s = Files.walk(r)) {
@@ -219,10 +219,17 @@ public record PythonPart(String version, List<String> path, String wheels, List<
         return out;
     }
 
-    private static void engineProblem(String e, List<Path> roots, List<String> out) {
+    /** What is wrong with one {@code engines.python} row's class, in words, or null: its module file is in a Python folder and defines the class. */
+    public String entryProblem(Path dir, String entry) {
+        List<String> out = new ArrayList<>();
+        engineProblem("engines.python", entry, path.stream().map(f -> dir.resolve(f).normalize()).toList(), out);
+        return out.isEmpty() ? null : out.get(0);
+    }
+
+    private static void engineProblem(String key, String e, List<Path> roots, List<String> out) {
         Matcher mm = ENGINE.matcher(e);
         if (!mm.matches()) {
-            out.add("python.engines: '" + e + "' is not module:Class");
+            out.add(key + ": '" + e + "' is not module:Class");
             return;
         }
         String rel = mm.group(1).replace('.', '/');
@@ -235,16 +242,16 @@ public record PythonPart(String version, List<String> path, String wheels, List<
             }
         }
         if (file == null) {
-            out.add("python.engines: " + e + " has no module " + mm.group(1) + " (a .py file or a package) in the python folders");
+            out.add(key + ": " + e + " has no module " + mm.group(1) + " (a .py file or a package) in the python folders");
             return;
         }
         try {
             String text = Files.readString(file);
             if (!Pattern.compile("(?m)^class\\s+" + Pattern.quote(mm.group(2)) + "\\b").matcher(text).find()) {
-                out.add("python.engines: " + file.getFileName() + " defines no class " + mm.group(2));
+                out.add(key + ": " + file.getFileName() + " defines no class " + mm.group(2));
             }
         } catch (IOException | RuntimeException x) {
-            out.add("python.engines: " + file.getFileName() + " does not read");
+            out.add(key + ": " + file.getFileName() + " does not read");
         }
     }
 

@@ -250,11 +250,17 @@ public final class ModulePack {
                     }
                     continue;
                 }
-                if (n.equals("engines")) {                                               // the engine settings and the engine JARs; the project that builds them stays out
+                if (n.equals("engines")) {     // the engine settings, the engine JARs, the Python engines' descriptors and certificates; a project that builds a JAR stays out
                     for (Path j : sortedChildren(p)) {
                         String jn = name(j);
-                        if (!isDir(j) && (jn.endsWith(".yaml") || jn.endsWith(".jar"))) {
+                        if (!isDir(j) && (jn.endsWith(".yaml") || jn.endsWith(".jar") || jn.endsWith(".certificate.json"))) {
                             entries.put("engines/" + jn, new FileSource(j));
+                        } else if (jn.equals("descriptors") && isDir(j) && !Files.isSymbolicLink(j)) {
+                            for (Path d : sortedChildren(j)) {
+                                if (!isDir(d) && name(d).endsWith(".engine.yaml")) {
+                                    entries.put("engines/descriptors/" + name(d), new FileSource(d));
+                                }
+                            }
                         }
                     }
                     continue;
@@ -437,10 +443,11 @@ public final class ModulePack {
         Object java = m.get("java");
         boolean hasJava = !(blank(java) || java instanceof Map<?, ?> jm && jm.isEmpty());
         Object eng = m.get("engines");
-        boolean hasEngines = eng instanceof Map<?, ?> em && !em.isEmpty();
+        boolean python = eng instanceof Map<?, ?> pm && pm.get("python") != null;                     // Python engines: nothing to place
+        boolean hasEngines = eng instanceof Map<?, ?> em && !em.isEmpty() && (em.get("jars") != null || !python);
         if (!hasJava && !hasEngines) {
             if (!jars.isEmpty()) {
-                throw new PackException(m.get("id") + ": jars are given but module.yaml has no java: section and no engines: section");
+                throw new PackException(m.get("id") + ": jars are given but module.yaml has no java: section and names no engines.jars");
             }
             return;
         }

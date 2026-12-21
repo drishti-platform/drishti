@@ -211,6 +211,49 @@ class ModulePackTest {
         assertThat(names(pack(here))).contains("engines/price.jar");                  // a run from source: the jar already in engines/ is packed as it is
     }
 
+    /** A Python-only module: no pom, no JAR; its descriptors and certificates are packed, and the verifier holds the rows against the files. */
+    @Test
+    void aPythonEngineIsPackedWithNoJarAndEveryRowIsHeldAgainstTheFiles() throws IOException {
+        String rows = "about: A\ndomain: d\npublisher: {name: P, id: p}\nlicence: {feature: greet}\nkernel: \">=0.1\"\nrachana: \">=1.0\"\ncontracts: \">=1.0\"\n"
+                + "plugin-api: \">=2.0\"\nelements: \">=2.4\"\npython: {version: \"3.10\"}\nengines:\n  python:\n  - {id: price, entry: \"price_py.engine:Price\"}\n";
+        Path m = module(rows);
+        Files.createDirectories(m.resolve("engines/descriptors"));
+        Files.createDirectories(m.resolve("python/price_py/__pycache__"));
+        Files.writeString(m.resolve("engines/price.yaml"), "drishti: {engines: {}}\n");
+        Files.writeString(m.resolve("engines/price.certificate.json"), "{}");
+        Files.writeString(m.resolve("engines/descriptors/price.engine.yaml"), "id: price\nversion: 1.0.0\n");
+        Files.writeString(m.resolve("engines/descriptors/notes.txt"), "x");
+        Files.writeString(m.resolve("python/price_py/__init__.py"), "");
+        Files.writeString(m.resolve("python/price_py/engine.py"), "class Price:\n    pass\n");
+        Files.writeString(m.resolve("python/price_py/__pycache__/engine.pyc"), "x");
+        Path dmod = pack(m);
+        assertThat(names(dmod)).contains("engines/price.yaml", "engines/price.certificate.json", "engines/descriptors/price.engine.yaml", "python/price_py/engine.py")
+                .noneMatch(n -> n.endsWith(".jar") || n.endsWith(".class") || n.endsWith(".pyc") || n.endsWith("pom.xml") || n.endsWith("notes.txt"));
+        assertThat(engineRules(dmod)).isEqualTo("ok");
+        Files.writeString(m.resolve("engines/descriptors/other.engine.yaml"), "id: other\n");
+        assertThat(engineRules(pack(m))).contains("other.engine.yaml", "no row");
+        Files.delete(m.resolve("engines/descriptors/other.engine.yaml"));
+        Files.writeString(m.resolve("engines/descriptors/price.engine.yaml"), "id: cost\n");
+        assertThat(engineRules(pack(m))).contains("declares the id cost");
+        Files.delete(m.resolve("engines/descriptors/price.engine.yaml"));
+        assertThat(engineRules(pack(m))).contains("price.engine.yaml is not in the package");
+        Files.writeString(m.resolve("engines/descriptors/price.engine.yaml"), "id: price\n");
+        Files.writeString(m.resolve("python/price_py/engine.py"), "class Cost:\n    pass\n");
+        assertThat(engineRules(pack(m))).contains("no class Price");
+        assertThatThrownBy(() -> ModulePack.pack(m, List.of(dmod), tmp.resolve("x"), null)).isInstanceOf(ModulePack.PackException.class).hasMessageContaining("engines.jars");
+    }
+
+    /** What the verifier says about the package's engines: {@code ok}, or its refusal. */
+    private String engineRules(Path dmod) throws IOException {
+        Path home = unpacked(dmod);
+        try {
+            ModuleVerifier.pythonEngines(new ModuleCandidate(ModuleFolder.manifest(home), home, dmod), Dmod.files(home));
+            return "ok";
+        } catch (ModuleRefusedException e) {
+            return e.getMessage();
+        }
+    }
+
     @Test
     void anEngineJarNotNamedOrNotThereIsRefused() throws IOException {
         Path m = module("engines:\n  jars:\n  - price.jar\n");

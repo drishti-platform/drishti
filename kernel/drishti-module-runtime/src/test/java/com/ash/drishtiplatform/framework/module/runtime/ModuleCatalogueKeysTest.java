@@ -197,6 +197,27 @@ class ModuleCatalogueKeysTest {
         refused("sample", "engines: {jars: [a.zip]}\n", "`engines.jars`", "a.zip");
     }
 
+    // ---- engines: {python: [{id, entry}]} (a module's Python engines, no JAR)
+
+    @Test
+    void thePythonEnginesAreRowsOfIdAndEntry() {
+        String py = "python: {version: \"3.10\"}\n";
+        assertThat(read("stats_py", py + "engines:\n  python:\n  - {id: stats, entry: \"stats_py.engine:Stats\"}\n").pythonEngines())
+                .containsExactly(new DmodManifest.PythonEngine("stats", "stats_py.engine:Stats"));
+        DmodManifest both = read("stats_py", py + "engines:\n  jars: [a.jar]\n  python: [{id: stats, entry: \"s:S\"}]\n");
+        assertThat(both.engineJars()).containsExactly("a.jar");
+        assertThat(both.pythonEngines()).hasSize(1);
+        assertThat(read("").pythonEngines()).isEmpty();
+        refused("sample", py + "engines: {python: []}\n", "`engines.python`", "at least one row");
+        refused("sample", py + "engines: {python: [stats]}\n", "`engines.python`", "found stats");
+        refused("sample", py + "engines: {python: [{id: stats, entry: \"s:S\", pool: 2}]}\n", "`engines.python`", "pool");
+        refused("sample", py + "engines: {python: [{id: ../x, entry: \"s:S\"}]}\n", "`engines.python`", "'../x'");
+        refused("sample", py + "engines: {python: [{id: stats, entry: \"os/system\"}]}\n", "`engines.python`", "os/system");
+        refused("sample", py + "engines: {python: [{id: stats, entry: \"s:S\"}, {id: stats, entry: \"s:T\"}]}\n", "stats twice");
+        refused("sample", "engines: {python: [{id: stats, entry: \"s:S\"}]}\n", "`python:` section");
+        refused("sample", "python: {version: \"3.10\", engines: [\"s:S\"]}\nengines: {python: [{id: stats, entry: \"s:S\"}]}\n", "`python.engines`", "old form");
+    }
+
     // ---- python.host-requires and pool.threads
 
     @Test

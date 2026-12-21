@@ -392,9 +392,9 @@ may publish only events under its own id (`<module>.*`).
 ├── reports/                          regulatory report definitions
 ├── java/                             its jars, each project in java/<project>/ (own class loader, the kernel API only)
 ├── lib/                              its third-party jars
-├── python/                           its Python package(s) (python.path), the wheels it vendors and python.host-requires; its engines are JARs in engines/ (python.engines and python.pool are the old form, removed in i14)
+├── python/                           its Python package(s) (python.path), the wheels it vendors and python.host-requires; its engines are named in module.yaml engines.python (python.engines and python.pool are the old form)
 ├── cli/                              its command-line groups (cli/<name>.py), read by tools/drishti.py
-├── engines/                          each engine's settings (engines/<id>.yaml); for engines.python its descriptor (engines/descriptors/<id>.engine.yaml) and kit certificate (engines/<id>.certificate.json); else the engine JARs named in engines.jars
+├── engines/                          the settings of each engine it ships (engines/<id>.yaml); for engines.python each engine's descriptor (engines/descriptors/<id>.engine.yaml) and kit certificate (engines/<id>.certificate.json); else the engine JARs named in engines.jars (engines/*.jar)
 ├── lakes/                            its lake forms: tables only, no location
 ├── rupaka/                           reports, boards, notebooks, python, themes (Rūpaka items)
 ├── tables/                           tables and models (<domain>/<name>.table.yaml, .model.yaml)

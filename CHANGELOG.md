@@ -15,6 +15,10 @@
 -->
 # Changelog
 
+## Unreleased
+
+- **Fixed: a chart in date order drills down a date hierarchy.** Going from year to quarter (the shipped cashflow ladder) was refused with `DRS-9020`; the order now follows the drill, down and back up, in the model layer (`MqValidator`), for every caller of the model query language.
+
 ## 2.9.11.i12 (2026-12-20; tag `v2.9.11.i_12`)
 
 - **A row rule holds on every way out of a record (security).** A person whose role has a `rows:` rule on a kind has a limited view of it: the record page, search and

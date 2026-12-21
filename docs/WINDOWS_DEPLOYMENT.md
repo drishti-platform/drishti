@@ -344,7 +344,6 @@ The console keeps a pool of connections to the server (`backend.pool_size`, 512 
 
 | What you see | What to do |
 |---|---|
-| Drilling down a date in a chart shows `DRS-9020` | the chart is ordered by its date (the default); order it by its measure. No wrong figure is shown. Among the shipped Banking reports this is the cashflow ladder |
 | A masked name is a dash in a chart | the name stays hidden; tables and exports show the mask. Mask the identifiers too if they reveal the names |
 | A book that sits under two desks | give the hierarchy ids as the path, not the leaf |
 | A very small bar in a chart | pick it in the table instead |
@@ -355,5 +354,4 @@ The console keeps a pool of connections to the server (`backend.pool_size`, 512 
 
 - **Intraday P&L is a preview** and not for production use. Keep the stream off (`DRISHTI_VAR_PV_STREAM` off); files act only when a site loads a batch of run kind `INTRADAY`.
 - **A whole lake on plain files cannot be configured:** a lake file that says `format: files` is refused. Use Delta or Iceberg; the File connector reading JSON Lines folders is a separate feature.
-- **Inserting a library fragment in the Studio** is refused with `RCH-2008` unless the report is at language level 1.8: under Advanced change its first line to `rachana: 1.8` and insert again.
 - **PostgreSQL and Aerospike lakes were not tested in this release.** Use them only after your own acceptance run.

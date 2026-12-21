@@ -266,6 +266,18 @@ class MqEngineTest {
                 .isInstanceOfSatisfying(MqException.class, x -> assertThat(x.problems().get(0).code()).isEqualTo("DRS-9155"));
     }
 
+    @Test
+    void aDrillSortedByItsLevelIsSortedByTheLevelItCameToUpAndDown() {
+        String q = "{ mq: 1, model: desk-risk, select: { fields: [desks.region], measures: [MTM] }, sort: [{ by: desks.region, desc: %s }]%s }";
+        Map<String, Object> down = ask(MqHarness.RITA, q.formatted("true", ", drill: { hierarchy: Desk, path: [AMER] }"));
+        assertThat(rows(down).stream().map(r -> String.valueOf(r.get(0))).toList()).as("the order follows the drill: by desk, not by the region it replaced")
+                .containsExactly("DESK-C", "DESK-B");
+        Map<String, Object> up = ask(MqHarness.RITA, q.formatted("false", ""));
+        assertThat(rows(up).stream().map(r -> String.valueOf(r.get(0))).toList()).as("back up: by region again").isSorted();
+        Map<String, Object> v = mq.validate(h.bind(model, MqHarness.RITA, "m"), MqParser.parse(q.formatted("true", ", drill: { hierarchy: Desk, path: [EMEA] }")));
+        assertThat(v).containsEntry("valid", true);
+    }
+
     private static final String TOP_BY_NOTIONAL = "{ mq: 1, model: desk-risk, select: { fields: [trades.desk], measures: [Notional, MTM] }, where: [{ field: trades.desk, op: top, n: %d, by: Notional }]%s }";
     private static final String MTM_NEGATIVE = ", having: [{ measure: MTM, op: lt, value: 0 }]";
 

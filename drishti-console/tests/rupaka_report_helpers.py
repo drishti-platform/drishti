@@ -145,9 +145,30 @@ def settled(page, timeout=30000):
                            timeout=timeout)
 
 
+STILL = """([vis, frames]) => new Promise((done) => {
+  const look = () => {      // found again at each look: a painter that disposes the chart and makes another is seen
+    const el = document.querySelector('[data-visual="' + vis + '"] :is(.bi-chart, .dv-report-chart, .dv-chart)');
+    const c = el && window.echarts && echarts.getInstanceByDom(el);
+    if (!c) { return ''; }
+    const o = c.getOption();
+    return JSON.stringify([c.getWidth(), c.getHeight(), el.getBoundingClientRect().toJSON(), o.series.map(s => s.data), o.xAxis, o.yAxis]);
+  };
+  let last = look(), same = 0, seen = 0;
+  const tick = () => { const now = look(); same = now === last ? same + 1 : 0; last = now; same >= frames || ++seen > 600 ? done(same >= frames) : requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+})"""
+
+
+def still(page, vis, frames=10):
+    """Waits until the chart of a visual has not changed (its size, its place, its data, its axes) for ``frames`` animation frames in a row: a draw that is still
+    arriving (the painter draws after the frame settled; a scroll or a resize lays the chart out again) is waited for by what the test then reads, not by a pause."""
+    page.evaluate(STILL, [vis, frames])
+
+
 def chart(page, vis):
     """What the chart of a visual really drew (the Sutra painter draws a chart after the frame is settled: its engine instance is waited for)."""
     page.wait_for_function("(vis) => { const el = document.querySelector('[data-visual=\"' + vis + '\"] :is(.bi-chart, .dv-report-chart, .dv-chart)'); return !!el && !!window.echarts && !!echarts.getInstanceByDom(el); }", arg=vis, timeout=30000)
+    still(page, vis)
     return page.evaluate(CHART, vis)
 
 

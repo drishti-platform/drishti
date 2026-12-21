@@ -48,13 +48,14 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
-/** H7: the host's vector read takes a hot date through {@code bulk} (the lease closed after the rows) and reads any other date as before. */
+/** H7: the host's vector read takes a hot date through {@code bulk} (the lease closed after the rows); any other date is read by the source, several files at once. */
 @Tag("kernel")
 class RouterKindDataVectorsTest {
     static final LocalDate D = LocalDate.of(2026, 12, 1);
     static final AtomicInteger LEASES = new AtomicInteger();
     static final AtomicInteger OLD = new AtomicInteger();
     static volatile boolean hot;
+    static volatile boolean parallel;
 
     /** A source with two rows of a vector column, hot or cold as the test says. */
     public static final class Held implements SourcePlugin {
@@ -80,6 +81,7 @@ class RouterKindDataVectorsTest {
         @Override
         public boolean vectors(String kind, String column, List<String> texts, AsOf asOf, VectorSink sink) {
             OLD.incrementAndGet();
+            parallel = sink instanceof com.ash.drishtiplatform.framework.common.support.VectorReads.Parallel;
             sink.row("T1", new double[] {1, 2, 3}, 3, new String[] {"RATES"});
             sink.row("T2", new double[3], -1, new String[] {null});
             return true;
@@ -101,12 +103,16 @@ class RouterKindDataVectorsTest {
     }
 
     private static RouterKindData data() {
+        return data(EngineHostConfiguration.vectorReads(4));
+    }
+
+    private static RouterKindData data(com.ash.drishtiplatform.framework.common.support.VectorReads.Options reads) {
         Map<String, SourcesProperties.ConnectorSettings> connectors = new LinkedHashMap<>();
         connectors.put("trade-held", new SourcesProperties.ConnectorSettings("held", true, List.of("trade"), Map.of()));
         var props = new SourcesProperties(Map.of(), null, Map.of(), Duration.ofSeconds(2), null, connectors);
         SourceRouter router = new SourceRouter(new SourceRegistry(List.of(new Held()), props, new JsonCodec()), props,
                 Executors.newVirtualThreadPerTaskExecutor());
-        return new RouterKindData(router, Duration.ofSeconds(2));
+        return new RouterKindData(router, Duration.ofSeconds(2), reads);
     }
 
     private static List<String> read(RouterKindData d) throws Exception {
@@ -134,5 +140,16 @@ class RouterKindDataVectorsTest {
         List<String> rows = read(data());
         assertThat(rows).containsExactly("T1:3:[1.0, 2.0, 3.0]:[RATES]", "T2:-1:-:[null]");
         assertThat(OLD.get()).isEqualTo(1);
+        assertThat(parallel).as("the source may decode several files at once").isTrue();
+    }
+
+    @Test
+    void oneDecoderReadsOneFileAfterTheOtherAndZeroIsTheCores() throws Exception {
+        hot = false;
+        assertThat(read(data(EngineHostConfiguration.vectorReads(1)))).containsExactly("T1:3:[1.0, 2.0, 3.0]:[RATES]", "T2:-1:-:[null]");
+        assertThat(parallel).as("one decoder: the plain sink").isFalse();
+        var auto = EngineHostConfiguration.vectorReads(0);
+        assertThat(auto.threads()).isEqualTo(Math.max(1, Math.min(8, Runtime.getRuntime().availableProcessors())));
+        assertThat(auto.bufferBytes()).isEqualTo(auto.threads() * 32L << 20);
     }
 }

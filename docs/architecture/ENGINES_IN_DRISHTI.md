@@ -186,7 +186,9 @@ Admin shows each input's tables and the rule that bound it.
 
 **Reading.** Rows come only through the engine API's `Inputs`. The host reads a kind through the router, which for a lake
 connector is Drishti Lake's read API. The columns arrive as arrays by reference; the host keeps them only while a scan reads them (the
-source's column cache is the one copy) and keeps of an input only its outline (present, columns, rows). An input's stamp is composed from
+source's column cache is the one copy) and keeps of an input only its outline (present, columns, rows). A vector input (a VaR date's
+scenario P&L) is decoded several files at once (`drishti.engine-lib.read-decoders`: 0, the default, is the machine's cores at most 8;
+1 one file after the other) and reaches the engine row by row in file order on its own thread, whatever the setting. An input's stamp is composed from
 the sources' data versions without reading a row, and is fixed for the session when it opens. The host then applies, before the
 engine sees a row:
 

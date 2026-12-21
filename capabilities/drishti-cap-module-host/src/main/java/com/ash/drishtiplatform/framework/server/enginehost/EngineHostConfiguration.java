@@ -221,7 +221,7 @@ public class EngineHostConfiguration {
         HostedEngine.Auditor auditor = log == null ? null : log::record;
         Outputs outputs = new Outputs(new LakeOutputStore(env::resolveRequiredPlaceholders, env.getRequiredProperty("drishti.engine-lib.store-format")));
         EngineHost.Ports ports = new EngineHost.Ports(new RouterKindData(router, Duration.ofSeconds(env.getProperty("drishti.engine-lib.read-seconds",
-                Long.class, 60L))), KindContracts.of(manifests), PackUses.of(manifests), new ElWhere(), outputs, auditor, VISIBILITY_RULES,
+                Long.class, 60L)), vectorReads(env.getProperty("drishti.engine-lib.read-decoders", Integer.class, 0))), KindContracts.of(manifests), PackUses.of(manifests), new ElWhere(), outputs, auditor, VISIBILITY_RULES,
                 env::resolvePlaceholders, id -> catalogue.get(id).isPresent() || builtIn(registry.getIfAvailable(), id),
                 EngineHostConfiguration::nextCron,
                 (id, file) -> env.getProperty("drishti.engines." + id + ".enabled", Boolean.class, file),   // the ledger above the file: the one precedence
@@ -321,6 +321,18 @@ public class EngineHostConfiguration {
         com.ash.drishtiplatform.framework.compute.linalg.Blas.Status b = com.ash.drishtiplatform.framework.compute.linalg.Blas.status();
         return b.degraded() ? List.of("linear algebra: Java path serves, OpenBLAS not bound" + (b.reason() == null || b.reason().isBlank() ? "" : " (" + b.reason() + ")"))
                 : List.of();
+    }
+
+    /** Decoded rows a vector read may hold waiting, per decoder (MB). */
+    static final long READ_BUFFER_MB_PER_DECODER = 32;
+
+    /**
+     * How an engine's vector read decodes ({@code drishti.engine-lib.read-decoders}): that many files of a date at once, 0 the machine's
+     * cores at most 8, 1 one file after the other; {@link #READ_BUFFER_MB_PER_DECODER} MB of decoded rows waiting per decoder.
+     */
+    static com.ash.drishtiplatform.framework.common.support.VectorReads.Options vectorReads(int decoders) {
+        int n = decoders > 0 ? decoders : Math.max(1, Math.min(8, Runtime.getRuntime().availableProcessors()));
+        return new com.ash.drishtiplatform.framework.common.support.VectorReads.Options(n, n * READ_BUFFER_MB_PER_DECODER << 20);
     }
 
     static Instant nextCron(String cron, String zone, Instant now) {

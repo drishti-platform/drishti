@@ -18,6 +18,7 @@ package com.ash.drishtiplatform.framework.server.enginehost;
 import com.ash.drishtiplatform.api.AsOf;
 import com.ash.drishtiplatform.api.ColumnSet;
 import com.ash.drishtiplatform.api.VectorSink;
+import com.ash.drishtiplatform.framework.common.support.VectorReads;
 import com.ash.drishtiplatform.framework.engine.source.SourceRouter;
 import com.ash.drishtiplatform.framework.enginehost.KindData;
 import java.time.Duration;
@@ -37,10 +38,13 @@ final class RouterKindData implements KindData {
 
     private final SourceRouter router;
     private final Duration budget;
+    private final VectorReads.Options reads;
 
-    RouterKindData(SourceRouter router, Duration budget) {
+    /** {@code reads}: how many files of a date a vector read may decode at once and the decoded bytes it may hold waiting. */
+    RouterKindData(SourceRouter router, Duration budget, VectorReads.Options reads) {
         this.router = router;
         this.budget = budget;
+        this.reads = reads;
     }
 
     private static AsOf asOf(LocalDate date) {
@@ -234,7 +238,8 @@ final class RouterKindData implements KindData {
         if (mapped(kind, column, texts, date, sink)) {
             return true;
         }
-        if (router.vectors(kind, column, texts, asOf(date), sink)) {
+        // the source may decode several files at once; the rows still reach the sink in file order, on this thread
+        if (router.vectors(kind, column, texts, asOf(date), VectorReads.parallel(sink, reads))) {
             return true;
         }
         // a kind that keeps the vector as a list field of its documents (a small one: the FX scenarios of a date), in id order

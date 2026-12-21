@@ -17,6 +17,10 @@
 
 ## Unreleased
 
+- **The first VaR question of a large date reads its scenario P&L on several cores.** An engine's vector input is decoded several files of the date at once
+  and still reaches the engine in file order, so every figure is the same. New setting `drishti.engine-lib.read-decoders` (0, the default: the machine's cores, at
+  most 8; 1: one file after the other, as before), 32 MB of decoded rows waiting per decoder. On a date of one million positions the scenario P&L is
+  read in about 11 seconds with 8 decoders, where one decoder took about 24.
 - **A module can be written entirely in Python, with no Java.** A module names each Python engine in `module.yaml` (`engines: {python: [{id, entry: package.module:Class}]}`)
   with its descriptor in `engines/descriptors/<id>.engine.yaml` and its settings in `engines/<id>.yaml`; the server hosts it through one adapter over the engine worker,
   with no pom, no Maven step, no generated Java and no JAR. Such an engine is held to every rule an engine JAR is: the switch, the version pin, the kit certificate,

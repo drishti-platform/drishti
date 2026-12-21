@@ -102,6 +102,19 @@ public class HotAdminController {
         return hot.health();
     }
 
+    /**
+     * A target's window, newest first: per date its tier and state (built, building, failed with why and when it is tried again, waiting, on-request,
+     * cold). Build a date now with {@code /load}; retire one with {@code DELETE ?target=&date=} (its hot files only, never the lake).
+     */
+    @GetMapping("/window")
+    public Map<String, Object> window(@RequestParam String target, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
+        entitlements.requireAdmin(p);
+        if (!(hot instanceof com.ash.drishtiplatform.framework.server.hot.HotMemoryService s)) {
+            throw new DrishtiException(ErrorCode.ENTITY_NOT_FOUND, "this server's hot memory does not list its windows");
+        }
+        return run(() -> s.window(target));
+    }
+
     /** The schedules waiting to run. */
     @GetMapping("/schedules")
     public Map<String, Object> schedules(@RequestAttribute(Principal.ATTRIBUTE) Principal p) {

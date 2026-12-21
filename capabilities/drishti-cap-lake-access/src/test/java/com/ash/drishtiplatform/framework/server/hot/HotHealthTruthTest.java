@@ -73,7 +73,8 @@ class HotHealthTruthTest {
     }
 
     private void service(Map<String, String> settings) throws IOException {
-        Map<String, String> cfg = new java.util.HashMap<>(Map.of("drishti.hot.resident-dates", "1", "drishti.hot.window-dates", "3", "drishti.hot.resident.mode", "touch"));
+        Map<String, String> cfg = new java.util.HashMap<>(Map.of("drishti.hot.resident-dates", "1", "drishti.hot.window-dates", "3", "drishti.hot.resident.mode", "touch",
+                "drishti.hot.warmup.retry-after", "0s"));   // a failed date tried again at the next roll (HotDatesAheadTest: after the retry time)
         cfg.putAll(settings);
         svc = new HotMemoryService(HotConfig.from(cfg::get, tmp), new HotPaths(tmp.resolve("hot"), List.of()), f -> {
             LocalDate d = held.get().stream().filter(x -> f.toString().contains(x.toString())).findFirst().orElse(D);

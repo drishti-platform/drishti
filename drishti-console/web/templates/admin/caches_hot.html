@@ -74,6 +74,16 @@
         <button type="button" class="btn-pill btn-ghost" data-hot-act="evict"><i class="bi bi-trash" aria-hidden="true"></i> Evict</button></td></tr>
     {% else %}<tr><td colspan="13" data-hot-empty>{% if health and health.level == 'DOWN' %}Hot memory is DOWN.{% elif not status %}Hot memory is off on this server.{% else %}No hot entries match.{% endif %}</td></tr>{% endfor %}</tbody>
   </table></div>
+  {% if window %}<div class="tbl-wrap"><table class="tbl" data-hot-window>
+    <caption>Window of {{ window.target }}: the newest {{ window.windowDates }} business dates{% if not window.buildsAhead %} (built when asked: nothing is built ahead on this server){% endif %}; a failed date is tried again after {{ window.retryAfter }}. Load builds a date now; Evict retires its hot files (never the lake).</caption>
+    <thead><tr><th scope="col">Date</th><th scope="col">Tier</th><th scope="col">State</th><th scope="col" class="num">Size</th><th scope="col">Why / next try</th></tr></thead>
+    <tbody>{% for w in window.dates or [] %}<tr data-hot-window-row data-date="{{ w.date }}" data-state="{{ w.state }}">
+      <td class="mono">{{ w.date }}{% if w.pinned %} <span class="hot-pin">pinned</span>{% endif %}</td><td>{{ (w.tier or '') | lower }}</td>
+      <td><span class="{{ 't-neg' if w.state == 'failed' else 't-warn' if w.state == 'building' else '' }}">{{ w.state | replace('-', ' ') }}</span></td>
+      <td class="num mono">{{ size(w.bytes) if w.bytes else '—' }}</td>
+      <td>{% if w.reason %}{{ w.reason }} <span class="text-muted-d mono">next try {{ (w.retryAt or '')[:16] | replace('T', ' ') }}</span>{% endif %}</td></tr>
+    {% else %}<tr><td colspan="5">The window's dates cannot be told now.</td></tr>{% endfor %}</tbody>
+  </table></div>{% endif %}
   <div class="hot-cards">
     <div class="hot-card" data-hot-schedules><h3>Scheduled</h3>
       {% if schedules %}<ul>{% for s in schedules %}<li class="mono">{{ s }}</li>{% endfor %}</ul>{% else %}<span class="text-muted-d">Nothing scheduled.</span>{% endif %}</div>

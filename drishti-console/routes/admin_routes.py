@@ -857,12 +857,17 @@ async def caches_hot(request: Request, module: str = "", target: str = "", date:
         return _forbidden(request)
     be = request.app.state.backend
     q = {"module": module, "target": target, "date": date, "variant": variant}
-    status, health, schedules, budget, error = None, None, [], 0, None
+    status, health, schedules, budget, error, window = None, None, [], 0, None, None
     try:
         status = await be.admin("GET", "/hot", me, **{k: v for k, v in q.items() if v})
     except BackendError as e:
         error = f"{e.code}: {e.detail}" if e.status != 404 else None
     if status is not None:
+        if target:
+            try:   # the target's window: per date built, building, failed (why, retried when), waiting or on request; an older server has no such route
+                window = await be.admin("GET", "/hot/window", me, target=target)
+            except BackendError:
+                window = None
         try:
             health = await be.admin("GET", "/hot/health", me)
             schedules = ((await be.admin("GET", "/hot/schedules", me)) or {}).get("schedules") or []
@@ -886,7 +891,7 @@ async def caches_hot(request: Request, module: str = "", target: str = "", date:
     checks = sorted(str((e.get("stamp") or {}).get("checkedAt") or "") for e in entries)
     newest = (checks[-1][:16].replace("T", " ") if checks and checks[-1] else "")
     return render(request, "admin/caches_hot.html", status=status, entries=entries, health=health, schedules=schedules, budget=budget, budgets=budgets,
-                  counts=counts, newest_check=newest, q=q, error=error)
+                  counts=counts, newest_check=newest, q=q, error=error, window=window)
 
 
 @router.post("/api/hot/{action}")

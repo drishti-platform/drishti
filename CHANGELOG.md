@@ -17,6 +17,11 @@
 
 ## Unreleased
 
+- **The hot memory's warm-up yields to people and does not retry a failed date in a loop.** At most `drishti.hot.warmup.threads` warm-up builds run at
+  once, and none starts while a build a person waits for runs. A date whose build failed is named once in the log and in health, and the warm-up builds it
+  again only after `drishti.hot.warmup.retry-after` (1h); a person's request or Load in Admin builds it at once. New: each target's window, date by date
+  (built, building, failed with why and the next try, waiting, on request), in Admin → Caches → Hot memory (filter on a target), `drishti.py hot window --target T`
+  and `GET /api/v1/admin/hot/window?target=`. A module may leave some dates of its window to be built only when asked (`HotBuildsAhead`).
 - **A module can be written entirely in Python, with no Java.** A module names each Python engine in `module.yaml` (`engines: {python: [{id, entry: package.module:Class}]}`)
   with its descriptor in `engines/descriptors/<id>.engine.yaml` and its settings in `engines/<id>.yaml`; the server hosts it through one adapter over the engine worker,
   with no pom, no Maven step, no generated Java and no JAR. Such an engine is held to every rule an engine JAR is: the switch, the version pin, the kit certificate,

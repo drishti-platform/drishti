@@ -777,6 +777,12 @@ class FakeBackend:
             return {"residentMaxBytes": 536870912, "diskMaxGb": 40, "diskMinFreePct": 10}
         if path == "/hot/schedules":
             return {"schedules": ["S-3"]}
+        if path == "/hot/window":
+            return {"target": "var", "module": "banking", "windowDates": 15, "residentDates": 5, "buildsAhead": True, "retryAfter": "PT1H", "dates": [
+                {"date": "2026-12-16", "tier": "RESIDENT", "pinned": True, "state": "built", "bytes": 1048576},
+                {"date": "2026-12-15", "tier": "RESIDENT", "pinned": False, "state": "building"},
+                {"date": "2026-12-14", "tier": "RESIDENT", "pinned": False, "state": "failed", "reason": "no scenario set for 2026-12-14",
+                 "failedAt": "2026-12-17T06:00:00Z", "retryAt": "2026-12-17T07:00:00Z"}]}
         if path == "/caches":
             return {"memory": {"budgetBytes": 2147483648, "usedBytes": 104857600, "heapMaxBytes": 4294967296, "heapUsedBytes": 1073741824,
                                "pools": [{"pool": "engine.answers", "weight": 20, "limitBytes": 429496729, "usedBytes": 52428800, "members": ["var.answers"]},

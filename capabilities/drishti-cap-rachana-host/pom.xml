@@ -22,6 +22,8 @@
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-cap-entitlements</artifactId><version>${project.version}</version></dependency>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-cap-cluster</artifactId><version>${project.version}</version></dependency>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-cap-module-host</artifactId><version>${project.version}</version></dependency>
+    <!-- the engine kit: `module kit` runs it on a module's Python engines -->
+    <dependency><groupId>com.ash.drishtiplatform.api.engine</groupId><artifactId>engine-tck</artifactId></dependency>
     <!-- kernel artefacts and libraries this capability's code uses (mvn dependency:analyze) -->
     <dependency><groupId>com.ash.drishtiplatform.tools</groupId><artifactId>tools-codec</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-kernel-api</artifactId></dependency>

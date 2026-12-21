@@ -242,7 +242,7 @@ public class EngineHostController {
             m.put("licence", Map.of("source", l.source(), "customer", l.customer(), "products", l.products(), "limits", l.limits(),
                     "problem", l.problem() == null ? "" : l.problem()));
         }
-        m.put("jars", host.jars().stream().map(j -> Map.of("file", j.file(), "sha384", j.sha384() == null ? "" : j.sha384(), "engines", j.engines(),
+        m.put("jars", host.jars().stream().map(j -> Map.of("file", j.file(), "kind", j.kind(), "sha384", j.sha384() == null ? "" : j.sha384(), "engines", j.engines(),
                 "publishers", j.publishers(), "certificate", j.certificate(), "notes", j.notes())).toList());
         m.put("engines", host.engines().stream().map(x -> card(host, x)).toList());
         m.put("packs", host.packNotes());
@@ -259,6 +259,7 @@ public class EngineHostController {
         r.put("product", d == null ? "" : d.product());
         EngineLib.Entry e = h.entry();
         r.put("jar", e.jar() == null ? "" : e.jar().path().getFileName().toString());
+        r.put("kind", e.jar() == null ? "" : e.jar().kind());
         r.put("state", h.state());
         r.put("lifecycle", h.lifecycle().name());
         r.put("words", h.words() == null ? "" : h.words());

@@ -392,9 +392,9 @@ may publish only events under its own id (`<module>.*`).
 ├── reports/                          regulatory report definitions
 ├── java/                             its jars, each project in java/<project>/ (own class loader, the kernel API only)
 ├── lib/                              its third-party jars
-├── python/                           its Python package(s) (python.path), the wheels it vendors and python.host-requires; its engines are JARs in engines/ (python.engines and python.pool are the old form, removed in i14)
+├── python/                           its Python package(s) (python.path), the wheels it vendors and python.host-requires; its engines are named in module.yaml engines.python (python.engines and python.pool are the old form)
 ├── cli/                              its command-line groups (cli/<name>.py), read by tools/drishti.py
-├── engines/                          the settings of each engine it ships (engines/<id>.yaml) and the engine JARs (engines/*.jar, named in module.yaml engines.jars); the Maven project that builds them is engines/<project>/ and is not packed
+├── engines/                          the settings of each engine it ships (engines/<id>.yaml); for engines.python each engine's descriptor (engines/descriptors/<id>.engine.yaml) and kit certificate (engines/<id>.certificate.json); else the engine JARs named in engines.jars (engines/*.jar)
 ├── lakes/                            its lake forms: tables only, no location
 ├── rupaka/                           reports, boards, notebooks, python, themes (Rūpaka items)
 ├── tables/                           tables and models (<domain>/<name>.table.yaml, .model.yaml)
@@ -435,7 +435,7 @@ the registry (other kernel parts ask the registry). Every field:
 | `java` | no | `jars:` (in `java/`), `entry:` the `DrishtiModule` class, `spring:` its auto-configuration, `exports:` packages other modules may *not* see (default none), `native:` true when a jar bundles native code |
 | `compute` | no | its engines (ids, words, pools, switches) |
 | `python` | no | the module's Python declaration: `version:` (the least Python), `path:` (package folders, default `python`), `wheels:` (the vendored wheels folder, default `python/wheels`), `requires:` (each needs a pure-Python wheel in it), `host-requires:` (libraries the node's own Python must already have: name to a condition of `>= > == < <=` joined by commas; never installed, never also in `requires:`). `engines:` (`module:Class` entry points) and `pool:` (the pool's settings; `threads:` caps the native-library threads) are the OLD form: optional, frozen, read with one log line, removed in i14; `pool:` without `engines:` is refused. Built: section 4.6 |
-| `engines` | no | `jars:` the engine JARs the module ships, file names in `engines/` (each engine's settings are its `engines/<id>.yaml`; the Maven project that builds the JAR is `engines/<project>/` and is not packed; `module pack --jar` places the built JAR as `engines/<name>`); a JAR not named, or named and missing, is refused; an engine both here and in `python.engines` is refused |
+| `engines` | no | `python:` rows `{id, entry: <package>.<module>:<Class>}`, one per Python engine, with no Java (each needs `engines/descriptors/<id>.engine.yaml` and `engines/<id>.yaml`; a row without them, an entry whose module or class is not in the package, or a descriptor no row names is refused in words; kernel API 1.1 or later); or `jars:` the engine JARs the module ships, file names in `engines/` (each engine's settings are its `engines/<id>.yaml`; `module pack --jar` places the built JAR as `engines/<name>`); a JAR not named, or named and missing, is refused; an engine both here and in `python.engines` is refused |
 | `packs` | no | its packs (folders under `packs/`) and which are on by default |
 | `data` | no | `needs:` file (`data/needs.yaml`, section 5); `sources:` a list of `public`, `customer`, `synthetic` |
 | `api` | no | `prefix:` (its REST namespace), `tokens:` |
@@ -921,9 +921,16 @@ prefix.
   (`--host-site` of the worker); a module that declares none keeps the closed path. **Native-library threads are capped by the kernel** from `python.pool.threads`
   (default 1): the worker sets `OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS`, `MKL_NUM_THREADS`, `NUMEXPR_NUM_THREADS` and `POLARS_MAX_THREADS` before any engine imports a
   library (`--threads`). `resources.memory-mb` is the worker's memory limit unless the pool names `memory`. A pool a site writes in `compute.yaml` is not capped unless it sets `threads`.
-- **A module's Python engines are engine JARs** (`engines/<project>/` builds one, shipped as `engines/*.jar` and named in `engines.jars`; its settings are `engines/<id>.yaml`):
-  the engine host installs them with the module, through its one scan, and the worker shell runs the module's Python package from the JAR. `python.engines` and `python.pool`
-  (the pool `m-<id>` above) are the old form: still read, frozen, one log line ("old form, removed in i14: ship an engine JAR"); `python.pool` without `python.engines` is refused
+- **A module names its Python engines in `module.yaml`, with no Java** (`engines.python`: one row `{id, entry}` per engine; the descriptor is
+  `engines/descriptors/<id>.engine.yaml`, the settings `engines/<id>.yaml`): the engine host registers each one through one generic adapter over the worker shell
+  (`SuppliedWorkerEngine`), with no generated code. The engines are identified by one SHA-384 digest over the module id, the canonical `engines` and `python`
+  sections and every file of the package (path and hash, sorted, length-framed); the digest takes the place of the JAR digest in the pins, the kit certificate and the
+  engine list, and the package's files are checked against the package's hashes at each start. The worker's copy of the package is a folder named by the full digest,
+  checked byte by byte or rewritten before each start. A module folder runs its Python engines only on a single developer node (`drishti.modules.dev`); in a cluster or
+  under production it is BLOCKED (`ENG-1007`) in words. A failed `python.version` or `host-requires` probe is BLOCKED (`ENG-1007`) in words. An engine id shipped by two
+  modules is BLOCKED on both, naming the two (`ENG-1006`). A module may also ship engine JARs (`engines.jars`, the earlier form, still loaded); the two kinds are on
+  together. `python.engines` and `python.pool`
+  (the pool `m-<id>` above) are the old form: still read, frozen, one log line; `python.pool` without `python.engines` is refused
   (V1) naming `engines/<id>.yaml`; an engine named in `python.engines` and shipped in a JAR is refused (V1) in words. A `python:` section with no `engines:` makes no pool: the
   `host-requires` check (`PY`) and the verifier's folder, wheel and native-code rules are unchanged. BI python visuals and Python measures registered through `PythonRuns`
   stay design (shown in Build with the module's name).
@@ -1082,9 +1089,9 @@ schedule triggers, its packs, its placement, its class loader. **Not reached, sa
 memory stays until it is closed; a module closes what it opened in its own stop (its `DrishtiModule.stop` or its context's destroy
 methods, which the unload runs), and the kernel does not track it. An Arrow Flight stream is served by the kernel from the lake, never by a
 module, so a remove has none to close. **Engine JARs** are read from the server's engine `lib` folders at the
-start; a `.dmod` brings engine *files* (`engines/<id>.yaml`), and the engine host reads no engine JAR from a module (a JAR in a module's
-`java/` or `lib/` is module code, loaded by the module's own loader; none of the stock modules ships one), so an engine comes and goes with
-a module by its file (`EngineHost.filesChanged`) and its JAR stays installed. **Child processes:** the only child that is given the module folders
+start; a `.dmod` brings engine *files* (`engines/<id>.yaml`) and the module's own engines (`engines.python`, or the JARs of `engines.jars`),
+which the engine host installs while the module is on and closes after it is off or removed (`EngineHost.filesChanged`); a JAR in a module's
+`java/` or `lib/` is module code, loaded by the module's own loader. **Child processes:** the only child that is given the module folders
 (`drishti.module.homes`, `drishti.module.dir.<id>`) is the lake loader of the data inbox, one process per load, started with the snapshot
 of the moment it starts (`DrishtiLakeCatalog.childProcessSettings`, read from the holder); a load running across a swap finishes with the
 folders it started with, bounded by its load timeout, and the next load has the new ones. Python workers are given their own pool's

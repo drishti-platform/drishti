@@ -74,6 +74,7 @@ public final class ModuleCli {
               inspect FILE.dmod|FOLDER                                                            what the module is and holds, its origin, its hash list
               visual  FOLDER --id ID --name NAME [--title T]                                      add a visual kind to a module folder
               pack    FOLDER [--jar JAR]... [--out DIR] [--kernel-build ID | --kernel-jar JAR]    pack a module folder into DIR/ID-VERSION.dmod
+              kit     FOLDER|FILE.dmod [--cases DIR] [--id ID] [--out DIR]                        the engine kit on the module's Python engines
               first-party FOLDER [--out FILE]                                                     first-party.yaml of the packages in a folder
               fresh   MODULES [--kernel-jar JAR]                                                  are the packages of a modules folder current
               install DMODS --into MODULES [--only ID,ID]                                         packages into an install's modules folder
@@ -121,6 +122,7 @@ public final class ModuleCli {
                 case "inspect" -> inspect(path, facts(opts), out);
                 case "visual" -> visual(path, opts, out, err);
                 case "pack" -> pack(path, opts, out, err);
+                case "kit" -> kit(path, opts, out, err);
                 case "first-party" -> {
                     out.println("wrote " + ModulePack.firstParty(path, one(opts, "--out") == null ? null : Path.of(one(opts, "--out")).toAbsolutePath()));
                     yield 0;
@@ -142,7 +144,7 @@ public final class ModuleCli {
 
     private static final List<String> FLAGS = List.of("--conformance", "--json", "--manifest-only");
     private static final List<String> VALUED = List.of("--with", "--modules-path", "--project", "--first-party", "--kernel-build", "--id", "--version", "--name", "--title",
-            "--jar", "--out", "--kernel-jar", "--into", "--only");
+            "--jar", "--out", "--kernel-jar", "--into", "--only", "--cases");
 
     private static Map<String, List<String>> options(String[] args) {
         Map<String, List<String>> out = new LinkedHashMap<>();
@@ -291,6 +293,18 @@ public final class ModuleCli {
             throw new UncheckedIOException(e);
         }
         return 0;
+    }
+
+    private static int kit(Path path, Map<String, List<String>> opts, PrintStream out, PrintStream err) {
+        Path work = temp();
+        try {
+            return ModuleKit.run(path, work, one(opts, "--cases") == null ? null : Path.of(one(opts, "--cases")).toAbsolutePath(),
+                    one(opts, "--out") == null ? null : Path.of(one(opts, "--out")).toAbsolutePath(), one(opts, "--id"), out, err);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        } finally {
+            quietDelete(work);
+        }
     }
 
     private static int fresh(Path modules, Map<String, List<String>> opts, PrintStream out) {

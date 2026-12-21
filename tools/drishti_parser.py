@@ -210,6 +210,7 @@ def build_parser(h) -> argparse.ArgumentParser:
     for name, what in (("verify", "the package rules and API ranges of a .dmod (or --manifest-only for a folder); --conformance adds the checks C1-C18; exit 1 when one fails"),
                        ("check", "module verify --conformance: the conformance checks C1-C18 on a .dmod"),
                        ("inspect", "what a .dmod or a module folder is and holds; the hash list's verdict"),
+                       ("kit", "the engine kit on the module's Python engines (engines.python): every case, the laws, one certificate an engine"),
                        ("visual", "add a visual kind (an Elements extension) to a module folder")):
         mp = add(mg, name, h.cmd_module, f"module {name}: {what}", [],
                  "examples:\n  drishti.py module verify dist/greet-0.1.0.dmod --conformance --project .\n  drishti.py module inspect dist/greet-0.1.0.dmod\n"
@@ -236,6 +237,10 @@ def build_parser(h) -> argparse.ArgumentParser:
         if name == "inspect":
             mp.add_argument("--first-party", help="the first-party list to verify against")
             mp.add_argument("--kernel-build", help="the kernel build to check against")
+        if name == "kit":
+            mp.add_argument("--cases", help="the folder of kit cases (default: tests/kit of the module folder; a .dmod holds none)")
+            mp.add_argument("--id", dest="module_id", help="one engine (default: all)")
+            mp.add_argument("--out", help="where the results and certificates go (default: target/kit of the module folder)")
         if name == "visual":
             mp.add_argument("--id", dest="module_id", required=True, help="the module's id")
             mp.add_argument("--name", required=True, help="the kind's name (lower-case, digits, -)")

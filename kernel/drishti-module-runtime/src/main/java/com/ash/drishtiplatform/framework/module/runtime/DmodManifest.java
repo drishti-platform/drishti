@@ -148,23 +148,84 @@ public record DmodManifest(int format, String id, String version, String title, 
         return strings(map(sections.get("engines")).get("jars"));
     }
 
-    /** {@code engines:} is {@code {jars: [name.jar, ...]}}: the module's engine JARs by file name, as {@code java.jars} names the module's own. */
+    /**
+     * One Python engine of {@code engines.python}: the module ships its class, a descriptor {@code engines/descriptors/<id>.engine.yaml} and its settings
+     * {@code engines/<id>.yaml}, and no Java.
+     *
+     * @param id    the engine's id
+     * @param entry its class, {@code package.module:Class}, in the module's Python folders
+     */
+    public record PythonEngine(String id, String entry) {
+    }
+
+    /** The Python engines the module declares ({@code engines.python}), in the order it names them; empty for none. */
+    public List<PythonEngine> pythonEngines() {
+        List<PythonEngine> out = new ArrayList<>();
+        if (map(sections.get("engines")).get("python") instanceof List<?> rows) {
+            for (Object r : rows) {
+                out.add(new PythonEngine(str(map(r).get("id")), str(map(r).get("entry"))));
+            }
+        }
+        return List.copyOf(out);
+    }
+
+    private static final Pattern ENGINE_ID = Pattern.compile("[a-z][a-z0-9-]{0,63}");
+    private static final Pattern ENGINE_ENTRY = Pattern.compile("[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)*:[A-Za-z_][A-Za-z0-9_]*");
+
+    /**
+     * {@code engines:} is {@code {jars: [name.jar, ...]}} (the module's engine JARs by file name, as {@code java.jars} names the module's own),
+     * {@code {python: [{id, entry}, ...]}} (its Python engines, no JAR), or both.
+     */
     private static void engineJarsKey(Map<String, Object> m, String label) {
         Object e = m.get("engines");
         if (e == null) {
             return;
         }
-        if (!(e instanceof Map<?, ?>) || map(e).keySet().stream().anyMatch(k -> !k.equals("jars"))) {
-            throw new ModuleRefusedException("V1", label + ": `engines` is {jars: [name.jar, ...]}, the engine JARs the module ships in engines/ (the settings of an engine are its engines/<id>.yaml)");
+        if (!(e instanceof Map<?, ?>) || map(e).keySet().stream().anyMatch(k -> !k.equals("jars") && !k.equals("python"))) {
+            throw new ModuleRefusedException("V1", label + ": `engines` is {jars: [name.jar, ...]}, the engine JARs the module ships in engines/, or {python: [{id: ID, entry: package.module:Class}]}, its Python engines (the settings of an engine are its engines/<id>.yaml)");
+        }
+        boolean python = map(e).containsKey("python");
+        if (python) {
+            pythonRows(m, map(e).get("python"), label);
         }
         List<String> jars = strings(map(e).get("jars"));
-        if (jars.isEmpty()) {
+        if (jars.isEmpty() && (!python || map(e).containsKey("jars"))) {
             throw new ModuleRefusedException("V1", label + ": `engines.jars` names at least one jar (file names in engines/)");
         }
         for (String j : jars) {
             if (j.contains("/") || j.contains("\\") || j.contains("..") || !j.endsWith(".jar")) {
                 throw new ModuleRefusedException("V1", label + ": `engines.jars` names " + j + ", which is not a jar file name (file names in engines/)");
             }
+        }
+    }
+
+    private static void pythonRows(Map<String, Object> m, Object rows, String label) {
+        String form = label + ": `engines.python` is a list of {id: ID, entry: package.module:Class}";
+        if (!(rows instanceof List<?> l) || l.isEmpty()) {
+            throw new ModuleRefusedException("V1", form + " with at least one row");
+        }
+        java.util.Set<String> ids = new java.util.HashSet<>();
+        for (Object r : l) {
+            String id = r instanceof Map<?, ?> ? str(map(r).get("id")) : null;
+            String entry = r instanceof Map<?, ?> ? str(map(r).get("entry")) : null;
+            if (id == null || entry == null || map(r).size() != 2) {
+                throw new ModuleRefusedException("V1", form + " (found " + r + ")");
+            }
+            if (!ENGINE_ID.matcher(id).matches()) {
+                throw new ModuleRefusedException("V1", label + ": `engines.python` names the id '" + id + "': an engine id is lower-case letters, digits and hyphens, a letter first");
+            }
+            if (!ENGINE_ENTRY.matcher(entry).matches()) {
+                throw new ModuleRefusedException("V1", label + ": `engines.python` " + id + ": the entry '" + entry + "' is not package.module:Class");
+            }
+            if (!ids.add(id)) {
+                throw new ModuleRefusedException("V1", label + ": `engines.python` names " + id + " twice");
+            }
+        }
+        if (!(m.get("python") instanceof Map<?, ?>)) {
+            throw new ModuleRefusedException("V1", label + ": `engines.python` needs the `python:` section (the least Python version and what the node's Python must have)");
+        }
+        if (map(m.get("python")).get("engines") != null) {
+            throw new ModuleRefusedException("V1", label + ": its engines are named in `engines.python` and in `python.engines` (the old form): name them in `engines.python` only");
         }
     }
 

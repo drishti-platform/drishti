@@ -21,6 +21,7 @@ import com.ash.drishtiplatform.api.engine.EngineException.Kind;
 import com.ash.drishtiplatform.api.engine.host.AnswerCache;
 import com.ash.drishtiplatform.api.engine.host.AnswerSpill;
 import com.ash.drishtiplatform.api.engine.host.EngineFile;
+import com.ash.drishtiplatform.api.engine.host.EngineJar;
 import com.ash.drishtiplatform.api.engine.host.EngineLib;
 import com.ash.drishtiplatform.api.engine.host.EngineTemplate;
 import com.ash.drishtiplatform.api.engine.host.HealthBoard;
@@ -106,11 +107,14 @@ public final class EngineHost implements AutoCloseable {
     private final Map<String, List<ScheduledFuture<?>>> engineTimers = new java.util.concurrent.ConcurrentHashMap<>();
     private volatile EngineLibs lib;
     /**
-     * The engine JARs the modules ship (a module's {@code engines/*.jar}): the folders now on, and one {@link EngineLibs} for each, read through
-     * the same scan as {@code lib/engines} (one loader per JAR, the same checks): no second loader. Changed under {@link #lock} only.
+     * The engines the modules ship: what is on now, and one {@link EngineLibs} for each source (a module's engine JARs, its Python engines), read
+     * through the same scan and the same checks as {@code lib/engines}: no second loader. Changed under {@link #lock} only.
      */
-    private volatile java.util.function.Supplier<List<Path>> moduleJars = List::of;
-    private final Map<Path, EngineLibs> moduleLibs = new java.util.concurrent.ConcurrentHashMap<>();
+    private volatile java.util.function.Supplier<List<ShippedEngines>> moduleEngines = List::of;
+    private volatile com.ash.drishtiplatform.api.engine.host.PythonEngines.Maker pythonMaker;
+    /** Every engine the modules ship, by id, an id two modules ship blocked. */
+    private volatile Map<String, EngineLib.Entry> moduleEntries = Map.of();
+    private final Map<String, EngineLibs> moduleLibs = new java.util.concurrent.ConcurrentHashMap<>();
     private volatile FileLicence licence;
     private ScheduledExecutorService scheduler;
     /** The one watchdog of the host's engines (MK-2): ticked every 250 ms by the watch scheduler; no thread of its own. */
@@ -399,28 +403,93 @@ public final class EngineHost implements AutoCloseable {
         this.engineFiles = files;
     }
 
-    /** The folders of the modules that are on and ship engine JARs ({@code <module>/engines/*.jar}); read at the start and at each module-set change. */
-    public void moduleJars(java.util.function.Supplier<List<Path>> folders) {
-        this.moduleJars = folders == null ? List::of : folders;
+    /**
+     * What the modules that are on ship ({@link ShippedEngines}: engine JARs, Python engines); read at the start and at each module-set change.
+     * {@code python} makes the engine of a Python class.
+     */
+    public void moduleEngines(java.util.function.Supplier<List<ShippedEngines>> shipped, com.ash.drishtiplatform.api.engine.host.PythonEngines.Maker python) {
+        this.moduleEngines = shipped == null ? List::of : shipped;
+        this.pythonMaker = python;
     }
 
-    /** Reads the module JAR folders now on into {@link #moduleLibs}; returns the ids of the engines of the folders that came and of those that left. */
-    private void readModuleLibs(Map<String, Boolean> switches, List<EngineLib.Entry> came, List<String> left) throws IOException {
-        List<Path> now = moduleJars.get().stream().map(p -> p.toAbsolutePath().normalize()).distinct().toList();
-        for (Path gone : new ArrayList<>(moduleLibs.keySet())) {
-            if (!now.contains(gone)) {
-                EngineLibs l = moduleLibs.remove(gone);
-                l.entries().forEach(e -> left.add(e.id()));
-                l.close();
+    /**
+     * Reads what the modules now on ship into {@link #moduleLibs}, each source under its folder and the digest of its content, so a module whose
+     * content changed in place is read again. {@code came}: the engines that are new or changed; {@code left}: the ids that went or changed.
+     * Answers the sources that are no longer used, to be closed once their engines are shut down.
+     */
+    private List<EngineLibs> readModuleLibs(Map<String, Boolean> switches, List<EngineLib.Entry> came, List<String> left) throws IOException {
+        Map<String, EngineLibs> now = new LinkedHashMap<>();
+        Map<String, String> owner = new java.util.HashMap<>();
+        for (ShippedEngines m : moduleEngines.get()) {
+            if (m.jars()) {
+                String key = m.engines() + " jars " + jarsDigest(m.engines());
+                owner.put(key, m.module());
+                EngineLibs held = moduleLibs.get(key);
+                now.put(key, held != null ? held : EngineLibs.scan(List.of(m.engines()), platform, settings.provided(), switches, licence, false));
+            }
+            if (m.python() != null) {
+                EngineJar read = EngineJar.python(m.python(), pythonMaker, platform, settings.provided());
+                String key = m.engines() + " python " + read.sha384() + " " + read.problems() + " " + m.python().problems();
+                owner.put(key, m.module());
+                EngineLibs held = moduleLibs.get(key);
+                now.put(key, held != null ? held : EngineLibs.of(EngineLib.source(read, switches, licence)));
             }
         }
-        for (Path folder : now) {
-            if (!moduleLibs.containsKey(folder)) {
-                EngineLibs l = EngineLibs.scan(List.of(folder), platform, settings.provided(), switches, licence, false);
-                moduleLibs.put(folder, l);
-                came.addAll(l.entries());
+        Map<String, EngineLib.Entry> entries = new LinkedHashMap<>();
+        Map<String, java.util.SortedSet<String>> modules = new java.util.HashMap<>();
+        now.forEach((key, l) -> {
+            for (EngineLib.Entry e : l.entries()) {
+                if (e.jar() != null || e.state() == EngineLib.State.BLOCKED) {
+                    modules.computeIfAbsent(e.id(), k -> new java.util.TreeSet<>()).add(owner.get(key));
+                    entries.merge(e.id(), e, EngineHost::both);
+                }
+            }
+        });
+        modules.forEach((id, by) -> {
+            if (by.size() > 1) {                                         // nobody's engine silently wins: blocked until one of the modules goes
+                entries.put(id, new EngineLib.Entry(id, EngineLib.State.BLOCKED, "the engine '" + id + "' is shipped by the modules " + String.join(" and ", by)
+                        + "; it is blocked: switch off or remove one of them", "ENG-1006", null, null));
+            }
+        });
+        moduleEntries.forEach((id, e) -> {
+            if (!e.equals(entries.get(id))) {
+                left.add(id);
+            }
+        });
+        entries.forEach((id, e) -> {
+            if (!e.equals(moduleEntries.get(id))) {
+                came.add(e);
+            }
+        });
+        List<EngineLibs> unused = new ArrayList<>();
+        moduleLibs.forEach((key, l) -> {
+            if (!now.containsKey(key)) {
+                unused.add(l);
+            }
+        });
+        moduleLibs.clear();
+        moduleLibs.putAll(now);
+        moduleEntries = java.util.Collections.unmodifiableMap(entries);
+        return unused;
+    }
+
+    /** One module that ships an id as a JAR's engine and as a Python engine: blocked, for the module's author to mend. */
+    private static EngineLib.Entry both(EngineLib.Entry a, EngineLib.Entry b) {
+        return new EngineLib.Entry(a.id(), EngineLib.State.BLOCKED, "the engine '" + a.id() + "' is in an engine JAR and in the Python engines of one module"
+                + "; it is blocked: the module names it once", "ENG-1006", null, null);
+    }
+
+    /** A digest of the JARs of a folder: names and bytes. */
+    private static String jarsDigest(Path folder) throws IOException {
+        StringBuilder all = new StringBuilder();
+        if (Files.isDirectory(folder)) {
+            try (Stream<Path> s = Files.list(folder)) {
+                for (Path p : s.filter(f -> f.getFileName().toString().endsWith(".jar")).sorted().toList()) {
+                    all.append(p.getFileName()).append(' ').append(com.ash.drishtiplatform.api.engine.text.Canonical.sha384(Files.readAllBytes(p))).append('\n');
+                }
             }
         }
+        return com.ash.drishtiplatform.api.engine.text.Canonical.sha384(all.toString());
     }
 
     private Map<String, String> engineFileTexts() throws IOException {
@@ -596,11 +665,11 @@ public final class EngineHost implements AutoCloseable {
             for (EngineLib.Entry e : lib.entries()) {
                 entries.put(e.id(), e);
             }
-            for (EngineLib.Entry e : shipped) {                          // a module's engine JAR registers through the same entries as lib/engines
+            for (EngineLib.Entry e : shipped) {                          // a module's engine registers through the same entries as lib/engines
                 EngineLib.Entry held = entries.get(e.id());
-                if (held != null && held.jar() != null && e.jar() != null) {
+                if (held != null && (held.jar() != null || held.state() == EngineLib.State.BLOCKED)) {
                     LOG.warn("engines: the module-shipped engine {} is also in {}: the one in the engine folder is kept", e.id(), settings.libPathsText());
-                } else if (held == null || held.jar() == null && e.jar() != null) {
+                } else {
                     entries.put(e.id(), e);
                 }
             }
@@ -729,19 +798,21 @@ public final class EngineHost implements AutoCloseable {
             Map<String, HostedEngine> all = new LinkedHashMap<>(engines);
             List<EngineLib.Entry> shipped = new ArrayList<>();
             List<String> gone = new ArrayList<>();
-            readModuleLibs(switches, shipped, gone);
-            for (String id : gone) {                                     // the module that shipped the JAR was removed or switched off
-                HostedEngine h = all.remove(id);
-                if (h != null) {
+            List<EngineLibs> unused = readModuleLibs(switches, shipped, gone);
+            for (String id : gone) {                                     // the module that shipped it was removed, switched off or changed
+                HostedEngine h = all.get(id);
+                if (h != null && !ownEngine(h)) {
+                    all.remove(id);
                     unschedule(id);
                     h.shutdown("");
                     board.unregister(id);
-                    out.add(id + ": removed (its module's JAR left)");
+                    out.add(id + ": removed (its module left)");
                 }
             }
-            for (EngineLib.Entry e : shipped) {                          // a module's JAR came: it takes the place of "not installed"
+            unused.forEach(EngineLibs::close);
+            for (EngineLib.Entry e : shipped) {                          // a module's engine came: it takes the place of "not installed"
                 HostedEngine h = all.get(e.id());
-                if (e.jar() == null || h != null && h.descriptor() != null) {
+                if (h != null && ownEngine(h)) {
                     continue;
                 }
                 if (h != null) {
@@ -754,10 +825,10 @@ public final class EngineHost implements AutoCloseable {
                 if (files.get(e.id()) != null && n.startable() && switches.getOrDefault(e.id(), false)) {
                     boot.add(n);
                 }
-                out.add(e.id() + ": hosted (its module's JAR came)");
+                out.add(e.id() + ": hosted (its module came)");
             }
-            List<EngineLib.Entry> every = new ArrayList<>(lib.entries());
-            moduleLibs.values().forEach(l -> l.entries().stream().filter(x -> x.jar() != null).forEach(every::add));
+            List<EngineLib.Entry> every = new ArrayList<>(lib.entries().stream().filter(x -> x.jar() != null || !moduleEntries.containsKey(x.id())).toList());
+            moduleEntries.values().stream().filter(x -> every.stream().noneMatch(y -> y.id().equals(x.id()))).forEach(every::add);
             for (EngineLib.Entry e : every) {
                 HostedEngine h = all.get(e.id());
                 EngineFile f = files.get(e.id());
@@ -794,6 +865,11 @@ public final class EngineHost implements AutoCloseable {
         }
         boot.forEach(HostedEngine::boot);
         return out;
+    }
+
+    /** True when the engine is one of the engine folder's own (installed there, not by a module): a module never takes its place. */
+    private boolean ownEngine(HostedEngine h) {
+        return lib.entries().stream().anyMatch(e -> e.id().equals(h.id()) && (e.jar() != null || e.state() == EngineLib.State.BLOCKED));
     }
 
     /** An installed engine's entry as the engine files are now: the library's scan read them once, at the start ({@code switches}: the files read, by id). */

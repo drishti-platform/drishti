@@ -84,6 +84,11 @@ final class EngineLibs implements AutoCloseable {
         }
     }
 
+    /** One source of its own (a module's Python engines). */
+    static EngineLibs of(EngineLib lib) {
+        return new EngineLibs(List.of(lib), Map.of());
+    }
+
     /** The JAR file names found in two folders (name to words naming both files); a missing folder is skipped. */
     static Map<String, String> twiceNamed(List<Path> folders) throws IOException {
         Map<String, Path> seen = new LinkedHashMap<>();

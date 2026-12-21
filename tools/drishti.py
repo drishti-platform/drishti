@@ -137,7 +137,7 @@ def run_module_cli(a: argparse.Namespace, args: list[str], capture: bool = False
 
 
 def cmd_module(a, extra) -> int:
-    """`module pack|verify|check|inspect|visual` run ModuleCli, the one packer and verifier inside the server jar in <home>/lib
+    """`module pack|verify|check|inspect|kit|visual` run ModuleCli, the one packer and verifier inside the server jar in <home>/lib
     (`python tools/drishti.py build jar` makes it)."""
     if a.module_cmd == "pack":
         args = ["pack", absolute(a.path)]
@@ -154,7 +154,8 @@ def cmd_module(a, extra) -> int:
     args = [verb, absolute(a.path)]
     if a.module_cmd == "check":
         args.append("--conformance")
-    for flag, val in (("--project", getattr(a, "project", None)), ("--first-party", getattr(a, "first_party", None))):
+    for flag, val in (("--project", getattr(a, "project", None)), ("--first-party", getattr(a, "first_party", None)),
+                      ("--cases", getattr(a, "cases", None)), ("--out", getattr(a, "out", None))):
         if val:
             args += [flag, absolute(val)]
     for flag, val in (("--kernel-build", getattr(a, "kernel_build", None)), ("--id", getattr(a, "module_id", None)),

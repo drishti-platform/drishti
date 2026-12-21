@@ -26,6 +26,13 @@ import com.ash.drishtiplatform.framework.enginehost.LakeOutputStore;
 import com.ash.drishtiplatform.framework.enginehost.Outputs;
 import com.ash.drishtiplatform.framework.enginehost.PackUses;
 import com.ash.drishtiplatform.framework.identity.AuditLog;
+import com.ash.drishtiplatform.framework.module.runtime.Dmod;
+import com.ash.drishtiplatform.framework.module.runtime.DmodManifest;
+import com.ash.drishtiplatform.framework.module.runtime.HostLibraries;
+import com.ash.drishtiplatform.framework.module.runtime.ModuleFolder;
+import com.ash.drishtiplatform.framework.module.runtime.ModuleRefusedException;
+import com.ash.drishtiplatform.framework.module.runtime.PythonPart;
+import com.ash.drishtiplatform.framework.packs.LaunchRoots;
 import com.ash.drishtiplatform.framework.packs.Pack;
 import com.ash.drishtiplatform.framework.packs.PackRegistry;
 import com.ash.drishtiplatform.framework.server.engines.EngineCatalogue;
@@ -138,19 +145,49 @@ public class EngineHostConfiguration {
         return new Supervisor(data.resolve("engines").resolve("workers"), Supervisor.Os.current(), python);
     }
 
-    /** The {@code engines/} folders of the modules that are on and ship at least one engine JAR there. */
-    static java.util.List<Path> moduleEngineFolders(ConfigurableEnvironment env) {
-        java.util.List<Path> out = new java.util.ArrayList<>();
+    /**
+     * What the modules that are on ship, as their manifests name it: engine JARs ({@code engines.jars}) and Python engines ({@code engines.python}). A
+     * package's files are held against its own hash list; a source folder has none, so its Python runs only under the development switch,
+     * as its Java does. {@code probe} asks this node's Python for its version and the libraries a module names.
+     */
+    static java.util.List<com.ash.drishtiplatform.framework.enginehost.ShippedEngines> moduleEngines(ConfigurableEnvironment env, boolean cluster,
+            java.util.function.Function<java.util.Collection<String>, HostLibraries.Probe> probe) {
+        java.util.List<com.ash.drishtiplatform.framework.enginehost.ShippedEngines> out = new java.util.ArrayList<>();
         for (Path dir : com.ash.drishtiplatform.framework.packs.PackPaths.moduleDirs(env, "engines")) {
-            try (java.util.stream.Stream<Path> s = java.nio.file.Files.list(dir)) {
-                if (s.anyMatch(f -> f.getFileName().toString().endsWith(".jar"))) {
-                    out.add(dir);
+            Path home = dir.getParent();
+            try {
+                DmodManifest m = ModuleFolder.manifest(home);
+                if (!m.engineJars().isEmpty() || !m.pythonEngines().isEmpty()) {
+                    out.add(new com.ash.drishtiplatform.framework.enginehost.ShippedEngines(m.id(), dir, !m.engineJars().isEmpty(),
+                            m.pythonEngines().isEmpty() ? null : python(m, home, env, cluster, probe)));
                 }
-            } catch (java.io.IOException e) {
-                throw new java.io.UncheckedIOException(dir + ": its engine JARs cannot be listed", e);
+            } catch (ModuleRefusedException e) {
+                LOG.warn("engines: the engines of {} are not read: {}", home, e.getMessage());
             }
         }
         return out;
+    }
+
+    /** A module's Python engines; what already blocks them here is said in words: the hash list, the node's Python. */
+    private static com.ash.drishtiplatform.api.engine.host.PythonEngines.Source python(DmodManifest m, Path home, ConfigurableEnvironment env, boolean cluster,
+            java.util.function.Function<java.util.Collection<String>, HostLibraries.Probe> probe) {
+        java.util.List<String> problems = new java.util.ArrayList<>();
+        Map<String, String> hashes = null;
+        if (java.nio.file.Files.exists(home.resolve(Dmod.HASHES))) {
+            hashes = Dmod.readHashes(home, m.label());
+        } else {
+            String refused = LaunchRoots.devAsked(env) ? LaunchRoots.devRefusal(env, cluster) : "the development switch (drishti.modules.dev) is off";
+            if (refused != null) {
+                problems.add(m.label() + ": " + home + " is a source folder with no hash list and " + refused
+                        + ": its Python engines run from its package (drishti.py module pack)");
+            }
+        }
+        PythonPart part = m.python().orElseThrow();
+        String words = HostLibraries.refusal(m.label(), m.id(), part, probe.apply(part.hostRequires().keySet()));
+        if (words != null) {
+            problems.add(words);
+        }
+        return PythonModuleEngines.source(m, home, hashes, problems.stream().map(w -> new com.ash.drishtiplatform.api.engine.host.Problem("ENG-1007", w)).toList());
     }
 
     /**
@@ -171,7 +208,7 @@ public class EngineHostConfiguration {
     public EngineHost engineHost(ConfigurableEnvironment env, Supervisor workerSupervisor, SourceRouter router, PackRegistry packs, EngineCatalogue catalogue,
             ObjectProvider<AuditLog> audit, ObjectProvider<EngineRegistry> registry,
             ObjectProvider<com.ash.drishtiplatform.framework.server.caches.MemoryBudget> memory, com.ash.drishtiplatform.framework.common.support.WorkerCap workerCap,
-            ObjectProvider<com.ash.drishtiplatform.framework.server.disk.DiskBudget> disk) {
+            ObjectProvider<com.ash.drishtiplatform.framework.server.disk.DiskBudget> disk, ObjectProvider<com.ash.drishtiplatform.framework.server.net.NetService> net) {
         Path home = Roots.home();
         Path config = Path.of(env.getProperty(Roots.SITE, Roots.site()));     // the site folder: the engines' files and the licence (never the release)
         Path data = Path.of(env.getProperty("drishti.data.dir", Roots.data()));
@@ -192,7 +229,10 @@ public class EngineHostConfiguration {
         EngineHost host = new EngineHost(settings, EngineHost.class.getClassLoader(), ports);
         host.keptLimitBytes(settings.keptMaxBytes() > 0 ? settings.keptMaxBytes()
                 : com.ash.drishtiplatform.framework.server.disk.DiskBudget.shareOfDisk(nearest(settings.keptRoot()), 0.5));   // 0: half the disk holding the kept images
-        host.moduleJars(() -> moduleEngineFolders(env));            // a module's engines/*.jar: installed with the module, through the host's one scan
+        host.moduleEngines(() -> moduleEngines(env, net.getIfAvailable() != null && net.getIfAvailable().running(), names -> HostLibraries.probe(
+                PythonSetting.interpreter(env::getProperty, System::getenv), names, new com.ash.drishtiplatform.framework.server.modules.host.HostPythonProbe(
+                        () -> workerSupervisor, data.resolve("engines").resolve("probe"), Duration.ofSeconds(30)))),
+                PythonModuleEngines.MAKER);
         host.engineFiles(() -> {                                     // the one resolution: each engine's module default, then the site's, key over key
             Map<String, List<Path>> layers = new TreeMap<>();
             for (var l : com.ash.drishtiplatform.framework.packs.PackPaths.scan(env, "engines")) {

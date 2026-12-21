@@ -123,6 +123,35 @@ public final class ModuleVerifier {
         };
     }
 
+    /** Each {@code engines.python} row has its class, its descriptor and its settings in the package, and no descriptor is there that no row names. */
+    static void pythonEngines(ModuleCandidate c, List<String> files) {
+        DmodManifest m = c.manifest();
+        java.util.Set<String> want = new java.util.HashSet<>();
+        for (DmodManifest.PythonEngine e : m.pythonEngines()) {
+            String descriptor = "engines/descriptors/" + e.id() + ".engine.yaml";
+            want.add(descriptor);
+            if (!files.contains(descriptor)) {
+                throw new ModuleRefusedException("V1", m.label() + ": `engines.python` names " + e.id() + ", whose descriptor " + descriptor + " is not in the package");
+            }
+            if (!files.contains("engines/" + e.id() + ".yaml")) {
+                throw new ModuleRefusedException("V1", m.label() + ": `engines.python` names " + e.id() + ", whose settings engines/" + e.id() + ".yaml are not in the package");
+            }
+            Object id = c.yaml(descriptor, "V1").get("id");
+            if (!e.id().equals(id)) {
+                throw new ModuleRefusedException("V1", m.label() + ": " + descriptor + " declares the id " + id);
+            }
+            String wrong = m.python().orElseThrow().entryProblem(c.dir(), e.entry());
+            if (wrong != null) {
+                throw new ModuleRefusedException("V2", m.label() + ": " + wrong);
+            }
+        }
+        for (String f : files) {
+            if (f.startsWith("engines/descriptors/") && !want.contains(f)) {
+                throw new ModuleRefusedException("V1", m.label() + ": " + f + " is in the package but no row of `engines.python` in module.yaml names it");
+            }
+        }
+    }
+
     /** Section 3.1: no executables; jars only under java/; no kernel-API classes in them; native code only when declared and allowed. */
     private void packageRules(ModuleCandidate c, List<String> notes) {
         DmodManifest m = c.manifest();
@@ -170,6 +199,7 @@ public final class ModuleVerifier {
                 throw new ModuleRefusedException("V1", label + ": `engines.jars` names " + j + ", which is not in engines/");
             }
         }
+        pythonEngines(c, files);
         List<String> jars = m.java() == null ? List.of() : m.java().classPath();
         for (String f : files) {
             if ((f.startsWith("java/") || f.startsWith("lib/")) && f.toLowerCase(Locale.ROOT).endsWith(".jar") && !jars.contains(f)) {

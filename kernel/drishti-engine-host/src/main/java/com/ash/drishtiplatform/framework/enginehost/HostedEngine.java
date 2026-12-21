@@ -697,16 +697,10 @@ public final class HostedEngine implements AutoCloseable {
         return current();
     }
 
-    /**
-     * The class loader of the engine's JAR (its own, under the JDK; the platform packages from the server); for a module's Python engine, which has no class
-     * of its own, the loader its source makes engines with (the same one the instance is created with); null when not installed.
-     */
+    /** The engine JAR's class loader (its own, under the JDK); a module's Python engine (no class of its own): its source's loader; null when not installed. */
     public ClassLoader engineClassLoader() {
-        if (entry.engine() == null) {
-            return null;
-        }
-        Class<?> t = entry.engine().type();
-        return t != null ? t.getClassLoader() : entry.jar() == null ? null : entry.jar().classLoader();
+        Class<?> t = entry.engine() == null ? null : entry.engine().type();
+        return entry.engine() == null ? null : t != null ? t.getClassLoader() : entry.jar() == null ? null : entry.jar().classLoader();
     }
 
     // ------------------------------------------------------------------------------------------------------------- the lifecycle

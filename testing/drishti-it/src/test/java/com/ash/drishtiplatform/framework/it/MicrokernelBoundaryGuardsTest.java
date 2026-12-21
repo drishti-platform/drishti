@@ -64,7 +64,11 @@ class MicrokernelBoundaryGuardsTest {
         return i < 0 ? className : className.substring(0, i);
     }
 
-    /** MK-G5: methods of Engine and Session are called only from EngineInstance and Sessions. */
+    /**
+     * MK-G5: methods of Engine and Session are called only from EngineInstance and Sessions. Not methods, so not counted: making an engine's object (a
+     * constructor, as the host's makers do: the ServiceLoader for a JAR, {@code PythonEngines.Maker} for a module's Python engine; no engine method runs). Not
+     * a serving node: the engine kit ({@code api.engine.tck}), which drives an engine directly by design, from {@code module kit} and the build, never inside a server.
+     */
     @Test
     void g5EngineCodeIsCalledOnlyThroughTheBoundary() {
         Set<String> found = calls(classes(), call -> {
@@ -72,7 +76,8 @@ class MicrokernelBoundaryGuardsTest {
             JavaClass origin = call.getOriginOwner();
             boolean engineType = owner.isAssignableTo("com.ash.drishtiplatform.api.engine.Engine") || owner.isAssignableTo("com.ash.drishtiplatform.api.engine.Session");
             String originTop = topLevel(origin.getName());
-            return engineType && !OBJECT_METHODS.contains(call.getName())
+            return engineType && !OBJECT_METHODS.contains(call.getName()) && !"<init>".equals(call.getName())
+                    && !originTop.startsWith("com.ash.drishtiplatform.api.engine.tck.")
                     && !origin.isAssignableTo("com.ash.drishtiplatform.api.engine.Engine") && !origin.isAssignableTo("com.ash.drishtiplatform.api.engine.Session")
                     && !originTop.equals("com.ash.drishtiplatform.api.engine.host.EngineInstance") && !originTop.equals("com.ash.drishtiplatform.api.engine.host.Sessions");
         });

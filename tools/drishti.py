@@ -845,7 +845,7 @@ def cmd_server_health(a, extra) -> int:
 
 
 def cmd_hot(a, extra) -> int:
-    """hot status|load|pin|unpin|delete|schedules|health: the hot memory's admin routes (/api/v1/admin/hot, administrator, audited); the answer is
+    """hot status|window|load|pin|unpin|delete|schedules|health: the hot memory's admin routes (/api/v1/admin/hot, administrator, audited); the answer is
     the API's JSON, printed as is (HM section 3)."""
     api, root, act = Api.from_args(a), "/api/v1/admin/hot", a.hot_cmd
     def qs(**kv) -> str:
@@ -858,6 +858,8 @@ def cmd_hot(a, extra) -> int:
         res = api.json("POST", path("/load", target=a.target, date=a.date, variant=a.variant, tier=a.tier, at=a.at))
     elif act in ("pin", "unpin"):
         res = api.json("POST", path("/" + act, target=a.target, date=a.date, **({"tier": a.tier} if act == "pin" else {})))
+    elif act == "window":
+        res = api.json("GET", path("/window", target=a.target))
     elif act == "delete":
         if not (a.date or a.module or a.target or a.variant or a.all):
             print("hot delete: name what to delete (--date, --module, --target, --variant) or pass --all", file=sys.stderr)

@@ -75,13 +75,29 @@ public class HotMemoryService implements HotMemory, com.ash.drishtiplatform.fram
         private final java.util.concurrent.atomic.AtomicBoolean begun = new java.util.concurrent.atomic.AtomicBoolean();
         private final java.util.concurrent.atomic.AtomicBoolean hurried = new java.util.concurrent.atomic.AtomicBoolean();
 
-        void on(Executor builders, boolean urgent, boolean changed, Runnable build) {
+        /**
+         * @param asking the builds people wait for that run now: a warm-up's build does not start while there is one (it yields to people's questions);
+         *               a request that needs this very date meanwhile runs it on its own builders at once
+         */
+        void on(Executor builders, boolean urgent, boolean changed, Runnable build, java.util.concurrent.atomic.AtomicInteger asking) {
             if (urgent && !hurried.compareAndSet(false, true)) {
                 return;
             }
             Runnable once = new Queued(changed ? 0 : 1, QUEUED.incrementAndGet(), () -> {
+                if (!urgent) {
+                    yieldTo(asking);
+                }
                 if (begun.compareAndSet(false, true)) {
-                    build.run();
+                    if (urgent) {
+                        asking.incrementAndGet();
+                    }
+                    try {
+                        build.run();
+                    } finally {
+                        if (urgent) {
+                            asking.decrementAndGet();
+                        }
+                    }
                 }
             });
             try {
@@ -93,6 +109,21 @@ public class HotMemoryService implements HotMemory, com.ash.drishtiplatform.fram
     }
 
     private static final AtomicLong QUEUED = new AtomicLong();
+
+    /** How often a warm-up build that yields looks again whether people's builds have ended. */
+    static final long YIELD_POLL_MS = 50;
+
+    /** Waits while people's builds run, unless this build was begun meanwhile by a request that needed it (then it is not run here). */
+    private static void yieldTo(java.util.concurrent.atomic.AtomicInteger asking) {
+        while (asking.get() > 0) {
+            try {
+                Thread.sleep(YIELD_POLL_MS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return;
+            }
+        }
+    }
 
     /**
      * A build's place among those that wait: a date that is served and has changed before any date that is only being warmed, else as they came. So what is
@@ -135,6 +166,7 @@ public class HotMemoryService implements HotMemory, com.ash.drishtiplatform.fram
         final java.util.Set<HotEntry> closing = ConcurrentHashMap.newKeySet();         // out of the entries, still leased or unmapping: their files are live; changed under this
         final Map<Path, String> leftBehind = new ConcurrentHashMap<>();                // files whose delete failed, with the reason; gone from here when they are gone
         final Map<Key, String> errors = new ConcurrentHashMap<>();                      // a date whose last build failed, with why; gone when it is built or no longer wanted
+        final Map<Key, Instant> failedAt = new ConcurrentHashMap<>();                   // when it failed: the warm-up builds it again only after drishti.hot.warmup.retry-after
         volatile Instant uncheckedSince;
         volatile String checkError;
         volatile boolean rolled;                                                       // a roll was asked for: from then the checks follow the window
@@ -236,6 +268,8 @@ public class HotMemoryService implements HotMemory, com.ash.drishtiplatform.fram
     private final Map<String, Target> targets = new ConcurrentHashMap<>();
     private final Map<String, Schedule> schedules = new ConcurrentHashMap<>();
     private final AtomicLong ids = new AtomicLong();
+    /** The builds people wait for that run now (a request's, an administrator's): the warm-up's builds yield to them. */
+    private final java.util.concurrent.atomic.AtomicInteger asking = new java.util.concurrent.atomic.AtomicInteger();
     private final java.util.function.Consumer<String> audit;
     /** What RESIDENT means now; {@code auto} may change it once, from lock to touch ({@link #fallBackToTouch}), under {@link #tiers}' write lock. */
     private volatile PageResidency residency;
@@ -492,15 +526,21 @@ public class HotMemoryService implements HotMemory, com.ash.drishtiplatform.fram
                 }
                 if (failed == null) {
                     t.errors.remove(key);
+                    t.failedAt.remove(key);
                     mine.complete(built);
                 } else {
-                    t.errors.put(key, failed.getMessage() == null ? failed.toString() : failed.getMessage());
+                    String why = failed.getMessage() == null ? failed.toString() : failed.getMessage();
+                    if (!why.equals(t.errors.put(key, why))) {           // said once: the same failure again (a retry) is in the health, not the log again
+                        LOG.warn("hot {} {}{}: the build failed, built again by the warm-up after {} or when asked: {}", target, date,
+                                key.variant().isEmpty() ? "" : " " + key.variant(), config.retryAfter(), why);
+                    }
+                    t.failedAt.put(key, clock.instant());
                     mine.completeExceptionally(failed);
                 }
             }
         };
         flight.on(!now ? builders : t.spec.builder() instanceof com.ash.drishtiplatform.framework.common.support.HotHeld ? urgent : books, now,
-                t.entries.containsKey(key), job);
+                t.entries.containsKey(key), job, asking);
         return mine;
     }
 
@@ -763,6 +803,7 @@ public class HotMemoryService implements HotMemory, com.ash.drishtiplatform.fram
         }
         t.wanted = Set.copyOf(want.keySet());
         t.errors.keySet().removeIf(k -> !want.containsKey(k.date()));     // a date that left the window is asked for no more
+        t.failedAt.keySet().removeIf(k -> !want.containsKey(k.date()));
         t.lastStart = clock.instant();
         t.lastFinish = null;
         t.inWork = want.keySet().stream().filter(d -> t.get(d, "") == null).findFirst().orElse(null);   // the newest date still to build
@@ -774,7 +815,7 @@ public class HotMemoryService implements HotMemory, com.ash.drishtiplatform.fram
                 HotEntry e = t.get(d, v);
                 if (e != null) {
                     applyTier(t, e, tier);
-                } else if (!onRequest(t, new Key(d, v))) {
+                } else if (!onRequest(t, new Key(d, v)) && aheadHere(t, d) && !failedRecently(t, new Key(d, v))) {
                     work.add(flight(t, new Key(d, v), false).handle((st, ex) -> {
                         HotEntry n = t.get(d, v);
                         if (ex == null && n != null) {
@@ -799,6 +840,76 @@ public class HotMemoryService implements HotMemory, com.ash.drishtiplatform.fram
             t.lastFinish = clock.instant();
             audit.accept("hot warm-up " + target + ": " + t.warmed() + " of " + t.wanted.size() + " dates" + (t.lastError() == null ? "" : ", last error: " + t.lastError()));
         });
+    }
+
+    /** True unless the target's builder leaves the date to a request here or to another member ({@link com.ash.drishtiplatform.framework.common.support.HotBuildsAhead}). */
+    private static boolean aheadHere(Target t, LocalDate d) {
+        try {
+            return !(t.spec.builder() instanceof com.ash.drishtiplatform.framework.common.support.HotBuildsAhead a) || a.buildsAhead(d);
+        } catch (RuntimeException e) {
+            return true;                                            // the builder cannot say now: built here, as before it could say
+        }
+    }
+
+    /** True while a failed build of the key is younger than {@code drishti.hot.warmup.retry-after}: retried later, never in a loop. */
+    private boolean failedRecently(Target t, Key k) {
+        Instant at = t.failedAt.get(k);
+        return at != null && clock.instant().isBefore(at.plus(config.retryAfter()));
+    }
+
+    /**
+     * The window of a target, newest first, one row per date (Admin, Caches, Hot memory, "the window"; {@code drishti.py hot window}): its wanted tier and
+     * its state: {@code built}, {@code building}, {@code failed} (with why, when, and when the warm-up tries again), {@code waiting} (to be built ahead
+     * here), {@code on-request} (built when somebody asks here: another member builds it ahead, or the target builds nothing ahead) or {@code cold}
+     * (the hot memory is off for it). A pinned date outside the roll is listed too. Empty when the target's dates cannot be told now.
+     */
+    public Map<String, Object> window(String target) {
+        Target t = target(target);
+        Map<String, Object> out = new java.util.LinkedHashMap<>();
+        out.put("target", target);
+        out.put("module", t.spec.module());
+        out.put("windowDates", windowDates(t));
+        out.put("residentDates", residentDates(t));
+        out.put("buildsAhead", on(t) && held != null && held.warms(t.spec));
+        out.put("retryAfter", config.retryAfter().toString());
+        Set<Key> building;
+        synchronized (t) {
+            building = Set.copyOf(t.flights.keySet());
+        }
+        Map<LocalDate, Tier> plan = window(t, t.pins).orElse(Map.of());
+        List<Map<String, Object>> rows = new ArrayList<>();
+        new java.util.TreeMap<>(plan).descendingMap().forEach((d, tier) -> {
+            Key k = new Key(d, "");
+            Map<String, Object> r = new java.util.LinkedHashMap<>();
+            r.put("date", d.toString());
+            r.put("tier", tier.name());
+            r.put("pinned", t.pins.containsKey(d));
+            HotEntry e = t.get(d, "");
+            String err = t.errors.get(k);
+            if (!on(t)) {
+                r.put("state", "cold");
+            } else if (building.contains(k)) {
+                r.put("state", "building");
+            } else if (e != null && (e.state == HotEntry.State.MAPPED || e.state == HotEntry.State.RESIDENT)) {
+                r.put("state", "built");
+                r.put("bytes", e.bytes);
+            } else if (err != null) {
+                r.put("state", "failed");
+                r.put("reason", err);
+                Instant at = t.failedAt.get(k);
+                if (at != null) {
+                    r.put("failedAt", at.toString());
+                    r.put("retryAt", at.plus(config.retryAfter()).toString());
+                }
+            } else if (held == null || !held.warms(t.spec) || !aheadHere(t, d) || onRequest(t, k)) {
+                r.put("state", "on-request");
+            } else {
+                r.put("state", "waiting");
+            }
+            rows.add(r);
+        });
+        out.put("dates", rows);
+        return out;
     }
 
     /** One line when the resident mode is not the first choice: at the start, or at the first refused lock. */

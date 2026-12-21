@@ -59,7 +59,7 @@ def run(*argv, env=None):
 class Wiring(unittest.TestCase):
     COMMANDS = [("sutra", c) for c in ("shape", "design", "lint", "test", "preview", "gen")] + \
                [("pack", c) for c in ("new", "check", "about-check", "publish", "keygen", "verify", "install")] + \
-               [("data", "ingest"), ("data", "load"), ("data", "landed"), ("data", "loads"),("server", "smoke"), ("view", "get"), ("view", "explain"), ("server", "health"), ("server", "packs"), ("hot", "status"), ("hot", "load"), ("hot", "pin"), ("hot", "unpin"), ("hot", "delete"), ("hot", "schedules"), ("hot", "health"), ("docs", "shots"), ("bi", "workspace"), ("bi", "catalogue")] + \
+               [("data", "ingest"), ("data", "load"), ("data", "landed"), ("data", "loads"),("server", "smoke"), ("view", "get"), ("view", "explain"), ("server", "health"), ("server", "packs"), ("hot", "status"), ("hot", "load"), ("hot", "pin"), ("hot", "unpin"), ("hot", "delete"), ("hot", "schedules"), ("hot", "health"), ("hot", "window"), ("docs", "shots"), ("bi", "workspace"), ("bi", "catalogue")] + \
                [("lake", c) for c in ("build", "scan", "status", "maintain")] + \
                [("design", c) for c in ("list", "create", "get", "save", "check", "propose", "proposals", "export", "import",
                                         "bind", "autodesign", "delete")] + \
@@ -411,6 +411,10 @@ class Rest(unittest.TestCase):
         self.assertEqual(0, self.go("hot", "delete", "--all")[0])
         self.assertEqual(("DELETE", root + "?all=true"), FakeServer.requests[-1][:2])
         self.assertEqual("UP", json.loads(self.go("hot", "health")[1])["status"])
+        FakeServer.routes[("GET", root + "/window")] = (200, {"target": "var", "dates": [{"date": "2026-12-01", "state": "building"}]})
+        code, out, _ = self.go("hot", "window", "--target", "var")
+        self.assertEqual((0, "building"), (code, json.loads(out)["dates"][0]["state"]))
+        self.assertEqual(("GET", root + "/window?target=var"), FakeServer.requests[-1][:2])
 
     def test_export_import_and_bind(self):
         base = "/api/v1/builder/designs"

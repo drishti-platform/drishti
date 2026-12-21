@@ -376,18 +376,20 @@ def build_parser(h) -> argparse.ArgumentParser:
     sc.add_argument("--cluster", action="store_true", help="purge on every live member too (default: this server only)")
     sc.add_argument("--dates", metavar="NAME", help="list the business dates a cache holds")
     # hot -------------------------------------------------------------------------------------------------
-    ht = group("hot", "The hot memory (HotMemory) over REST: status, load, pin, unpin, delete, schedules, health (administrator)")
+    ht = group("hot", "The hot memory (HotMemory) over REST: status, window, load, pin, unpin, delete, schedules, health (administrator)")
     for act, what in (("status", "what is hot: entries by module, target, date, variant"), ("load", "warm a date now, or at --at"),
                       ("pin", "pin a date resident"), ("unpin", "release a pin"), ("delete", "delete hot entries (needs a filter or --all)"),
-                      ("schedules", "the scheduled loads"), ("health", "the hot memory's health")):
+                      ("schedules", "the scheduled loads"), ("health", "the hot memory's health"),
+                      ("window", "a target's window, newest first: built, building, failed (why, retried when), waiting, on request")):
         hp = add(ht, act, h.cmd_hot, f"hot {act}: {what}", [srv])
         hp.set_defaults(hot_cmd=act)
         if act in ("status", "delete"):
             hp.add_argument("--module")
             hp.add_argument("--variant")
-        if act in ("status", "load", "pin", "unpin", "delete"):
-            hp.add_argument("--target", required=act in ("load", "pin", "unpin"), help="the module's target: var, exposure, a lake table ...")
-            hp.add_argument("--date", required=act in ("load", "pin", "unpin"), help="business date (YYYY-MM-DD)")
+        if act in ("status", "load", "pin", "unpin", "delete", "window"):
+            hp.add_argument("--target", required=act in ("load", "pin", "unpin", "window"), help="the module's target: var, exposure, a lake table ...")
+            if act != "window":
+                hp.add_argument("--date", required=act in ("load", "pin", "unpin"), help="business date (YYYY-MM-DD)")
         if act == "load":
             hp.add_argument("--variant")
             hp.add_argument("--at", help="schedule the load at this instant (ISO-8601, UTC)")

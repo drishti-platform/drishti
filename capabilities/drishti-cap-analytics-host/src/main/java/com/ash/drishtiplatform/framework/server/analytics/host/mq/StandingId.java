@@ -41,6 +41,11 @@ public final class StandingId {
         return node != null && NODE.matcher(node).matches() ? "sq-" + node + "-" + hex : "sq_" + hex;
     }
 
+    /** A new stream id ({@code st-<node>-<16 hex>}, {@code st_<16 hex>} off a cluster): one person's open stream of standing queries. */
+    public static String stream(String node) {
+        return "st" + next(node).substring(2);
+    }
+
     /** The node that holds the subscription, when its id names one. */
     public static Optional<String> node(String id) {
         var m = ID.matcher(id == null ? "" : id);

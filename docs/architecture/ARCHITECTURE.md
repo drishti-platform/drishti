@@ -2103,8 +2103,9 @@ subscribers share it; each subscriber has its own throttle (at least 100 ms, def
 An evaluation slower than its throttle three times doubles it (`throttled`); a model over its maintenance budget degrades to `tick`; caps per
 node and per user refuse with `DRS-9181`/`9182`. A change of a reader's roles or `user.*` attributes changes their signature: their
 subscriptions are re-planned, never patched. A subscribed answer equals the asked answer at the same cursor. In the console, report visuals and
-board tiles subscribe over the browser's one live channel (`mq:<subscription>`), a page holding at most 12 (a board 16), and closing a tab ends
-them. A live table is maintained by key from the connector's pushes in one transaction per batch, with retention by rows and age, rollups kept
+board tiles subscribe over the browser's one live channel (`mq:<subscription>`); the console carries all of one person's standing queries on
+one server stream per holding node (`GET /mq/stream`, changed while open by `POST /mq/stream/{stream}`), routes each event by its subscription,
+keeps only the newest pending answer per visual for a slow browser, and closing a tab ends them. A live table is maintained by key from the connector's pushes in one transaction per batch, with retention by rows and age, rollups kept
 by group, and a sampled `history`. The stream that tells a page a live report changed carries no data: the page asks again as the reader.
 
 ### 28.9 Reports, boards and controls

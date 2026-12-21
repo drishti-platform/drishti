@@ -22,6 +22,7 @@ import com.ash.drishtiplatform.framework.server.analytics.host.mq.MqService;
 import com.ash.drishtiplatform.framework.server.analytics.host.mq.StandingHolders;
 import com.ash.drishtiplatform.framework.server.analytics.host.mq.StandingId;
 import com.ash.drishtiplatform.framework.server.analytics.host.mq.StandingQueries;
+import com.ash.drishtiplatform.framework.server.analytics.host.mq.StandingStreams;
 import com.ash.drishtiplatform.framework.server.analytics.host.query.BiLiveProperties;
 import com.ash.drishtiplatform.framework.server.analytics.items.DatasetController;
 import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
@@ -357,7 +358,7 @@ public class MqController {
      * The stream of subscriptions another node holds, relayed from it as the caller (the holder checks they are the subscriber's). A holder that cannot be
      * reached, or no longer holds them (it restarted), answers {@code DRS-9180}: the console subscribes again.
      */
-    private SseEmitter relay(String node, List<String> ids, Principal p) {
+    private SseEmitter relay(String node, List<String> ids, boolean fresh, Principal p) {
         StandingHolders h = holders();
         String gone = "the node that holds this standing query (" + node + ") cannot be reached: subscribe again";
         if (!h.alive(node)) {
@@ -365,7 +366,8 @@ public class MqController {
         }
         java.net.http.HttpResponse<java.io.InputStream> r;
         try {
-            r = h.stream(node, "/api/v1/bi/mq/stream?ids=" + java.net.URLEncoder.encode(String.join(",", ids), java.nio.charset.StandardCharsets.UTF_8), p);
+            r = h.stream(node, "/api/v1/bi/mq/stream?ids=" + java.net.URLEncoder.encode(String.join(",", ids), java.nio.charset.StandardCharsets.UTF_8)
+                    + (fresh ? "&fresh=true" : ""), p);
         } catch (IOException e) {
             throw new MqException(MqException.Problem.of("DRS-9180", "ids", gone));
         }
@@ -421,32 +423,57 @@ public class MqController {
 
     /**
      * The stream of the caller's subscriptions ({@code ids}, comma-separated; all of theirs when absent), server-sent events: {@code answer} when a subscription's
-     * data moved on (at most one per its throttle; the latest state wins), {@code status} every {@code drishti.analytics.live.status} (also the heartbeat).
+     * data moved on (at most one per its throttle; the latest state wins), {@code status} every {@code drishti.analytics.live.status} (also the heartbeat),
+     * {@code gone} for a subscription the stream no longer carries (closed, or the person's rights to it changed: subscribe again). The first {@code status}
+     * names the stream ({@code stream}): {@code POST /mq/stream/{stream}} adds and removes subscriptions while it stays open, so one person's page needs one
+     * stream however many visuals follow. {@code fresh=true} (a stream opened again after a break) sends every subscription's current answer first. An id
+     * that is not the caller's arrives as {@code gone}; when none is, the answer is {@code 404 DRS-9180}.
      */
     @GetMapping(path = "/mq/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public SseEmitter stream(@RequestParam(required = false) String ids, @RequestAttribute(Principal.ATTRIBUTE) Principal p, jakarta.servlet.http.HttpServletRequest req) {
+    public SseEmitter stream(@RequestParam(required = false) String ids, @RequestParam(required = false, defaultValue = "false") boolean fresh,
+            @RequestAttribute(Principal.ATTRIBUTE) Principal p, jakarta.servlet.http.HttpServletRequest req) {
         bi.requirePower(p, ItemAccess.BI);
-        List<String> asked = ids == null || ids.isBlank() ? List.of() : Arrays.stream(ids.split(",")).map(String::trim).filter(s -> !s.isEmpty()).toList();
+        List<String> asked = ids == null || ids.isBlank() ? List.of() : Arrays.stream(ids.split(",")).map(String::trim).filter(s -> !s.isEmpty()).distinct().toList();
         String node = heldElsewhere(asked, req);
         if (node != null) {
-            return relay(node, asked, p);
+            return relay(node, asked, fresh, p);
         }
-        List<String> wanted = standing.mine(p, asked);
+        StandingQueries.Held held = asked.isEmpty() ? new StandingQueries.Held(standing.mine(p, List.of()), List.of()) : standing.held(p, asked, false);
+        if (!asked.isEmpty() && held.ids().isEmpty()) {
+            Map<String, Object> first = held.gone().get(0);
+            throw new MqException(MqException.Problem.of(String.valueOf(first.get("code")), "ids", String.valueOf(first.get("detail"))));
+        }
+        StandingHolders h = holders();
+        StandingStreams.Stream st = standing.streams().open(p, held.ids(), h == null ? null : h.self());
+        if (fresh) {
+            standing.fresh(held.ids());
+        }
         SseEmitter emitter = new SseEmitter(0L);
+        emitter.onCompletion(() -> standing.streams().close(st.id()));
+        emitter.onTimeout(() -> standing.streams().close(st.id()));
+        emitter.onError(x -> standing.streams().close(st.id()));
         long beat = live.status().toMillis();
-        executor.execute(() -> {
+        executor.execute(() -> {                                           // a virtual thread, parked while nothing moves: no pool or connection is held
             try {
-                emitter.send(SseEmitter.event().name("status").data(json.writeValueAsString(Map.of("subscriptions", wanted))));
+                emitter.send(SseEmitter.event().name("status").data(json.writeValueAsString(Map.of("subscriptions", held.ids(), "stream", st.id()))));
+                for (Map<String, Object> g : held.gone()) {
+                    emitter.send(SseEmitter.event().name("gone").data(json.writeValueAsString(g)));
+                }
                 long quietSince = System.nanoTime();
                 while (!Thread.currentThread().isInterrupted()) {
                     long left = Math.max(1, beat - (System.nanoTime() - quietSince) / 1_000_000);
-                    for (StandingQueries.Event e : standing.await(wanted, left)) {     // woken by the groups it reads (pushed by the generation bus)
+                    for (StandingQueries.Event e : standing.await(st::ids, left)) {     // woken by the groups it reads (pushed by the generation bus), and by an add
                         emitter.send(SseEmitter.event().name(e.name()).data(json.writeValueAsString(e.data())));
                         quietSince = System.nanoTime();
                     }
                     if ((System.nanoTime() - quietSince) / 1_000_000 >= beat) {
                         quietSince = System.nanoTime();
-                        List<StandingQueries.Event> status = standing.status(wanted);
+                        StandingQueries.Held again = standing.held(p, st.ids(), true);     // the rights again: a model the person may no longer read is refused
+                        st.remove(again.gone().stream().map(g -> String.valueOf(g.get("subscription"))).toList());
+                        for (Map<String, Object> g : again.gone()) {
+                            emitter.send(SseEmitter.event().name("gone").data(json.writeValueAsString(g)));
+                        }
+                        List<StandingQueries.Event> status = standing.status(again.ids());
                         if (status.isEmpty()) {
                             emitter.complete();                            // every subscription of the stream was closed
                             return;
@@ -463,8 +490,46 @@ public class MqController {
                 emitter.complete();
             } catch (RuntimeException e) {
                 emitter.completeWithError(e);
+            } finally {
+                standing.streams().close(st.id());
             }
         });
         return emitter;
+    }
+
+    /**
+     * Changes an open stream of the caller ({@code {add: [ids], remove: [ids], fresh}}): the subscriptions it carries and, for an id that is not the caller's,
+     * why ({@code gone}). Only the person who opened the stream, with the same roles, may change it: any other caller is answered {@code 404 DRS-9180}, as
+     * is a stream that ended or is held by another node (open a new one).
+     */
+    @PostMapping("/mq/stream/{stream}")
+    public Map<String, Object> change(@PathVariable String stream, @RequestBody JsonNode body, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
+        bi.requirePower(p, ItemAccess.BI);
+        StandingStreams.Stream st = standing.streams().of(p, stream)
+                .orElseThrow(() -> new MqException(MqException.Problem.of("DRS-9180", "stream", "no open stream '" + stream + "' of yours here: open a new one")));
+        st.remove(texts(body.path("remove")));
+        StandingQueries.Held added = standing.held(p, texts(body.path("add")), false);
+        st.add(added.ids());
+        if (body.path("fresh").asBoolean(false)) {
+            standing.fresh(added.ids());
+        } else {
+            standing.nudge();
+        }
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("stream", st.id());
+        out.put("subscriptions", st.ids());
+        out.put("gone", added.gone());
+        return out;
+    }
+
+    /** The texts of a JSON array (at most as many as the server holds standing queries). */
+    private List<String> texts(JsonNode a) {
+        List<String> out = new ArrayList<>();
+        a.forEach(x -> {
+            if (x.isTextual() && !x.asText().isBlank() && out.size() < 10_000) {
+                out.add(x.asText().strip());
+            }
+        });
+        return out.stream().distinct().toList();
     }
 }

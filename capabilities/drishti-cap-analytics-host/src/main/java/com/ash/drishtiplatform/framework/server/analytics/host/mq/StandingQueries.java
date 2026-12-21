@@ -96,6 +96,9 @@ public final class StandingQueries implements AutoCloseable {
     private final ReentrantLock signal = new ReentrantLock();
     private final Condition moved = signal.newCondition();
     private volatile AutoCloseable listening;
+    private final StandingStreams streams = new StandingStreams();
+    /** Guards a subscription's count of readers against its closing (share, end, idle close). */
+    private final Object sharing = new Object();
 
     /** One subscription: its owner and query, how it is delivered, and what it delivered last. */
     static final class Sub {
@@ -112,6 +115,8 @@ public final class StandingQueries implements AutoCloseable {
         volatile long seen;
         volatile long sentGeneration;
         volatile String failure;
+        /** The readers that asked this very question (the same person with the same roles, query and delivery): closed when the last one ends it. */
+        final java.util.concurrent.atomic.AtomicInteger refs = new java.util.concurrent.atomic.AtomicInteger(1);
 
         Sub(String id, Principal owner, ModelQuery query, String deliver, Duration throttle, Instant now) {
             this.id = id;
@@ -148,6 +153,11 @@ public final class StandingQueries implements AutoCloseable {
         }
     }
 
+    /** The open streams (one per person's live channel). */
+    public StandingStreams streams() {
+        return streams;
+    }
+
     StandingQueryRegistry registry() {
         return registry;
     }
@@ -175,7 +185,46 @@ public final class StandingQueries implements AutoCloseable {
 
     /** Subscribes the caller to a query: the first answer and the cursor it is at (the group's, when another reader of the same signature holds it already). */
     public Map<String, Object> subscribe(Principal p, ModelQuery q, Duration throttle, String deliver) {
-        return subscribe(p, q, throttle, deliver, StandingId.next(node));
+        Map<String, Object> shared = directory == null ? shared(p, q, throttle, deliver) : null;
+        return shared != null ? shared : subscribe(p, q, throttle, deliver, StandingId.next(node));
+    }
+
+    /**
+     * The same question asked again by the same person (same roles, query and delivery: two visuals of one page, a page open in two tabs): their
+     * subscription, counted once more, with its current answer; null when they hold none. The rights are checked again (the model is bound as
+     * the caller). A {@code diff} is never shared: each reader's difference is from what it was sent.
+     */
+    private Map<String, Object> shared(Principal p, ModelQuery q, Duration throttle, String deliver) {
+        if ("diff".equals(deliver) || !DELIVERIES.contains(deliver)) {
+            return null;
+        }
+        catalog.bind(p, q.model());
+        Sub s;
+        synchronized (sharing) {
+            s = subs.values().stream().filter(x -> x.deliver.equals(deliver) && x.group != null && sameRights(x.owner, p) && x.query.equals(q)).findFirst().orElse(null);
+            if (s == null) {
+                return null;
+            }
+            s.refs.incrementAndGet();
+            s.lastRead = clock.instant();
+        }
+        Duration t = throttle == null || throttle.compareTo(props.minThrottle()) < 0 ? props.minThrottle() : throttle;
+        if (t.compareTo(s.throttle) < 0) {
+            s.throttle = t;                                                     // the quickest reader's pace
+        }
+        StandingQueryRegistry.Group g = s.group;
+        StandingQueryRegistry.Snapshot snap = g.snapshot();
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("subscription", s.id);
+        out.put("throttle", s.throttle.toMillis() + "ms");
+        out.put("deliver", deliver);
+        out.put("answer", snap.body());
+        out.put("cursor", cursor(snap.generation()));
+        out.put("group", g.id());
+        out.put("mode", g.mode());
+        out.put("subscribers", g.members());
+        out.put("readers", s.refs.get());
+        return out;
     }
 
     private volatile String node;
@@ -268,24 +317,111 @@ public final class StandingQueries implements AutoCloseable {
         if (s == null || !s.owner.user().equals(p.user())) {
             throw new MqException(MqException.Problem.of("DRS-9180", "", "you hold no standing query '" + id + "'"));
         }
-        subs.remove(id);
+        synchronized (sharing) {
+            if (s.refs.decrementAndGet() > 0) {
+                return;                                                         // another reader of the same question still follows it
+            }
+            subs.remove(id);
+        }
+        streams.forget(id);
         registry.leave(s.group, id);
+    }
+
+    /** Which of {@code ids} the caller holds (theirs, with the roles they have now) and why each other one is refused ({@code DRS-9180}). */
+    public record Held(List<String> ids, List<Map<String, Object>> gone) {}
+
+    /**
+     * The caller's subscriptions among {@code ids}, and the others refused in words. With {@code recheck} each held one's model is bound again as
+     * its owner: one the person may no longer read (the model withdrawn, a role taken from its readers) is closed and refused with the reason.
+     */
+    public Held held(Principal p, List<String> ids, boolean recheck) {
+        List<String> ok = new ArrayList<>();
+        List<Map<String, Object>> gone = new ArrayList<>();
+        Map<String, String> refused = new java.util.HashMap<>();          // model -> the reason, one bind per model
+        for (String id : ids) {
+            Sub s = subs.get(id);
+            Remote r = remotes.get(id);
+            if (r != null && sameRights(r.owner(), p)) {
+                ok.add(id);
+                continue;
+            }
+            if (s == null || !sameRights(s.owner, p)) {
+                gone.add(goneOf(id, "DRS-9180", "you hold no standing query '" + id + "' (it was closed, or your rights changed): subscribe again"));
+                continue;
+            }
+            if (recheck) {
+                String why = refused.computeIfAbsent(s.query.model(), m -> {
+                    try {
+                        catalog.bind(s.owner, m);
+                        return "";
+                    } catch (DrishtiException e) {
+                        return e.errorCode().code() + "\u0000" + e.getMessage();
+                    }
+                });
+                if (!why.isEmpty()) {
+                    int at = why.indexOf('\u0000');
+                    synchronized (sharing) {
+                        subs.remove(id);
+                    }
+                    streams.forget(id);
+                    registry.leave(s.group, id);
+                    gone.add(goneOf(id, why.substring(0, at), why.substring(at + 1)));
+                    continue;
+                }
+            }
+            ok.add(id);
+        }
+        return new Held(List.copyOf(ok), List.copyOf(gone));
+    }
+
+    private static Map<String, Object> goneOf(String id, String code, String detail) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("subscription", id);
+        m.put("code", code);
+        m.put("detail", detail);
+        return m;
+    }
+
+    /** The next delivery of each of {@code ids} is its current answer, whole (a stream opened again after a break, or a reader that joined). */
+    public void fresh(java.util.Collection<String> ids) {
+        for (String id : ids) {
+            Sub s = subs.get(id);
+            if (s == null) {
+                continue;
+            }
+            s.lock.lock();
+            try {
+                s.seen = Long.MIN_VALUE;
+                s.lastSent = Instant.EPOCH;
+                s.sentGeneration = Long.MIN_VALUE;
+                s.delivered = List.of();
+                s.failure = null;
+            } finally {
+                s.lock.unlock();
+            }
+        }
+        wake();
+    }
+
+    /** Wakes the streams (one was given more subscriptions). */
+    public void nudge() {
+        wake();
     }
 
     /** The caller's subscriptions among {@code ids} (all of theirs when empty); DRS-9180 for an id that is not theirs. */
     public List<String> mine(Principal p, List<String> ids) {
         if (ids.isEmpty()) {
-            List<String> all = new ArrayList<>(subs.values().stream().filter(s -> same(s.owner, p)).map(s -> s.id).toList());
-            remotes.values().stream().filter(r -> same(r.owner(), p)).forEach(r -> all.add(r.id()));
+            List<String> all = new ArrayList<>(subs.values().stream().filter(s -> sameRights(s.owner, p)).map(s -> s.id).toList());
+            remotes.values().stream().filter(r -> sameRights(r.owner(), p)).forEach(r -> all.add(r.id()));
             return all;
         }
         for (String id : ids) {
             Sub s = subs.get(id);
             Remote r = remotes.get(id);
-            if (r != null && same(r.owner(), p)) {
+            if (r != null && sameRights(r.owner(), p)) {
                 continue;
             }
-            if (s == null || !same(s.owner, p)) {
+            if (s == null || !sameRights(s.owner, p)) {
                 throw new MqException(MqException.Problem.of("DRS-9180", "ids", "you hold no standing query '" + id + "'"));
             }
         }
@@ -293,7 +429,7 @@ public final class StandingQueries implements AutoCloseable {
     }
 
     /** The person with the roles they had when they subscribed: a subscription is computed with those, so after a change of roles it is not read again (it closes when idle). */
-    private static boolean same(Principal owner, Principal p) {
+    static boolean sameRights(Principal owner, Principal p) {
         return owner.user().equals(p.user()) && Set.copyOf(owner.roles()).equals(Set.copyOf(p.roles()));
     }
 
@@ -328,8 +464,14 @@ public final class StandingQueries implements AutoCloseable {
 
     /** As {@link #poll}, waiting up to {@code millis} for a delivery (a stream's loop: woken by the groups it reads, never by a timer of generations). */
     public List<Event> await(List<String> ids, long millis) throws InterruptedException {
+        return await(() -> ids, millis);
+    }
+
+    /** As {@link #await(List, long)} over a set that may change while it waits (an open stream's subscriptions: read again at each wake). */
+    public List<Event> await(java.util.function.Supplier<List<String>> current, long millis) throws InterruptedException {
         long until = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(millis);
         while (true) {
+            List<String> ids = current.get();
             List<Event> out = poll(ids);
             long left = until - System.nanoTime();
             if (!out.isEmpty() || left <= 0) {
@@ -539,7 +681,10 @@ public final class StandingQueries implements AutoCloseable {
         Instant cut = clock.instant().minus(props.idleClose());
         for (Sub s : List.copyOf(subs.values())) {
             if (s.lastRead.isBefore(cut)) {
-                subs.remove(s.id);
+                synchronized (sharing) {
+                    subs.remove(s.id);
+                }
+                streams.forget(s.id);
                 registry.leave(s.group, s.id);
             }
         }

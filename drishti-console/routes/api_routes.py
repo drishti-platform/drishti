@@ -251,7 +251,10 @@ def _guard(request: Request, session: ChannelSession):
         me = await auth.current(cookie, session.backend)
         if me is None or me.user != first.user or me.session != first.session:
             return "DRS-5010", "signed out: sign in again"
+        changed = set(getattr(me, "roles", ()) or ()) != set(getattr(session.me, "roles", ()) or ())
         session.me = me
+        if changed:
+            session.rights_changed()        # standing queries asked under the old roles answer gone; the page asks them again under the new ones
         return None
     return StreamGuard(session, None, recheck=max(1.0, float(getattr(auth, "recheck", 10.0) or 0.0)), check=check)
 
@@ -265,7 +268,7 @@ def end_channels(app, server: str, user: str, session_id: str | None = None) -> 
             continue
         if session_id is not None and getattr(s.me, "session", None) != session_id:
             continue
-        s.end()
+        s.end(forget=True)                  # signed out: the person's standing queries end on the server at once
         n += 1
     return n
 

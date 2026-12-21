@@ -160,9 +160,10 @@ class BackendClient:
         with_headers = kw.pop("with_headers", False)
         with_status = kw.pop("with_status", False)
         tokens = kw.pop("tokens", None)                     # a screen's selections: to the node that issued them (one server per screen)
+        node = kw.pop("node", None)                         # the cluster node that holds what is asked (a person's stream of standing queries)
         if self._servers is not None:
-            r = await self._send_pooled(method, path, headers, kw, sticky=self._servers.for_tokens(tokens) if tokens else None,
-                                        retry=tokens is not None)
+            sticky = self._servers.for_tokens(tokens) if tokens else (self._servers.for_node(node) if node and hasattr(self._servers, "for_node") else None)
+            r = await self._send_pooled(method, path, headers, kw, sticky=sticky, retry=tokens is not None)
         else:
             try:
                 r = await self._client.request(method, "/api/v1" + path, headers=headers, **kw)
@@ -867,10 +868,11 @@ class BackendClient:
             raise BackendError(503, "DRS-5003", f"backend unreachable: {e}") from e
 
     # -- Rupaka phase 1: the BI shell and catalogue (docs/architecture/ARCHITECTURE.md §28) ---------------------------------------------
-    async def bi(self, method: str, path: str, ident, body: dict | None = None, wait: float | None = None, **params):
+    async def bi(self, method: str, path: str, ident, body: dict | None = None, wait: float | None = None, node: str | None = None, **params):
         """``/api/v1/bi/...`` as the signed-in user: the server decides what they may see and do, every time. ``wait`` (seconds) replaces
-        the console's own wait for a call that may run longer (a query: the server lets one run ``drishti.analytics.query.timeout``, 30 s)."""
-        kw: dict = {}
+        the console's own wait for a call that may run longer (a query: the server lets one run ``drishti.analytics.query.timeout``, 30 s).
+        ``node``: the cluster node that holds what is asked, used while the pool has it usable (a stream of standing queries)."""
+        kw: dict = {"node": node} if node else {}
         if wait:
             kw["timeout"] = wait
         if params:

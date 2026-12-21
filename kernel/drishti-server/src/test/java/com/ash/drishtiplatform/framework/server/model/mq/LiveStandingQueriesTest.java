@@ -21,6 +21,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.ash.drishtiplatform.framework.server.analytics.host.mq.Maintainer;
 import com.ash.drishtiplatform.framework.server.analytics.host.mq.MqService;
 import com.ash.drishtiplatform.framework.server.analytics.host.mq.StandingQueries;
+import com.ash.drishtiplatform.framework.server.analytics.host.mq.StandingStreams;
 
 import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.server.analytics.host.plan.PlanProperties;
@@ -35,6 +36,8 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -88,6 +91,8 @@ class LiveStandingQueriesTest {
     ModelView model;
     StandingQueries standing;
     final Map<String, MqHarness.Reader> readers = new LinkedHashMap<>();
+    /** People whose right to read the model was taken away (an administrator withdrew it). */
+    final Set<String> withdrawn = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     @BeforeEach
     void setUp() {
@@ -104,6 +109,9 @@ class LiveStandingQueriesTest {
         StandingQueries.Models models = new StandingQueries.Models() {
             @Override
             public MqBound bind(Principal p, String m) {
+                if (withdrawn.contains(p.user())) {
+                    throw new MqException(MqException.Problem.of("DRS-9151", "model", "you may no longer read the model " + m));
+                }
                 return h.bind(model, readers.get(p.user()), model.key());
             }
 
@@ -136,6 +144,114 @@ class LiveStandingQueriesTest {
         Principal now = new Principal("rita", List.of("limited"));
         assertThatThrownBy(() -> standing.mine(now, List.of(String.valueOf(id)))).hasMessageContaining("DRS-9180");
         assertThat(standing.mine(now, List.of())).isEmpty();
+    }
+
+    private String sub(Principal p, String q, String deliver) {
+        return String.valueOf(standing.subscribe(p, MqParser.parse(q), Duration.ofMillis(1), deliver).get("subscription"));
+    }
+
+    private String firstTrade() {
+        return lake.docs.keySet().stream().map(r -> r.id()).sorted().findFirst().orElseThrow();
+    }
+
+    /** The subscriptions among the events of {@code stream} that answered within ten seconds, until every one of {@code want} did. */
+    private Set<String> answered(StandingStreams.Stream stream, java.util.Collection<String> want) throws InterruptedException {
+        Set<String> out = new HashSet<>();
+        long until = System.nanoTime() + Duration.ofSeconds(10).toNanos();
+        while (!out.containsAll(want) && System.nanoTime() < until) {
+            standing.await(stream::ids, 200).stream().filter(e -> "answer".equals(e.name())).forEach(e -> out.add(String.valueOf(e.data().get("subscription"))));
+        }
+        return out;
+    }
+
+    static final String BY_DESK = "{ mq: 1, model: live-desks, select: { fields: [trades.desk], measures: [MTM] } }";
+    static final String BY_CURRENCY = "{ mq: 1, model: live-desks, select: { fields: [trades.currency], measures: [MTM] } }";
+
+    @Test
+    void oneStreamCarriesFortyVisualsOfOnePersonAllUpdatingAndTheSameQuestionIsOneSubscription() throws Exception {
+        List<String> others = List.of("Trades", "AvgMTM", "PerTrade", "Biggest", "Pct", "Big MTM");
+        Principal rita = who("rita");
+        List<String> ids = new ArrayList<>();
+        for (int mask = 0; ids.size() < 40; mask++) {
+            List<String> ms = new ArrayList<>(List.of("MTM"));
+            for (int b = 0; b < others.size(); b++) {
+                if ((mask & (1 << b)) != 0) {
+                    ms.add(others.get(b));
+                }
+            }
+            ids.add(sub(rita, "{ mq: 1, model: live-desks, select: { fields: [trades.desk], measures: [" + String.join(", ", ms) + "] } }", "rows"));
+        }
+        assertThat(Set.copyOf(ids)).hasSize(40);
+        Map<String, Object> again = standing.subscribe(rita, MqParser.parse(BY_DESK), Duration.ofMillis(1), "rows");
+        assertThat(again.get("subscription")).as("the same question by the same person is one subscription").isEqualTo(ids.get(0));
+        assertThat(again.get("readers")).isEqualTo(2);
+        assertThat(sub(rita, BY_DESK, "diff")).as("a difference is never shared").isNotEqualTo(ids.get(0));
+        StandingStreams.Stream st = standing.streams().open(rita, ids, null);
+        lake.set(firstTrade(), "mtm", 12345.0);
+        quiesce();
+        assertThat(answered(st, ids)).as("one stream: every one of the forty visuals updated").containsAll(ids);
+        standing.unsubscribe(rita, ids.get(0));
+        assertThat(st.ids()).as("one reader left: still followed").contains(ids.get(0));
+        standing.unsubscribe(rita, ids.get(0));
+        assertThat(st.ids()).as("the last reader closed it: it leaves the stream").doesNotContain(ids.get(0));
+    }
+
+    @Test
+    void twoPeopleWithDifferentRowRulesHoldTheirOwnSubscriptionsAndNobodyTouchesAnothersStream() {
+        Map<String, Object> r = standing.subscribe(who("rita"), MqParser.parse(BY_DESK), Duration.ofMillis(1), "rows");
+        Map<String, Object> h = standing.subscribe(who("hana"), MqParser.parse(BY_DESK), Duration.ofMillis(1), "rows");
+        String rid = String.valueOf(r.get("subscription"));
+        assertThat(h.get("subscription")).as("one question, two people: never shared").isNotEqualTo(rid);
+        @SuppressWarnings("unchecked")
+        List<List<Object>> hanas = (List<List<Object>>) ((Map<String, Object>) h.get("answer")).get("rows");
+        @SuppressWarnings("unchecked")
+        List<List<Object>> ritas = (List<List<Object>>) ((Map<String, Object>) r.get("answer")).get("rows");
+        assertThat(hanas).as("hana's row rule: her desk only").isNotEmpty().allMatch(row -> "DESK-A".equals(row.get(0)));
+        assertThat(ritas.size()).isGreaterThan(hanas.size());
+        StandingStreams.Stream rs = standing.streams().open(who("rita"), List.of(rid), null);
+        assertThat(standing.streams().of(who("hana"), rs.id())).as("another person").isEmpty();
+        assertThat(standing.streams().of(new Principal("rita", List.of("risk")), rs.id())).as("the same person with other roles").isEmpty();
+        assertThat(standing.streams().of(who("rita"), rs.id())).isPresent();
+        StandingQueries.Held x = standing.held(who("hana"), List.of(rid), false);
+        assertThat(x.ids()).isEmpty();
+        assertThat(x.gone()).singleElement().satisfies(g -> assertThat(g.get("code")).isEqualTo("DRS-9180"));
+    }
+
+    @Test
+    void aStreamTakesAndDropsSubscriptionsWhileOpenKeepsTheNewestForASlowReaderStartsAfreshOnReconnectAndRefusesWithdrawnRights() throws Exception {
+        Principal rita = who("rita");
+        String a = sub(rita, BY_DESK, "rows");
+        String b = sub(rita, BY_CURRENCY, "rows");
+        StandingStreams.Stream st = standing.streams().open(rita, List.of(a), null);
+        st.add(List.of(b));
+        String trade = firstTrade();
+        lake.set(trade, "mtm", 777.0);
+        quiesce();
+        assertThat(answered(st, List.of(a, b))).as("added while open").contains(a, b);
+        st.remove(List.of(a));
+        lake.set(trade, "mtm", 778.0);
+        quiesce();
+        Set<String> after = answered(st, List.of(b));
+        assertThat(after).as("removed while open").contains(b).doesNotContain(a);
+        for (int i = 0; i < 5; i++) {                                     // a slow reader: five changes it did not read
+            lake.set(trade, "mtm", 900.0 + i);
+            quiesce();
+        }
+        List<StandingQueries.Event> one = standing.poll(List.of(b));
+        assertThat(one).as("newest wins: one answer, the latest").hasSize(1);
+        @SuppressWarnings("unchecked")
+        List<List<Object>> newest = (List<List<Object>>) one.get(0).data().get("rows");
+        assertThat(StandingQueries.sameRows(newest, asked("rita", BY_CURRENCY))).isTrue();
+        assertThat(standing.poll(List.of(b))).as("nothing moved since").isEmpty();
+        standing.fresh(List.of(b));                                      // a stream opened again after a break
+        assertThat(standing.poll(List.of(b))).as("the current answer, whole, at once").singleElement()
+                .satisfies(e -> assertThat(e.data()).containsKey("rows"));
+        withdrawn.add("rita");
+        StandingQueries.Held h = standing.held(rita, st.ids(), true);
+        assertThat(h.ids()).isEmpty();
+        assertThat(h.gone()).singleElement().satisfies(g -> assertThat(String.valueOf(g.get("detail"))).contains("no longer read"));
+        assertThat(st.ids()).as("the refused one leaves the stream").isEmpty();
+        assertThat(standing.mine(rita, List.of())).as("and is closed").doesNotContain(b);
     }
 
     static Principal who(String user) {

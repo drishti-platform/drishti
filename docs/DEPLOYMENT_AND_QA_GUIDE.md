@@ -2281,7 +2281,7 @@ The console keeps a pool of connections to the server (`backend.pool_size`, 512 
 | A book that sits under two desks | give the hierarchy ids as the path, not the leaf |
 | A very small bar in a chart | pick it in the table instead |
 | A page that mixes live and lake tables shows a new lake load with the next live update | wait for the next live update, or reload |
-| A person follows at most 20 visuals; a visual says "Too many live queries" | reload the page after closing others |
+| A person follows at most 100 distinct live questions (`drishti.model.mq.max-subscriptions-per-user`); past it a visual says "Too many live queries" | reload the page after closing others, or raise the setting |
 
 ### Preview and unsupported parts
 

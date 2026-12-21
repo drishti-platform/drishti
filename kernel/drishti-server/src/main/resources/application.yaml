@@ -377,6 +377,9 @@ drishti:
     connectors-watch: auto                  # auto (file events, polling as a fallback) | poll | off
     connectors-poll: 5s                     # how often the files are looked at (also the safety net beside file events)
     connectors-drain: 3s                    # a connector being restarted or stopped stays open this long so reads in flight finish
+  model:
+    mq:                              # standing queries (docs/guides/API_REFERENCE.md "Standing queries"); the other drishti.model.mq keys keep their defaults (docs/admin/CONFIGURATION.md)
+      max-subscriptions-per-user: 100  # standing queries one person holds at once over all their pages and tabs (429 DRS-9182); the same question asked twice by the same person counts once
   bindings:
     # The site's data bindings (docs/guides/DATA_LAKE_GUIDE.md section 6.1, ADMIN_GUIDE.md section 23): one binding per kind, which
     # connectors serve it in read order. Written once from the connectors' kinds: lists when missing; changed from Admin -> Data bindings.

@@ -173,6 +173,17 @@ def cmd_module(a, extra) -> int:
     return run_module_cli(a, args).returncode
 
 
+def cmd_production_profile(a, extra) -> int:
+    """`production profile`: write (or with --check only read) the engine pins and kit certificates of a production site, then name each blocked engine."""
+    pp = load_module("production_profile", "production_profile.py")
+    home = pathlib.Path(a.home).expanduser() if a.home else ROOT
+    engines = [pathlib.Path(p).expanduser() for p in (a.engines or [str(home / "lib" / "engines")])]
+    rep = pp.profile(pathlib.Path(a.site).expanduser(), engines, [pathlib.Path(p).expanduser() for p in a.kit],
+                     [pathlib.Path(p).expanduser() for p in a.module], write=not a.check, kit_major=a.kit_major)
+    emit(a, rep, "") if a.json else print(pp.render(rep))
+    return 1 if rep["blocked"] else 0
+
+
 NOISE = re.compile(r"^(Standard Commons Logging|\d{4}-\d\d-\d\dT\S+\s+(WARN|INFO|DEBUG|TRACE)\s)")
 DIAG = re.compile(r":\d+ (warning|error) DRS-")
 

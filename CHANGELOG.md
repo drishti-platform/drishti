@@ -17,6 +17,9 @@
 
 ## Unreleased
 
+- **One command pins the engines for production, and the server says loudly which engine is blocked.** `drishti.py production profile --site <folder>` writes the version and
+  SHA-384 pin of every installed engine (engine JARs and the Python engines of modules), copies each kit certificate to where the server looks for it, checks the result as the
+  server does and lists each engine that would be blocked with the reason (exit 1 then). At start-up the server logs one error line for each blocked engine, naming it and why.
 - **The first VaR question of a large date reads its scenario P&L on several cores.** An engine's vector input is decoded several files of the date at once
   and still reaches the engine in file order, so every figure is the same. New setting `drishti.engine-lib.read-decoders` (0, the default: the machine's cores, at
   most 8; 1: one file after the other, as before), 32 MB of decoded rows waiting per decoder. On a date of one million positions the scenario P&L is

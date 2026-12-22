@@ -25,9 +25,9 @@ env:
   RACHANA_TAG: v1.10.0
   LAKE_TAG: v0.11.0
   MATH_TAG: v0.3.0
-  API_TAG: v1.0.0
+  API_TAG: v1.1.0
   AI_TAG: v0.10.0
-  ENGINES_TAG: v0.5.0      # drishti-platform-engines (the platform engines)
+  ENGINES_TAG: v0.6.0      # drishti-platform-engines (the platform engines)
 jobs:
   verify:
     runs-on: ubuntu-latest

@@ -38,7 +38,7 @@ inputs:
     columns: [ MEASURE, MIN_ABS, MIN_REL ]
   events:
     contract: drishti/change-event@1
-    about: What happened since the cut-off that is not a value move: a new or amended trade, a load, a limit state change.
+    about: "What happened since the cut-off that is not a value move: a new or amended trade, a load, a limit state change."
     optional: true
     mode: request
     key: [ SUBJECT_KIND, SUBJECT, KIND, AT ]

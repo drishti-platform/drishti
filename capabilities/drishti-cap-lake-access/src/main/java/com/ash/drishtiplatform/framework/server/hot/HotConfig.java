@@ -25,11 +25,12 @@ import java.util.function.Function;
  * The keys with their defaults: {@code drishti.hot.enabled} true, {@code drishti.hot.dir} ({@code hot/<node>} under the data folder),
  * {@code drishti.hot.resident-dates} 5, {@code drishti.hot.window-dates} 15,
  * {@code drishti.hot.cleanup.grace} 1d, {@code drishti.hot.cleanup.interval} 1h, {@code drishti.hot.freshness.interval} 15m,
- * {@code drishti.hot.disk.max-gb} 50, {@code drishti.hot.disk.min-free-pct} 10, {@code drishti.hot.strict-scopes} false.
+ * {@code drishti.hot.disk.max-gb} 50, {@code drishti.hot.disk.min-free-pct} 10, {@code drishti.hot.strict-scopes} false,
+ * {@code drishti.hot.warmup.retry-after} 1h (a date whose build failed is not built ahead again before it; a request or an administrator still may).
  */
 public record HotConfig(boolean enabled, Path dir, int residentDates, int windowDates, String residentMode, long residentMaxMb,
         Duration retouch, double diskMaxGb, int diskMinFreePct, Duration cleanupGrace, Duration cleanupInterval, String warmupAt,
-        String warmupZone, boolean warmupAfterLoad, int warmupThreads, Duration freshnessInterval, boolean strictScopes) {
+        String warmupZone, boolean warmupAfterLoad, int warmupThreads, Duration freshnessInterval, boolean strictScopes, Duration retryAfter) {
 
     public static final String PREFIX = "drishti.hot.";
 
@@ -63,7 +64,7 @@ public record HotConfig(boolean enabled, Path dir, int residentDates, int window
                 duration(str(get, "cleanup.grace", "1d")), duration(str(get, "cleanup.interval", "1h")),
                 time(get, "warmup.at", "06:00"), str(get, "warmup.zone", ""), bool(get, "warmup.after-load", true),
                 (int) num(get, "warmup.threads", 2), duration(str(get, "freshness.interval", "15m")),
-                bool(get, "strict-scopes", false));
+                bool(get, "strict-scopes", false), duration(str(get, "warmup.retry-after", "1h")));
     }
 
     /**

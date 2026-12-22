@@ -34,6 +34,8 @@ def test_the_hot_memory_tab_lists_entries_and_acts(client, backend):
     assert "data-hot-membar" in page and page.count("data-hot-row") == 2 and "of 1.0 GB (0%) off-heap budget" in page and 'data-hot-tier="resident"' in page
     assert "pinned" in page and "eur" in page and "S-3" in page and "UP" in page and 'data-hot-act="evict"' in page
     assert ("GET", "/hot", {"target": "var"}) in calls
+    assert ("GET", "/hot/window", {"target": "var"}) in calls and page.count("data-hot-window-row") == 3
+    assert 'data-state="building"' in page and "no scenario set for 2026-12-14" in page and "next try 2026-12-17 07:00" in page
     assert client.post("/admin/api/hot/pin?target=var&date=2026-12-16").json()["pinned"] == "RESIDENT"
     assert client.post("/admin/api/hot/purge").status_code == 404
     assert client.delete("/admin/api/hot/entries?target=var&date=2026-12-16&variant=eur").json()["deleted"] == 1

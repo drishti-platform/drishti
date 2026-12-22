@@ -1161,6 +1161,10 @@ figure that still has the deleted rows. To use the table again, write the delete
    finds another newest date. It runs in the background: the server answers before it and during it. Files of an earlier run whose inputs are unchanged are mapped again, not built. Every trigger
    ends in the same single-flight build per target and date, so the second trigger of a morning does nothing. A request that needs a date whose build still waits its turn has it built at
    once, ahead of the warm-up. When the store cannot say which dates it holds, the window stays as it is.
+   **Bounded, and people first:** at most `warmup.threads` (2) warm-up builds run at once, and a warm-up build does not start while a build a person (or an administrator's
+   Load) waits for runs. **A failed build is said once** (one log line with its reason, and the target's line in health until the date is built or leaves the window) and is **not
+   retried in a loop:** the warm-up builds that date again only after `warmup.retry-after` (1h), whatever triggers come meanwhile; a person's request and Load build it at once.
+   A module may build some dates of its window only when asked (VaR on a cluster without sharding: each date is built ahead by one member); the window lists them as *on request*.
 2. **What is served is always the table's current data.** Every read compares what the date's file was made from with what the table holds of that date, in the snapshot
    this node knows (looked at again every `refresh-seconds`, and at once on a load signal). When they differ, whoever wrote the table and whether or not Drishti was told, the file is not read:
    the read goes to the lake, no request waits, and the date's file is made again in the background, once however many ask. If that fails, the date stays cold, the reason is in the target's last error, and it is tried
@@ -1223,6 +1227,7 @@ server still runs, every read is cold, and health says so in words. Add it to an
 | Warm a date later (a month-end, a regulator date) | **Load…** with *Schedule at* (a UTC instant) | `drishti.py hot load --target T --date D --tier resident --at 2026-12-31T22:00:00Z` | the same with `at=` |
 | Keep a date | **Pin** / **Unpin** on its row | `drishti.py hot pin --target T --date D [--tier resident\|mapped]`, `hot unpin` | `POST .../pin`, `.../unpin` |
 | Remove files | **Evict** a row, or **Delete matching** the filter | `drishti.py hot delete --date D [--module M] [--target T] [--variant V]` (a filter or `--all` is required) | `DELETE /api/v1/admin/hot?date=&module=&target=&variant=&all=` |
+| See a target's window | the **Window** table when the filter names a target: per date its tier and state (*built*, *building*, *failed* with why and the next try, *waiting*, *on request*, *cold*) | `drishti.py hot window --target T` | `GET /api/v1/admin/hot/window?target=` |
 | Health, schedules | the health line | `drishti.py hot health`, `hot schedules` | `GET .../health`, `.../schedules` |
 
 Every command is the administrator's and every change is audited with its target, date and variant. A file a request is reading is **marked** and removed when its last reader leaves; the answer

@@ -134,6 +134,7 @@ GET /api/v1/admin/hot	admin	refused to everyone who is not an administrator; no 
 GET /api/v1/admin/hot/budgets	admin	refused to everyone who is not an administrator; no row rule limits an administrator
 GET /api/v1/admin/hot/health	admin	refused to everyone who is not an administrator; no row rule limits an administrator
 GET /api/v1/admin/hot/schedules	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/hot/window	admin	refused to everyone who is not an administrator; no row rule limits an administrator
 GET /api/v1/admin/lakes/files	admin	refused to everyone who is not an administrator; no row rule limits an administrator
 GET /api/v1/admin/lakes/maintenance	admin	refused to everyone who is not an administrator; no row rule limits an administrator
 GET /api/v1/admin/lakes/maintenance/runs/{id}	admin	refused to everyone who is not an administrator; no row rule limits an administrator
@@ -465,6 +466,7 @@ POST /api/v1/bi/datasets/{id}/transform/run	none	removed: always refuses and say
 POST /api/v1/bi/expr/validate	none	checks the text of an expression
 POST /api/v1/bi/models/validate	none	names and definitions of models; a standing query is the same question as in the way "a generated dataset", asked as the person each time
 POST /api/v1/bi/models/{ref}/preview-as	test	LimitedViewPreviewTest.anotherRolesAnswerIsNeverAskedForAPersonWithALimitedView: refused to a person with a limited view of a kind the model reads
+POST /api/v1/bi/mq/stream/{stream}	test	LiveStandingQueriesTest.twoPeopleWithDifferentRowRulesHoldTheirOwnSubscriptionsAndNobodyTouchesAnothersStream: a stream is changed only by the person who opened it, each subscription read with that person's rules
 POST /api/v1/bi/mq/validate	none	names and definitions of models; a standing query is the same question as in the way "a generated dataset", asked as the person each time
 POST /api/v1/bi/runs	test	RunSharingTest.otherRowRulesAreRecomputedAsTheRecipientAndNoRowOfTheRunnersDesksAppears: a run's rows are computed as the person, or as the rules of both
 POST /api/v1/bi/runs/estimate	test	RunSharingTest.otherRowRulesAreRecomputedAsTheRecipientAndNoRowOfTheRunnersDesksAppears: a run's rows are computed as the person, or as the rules of both

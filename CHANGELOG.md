@@ -17,6 +17,9 @@
 
 ## Unreleased
 
+- **Elements 4.2.1 is vendored** (`vendor/drishti-elements/4.2.1/`, replacing 4.2.0; the renderer folder is `static/render/4.2.1/`): a chart category the
+  reader may not see is drawn as the mask ("Restricted (...)") as tables and exports show it, a bar thinner than a pixel can be clicked, a slow live answer
+  is no longer cancelled by the next live tick, and the bundles are smaller.
 - **One command pins the engines for production, and the server says loudly which engine is blocked.** `drishti.py production profile --site <folder>` writes the version and
   SHA-384 pin of every installed engine (engine JARs and the Python engines of modules), copies each kit certificate to where the server looks for it, checks the result as the
   server does and lists each engine that would be blocked with the reason (exit 1 then). At start-up the server logs one error line for each blocked engine, naming it and why.

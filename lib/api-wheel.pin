@@ -9,4 +9,4 @@
 # or take it from the release bundle into <drishti home>/lib/wheels. Then `python tools/sdkwheel.py` checks it.
 ref=v1.1.0
 version=1.1.0
-sha256=pending
+sha256=820610bdef98c9f0549910343b578384fc20a60e1dc550912c80c7c9128c7fb5

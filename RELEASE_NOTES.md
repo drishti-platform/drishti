@@ -13,6 +13,63 @@
 
   See the LICENSE file in the root of this repository for the full terms.
 -->
+# Drishti 2.9.11.i13: release notes
+
+Release date: 2026-12-22. Tag: `v2.9.11.i_13`.
+
+*The Python modules and live data release.* i13 lets a module be written entirely in Python and installed as a `.dmod`, puts every followed visual of a person on one live stream, builds the dates of the VaR window before people ask (each once, also on a cluster), answers the first VaR question of a large date sooner, and closes VaR by default in Banking until a site gives each role its nodes.
+
+| Product | Version | Tag |
+|---|---|---|
+| Drishti (this framework) | 2.9.11.i13 | `v2.9.11.i_13` |
+| Drishti API (kernel API level 1.1) | 1.1.0 | `v1.1.0` |
+| Drishti AI (optional add-on) | 0.10.1 | `v0.10.1` |
+| Drishti Platform Engines | 0.6.0 | `v0.6.0` |
+| Drishti Math | 0.3.0 | `v0.3.0` |
+| Rachana (language level 1.8) | 1.10.1 | `v1.10.1` |
+| Drishti Elements | 4.2.1 | `v4.2.1` |
+| Drishti Lake | 0.11.1 | `v0.11.1` |
+| Drishti Tools | 1.3.0 | `v1.3.0` |
+| Drishti Risk | 0.6.0 | `v0.6.0` |
+| Drishti Rūpaka | 0.13.0 | `v0.13.0` |
+| Drishti Banking | 1.6.0 | `v1.6.0` |
+| Drishti Genomics | 0.2.1 | `v0.2.1` |
+| Drishti GenUI sample | 1.5.1 | `v1.5.1` |
+
+## What changes for users
+
+- **One live stream per person.** Every followed visual of every page and tab a person has open rides one stream from the server, however many visuals there are. A page of forty live visuals needs one connection; two visuals that ask the same question share one subscription; a slow browser is sent the newest answer, never a backlog. The page limit of 12 followed visuals (16 on a board) is gone. Signing out ends the person's standing queries at once.
+- **VaR dates are ready before people ask.** The window of VaR dates is built each day and as soon as a date's data has loaded, each date once, whoever asks and on both VaR routes. A person who asks for a date still being built sees **Preparing** with how long it has been built, and the page asks again by itself. On a cluster each date is built by one member. Administrators see the window, date by date, in Admin, Caches, Hot memory.
+- **The first VaR question of a large date is answered sooner.** On a date of one million positions the market-risk engine's own work fell from about 18 to about 8 seconds, and the scenario P&L is read on several cores (about 11 seconds with 8 decoders where one took about 24). Every figure is the same, bit for bit.
+- **A VaR record that cannot be used no longer stops a date.** Both VaR routes leave out the same rows, count them and name the first with the reason; a date none of whose rows can be used is refused as before. The figures of the shipped sample are unchanged.
+- **Masked names are masked everywhere.** A chart category the reader may not see reads "Restricted (...)", as tables and exports do; the FRTB-SA parts and sums and a replayed FRTB recipe no longer show a masked value or the maker's figures; *Preview as a role* in the model designer is refused for a person who may not read masked values.
+- **Fixed:** a chart in date order drills from year to quarter; a slow live answer is no longer cancelled by the next live tick; a bar thinner than a pixel can be clicked.
+- **Rūpaka:** a report page follows every live visual it has, and inserting a fragment of a higher language level raises the report's level in the same step.
+
+## What changes for operators
+
+- **What to check after upgrading: VaR is closed by default (Banking 1.6.0).** A role that opens VaR and has no entry in `drishti.var.access` now sees no node, on every page, route, file, live view, Ask and official record, and is told why in words. The server logs one warning naming each such role at start and Admin, Health lists them. Before upgrading give each role its nodes (`drishti.var.access.<role>[MGMT~BANK]=positions` for a role that sees the whole bank), or, for a demo or a site that wants the earlier behaviour, set `drishti.module.banking.var.access-default: all` (`DRISHTI_VAR_UNLISTED_ROLES=all`).
+- **What to check: exposure what-if and the pre-deal check need the `sa_ccr_py` module.** Banking no longer holds the SA-CCR table: with the module on, the add-on what-if and the pre-deal proxy give the same figures as before, to the bit; without it they answer 503 in words that name the module. Install it with `module install` and leave it on for the roles that use exposure.
+- **Python modules are installed as `.dmod`.** A module with Python engines and no Java runs from its `.dmod` with no JDK tools on the machine; a module folder runs Python engines on a single developer node only, and on a cluster they are blocked in words. The module needs this server (kernel API level 1.1); the server before it refuses the package by name. Modules packed earlier with an engine JAR load as before, and both kinds can be on together.
+- **One engine id shipped by two modules is blocked, naming both** (`ENG-1006`): check Admin, Engines after upgrading if two of your modules ship an engine with the same id.
+- **`drishti.py production profile --site <folder>`** pins every installed engine (JARs and Python engines) with version and SHA-384, copies each kit certificate where the server looks, checks the result as the server does and lists each engine that would be blocked (exit 1); at start the server logs one error line for each blocked engine.
+- **A cluster builds each VaR date once.** The warm-up waits until the node has joined Drishti\*net and its list of members has stayed the same for `drishti.hot.warmup.cluster-settle` (10s); `drishti.hot.warmup.threads` limits parallel warm-up builds, and a date whose build failed is tried again after `drishti.hot.warmup.retry-after` (1h). On a laptop the window is no longer built ahead unless `drishti.module.banking.var.build-ahead` is `on`.
+- **New settings:** `drishti.engine-lib.read-decoders`, `drishti.hot.warmup.cluster-settle`, `drishti.hot.warmup.threads`, `drishti.hot.warmup.retry-after`, `drishti.module.banking.var.access-default`, `drishti.module.banking.var.build-ahead`, `drishti.module.banking.var.build-wait-seconds`; `drishti.model.mq.max-subscriptions-per-user` now defaults to 100. Every one is in `docs/admin/CONFIGURATION.md`.
+
+## What changes for developers
+
+- **Drishti API 1.1.0 (kernel API level 1.1):** a module names each Python engine in `module.yaml` (`engines: {python: [{id, entry}]}`) with its descriptor and settings; no pom, no Maven step, no JAR. `module kit <folder or .dmod>` runs the engine kit on it and writes a certificate per engine. The module's parent pom of an application is the API 1.1.0 one: rebuild Genomics and your own applications against it.
+- The published HTTP surface lists `POST /api/v1/bi/mq/stream/{stream}` and `GET /api/v1/admin/hot/window` (preview).
+- A builder of hot files hears when the node's warm-up starts, so work done once per cluster at start runs on one member.
+
+## Known issues
+
+- The first answer of a one-million-position VaR date can take more than 15 seconds on a loaded machine; the figure is the same.
+
+## Upgrade steps from i12
+
+Rebuild and reinstall every module (the kernel API level is 1.1). Give each role that reads VaR its nodes or set the access default (see above), install `sa_ccr_py` if you use exposure what-if or the pre-deal check, run `drishti.py production profile` again on a production site so each engine of the new modules is pinned, and start the cluster.
+
 # Drishti 2.9.11.i11.3: release notes
 
 Release date: 2026-12-17. Tag: `v2.9.11.i_11.3`. A patch of i11.2: **ISDA SIMM is removed from the platform** (owner decision). The framework keeps no SIMM trace: the demo lake loses `collateral.simm` and `collateral.simm-parameters` and the risk factor's two SIMM promoted columns, the Iceberg example loses its `simm` table, and the customer decks no longer mention SIMM. No figure changes (VaR 167,372,692, ES 210,131,972 on the demo lake). The error code DRS-5333 is retired (never raised; no Drishti API release in this patch). Banking 1.4.0 requires this framework or later; Drishti Risk 0.4.0 goes with it.

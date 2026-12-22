@@ -70,8 +70,10 @@ currency). For a reader without `raw` the `TRADER_ID` column reads `•••`, 
 #### 1.2 Pushed answers and the state chip
 
 On a page without live tables, every visual of a report and every tile of a board **follows** its model query (on a page with live tables the visuals are kept current by those tables instead): the page subscribes it and the server pushes a new answer when
-the model's data moves (a live batch, a data load, a refresh); nothing polls. A page holds at most 12 standing queries (a board 16), and a person at most 20 followed visuals in all; the rest
-are asked once and say so (a visual that says "Too many live queries" is updated again after a reload, once others are closed). Readers of one question with the same effective security share **one evaluation**: a morning of 500 viewers with 5
+the model's data moves (a live batch, a data load, a refresh); nothing polls. Every followed visual of every page and tab a person has open rides **one stream** from the server (the console's
+channel opens it and adds and removes visuals while it stays open), so a page of forty live visuals needs one connection. Two visuals that ask
+the very same question share one subscription. A person follows at most `drishti.model.mq.max-subscriptions-per-user` (100) distinct
+questions in all; past it a visual says "Too many live queries" and is updated again after a reload, once others are closed. Readers of one question with the same effective security share **one evaluation**: a morning of 500 viewers with 5
 distinct securities is 5 evaluations per visual. The **state chip** under each visual says how it is kept current, in words and an icon:
 
 | Chip | Means |
@@ -85,7 +87,6 @@ distinct securities is 5 evaluations per visual. The **state chip** under each v
 | **Too many live queries: close a tab** | the server refused a subscription for want of room (`DRS-9181`, `DRS-9182`) |
 | **As of 2026-10-09** | a past day: asked once, it never changes |
 | **2026-10-01 to 2026-10-09** | a window, followed |
-| **Asked once** | the page follows its maximum already |
 
 ![A table on a model, MTM by desk: the chip Listening under it (the model follows its data; nothing has changed yet)](../img/rupaka-wave-b/state-chip.jpg)
 
@@ -128,6 +129,19 @@ curl -sN -u rita:rita localhost:18958/api/v1/bi/mq/stream
 # event: answer   data: {"subscription": "sq_…", "cursor": "g-…", "diff": {"upsert": [["DESK-A", 12000.0, 7]], "delete": []}, "mode": "incremental"}
 # event: status   data: {"subscription": "sq_…", "state": "live", "mode": "incremental", "group": "sg_…", "lagMillis": 41, "cursor": "g-…"}
 ```
+
+The stream's first `status` names it (`"stream": "st_…"`). One stream carries any number of the person's subscriptions, changed while it stays
+open:
+
+```
+curl -s -u rita:rita -H 'Content-Type: application/json' localhost:18958/api/v1/bi/mq/stream/st_… -d '{"add": ["sq_…"], "remove": []}'
+# {"stream": "st_…", "subscriptions": ["sq_…", "sq_…"], "gone": []}
+```
+
+Only the person who opened a stream may change it. An id they do not hold, or may no longer read (rights are checked when it is added and at
+every heartbeat), comes back as `gone`: subscribe again. After a break, open the stream again with every id and `&fresh=true`: each
+subscription's current answer comes first. On a cluster a stream and its changes go to the node named in the ids (`sq-<node>-…`); if that node
+is lost, the subscriptions are held again where the model's data now lives (or answer `gone`, `DRS-9180`) and the console subscribes again.
 
 A tab that closes ends its standing queries; one no stream reads is dropped after `drishti.model.mq.idle-close` (60 s). The Alerts page's **Now**
 column shows each alert's number, pushed the same way.

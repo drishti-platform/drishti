@@ -32,10 +32,13 @@ from urllib.parse import quote
 
 from core import controls, live_rate, request_context, servers
 from core.backend import BackendError
+from core.mq_feed import MQ, MqFeed
 
 Render = Callable[[str, str], str]      # (event, data) -> data as the caller wants it (panel patches as HTML)
 RESUME_TRIES = 12                       # with several servers: how many times in a row a broken upstream is opened again
 RESUME_BACKOFF = 1.0                    # seconds before the first try, growing by this much per try (at most 5 s)
+MQ_LIMIT = 500                          # standing queries one channel carries at most (the server's own caps: 100 a person, 500 a server)
+_LATEST = object()                      # a queued event whose data is the newest in its slot (latest wins)
 
 
 _HOLDER = re.compile(r"sq-([A-Za-z0-9._-]+)-[0-9a-f]{16}")
@@ -84,6 +87,9 @@ class ChannelSession:
         self.queue: asyncio.Queue = asyncio.Queue(maxsize=queue_size)
         self.tasks: dict[str, asyncio.Task] = {}
         self.opened: dict[str, list] = {}          # subscription -> its upstream HTTP responses, closed to end it
+        self.feeds: dict[str | None, MqFeed] = {}  # the standing queries (mq:<id>), one upstream stream per node that holds them
+        self.latest: dict[tuple[str, str], str] = {}  # (subscription, event) -> its newest data not yet sent: a slow browser gets the newest
+        self.forget = False                        # at sign-out the standing queries are ended on the server too
         self.stopping = asyncio.Event()
         self.ended = False
         self.last_pull = time.monotonic()
@@ -105,6 +111,9 @@ class ChannelSession:
     def add(self, sub: str) -> None:
         if not sub or sub in self.tasks or self.ended:
             return
+        if sub.startswith(MQ) and len(sub) > len(MQ):     # a standing query: on the person's one stream of them, outside live.max_subscriptions
+            self._add_mq(sub[len(MQ):])
+            return
         if len(self.tasks) >= self.limit:             # say so: a view that silently never ticks looks broken
             with contextlib.suppress(asyncio.QueueFull):
                 self.queue.put_nowait((sub, "gone", json.dumps({"code": "DRS-5003", "detail": f"this browser already follows {self.limit} "
@@ -112,12 +121,56 @@ class ChannelSession:
             return
         self.tasks[sub] = self._detached(self._pump(sub))
 
+    def _add_mq(self, sid: str) -> None:
+        if sum(len(f.ids) for f in self.feeds.values()) >= MQ_LIMIT:
+            with contextlib.suppress(asyncio.QueueFull):
+                self.queue.put_nowait((MQ + sid, "gone", json.dumps({"subscription": sid, "code": "DRS-5003", "detail": f"this browser already follows "
+                                                                     f"{MQ_LIMIT} live queries: close some tabs or pages"})))
+            return
+        node = holder(sid)
+        feed = self.feeds.get(node)
+        if feed is None:
+            feed = self.feeds[node] = MqFeed(self, node)
+        feed.add(sid)
+
+    def rights_changed(self) -> None:
+        """The person's roles changed (the session re-check re-minted the identity): the standing queries' streams are opened again with them."""
+        for f in self.feeds.values():
+            f.reopen()
+
+    def live(self) -> bool:
+        return not self.stopping.is_set() and not self.ended
+
+    def detached(self, coro):
+        return self._detached(coro)
+
+    async def offer(self, key: str, event: str, data: str, fold: bool = False) -> None:
+        """Queues one event for the browser. ``fold``: only the newest of its kind for that key waits (a slow browser is sent the newest
+        answer, never a backlog); memory is one slot per key and event."""
+        if self.ended:
+            return
+        if fold:
+            slot = (key, event)
+            waiting = slot in self.latest
+            self.latest[slot] = data
+            if waiting:
+                return
+            data = _LATEST
+        await self.queue.put((key, event, data))
+
     def remove(self, sub: str) -> None:
+        if sub.startswith(MQ) and len(sub) > len(MQ):
+            feed = self.feeds.get(holder(sub[len(MQ):]))
+            if feed is not None:
+                feed.remove(sub[len(MQ):])
+            return
         task = self.tasks.pop(sub, None)
         if task is not None:
             self._detached(self._close_sub(sub, task))
 
-    def end(self) -> None:
+    def end(self, forget: bool = False) -> None:
+        """Ends the channel; ``forget`` (sign-out): its standing queries are ended on the server too, not left to close when idle."""
+        self.forget = self.forget or forget
         if not self.ended:
             self.ended = True
             self._detached(self._stop())
@@ -135,9 +188,6 @@ class ChannelSession:
             return self.backend.sse("/alerts/stream", self.me, opened=responses), False
         if sub.startswith("bilive:"):                        # Rupaka phase 5: a report's live tables changed (tick), how they are doing (status); no data
             return self.backend.sse(f"/bi/reports/{quote(sub[7:], safe='')}/live", self.me, opened=responses), False
-        if sub.startswith("mq:") and len(sub) > 3:              # wave B: a standing query's pushed answers (answer) and its state (status)
-            node = holder(sub[3:])                            # the node that holds it (sq-<node>-<hex>): the stream goes to its server when usable
-            return self.backend.sse(f"/bi/mq/stream?ids={quote(sub[3:], safe='')}", self.me, opened=responses, **({"node": node} if node else {})), False
         if sub == "biruns":                                   # BI runs (ARCHITECTURE.md §28 3.5): the person's runs as they change (hello, run, status); no data
             return self.backend.sse("/bi/runs/events", self.me, opened=responses), False
         if sub.startswith("monitor:"):
@@ -223,7 +273,8 @@ class ChannelSession:
         """Ends every upstream stream by closing its response (never by cancelling a reading task: see _detached)."""
         self.stopping.set()
         self.registry.pop(self.cid, None)
-        await asyncio.gather(*(self._close_sub(s, t) for s, t in list(self.tasks.items())), return_exceptions=True)
+        await asyncio.gather(*(self._close_sub(s, t) for s, t in list(self.tasks.items())),
+                             *(f.close(forget=self.forget) for f in list(self.feeds.values())), return_exceptions=True)
 
     def _detached(self, coro):
         # Upstream work runs in tasks with a fresh context holding the opening request's scope (core/request_context.py) and
@@ -258,7 +309,7 @@ class ChannelSession:
                     checked = time.monotonic()
                     if await is_disconnected():
                         break
-                current = list(self.tasks.values())
+                current = list(self.tasks.values()) + [f.task for f in self.feeds.values() if f.task is not None]
                 if self.ended and self.queue.empty():
                     yield "event: end\ndata: {}\n\n"                # ended from outside (an embed token that ran out)
                     break
@@ -275,6 +326,10 @@ class ChannelSession:
                     if idle % 7 == 0:                               # a comment every ~15 s keeps proxies from closing it
                         yield ": hb\n\n"
                     continue
+                if data is _LATEST:
+                    data = self.latest.pop((sub, event), None)
+                    if data is None:
+                        continue
                 try:
                     body = json.loads(data)
                 except (TypeError, ValueError):

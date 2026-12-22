@@ -43,6 +43,17 @@
   ship an engine with the same id.
 - **Kernel API level 1.1.** The kernel API is unchanged; the level is raised so a module that names Python engines in `module.yaml` can require a server that reads them.
   Engine API 1.1.0 and platform engines 0.6.0 are pinned.
+- **One live stream per person.** Every followed visual of every page and tab a person has open now rides one stream from the server, whatever
+  the number of visuals: the console's channel opens `GET /api/v1/bi/mq/stream` once and adds and removes subscriptions while it stays open
+  (new `POST /api/v1/bi/mq/stream/{stream}`; the stream's first `status` names it). A page of forty live visuals needs one connection and one
+  parked server thread, no pool or database connection. Two visuals that ask the same question share one subscription. A slow browser is sent
+  the newest answer, never a backlog, and never slows anyone else. Rights are checked when a subscription is added and again at every
+  heartbeat: one the person may no longer read leaves the stream as `gone` with the reason; a change of roles reopens the stream under the new
+  ones. A broken stream is opened again with every subscription and `fresh=true` (each current answer first). Signing out ends the person's
+  standing queries at once. The page's limit of 12 followed visuals (16 on a board) is gone; `drishti.model.mq.max-subscriptions-per-user`
+  now defaults to 100 (it was 20) and the same question counts once. **What to check:** a page with many live visuals updates them all; a
+  report open in two tabs follows its visuals once.
+- **Fixed: a chart in date order drills down a date hierarchy.** Going from year to quarter (the shipped cashflow ladder) was refused with `DRS-9020`; the order now follows the drill, down and back up, in the model layer (`MqValidator`), for every caller of the model query language.
 
 ## 2.9.11.i12 (2026-12-20; tag `v2.9.11.i_12`)
 

@@ -56,6 +56,7 @@ NOT_STABLE = {
     ("GET", "/api/v1/views/{}/{}/explain"): "i13 is the explain release",
     ("GET", "/api/v1/search/compare"): "D2 compare",
     ("POST", "/api/v1/bi/mq/subscribe"): "live data is still moving in i12 (its DELETE twin is preview)",
+    ("POST", "/api/v1/bi/mq/stream/{}"): "one stream per person: new, it settles with the live data work",
 }
 
 def pin_file() -> Path:

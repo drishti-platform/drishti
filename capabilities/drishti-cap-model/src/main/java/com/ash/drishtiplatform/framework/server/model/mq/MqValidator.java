@@ -131,6 +131,7 @@ public final class MqValidator {
         }
         if (hierarchy != null) {
             drill(q, hierarchy, fields, drillFilters, out);
+            q = sortedAs(q, fields);                                                          // the order follows the drill: a sort by the replaced level is one by the level in its place
         }
         if (q.totals() != null && "levels".equals(q.totals().mode())) {
             for (int i = 0; i < q.totals().levels().size(); i++) {
@@ -431,6 +432,19 @@ public final class MqValidator {
         for (int i = 0; i < q.drill().path().size(); i++) {
             filters.add(new com.ash.drishtiplatform.api.analytics.ModelQuery.Filter(levels.get(start + i), "eq", List.of(q.drill().path().get(i))));
         }
+    }
+
+    /** The query with every sort by a field a drill replaced ({@code fields}: the query's, after the drill) turned into a sort by the level that took its place. */
+    private static ModelQuery sortedAs(ModelQuery q, List<String> fields) {
+        if (q.sort().isEmpty() || q.fields().equals(fields)) {
+            return q;
+        }
+        List<ModelQuery.Sort> sort = q.sort().stream().map(s -> {
+            int at = q.fields().indexOf(s.by());
+            return at < 0 ? s : new ModelQuery.Sort(fields.get(at), s.desc());
+        }).toList();
+        return new ModelQuery(q.mq(), q.model(), q.define(), q.fields(), q.measures(), q.where(), q.having(), q.time(), sort, q.limit(), q.totals(), q.drill(), q.shape(),
+                q.params(), q.options(), q.ext());
     }
 
     /** Step 6: the engine's planner, without masks, answers whether every field, filter and rule reaches each measure's fact many-to-one. */

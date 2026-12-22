@@ -1975,10 +1975,9 @@ default throttle is `drishti.analytics.live.frame`; its stream's heartbeat is `d
 | `rows-limit` | `10000` | The rows a `shape: rows` extract answers when it gives no `limit`. |
 | `max-limit` | `100000` | The most rows any model query may ask for (a larger `limit` is cut to it; the engine's own `drishti.analytics.query.max-rows` still applies). |
 | `max-subscriptions` | `500` | Standing queries open at once on the server (`429 DRS-9181`). |
-| `max-subscriptions-per-user` | `20` | Standing queries open at once for one person (`429 DRS-9182`). |
+| `max-subscriptions-per-user` | `100` | Standing queries open at once for one person (`429 DRS-9182`); the same question asked again by the same person (two visuals, two tabs) counts once. |
 | `min-throttle` | `100ms` | The shortest throttle a subscription may ask for (a shorter one is raised to it). |
 | `idle-close` | `60s` | A subscription that no stream has read for this long is dropped (a tab closed without ending its standing queries frees them within a minute; the console also ends them on `pagehide`). |
-| `idle-close` | `10m` | A subscription that no stream has read for this long is dropped. |
 | `pack-live` | `true` | A pack-generated dataset (`pack.<pack>.<kind>`) is `live` when the kind's connector pushes (decision D6), else `snapshot`; `false` keeps every one a snapshot. |
 | `maintenance-budget` | `250ms` | Per model, the time keeping its standing queries current may take in each second; past it the model's groups are recomputed every `tick` and say `tick` (status and the `drishti_bi_sq_mode` metric) until a second spends less than half of it. |
 | `tick` | `5s` | How often a standing query in tick mode is recomputed: windows, time intelligence and Python measures, and every query of a model over its maintenance budget. |
@@ -3229,6 +3228,12 @@ Sutras' own configuration keys (the server's `drishti.rachana.*`, `drishti.gover
 | `drishti.sources.plugins.activemq.enabled` | boolean | `false` | `DRISHTI_ACTIVEMQ_ENABLED` | server | run the activemq source as itself | restart |  | admin |
 | `drishti.sources.plugins.rabbitmq.enabled` | boolean | `false` | `DRISHTI_RABBITMQ_ENABLED` | server | run the rabbitmq source as itself | restart |  | admin |
 | `drishti.sources.plugins.s3.enabled` | boolean | `false` | `DRISHTI_S3_ENABLED` | server | run the s3 source as itself | restart |  | admin |
+
+#### `drishti.model`
+
+| Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
+|---|---|---|---|---|---|---|---|---|
+| `drishti.model.mq.max-subscriptions-per-user` | integer | `100` |  | server | standing queries one person holds at once over all their pages and tabs (429 DRS-9182); the same question asked twice by the same person counts once | restart |  | admin |
 
 #### `drishti.bindings`
 

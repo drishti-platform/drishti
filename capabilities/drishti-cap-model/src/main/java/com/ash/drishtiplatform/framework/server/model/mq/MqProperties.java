@@ -52,7 +52,7 @@ public record MqProperties(Integer maxDays, Integer groupedLimit, Integer rowsLi
         rowsLimit = positive(rowsLimit, 10_000);
         maxLimit = positive(maxLimit, 100_000);
         maxSubscriptions = positive(maxSubscriptions, 500);
-        maxSubscriptionsPerUser = positive(maxSubscriptionsPerUser, 20);
+        maxSubscriptionsPerUser = positive(maxSubscriptionsPerUser, 100);
         minThrottle = minThrottle == null || minThrottle.isNegative() || minThrottle.isZero() ? Duration.ofMillis(100) : minThrottle;
         poll = poll == null || poll.isNegative() || poll.isZero() ? Duration.ofMillis(100) : poll;
         idleClose = idleClose == null || idleClose.isNegative() || idleClose.isZero() ? Duration.ofSeconds(60) : idleClose;

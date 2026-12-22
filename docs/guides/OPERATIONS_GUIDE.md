@@ -1168,6 +1168,7 @@ figure that still has the deleted rows. To use the table again, write the delete
    **On a Drishti\*net member the warm-up waits for the cluster:** it starts once the node has joined, the members it joined with (its seeds, the members saved before a restart) are back,
    and its list of members has stayed the same for `warmup.cluster-settle` (10s; at most 12 times that, at least 2 minutes, is waited), so each member knows which dates are its own before it builds any, and each date is built once in the cluster. When a member joins or leaves, every window rolls again
    once the members have settled: the dates of a member that left are built by the member they now fall to. A load that is ready before the start waits for it.
+   A module's work done once per cluster at start waits for the same moment and runs on the member that builds the date ahead (VaR's official capture of the newest date).
 2. **What is served is always the table's current data.** Every read compares what the date's file was made from with what the table holds of that date, in the snapshot
    this node knows (looked at again every `refresh-seconds`, and at once on a load signal). When they differ, whoever wrote the table and whether or not Drishti was told, the file is not read:
    the read goes to the lake, no request waits, and the date's file is made again in the background, once however many ask. If that fails, the date stays cold, the reason is in the target's last error, and it is tried

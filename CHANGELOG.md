@@ -17,6 +17,8 @@
 
 ## Unreleased
 
+- **A module's start-up work can wait for the cluster too.** A builder of hot files hears when the node's warm-up starts (on a Drishti\*net member, once its members have
+  settled), so work done once per cluster at start runs only on the member that builds the date ahead.
 - **Elements 4.2.1 is vendored** (`vendor/drishti-elements/4.2.1/`, replacing 4.2.0; the renderer folder is `static/render/4.2.1/`): a chart category the
   reader may not see is drawn as the mask ("Restricted (...)") as tables and exports show it, a bar thinner than a pixel can be clicked, a slow live answer
   is no longer cancelled by the next live tick, and the bundles are smaller.

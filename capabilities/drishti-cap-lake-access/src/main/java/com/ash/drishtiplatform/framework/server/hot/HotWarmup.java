@@ -52,6 +52,10 @@ public final class HotWarmup {
     private boolean started;                                             // with early, guarded by it
     /** True while the start waits for the cluster ({@link #holdLoads()}): a load's roll waits for the start too. Guarded by early. */
     private boolean held;
+    /** True once {@link #start} has told the builders the members have settled ({@code HotBuildsAhead.settled}). Guarded by early. */
+    private boolean told;
+    /** The builders told so far, each once (a module started again declares a new one). */
+    private final java.util.Set<Object> toldBuilders = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
 
     /**
      * @param businessZone the business calendar's zone (used when {@code drishti.hot.warmup.zone} is empty)
@@ -88,6 +92,9 @@ public final class HotWarmup {
     /** A target was declared, or its newest dates changed: its window rolls, once the server has started. */
     public void roll(String target) {
         synchronized (early) {
+            if (told) {
+                settled(target);                                         // declared after the start: told now
+            }
             if (!started) {
                 early.add(target);
                 return;
@@ -108,6 +115,10 @@ public final class HotWarmup {
      * Waits for no build. Call once.
      */
     public void start() {
+        synchronized (early) {
+            told = true;
+        }
+        svc.targets().keySet().forEach(this::settled);                  // hot memory on or off: the builders hear the members have settled
         if (!svc.config().enabled()) {
             return;
         }
@@ -132,6 +143,24 @@ public final class HotWarmup {
             work.execute(() -> runAll("missed run at start"));                              // the server was down at warmup.at
         }
         arm();
+    }
+
+    /** Tells the target's builder that the members have settled ({@code HotBuildsAhead.settled}); a builder that fails is logged, never the start. */
+    private void settled(String target) {
+        HotMemoryService.Target t = svc.targets().get(target);
+        if (t == null || !(t.spec.builder() instanceof com.ash.drishtiplatform.framework.common.support.HotBuildsAhead a)) {
+            return;
+        }
+        synchronized (toldBuilders) {
+            if (!toldBuilders.add(a)) {
+                return;
+            }
+        }
+        try {
+            a.settled();
+        } catch (RuntimeException e) {
+            org.slf4j.LoggerFactory.getLogger("drishti.hot").warn("hot warm-up: the builder of {} failed on the settled members: {}", target, e.toString());
+        }
     }
 
     /** The tables first, then what the modules build from them. */

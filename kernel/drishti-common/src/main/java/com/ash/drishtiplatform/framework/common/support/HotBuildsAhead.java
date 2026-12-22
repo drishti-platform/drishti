@@ -25,4 +25,13 @@ public interface HotBuildsAhead {
 
     /** True when this node builds the date ahead (before anybody asks); false leaves it to a request or another member. */
     boolean buildsAhead(LocalDate date);
+
+    /**
+     * The node's warm-up has started: alone at once, on a Drishti*net member once its members have settled ({@code HotClusterGate}); a builder
+     * declared after that hears it when it is declared. From then {@link #buildsAhead} answers for the members that are, so work a module does
+     * once per cluster at start (the official capture of the newest date) waits for this and runs only where the date is built ahead. Each builder
+     * hears it once; the default does nothing.
+     */
+    default void settled() {
+    }
 }

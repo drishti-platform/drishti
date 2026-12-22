@@ -21,7 +21,7 @@
   reader may not see is drawn as the mask ("Restricted (...)") as tables and exports show it, a bar thinner than a pixel can be clicked, a slow live answer
   is no longer cancelled by the next live tick, and the bundles are smaller.
 - **On a cluster, each date of the VaR window is built once, by its own member.** A member that started used to build the whole window before it knew the
-  other members, so every member built every date. The warm-up now waits until the node has joined Drishti\*net and its list of members has stayed the same
+  other members, so every member built every date. The warm-up now waits until the node has joined Drishti\*net, the members it joined with are back, and its list of members has stayed the same
   for `drishti.hot.warmup.cluster-settle` (10s), and when a member joins or leaves, every window rolls again: the dates of a member that left are built by
   the member they now fall to. A server that is no member of a cluster starts its warm-up at once, as before.
 - **One command pins the engines for production, and the server says loudly which engine is blocked.** `drishti.py production profile --site <folder>` writes the version and

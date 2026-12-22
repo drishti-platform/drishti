@@ -28,7 +28,8 @@ import java.util.function.Supplier;
  * When a Drishti*net member may build its warm-up window: a target that splits its dates among the members (one builder per date,
  * {@link com.ash.drishtiplatform.framework.common.support.HotBuildsAhead}) can only say which dates are its own once the member knows the cluster.
  * The gate holds the start-up warm-up until the node has joined and its list of members (alive and routable, itself included) has stayed the same
- * for {@code drishti.hot.warmup.cluster-settle}; after that, each time the list changes and settles again (a member joined or left), the window
+ * for {@code drishti.hot.warmup.cluster-settle}, with every member it expected when it joined (its seeds, the members saved before a restart)
+ * among them, or until the longest wait (12 settle times, at least 2 minutes) has passed; after that, each time the list changes and settles again (a member joined or left), the window
  * is rolled again, so the dates of a member that left are built by the member they now fall to. A server that is no member starts at once.
  * The timer calls {@link #tick()}; nothing here waits.
  */
@@ -41,6 +42,11 @@ final class HotClusterGate {
          * itself first.
          */
         List<String> now();
+
+        /** True when every member the node expected when it joined (its seeds, the members saved before a restart) is alive and routable. */
+        default boolean expectedHere() {
+            return true;
+        }
     }
 
     /** What one look found. */
@@ -67,22 +73,34 @@ final class HotClusterGate {
 
     /** The members of a Drishti*net node: none while the cluster is off or this server is not a member. */
     static Members of(Supplier<NetService> net) {
-        return () -> {
-            NetService n = net.get();
-            if (n == null || !n.config().enabled()) {
-                return List.of();
+        return new Members() {
+            @Override
+            public List<String> now() {
+                NetService n = net.get();
+                if (n == null || !n.config().enabled()) {
+                    return List.of();
+                }
+                if (n.awaitingJoin()) {
+                    return null;
+                }
+                return n.node().map(node -> {
+                    List<String> out = new ArrayList<>();
+                    alive(node).map(m -> m.nodeId()).sorted().forEach(out::add);
+                    out.addFirst(node.table().self().nodeId());
+                    return List.copyOf(out);
+                }).orElse(List.of());
             }
-            if (n.awaitingJoin()) {
-                return null;
+
+            @Override
+            public boolean expectedHere() {
+                NetService n = net.get();
+                return n == null || n.node().map(node -> alive(node).map(m -> m.url()).toList().containsAll(node.expected())).orElse(true);
             }
-            return n.node().map(node -> {
-                List<String> out = new ArrayList<>();
-                node.table().others().stream().map(k -> k.member()).filter(m -> m.state() == MemberState.ALIVE && m.routable())
-                        .map(m -> m.nodeId()).sorted().forEach(out::add);
-                out.addFirst(node.table().self().nodeId());
-                return List.copyOf(out);
-            }).orElse(List.of());
         };
+    }
+
+    private static java.util.stream.Stream<com.ash.drishtiplatform.framework.net.member.Member> alive(NetService.Node node) {
+        return node.table().others().stream().map(k -> k.member()).filter(m -> m.state() == MemberState.ALIVE && m.routable());
     }
 
     /** True when the server is no member now: the warm-up starts at once and nothing is watched. */
@@ -108,6 +126,7 @@ final class HotClusterGate {
         }
         boolean stable = m.isEmpty() || !now.isBefore(since.plus(settle));
         if (!started) {
+            stable &= m.isEmpty() || members.expectedHere();             // a member that joined with seeds or saved members waits for them (or the longest wait)
             if (stable || !now.isBefore(made.plus(most))) {
                 started = true;
                 settled = m;

@@ -1165,8 +1165,8 @@ figure that still has the deleted rows. To use the table again, write the delete
    Load) waits for runs. **A failed build is said once** (one log line with its reason, and the target's line in health until the date is built or leaves the window) and is **not
    retried in a loop:** the warm-up builds that date again only after `warmup.retry-after` (1h), whatever triggers come meanwhile; a person's request and Load build it at once.
    A module may build some dates of its window only when asked (VaR on a cluster without sharding: each date is built ahead by one member); the window lists them as *on request*.
-   **On a Drishti\*net member the warm-up waits for the cluster:** it starts once the node has joined and its list of members has stayed the same for `warmup.cluster-settle`
-   (10s), so each member knows which dates are its own before it builds any, and each date is built once in the cluster. When a member joins or leaves, every window rolls again
+   **On a Drishti\*net member the warm-up waits for the cluster:** it starts once the node has joined, the members it joined with (its seeds, the members saved before a restart) are back,
+   and its list of members has stayed the same for `warmup.cluster-settle` (10s; at most 12 times that, at least 2 minutes, is waited), so each member knows which dates are its own before it builds any, and each date is built once in the cluster. When a member joins or leaves, every window rolls again
    once the members have settled: the dates of a member that left are built by the member they now fall to. A load that is ready before the start waits for it.
 2. **What is served is always the table's current data.** Every read compares what the date's file was made from with what the table holds of that date, in the snapshot
    this node knows (looked at again every `refresh-seconds`, and at once on a load signal). When they differ, whoever wrote the table and whether or not Drishti was told, the file is not read:

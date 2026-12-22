@@ -124,6 +124,55 @@ class HotClusterGateTest {
     }
 
     @Test
+    void aMemberWaitsForTheMembersItExpectedBeforeTheWarmUp() {
+        Moving clock = new Moving();
+        members = List.of("main");                                       // restarted: its saved members b and c not back yet
+        boolean[] here = {false};
+        HotClusterGate gate = new HotClusterGate(new HotClusterGate.Members() {
+            @Override
+            public List<String> now() {
+                return members;
+            }
+
+            @Override
+            public boolean expectedHere() {
+                return here[0];
+            }
+        }, Duration.ofSeconds(10), clock);
+        gate.tick();
+        clock.add(30);
+        assertThat(gate.tick()).as("alone for longer than the settle time, but b and c expected").isEqualTo(Event.NONE);
+        members = List.of("main", "b", "c");
+        here[0] = true;
+        assertThat(gate.tick()).isEqualTo(Event.NONE);
+        clock.add(10);
+        assertThat(gate.tick()).isEqualTo(Event.FIRST);
+        assertThat(gate.settled()).containsExactly("main", "b", "c");
+    }
+
+    @Test
+    void aMemberWhoseExpectedPeersNeverComeStartsAfterTheLongestWait() {
+        Moving clock = new Moving();
+        members = List.of("main");
+        HotClusterGate gate = new HotClusterGate(new HotClusterGate.Members() {
+            @Override
+            public List<String> now() {
+                return members;
+            }
+
+            @Override
+            public boolean expectedHere() {
+                return false;
+            }
+        }, Duration.ofSeconds(10), clock);
+        gate.tick();
+        clock.add(119);
+        assertThat(gate.tick()).isEqualTo(Event.NONE);
+        clock.add(1);
+        assertThat(gate.tick()).isEqualTo(Event.FIRST);
+    }
+
+    @Test
     void aMemberThatNeverJoinsStartsAfterTheLongestWait() {
         Moving clock = new Moving();
         members = null;

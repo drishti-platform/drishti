@@ -74,6 +74,8 @@ public final class NetService implements AutoCloseable {
         final Instant started;
         /** True when it joined with seeds other than itself or members saved in peers.json: it is joining until it has their digests. */
         final boolean expectsPeers;
+        /** The addresses it joined with, its own left out: the seeds and the members saved in peers.json. */
+        final List<String> expected;
         volatile boolean leaving;
 
         Node(String id, MemberTable table, Gossiper gossiper, Thread loop) {
@@ -81,6 +83,11 @@ public final class NetService implements AutoCloseable {
         }
 
         Node(String id, MemberTable table, Gossiper gossiper, Thread loop, boolean expectsPeers) {
+            this(id, table, gossiper, loop, expectsPeers, List.of());
+        }
+
+        Node(String id, MemberTable table, Gossiper gossiper, Thread loop, boolean expectsPeers, List<String> expected) {
+            this.expected = List.copyOf(expected);
             this.id = id;
             this.table = table;
             this.gossiper = gossiper;
@@ -97,6 +104,11 @@ public final class NetService implements AutoCloseable {
         /** True when it has seeds other than itself or saved members to join: a cluster member, not a node alone. */
         public boolean expectsPeers() {
             return expectsPeers;
+        }
+
+        /** The addresses of the members it expected when it joined (its seeds and the members saved before the restart), its own left out. */
+        public List<String> expected() {
+            return expected;
         }
 
         public String id() {
@@ -336,8 +348,8 @@ public final class NetService implements AutoCloseable {
         });
         // one platform thread of its own (2.6.7): a round never waits for a carrier that CPU-bound work on a busy server holds
         Thread loop = Thread.ofPlatform().daemon().name("drishti-net-gossip").unstarted(() -> loop(table, g));
-        boolean expectsPeers = java.util.stream.Stream.concat(c.seedUrls().stream(), rejoin.stream()).anyMatch(u -> !u.equals(advert));
-        node = new Node(id, table, g, loop, expectsPeers);
+        List<String> expected = java.util.stream.Stream.concat(c.seedUrls().stream(), rejoin.stream()).filter(u -> !u.equals(advert)).distinct().toList();
+        node = new Node(id, table, g, loop, !expected.isEmpty(), expected);
         loop.start();
         LOG.info("net: node {} joined Drishti*net at {} (incarnation {}, seeds {}, {} saved members, {})", id, self.url(), incarnation,
                 c.seedUrls(), rejoin.size(), self.gossipPort() > 0 ? "gossip on port " + self.gossipPort() : "gossip on the server's port");

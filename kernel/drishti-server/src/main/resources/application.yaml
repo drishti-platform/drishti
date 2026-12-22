@@ -475,6 +475,7 @@ drishti:
       - /api/v1/bi/reports/statement/file     # the same as a PDF or Excel file for the caller, stores nothing
       - /api/v1/bi/expr/convert         # converts an expression or an item's YAML from the old syntax to DEL v2, stores nothing
       - /api/v1/bi/mq/subscribe         # a standing query: the same answer kept current for the caller (ended by DELETE, or when no stream reads it)
+      - /api/v1/bi/mq/stream/*          # adds and removes standing queries on the caller's own open stream (each read with the caller's rights), stores nothing
       - /api/v1/bi/model/start          # a draft dataset from pack kinds: reads connectors, stores nothing
       - /api/v1/bi/model/infer          # relationships proposed by value matching: reads connectors, stores nothing
       - /api/v1/bi/reports/*/query      # Rupaka phase 3: one visual of a report under the page's state, through the dataset engine, masked and row-ruled

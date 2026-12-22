@@ -57,7 +57,7 @@
   standing queries at once. The page's limit of 12 followed visuals (16 on a board) is gone; `drishti.model.mq.max-subscriptions-per-user`
   now defaults to 100 (it was 20) and the same question counts once. **What to check:** a page with many live visuals updates them all; a
   report open in two tabs follows its visuals once.
-- **Fixed: a chart in date order drills down a date hierarchy.** Going from year to quarter (the shipped cashflow ladder) was refused with `DRS-9020`; the order now follows the drill, down and back up, in the model layer (`MqValidator`), for every caller of the model query language.
+- **Fixed: a chart in date order drills down a date hierarchy.** Going from year to quarter (the shipped cashflow ladder) was refused with `DRS-9020`; the order now follows the drill, down and back up, for every caller of the model query language.
 
 ## 2.9.11.i12 (2026-12-20; tag `v2.9.11.i_12`)
 

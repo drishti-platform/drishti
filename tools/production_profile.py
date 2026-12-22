@@ -51,9 +51,24 @@ def jar_engines(jar: Path) -> list[dict]:
     with zipfile.ZipFile(jar) as z:
         for n in sorted(z.namelist()):
             if n.startswith("META-INF/drishti-engine/") and n.endswith(".engine.yaml"):
-                d = yaml.safe_load(z.read(n)) or {}
+                raw = z.read(n)
+                try:
+                    d = yaml.safe_load(raw) or {}
+                except yaml.YAMLError:                                  # only the engine's identity is read here; the engine host reads and judges the rest
+                    d = _identity(raw.decode("utf-8", "replace"))
                 if d.get("id") and d.get("version"):
                     out.append({"id": str(d["id"]), "version": str(d["version"]), "product": d.get("product")})
+    return out
+
+
+def _identity(text: str) -> dict:
+    """The top-level id, version and product of an engine descriptor that is not strict YAML further down (a plain value holding ': ')."""
+    import re
+    out = {}
+    for key in ("id", "version", "product"):
+        m = re.search(rf"^{key}:\s*['\"]?([^'\"#\n]+?)['\"]?\s*(#.*)?$", text, flags=re.M)
+        if m:
+            out[key] = m.group(1).strip()
     return out
 
 

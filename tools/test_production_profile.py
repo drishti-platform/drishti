@@ -84,3 +84,13 @@ def test_a_pin_with_nothing_installed_is_named(tmp_path):
     P.write_pin(tmp_path / "site", "ghost", "1.0", "00")
     rep = P.profile(tmp_path / "site", [tmp_path / "none"], [], [], write=False)
     assert rep["engines"][0]["state"] == "blocked" and "no engine JAR" in rep["engines"][0]["reason"]
+
+
+def test_an_engine_descriptor_that_is_not_strict_yaml_further_down_still_gives_its_identity(tmp_path):
+    """A plain value holding ': ' (an engine's table about text) is no strict YAML; the profile reads the engine's id, version and product all the same."""
+    import zipfile
+    jar = tmp_path / "engine-capacity-0.6.0.jar"
+    with zipfile.ZipFile(jar, "w") as z:
+        z.writestr("META-INF/drishti-engine/capacity.engine.yaml",
+                   "id: capacity\nversion: 0.6.0\nproduct: drishti-platform\ntables:\n  lines:\n    about: Every text of the plan: the settings and the warnings.\n")
+    assert P.jar_engines(jar) == [{"id": "capacity", "version": "0.6.0", "product": "drishti-platform"}]

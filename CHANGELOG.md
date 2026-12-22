@@ -20,6 +20,10 @@
 - **One command pins the engines for production, and the server says loudly which engine is blocked.** `drishti.py production profile --site <folder>` writes the version and
   SHA-384 pin of every installed engine (engine JARs and the Python engines of modules), copies each kit certificate to where the server looks for it, checks the result as the
   server does and lists each engine that would be blocked with the reason (exit 1 then). At start-up the server logs one error line for each blocked engine, naming it and why.
+- **Preview as a role no longer shows a masked author the values their masks hide.** The model designer's *Preview as a role* answered as the chosen role
+  without asking whether the person previewing may read masked values; a model's owner without the raw power could preview their own model as a role with
+  it and read the masked columns in the clear. Such a person is now refused with a 403 in words, as a person with a limited view already was.
+  What a site checks: who holds `bi-author` without the raw power, and whether they used *Preview as a role* (audited as `bi-model-preview-as`).
 - **The first VaR question of a large date reads its scenario P&L on several cores.** An engine's vector input is decoded several files of the date at once
   and still reaches the engine in file order, so every figure is the same. New setting `drishti.engine-lib.read-decoders` (0, the default: the machine's cores, at
   most 8; 1: one file after the other, as before), 32 MB of decoded rows waiting per decoder. On a date of one million positions the scenario P&L is

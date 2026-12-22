@@ -26,11 +26,14 @@ import java.util.function.Function;
  * {@code drishti.hot.resident-dates} 5, {@code drishti.hot.window-dates} 15,
  * {@code drishti.hot.cleanup.grace} 1d, {@code drishti.hot.cleanup.interval} 1h, {@code drishti.hot.freshness.interval} 15m,
  * {@code drishti.hot.disk.max-gb} 50, {@code drishti.hot.disk.min-free-pct} 10, {@code drishti.hot.strict-scopes} false,
- * {@code drishti.hot.warmup.retry-after} 1h (a date whose build failed is not built ahead again before it; a request or an administrator still may).
+ * {@code drishti.hot.warmup.retry-after} 1h (a date whose build failed is not built ahead again before it; a request or an administrator still may),
+ * {@code drishti.hot.warmup.cluster-settle} 10s (on a Drishti*net member: how long its member list stays the same before the warm-up builds,
+ * at start and after a member joins or leaves; 0 builds at once).
  */
 public record HotConfig(boolean enabled, Path dir, int residentDates, int windowDates, String residentMode, long residentMaxMb,
         Duration retouch, double diskMaxGb, int diskMinFreePct, Duration cleanupGrace, Duration cleanupInterval, String warmupAt,
-        String warmupZone, boolean warmupAfterLoad, int warmupThreads, Duration freshnessInterval, boolean strictScopes, Duration retryAfter) {
+        String warmupZone, boolean warmupAfterLoad, int warmupThreads, Duration freshnessInterval, boolean strictScopes, Duration retryAfter,
+        Duration clusterSettle) {
 
     public static final String PREFIX = "drishti.hot.";
 
@@ -64,7 +67,8 @@ public record HotConfig(boolean enabled, Path dir, int residentDates, int window
                 duration(str(get, "cleanup.grace", "1d")), duration(str(get, "cleanup.interval", "1h")),
                 time(get, "warmup.at", "06:00"), str(get, "warmup.zone", ""), bool(get, "warmup.after-load", true),
                 (int) num(get, "warmup.threads", 2), duration(str(get, "freshness.interval", "15m")),
-                bool(get, "strict-scopes", false), duration(str(get, "warmup.retry-after", "1h")));
+                bool(get, "strict-scopes", false), duration(str(get, "warmup.retry-after", "1h")),
+                duration(str(get, "warmup.cluster-settle", "10s")));
     }
 
     /**

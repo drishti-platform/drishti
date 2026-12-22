@@ -50,6 +50,8 @@ public final class HotWarmup {
     /** The targets declared before {@link #start}: rolled then. */
     private final java.util.Set<String> early = new java.util.LinkedHashSet<>();
     private boolean started;                                             // with early, guarded by it
+    /** True while the start waits for the cluster ({@link #holdLoads()}): a load's roll waits for the start too. Guarded by early. */
+    private boolean held;
 
     /**
      * @param businessZone the business calendar's zone (used when {@code drishti.hot.warmup.zone} is empty)
@@ -92,6 +94,13 @@ public final class HotWarmup {
             }
         }
         work.execute(() -> svc.roll(target));
+    }
+
+    /** The start waits (a Drishti*net member settling): a load that is ready meanwhile rolls its targets at the start, not before. */
+    void holdLoads() {
+        synchronized (early) {
+            held = true;
+        }
     }
 
     /**
@@ -165,6 +174,12 @@ public final class HotWarmup {
     public void onTableReady(String table) {
         if (!svc.config().warmupAfterLoad() || !svc.config().enabled()) {
             return;
+        }
+        synchronized (early) {
+            if (held && !started) {                                      // a cluster member still settling: rolled at the start
+                svc.targets().values().stream().filter(t -> t.spec.tables().contains(table)).forEach(t -> early.add(t.spec.target()));
+                return;
+            }
         }
         work.execute(() -> ready(table));
     }

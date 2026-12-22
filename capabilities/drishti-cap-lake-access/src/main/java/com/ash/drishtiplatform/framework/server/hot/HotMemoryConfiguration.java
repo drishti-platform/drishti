@@ -164,20 +164,31 @@ public class HotMemoryConfiguration {
     /**
      * Once the server answers requests, all in the background (the start waits for none of it): the tables that are hot with no read are declared, stale files
      * are removed and the window of each declared target is warmed. Those tables are the ones the modules' targets are built from, the ones the site names
-     * ({@code drishti.hot.target.<name>.enabled: true}) and the ones that were read hot before the restart (they have a folder).
+     * ({@code drishti.hot.target.<name>.enabled: true}) and the ones that were read hot before the restart (they have a folder). On a Drishti*net
+     * member all of it waits until the node has joined and its members have settled ({@link HotClusterGate}): a target that builds each date on one
+     * member can only say which are its own then. After that, a member that joins or leaves rolls every window again.
      */
     @Bean
     public org.springframework.context.ApplicationListener<org.springframework.boot.context.event.ApplicationReadyEvent> hotStart(HotNode node,
             ObjectProvider<com.ash.drishtiplatform.framework.engine.source.SourceRegistry> sources,
-            ObjectProvider<com.ash.drishtiplatform.framework.engine.source.SourceRouter> router, org.springframework.core.env.Environment env) {
+            ObjectProvider<com.ash.drishtiplatform.framework.engine.source.SourceRouter> router, org.springframework.core.env.Environment env,
+            ObjectProvider<com.ash.drishtiplatform.framework.server.net.NetService> net) {
         node.service().heldDates(new TablesDates(router));
-        return e -> node.begin(() -> sources.ifAvailable(r -> r.plugins().forEach(p -> {
+        Runnable begin = () -> node.begin(() -> sources.ifAvailable(r -> r.plugins().forEach(p -> {
             if (p instanceof com.ash.drishtiplatform.framework.common.support.HotDeclares d) {
                 d.declareHot((target, kind) -> node.service().tablesOfModules().contains(kind)
                         || HotConfig.TargetSettings.of(env::getProperty, target).enabled().orElse(false)
                         || java.nio.file.Files.isDirectory(node.service().root().resolve("lake").resolve(target)));
             }
         })));
+        return e -> {
+            HotClusterGate gate = new HotClusterGate(HotClusterGate.of(net::getIfAvailable), node.service().config().clusterSettle(), java.time.Clock.systemUTC());
+            if (!node.service().config().enabled() || gate.alone()) {
+                begin.run();
+            } else {
+                node.afterCluster(gate, begin);
+            }
+        };
     }
 
     /** Runs {@code job} {@code seconds} after its last run ended, for as long as the timers run: no failure of a run, a Java Error neither, ends the series. */
@@ -214,6 +225,29 @@ public class HotMemoryConfiguration {
                     warmup.start();
                 }
             }, org.slf4j.LoggerFactory.getLogger("drishti.hot")));
+        }
+
+        /**
+         * On a Drishti*net member: {@code begin} once the gate says the members have settled, then every window rolled again each time they
+         * change and settle (a member that left: its dates fall to another, which builds them now). One look a second on the hot timer.
+         */
+        void afterCluster(HotClusterGate gate, Runnable begin) {
+            org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger("drishti.hot");
+            log.info("hot warm-up: waits until this Drishti*net member has joined and its members have settled");
+            warmup.holdLoads();
+            every(timers, 1, "cluster settle", () -> {
+                switch (gate.tick()) {
+                    case FIRST -> {
+                        log.info("hot warm-up: Drishti*net members settled {}: the warm-up starts", gate.settled());
+                        begin.run();
+                    }
+                    case CHANGED -> {
+                        log.info("hot warm-up: Drishti*net members now {}: every window rolls again", gate.settled());
+                        workers.getLast().execute(() -> guarded(() -> warmup.runAll("Drishti*net members changed"), log));
+                    }
+                    case NONE -> { }
+                }
+            }, log);
         }
 
         /**

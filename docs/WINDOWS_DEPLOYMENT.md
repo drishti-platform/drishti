@@ -300,14 +300,14 @@ mvn -s ..\sdk\settings.xml "-Ddrishti.home=$env:DRISHTI_HOME" verify
 
 ### Building Banking beside Risk
 
-Install Drishti Risk into your own Maven local repository (`~/.m2/repository`; on Windows `%USERPROFILE%\.m2\repository`), then build Banking against that same repository. Rupaka's build reads the same folder through `DRISHTI_LOCAL_MAVEN_REPO`, Banking's through `--maven-repo`. Without Risk in it, Banking's build stops with "Could not find artifact com.ash.drishtiplatform.risk:risk-quant:jar:..."; a separate, empty Maven repository does not work either, because Risk built into it cannot use the SDK's bills of materials there ("drishti-api-bom ... present, but unavailable").
+Install Drishti Risk into your own Maven local repository (a named folder, `<maven-repo>`), then build Banking against that same repository. Rupaka's build reads the same folder through `DRISHTI_LOCAL_MAVEN_REPO`, Banking's through `--maven-repo`. Without Risk in it, Banking's build stops with "Could not find artifact com.ash.drishtiplatform.risk:risk-quant:jar:..."; a separate, empty Maven repository does not work either, because Risk built into it cannot use the SDK's bills of materials there ("drishti-api-bom ... present, but unavailable").
 
 ```bash
 (cd drishti-risk/java && ./mvnw clean install -DskipTests)
 cd drishti-banking
-python3 tools/app.py --framework <framework> --risk-home <risk> --maven-repo ~/.m2/repository check
-python3 tools/app.py --framework <framework> --risk-home <risk> --maven-repo ~/.m2/repository build
-python3 tools/app.py --framework <framework> --risk-home <risk> --maven-repo ~/.m2/repository pack
+python3 tools/app.py --framework <framework> --risk-home <risk> --maven-repo <maven-repo> check
+python3 tools/app.py --framework <framework> --risk-home <risk> --maven-repo <maven-repo> build
+python3 tools/app.py --framework <framework> --risk-home <risk> --maven-repo <maven-repo> pack
 ```
 
 ```powershell

@@ -15,7 +15,7 @@
 -->
 # Changelog
 
-## Unreleased
+## 2.9.11.i13 (2026-12-22; tag `v2.9.11.i_13`)
 
 - **A module's start-up work can wait for the cluster too.** A builder of hot files hears when the node's warm-up starts (on a Drishti\*net member, once its members have
   settled), so work done once per cluster at start runs only on the member that builds the date ahead.

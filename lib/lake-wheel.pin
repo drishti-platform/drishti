@@ -1,11 +1,11 @@
 # The Drishti Lake Python wheel this Drishti pins: the one place its version is written (tools/lake/lakewheel.py reads it; a test holds
-# drishti-console/requirements.txt to it). It is built from the Lake ref below (tag v0.11.0; until it exists the drill builds it from the Lake checkout and checks the sha256), and the build is reproducible (the same
+# drishti-console/requirements.txt to it). It is built from the Lake ref below (tag v0.11.1; until it exists the drill builds it from the Lake checkout and checks the sha256), and the build is reproducible (the same
 # bytes every time).
 #
 # To get it (Linux, macOS, Windows; needs uv, https://docs.astral.sh/uv/):
-#     git clone https://github.com/drishti-platform/drishti-lake.git && git -C drishti-lake checkout v0.11.0
+#     git clone https://github.com/drishti-platform/drishti-lake.git && git -C drishti-lake checkout v0.11.1
 #     uv build --wheel drishti-lake/python --out-dir <drishti home>/lib/wheels
 # or take it from the release bundle into <drishti home>/lib/wheels. Then `python tools/lake/lakewheel.py` checks it.
-ref=v0.11.0
-version=0.11.0
-sha256=adb95395b9b38b502791e21c4c848cf552733735e9c6b8ba5b977ca5a9a6d8c6
+ref=v0.11.1
+version=0.11.1
+sha256=pending

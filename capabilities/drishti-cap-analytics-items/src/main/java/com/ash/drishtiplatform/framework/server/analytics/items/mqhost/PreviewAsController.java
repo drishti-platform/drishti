@@ -26,6 +26,7 @@ import com.ash.drishtiplatform.framework.server.model.mq.ModelCatalog;
 import com.ash.drishtiplatform.framework.server.model.mq.MqBound;
 import com.ash.drishtiplatform.framework.server.model.mq.MqException;
 import com.ash.drishtiplatform.framework.server.model.mq.MqParser;
+import com.ash.drishtiplatform.framework.server.security.Entitlements;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.util.LinkedHashMap;
@@ -43,7 +44,8 @@ import org.springframework.web.bind.annotation.RestController;
  * Preview as a role (docs/guides/API_REFERENCE.md "Models"; the model designer's *Preview as a role*): {@code POST /bi/models/{ref}/preview-as} with
  * {@code {role, query?}} answers a model query as a reader holding only that role would get it: the role's catalogue access to the model, its row rules,
  * its masks (the role's raw power) and its hidden fields. No user attributes are assumed, so a rule on {@code user.desks} gives no rows. Only a bi-admin or
- * the model's owner may ask, and every preview is audited ({@code bi-model-preview-as}), because it shows answers the asker's own role may not.
+ * the model's owner may ask, and every preview is audited ({@code bi-model-preview-as}), because it shows answers the asker's own role may not. The asker
+ * sees every record and every value themselves: one with a limited view or with masks may not ask, for the role's answer would hold what they may not see.
  */
 @RestController
 @RequestMapping("/api/v1/bi")
@@ -55,12 +57,14 @@ public class PreviewAsController {
     private final MqService mq;
     private final ItemService bi;
     private final AuditLog audit;
+    private final Entitlements entitlements;
 
-    public PreviewAsController(ModelCatalog catalog, MqService mq, ItemService bi, AuditLog audit) {
+    public PreviewAsController(ModelCatalog catalog, MqService mq, ItemService bi, AuditLog audit, Entitlements entitlements) {
         this.catalog = catalog;
         this.mq = mq;
         this.bi = bi;
         this.audit = audit;
+        this.entitlements = entitlements;
     }
 
     @PostMapping("/models/{ref}/preview-as")
@@ -77,6 +81,10 @@ public class PreviewAsController {
                     + ") may preview it as another role");
         }
         catalog.requireNotLimited(p, mine);                                     // the role's answer may hold records a row rule hides from the asker
+        if (!entitlements.rawPower(p) || !entitlements.raw(p)) {               // ... and values a mask hides from them
+            throw new DrishtiException(ErrorCode.BI_FORBIDDEN, "preview as a role is for a person who sees every value: masked values are hidden from "
+                    + p.user() + ", and the role's answer may hold them");
+        }
         JsonNode q = body.path("query");
         ObjectNode query = q.isObject() ? ((ObjectNode) q).deepCopy() : com.fasterxml.jackson.databind.node.JsonNodeFactory.instance.objectNode();
         query.put("mq", 1);

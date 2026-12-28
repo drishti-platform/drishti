@@ -336,6 +336,9 @@ class SecurityHeaders(BaseHTTPMiddleware):
         response = await call_next(request)
         path = request.url.path
         policy = worker_csp(request.headers.get("host", ""), _base_path.of(request)) if path == WORKER else PLAYGROUND_CSP if path == PLAYGROUND_FRAME else CSP
+        events = getattr(request.app.state, "events", None)
+        if policy is CSP and events is not None and events.enabled:       # joined Drishti Events: its server is the one other address pages reach
+            policy = CSP.replace("connect-src 'self'", "connect-src 'self' " + events.csp_sources())
         response.headers.setdefault("Content-Security-Policy", policy)
         if path.startswith(PYODIDE) and response.status_code == 200:
             response.headers["Cache-Control"] = "public, max-age=31536000, immutable"   # the URL names the version
@@ -645,6 +648,11 @@ def create_app(settings: Settings) -> FastAPI:
     from core.oidc import Oidc
 
     app.state.oidc = Oidc(settings, app.state.auth)
+    from core.events_join import EventsJoin
+
+    app.state.events = EventsJoin(settings, app.state.oidc.enabled)     # joining Drishti Events: off unless events.enabled (core/events_join.py)
+    if app.state.events.problem:
+        logging.getLogger("drishti.console.events").warning("Drishti Events: %s", app.state.events.problem)
     from core.settings import UserSettings
 
     app.state.user_settings = UserSettings(user_ttl, stamps)
@@ -773,6 +781,8 @@ def create_app(settings: Settings) -> FastAPI:
     app.include_router(render_routes.router)            # the client-side renderer's playground (INTEGRATION_GUIDE.md section 1.6.8)
     app.include_router(elements_routes.router)          # the Drishti Elements gallery (Drishti Elements' docs/DESIGN.md)
     app.include_router(auth_routes.router)
+    from routes import events_routes
+    app.include_router(events_routes.router)            # POST /api/events-ticket: the person's token for Drishti Events (404 while not joined)
     app.include_router(studio_routes.router)
     app.include_router(build_routes.router)
     app.include_router(pack_routes.router)

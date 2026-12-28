@@ -17,6 +17,11 @@
 
 ## Unreleased
 
+- **Your applications can follow each other through Drishti Events, when your administrator joins the console.** An Events button in the top bar
+  (and the phone bar) shows connected, off or unreachable, in words for screen readers, and holds your two switches, Share and Receive, one pair for all
+  your applications, kept at the Events server and drawn at once wherever you change them; a switch your administrator locked shows its reason. Joining
+  is configuration only (`events:` in the console, `drishti.events.client.*` on the server) and off as shipped: off, there is no button, no script and no
+  connection. The page signs in with your single sign-on ID token, or a short ticket the server mints through the Events Java client.
 - **A module's start-up work can wait for the cluster too.** A builder of hot files hears when the node's warm-up starts (on a Drishti\*net member, once its members have
   settled), so work done once per cluster at start runs only on the member that builds the date ahead.
 - **Elements 4.2.1 is vendored** (`vendor/drishti-elements/4.2.1/`, replacing 4.2.0; the renderer folder is `static/render/4.2.1/`): a chart category the

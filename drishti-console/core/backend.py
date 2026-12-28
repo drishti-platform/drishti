@@ -939,6 +939,11 @@ class BackendClient:
         """Whether a session still stands, with its user as they are now (roles, password change due); 401 when it ended."""
         return await self._get(f"/auth/sessions/{quote(session_id, safe='')}", service)
 
+    async def events_ticket(self, ident) -> dict:
+        """A five-minute Drishti Events ticket for the signed-in person, minted by the server through the Events Java client
+        (``drishti.events.client.*``); :class:`BackendError` 404 when the server has not joined, 503 when the Events server cannot mint."""
+        return await self._send("POST", "/events/ticket", ident, timeout=4.0)
+
     async def end_session(self, session_id: str, service) -> None:
         """Ends a session on the server (sign-out): its cookie no longer signs anyone in, on any console."""
         await self._send("DELETE", f"/auth/sessions/{quote(session_id, safe='')}", service)

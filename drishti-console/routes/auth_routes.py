@@ -29,6 +29,8 @@ from core.oidc import COOKIE as OIDC_COOKIE
 from core.oidc import TTL as OIDC_TTL
 from core.oidc import OidcError
 from core.csrf import json_body
+from core.events_join import SSO_COOKIE as EVENTS_SSO
+from core.events_join import TICKET_PATH as EVENTS_PATH
 from core.nextpath import safe_next
 from routes.common import ident, render
 
@@ -131,6 +133,9 @@ async def oidc_callback(request: Request, code: str = "", state: str = "", error
     r = RedirectResponse(await _landing(request, profile, _safe_next(target)), status_code=303)
     r.delete_cookie(OIDC_COOKIE, path="/auth/oidc")
     _keep(r, auth, profile, session)
+    events = request.app.state.events
+    if events.enabled and events.mode == "oidc":           # Drishti Events signs in with the same provider: keep the ID token for it alone
+        r.set_cookie(EVENTS_SSO, id_token, httponly=True, samesite="strict", secure=auth.secure_cookie, max_age=auth.session_ttl, path=EVENTS_PATH)
     return r
 
 
@@ -161,6 +166,7 @@ async def logout(request: Request):
         #                                                                                their next session re-check (auth.recheck_seconds)
     r = RedirectResponse("/?signedout=1" if auth.enabled else "/", status_code=303)
     r.delete_cookie(auth.cookie)
+    r.delete_cookie(EVENTS_SSO, path=EVENTS_PATH)
     # what pages kept in this browser (a basket, drafts, filters: window.Drishti.key) goes too: the next person starts clean. The theme
     # comes back from the next person's settings (data-user-theme) when they sign in
     r.headers["Clear-Site-Data"] = '"storage"'

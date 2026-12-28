@@ -52,6 +52,7 @@ almost everything here; it is all under **Admin** in the top bar. Every setting 
 27. [AI: model providers and MCP servers](#27-ai-model-providers-and-mcp-servers)
 28. [Write-back and approvals](#28-write-back-and-approvals-switch-on-and-run)
 29. [The Admin pages at a glance](#29-the-admin-pages-at-a-glance)
+30. [Drishti Events: join, or stay out](#30-drishti-events-join-or-stay-out)
 
 ## 1. Signing in and out
 
@@ -2906,4 +2907,44 @@ has them ([DATA_LAKE_GUIDE.md section 2.2.1](DATA_LAKE_GUIDE.md#221-tables-by-sy
 **Admin changes go to the site folder.** Everything an administrator saves in these pages (a lake entry, a connector, a switch, a routing rule) is written
 to the site folder (`drishti.site.dir`), never into the release; the release folder is read only. Which folder it is, how to give it to the service
 user and how the layers combine are in [OPERATIONS_GUIDE.md, Lay out the machine](OPERATIONS_GUIDE.md#production-deployment-linux).
+
+## 30. Drishti Events: join, or stay out
+
+Drishti Events is a separate server that carries **signals** between the applications one person has open: "this instrument was
+picked", "this book is in focus". It never carries data: an application that hears a signal loads the figures itself, under its own
+rights. Whether this instance joins is **configuration only, and off as shipped**. Off means exactly as before: no Events button, no
+script for it, no ticket asked, no connection opened, and the pages' Content-Security-Policy unchanged.
+
+**Joining.** Three steps; each takes effect at the next start.
+
+1. At the Events server, register the console as an application: its public origin (for example `https://drishti.example.org`) under
+   `drishti.events.apps`, a realm, and an application key in an environment variable there (the Events server's own guide).
+2. The console's `events:` block (`drishti-console/config/application.yaml`, or the site settings):
+
+   ```yaml
+   events:
+     enabled: true                              # DRISHTI_EVENTS_ENABLED
+     url: wss://events.example.org/events       # DRISHTI_EVENTS_URL: the Events server's WebSocket address
+     sign_in: auto                              # oidc | ticket | auto
+   ```
+
+3. How people sign in to the Events server (`sign_in`):
+   - **oidc** (the default when the console signs people in with single sign-on, `auth.oidc`): the console keeps each person's
+     single sign-on ID token at sign-in, in an HttpOnly cookie read only by `POST /api/events-ticket`, and hands it to that person's page.
+     At the Events server, set `oidc.issuer` to the same provider and `oidc.audience` to the console's client id (`auth.oidc.client_id`).
+     When the kept token has run out, a ticket (below) is used if the server mints them; otherwise the person is asked to sign in again.
+   - **ticket** (a console with its own sign-in, and demonstrations): the Drishti server mints a five-minute ticket for the signed-in
+     person through the Events Java client. Server settings: `drishti.events.client.enabled: true`, `drishti.events.client.url` (the
+     Events server's public `https://` address) and the application key in the environment variable that `drishti.events.client.key-env`
+     names (default `DRISHTI_EVENTS_APP_KEY`). The key is never written in a settings file and never logged.
+
+Every key is in [CONFIGURATION.md](../admin/CONFIGURATION.md) (`events.*` for the console, `drishti.events.client.*` for the server).
+
+**What people get.** An **Events** button in the top bar of every page (and in the phone bar), with a dot and words for screen readers:
+connected, off, or unreachable. Its menu holds the person's two switches, **Share** and **Receive**, one pair for all their
+applications, kept at the Events server. An administrator's default and locks per role are set at the Events server
+(`drishti.events.switches`); a locked switch is drawn locked with its reason.
+
+**When the Events server is down.** The console works as before: pages draw without waiting, the button says "cannot be reached" and
+tries again with a growing pause, and `POST /api/events-ticket` answers 503 within a few seconds; the server logs it at most once a minute.
 

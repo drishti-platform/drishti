@@ -2656,6 +2656,7 @@ they are not a public API and have no stability promise, but a script that must 
 | `GET /api/view/{kind}/{id}`, `GET /api/raw/{kind}/{id}`, `GET /api/series/{kind}/{id}` | a view, the raw document, a field over time | `/views/{kind}/{id}`, `/entities/{kind}/{id}/raw`, `/history/{kind}/{id}/series` |
 | `GET /api/stream/{kind}/{id}`, `GET /api/channel`, `GET /api/channel/who`, `POST /api/channel/{cid}` | live updates: one stream per browser (the channel) to which views subscribe | `/views/{kind}/{id}/stream`, `/alerts/stream`, `/me/monitors/{name}/stream` |
 | `GET /api/monitor-stream/{name}`, `GET /api/alerts/stream` | a monitor's and the user's notification stream | `/me/monitors/{name}/stream`, `/alerts/stream` |
+| `POST /api/events-ticket` | the signed-in person's token for Drishti Events (`{token, expiresAt}`, never cached): the kept single sign-on ID token while valid, else a ticket; 404 while the console has not joined (ADMIN_GUIDE.md section 30) | `/events/ticket` |
 | `PATCH /api/settings`, `POST /api/packs`, `POST /api/tokens`, `DELETE /api/tokens/{id}` | the user's settings, active packs and personal API tokens | `/me/settings`, `/me/packs`, `/me/tokens` |
 | `GET` and `POST /api/notes/{kind}/{id}`, `PUT` and `DELETE /api/notes/{noteId}` | notes (deprecated) | `/notes/...` |
 | `PUT` and `DELETE /api/layout/{sutra}/{kind}`, `GET` and `POST .../promotion` | personal layouts and promoting one to a Sutra | `/me/layouts/...` |
@@ -3073,7 +3074,7 @@ What each outcome of the question looks like: **published** opens the board; **f
 
 The console calls these server routes and no route this reference does not list. Their stability is `console`: they serve the console
 and its embedded renderer, are **not part of the API 1.0 promise** and may change with the console in any release. The first four answer
-only the console's service identity; the last two are the console's one call for a family of routes whose stable rows are in
+only the console's service identity; the fifth answers the signed-in person, for the console's Drishti Events button; the last two are the console's one call for a family of routes whose stable rows are in
 sections 13 and 14.
 
 | Method | Path | Does |
@@ -3082,6 +3083,7 @@ sections 13 and 14.
 | `GET` | `/embed/jwks` | the server's public key for embed tokens |
 | `GET` | `/embed/check` | asked every `embed.recheck_seconds` for a stream the console holds open: the token passed every check just now |
 | `GET` | `/embed/apps/origins` | the origins of every enabled host application: the console's CORS allow-list |
+| `POST` | `/events/ticket` | the signed-in person's five-minute Drishti Events ticket `{token, expiresAt}`, minted through the Events Java client (ADMIN_GUIDE.md section 30); 404 while `drishti.events.client.enabled` is off, 401 for no person, 503 when the Events server cannot mint |
 | `POST` | `/alerts/{action}` | `action` is `acknowledge`, `resolve`, `snooze` or `assign` (section 14) |
 | `POST` | `/approvals/{kind}/{id}/{action}` | `action` is `approve`, `reject` or `withdraw` (section 13) |
 

@@ -731,7 +731,7 @@ formula workbook that recomputes its figures; phone support across the domain ve
 **Status: analysis** (internal; owner: the product owner; every web source read on **2026-11-11**). It answers one question: **does any
 commercial product have Drishti's micro-kernel plus module (plug-in) architecture for data, BI and risk, and how does Drishti compare?**
 Vendor-by-vendor capability (risk measure, regulatory capital, XVA, pricing, deal positioning) is in [COMPETITIVE_ANALYSIS.md](COMPETITIVE_ANALYSIS.md); Power BI
-area by area is in [README.md](../guides/rupaka/README.md#drishti-bi-and-power-bi-compared). This page covers only the **architecture**: how each product is extended,
+area by area is in [README.md](../guides/rupaka/README.md#what-drishti-bi-does-and-what-it-does-not-yet). This page covers only the **architecture**: how each product is extended,
 packaged and deployed. Every vendor statement is the vendor's own (we have tested none of these products); a statement we could not
 source says **not verified**.
 
@@ -782,7 +782,7 @@ loaded.
 | **Grafana plugins** | data source, panel and app plugins | app plugin bundles data sources, visuals and dashboards | **Yes**: three plugin types, five signature levels [G1] | self-hosted or Grafana Cloud (private plugins cannot be installed in Cloud) [G1] | by signature level: Grafana, Enterprise, Community, Commercial, Private [G1] |
 | **Apache Superset** | open-source BI | BI on the customer's own database | **Partial**: an extension architecture under development [SU1] | self-hosted | open source (Apache Software Foundation) |
 | **Kubernetes operators** | software extensions that manage an application through custom resources | placement, upgrade, leader election | not a product; a pattern [K1] | any Kubernetes cluster | n/a |
-| **Power BI** | Microsoft BI | BI and pivot | **Partial**: custom visuals and connectors on a closed core | see [README.md](../guides/rupaka/README.md#drishti-bi-and-power-bi-compared) | see that page |
+| **Power BI** | Microsoft BI | BI and pivot | **Partial**: custom visuals and connectors on a closed core | see [README.md](../guides/rupaka/README.md#what-drishti-bi-does-and-what-it-does-not-yet) | see that page |
 | **Tableau** | BI | BI and dashboards | **Partial**: dashboard and viz extensions (JavaScript, a manifest) [T1] | not checked here | not checked here |
 | **Qlik Sense** | BI with an associative engine | BI | **Partial**: visualization extensions (a zip with `.qext`); nebula.js for new work [Q1][Q2] | Qlik Cloud and client-managed [Q2] | not checked here |
 | **Looker** | BI on a semantic model (LookML) | the model as code, packaged content | **Partial**: Marketplace blocks (LookML models), applications on the extension framework [L1] | Google Cloud [L1] | not checked here |
@@ -847,7 +847,7 @@ does not have.
 
 All four extend a **closed BI core** with front-end pieces; none loads server-side domain logic as a package:
 
-- **Power BI**: custom visuals and connectors; the full comparison is [README.md](../guides/rupaka/README.md#drishti-bi-and-power-bi-compared).
+- **Power BI**: custom visuals and connectors; the full comparison is [README.md](../guides/rupaka/README.md#what-drishti-bi-does-and-what-it-does-not-yet).
 - **Tableau**: dashboard extensions and viz extensions, JavaScript with a manifest, served over HTTPS [T1].
 - **Qlik Sense**: visualization extensions; the Extension API is legacy and nebula.js is recommended for new work; Qlik Cloud takes a zip
   of up to 30 MB [Q1][Q2].

@@ -208,7 +208,7 @@ moved:
   - {from: 'docs/contracts/samples/world-economy.md', to: 'docs/contracts/packs/world-economy.md', how: redirect, note: 'section <leaf> is now <pack>.md#example-world-economy-<leaf>'}
   - {from: 'help:pvf-loading', to: 'help:bank-data-guide', how: merge, note: 'Help slug; help.yaml moved: redirects the old address'}
   - {from: 'help:bi-report-models', to: 'help:bi-tables-models#models-and-datasets-for-reports', how: merge, note: 'Help slug'}
-  - {from: 'help:bi-and-power-bi', to: 'help:bi-guide#drishti-bi-and-power-bi-compared', how: merge, note: 'Help slug'}
+  - {from: 'help:bi-and-power-bi', to: 'help:bi-guide#what-drishti-bi-does-and-what-it-does-not-yet', how: merge, note: 'Help slug'}
   - {from: 'help:sharing-and-discussion', to: 'help:user-guide#sharing-and-discussion', how: merge, note: 'Help slug'}
   - {from: 'help:data-samples', to: 'help:docs-contracts-readme', how: merge, note: 'Help slug'}
   - {from: 'drishti-console/web/guides/developer.md', to: 'docs/guides/API_REFERENCE.md', how: merge, note: 'section Developer: API references; help.yaml developer: doc + section'}
@@ -576,7 +576,8 @@ moved:
   - {from: 'docs/guides/FLIGHT_GUIDE.md#71-python', to: 'docs/guides/INTEGRATION_GUIDE.md#21471-python', how: redirect, note: 'merged into the integration guide'}
   - {from: 'docs/guides/FLIGHT_GUIDE.md#72-java', to: 'docs/guides/INTEGRATION_GUIDE.md#21472-java', how: redirect, note: 'merged into the integration guide'}
   - {from: 'docs/guides/FLIGHT_GUIDE.md#73-jdbc-dbeaver-datagrip-any-jdbc-program', to: 'docs/guides/INTEGRATION_GUIDE.md#21473-jdbc-dbeaver-datagrip-any-jdbc-program', how: redirect, note: 'merged into the integration guide'}
-  - {from: 'docs/guides/FLIGHT_GUIDE.md#74-odbc-excel-power-bi-tableau', to: 'docs/guides/INTEGRATION_GUIDE.md#21474-odbc-excel-power-bi-tableau', how: redirect, note: 'merged into the integration guide'}
+  - {from: 'docs/guides/FLIGHT_GUIDE.md#74-odbc-excel-power-bi-tableau', to: 'docs/guides/INTEGRATION_GUIDE.md#21474-odbc-spreadsheets-and-bi-tools', how: redirect, note: 'merged into the integration guide'}
+  - {from: 'docs/guides/INTEGRATION_GUIDE.md#21474-odbc-excel-power-bi-tableau', to: 'docs/guides/INTEGRATION_GUIDE.md#21474-odbc-spreadsheets-and-bi-tools', how: redirect, note: 'heading retitled'}
   - {from: 'docs/guides/DEVELOPER_GUIDE.md#111-before-you-start', to: 'docs/guides/INTEGRATION_GUIDE.md#31-before-you-start', how: redirect, note: 'merged into the integration guide'}
   - {from: 'docs/guides/DEVELOPER_GUIDE.md#112-your-first-five-calls', to: 'docs/guides/INTEGRATION_GUIDE.md#32-your-first-five-calls', how: redirect, note: 'merged into the integration guide'}
   - {from: 'docs/guides/DEVELOPER_GUIDE.md#113-clients-scripts-notebooks-and-excel', to: 'docs/guides/INTEGRATION_GUIDE.md#33-clients-scripts-notebooks-and-excel', how: redirect, note: 'merged into the integration guide'}

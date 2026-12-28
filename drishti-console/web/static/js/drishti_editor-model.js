@@ -234,11 +234,11 @@
     });
   }
 
-  /* DAX to Rachana: the server converts and names exactly what it could not */
+  /* A measure formula to Rachana: the server converts and names exactly what it could not */
   function daxBox(ctx, panel) {
     var h = ctx.h;
-    panel.appendChild(h('h3', { text: 'Convert DAX to Rachana' }));
-    var input = h('input', { type: 'text', 'data-dax-input': '', 'aria-label': 'DAX expression', placeholder: 'CALCULATE(SUM(trades[MTM]), ALL(desks))', class: 'ed-in' });
+    panel.appendChild(h('h3', { text: 'Convert a measure formula' }));
+    var input = h('input', { type: 'text', 'data-dax-input': '', 'aria-label': 'Measure formula', placeholder: 'CALCULATE(SUM(trades[MTM]), ALL(desks))', class: 'ed-in' });
     var out = h('div', { 'data-dax-output': '' });
     panel.appendChild(input);
     panel.appendChild(addButton(ctx, 'Convert', 'data-dax-convert', function () {

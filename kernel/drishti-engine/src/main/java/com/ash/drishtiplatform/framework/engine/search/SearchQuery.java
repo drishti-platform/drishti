@@ -147,7 +147,7 @@ public record SearchQuery(String head, String condition, String orderBy, boolean
     private static final Pattern SUFFIX = Pattern.compile("(?i)^(order\\s+by|limit)\\s.*");
 
     /**
-     * A command that lists entities to pick from, as a Bloomberg terminal does:
+     * A command that lists entities to pick from, as a market-data terminal does:
      * <ul>
      *   <li>{@code TRD MX-200000}: trades whose id starts with MX-200000 (ignoring case); {@code TRD *100*}: ids containing 100;</li>
      *   <li>{@code TRD productType=Revolver}, {@code TRD notional > 10m and currency = usd}: trades whose fields match;</li>

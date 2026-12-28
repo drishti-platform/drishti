@@ -2351,7 +2351,7 @@ The palette among the round tools of the top bar offers twelve themes (three of 
 | Terminal (default) | `terminal` | dark navy, amber accents |
 | Parchment | `light` | light, warm paper |
 | Blue | `blue` | light page; Sajha's blue: a navy-to-blue top bar with white text |
-| Wall Street | `wallstreet` | dark, the Bloomberg colours: black, amber, yellow |
+| Wall Street | `wallstreet` | dark, trading-terminal colours: black, amber, yellow |
 | Green | `green` | light page; Sajha's green: a deep-green top bar with white text |
 | Crimson | `crimson` | light page; a crimson-deep to crimson to indigo top bar with white text, deep-crimson headings |
 | Crimson dark | `crimson-dark` | the same crimson on a dark page |
@@ -2363,7 +2363,7 @@ The palette among the round tools of the top bar offers twelve themes (three of 
 
 **Choosing one.** Pick by the room and the screen, not by taste alone: a dark theme (Terminal, Wall Street, Crimson dark, Simple dark or one of the
 three Terminal hues) for a trading floor, a wall screen or long sessions; a light one (Parchment, Blue, Green, Crimson, Simple) for a bright office,
-a projector or anything you print or capture for a document. Wall Street is for people who read Bloomberg all day. A desk that wants its
+a projector or anything you print or capture for a document. Wall Street is for people who read a trading terminal all day. A desk that wants its
 screens told apart at a glance can give each its own Terminal hue. Your choice follows you (below); an administrator sets the default for
 everyone with `ui.default_theme` ([CONFIGURATION.md](../admin/CONFIGURATION.md)), and *My account → Settings → Theme* or
 `PATCH /api/v1/me/settings` (`"theme": "terminal-blue"`, [API_REFERENCE.md](API_REFERENCE.md)) set it too.

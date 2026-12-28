@@ -910,7 +910,7 @@ and the in-memory lake, each with the same entitlements, masks, busy protection 
 
 The exact form of every request, its schema and its errors are in the [reference](#2-data-out-drishtis-data-to-any-client-with-arrow-flight); a hands-on walk from a token to a
 pandas DataFrame is [tutorial 17](../tutorials/17-data-out-with-arrow-flight.md); the clients have their own sections
-in the reference ([Python](#21471-python), [Java](#21472-java), [JDBC](#21473-jdbc-dbeaver-datagrip-any-jdbc-program), [ODBC](#21474-odbc-excel-power-bi-tableau)).
+in the reference ([Python](#21471-python), [Java](#21472-java), [JDBC](#21473-jdbc-dbeaver-datagrip-any-jdbc-program), [ODBC](#21474-odbc-spreadsheets-and-bi-tools)).
 Working examples to start from, every one read only (Python notebooks from a token to a pandas DataFrame, a live stream, DuckDB and the
 in-memory lake; Java; Excel through Python) are in [examples/clients](../../examples/clients/README.md). Later: C#/.NET, R and Go client sections (the service already answers any Flight client). How the service is built and why: [DATA_ARCHITECTURE.md section 11](../architecture/DATA_ARCHITECTURE.md#11-arrow-flight-drishtis-data-to-any-client).
 
@@ -1153,7 +1153,7 @@ type: `TABLE`. A tool's browse never fails on a model the person may not read: i
 (`UNIMPLEMENTED`, read only); `EXPLAIN` (the BI SQL console answers it); a statement that names no model (`DRS-5603`, with how to name
 one). Prepared statements are read only and stateless: preparing returns the result's schema, executing reads it.
 
-Clients: [JDBC](#21473-jdbc-dbeaver-datagrip-any-jdbc-program) (DBeaver, DataGrip, any JDBC program; the driver is one jar) and [ODBC](#21474-odbc-excel-power-bi-tableau)
+Clients: [JDBC](#21473-jdbc-dbeaver-datagrip-any-jdbc-program) (DBeaver, DataGrip, any JDBC program; the driver is one jar) and [ODBC](#21474-odbc-spreadsheets-and-bi-tools)
 (an installer, so not on machines where nothing may be installed). The statements and the catalog calls are in the
 [reference](#2146-flight-sql), section 2.14.6.
 
@@ -1453,7 +1453,7 @@ with a model and a statement it runs the statement:
 **Errors.** The driver shows the service's message, starting with its code: `DRS-5603` (no model named, a statement DSQL refuses, with
 the BI SQL code in the words), `DRS-5602` (the token or the person may not read the model), `DRS-5604` (the rows limit of your role).
 
-##### 2.14.7.4 ODBC (Excel, Power BI, Tableau)
+##### 2.14.7.4 ODBC (spreadsheets and BI tools)
 
 **Install.** An Arrow Flight SQL ODBC driver (third-party). It is an **installer**, so it cannot go on machines where no program may be
 installed: there, use the JDBC jar (7.3) or the Python client (7.1), or get an Excel workbook from a Flight read through Python
@@ -1465,7 +1465,7 @@ when it passes such properties as headers; otherwise begin each statement with a
 
 **Read.** In Excel: Data → Get Data → From ODBC → the DSN → a schema (a BI model) → a table (one of its aliases), or Advanced options
 with a statement such as `-- model: <model>@1` then `SELECT <alias>.<FIELD>, MEASURE('<measure>') FROM <alias> GROUP BY <alias>.<FIELD>`. In
-Power BI the same through its ODBC connector. The answer is the same as the JDBC example's (the same
+any BI tool with an ODBC connector, the same. The answer is the same as the JDBC example's (the same
 service answers both); the ODBC driver itself is not part of Drishti's test runs.
 
 **Errors.** The tool shows the service's message, starting with its code (`DRS-5603` no model named or a statement refused, `DRS-5602`

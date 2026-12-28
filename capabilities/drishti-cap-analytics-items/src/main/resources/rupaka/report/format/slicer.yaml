@@ -46,7 +46,7 @@ properties:
     type: string
     pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$"
     x-label: Sync group
-    x-hint: Slicers with the same group name, on any page, share one choice (Power BI's sync slicers).
+    x-hint: Slicers with the same group name, on any page, share one choice (synced slicers).
     x-hook: format-sync-group
     x-group: Slicer
   default:

@@ -2444,7 +2444,7 @@ end to end: backend, data, screens, JavaScript, Help.
 | **Licence** | Which modules may this customer run, within which limits? | the customer's licence |
 | **Module** | Does this capability exist here? | installed ∧ licensed ∧ enabled by an administrator |
 | **Lens** | Which experience does a person work in? (Market, World, ...) | its definition; offered only when every module it needs is on |
-| **Function** | Which functions (command words such as CRV, FX, EQV, NEWS) may be used? | each belongs to one module; lenses bundle functions; roles are granted or denied single functions on top (as Bloomberg entitles functions) |
+| **Function** | Which functions (command words such as CRV, FX, EQV, NEWS) may be used? | each belongs to one module; lenses bundle functions; roles are granted or denied single functions on top (as market-data terminals entitle functions) |
 | **Permission** | Which lenses may this person open, and what may they do inside? | their roles and attributes; row rules and masks inside |
 
 ```

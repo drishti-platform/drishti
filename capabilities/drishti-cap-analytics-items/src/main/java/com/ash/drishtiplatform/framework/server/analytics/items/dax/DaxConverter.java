@@ -24,7 +24,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Converts common DAX measure patterns to Rachana (the cookbook of docs/guides/RACHANA_REFERENCE.md). There is no DAX engine: this only rewrites text into the one
+ * Converts common measure-formula patterns ({@code CALCULATE}, {@code ALL}, {@code SUMX} and their kin) to Rachana (the measures cookbook of docs/guides/RACHANA_REFERENCE.md).
+ * There is no second formula engine: this only rewrites text into the one
  * grammar, and names exactly what it did not convert rather than guessing.
  */
 public final class DaxConverter {
@@ -45,7 +46,7 @@ public final class DaxConverter {
 
     private DaxConverter() {}
 
-    /** Converts one DAX expression, or a {@code Name = expression} measure definition. */
+    /** Converts one measure formula, or a {@code Name = expression} measure definition. */
     public static Result convert(String dax) {
         DaxConverter c = new DaxConverter();
         String body = dax == null ? "" : dax.strip();

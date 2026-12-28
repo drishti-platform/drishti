@@ -7334,15 +7334,15 @@ Where each part lives is in the table "Who computes each part" above; the design
 [About this page: the design of context help](#about-this-page-the-design-of-context-help); how to write the text is in the
 [pack developer guide](BUILD_GUIDE.md#72-about-text-and-glossary).
 
-## DAX-to-Rachana cookbook
+## Measures cookbook
 
-A DAX author's first map of Rachana. There is no DAX engine: one grammar. `drishti.py bi dax "..."` and the model editor's Tables tab (**Convert DAX to Rachana**) apply this table and name exactly what they did not convert.
+A first map of Rachana for an author who knows the measure formulas of other BI tools (`CALCULATE`, `ALL`, `SUMX` and their kin). There is no second formula engine: one grammar. `drishti.py bi dax "..."` and the model editor's Tables tab (**Convert a measure formula**) apply this table and name exactly what they did not convert.
 
-| DAX | Rachana |
+| Familiar formula | Rachana |
 |---|---|
 | `SUM(t[C])`, `AVERAGE`, `MIN`, `MAX`, `DISTINCTCOUNT`, `COUNTROWS(t)` | `sum(t.C)`, `avg`, `min`, `max`, `distinct(t.C)`, `count(t)` |
 | `DIVIDE(a, b)` | `ratio(a, b)` (null on a zero divisor) |
-| `CALCULATE(m, t[C] = "x")` | `calc(m, ignore = [t.C], where = t.C == 'x')`: a DAX filter argument **replaces**; Rachana's `where` adds, so say `ignore` too |
+| `CALCULATE(m, t[C] = "x")` | `calc(m, ignore = [t.C], where = t.C == 'x')`: a filter argument there **replaces**; Rachana's `where` adds, so say `ignore` too |
 | `KEEPFILTERS(cond)` | `where = cond` |
 | `ALL(t[C])`, `REMOVEFILTERS(t[C])` | `ignore = [t.C]` |
 | `ALL()`, `REMOVEFILTERS()` | `ignore = ALL` |
@@ -7356,7 +7356,7 @@ A DAX author's first map of Rachana. There is no DAX engine: one grammar. `drish
 | `SELECTEDMEASURE()` in a calculation item | `SELECTED` |
 | a calculated table | a virtual table with `from: { model: ..., query }`; see [Tables](rupaka/TABLES_AND_MODELS.md) |
 
-Not converted, and named when met: DAX's `VAR`/`RETURN`, `RANKX`, `SWITCH`, `FILTER` over a whole table, `SUMX` over a table without `VALUES`. Write those by hand from the patterns above.
+Not converted, and named when met: `VAR`/`RETURN`, `RANKX`, `SWITCH`, `FILTER` over a whole table, `SUMX` over a table without `VALUES`. Write those by hand from the patterns above.
 
 ## Inline panels on the core fragments
 

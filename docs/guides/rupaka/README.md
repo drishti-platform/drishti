@@ -63,7 +63,7 @@ Each page numbers its own sections from 1, so a reference names the page and the
 | Open a group, a sector or a correlation computed from the data | [Groupings and analytics](GROUPINGS_AND_ANALYTICS.md) |
 | Grant the powers, set the limits | [ADMIN_GUIDE.md](../ADMIN_GUIDE.md#34-bi-powers-rupaka), [CONFIGURATION.md](../../admin/CONFIGURATION.md) |
 | Call it from a program or the command line | [API_REFERENCE.md](../API_REFERENCE.md), [CLI_REFERENCE.md](../CLI_REFERENCE.md#bi-workspaces-and-the-catalogue-rupaka) |
-| Compare this with Power BI, honestly: leads and gaps | [Drishti BI and Power BI compared](#drishti-bi-and-power-bi-compared) |
+| What it does, and what is not built yet | [What Drishti BI does, and what it does not yet](#what-drishti-bi-does-and-what-it-does-not-yet) |
 | Fix a problem | [Reports, settings, limits and problem codes](REPORTS.md#9-settings-limits-and-problem-codes), [OPERATIONS_GUIDE.md](../OPERATIONS_GUIDE.md#21-troubleshooting) |
 
 A good first hour: read [Reports, sections 2 to 4](REPORTS.md#2-getting-in-the-bi-menu-the-rail-and-bi-go), set up the stack of the
@@ -91,97 +91,32 @@ A good first hour: read [Reports, sections 2 to 4](REPORTS.md#2-getting-in-the-b
 - The tutorial of a topic that spans pages (Pivot, Reports) keeps its set-up under **Before you start** on its first page; the others link to it.
 - One home per fact: a page links to the page that owns a fact rather than repeating it.
 
-## Drishti BI and Power BI compared
+## What Drishti BI does, and what it does not yet
 
-**Power BI facts checked against Microsoft's documentation on 2026-11-09.** Power BI changes monthly and licensing changes often, so check
-[Microsoft's pricing page](https://www.microsoft.com/en-us/power-platform/products/power-bi/pricing) and the linked articles before quoting anything
-here. This page quotes no prices. [What was checked, and what could not be](#8-what-was-checked-and-what-could-not-be) lists every source and what could not be verified.
+Each item below is built and checked. None of them is a claim about speed.
 
-**How to read the status of a Drishti claim.** Every Drishti row says one of these, and nothing else counts as a capability:
-
-| Label | Meaning |
-|---|---|
-| **Built** | in the product today; checked in the code or a current guide |
-| **Built, in part** | the part stated is built; the rest is not |
-| **Not built** | not in the product, and never counted as a lead |
-
-The **Lead today** column looks only at what ships today. Where Power BI has something Drishti does not, the lead stays with Power BI.
-
-### 1. The verdict
-
-- **Power BI is the better general-purpose BI tool**, and by a wide margin: visuals, DAX, Excel, Teams and Office, Copilot, mobile apps, connectors and community.
-- **Drishti is the better tool for a narrower job:** numbers on your own machines, where a total that does not add up must still be right and each figure must be explainable.
-- **Its clearest leads are built:** a provenance record for every pivot answer, numbers made as each recipient in subscriptions, and refusal rather than a guessed join.
-- **Speed is not compared.** No like-for-like benchmark of the two exists, so nothing here says either is faster.
-- **Most organisations would run both**, Power BI for enterprise reporting and Drishti for data that must stay on your own machines. Drishti can feed Power BI through ODBC ([section 6](#6-where-they-differ-by-design)).
-
-### 2. Side by side
-
-| Area | Power BI | Drishti | Drishti status | Lead today |
-|---|---|---|---|---|
-| **Data connectivity** | Power Query connectors, a [list of several hundred entries](https://learn.microsoft.com/en-us/power-query/connectors/) including SaaS, databases, files, SAP and Snowflake; an on-premises gateway | 19 connector plugins (Delta, Iceberg, JDBC, DuckDB, Kafka, MongoDB, Cassandra, Redis, S3, REST and others) and 3 built in. See the [Data guide](../DATA_GUIDE.md) | Built | **Power BI** |
-| **Data preparation** | Power Query (a visual tool and the M language) | Python Transforms and the Notebook; no visual data-prep tool, by decision ([Notebook guide](NOTEBOOK_AND_PYTHON.md)) | Built (Python); visual tool not built | **Power BI** for analysts |
-| **Modelling: relationships** | [One-to-many, one-to-one, many-to-many; single or both cross-filter directions; inactive relationships activated with `USERELATIONSHIP`](https://learn.microsoft.com/en-us/power-bi/transform-model/desktop-relationships-understand) | Facts and dimensions; active relationships joined many-to-one; several facts in a question, each aggregated at its own grain ([Tables and models, section 1.3](TABLES_AND_MODELS.md#13-relationships-and-how-a-question-joins)) | Built: both-ways filtering per relationship, many-to-many through a declared bridge table, inactive relationships per measure, an ambiguous path refused at save | **Power BI** |
-| **Modelling: calculation language** | [DAX](https://learn.microsoft.com/en-us/dax/dax-overview): measures, calculated columns and tables, filter and row context, `CALCULATE`, user-defined functions, calculation groups | Rachana expressions compiled to SQL: time intelligence, windows, `calc`, `share_of`, `parent_of`, `as_of`, calculation groups, field and what-if parameters ([Tables and models, section 12](TABLES_AND_MODELS.md#12-measures-in-a-model-filter-context-and-what-is-refused), [Functions](../FUNCTIONS.md)). `calc` with `ignore = table | GROUP`, `having`, per-measure direction and iteration (`sum_by`, `avg_by`, `min_by`, `max_by`); [DAX-to-Rachana cookbook and converter](../RACHANA_REFERENCE.md#dax-to-rachana-cookbook) | Built | **Power BI** on depth; see section 6 |
-| **Query engine** | [Import (VertiPaq), DirectQuery, Direct Lake, composite and hybrid tables](https://learn.microsoft.com/en-us/power-bi/connect-data/desktop-directquery-about) | DuckDB over a columns layer per business date, rollups, or the source; one `GROUPING SETS` statement per fact for totals; sketches with a stated error ([Pivot, section 22](PIVOT.md#22-bi-on-the-pivot-engine) and [Pivot at scale, section 1](PIVOT_SCALE_AND_CUBES.md#1-scale-sketches-rollups-progressive-answers-and-the-cluster) of the Pivot guide) | Built | Differ; no benchmark |
-| **Clustered compute** | Capacity scales up by SKU; read-only replicas for query load | Pivot views scatter across nodes and merge partial states. BI model questions run on one node | Built, in part ([section 5](#5-clustered-compute-behind-bi)) | Differ |
-| **Visuals** | A wide built-in set including ribbon, Gantt (preview), decomposition tree, key influencers, smart narrative, plus [AppSource](https://learn.microsoft.com/en-us/power-bi/visuals/power-bi-visualizations-overview) | About 30 types (charts, map, matrix, KPI, live chart, entity view, Vega-Lite, Python): [The report file, section 1.3](REPORT_FILE_FORMAT_STATEMENTS.md#13-the-visuals-and-their-wells) | Built | **Power BI** |
-| **Custom visuals** | [`.pbiviz` SDK, AppSource, organisational store](https://learn.microsoft.com/en-us/power-bi/developer/visuals/develop-power-bi-visuals) | A Vega-Lite specification or a Python visual; no SDK or marketplace | Built, in part | **Power BI** |
-| **Report authoring** | Power BI Desktop (Windows) and the browser | A browser designer with Power BI-style panes, or YAML; a checker that reports before saving ([Reports and the designer, section 7](REPORTS.md#7-bi-studio-and-the-report-designer)) | Built | **Power BI** on maturity; Drishti for reports as reviewable text |
-| **Interactivity** | Cross-filter and cross-highlight, drill-through across reports, bookmarks, personalised visuals, [what-if parameters up to 1,000 values](https://learn.microsoft.com/en-us/power-bi/transform-model/desktop-what-if) | Cross-filter and highlight, drill-through, bookmarks, tooltip pages, sync slicers, what-if and field parameters ([The report file, section 1.10](REPORT_FILE_FORMAT_STATEMENTS.md#110-interactions-tooltip-pages-drill-through-and-bookmarks)); a pivot what-if overlay of rows and values ([Pivot, section 21](PIVOT.md#21-what-if)) | Built | **Power BI** on report breadth; Drishti on data overlays |
-| **Explaining a number** | Decomposition tree, key influencers, smart narrative, anomaly detection, forecasting | Per-answer provenance id, cell rows, stable cell references ([Pivot, section 7](PIVOT.md#7-provenance-rows-and-cell-references)); "why did it move" ([Pivot, section 20](PIVOT.md#20-why-did-it-move-explain-the-difference)); lineage and breakdown of a report number ([Governing BI, section 1.5](GOVERNANCE_AND_AI.md#15-explain-this-number)). No forecasting or anomaly visual | Built | **Drishti** on provenance; **Power BI** on exploratory AI visuals |
-| **Live data** | [Real-time streaming and automatic page refresh](https://learn.microsoft.com/en-us/power-bi/report-server/compare-report-server-service), service only | Live reports, standing queries, boards with live tiles ([Live reports and boards, section 1](LIVE_REPORTS_AND_BOARDS.md#1-live-reports-and-standing-queries)) | Built | Even; not compared in depth |
-| **Row-level security** | [DAX rules per role](https://learn.microsoft.com/en-us/power-bi/guidance/rls-guidance), enforced for those with Read permission; a person in several roles sees the union | Row rules on the server per table; **applied as the reader before any join**; a reader named by no rule gets no rows; a visual that cannot apply a rule is refused ([Tables and models, section 1.5](TABLES_AND_MODELS.md#15-row-rules-and-masks-in-practice)). Several rules also union | Built | **Drishti** on fail-closed defaults |
-| **Column and object security** | [OLS hides tables and columns](https://learn.microsoft.com/en-us/fabric/security/service-admin-object-level-security), for Viewers only | Masks before aggregation; a masked column cannot be grouped, filtered or sorted on ([Tables and models, section 7](TABLES_AND_MODELS.md#7-who-sees-what)) | Built | **Drishti** on aggregation behaviour |
-| **Sign-on** | Microsoft Entra ID | OpenID Connect ([Admin guide section 5](../ADMIN_GUIDE.md#5-single-sign-on-openid-connect)) | Built (OIDC). SAML, LDAP, Kerberos: **Planned** | **Power BI** today |
-| **Sharing and apps** | Workspaces, apps, org apps, [Teams tabs and chat](https://learn.microsoft.com/en-us/power-bi/collaborate-share/office-integration/service-collaborate-microsoft-teams) | Workspaces, publish, share with a note, catalogue ([Reports and the designer, section 4](REPORTS.md#4-home-the-catalogue-workspaces-and-items)); Teams and Slack post a comment and a link ([Operations guide](../OPERATIONS_GUIDE.md#125-chat-bridges-teams-slack-webhooks)) | Built | **Power BI** |
-| **Embedding** | [Embed for customers or organisation](https://learn.microsoft.com/en-us/power-bi/developer/embedded/embedded-analytics-power-bi); a capacity for production; public [Publish to web](https://learn.microsoft.com/en-us/power-bi/collaborate-share/service-publish-to-web) | `<drishti-view>` in Shadow DOM, no iframe, each user as themselves ([Embed guide](../INTEGRATION_GUIDE.md), [tutorial 20](../../tutorials/20-embed-drishti.md)); no anonymous public publishing | Built | Differ |
-| **Mobile** | [iOS and Android apps](https://learn.microsoft.com/en-us/power-bi/explore-reports/mobile/mobile-apps-for-mobile-devices) with mobile layouts, alerts, Intune; the Windows app is retired | Responsive web pages with phone and tablet layouts ([Reports and the designer, section 7.4](REPORTS.md#74-phone-and-tablet-layouts)); no native app | Built (web only) | **Power BI** |
-| **Refresh** | [Scheduled up to 8 a day on shared capacity, 48 on Premium, PPU or Fabric](https://learn.microsoft.com/en-us/power-bi/connect-data/refresh-data); incremental refresh; Direct Lake framing | Schedule, business-day calendar or after a data-load signal, per date ([Tables and models, section 1.6](TABLES_AND_MODELS.md#16-layers-rollups-and-refresh)) | Built | Differ |
-| **Subscriptions** | [Email with snapshot or attachment](https://learn.microsoft.com/en-us/power-bi/collaborate-share/end-user-subscribe); with RLS, the image shows **the subscription owner's** data; dynamic subscriptions (preview) | Email on a schedule, **each recipient's own figures**; statements burst one per recipient ([Distribution and alerts, section 1.3](DISTRIBUTION_AND_ALERTS.md#13-subscriptions)) | Built | **Drishti** for per-recipient security |
-| **Alerts** | [Dashboard tiles (cards, KPIs, gauges)](https://learn.microsoft.com/en-us/power-bi/create-reports/service-set-data-alerts); report alerts through Fabric Activator; Power Automate | A number on a report, read as you, no flapping ([Distribution and alerts, section 2](DISTRIBUTION_AND_ALERTS.md#2-alerts-on-numbers)) | Built | Even; Power Automate is a Power BI lead |
-| **Paginated reports** | Report Builder, service and Report Server | Statements: PDF or Excel, one per recipient ([The report file, section 4](REPORT_FILE_FORMAT_STATEMENTS.md#4-statements-paginated-reports-page-exact-one-per-reader)) | Built | **Power BI** on maturity |
-| **Excel** | [Live PivotTables through Analyze in Excel, connected tables, an Excel add-in](https://learn.microsoft.com/en-us/power-bi/collaborate-share/office-integration/service-analyze-in-excel), PowerPoint export | Export: `.xlsx` with outlines, native charts, a provenance sheet ([Pivot export](PIVOT.md#10-export), [report export](DISTRIBUTION_AND_ALERTS.md#12-export)); ODBC through a third-party driver the test runs do not cover ([section 7.4](../INTEGRATION_GUIDE.md#21474-odbc-excel-power-bi-tableau)). No add-in, no live PivotTable | Built, in part | **Power BI** |
-| **AI** | [Copilot](https://learn.microsoft.com/en-us/power-bi/create-reports/copilot-introduction): chat with data, reports, DAX, summaries; paid capacity (F2 or higher, or P1 or higher), not sovereign clouds; some parts in preview | Off by default, provider-neutral: report from words, ask the data, explain, designer help; each answer checked and run as the reader ([Governing BI, section 1](GOVERNANCE_AND_AI.md#1-ai-in-bi-report-from-words-ask-the-data-explain-this-number)) | Built | **Power BI** on breadth; Drishti on model choice and on-premises control |
-| **Governance** | [Lineage and impact analysis](https://learn.microsoft.com/en-us/fabric/governance/lineage), sensitivity labels with Microsoft Purview, tenant settings, activity logs | Versions, four-eyes review, certification, lineage, impact, audit trail ([Governing BI, section 2](GOVERNANCE_AND_AI.md#2-publishing-and-governance-versions-review-certification-lineage-impact-environments)); no sensitivity-label integration | Built | Differ; **Power BI** on enterprise integration |
-| **Deployment pipelines** | [2 to 10 stages](https://learn.microsoft.com/en-us/fabric/cicd/deployment-pipelines/intro-to-deployment-pipelines); Power BI items in preview | Bundles across separate servers, dry run on import ([Governing BI, section 2.7](GOVERNANCE_AND_AI.md#27-environments-bundles)) | Built | Even |
-| **Git** | [Fabric Git integration](https://learn.microsoft.com/en-us/fabric/cicd/git-integration/intro-to-git-integration): Azure DevOps and GitHub, cloud only; reports and semantic models in preview | Reports and models are YAML you can keep in Git yourself; no built-in Git connection | Not built (integration) | **Power BI** |
-| **Extensibility** | XMLA endpoint, REST APIs, R and Python visuals, Power Apps and Power Automate visuals, translytical write-back | Custom pivot functions in formula, SQL, Python or Java ([Pivot, section 19](PIVOT.md#19-custom-functions)); REST, Arrow Flight, JDBC; connector plugins; Python measures and visuals; [corrections with approvals](../ADMIN_GUIDE.md) | Built. Signed modules: **Planned** (publisher signatures; the hash list is checked at every start) | Differ |
-| **Terminal workflow** | Not described in the Microsoft pages checked | Command words, type-ahead, keys in the grid and designer ([User guide](../USER_GUIDE.md)) | Built | **Drishti** |
-| **Licensing and deployment** | Per-user and capacity plans ([pricing](https://www.microsoft.com/en-us/power-platform/products/power-bi/pricing)); cloud service; [Report Server](https://learn.microsoft.com/en-us/power-bi/report-server/compare-report-server-service) on premises with far fewer features | Your own machines or cloud account; all browser code vendored, no CDN; no published price list | Built. Module licensing: **Planned (j)** | Differ |
-| **Ecosystem and maturity** | Very large community, training, books, partners, monthly releases | Young product; no public community, certification or partner network | n/a | **Power BI** |
-
-### 3. Where Drishti is ahead today
-
-Each item is built and checked. None of them is a claim about speed.
-
-1. **A number carries its provenance.** Each pivot answer has a provenance id with the members, data version, filters, statements run and cache hits. Excel exports include a Provenance sheet. The Microsoft pages checked show no per-cell equivalent; that is an absence in those pages, not proof.
-2. **Security follows the reader into the output.** Row rules and masks run before joins and aggregation. Subscriptions are made as each recipient, where Power BI's preview image shows the owner's view under RLS.
+1. **A number carries its provenance.** Each pivot answer has a provenance id with the members, data version, filters, statements run and cache hits. Excel exports include a Provenance sheet.
+2. **Security follows the reader into the output.** Row rules and masks run before joins and aggregation. Subscriptions are made as each recipient, so each recipient sees only their own rows.
 3. **It refuses rather than guesses.** A field a fact cannot reach, or a measure that cannot apply a row rule, is refused with a code (`DRS-9156`, `DRS-9020`) rather than answered with repeated or blank values.
 4. **Exact or approximate is stated.** A sketched `distinct` or `percentile` reports its error in the answer, and you can ask for exact.
 5. **Business dates and time travel are in the engine.** As-of questions, business-day calendars and date comparisons are language functions and calendars ([Reports and the designer, section 6](REPORTS.md#6-which-date-a-report-reads)).
-6. **It runs fully on your own machines, with AI optional and provider-neutral.** Power BI Report Server is the on-premises Microsoft route, and it lacks Q&A, dashboards, data alerts, composite models and more.
+6. **It runs fully on your own machines**, with AI optional and provider-neutral.
 7. **The same data is the terminal.** A chart opens the entity behind it, with its links and history.
 
-### 4. Where Drishti falls behind today
+**Not built yet**, stated as plainly:
 
-These are stated as plainly as the strengths.
-
-1. **Visual breadth.** Fewer built-in types, no custom-visual SDK, no marketplace. No decomposition tree, key influencers, forecasting or anomaly detection visuals.
-2. **DAX maturity.** `calc` covers the filter-context patterns and a [converter](../RACHANA_REFERENCE.md#dax-to-rachana-cookbook) handles the common ones, but the body of patterns is smaller than DAX's; the converter names what it cannot convert.
+1. **Visual breadth.** About 30 built-in types, no custom-visual SDK, no marketplace; no decomposition tree, key influencers, forecasting or anomaly detection visuals.
+2. **Measure patterns.** `calc` covers the filter-context patterns, and the [measures cookbook](../RACHANA_REFERENCE.md#measures-cookbook) with its converter handles the common formula patterns; the converter names what it cannot convert.
 3. **Relationships.** Both-ways filtering and many-to-many through a bridge are built; a table beyond a bridge is brought onto the bridge's near side with a look-up.
 4. **Data preparation.** No visual tool. Python is powerful but excludes analysts who do not code.
-5. **Connectors.** Tens against hundreds, with no packaged SaaS connectors (Salesforce, Dynamics 365, and so on); the REST plugin is the route to those.
-6. **Excel and Office.** Export only; no live PivotTable, no add-in, no PowerPoint export. Teams receives a comment and a link rather than an interactive tab.
-7. **Copilot-class AI.** Copilot reaches more surfaces: a cross-item agent, app-scoped answers with verified responses, semantic-model review, DAX help. Drishti's BI AI covers the defined steps of [Governing BI, section 1](GOVERNANCE_AND_AI.md#1-ai-in-bi-report-from-words-ask-the-data-explain-this-number).
-8. **Mobile.** Responsive web only; no App Store apps, Intune device management or Apple Watch.
-9. **Proof at scale.** BI has been benchmarked only by its [scale gate](../../admin/BENCHMARK.md#6-the-bi-scale-gate), 20,000 rows on one workstation. The [pivot scale run](../../admin/BENCHMARK.md#4-the-pivot-engine-at-scale) is a plan still to be measured. 
-10. **Ecosystem and maturity.** No public community, certification, training market or partner network, and far less time in production.
-11. **Sign-on options, sensitivity labels, Git integration.** OIDC only today; no Purview-style labels; Git is manual.
+5. **Connectors.** Tens, not hundreds, with no packaged SaaS connectors; the REST plugin is the route to those.
+6. **Office.** Export only: no live PivotTable, no add-in, no slide export. A chat channel receives a comment and a link rather than an interactive tab.
+7. **AI.** The BI AI covers the defined steps of [Governing BI, section 1](GOVERNANCE_AND_AI.md#1-ai-in-bi-report-from-words-ask-the-data-explain-this-number).
+8. **Mobile.** Responsive web only; no store apps or device management.
+9. **Proof at scale.** BI has been benchmarked only by its [scale gate](../../admin/BENCHMARK.md#6-the-bi-scale-gate), 20,000 rows on one workstation. The [pivot scale run](../../admin/BENCHMARK.md#4-the-pivot-engine-at-scale) is a plan still to be measured.
+10. **Sign-on options, sensitivity labels, Git integration.** OIDC only today (SAML, LDAP, Kerberos planned); no sensitivity labels; Git is manual.
 
-### 5. Clustered compute behind BI
-
-#### What Drishti does today (built)
+### Clustered compute behind BI
 
 A Drishti\*net cluster is your own servers acting as one ([Cluster guide](../CLUSTER_GUIDE.md#1-several-servers-as-one-drishtinet)). Each server states what it can serve, and a request goes to a node that can answer it ([section 1.7](../CLUSTER_GUIDE.md#17-where-a-request-goes)). Servers can specialise: BI and reporting, shard owners, data-serving, loaders ([section 4.2](../CLUSTER_GUIDE.md#42-the-roles-at-a-glance)).
 
@@ -193,58 +128,3 @@ A Drishti\*net cluster is your own servers acting as one ([Cluster guide](../CLU
 | **A heavy BI run** | Goes to the model's owner by rendezvous; another node adopts it when a lease lapses, with a shared database ([section 5.1](../CLUSTER_GUIDE.md#51-other-aggregations-in-a-cluster)) | Built |
 | **More BI capacity** | Add BI servers; the first limit is DuckDB memory and threads ([section 4.6](../CLUSTER_GUIDE.md#46-how-each-role-scales)) | Built |
 | **Scattering a BI model question as partial states** | Not built; no row of the plan names it | **Not built** |
-
-#### How that compares
-
-| | Power BI | Drishti |
-|---|---|---|
-| **Unit of scale** | A [capacity SKU](https://learn.microsoft.com/en-us/fabric/enterprise/powerbi/service-premium-what-is); larger SKUs give more memory per model, for example 25 GB at F64 and 400 GB at F1024 | Machines you add |
-| **In-memory models (Import)** | Bounded by the SKU's memory; a refresh can more than double a model's footprint while it runs | No model-sized memory image; DuckDB reads columnar Parquet per date |
-| **Query-time pushdown (DirectQuery)** | Work goes to the source; a [1,000,000-row intermediate limit (raisable on Premium), a 4-minute query timeout](https://learn.microsoft.com/en-us/power-bi/connect-data/desktop-directquery-about) | `mode: direct` reads the source, without engine totals |
-| **Lake without import** | [Direct Lake](https://learn.microsoft.com/en-us/fabric/fundamentals/direct-lake-overview) on OneLake Delta tables; guardrails per SKU, 1,500 million rows per table at F64, 24,000 million at F1024; Fabric only, no gateway | Delta or Iceberg read directly, in your own storage; a much less proven path at scale |
-| **Concurrency** | [Read-only replicas](https://learn.microsoft.com/en-us/fabric/enterprise/powerbi/service-premium-scale-out), automatic; F64 typically stays at one, larger SKUs may add another | More BI servers, with per-user and overall query limits |
-| **Scatter one query over nodes** | Not offered at the model level in the pages checked | Pivot views: yes. BI model questions: no |
-| **When overloaded** | [Bursting and smoothing, then delay, then rejection](https://learn.microsoft.com/en-us/fabric/enterprise/throttling); Autoscale on P SKUs, or a bigger F SKU | Admission limits and refusals with a code; you add hardware |
-| **Who operates it** | Microsoft | You |
-
-**Reading this fairly.** Drishti's design puts more of the distributed work under your control and shows it in the answer, and Power BI asks far less of your team. Power BI's limits are published and the service is proven at very large deployments. Drishti's pivot scale-out is built but its large-scale runs are not yet measured, and BI model questions do not scatter. **No like-for-like benchmark exists**, so neither speed nor capacity can be compared in numbers. The only BI figures measured are the [scale gate](../../admin/BENCHMARK.md#6-the-bi-scale-gate), which measured 20,000 rows on one workstation: 590 ms cold and 18.1 ms warm at the 95th percentile. It is a regression guard and says nothing about Power BI.
-
-### 6. Where they differ by design
-
-These are choices, neither better nor worse in general.
-
-| Question | Power BI | Drishti |
-|---|---|---|
-| Implicit or explicit context | `CALCULATE` and context transition: very expressive, hard to master | Iteration and context edits are explicit (`avg_by`, `calc`); less expressive, easier to review |
-| A field a fact cannot reach | Blank or repeated values, per the model | Refused, with the fields that do work |
-| A report's form | `.pbix` or PBIP, edited in Desktop or the service | YAML, reviewable and diffable, with a designer over it |
-| Where the numbers are computed | The engine behind the semantic model | Always on the server; the browser only draws |
-| Public sharing | Publish to web exists, unauthenticated | Deliberately absent |
-| How the two connect | Power BI reads Drishti through an ODBC connector and the Flight SQL driver, without Drishti's own tests covering that driver | A published table in Drishti can feed enterprise BI |
-
-### 7. Which tool fits which job
-
-| Job | Choose |
-|---|---|
-| Company-wide reporting on sales, finance or operations | **Power BI** |
-| Analysts self-serving from SaaS and spreadsheets | **Power BI** |
-| Excel-centred teams, Microsoft 365 organisations | **Power BI** |
-| Executives on a phone | **Power BI** |
-| A figure that a regulator or auditor will ask you to explain | **Drishti** |
-| No data may leave your machines, including to an AI service | **Drishti**; compare Report Server's feature list |
-| A new, large model nobody has tested yet | Prototype on both; neither is proven for your data until you do |
-
-### 8. What was checked, and what could not be
-
-**Drishti.** Checked in the current guides (Reports, Pivot, Tables, Cluster, Data, Notebook, Embed, AI, Admin, Operations, Approvals, Flight), [BENCHMARK.md](../../admin/BENCHMARK.md), [the release notes](../../../RELEASE_NOTES.md), and in code for the connector plugins, relationship cardinalities (`ModelDef`, `SqlCompiler`) and the pivot partials route (`ClusterRoute`, `PivotScaleController`).
-
-**Power BI: read on 2026-11-09.** The articles linked in the tables above, plus [semantic model scale-out](https://learn.microsoft.com/en-us/fabric/enterprise/powerbi/service-premium-scale-out), [what is Power BI Premium](https://learn.microsoft.com/en-us/fabric/enterprise/powerbi/service-premium-what-is), [calculation groups](https://learn.microsoft.com/en-us/power-bi/transform-model/calculation-groups) and [Power BI Report Server licensing](https://learn.microsoft.com/en-us/power-bi/report-server/get-started).
-
-**Could not be verified, or stated with care:**
-
-- The exact number of Power BI connectors: Microsoft's index gives no count; "several hundred" is a reading of the list.
-- A Power BI command-line or terminal workflow: not found in the pages checked, which is not proof of absence. The same holds for a per-cell provenance record.
-- Power BI's internal distribution of a single query across nodes: Microsoft does not document it at this level, so the comparison speaks only of what is published.
-- Prices: not quoted; the plans listed are on Microsoft's pricing page.
-- Certification and endorsement in Power BI: the Microsoft article could not be opened on the date checked, so this page makes no specific claim about it.
-- Any speed or capacity comparison: no like-for-like benchmark exists.

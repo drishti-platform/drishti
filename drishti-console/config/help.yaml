@@ -54,7 +54,7 @@ moved:
   # <<< pack guides
   data-samples: docs-contracts-packs-readme
   bi-report-models: bi-tables-models#models-and-datasets-for-reports
-  bi-and-power-bi: bi-guide#drishti-bi-and-power-bi-compared
+  bi-and-power-bi: bi-guide#what-drishti-bi-does-and-what-it-does-not-yet
   sharing-and-discussion: user-guide#sharing-and-discussion
   docs-guides-pivot-guide: bi-pivot             # the pivot guide's address before the BI section (F1 and links made then)
   tables-guide: bi-tables-models                # the tables guide's address before the BI section
@@ -298,7 +298,7 @@ sections:
               { slug: rachana-reference-kinds, doc: guides/RACHANA_REFERENCE.md, title: "The panel kinds", icon: journal-text, summary: "The panel kinds, developing a new one, and Sutra Next.", section: "Panels: the twenty-two kinds, and developing a new one", until: "Screen designer and the Build workbench" },
               { slug: rachana-reference-designer, doc: guides/RACHANA_REFERENCE.md, title: "Screen designer and the Build workbench", icon: journal-text, summary: "The Screen designer and the Build workbench.", section: "Screen designer and the Build workbench", until: "Inference: the screens Drishti draws with no Sutra" },
               { slug: rachana-reference-inference, doc: guides/RACHANA_REFERENCE.md, title: "Inference and charting any table", icon: journal-text, summary: "Inference, and the design of charting any table.", section: "Inference: the screens Drishti draws with no Sutra", until: "About this page: the design of context help" },
-              { slug: rachana-reference-context-help, doc: guides/RACHANA_REFERENCE.md, title: "Context help and cookbooks", icon: journal-text, summary: "The design of context help, the DAX-to-Rachana cookbook and inline panels.", section: "About this page: the design of context help", until: "@end" } ] }
+              { slug: rachana-reference-context-help, doc: guides/RACHANA_REFERENCE.md, title: "Context help and cookbooks", icon: journal-text, summary: "The design of context help, the measures cookbook and inline panels.", section: "About this page: the design of context help", until: "@end" } ] }
           - { slug: functions, domain: core, doc: guides/FUNCTIONS.md, title: Functions, icon: calculator, summary: "Every function of Rachana and the pivot engine under its one name, generated from the registries: the scalars (math, logic, text, dates on the bank's calendars, lists) and the engine's aggregates (sum, count, avg, min, max, median, percentile, distinct, wavg, variance, stddev, the once-per-parent forms, group, measure, cell) with their arguments, form and source; the old spellings and what to write instead." }
       - title: "Product documents (the pinned releases, offline)"
         guides:

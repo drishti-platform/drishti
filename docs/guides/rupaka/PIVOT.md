@@ -88,7 +88,7 @@ most of the screen: the fields live behind pickers, not in a list beside it. One
 |---|---|---|
 | **Views** (C + B, the default) | the **View** picker first (ready-made layouts, *My views*, *Shared with me*, **Save view as…**), then the compact line | everyone: the first click answers the question |
 | **Compact** (B) | one line above the grid: `Rows [Rating ▾] + · Columns [Currency ▾] + · Filters [Seniority ▾] + · Values Average yield ▾ Bonds ▾ … ⋯ · Customize ›`; no field list on screen | anyone who reads the pivot |
-| **Panes** (A, behind Customize ›) | the grid on the left; **Build** (Rows, Columns, Values, Filters as lists, the switches) and **Fields** (search, Hierarchies, the fields by folder, the measures by folder, More fields) on the right, both closing to a 28 px rail (`»`) | building a new view, Power BI and Excel habits; the BI designer opens here |
+| **Panes** (A, behind Customize ›) | the grid on the left; **Build** (Rows, Columns, Values, Filters as lists, the switches) and **Fields** (search, Hierarchies, the fields by folder, the measures by folder, More fields) on the right, both closing to a 28 px rail (`»`) | building a new view, BI-tool and spreadsheet habits; the BI designer opens here |
 
 A preset (`mode:` in `config/pivot-presets.yaml`), a page's Sutra (`pivot: { mode: … }`) or the address (`/pivot?source=bond&mode=panes`)
 chooses how a pivot opens; your choice of the panes is kept in this browser under your name. Old addresses and saved views open as they

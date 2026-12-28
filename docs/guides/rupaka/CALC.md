@@ -22,7 +22,7 @@ Business intelligence: [Index](README.md) · [Pivot](PIVOT.md) · [Pivot at scal
 <!-- nav:end -->
 
 
-Calc puts a Python prompt beside every view, the way BQuant sits beside a Bloomberg screen. Press `Alt+C` on an
+Calc puts a Python prompt beside every view, the way a quant notebook sits beside a terminal screen. Press `Alt+C` on an
 equity, a bond, a curve or any other entity: a panel slides in with an editor, and the code you write there can
 read the screen you are on, search Drishti, and draw tables and charts in the terminal's own style.
 

@@ -469,7 +469,7 @@ APIs, entitlements and masks as the generic view; none is a screen for one produ
 
 ## 9. Command suggestions (type-ahead)
 
-As in the Bloomberg terminal, the command line suggests while the user types, in a dropdown under the input:
+As in a market-data terminal, the command line suggests while the user types, in a dropdown under the input:
 
 ```
 ┌ QUOTE QUOTE-M█ ─────────────────────────────────────────────────────────────────────┐
@@ -873,7 +873,7 @@ distributions, lenses, engines, access) is planned to move behind server answers
 
 **Themes** — tokens only in `web/static/css/drishti_tokens.css` (gradient chrome in `drishti_gradients.css`); twelve themes (the one list is Elements' `drishti-themes.json`, generated from its token sheet; the console, the server and the tests read it) selected by
 `data-theme` on `<html>`: `terminal` (default, the navy/amber of the mockups), `light` (parchment), `wallstreet`
-(Bloomberg Terminal colours: black ground, amber data, yellow commands, green/red ticks, blue highlight — colours
+(trading-terminal colours: black ground, amber data, yellow commands, green/red ticks, blue highlight — colours
 only, not fonts), `blue`, `green`, `crimson`, `crimson-dark`, and `terminal-green`, `terminal-crimson` and `terminal-blue` (the Terminal
 look in one dominant hue: phosphor green with lime, crimson with blush, azure with periwinkle), and `simple` and `simple-dark` (flat, one blue accent, hairlines). The choice is saved to the user's account and
 mirrored in `localStorage['drishti.theme']` for first paint. Contrast is checked by `drishti-console/tests/test_contrast.py`
@@ -1109,7 +1109,7 @@ source, which owns the worker processes ([python/README.md of drishti-engines](h
 | Conditional aggregates | any aggregate restricted by `calc(agg, where = c)`; paths with filters `sum($.LEGS[?@.LEG_TYPE == 'FIXED'][*].NOTIONAL)` (`SUMIFS`, `COUNTIFS`) | engine |
 | Descriptive and two-variable statistics | `nmiss`, `range`, `mode`, `stderr`, `cv`, `skewness`, `kurtosis`, `iqr`, `geomean`, `trimmean`, `corr`, `covar`, `slope`, `rsq` | engine (moments and sums of products are mergeable) |
 | Shares, ranks, windows, time | `pct_of_total`, `pct_of_row`, `pct_of_parent` (of the visible totals, Excel's "Show values as"), `rank`, `ntile`, `top_n`, `lag`, `lead`, `moving_*`, `running`, `ytd`, `prior_period`, `diff`, `pct_change` | engine |
-| Filter context and balances | `calc`, `share_of`, `parent_of` (they drop filters, DAX's `ALL`), `as_of`, `opening`, `closing`, `latest`, `earliest` | engine |
+| Filter context and balances | `calc`, `share_of`, `parent_of` (they drop filters, the familiar `ALL`), `as_of`, `opening`, `closing`, `latest`, `earliest` | engine |
 | Text aggregate | `string_agg(x, sep, distinct?)` (`TEXTJOIN`) | engine |
 | Math, logic, text, lists, dates | `round`, `power`, `if`, `ifs`, `switch`, `let`, `left`, `split`, `regex_extract`, `sort`, `unique`, `map`, `reduce`, `edate`, `workday(d, n, calendar)`, `yearfrac(a, b, basis)`, `intck`, `intnx` | Rachana (no aggregation: `reduce` with `+` is refused in favour of `sum`) |
 | Finance on given flows, distributions | `npv`, `xnpv`, `irr`, `xirr`, `pmt`, `accrued`, `modified_duration`, `norm_dist`, `t_dist` | Rachana; `discount_factor` and `forward_rate` wait for a curve reader agreed with the quant engine |
@@ -1901,14 +1901,14 @@ yet, `DRS-9152` unknown name, `DRS-9161` a masked field filtered. The same text 
 more. One function catalogue feeds validation, completion, `describe` for AI and the documentation. The console never parses an expression for
 meaning: it asks the server's validate endpoints as you type.
 
-#### Filter-context control: the design beside DAX
+#### Filter-context control: the design beside the familiar formulas
 
 The principle stays: **every edit of the context is written, and one function
-does each job.** Rachana gets no second `CALCULATE`: `calc` grows just enough, and the things DAX does implicitly become named arguments.
+does each job.** Rachana gets no second `CALCULATE`: `calc` grows just enough, and the things familiar BI formulas do implicitly become named arguments.
 
 **Filter edits.**
 
-| DAX | Rachana | Status |
+| Familiar formula | Rachana | Status |
 |---|---|---|
 | `CALCULATE([Amount], KEEPFILTERS(facts[STATUS] = "LIVE"))` | `calc(measure('Amount'), where = facts.STATUS == 'LIVE')` | built |
 | `CALCULATE([Amount], facts[STATUS] = "LIVE")` | `calc(measure('Amount'), ignore = [facts.STATUS], where = facts.STATUS == 'LIVE')` | built |
@@ -1918,26 +1918,26 @@ does each job.** Rachana gets no second `CALCULATE`: `calc` grows just enough, a
 | `CALCULATE([Amount], ALLEXCEPT(groups, groups[REGION]))` | `calc(measure('Amount'), ignore = [groups], keep = [groups.REGION])` | built |
 | `CALCULATE([Amount], ALLSELECTED())` | `calc(measure('Amount'), ignore = GROUP)`: the group layer only, slicers and page filters stay | built |
 
-The second row is the one difference a DAX author must learn. A DAX filter argument **replaces** the filters on its column; Rachana's `where`
-**adds** to them, which is DAX's `KEEPFILTERS`. To replace, say so with `ignore`; the converter writes both arguments. We keep `where` as it is:
+The second row is the one difference such an author must learn. A filter argument of `CALCULATE` **replaces** the filters on its column; Rachana's `where`
+**adds** to them, which is `KEEPFILTERS`. To replace, say so with `ignore`; the converter writes both arguments. We keep `where` as it is:
 it can only narrow an answer, so a reader sees what it does.
 
 `keep` alone stays as it is today: every layer 2 and 3 filter goes except those named. With `ignore`, `keep` narrows what `ignore` drops, which
 is what `ALLEXCEPT` means: filters on other tables are untouched. `ALL` as a table function, returning rows, has no equivalent in an
 expression: rows are a calculated table (below).
 
-**Context transition.** DAX turns a row into a filter silently, whenever `CALCULATE` or a measure runs inside an iterator. Rachana writes
+**Context transition.** Familiar BI formulas turn a row into a filter silently, whenever `CALCULATE` or a measure runs inside an iterator. Rachana writes
 the iteration as `*_by`: per value of the `by` fields the inner aggregate is evaluated with that value as a filter, and the outer function
 combines the results. That *is* the transition, with its grain visible.
 
-| DAX | Rachana | Status |
+| Familiar formula | Rachana | Status |
 |---|---|---|
 | `AVERAGEX(VALUES(dates[DAY]), [Amount])` | `avg_by(measure('Amount'), by = [dates.DAY])` | built |
 | `SUMX(VALUES(groups[NAME]), CALCULATE(MAX(facts[Amount])))` | `sum_by(max(facts.Amount), by = [groups.NAME])` | built, with `min_by`, `max_by` |
 | `CALCULATE([Amount], FILTER(ALL(groups[NAME]), [Amount] > 1000000))` | `calc(measure('Amount'), ignore = [groups.NAME], by = [groups.NAME], having = measure('Amount') > 1000000)` | built: a semi-join on the groups that pass |
 
 An engine measure can be iterated but not added: `max_by(measure('<engine measure>'), by = [groups.NAME])` is the largest group figure; `sum_by(measure('<engine measure>'), ...)` is
-refused with `DRS-9127`, as any stacking of a non-additive measure is. An aggregate in a table column stays refused too: where DAX writes a calculated column
+refused with `DRS-9127`, as any stacking of a non-additive measure is. An aggregate in a table column stays refused too: where a familiar formula writes a calculated column
 with `CALCULATE`, Rachana writes a calculated table and relates it.
 
 **Calculated tables** are not a new thing: a virtual table can already take a model's answer as its source (`from: { model: ..., query }`, see
@@ -1946,13 +1946,13 @@ with `CALCULATE`, Rachana writes a calculated table and relates it.
 is computed per business date, like any answer, never held as a stale copy.
 
 ```yaml
-# DAX: Group Usage = SUMMARIZECOLUMNS(groups[NAME], "Amount", SUM(facts[AMOUNT]))
+# familiar formula: Group Usage = SUMMARIZECOLUMNS(groups[NAME], "Amount", SUM(facts[AMOUNT]))
 name: bi.group_usage
 from: { model: usage-model@1, query: "an ordinary MQ: sum(facts.AMOUNT) by groups.NAME" }
 ```
 
 **Calculation groups** are built: a group's items are templates over `SELECTED` with a precedence (higher applies first) and a format per item
-(`ModelDef.CalcGroup`). DAX's `CALCULATE(SELECTEDMEASURE(), DATESYTD(dates[DAY]))` is the item `ytd(SELECTED, dates.DAY)`, and
+(`ModelDef.CalcGroup`). The familiar `CALCULATE(SELECTEDMEASURE(), DATESYTD(dates[DAY]))` is the item `ytd(SELECTED, dates.DAY)`, and
 `SELECTEDMEASURE() / CALCULATE(SELECTEDMEASURE(), ALL(groups))` is `share_of(SELECTED, over = [groups])`. When a template cannot apply to a
 measure (a year-to-date of a non-additive measure), the cell reads *not applicable, and why* rather than failing the whole visual.
 
@@ -1961,10 +1961,10 @@ Relationships have names, and a measure may say so once for all of its expressio
 
 ```yaml
 measures:
-  Amount by settle date:              # DAX: CALCULATE(SUM(facts[AMOUNT]), USERELATIONSHIP(facts[SETTLE_DATE], dates[DAY]))
+  Amount by settle date:              # familiar formula: CALCULATE(SUM(facts[AMOUNT]), USERELATIONSHIP(facts[SETTLE_DATE], dates[DAY]))
     expr: "sum(facts.AMOUNT)"
     via: settle_date
-  Amount, groups one way:             # DAX: CALCULATE(SUM(facts[AMOUNT]), CROSSFILTER(bridge[GROUP_ID], groups[GROUP_ID], ONEWAY))
+  Amount, groups one way:             # familiar formula: CALCULATE(SUM(facts[AMOUNT]), CROSSFILTER(bridge[GROUP_ID], groups[GROUP_ID], ONEWAY))
     expr: "calc(sum(facts.AMOUNT), via = 'bridge_group', filter = 'one_way')"
 ```
 

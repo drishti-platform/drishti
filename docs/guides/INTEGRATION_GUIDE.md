@@ -44,7 +44,7 @@ There are three ways in:
 |---|---|---|
 | Drishti views and panels as tags in your page | **Drishti Elements**: `<drishti-view>`, `<drishti-panel>` | [3](#13-five-minutes-a-static-page) to [5](#15-the-elements-one-by-one) |
 | A Drishti screen drawn by one function call, with full control of navigation and live updates | **Drishti Render**: `render(container, source, options)` | [6](#16-drishti-render-one-import-one-call) |
-| A grid, a chart or a picker in your own application, with or without a Drishti server | **the Elements libraries** (drishti-core, -grid, -chart, ...) | [13](#113-drishti-elements-libraries-in-your-own-app) and [14](#114-moving-an-ag-grid-enterprise-pivot-app) |
+| A grid, a chart or a picker in your own application, with or without a Drishti server | **the Elements libraries** (drishti-core, -grid, -chart, ...) | [13](#113-drishti-elements-libraries-in-your-own-app) and [14](#114-a-grid-page-on-the-elements-grids-own-options) |
 
 What each screen contains is the **ViewModel**, the server's JSON of a screen already laid out and bound: its reference is
 [VIEWMODEL.md](../architecture/VIEWMODEL.md). How the renderer and the elements are built is
@@ -844,10 +844,11 @@ is served: the global `drishtiGeo`, the classes and data- attributes of its mark
 it loads (`/static/js/<name>.js` and the embed routes' `/js/<name>.js` answer with the `drishti_` file). The developer guide
 ([DEVELOPER_GUIDE.md](DEVELOPER_GUIDE.md#static-asset-names-and-the-one-namespace)) has the rules.
 
-### 1.14 Moving an AG Grid Enterprise pivot app
+### 1.14 A grid page on the Elements grid's own options
 
-Drishti Elements' grid takes AG Grid Enterprise-shaped options through its adapter (`createGridFromAgOptions`); the mapping, what is
-covered and what is not, is in its [MOVING_FROM_AG_GRID.md](https://github.com/drishti-platform/drishti-elements/blob/main/docs/MOVING_FROM_AG_GRID.md).
+A page builds the grid from the grid's own options: `columns`, the rows (`rows`, or a `datasource` for server-side rows), `pivot` and `rowModel`.
+Elements' [USING.md](https://github.com/drishti-platform/drishti-elements/blob/main/docs/USING.md) shows a first page with a grid and where a
+grid's rows live; its API reference lists every option.
 
 ### 1.15 Use Rachana and Elements in your own app, and GenUI
 

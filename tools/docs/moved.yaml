@@ -542,7 +542,6 @@ moved:
   - {from: 'docs/guides/EMBED_GUIDE.md#12-troubleshooting-by-code', to: 'docs/guides/INTEGRATION_GUIDE.md#112-troubleshooting-by-code', how: redirect, note: 'merged into the integration guide'}
   - {from: 'docs/guides/EMBED_GUIDE.md#13-drishti-elements-libraries-in-your-own-app', to: 'docs/guides/INTEGRATION_GUIDE.md#113-drishti-elements-libraries-in-your-own-app', how: redirect, note: 'merged into the integration guide'}
   - {from: 'docs/guides/EMBED_GUIDE.md#names-a-host-page-sees', to: 'docs/guides/INTEGRATION_GUIDE.md#names-a-host-page-sees', how: redirect, note: 'merged into the integration guide'}
-  - {from: 'docs/guides/EMBED_GUIDE.md#14-moving-an-ag-grid-enterprise-pivot-app', to: 'docs/guides/INTEGRATION_GUIDE.md#114-moving-an-ag-grid-enterprise-pivot-app', how: redirect, note: 'merged into the integration guide'}
   - {from: 'docs/guides/EMBED_GUIDE.md#15-use-rachana-and-elements-in-your-own-app-and-genui', to: 'docs/guides/INTEGRATION_GUIDE.md#115-use-rachana-and-elements-in-your-own-app-and-genui', how: redirect, note: 'merged into the integration guide'}
   - {from: 'docs/guides/EMBED_GUIDE.md#drishti-elements-in-react-vue-and-angular', to: 'docs/guides/INTEGRATION_GUIDE.md#116-drishti-elements-in-react-vue-and-angular', how: redirect, note: 'merged into the integration guide'}
   - {from: 'docs/guides/EMBED_GUIDE.md#run-them', to: 'docs/guides/INTEGRATION_GUIDE.md#run-them', how: redirect, note: 'merged into the integration guide'}

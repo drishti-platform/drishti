@@ -17,6 +17,8 @@
 
 ## Unreleased
 
+- **The pages no longer load the Elements grid's compatibility adapter.** No page used it; every page draws the same. The integration guide's section 14 now describes a grid page built on the grid's own options, and Help no longer lists the adapter's reference page.
+- **A guard keeps other companies' product names out.** `config/names-not-used.txt` lists them; the commit gate (`guard names-not-used`) fails on any of them in a tracked file or a file name. Vendored folders and released changelog sections are not read.
 - **A module's start-up work can wait for the cluster too.** A builder of hot files hears when the node's warm-up starts (on a Drishti\*net member, once its members have
   settled), so work done once per cluster at start runs only on the member that builds the date ahead.
 - **Elements 4.2.1 is vendored** (`vendor/drishti-elements/4.2.1/`, replacing 4.2.0; the renderer folder is `static/render/4.2.1/`): a chart category the

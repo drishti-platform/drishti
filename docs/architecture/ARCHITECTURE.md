@@ -2507,7 +2507,7 @@ against every renderer version before it ships, and a hostile ViewModel (markup 
 
 Drishti Elements is two things with one name: the **embedding elements** above, and the **component libraries** (drishti-core,
 -inputs, -grid, -chart, -data, -insight, -renderer, -risk) that the console, the renderer and outside applications all draw with. The
-libraries' design (their APIs, the grid and its pivot, the AG Grid-style adapter, the chart spec and maps, packaging and licensing, the
+libraries' design (their APIs, the grid and its pivot, the chart spec and maps, packaging and licensing, the
 guards) is [ELEMENTS.md](https://github.com/drishti-platform/drishti-elements/blob/v4.2.0/docs/DESIGN.md); using them in another application is [INTEGRATION_GUIDE.md](../guides/INTEGRATION_GUIDE.md) chapters 13 and 14.
 The renderer is library 7, so "no bespoke UI" holds for embeds too: a fix in a component reaches the console, the renderer and every host
 at once.

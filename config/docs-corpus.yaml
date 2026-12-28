@@ -394,7 +394,6 @@ files:
   - {path: 'docs/products/elements/v4.2.0/docs/api/drishti-events-mock.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v4.2.0/docs/api/drishti-graph-core.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v4.2.0/docs/api/drishti-graph-table.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/elements/v4.2.0/docs/api/drishti-grid-ag.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v4.2.0/docs/api/drishti-grid-charts.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v4.2.0/docs/api/drishti-grid-chrome.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v4.2.0/docs/api/drishti-grid-clipboard.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}

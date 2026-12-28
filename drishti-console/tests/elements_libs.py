@@ -23,7 +23,7 @@ from core import elements_pin
 CORE = ("drishti-kernel", "drishti-values", "drishti-visual", "drishti-keys", "drishti-resize", "drishti-app")
 INPUTS = ("drishti-inputs-core", "drishti-inputs-dates", "drishti-inputs-code", "drishti-inputs-forms", "drishti-inputs-filters")
 CHART = ("drishti-chart-core", "drishti-chart-kinds", "drishti-chart-panels", "drishti-chart-vega", "drishti-maps", "drishti-chart-maps")
-GRID = ("drishti-tables", "drishti-grid-model", "drishti-grid-window", "drishti-grid-view", "drishti-grid-ag", "drishti-grid-live")
+GRID = ("drishti-tables", "drishti-grid-model", "drishti-grid-window", "drishti-grid-view", "drishti-grid-live")
 TREE = ("drishti-tree-core", "drishti-tree-grid", "drishti-tree-spans", "drishti-tree-decomposition")
 GRAPH = ("drishti-graph-core", "drishti-graph-table")
 VIEWS = ("drishti-views-spec", "drishti-views-core", "drishti-views-kinds")

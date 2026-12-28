@@ -16,6 +16,7 @@
 package com.ash.drishtiplatform.framework.server.events;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.ash.drishtiplatform.api.kernel.security.Principal;
@@ -48,7 +49,7 @@ class EventsTicketControllerTest {
         EventsTicketController c = new EventsTicketController((user, roles) -> {
             who.add(user + roles);
             return new EventsTickets.Ticket("t-1", 1234L);
-        }, () -> 0);
+        }, () -> new EventsTickets.Health("connected", "up"), () -> 0);
         ResponseEntity<Map<String, Object>> r = c.ticket(ALICE);
         assertEquals(200, r.getStatusCode().value());
         assertEquals("t-1", r.getBody().get("token"));
@@ -63,9 +64,20 @@ class EventsTicketControllerTest {
     void anUnreachableEventsServerIsA503() {
         EventsTicketController c = new EventsTicketController((user, roles) -> {
             throw new EventsException("unreachable", "the events server cannot be reached", true);
-        }, () -> 0);
+        }, () -> new EventsTickets.Health("unreachable", "the events server cannot be reached: refused"), () -> 0);
         ResponseEntity<Map<String, Object>> r = c.ticket(ALICE);
         assertEquals(503, r.getStatusCode().value());
         assertTrue(String.valueOf(r.getBody().get("error")).contains("works as before"));
+    }
+
+    @Test
+    void theHealthLineSaysOffConnectedOrUnreachable() {
+        assertEquals("off", new EventsTicketController(false, "https://events.test", "K", n -> "key", () -> 0).health(ALICE).get("state"),
+                "not joined: off, and nothing is asked");
+        EventsTicketController up = new EventsTicketController((u, r) -> null, () -> new EventsTickets.Health("connected", "the events server answers (UP)"), () -> 0);
+        assertEquals("connected", up.health(ALICE).get("state"));
+        EventsTicketController down = new EventsTicketController((u, r) -> null, () -> new EventsTickets.Health("unreachable", "refused"), () -> 0);
+        assertEquals(Map.of("state", "unreachable", "words", "refused", "url", "test"), down.health(ALICE));
+        assertThrows(org.springframework.web.server.ResponseStatusException.class, () -> up.health(null), "no one signed in");
     }
 }

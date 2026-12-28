@@ -139,6 +139,8 @@
   }
 
   hosts.forEach(function (h) {
+    // with both switches off there is no connection to hear a change made elsewhere: opening the menu reads the switches again
+    h.addEventListener('show.bs.dropdown', function () { if (!events && st.conn === 'off') { load(); } });
     h.addEventListener('change', function (e) {
       var t = e.target;
       if (t.hasAttribute('data-events-share')) { change('share', t.checked); }

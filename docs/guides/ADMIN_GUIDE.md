@@ -2945,6 +2945,15 @@ connected, off, or unreachable. Its menu holds the person's two switches, **Shar
 applications, kept at the Events server. An administrator's default and locks per role are set at the Events server
 (`drishti.events.switches`); a locked switch is drawn locked with its reason.
 
+**Admin → Health** has an **Events** line: *off* while the console has not joined (nothing is asked then); joined, what the server's
+Events Java client finds: *connected* (the Events server's `/health` says UP), *unreachable* with the reason, or *off* when the server has
+not joined (`drishti.events.client.*`), in which case a console that signs people in with tickets cannot connect its Events button. The
+server's answer is `GET /api/v1/admin/events` (administrators).
+
 **When the Events server is down.** The console works as before: pages draw without waiting, the button says "cannot be reached" and
 tries again with a growing pause, and `POST /api/events-ticket` answers 503 within a few seconds; the server logs it at most once a minute.
+
+**What it does not do yet.** The console shows and sets the two switches and stays connected while either is on; its own pages do not yet
+share or follow picks through Drishti Events (which signals a page publishes and listens to is not configurable yet). With both switches
+off the connection is closed, so a switch turned back on in another tab shows in this tab at its next page load or when the menu is opened.
 

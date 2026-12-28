@@ -18,7 +18,8 @@ under a strict CSP: no Drishti server and no Events server, both stood in for by
 server's switches over CORS, its WebSocket speaking the events contract). The real partial is drawn by Jinja with the real script.
 
 * on and on: connected, the dot and the words, the token in hello; SHARE off is a PUT and says "receiving only";
-* a change made elsewhere (me.drishti-events.switch) is drawn at once; both off closes the connection and says "Off";
+* a change made elsewhere (me.drishti-events.switch) is drawn at once; both off closes the connection and says "Off"; opening the
+  menu then reads the switches again (no connection hears a change made elsewhere);
 * a locked switch is drawn locked with its reason;
 * unreachable: the words say so and nothing else breaks; no WebSocket is opened;
 * an instance that has not joined: no button, no script, no request to any events address."""
@@ -163,6 +164,10 @@ def test_on_and_on_then_share_off_and_a_change_made_elsewhere(browsers):
         assert label == "Events: Off: you share and receive nothing."
         assert not await pg.is_checked("[data-events-receive]")
         assert await pg.get_attribute("[data-events-status]", "role") == "status"
+        await pg.keyboard.press("Escape")
+        fake.state.update({"share": True})                           # turned on again elsewhere, while this page holds no connection
+        await pg.click("[data-events-button]")                       # opening the menu reads the switches again
+        assert await _state(pg, "connected") == "Events: Connected: sharing only."
     run(browsers, fake, body)
 
 

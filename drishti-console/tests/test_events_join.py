@@ -132,6 +132,48 @@ def test_single_sign_on_first_then_a_ticket(backend, monkeypatch):
     assert c.post("/api/events-ticket", headers=ORIGIN).status_code == 401, "no ticket either: sign in again"
     assert kept_sso(None) is None and kept_sso("not-a-jwt") is None
 
+
+def _health_answers(backend, monkeypatch, events_answer=None, events_error=None) -> list:
+    """Admin, Health with a minimal server answer; the /events line answers as given. Returns the paths asked."""
+    asked = []
+
+    async def admin(method, path, ident, body=None, **params):
+        asked.append(path)
+        if path == "/events":
+            if events_error is not None:
+                raise events_error
+            return events_answer
+        if path == "/connectors":
+            return {"connectors": []}
+        return {"status": "UP", "summary": {"sources": 0, "sourcesDown": 0, "failedToStart": 0, "packs": 0, "packsWithProblems": 0}, "sources": [], "packs": [],
+                "server": {"version": "1", "uptimeSeconds": 1, "java": "25", "heapUsedMb": 1, "heapMaxMb": 2, "threads": 1, "cpus": 1},
+                "live": {"streams": 0, "topics": 0, "frames": 0, "droppedFrames": 0}}
+
+    monkeypatch.setattr(backend, "admin", admin)
+    return asked
+
+
+def test_admin_health_says_off_without_asking_when_not_joined(backend, monkeypatch):
+    monkeypatch.delenv("DRISHTI_EVENTS_ENABLED", raising=False)
+    app = _app(backend, monkeypatch)
+    asked = _health_answers(backend, monkeypatch)
+    page = _client(app).get("/admin/health").text
+    assert 'data-events-health="off"' in page and "not joined" in page and "/events" not in asked
+
+
+@pytest.mark.parametrize("answer,error,state,words", [
+    ({"state": "connected", "words": "the events server answers (UP)", "url": "https://events.test"}, None, "connected", "answers (UP)"),
+    ({"state": "unreachable", "words": "the events server cannot be reached: refused"}, None, "unreachable", "cannot be reached"),
+    ({"state": "off", "words": "this instance has not joined Drishti Events"}, None, "off", "cannot connect until the server joins"),
+    (None, BackendError(404, "DRS-5040", "no route"), "off", "has no Events client"),
+    (None, BackendError(503, "DRS-5003", "server down"), "unreachable", "server down"),
+])
+def test_admin_health_shows_what_the_servers_events_client_finds(backend, monkeypatch, answer, error, state, words):
+    app = _joined(backend, monkeypatch)
+    _health_answers(backend, monkeypatch, answer, error)
+    page = _client(app).get("/admin/health").text
+    assert f'data-events-health="{state}"' in page and words in page and "wss://events.test/events" in page
+
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']

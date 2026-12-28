@@ -3074,7 +3074,7 @@ What each outcome of the question looks like: **published** opens the board; **f
 
 The console calls these server routes and no route this reference does not list. Their stability is `console`: they serve the console
 and its embedded renderer, are **not part of the API 1.0 promise** and may change with the console in any release. The first four answer
-only the console's service identity; the fifth answers the signed-in person, for the console's Drishti Events button; the last two are the console's one call for a family of routes whose stable rows are in
+only the console's service identity; the fifth and sixth serve the console's Drishti Events button and its Health line; the last two are the console's one call for a family of routes whose stable rows are in
 sections 13 and 14.
 
 | Method | Path | Does |
@@ -3084,6 +3084,7 @@ sections 13 and 14.
 | `GET` | `/embed/check` | asked every `embed.recheck_seconds` for a stream the console holds open: the token passed every check just now |
 | `GET` | `/embed/apps/origins` | the origins of every enabled host application: the console's CORS allow-list |
 | `POST` | `/events/ticket` | the signed-in person's five-minute Drishti Events ticket `{token, expiresAt}`, minted through the Events Java client (ADMIN_GUIDE.md section 30); 404 while `drishti.events.client.enabled` is off, 401 for no person, 503 when the Events server cannot mint |
+| `GET` | `/admin/events` | the Events line of Admin, Health (administrators): `{state, words, url}`, `state` is `off` (not joined), `connected` or `unreachable` as the Events Java client finds it |
 | `POST` | `/alerts/{action}` | `action` is `acknowledge`, `resolve`, `snooze` or `assign` (section 14) |
 | `POST` | `/approvals/{kind}/{id}/{action}` | `action` is `approve`, `reject` or `withdraw` (section 13) |
 

@@ -17,6 +17,7 @@ package com.ash.drishtiplatform.framework.server.events;
 
 import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.events.client.EventsException;
+import com.ash.drishtiplatform.framework.server.security.Entitlements;
 import com.ash.drishtiplatform.events.client.EventsTickets;
 import java.net.URI;
 import java.util.List;
@@ -29,6 +30,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RestController;
@@ -51,10 +53,17 @@ public class EventsTicketController {
         EventsTickets.Ticket mint(String user, List<String> roles);
     }
 
+    /** Whether the Events server answers (the Java client's health). */
+    interface Prober {
+        EventsTickets.Health health();
+    }
+
     private final boolean enabled;
     private final String url;
     private final Minter minter;
+    private final Prober prober;
     private final LongSupplier clock;
+    private Entitlements entitlements;
     private volatile long loggedAt;
 
     @Autowired
@@ -74,13 +83,41 @@ public class EventsTicketController {
         }
         EventsTickets tickets = this.enabled ? new EventsTickets(URI.create(url), key) : null;
         this.minter = tickets == null ? null : (user, roles) -> tickets.mint(user, roles, List.of());
+        this.prober = tickets == null ? null : tickets::health;
     }
 
-    EventsTicketController(Minter minter, LongSupplier clock) {
+    EventsTicketController(Minter minter, Prober prober, LongSupplier clock) {
         this.enabled = true;
         this.url = "test";
         this.minter = minter;
+        this.prober = prober;
         this.clock = clock;
+    }
+
+    /** @param entitlements who is an administrator (for the health line) */
+    @Autowired
+    void entitlements(Entitlements entitlements) {
+        this.entitlements = entitlements;
+    }
+
+    /**
+     * The Events line of Admin, Health (administrators): {@code off} while this instance has not joined, else what the Events Java client
+     * finds: {@code connected} or {@code unreachable}, with the reason in words. Answers within about two seconds.
+     * @param p the signed-in administrator
+     * @return {state, words, url}
+     */
+    @GetMapping("/api/v1/admin/events")
+    public Map<String, Object> health(@RequestAttribute(name = Principal.ATTRIBUTE, required = false) Principal p) {
+        if (entitlements != null) {
+            entitlements.requireAdmin(p);
+        } else if (p == null) {
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.UNAUTHORIZED);
+        }
+        if (!enabled) {
+            return Map.of("state", "off", "words", "this instance has not joined Drishti Events", "url", "");
+        }
+        EventsTickets.Health h = prober.health();
+        return Map.of("state", h.state(), "words", h.words(), "url", url);
     }
 
     /**

@@ -15,7 +15,7 @@
 -->
 # Drishti 2.9.11.i13: release notes
 
-Release date: 2026-12-22. Tag: `v2.9.11.i_13`.
+Release date: 2026-12-28. Tag: `v2.9.11.i_13`.
 
 *The Python modules and live data release.* i13 lets a module be written entirely in Python and installed as a `.dmod`, puts every followed visual of a person on one live stream, builds the dates of the VaR window before people ask (each once, also on a cluster), answers the first VaR question of a large date sooner, and closes VaR by default in Banking until a site gives each role its nodes.
 

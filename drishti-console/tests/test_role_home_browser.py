@@ -63,6 +63,38 @@ def test_the_picker_the_choice_view_as_hide_and_arrange(browser, stack):
     pg.close()
 
 
+HOME_DATA = "JSON.parse(document.getElementById('role-home-data').getAttribute('data-home'))"
+
+
+def _view_as(pg, home):
+    """The administrator's View as, through the page's own endpoint (the answer awaited)."""
+    return pg.evaluate("""home => fetch('/api/home/state', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json',
+        'X-CSRF-Token': (document.querySelector('meta[name="csrf-token"]') || {}).content || ''},
+        body: JSON.stringify({action: 'viewas', panel: home, keys: []})}).then(r => r.status)""", home)
+
+
+def test_a_home_the_address_names_is_shown_whatever_is_viewed_as_and_view_as_still_switches(browser, stack):
+    """A module's menu entry and landing link open /home/<id>: that Home, even for an administrator viewing the stack as another one."""
+    pg = page_in(browser, "dark", {"width": 1440, "height": 950})
+    pg.goto(f"{stack}/home")
+    drawn(pg)
+    homes = pg.evaluate(f"{HOME_DATA}.homes")
+    assert len(homes) >= 2, homes
+    viewed, named = homes[0], homes[1]
+    assert _view_as(pg, viewed["home"]) == 200
+    try:
+        pg.goto(f"{stack}/home/{named['home']}")
+        drawn(pg)
+        assert pg.locator("[data-role-home]").get_attribute("data-role-home") == named["home"], "the Home the address names, not the one viewed as"
+        assert pg.locator("[data-home-viewas] [aria-pressed='true']").inner_text().strip() == named["title"], "the pressed button is the Home shown"
+        pg.locator("[data-home-viewas] button", has_text=viewed["title"]).first.click()
+        wait(pg, f"document.querySelector('[data-role-home]').getAttribute('data-role-home') === '{viewed['home']}'")
+        assert pg.evaluate("location.pathname").endswith("/home"), "View as leaves the module's address: /home shows the Home viewed as"
+    finally:
+        _view_as(pg, "")
+        pg.close()
+
+
 def test_a_home_on_a_phone_does_not_scroll_sideways_and_a_figure_click_opens_its_mnemonic(browser, stack):
     pg = page_in(browser, "light", {"width": 390, "height": 800})
     pg.goto(f"{stack}/home")

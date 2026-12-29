@@ -469,3 +469,57 @@ def test_a_kernel_only_pass_says_the_application_check_was_skipped(stand, monkey
     assert out[-1].startswith("PASS (kernel only; application check skipped)"), out
     assert len(out) == 2, out
     assert not [x for x in s.seen if x[2].startswith("/m/")], "no module's answer is asked"
+
+
+class _Platform(http.server.BaseHTTPRequestHandler):
+    """A stand-in server's platform reads: Health, the open alerts and a search, as the administrator."""
+    answers: dict = {}
+    seen: list = []
+
+    def log_message(self, *a):
+        pass
+
+    def do_GET(self):
+        u = urlparse(self.path)
+        _Platform.seen.append((u.path, self.headers.get("X-Drishti-User"), (self.headers.get("Authorization") or "")[:7]))
+        key = u.path + ("?" + u.query if u.path == "/api/v1/search" else "")
+        body = json.dumps(_Platform.answers.get(key, {"rows": []} if u.path == "/api/v1/search" else {})).encode()
+        self.send_response(200 if key in _Platform.answers or u.path == "/api/v1/search" else 404)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+
+def test_the_platform_checks_fail_on_a_pack_a_connector_an_alert_or_a_kind_with_no_record(tmp_path):
+    pack = tmp_path / "pack.yaml"
+    pack.write_text("pack: sa_cva_py\nkinds: [sacva-capital, cva-exposures]\nmnemonics:\n  SACVA: {kind: sacva-capital}\n  CVAEX: {kind: cva-exposures}\n", encoding="utf-8")
+    good = {"/api/v1/admin/health": {"packsNotLoaded": {}, "packs": [{"name": "sa_cva_py", "connectors": ["sa_cva_py_store"], "connectorsDown": [], "connectorsOff": []}]},
+            "/api/v1/alerts": [], "/api/v1/search?q=SACVA": {"rows": [{"id": "SACVA-1"}]}, "/api/v1/search?q=CVAEX": {"rows": [{"id": "EXP-1"}]}}
+    s = http.server.ThreadingHTTPServer(("127.0.0.1", free_port()), _Platform)
+    threading.Thread(target=s.serve_forever, daemon=True).start()
+    run = lambda: doctor.platform_checks(f"http://127.0.0.1:{s.server_port}", "drishti-dev-admin", lambda *a: "drishti.py " + " ".join(a),   # noqa: E731
+                                         env={"DRISHTI_TOKEN_SECRET": "t" * 40}, module_packs={"sa_cva_py": [pack]})
+    try:
+        _Platform.answers = good
+        res = run()
+        assert [r["level"] for r in res] == ["ok", "ok"] and {r["name"] for r in res} == {"SACVA sacva-capital", "CVAEX cva-exposures"}
+        assert ("/api/v1/admin/health", "drishti-dev-admin", "Bearer ") in _Platform.seen, "asked as the administrator, with a token"
+        bad = {**good, "/api/v1/search?q=CVAEX": {"rows": []},
+               "/api/v1/admin/health": {"packsNotLoaded": {"other": "field COUNTERPARTY_ID is defined by both pack 'a' and pack 'b'"},
+                                        "packs": [{"name": "sa_cva_py", "connectors": ["sa_cva_py_store"], "connectorsDown": [], "connectorsOff": ["sa_cva_py_store"]}]},
+               "/api/v1/alerts": [{"rule": "source-down", "severity": "critical", "subject": "sa_cva_py_store"}, {"rule": "source-down", "severity": "critical", "subject": "elsewhere"}]}
+        _Platform.answers = bad
+        failed = {r["name"]: r["detail"] for r in run() if r["level"] == "fail"}
+        assert set(failed) == {"pack other", "connector sa_cva_py_store", "alert source-down sa_cva_py_store", "CVAEX cva-exposures"}, failed
+        assert "did not load" in failed["pack other"] and "not running" in failed["connector sa_cva_py_store"]
+        _Platform.answers = {**good, "/api/v1/search?q=SACVA": {"rows": [], "noData": {"latestDate": "2026-12-04", "businessDate": "2026-12-18"}},
+                             "/api/v1/search?q=SACVA&asOf=2026-12-04": {"rows": [{"id": "SACVA-1"}]}}
+        said = {r["name"]: (r["level"], r["detail"]) for r in run()}
+        assert said["SACVA sacva-capital"] == ("ok", "1 row(s) on its latest day 2026-12-04"), "data of an earlier day is asked on that day"
+        _Platform.answers = {**good, "/api/v1/admin/health": {"packsNotLoaded": {"sa_cva_py": "refused"}, "packs": []}}
+        failed = [r for r in run() if r["level"] == "fail" and r["name"].startswith("pack ")]
+        assert [(r["name"], r["detail"]) for r in failed] == [("pack sa_cva_py", "did not load: refused")], "said once, as the server says it"
+    finally:
+        s.shutdown()
+        s.server_close()

@@ -102,9 +102,20 @@ class HomeStateTest {
     @Test
     void aStoredViewAsShowsOnlyForAnAdministratorAndOnlyWhileOffered() {
         HomeState s = HomeState.empty().apply("viewas", "trader", NOW, List.of(), List.of(), true, OFFERED);
-        assertEquals("trader", s.homeToShow("risk-manager", true, OFFERED));
-        assertEquals("risk-manager", s.homeToShow("risk-manager", false, OFFERED), "a person who is no longer an administrator is back on their own Home");
-        assertEquals("risk-manager", s.homeToShow("risk-manager", true, List.of("risk-manager")), "a Home no longer offered is ignored");
+        assertEquals("trader", s.homeToShow(null, "risk-manager", true, OFFERED));
+        assertEquals("risk-manager", s.homeToShow(null, "risk-manager", false, OFFERED), "a person who is no longer an administrator is back on their own Home");
+        assertEquals("risk-manager", s.homeToShow("", "risk-manager", true, List.of("risk-manager")), "a Home no longer offered is ignored");
+    }
+
+    @Test
+    void aHomeTheAddressNamesIsShownWhateverIsViewedAsOrStarted() {
+        List<String> offered = List.of("risk-manager", "trader", "sa_cva_py", "sa_ccr_py", "large_exposures_py");
+        HomeState s = HomeState.empty().apply("viewas", "risk-manager", NOW, List.of(), List.of(), true, offered);
+        for (String module : List.of("sa_cva_py", "sa_ccr_py", "large_exposures_py")) {            // a module's landing, /home/<id>, from its menu entry
+            assertEquals(module, s.homeToShow(module, "trader", true, offered), "the module's own Home, not the Home viewed as");
+            assertEquals(module, HomeState.empty().homeToShow(" " + module + " ", "trader", false, offered), "not the person's start Home");
+        }
+        assertEquals("risk-manager", s.homeToShow(null, "trader", true, offered), "with no Home named, the Home viewed as");
     }
 
     @Test

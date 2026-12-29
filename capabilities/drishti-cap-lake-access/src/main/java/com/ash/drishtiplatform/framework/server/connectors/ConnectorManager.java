@@ -295,15 +295,7 @@ public final class ConnectorManager {
                     acted.add(n);
                 }
             }
-            for (String n : before) {                                 // let go and defined only by a template: scan() sees files only, so start it here
-                if (!names.contains(n) && !hidden().contains(n) && !hasSite(n) && registry.applied(n).isEmpty()) {
-                    template(n).map(Template::definition).ifPresent(t -> {
-                        registry.apply(n, fromTemplate(n, t));        // the switch ledger decides on or off, as at a start
-                        acted.add(n);
-                    });
-                }
-            }
-            return acted;
+            return acted;                                             // one let go and defined only by a template: scan() started it
         } finally {
             scanLock.unlock();
         }
@@ -331,8 +323,10 @@ public final class ConnectorManager {
     }
 
     /**
-     * One pass over the folder: starts connectors whose file is new, restarts those whose file changed, stops those whose
-     * file is gone (a pack's template takes over where there is one). Safe to call from any thread; returns the names acted on.
+     * One pass over the folder and the loaded packs: starts connectors whose file is new, restarts those whose file changed, stops those whose
+     * file is gone (a pack's template takes over where there is one), and starts the template of a loaded pack that nothing runs yet (a pack
+     * that came after the start: loaded, retried after a refusal, its module switched on, let go). The one way a connector follows the
+     * folder and the pack set: the reloader runs it after every change of the packs. Safe to call from any thread; returns the names acted on.
      */
     public List<String> scan() {
         scanLock.lock();
@@ -374,9 +368,30 @@ public final class ConnectorManager {
                     acted.add(name);
                 }
             }
+            startTemplates(acted);
             return acted;
         } finally {
             scanLock.unlock();
+        }
+    }
+
+    /**
+     * The templates of the loaded packs that nothing runs: every connector of the start's packs was applied at the start (on or off), so one
+     * not applied belongs to a pack that came later. Held back, deleted in Admin, defined by a site file or override: not here.
+     */
+    private void startTemplates(List<String> acted) {
+        Set<String> hidden = hidden();
+        for (Pack p : packs.packs()) {
+            for (String n : p.connectorTemplates().keySet()) {
+                if (suppressed.contains(n) || hidden.contains(n) || hasSite(n) || fileProblems.containsKey(n) || registry.applied(n).isPresent()) {
+                    continue;
+                }
+                template(n).map(Template::definition).ifPresent(t -> {
+                    var st = registry.apply(n, fromTemplate(n, t));          // the switch ledger decides on or off, as at a start
+                    LOG.info("connector {} started from the template of {}: {}{}", n, p.name(), st.state(), st.problem() == null ? "" : " (" + st.problem() + ")");
+                    acted.add(n);
+                });
+            }
         }
     }
 

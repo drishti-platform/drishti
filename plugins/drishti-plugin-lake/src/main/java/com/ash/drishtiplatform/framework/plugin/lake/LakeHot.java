@@ -157,7 +157,7 @@ final class LakeHot {
                 BulkRead out = new BulkRead(day.columns(r.columns(), held), vectors, BulkRead.ID_COLUMN, date, null, Map.of(), lease.stamp(), () -> {
                     open.set(false);
                     lease.close();
-                }, day.file());
+                }, day.file(), day.paths());
                 ok = true;
                 return Optional.of(out);
             } finally {

@@ -203,7 +203,7 @@ class HostPartsTest {
             @Override
             public java.util.Optional<KindData.HostFile> hostFile(String kind, List<String> paths, List<String> vectors, LocalDate date) {
                 return java.util.Optional.of(new KindData.HostFile(java.nio.file.Path.of("/hot/items.arrow"), Set.of("QTY", "AMOUNT"),
-                        Set.of("TT_GROUP", "OWNER"), 3, () -> released.add(kind)));
+                        Set.of("TT_GROUP", "OWNER"), Set.of("QTY", "AMOUNT", "TT_GROUP", "OWNER", "DESK", "PNL"), 3, () -> released.add(kind)));
             }
         };
         data.put("item", owned().sets.get("item"));
@@ -217,6 +217,12 @@ class HostPartsTest {
         assertThat(inputs(Fixtures.viewer("bob", Map.of("item", Fixtures.eq("TT_GROUP", "A")), Set.of()), Map.of(), data).table("items").mapped(asked))
                 .as("a row rule").isEmpty();
         assertThat(inputs(Fixtures.viewer("bob", Map.of(), Set.of("OWNER")), Map.of(), data).table("items").mapped(asked)).as("a masked field").isEmpty();
+        for (String unasked : List.of("DESK", "PNL")) {
+            released.clear();
+            assertThat(inputs(Fixtures.viewer("bob", Map.of(), Set.of(unasked)), Map.of(), data).table("items").mapped(asked))
+                    .as("a masked field the file holds, not asked for: %s", unasked).isEmpty();
+            assertThat(released).as("and the file is let go").containsExactly("item");
+        }
         assertThat(inputs(ann, Map.of("items", Fixtures.eq("OWNER", "cy")), data).table("items").mapped(asked)).as("the site's where").isEmpty();
         assertThat(inputs(ann, Map.of(), owned()).table("items").mapped(asked)).as("no hot file").isEmpty();
     }

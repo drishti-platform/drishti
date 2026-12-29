@@ -81,9 +81,10 @@ public interface KindData {
 
     /**
      * A file held for a reader: the columns among those asked that it holds as numbers ({@code n:<path>}) and as texts ({@code t:<path>}),
-     * its rows, and what lets go of it. A vector column is the field {@code v:<path>}, its row lengths {@code l:<path>}, the ids {@code $id}.
+     * every path the file holds (asked for or not: all of them are checked against the caller's masks), its rows, and what lets go of it. A vector column is the field {@code v:<path>}, its row lengths {@code l:<path>}, the ids {@code $id}.
      */
-    record HostFile(java.nio.file.Path file, java.util.Set<String> numbers, java.util.Set<String> texts, long rows, Runnable release) {}
+    record HostFile(java.nio.file.Path file, java.util.Set<String> numbers, java.util.Set<String> texts, java.util.Set<String> paths, long rows,
+            Runnable release) {}
 
     /** One vector column with some text columns, row by row in a stable order; false when the kind keeps no such vector column. */
 

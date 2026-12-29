@@ -243,7 +243,7 @@ final class RouterKindData implements KindData {
         com.ash.drishtiplatform.api.BulkRead b = got.get();
         boolean ok = false;
         try {
-            if (b.file() == null || b.incomplete() != null || !b.mixed().isEmpty()) {
+            if (b.file() == null || b.filePaths().isEmpty() || b.incomplete() != null || !b.mixed().isEmpty()) {
                 return Optional.empty();
             }
             java.util.Set<String> numbers = new java.util.LinkedHashSet<>();
@@ -252,7 +252,7 @@ final class RouterKindData implements KindData {
                 (b.columns().carrier(p) == com.ash.drishtiplatform.api.engine.ColumnSchema.Carrier.TEXT ? texts : numbers).add(p);
             }
             ok = true;
-            return Optional.of(new HostFile(b.file(), numbers, texts, b.rows(), b::close));
+            return Optional.of(new HostFile(b.file(), numbers, texts, b.filePaths(), b.rows(), b::close));
         } finally {
             if (!ok) {
                 b.close();

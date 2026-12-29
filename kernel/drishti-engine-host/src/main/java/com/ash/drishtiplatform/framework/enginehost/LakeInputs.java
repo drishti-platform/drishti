@@ -709,6 +709,9 @@ final class LakeInputs implements Inputs {
                     return Optional.empty();                           // a commit while it was taken: the written read sorts it out
                 }
                 verify(before);
+                if (viewer != null && file.paths().stream().anyMatch(viewer::masked)) {
+                    return Optional.empty();                           // the file is read whole: one masked field in it rules it out
+                }
                 Map<String, String> fields = new LinkedHashMap<>();
                 for (String c : columns) {
                     String path = bound.column(c);

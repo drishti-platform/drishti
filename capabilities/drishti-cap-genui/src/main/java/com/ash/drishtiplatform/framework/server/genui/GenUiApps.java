@@ -166,7 +166,9 @@ public final class GenUiApps {
             } else if (base == null) {
                 throw new GenUiException(409, "DRS-409", "the application '" + name + "' exists: a new version names the version it was made from (base)");
             } else {
-                version(c, name, base).filter(v -> visible(who, v)).orElseThrow(() -> GenUiException.notFound("base version"));
+                if (version(c, name, base).filter(v -> visible(who, v)).isEmpty()) {
+                    throw GenUiException.notFound("base version");
+                }
             }
             Version v = new Version(name, checked.hash(), base, who.user(), DRAFT, f.capability(), note == null ? "" : note, now, null, null, null, null, null);
             insert(c, v, f.files(), checked.lock());

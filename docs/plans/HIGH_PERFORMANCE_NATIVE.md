@@ -8,7 +8,10 @@
 
 *Revision 1.0 · 2026-11-01 · Author: Ashutosh Sinha*
 
-Status: **proposed** (design, not built). Release placement is in [the release notes](../../RELEASE_NOTES.md); this document names work only by phase (P0 to P5).
+Status: **partly built.** Built: Java 25 as the only runtime with compact object headers, and the optional OpenBLAS kernels with their
+child-process probe, self-test and Java fallback (the settings `drishti.native.*` in [CONFIGURATION.md](../admin/CONFIGURATION.md); Admin and
+`tools/drishti.py admin blas`). The rest is proposed: a setting named here that is not in CONFIGURATION.md does not exist. Release placement
+is in [the release notes](../../RELEASE_NOTES.md); this document names work only by phase (P0 to P5).
 
 This is the roadmap for making Drishti faster where it matters: the risk measure and exposure engines, the loaders, BI and the Python
 console. It covers three levers, in the order they should be pulled:

@@ -87,6 +87,16 @@ public final class ServerSourceGateway implements SourceGateway {
     }
 
     @Override
+    public String editRevision(String kind) {
+        return router.editRevision(kind);
+    }
+
+    @Override
+    public com.ash.drishtiplatform.framework.engine.source.Overrides overrides(String kind, Collection<String> paths, LocalDate date) {
+        return router.overrides(kind, paths, asOf(date));
+    }
+
+    @Override
     public List<EntityRef> ids(String kind, LocalDate date, int limit) {
         List<EntityHit> hits = router.search(kind, "", limit, props.recordReadBudget(), asOf(date));
         return hits.stream().map(EntityHit::ref).toList();
@@ -122,6 +132,7 @@ public final class ServerSourceGateway implements SourceGateway {
         }
         AsOf at = asOf(date);
         Map<EntityRef, EntityDocument> out = new java.util.LinkedHashMap<>();
+        com.ash.drishtiplatform.framework.engine.source.DocumentLayer layer = router.layer();   // write-back's corrections, as the router's reads
         for (EntityRef r : refs) {
             for (SourcePlugin p : plugins) {
                 Optional<EntityDocument> d;
@@ -131,7 +142,7 @@ public final class ServerSourceGateway implements SourceGateway {
                     d = Optional.empty();
                 }
                 if (d.isPresent()) {
-                    out.put(r, d.get());
+                    out.put(r, layer.apply(d.get(), at));
                     break;
                 }
             }

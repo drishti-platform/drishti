@@ -68,6 +68,18 @@ public final class EditRecords {
     /** One owned value. */
     public record Owned(String kind, String entity, String path, Object value, String changeId, String by, Instant at) {}
 
+    /**
+     * Every row write-back holds for a kind (the routes that read a kind whole lay them over as sparse cells): its active overlays,
+     * oldest first, its owned values, and its revision.
+     *
+     * @param revision empty when nothing was ever written to the kind; else the count of its rows and a hash of what identifies them
+     *     (each overlay's change, path, record and state; each owned value's record, path and change), so it is the same on every node
+     *     that holds the same rows, survives a restart, and moves when a change is applied or withdrawn
+     */
+    public record KindRows(List<Overlay> overlays, List<Owned> owned, String revision) {
+        static final KindRows NONE = new KindRows(List.of(), List.of(), "");
+    }
+
     private final DataSource ds;
     // per entity read once any edit exists (soak audit H11): bounded since 2.9.7, 100,000 entities each and an idle hour; a miss reads the table
     private final Map<String, List<Overlay>> overlayCache = com.github.benmanes.caffeine.cache.Caffeine.newBuilder().maximumSize(100_000)
@@ -77,12 +89,15 @@ public final class EditRecords {
     private final java.util.concurrent.atomic.AtomicLong forgotten = new java.util.concurrent.atomic.AtomicLong();
     // records a transaction is writing (how many open writes each): read from the database and never cached until the write ends
     private final Map<String, Integer> writing = new java.util.concurrent.ConcurrentHashMap<>();
+    // per kind, every row (read once per kind and kept until a write to the kind): sparse, as write-back is
+    private final Map<String, KindRows> kindCache = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<String, Integer> writingKinds = new java.util.concurrent.ConcurrentHashMap<>();
     private volatile boolean any = true;
 
     public EditRecords(DataSource ds) {
         this.ds = ds;
-        try (Connection c = ds.getConnection(); PreparedStatement s = c.prepareStatement("SELECT 1 FROM drishti_overlay WHERE state = ? LIMIT 1")) {
-            s.setString(1, ACTIVE);
+        // any overlay row, withdrawn ones too: a kind whose corrections were all withdrawn keeps its revision across a restart
+        try (Connection c = ds.getConnection(); PreparedStatement s = c.prepareStatement("SELECT 1 FROM drishti_overlay LIMIT 1")) {
             try (ResultSet r = s.executeQuery(); PreparedStatement o = c.prepareStatement("SELECT 1 FROM drishti_owned LIMIT 1"); ResultSet r2 = o.executeQuery()) {
                 any = r.next() || r2.next();
             }
@@ -202,10 +217,12 @@ public final class EditRecords {
     private void writing(String kind, String entity) {
         String key = Change.keyOf(kind, entity);
         writing.merge(key, 1, Integer::sum);                 // first marked, then counted: a read that missed the mark is never kept
+        writingKinds.merge(kind, 1, Integer::sum);
         forget(kind, entity);
         EditLog.afterTx(() -> {
             forget(kind, entity);                            // dropped before the mark goes: no read in between keeps the old value
             writing.computeIfPresent(key, (k, n) -> n == 1 ? null : n - 1);
+            writingKinds.computeIfPresent(kind, (k, n) -> n == 1 ? null : n - 1);
         });
     }
 
@@ -214,12 +231,90 @@ public final class EditRecords {
         forgotten.incrementAndGet();
         overlayCache.remove(Change.keyOf(kind, entity));
         ownedCache.remove(Change.keyOf(kind, entity));
+        kindCache.remove(kind);
     }
 
     public void forgetAll() {
         forgotten.incrementAndGet();
         overlayCache.clear();
         ownedCache.clear();
+        kindCache.clear();
+    }
+
+    /** Every row of a kind (see {@link KindRows}); read from the database while a write to the kind is open, else cached. */
+    public KindRows ofKind(String kind) {
+        if (!any) {
+            return KindRows.NONE;
+        }
+        long before = forgotten.get();                       // taken before the write mark is looked at (see writing)
+        if (writingKinds.containsKey(kind)) {
+            return readKind(kind);
+        }
+        KindRows got = kindCache.get(kind);
+        if (got == null) {
+            got = readKind(kind);
+            if (forgotten.get() == before && !writingKinds.containsKey(kind)) {
+                kindCache.putIfAbsent(kind, got);
+            }
+        }
+        return got;
+    }
+
+    private KindRows readKind(String kind) {
+        List<Overlay> active = new ArrayList<>();
+        List<Owned> owned = new ArrayList<>();
+        List<String> ids = new ArrayList<>();
+        try (Connection c = ds.getConnection()) {
+            try (PreparedStatement s = c.prepareStatement("SELECT change_id, path, kind, entity, value, source_value, business_date, valid_until, state, by_user, "
+                    + "applied_at FROM drishti_overlay WHERE kind = ?")) {
+                s.setString(1, kind);
+                try (ResultSet r = s.executeQuery()) {
+                    while (r.next()) {
+                        ids.add("o\u001f" + r.getString(1) + "\u001f" + r.getString(2) + "\u001f" + r.getString(4) + "\u001f" + r.getString(9));
+                        if (!ACTIVE.equals(r.getString(9))) {
+                            continue;
+                        }
+                        String until = r.getString(8);
+                        active.add(new Overlay(r.getString(1), r.getString(2), r.getString(3), r.getString(4), value(r.getString(5)), value(r.getString(6)),
+                                LocalDate.parse(r.getString(7)), until == null ? null : LocalDate.parse(until), r.getString(9), r.getString(10),
+                                EditLog.instant(r.getTimestamp(11))));
+                    }
+                }
+            }
+            try (PreparedStatement s = c.prepareStatement("SELECT kind, entity, path, value, change_id, updated_by, updated_at FROM drishti_owned WHERE kind = ?")) {
+                s.setString(1, kind);
+                try (ResultSet r = s.executeQuery()) {
+                    while (r.next()) {
+                        ids.add("w\u001f" + r.getString(2) + "\u001f" + r.getString(3) + "\u001f" + r.getString(5));
+                        owned.add(new Owned(r.getString(1), r.getString(2), r.getString(3), value(r.getString(4)), r.getString(5), r.getString(6),
+                                EditLog.instant(r.getTimestamp(7))));
+                    }
+                }
+            }
+        } catch (SQLException e) {
+            throw EditLog.failed("read the write-back rows of " + kind, e);
+        }
+        active.sort(Comparator.comparing(Overlay::appliedAt).thenComparing(Overlay::changeId));
+        return new KindRows(List.copyOf(active), List.copyOf(owned), revision(ids));
+    }
+
+    /** The count of a kind's rows and a hash of what identifies them, in a fixed order: the same rows give the same text on any node. */
+    static String revision(List<String> ids) {
+        if (ids.isEmpty()) {
+            return "";
+        }
+        List<String> sorted = new ArrayList<>(ids);
+        java.util.Collections.sort(sorted);
+        try {
+            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+            for (String id : sorted) {
+                md.update(id.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                md.update((byte) '\n');
+            }
+            return sorted.size() + "-" + java.util.HexFormat.of().formatHex(md.digest(), 0, 8);
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     // ------------------------------------------------------------------------------------------------------- reads

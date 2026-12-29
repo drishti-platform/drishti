@@ -161,6 +161,15 @@ class WriteBackFlowTest {
         call("POST", "/api/v1/approvals/change/" + id + "/approve", kim, Map.of("comment", "checked against the ticket"), 200);
         JsonNode applied = waitFor(id, "applied", tia);
         assertThat(applied.path("lane").asInt()).isBetween(0, 63);
+        // save.stamp: the approver and the time of the approval written with the change, read back as every route reads corrections
+        com.ash.drishtiplatform.framework.engine.source.Overrides laid = router.overrides("task", null, com.ash.drishtiplatform.api.AsOf.LATEST);
+        assertThat(laid.of(task)).containsEntry("APPROVED_BY", "kim").containsKey("APPROVED_AT").containsKey("ESTIMATE");
+        assertThat(java.time.Instant.parse(String.valueOf(laid.of(task).get("APPROVED_AT")))).isBeforeOrEqualTo(java.time.Instant.now());
+        assertThat(laid.changes()).contains(id);
+        assertThat(router.editRevision("task")).isNotEmpty();
+        // a change that carries a stamped field is refused: the server sets it, never a person
+        assertThat(call("POST", "/api/v1/changes", kim, Map.of("kind", "task", "entity", task, "sutra", "project-desk", "panel", "trades",
+                "reason", "x", "items", List.of(Map.of("field", "APPROVED_BY", "from", "kim", "to", "me")))), 403).path("code").asText()).isEqualTo("DRS-9302");
 
         JsonNode rowNow = null;
         for (JsonNode r : tasksForm(as("rae", "reader")).path("rows")) {
@@ -229,6 +238,8 @@ class WriteBackFlowTest {
         String id = sent.path("id").asText();
         call("POST", "/api/v1/approvals/change/" + id + "/approve", kim, Map.of(), 200);
         waitFor(id, "applied", tia);
+        String revisionApplied = router.editRevision("task");
+        assertThat(router.overrides("task", null, com.ash.drishtiplatform.api.AsOf.LATEST).changes()).contains(id);
         assertThat(call("GET", "/api/v1/admin/edits/overlays", ada, null, 200).path("overlays").findValuesAsText("change")).contains(id);
         // refused: not an administrator, and no reason; the overlay stays
         assertThat(call("POST", "/api/v1/admin/edits/overlays/" + id + "/withdraw", tia, Map.of("reason", "x"), 403).path("code").asText()).isEqualTo("DRS-5002");
@@ -240,6 +251,9 @@ class WriteBackFlowTest {
         assertThat(done.path("change").asText()).isEqualTo(id);
         assertThat(done.path("withdrawn").asInt()).isGreaterThanOrEqualTo(1);
         assertThat(call("GET", "/api/v1/admin/edits/overlays", ada, null, 200).path("overlays").findValuesAsText("change")).doesNotContain(id);
+        // the withdrawal moves the kind's revision (so its data version: nothing cached with the correction is served) and lays nothing over
+        assertThat(router.editRevision("task")).isNotEmpty().isNotEqualTo(revisionApplied);
+        assertThat(router.overrides("task", null, com.ash.drishtiplatform.api.AsOf.LATEST).changes()).doesNotContain(id);
         JsonNode after = null;
         for (JsonNode r : tasksForm(rae()).path("rows")) {
             if (task.equals(r.path("key").asText())) {

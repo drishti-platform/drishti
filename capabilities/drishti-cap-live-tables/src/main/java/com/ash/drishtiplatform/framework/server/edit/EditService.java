@@ -362,6 +362,9 @@ public final class EditService {
                 }
             }
             EditableFields.Rule r = fields.find(c.kind(), EditPaths.field(it.path()), c.origin("sutra"), c.origin("panel")).orElseThrow();
+            if (fields.stamped(c.kind()).contains(EditPaths.field(it.path()))) {
+                throw refused(p, c.key(), EditPaths.field(it.path()) + " is set by the server when a change is approved (save.stamp): a change never carries it");
+            }
             if (isNew ? !r.form().enterableBy(r.field(), held) : !r.form().editableBy(r.field(), held)) {
                 throw refused(p, c.key(), r.field().label() + " is " + (r.field().readonly() ? "read-only" : "locked: you can view, not change"));
             }
@@ -452,6 +455,14 @@ public final class EditService {
 
     // ------------------------------------------------------------------------------------------------------------ approval
 
+    private static Instant instant(String at) {
+        try {
+            return at == null ? null : Instant.parse(at);
+        } catch (java.time.format.DateTimeParseException e) {
+            return null;
+        }
+    }
+
     /** Approves a change awaiting approval (never your own unless the policy allows it); the last approval needed enqueues it. */
     public Map<String, Object> approve(Principal p, String id, String note) {
         ChangeRequests.Request r = requests.get(id).orElseThrow(() -> new DrishtiException(ErrorCode.EDIT_NOT_FOUND, "no change " + id + " awaits approval"));
@@ -463,7 +474,8 @@ public final class EditService {
         audit.record(p.user(), "edit-approved", r.change().key(), id + ": " + now.approvals().size() + " of " + now.needed());
         Map<String, Object> out = answer(r.change(), now.state());
         if (ChangeRequests.APPROVED.equals(now.state()) && ChangeRequests.AWAITING.equals(r.state())) {
-            long[] at = enqueue(p, r.change());
+            // the approvals go into the change as it is released: a form's save.stamp writes them from the change, never from this table
+            long[] at = enqueue(p, r.change().withApprovedBy(now.approvals().stream().map(a -> new Change.Approval(a.by(), instant(a.at()))).toList()));
             out.put("state", EditLog.QUEUED);
             out.put("lane", at[0]);
             out.put("seq", at[1]);

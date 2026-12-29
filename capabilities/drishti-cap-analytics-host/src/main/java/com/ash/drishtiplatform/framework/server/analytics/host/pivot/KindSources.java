@@ -228,6 +228,10 @@ public final class KindSources implements TabularSource.Resolver {
         List<String> dates = d.dated() ? data.dates(source).stream().map(LocalDate::toString).toList() : List.of();
         boolean memoryOnly = com.ash.drishtiplatform.framework.server.security.RetentionHolder.current().memoryOnly(source);
         com.ash.drishtiplatform.api.LakeFiles lake = memoryOnly ? null : lake(d, day, fields, p);
+        // write-back's corrections of the fields read: the direct lake route reads the files as they are, so they are laid over in its SQL
+        com.ash.drishtiplatform.framework.engine.source.Overrides laid = lake == null ? com.ash.drishtiplatform.framework.engine.source.Overrides.NONE
+                : router.overrides(d.kind(), fields.stream().map(PivotProvider.Field::name).toList(),
+                        day == null ? com.ash.drishtiplatform.api.AsOf.LATEST : com.ash.drishtiplatform.api.AsOf.of(day));
         long estimate = -1;
         if (lake == null) {
             try {
@@ -250,7 +254,7 @@ public final class KindSources implements TabularSource.Resolver {
         if (!docs.isEmpty()) {
             fields.addAll(DocView.engineFields(docs, docTypes));
         }
-        return new Kind(d, day, fields, maskedNames.size(), fullVersion, table, dates, memoryOnly, p, lake, estimate, docs, promoted);
+        return new Kind(d, day, fields, maskedNames.size(), fullVersion, table, dates, memoryOnly, p, lake, estimate, docs, promoted, laid);
     }
 
     /**
@@ -317,10 +321,13 @@ public final class KindSources implements TabularSource.Resolver {
         final long estimate;
         final Map<String, DocPath> docs;
         final java.util.Set<String> promoted;
+        /** Write-back's corrections of the fields, laid over the lake files' columns in the relation's SQL (empty: none). */
+        final com.ash.drishtiplatform.framework.engine.source.Overrides laid;
 
         Kind(DataViewService.Dataset d, LocalDate day, List<PivotProvider.Field> fields, int masked, String version, String table,
                 List<String> dates, boolean memoryOnly, Principal p, com.ash.drishtiplatform.api.LakeFiles lake, long estimate, Map<String, DocPath> docs,
-                java.util.Set<String> promoted) {
+                java.util.Set<String> promoted, com.ash.drishtiplatform.framework.engine.source.Overrides laid) {
+            this.laid = laid;
             this.docs = docs;
             this.promoted = promoted;
             this.lake = lake;
@@ -426,7 +433,8 @@ public final class KindSources implements TabularSource.Resolver {
         /** A plan is read file by file only on the direct lake route and only when it reads no document path (those are staged whole). */
         @Override
         public boolean parted(com.ash.drishtiplatform.api.analytics.preview.AggregationPlan plan) {
-            return lake != null && !readsDocuments(plan);
+            // a part's rollup is kept per file; corrections change no file, so a corrected kind is read whole, with them laid over
+            return lake != null && laid.isEmpty() && !readsDocuments(plan);
         }
 
         private boolean readsDocuments(com.ash.drishtiplatform.api.analytics.preview.AggregationPlan plan) {
@@ -537,7 +545,7 @@ public final class KindSources implements TabularSource.Resolver {
          */
         @Override
         public List<com.ash.drishtiplatform.engines.analytics.rollup.RollupSource.Part> parts() {
-            if (lake == null) {
+            if (lake == null || !laid.isEmpty()) {
                 return List.of();
             }
             List<com.ash.drishtiplatform.engines.analytics.rollup.RollupSource.Part> out = new ArrayList<>();
@@ -580,11 +588,55 @@ public final class KindSources implements TabularSource.Resolver {
             List<String> cols = new ArrayList<>();
             for (PivotProvider.Field f : fields) {
                 String phys = f.name().equals(d.key()) && !lake.columns().containsKey(f.name()) ? lake.idColumn() : lake.columns().get(f.name());
-                cols.add(DuckDbExecutor.quote(phys) + " AS " + DuckDbExecutor.quote(f.name()));
+                cols.add(corrected(f, DuckDbExecutor.quote(phys)) + " AS " + DuckDbExecutor.quote(f.name()));
             }
             List<String> files = paths.stream().map(x -> "'" + x.replace("'", "''") + "'").toList();
             return new Relation("(SELECT " + (cols.isEmpty() ? "1 AS \"_\"" : String.join(", ", cols)) + " FROM read_parquet([" + String.join(", ", files)
                     + "], union_by_name = true))", List.of(), null, List.of());
+        }
+
+        /**
+         * A column with write-back's corrections laid over it by the row's id ({@code CASE id WHEN ... THEN ... ELSE column END}): its cost is
+         * one branch per corrected record, and DuckDB still reads only the columns asked.
+         */
+        private String corrected(PivotProvider.Field f, String column) {
+            if (laid.isEmpty() || f.name().equals(d.key())) {
+                return column;
+            }
+            String path = com.ash.drishtiplatform.framework.engine.source.Overrides.plain(f.name());
+            boolean number = "number".equals(f.type());
+            StringBuilder sql = new StringBuilder();
+            for (Map.Entry<String, Map<String, Object>> e : laid.values().entrySet()) {
+                if (!e.getValue().containsKey(path)) {
+                    continue;
+                }
+                Object v = e.getValue().get(path);
+                String value;
+                if (v == null) {
+                    value = "NULL";
+                } else if (number) {
+                    double x;
+                    try {
+                        x = v instanceof Number n ? n.doubleValue() : Double.parseDouble(String.valueOf(v).trim());
+                    } catch (NumberFormatException ex) {
+                        x = Double.NaN;
+                    }
+                    value = Double.isFinite(x) ? "CAST(" + x + " AS DOUBLE)" : "NULL";
+                } else {
+                    value = literal(com.ash.drishtiplatform.framework.engine.source.Overrides.text(v));
+                }
+                sql.append(" WHEN ").append(literal(e.getKey())).append(" THEN ").append(value);
+            }
+            if (sql.isEmpty()) {
+                return column;
+            }
+            String id = DuckDbExecutor.quote(lake.idColumn());
+            return "(CASE CAST(" + id + " AS VARCHAR)" + sql + " ELSE " + (number ? "TRY_CAST(" + column + " AS DOUBLE)" : "CAST(" + column + " AS VARCHAR)")
+                    + " END)";
+        }
+
+        private static String literal(String text) {
+            return "'" + text.replace("'", "''") + "'";
         }
 
         private void stage(DuckDbExecutor e) {

@@ -133,6 +133,13 @@ public final class EditableFields {
         return out;
     }
 
+    /** The record fields of a kind that a form's {@code save.stamp} sets (who approved, when): server-set only, never a change's item. */
+    public java.util.Set<String> stamped(String kind) {
+        java.util.Set<String> out = new java.util.LinkedHashSet<>();
+        byField.values().forEach(l -> l.stream().filter(r -> r.kind().equals(kind) && r.save() != null).forEach(r -> out.addAll(r.save().stampFields())));
+        return out;
+    }
+
     /** The kinds with at least one editable field (Admin → Edits). */
     public List<String> kinds() {
         return byField.values().stream().flatMap(List::stream).map(Rule::kind).distinct().sorted().toList();

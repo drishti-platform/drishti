@@ -623,9 +623,11 @@ What happens to a submitted change: it is checked as the person (masks: a change
 read-only field; a reason when the form asks for one; a past business date needs the `restate` role; *Apply mine anyway* the `override`
 role) and either waits for approval or is appended to its record's lane and acknowledged once committed (`queued`, with `lane` and `seq`).
 The lane's owner then checks everything again, compares each field with what the person saw (`from`): a field that moved is
-`conflicted` with the three-way difference in `stateReason`, never written over. An applied overlay shows on live pages, those that fetch or
-subscribe to the record (and the page row a form edited), named in *How this view was built*; table snapshots, search, the Data view,
-BI and pivot, Impact and engine inputs show the source's value; a source target's command goes out through the outbox.
+`conflicted` with the three-way difference in `stateReason`, never written over. An applied overlay shows on every read route (fetch, subscribe, documents,
+columns, scans, vectors, the pivot's lake files; and the page row a form edited), named in *How this view was built*; the kind's
+`dataVersion` gains `edits=<revision>`, which moves when a change of the kind is applied or withdrawn; a form's `save.stamp` fields are
+written from the approvals when the change is released; a source target's command goes out through the outbox. `POST
+/sources/{kind}/handover` answers `400` while corrections touch the columns asked.
 Errors: `403 DRS-9301` (off), `403 DRS-9302` (refused, in words), `409 DRS-9303` (no longer awaiting), `503 DRS-9304` (the lane is full:
 busy, the draft is kept), `404 DRS-9305`, `503 DRS-9306` (edits paused: the edit primary is not reachable, or the cluster has no shared
 edit log). Every step is audited (`edit-submitted`, `edit-approved`, `edit-rejected`, `edit-applied`, `edit-conflicted`, `edit-refused`,

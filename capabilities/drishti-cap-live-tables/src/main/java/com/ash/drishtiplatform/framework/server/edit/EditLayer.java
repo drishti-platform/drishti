@@ -21,6 +21,7 @@ import com.ash.drishtiplatform.api.EntityDocument;
 import com.ash.drishtiplatform.api.EntityRef;
 import com.ash.drishtiplatform.api.Subscription;
 import com.ash.drishtiplatform.framework.engine.source.DocumentLayer;
+import com.ash.drishtiplatform.framework.engine.source.Overrides;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
@@ -91,6 +92,57 @@ public final class EditLayer implements DocumentLayer {
             data = EditPaths.set(data, o.path(), o.value());
         }
         return new EntityDocument(ref, data, doc.provenance(), doc.deleted());
+    }
+
+    @Override
+    public Overrides overrides(String kind, java.util.Collection<String> paths, AsOf asOf) {
+        if (!records.any()) {
+            return Overrides.NONE;
+        }
+        EditRecords.KindRows rows = records.ofKind(kind);
+        if (rows.overlays().isEmpty() && rows.owned().isEmpty()) {
+            return rows.revision().isEmpty() ? Overrides.NONE : new Overrides(Map.of(), new java.util.TreeSet<>(), rows.revision());
+        }
+        LocalDate date = asOf != null && asOf.businessDate() != null ? asOf.businessDate() : today.get();
+        Set<String> want = null;
+        if (paths != null) {
+            want = new java.util.HashSet<>();
+            for (String p : paths) {
+                want.add(Overrides.plain(p));
+            }
+        }
+        // entity -> path -> [value, change]: the newest overlay valid on the date, then the owned value, as apply lays them on a document
+        Map<String, Map<String, Object[]>> laid = new java.util.LinkedHashMap<>();
+        for (EditRecords.Overlay o : rows.overlays()) {
+            String path = Overrides.plain(o.path());
+            if (o.validOn(date) && (want == null || want.contains(path))) {
+                laid.computeIfAbsent(o.entity(), e -> new java.util.LinkedHashMap<>()).put(path, new Object[] {o.value(), o.changeId()});
+            }
+        }
+        for (EditRecords.Owned o : rows.owned()) {
+            String path = Overrides.plain(o.path());
+            if (want == null || want.contains(path)) {
+                laid.computeIfAbsent(o.entity(), e -> new java.util.LinkedHashMap<>()).put(path, new Object[] {o.value(), o.changeId()});
+            }
+        }
+        Map<String, Map<String, Object>> values = new java.util.LinkedHashMap<>();
+        java.util.SortedSet<String> changes = new java.util.TreeSet<>();
+        laid.forEach((entity, m) -> {
+            Map<String, Object> v = new java.util.LinkedHashMap<>();
+            m.forEach((path, vc) -> {
+                v.put(path, vc[0]);
+                if (vc[1] != null) {
+                    changes.add((String) vc[1]);
+                }
+            });
+            values.put(entity, java.util.Collections.unmodifiableMap(v));
+        });
+        return new Overrides(java.util.Collections.unmodifiableMap(values), changes, rows.revision());
+    }
+
+    @Override
+    public String revision(String kind) {
+        return records.any() ? records.ofKind(kind).revision() : "";
     }
 
     /** The words "How this view was built" adds for a record with overlays on the date: which changes, by whom (null when none). */

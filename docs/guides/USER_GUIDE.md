@@ -2676,15 +2676,27 @@ The form says where (the site's policy may only make it stricter):
 
 | Target | What is written | Who sees it |
 |---|---|---|
-| **Correction** (`overlay`) | a correction kept in the Drishti database beside the source's value; the source is not changed | live pages of the record (and the page row the form edited) show the corrected value; *How this view was built* says **Edited here** with the change id, the field and who made it; Admin → Edits lists it under *Open overlays* with the source's value |
-| **Owned** (`owned`) | the record's value itself, in the Drishti database (Drishti is its system of record) | live pages of the record |
+| **Correction** (`overlay`) | a correction kept in the Drishti database beside the source's value; the source is not changed | every page and route that reads the record shows the corrected value (and the page row the form edited); *How this view was built* says **Edited here** with the change id, the field and who made it; Admin → Edits lists it under *Open overlays* with the source's value |
+| **Owned** (`owned`) | the record's value itself, in the Drishti database (Drishti is its system of record) | every page and route that reads the record |
 | **Source** (`source`) | a command of the connector's `writes:`, sent to the source system in its own transaction ([Writing to a source](ADMIN_GUIDE.md#284-writing-to-a-source-writes)) | the page shows the value as pending until the source confirms it; a refusal withdraws it and the page shows the source's value again |
 
 The lake's tables (in any store) are never written per change: pages read the correction from the Drishti database and lay it over the
 source's record.
 
-A corrected or owned value shows on **live pages**, those that fetch or subscribe to records: record pages, forms and blotters. Table
-snapshots, search, the Data view, BI and pivot, Impact and engine inputs show the source's value.
+A corrected or owned value shows on **every read route**: record pages, forms and blotters, table snapshots, search, the Data view, BI
+and pivot, Impact and engine inputs (a VaR run computes on approved corrections). Routes that read columns or files lay only the corrected
+cells over the source's, so a large kind stays fast. Each correction applied or withdrawn moves the kind's data version, so nothing cached
+from before it is shown. A VaR capture, ad hoc or official, lists under `corrections` the changes it was computed on, per input kind,
+with the kind's write-back revision. A hand-over of a kind's files to a worker process (`/sources/{kind}/handover`) is refused while
+corrections touch the columns asked; read those through the data routes.
+
+#### Stamping the approver
+
+A form whose changes need approval may have the server write who approved, and when, into the record: `save: {target: owned,
+approval: one, stamp: {by: APPROVED_BY, at: APPROVED_AT}}`. When the last approval releases the change, `by` gets the approvers in the
+order they approved (joined by `, `) and `at` the time of the last approval, written with the change's own fields in the same
+transaction. No form field may edit a stamped field (the Sutra is refused), a change that carries one is refused, and stamped fields
+take no part in the conflict check. `stamp` needs `approval: one` or `two`.
 
 ### The Approvals queue
 

@@ -71,6 +71,12 @@ public class SourceHandoverController {
         if (readers.isEmpty()) {
             throw new DrishtiException(ErrorCode.ENTITY_NOT_FOUND, "no source serves '" + kind + "': there is nothing to hand over");
         }
+        java.util.List<String> asked = ask.columns() == null || ask.columns().isEmpty() ? null : ask.columns();
+        if (router.overrides(kind, asked, AsOf.of(day)).touches(asked)) {
+            // a hand-over gives the source's file or stream as it is: it would not show write-back's corrections, which every route does
+            throw new DrishtiException(ErrorCode.BAD_REQUEST, kind + " on " + day + " has write-back corrections on the columns asked, and a hand-over "
+                    + "gives the source's data as it is: read it through the data routes, which lay the corrections over");
+        }
         BulkRequest request = new BulkRequest(kind, AsOf.of(day), ask.columns(),
                 ask.vectors() == null || ask.vectors().isBlank() ? List.of() : List.of(ask.vectors()), null, null);
         for (SourcePlugin p : readers) {

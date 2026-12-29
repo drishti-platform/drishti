@@ -125,9 +125,12 @@ public final class EditHandler implements Lanes.Applier {
         Instant at = Instant.now();
         boolean source = "source".equals(c.target());
         long[] version = {0};
+        // the form's save.stamp (who approved, when) as ordinary items of the same target, in the same transaction; never conflict-checked
+        List<Change.Item> writes = new ArrayList<>(c.items());
+        writes.addAll(stamps(c, rules));
         log.finish(row, node, epoch, EditLog.APPLIED, moved.isEmpty() ? null : "applied over a newer value (Apply mine anyway): " + conflictWords(moved),
                 source ? EditLog.CMD_PENDING : null, cn -> {
-                    for (Change.Item it : c.items()) {
+                    for (Change.Item it : writes) {
                         Object was = now == null ? null : EditPaths.get(now, it.path()).unwrap();
                         if ("owned".equals(c.target())) {
                             records.owned(cn, new EditRecords.Owned(c.kind(), c.entity(), it.path(), it.to(), c.id(), c.by(), at));
@@ -149,6 +152,28 @@ public final class EditHandler implements Lanes.Applier {
         audit.record(c.by(), "edit-applied", c.key(), c.id() + " lane " + row.lane() + " seq " + row.seq() + ": " + c.target()
                 + (source ? " (command " + c.command() + " pending at " + c.connector() + ")" : "") + ", " + itemsWords(c, p) + (c.override() ? ", over a newer value" : ""));
         tell(row, EditLog.APPLIED, null, version[0]);
+    }
+
+    /**
+     * The items a form's {@code save.stamp} adds when the change was approved: {@code by} the approvers in order (joined by {@code , }),
+     * {@code at} the instant of the last approval. Read from the change ({@link Change#approvedBy}), so a replay writes the same; none when
+     * the change needed no approval or the form stamps nothing.
+     */
+    static List<Change.Item> stamps(Change c, List<EditableFields.Rule> rules) {
+        if (c.approvedBy().isEmpty() || rules.isEmpty() || rules.get(0).save() == null || rules.get(0).save().stamp() == null) {
+            return List.of();
+        }
+        Form.Stamp stamp = rules.get(0).save().stamp();
+        List<Change.Item> out = new ArrayList<>();
+        if (stamp.by() != null) {
+            out.add(new Change.Item(EditPaths.ofField(stamp.by()), null,
+                    String.join(", ", c.approvedBy().stream().map(Change.Approval::by).filter(Objects::nonNull).toList())));
+        }
+        Instant last = c.approvedBy().stream().map(Change.Approval::at).filter(Objects::nonNull).max(Instant::compareTo).orElse(null);
+        if (stamp.at() != null && last != null) {
+            out.add(new Change.Item(EditPaths.ofField(stamp.at()), null, last.toString()));
+        }
+        return out;
     }
 
     /**

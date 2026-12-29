@@ -15,6 +15,8 @@
  */
 package com.ash.drishtiplatform.framework.module.runtime;
 
+import com.ash.drishtiplatform.framework.common.ReleaseNames;
+
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -39,7 +41,7 @@ import java.util.zip.ZipFile;
  * package folders, the pure-Python wheels it vendors, and the libraries the node's own Python must have ({@code host-requires}). Nothing is
  * installed from a network and nothing native is allowed: a wheel is {@code py3-none-any} and holds no compiled code. A module's Python
  * engines are named by {@code engines.python} of the manifest ({@link DmodManifest#pythonEngines}); {@code engines:} and {@code pool:} here are the OLD
- * form: optional, frozen, read with one log line, removed in i14 (docs/architecture/KERNEL_AND_MODULES.md).
+ * form: optional, frozen, read with one log line, removed in {@link ReleaseNames#OLD_FORMS_REMOVED_IN} (docs/architecture/KERNEL_AND_MODULES.md).
  *
  * <pre>
  * python:
@@ -48,7 +50,7 @@ import java.util.zip.ZipFile;
  *   wheels: python/wheels                 # the vendored wheels folder (default python/wheels; absent: none)
  *   requires: ["tabulate==0.9.0"]         # each needs a wheel in the folder
  *   host-requires: {numpy: ">=2.0"}       # the node's own Python must have these (never installed by Drishti)
- *   engines: [helix_py.variants:VariantEngine]    # OLD form, optional, frozen, removed in i14: name it in engines.python
+ *   engines: [helix_py.variants:VariantEngine]    # OLD form, optional, frozen, removed later: name it in engines.python
  *   pool: {workers: {min: 0, max: 2}, mode: auto, timeout: 30s}    # OLD form, only with engines
  * </pre>
  *
@@ -91,7 +93,7 @@ public record PythonPart(String version, List<String> path, String wheels, List<
         List<String> engines = DmodManifest.strings(p.get("engines"));
         if (engines.isEmpty() && p.get("pool") != null && !DmodManifest.map(p.get("pool")).isEmpty()) {
             throw new ModuleRefusedException("V1", m.label() + ": `python.pool` is the setting of the old worker pool, which only `python.engines` starts (a frozen form, "
-                    + "removed in i14): a Python engine is named in `engines.python`, and its settings are the options of its engines/<id>.yaml; remove `python.pool`");
+                    + "removed in " + ReleaseNames.OLD_FORMS_REMOVED_IN + "): a Python engine is named in `engines.python`, and its settings are the options of its engines/<id>.yaml; remove `python.pool`");
         }
         String wheels = DmodManifest.str(p.get("wheels"));
         List<String> requires = DmodManifest.strings(p.get("requires"));
@@ -150,14 +152,14 @@ public record PythonPart(String version, List<String> path, String wheels, List<
         throw new ModuleRefusedException("V1", m.label() + ": `python.pool.threads` is a whole number from 1 to 1024 (found " + t + ")");
     }
 
-    /** True when the section uses the old form ({@code python.engines}): frozen, removed in i14. */
+    /** True when the section uses the old form ({@code python.engines}): frozen, removed in {@link ReleaseNames#OLD_FORMS_REMOVED_IN}. */
     public boolean oldForm() {
         return !engines.isEmpty();
     }
 
     /** The log line of the old form, once per install ({@code python.engines} is read, not extended). */
     public static String oldFormNote(String moduleId) {
-        return "module " + moduleId + ": python.engines is an old form, removed in i14: name the engine in engines.python (with engines/descriptors/<id>.engine.yaml and engines/<id>.yaml)";
+        return "module " + moduleId + ": python.engines is an old form, removed in " + ReleaseNames.OLD_FORMS_REMOVED_IN + ": name the engine in engines.python (with engines/descriptors/<id>.engine.yaml and engines/<id>.yaml)";
     }
 
     /**

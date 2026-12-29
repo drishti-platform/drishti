@@ -45,7 +45,7 @@ import org.slf4j.LoggerFactory;
 
 /**
  * A module's OLD-form Python compute in the kernel's worker pool (KERNEL_AND_MODULES.md section 3.3, {@code python.engines}: frozen, removed in
- * i14; a module's engines are engine JARs, installed by the engine host, and with none named here no pool is made but the host check below still runs): one implementation, the compute
+ * {@link com.ash.drishtiplatform.framework.common.ReleaseNames#OLD_FORMS_REMOVED_IN}; a module's engines are engine JARs, installed by the engine host, and with none named here no pool is made but the host check below still runs): one implementation, the compute
  * service's own pools and workers, never a second worker mechanism. On load the module's vendored wheels are unpacked into
  * {@code <data>/compute/modules/<id>/site} (no network, pure Python only) and a pool {@code m-<id>} is added whose workers see the SDK, that
  * folder and the module's package folders and nothing else, so two modules cannot clash; the reactive connector or a compute request names

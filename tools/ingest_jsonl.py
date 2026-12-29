@@ -68,7 +68,7 @@ import childkinds as CK  # noqa: E402  (a parent's array of objects as rows of i
 import lakewheel  # noqa: F401  (the drishti-lake wheel on the path: tools/lake/lakewheel.py)
 from drishti_lake import filedate  # noqa: E402  (the table and business date in a file's name, the Java loader's FileDates)
 
-MODES = ("replace-date", "overwrite-dates", "append")      # replace-date is the word; overwrite-dates is the old word for it (refused from i14)
+MODES = ("replace-date", "overwrite-dates", "append")      # replace-date is the word; overwrite-dates is the old word for it (refused from the release ReleaseNames.java names)
 
 
 def _mode(word: str) -> str:

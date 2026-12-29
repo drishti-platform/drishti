@@ -40,7 +40,7 @@ About 25 minutes.
 
 ## Step 1 · Read the rules of a kind
 
-**In the UI.** Open **Data → Data quality**, choose `trade` and the newest date. The rules table lists each rule in words, with
+**In the UI.** Open **Watch → Data quality** (or the address `/quality?kind=trade`), type `trade` and choose the newest date. The rules table lists each rule in words, with
 `warn` beside every one: a pack only warns.
 
 **On the command line.**
@@ -90,7 +90,7 @@ The pill opens the failed rule in words, who placed the hold and links to the is
 
 ## Step 4 · The issue
 
-**In the UI.** Open **Issues** (the inbox icon). The issue `unique:TRADE_ID failed` is open, owned by `admin`, due the next business day.
+**In the UI.** Open **Watch → Issues** (or the address `/issues`). The chosen issue opens in a drawer beside the table (on a phone, full screen with a way back). The issue `unique:TRADE_ID failed` is open, owned by `admin`, due the next business day.
 Acknowledge it with a note.
 
 **On the command line.**

@@ -449,6 +449,8 @@ contextual:
   monitor: user-guide#monitors
   alerts: user-guide#alerts
   approvals: user-guide#the-approvals-queue   # the one Approvals queue (F1, the ? on its page)
+  quality: data-quality#6-screens-command-line-and-api   # the Data quality page (F1, the ? on its page)
+  issues: data-quality#5-issues   # the Issues inbox (F1, the ? on its page)
   inbox: user-guide#sharing-and-discussion
   impact: user-guide#f8--impact
   form: user-guide#query-by-form

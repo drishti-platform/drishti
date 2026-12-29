@@ -1,0 +1,117 @@
+{#
+  Project Drishti · Any data. Any domain. One grammar.
+
+  Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+  All rights reserved.
+
+  PROPRIETARY AND CONFIDENTIAL.
+
+  This file is the confidential and proprietary property of Ashutosh Sinha.
+  Unauthorised copying, use, modification, distribution or disclosure of this
+  file, via any medium, is strictly prohibited except with the express prior
+  written permission of the copyright holder.
+
+  See the LICENSE file in the root of this repository for the full terms.
+#}
+{# The Data quality page of one kind and date (DATA_QUALITY.md section 6; the picked mock-up 2A): the kind and date, Check again and
+   Place a hold, the red hold banner with Release, the last ten business dates, one rules table (result, failing, limit, trend; a row
+   opens its words and sample keys), the history. Drawn by routes/quality_routes.py from the server's quality API; the actions are
+   drishti_quality.js, and a refusal is shown in the server's words. #}
+{% extends "base.html" %}
+{% block title %}Data quality{% if kind %} · {{ kind }} {{ date }}{% endif %} · {{ PRODUCT }}{% endblock %}
+{% block screen %}quality{% endblock %}
+{% block body_class %}terminal{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ BASE }}/static/css/drishti_quality.css?v={{ ASSET_V }}">{% endblock %}
+{% block nav %}{% include "terminal/_topbar.html" %}{% endblock %}
+{% block content %}
+<div class="dq-page" data-quality data-kind="{{ kind }}" data-date="{{ date }}"{% if page %} data-four-eyes="{{ 'true' if page.state.fourEyes else 'false' }}"{% endif %}>
+  <div class="dq-head">
+    <h1 class="dq-title">Data quality</h1>
+    <a class="dq-help" href="{{ BASE }}/help/context/quality" title="Help: data quality" aria-label="Help: data quality"><i class="bi bi-question-circle" aria-hidden="true"></i></a>
+    <form class="dq-pick" method="get" action="{{ BASE }}/quality" aria-label="Which kind and date">
+      <label>Kind <input name="kind" value="{{ kind }}" required pattern="[a-z][a-z0-9_-]*" placeholder="trade" data-dq-kind></label>
+      <label>Date <input type="date" name="date" value="{{ date }}" data-dq-date></label>
+      <button type="submit" class="dq-btn">Show</button>
+    </form>
+    {% if page %}
+    <button type="button" class="dq-btn primary" data-dq-run>Check again</button>
+    <button type="button" class="dq-btn" data-dq-place>Place a hold…</button>
+    <a class="lnk" href="{{ BASE }}/issues?kind={{ kind | urlencode }}">Issues of {{ kind }}</a>
+    {% endif %}
+  </div>
+  <p class="dq-said" data-dq-said role="status" aria-live="polite">{{ error }}</p>
+  {% if page %}
+  {% for h in page.holds %}
+  <div class="dq-banner" role="alert" data-dq-hold="{{ h.id }}">
+    <p><b>⛔ Held</b> since {{ h.placedAtLocal or h.placedAt }} by {{ ('the rule ' ~ h.rule) if h.rule else h.placedBy }}: {{ h.reason }}.
+      Pages and VaR builds still work and carry the Held mark; official results of this date wait.
+      {% if h.state == 'releasing' %}<br><span class="st-warn">⚠ A release is waiting for approval in <a href="{{ BASE }}/approvals?group=data">Approvals</a>.</span>{% endif %}</p>
+    {% if h.state == 'held' %}<button type="button" class="dq-btn danger" data-dq-release="{{ h.id }}" data-dq-hold-words="Placed {{ h.placedAtLocal or h.placedAt }} by {{ ('the rule ' ~ h.rule) if h.rule else h.placedBy }} ({{ h.reason }})">Release…</button>{% endif %}
+  </div>
+  {% endfor %}
+  <section class="dq-card" aria-labelledby="dqDates">
+    <h2 id="dqDates" class="dq-sub">Last {{ page.dates | length }} business dates</h2>
+    <ol class="dq-strip">
+      {% for d in page.dates %}<li><a href="{{ BASE }}/quality?kind={{ kind | urlencode }}&amp;date={{ d.date }}" class="st-{{ d.state or 'none' }}"{% if d.date == date %} aria-current="date"{% endif %} title="{{ d.date }}: {{ d.glyph[1] }}"><span aria-hidden="true">{{ d.glyph[0] }}</span> {{ d.date[8:] }}<span class="visually-hidden"> {{ d.glyph[1] }}</span></a></li>{% endfor %}
+    </ol>
+    <p class="dq-meta" data-dq-state="{{ page.state.state }}">State: <b>{{ page.state.state }}</b>{% if page.state.runAt %} · checked {{ page.state.runAt }}{% endif %} ·
+      {{ page.rows | length }} rules: {{ page.state.fail }} fail, {{ page.state.warn }} warn, {{ page.state.notRun }} not run, {{ page.state.pass }} pass{% if page.owner %} · owner {{ page.owner }}{% endif %}</p>
+    {% for p in page.problems %}<p class="dq-said bad">{{ p }}</p>{% endfor %}
+  </section>
+  <section class="dq-card" aria-labelledby="dqRules">
+    <h2 id="dqRules" class="dq-sub">Rules</h2>
+    <div class="dq-scroll">
+      <table class="dq-tbl" data-dq-rules>
+        <thead><tr><th scope="col">Rule</th><th scope="col">Kind</th><th scope="col">On fail</th><th scope="col">Result</th><th scope="col" class="n">Failing</th><th scope="col" class="n">Limit</th><th scope="col">Last {{ page.dates | length }} dates</th></tr></thead>
+        <tbody>
+        {% for r in page.rows %}
+          <tr data-dq-rule="{{ r.name }}" tabindex="0" aria-expanded="false" aria-controls="dqMore{{ loop.index }}">
+            <td>{{ r.name }}</td><td>{{ r.rule or '' }}</td><td>{{ r.onFail or '' }}</td>
+            <td class="st-{{ r.state or 'none' }}"><span aria-hidden="true">{{ r.glyph[0] }}</span> {{ r.glyph[1] }}</td>
+            <td class="n">{{ '–' if r.failing is none else '{:,}'.format(r.failing) }}</td><td class="n">{{ r.limit if r.limit is not none else '' }}</td>
+            <td class="dq-trend">{% for g in r.trend %}<span title="{{ page.dates[loop.index0].date }}: {{ g[1] }}">{{ g[0] }}</span>{% endfor %}</td>
+          </tr>
+          <tr class="dq-more" id="dqMore{{ loop.index }}" hidden><td colspan="7">
+            {% if r.words %}{{ r.words }}. {% endif %}{{ r.said }}
+            {% if r.sampleKeys %}<br>Sample keys: <span class="mono">{{ r.sampleKeys | join(', ') }}</span> ·
+              <a href="{{ BASE }}/data?kind={{ kind | urlencode }}&amp;date={{ date }}">See rows</a> (opened under your access){% endif %}
+            {% if r.keysHidden %}<br>The sample keys are not shown: part of this kind is outside your access.{% endif %}
+          </td></tr>
+        {% else %}
+          <tr><td colspan="7">No rules: the kind's contract declares none and its fields imply none.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="dq-meta">Choose a rule for its words, the sample of failing keys and its issue.</p>
+  </section>
+  <section class="dq-card" aria-labelledby="dqHistory">
+    <h2 id="dqHistory" class="dq-sub">History</h2>
+    <table class="dq-tbl"><thead><tr><th scope="col">When</th><th scope="col">What</th><th scope="col">Who</th></tr></thead><tbody>
+      {% for e in page.history %}<tr><td>{{ e.atLocal or e.at }}</td><td>{{ e.what }}</td><td>{{ e.who or '' }}</td></tr>{% else %}<tr><td colspan="3">Nothing yet for this date.</td></tr>{% endfor %}
+    </tbody></table>
+  </section>
+  <dialog class="dq-dialog" data-dq-dialog aria-labelledby="dqDialogTitle">
+    <form method="dialog" data-dq-form>
+      <h2 id="dqDialogTitle" class="dq-sub" data-dq-dialog-title></h2>
+      <p class="dq-note" data-dq-dialog-words></p>
+      <label for="dqReason">Reason (required)</label>
+      <textarea id="dqReason" rows="3" maxlength="500" required data-dq-reason></textarea>
+      <p class="dq-note" data-dq-four-eyes hidden>Four-eyes is on: this release goes to the approval queue; another person who may release data holds approves it. The person who placed a hold cannot release it.</p>
+      <p class="dq-said" data-dq-dialog-said role="status" aria-live="polite"></p>
+      <div class="iq-actions"><button type="button" class="dq-btn" data-dq-cancel>Cancel</button><button type="submit" class="dq-btn primary" data-dq-ok>OK</button></div>
+    </form>
+  </dialog>
+  {% elif not error %}
+  <section class="dq-card" aria-labelledby="dqOpen">
+    <h2 id="dqOpen" class="dq-sub">Data holds in place</h2>
+    {% if open_holds %}
+    <table class="dq-tbl"><thead><tr><th scope="col">Kind</th><th scope="col">Date</th><th scope="col">Why</th><th scope="col">Placed</th></tr></thead><tbody>
+      {% for h in open_holds %}<tr><td><a href="{{ BASE }}/quality?kind={{ h.kind | urlencode }}&amp;date={{ h.date }}">{{ h.kind }}</a></td><td>{{ h.date }}</td><td>{{ h.reason }}</td><td>{{ h.placedAtLocal or h.placedAt }} by {{ h.placedBy }}</td></tr>{% endfor %}
+    </tbody></table>
+    {% else %}<p class="dq-meta">No data hold is in place on a kind you may open. Name a kind to see its checks.</p>{% endif %}
+  </section>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ BASE }}/static/js/drishti_quality.js?v={{ ASSET_V }}"></script>{% endblock %}

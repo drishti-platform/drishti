@@ -46,7 +46,7 @@ public final class QualityStore {
         public static final String RELEASING = "releasing";
         public static final String RELEASED = "released";
 
-        /** True while the hold stops official records and scheduled sends. */
+        /** True while the hold stops official records. */
         public boolean active() {
             return !RELEASED.equals(state);
         }

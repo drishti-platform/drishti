@@ -163,10 +163,18 @@ overdue issue is told once a day. Each issue has a discussion thread, the same a
 **On every answer.** A panel, grid or card whose kind and date are held shows the **Held** pill; one whose checks failed shows
 "3 checks failed". The pill opens the rules in words, the hold's reason and who placed it, and links to the issues and the rows.
 
-**Data quality page.** Per kind and date: the state, the hold banner, the rules with their results and trend, "Check again", and
-hold / release.
+**Data quality page** (Watch → Data quality, `/quality?kind=<kind>&date=<date>`). The kind and date, **Check again** and **Place a
+hold…**; a red banner for each data hold with **Release…**; the last ten business dates, each with its glyph (✓ pass, ⚠ warn, ✗ fail,
+⊘ not run); one table of the rules (kind, on fail, result, failing, limit and the last ten dates), where a row opens the rule in words and
+its sample of failing keys (left out when part of the kind is outside your access); and the history of the date (checks, holds placed and
+released). Release asks for a reason in a dialog (a sheet at the bottom on a phone); with four-eyes on it says the release goes to
+Approvals. With no kind named, the page lists the data holds in place on the kinds you may open.
 
-**Issues inbox.** The issues you may see, overdue first, with filters by state; one issue with its thread and actions.
+**Issues inbox** (Watch → Issues, `/issues`). Chips for open and acknowledged, mine, overdue, resolved and waived; one table, overdue
+first (Id, Title, Kind, Date, Severity, State, Owner, Due). Choosing an issue opens it in a drawer beside the table, which narrows so the
+State column stays in view (on a phone the drawer is the whole screen, with **← Issues** back): its subject, rule, owner, failing count,
+sample keys (or why they are hidden), **See rows**, **Data quality**, the actions your permissions allow, and the thread, where you can
+write to the people on the issue. Esc closes the drawer. A refusal is shown in the server's words.
 
 **Command line** ([CLI_REFERENCE.md](CLI_REFERENCE.md)):
 

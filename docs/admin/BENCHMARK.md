@@ -41,6 +41,8 @@ Drishti Elements, the frame engines, and one installation: views, live updates, 
 8. [Measuring one installation](#8-measuring-one-installation)
 9. [Code volume by release](#9-code-volume-by-release)
 10. [Reading the numbers, and their limits](#10-reading-the-numbers-and-their-limits)
+11. [A large VaR book: one million positions](#11-a-large-var-book-one-million-positions)
+12. [Data quality checks on one business date](#12-data-quality-checks-on-one-business-date)
 
 ## 1. What is measured, and why
 
@@ -72,6 +74,7 @@ opt-in Java benchmarks that are never part of the default test run. Each is list
 | `pinning.sh` (`pinload.py`, `mqpublish.py`) | virtual-thread pinning on Java 25 under 200 clients, from a JFR recording ([2.2](#22-virtual-thread-pinning)) |
 | `net_soak.py`, `soak_check.py` | the Drishti\*net soak on real processes ([8.5](#85-drishtinet)) |
 | `HotPathBenchmark` (`drishti-benchmarks`) | micro-benchmarks of the innermost hot paths ([8.2](#82-how-to-measure-one-server)) |
+| `QualityTimingBenchmark` (`drishti-server` tests, opt-in) | the data quality checks of one business date in one pass ([12](#12-data-quality-checks-on-one-business-date)) |
 
 **Rules for a run.** Scratch on disk, never a memory-backed `/tmp` and never the repository's `data/`; one heavy job at a time; the
 machine otherwise idle (no other Drishti stack); each configuration alone.
@@ -785,3 +788,29 @@ one million positions, 250 of 509 scenarios, 27,024 nodes. The engine answered e
 | What a person sees meanwhile | "Preparing <date> ... ask again in a few seconds" while the date opens, then the request waits; the console stops waiting after 60 seconds, the build goes on and asking again later gives the answer |
 
 **Not measured here yet:** answer times on a quiet machine, the time of a restart, the official record over all 27,024 nodes, and the comparison with the previous release at 100,000 positions.
+
+## 12. Data quality checks on one business date
+
+The checks of a kind's contract run after each load in one grouped pass over the date ([DATA_QUALITY.md](../guides/DATA_QUALITY.md)
+section 3). This benchmark times that pass for a trade-shaped contract of nine rules: `required` on three fields, `unique` (hold),
+`enum`, `pattern`, `range`, `link` to 10,000 counterparties, `row-count` against the load, and a `total` by currency against
+positions. The rows are synthetic and made as they are read, with about one row in a thousand breaking a rule, so every rule does real
+work and none is `not-run`.
+
+**What it leaves out.** The rows come from memory: the read of a real date from the lake is on top of these figures and is measured with
+a load on a running server (`drishti.py quality state <kind> <date>` names the run, and the run's time is in its result).
+
+**How to run it.** Opt-in, never part of a test run; one warm-up pass, then five timed passes:
+
+```bash
+./mvnw -o -pl kernel/drishti-server test -Dtest=QualityTimingBenchmark -Dsurefire.failIfNoSpecifiedTests=false \
+  -Ddrishti.bench.quality=true -Ddrishti.bench.quality.rows=250000
+```
+
+It prints the median and the slowest pass in milliseconds, the heap after a collection, the processors and the Java version, with each
+rule's result, and appends the same line to `kernel/drishti-server/target/quality-timing.tsv` (`-Ddrishti.bench.quality.out=<file>`
+for another file).
+
+| Rows | Rules | Median pass | Slowest pass | Heap after | Measured |
+|---|---|---|---|---|---|
+| 250,000 | 10 | measured with the first run on the machine of section 3 | | | |

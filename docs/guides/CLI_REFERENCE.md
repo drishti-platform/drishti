@@ -1220,7 +1220,7 @@ python3 tools/drishti.py production profile --site <site settings folder> --kit 
 python3 tools/drishti.py production profile --site <site settings folder> --check
 ```
 
-Writes `<site>/engines/<id>.yaml` with each installed engine's version and SHA-384, copies the kit certificate beside each engine JAR (a Python engine's into `<site>/engines/`), then checks every pin as the server does and names each engine that would be blocked (`ENG-1011`, `ENG-1012`) with the reason. `--home`, `--engines` (the engine folder, default `lib/engines`), `--kit` and `--module` are repeatable where a site has several; `--check` writes nothing; `--json`; `--kit-major`. Exit: 0 all pinned and certified, 1 an engine would be blocked, 2 usage.
+The command is `tools/production_profile.py` (also run on its own as `python3 tools/production_profile.py ...`). It writes `<site>/engines/<id>.yaml` with each installed engine's version and SHA-384, copies the kit certificate beside each engine JAR (a Python engine's into `<site>/engines/`), then checks every pin as the server does and names each engine that would be blocked (`ENG-1011`, `ENG-1012`) with the reason. `--home`, `--engines` (the engine folder, default `lib/engines`), `--kit` and `--module` are repeatable where a site has several; `--check` writes nothing; `--json`; `--kit-major`. Exit: 0 all pinned and certified, 1 an engine would be blocked, 2 usage.
 
 ### `module pack`, `module verify`, `module check`, `module inspect`, `module visual`: a module package without Maven
 

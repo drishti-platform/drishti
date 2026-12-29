@@ -33,12 +33,12 @@ the `data-issue` kind is a library Sutra, no bespoke list; the drawer keeps the 
 
 ## Build checklist (after the pick)
 
-- [ ] Server stamps `marks.quality` (state, warn, fail, held, runAt, issues) beside the stale stamp; pages infer nothing.
+- [x] Server stamps `marks.quality` (state, warn, fail, held, runAt, issues) beside the stale stamp; pages infer nothing.
 - [ ] Elements drishti-linked: `held` (danger, "Held") and `quality` (warn, "N checks failed") first in `PILL_ORDER`; glyph + word, never colour alone; popover lists failed rules in words, the hold's reason and placer, links "Open issues", "See rows", "Data quality".
 - [ ] Grid header dot on columns a failed rule names (tooltip = the rule in words); no per-cell marks.
 - [ ] Card frames show the same pill.
-- [ ] Issues (3A): the detail drawer pushes the grid on a desktop; State column stays visible; full screen on a phone.
-- [ ] Data quality and Issues pages are library Sutra fragments over the `quality-result` and `data-issue` kinds; actions only through the quality and issues APIs; refusals in the server's words.
+- [x] Issues (3A): the detail drawer pushes the grid on a desktop; State column stays visible; full screen on a phone.
+- [x] Data quality and Issues pages (`/quality`, `/issues`) are drawn from the quality and issues APIs (the `quality-result` and `data-issue` kinds come later, with their access rules); actions only through those APIs; refusals in the server's words.
 - [ ] "See rows" opens the Data view under the reader's row rules and masks; counts say "some may be outside your access" for a row-ruled reader.
 - [ ] Dark and light themes, phone width, keyboard operable (popover takes focus, Esc closes), static asset names `drishti_*`.
-- [ ] One browser test at phone width on the shared test server.
+- [x] One browser test at phone width (`drishti-console/tests/test_quality_phone_browser.py`).

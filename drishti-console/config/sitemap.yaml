@@ -62,6 +62,8 @@ menus:
           - { id: monitors, href: /m, icon: list-columns, label: Monitors, desc: Live watchlists of entities, match: /m, requires: [feature:monitors] }
           - { id: alerts, href: /alerts, icon: bell, label: Alerts, desc: "Alerts raised for you (acknowledge, snooze, resolve) and your alert rules", match: /alerts, requires: [feature:alerts] }
           - { id: approvals, href: /approvals, icon: patch-check, label: Approvals, desc: "Everything waiting for your four eyes, of every kind, due soon on top", match: /approvals }
+          - { id: quality, href: /quality, icon: shield-check, label: Data quality, desc: "The checks of a kind on a date, its data holds and Release", match: /quality }
+          - { id: issues, href: /issues, icon: exclamation-diamond, label: Issues, desc: "Data issues the checks opened: owner, due date, thread; overdue first", match: /issues }
   # Domains: every menu a module brings (Blotter, Positions, Risk, Markets, Economies, Companies ...) as a column of one menu; none is
   # listed here (core/menus.py draws them from the manifests). With one domain active the menu is named after it (Risk, Finance).
   - id: domains

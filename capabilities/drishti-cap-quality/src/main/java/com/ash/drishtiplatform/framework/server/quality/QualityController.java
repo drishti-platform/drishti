@@ -60,6 +60,7 @@ public class QualityController {
         m.put("kind", kind);
         m.put("date", d.toString());
         m.putAll(QualityService.words(quality.dateState(kind, d)));
+        m.put("fourEyes", quality.settings().fourEyes());          // a release asks for approval (the page's release dialog says so)
         return m;
     }
 

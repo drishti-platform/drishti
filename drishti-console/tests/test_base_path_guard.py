@@ -39,8 +39,8 @@ def _shown(f: Path) -> str:
 # template. A literal "/api/...", "/static/...", "/embed/...", "/m/..." (any of the console's first path segments) elsewhere would reach the
 # host's root instead of the console.
 SEGMENTS = ("about", "account", "admin", "alerts", "api", "approvals", "asof", "auth", "bi", "build", "compare", "data", "datamap", "designer",
-            "elements", "embed", "explain", "export", "exposure", "form", "frtb", "func", "go", "healthz", "help", "impact", "inbox", "lens",
-            "live", "login", "logout", "m", "pin", "pivot", "play", "predeal", "pyodide", "readyz", "render", "reports", "review", "s", "search",
+            "elements", "embed", "explain", "export", "exposure", "form", "frtb", "func", "go", "healthz", "help", "impact", "inbox", "issues", "lens",
+            "live", "login", "logout", "m", "pin", "pivot", "play", "predeal", "pyodide", "quality", "readyz", "render", "reports", "review", "s", "search",
             "servers", "share", "smat", "static", "studio", "t", "v", "var", "w", "what")
 URL = re.compile(r"^/(" + "|".join(re.escape(s) for s in SEGMENTS) + r")(?=[/?#]|$)")
 WRAPPERS = ("drishti_url", "drishtiUrl", "basePath")

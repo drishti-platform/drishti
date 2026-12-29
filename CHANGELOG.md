@@ -28,6 +28,12 @@
   `/api/v1/quality/...` and `/api/v1/issues...`, the commands `drishti.py quality ...` and `drishti.py issues ...`, the permissions `quality:run`,
   `quality:hold`, `quality:release` and `issues:manage`, the settings `drishti.quality.*`, the tables `quality_result`, `quality_hold` and
   `data_issue` (created at start), and the capability module `drishti-cap-quality`. The contract check refuses a shipped `on-fail: hold`.
+- **Data quality and Issues pages** (Watch → Data quality, Watch → Issues). The Data quality page of a kind and date: Check again, Place a hold,
+  the hold banner with Release (a dialog with the reason and the four-eyes note; a sheet on a phone), the last ten business dates, one rules table with
+  each rule's trend, the history. The Issues inbox: chips (open and acknowledged, mine, overdue, resolved, waived), one table overdue first, the chosen
+  issue in a drawer beside it (full screen on a phone) with its actions and thread. The new permissions show in Admin → Roles; a token that acts needs
+  the scope `quality:write`. `GET /api/v1/quality/state` also says whether a release needs four-eyes (`fourEyes`). The quality pass has an opt-in
+  timing benchmark (BENCHMARK.md section 12).
 - **Engines report their intake as findings.** A module calls `kernel.quality().report(...)` (kernel API 1.2) and an engine answers
   `Answer.findings` (engine API 0.1.12); the engine host keeps them as results of the kind and date. Before an official publish a module calls
   `kernel.quality().requirePublishable(inputKinds, date)`. Drishti API 1.2.0.

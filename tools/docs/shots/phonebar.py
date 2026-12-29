@@ -12,17 +12,17 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""Pictures of tutorial 28, The phone top bar (docs/tutorials/28-the-phone-top-bar.md), written to docs/tutorials/img/t28-bar/. The Simple theme at 390 px:
+"""Pictures of the phone top bar (docs/guides/USER_GUIDE.md, "The phone top bar"), written to docs/guides/img/phonebar/. The Simple theme at 390 px:
 
-    python3 tools/docs/screenshots.py --guide t28bar --base http://127.0.0.1:<console port>
+    python3 tools/docs/screenshots.py --guide phonebar --base http://127.0.0.1:<console port>
 
-The pictures, in the tutorial's order: the one row (step 1), the navigation sheet (step 2) and the more sheet (step 4)."""
+The pictures: the one row, the navigation sheet and the more sheet."""
 from __future__ import annotations
 
-from _tut import OUT, go, login, simple
+from _tut import go, login, simple
 from shotlib import Ctx, register
 
-shot = register("t28bar", OUT / "t28-bar")
+shot = register("phonebar")
 PHONE = (390, 844)
 
 

@@ -142,9 +142,9 @@ moved:
   - {from: 'docs/plans/R2_CUT_PLAN.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'docs/plans/RENDERER_PARITY_GAPS.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'docs/plans/SHADOW_GAPS.md', to: '', how: delete, note: 'deleted outright'}
-  - {from: 'docs/strategy/BI_AND_POWER_BI.md', to: 'docs/guides/rupaka/README.md', how: merge}
-  - {from: 'docs/strategy/COMPETITIVE_ANALYSIS.md', to: 'docs/strategy/CAPABILITY_STATEMENT.md', how: rename}
-  - {from: 'docs/strategy/COMPETITIVE_LANDSCAPE.md', to: 'docs/strategy/CAPABILITY_STATEMENT.md', how: merge}
+  - {from: 'docs/strategy/BI_AND_POWER_BI.md', to: '', how: delete, note: 'removed: public documents describe the current design and name no other product'}
+  - {from: 'docs/strategy/COMPETITIVE_ANALYSIS.md', to: '', how: delete, note: 'removed: public documents describe the current design and name no other product'}
+  - {from: 'docs/strategy/COMPETITIVE_LANDSCAPE.md', to: '', how: delete, note: 'removed: public documents describe the current design and name no other product'}
   - {from: 'docs/tutorials/12-a-day-of-bank-data.md', to: 'docs/tutorials/16-load-your-own-data-into-a-new-lake.md', how: merge}
   - {from: 'docs/tutorials/21-run-it-in-production.md', to: 'docs/DEPLOYMENT_AND_QA_GUIDE.md', how: merge}
   - {from: 'drishti-console/web/guides/developer.md', to: 'docs/guides/API_REFERENCE.md', how: merge}
@@ -1005,3 +1005,4 @@ moved:
   - {from: 'docs/guides/DATA_LAKE_GUIDE.md#14-delta-protocol-compliance', to: 'docs/guides/stores/delta.md#9-features-and-limits', how: redirect, note: 'one guide per store (i12 S-d)'}
   - {from: 'docs/guides/DATA_LAKE_GUIDE.md#15-iceberg-spec-compliance', to: 'docs/guides/stores/iceberg.md#9-features-and-limits', how: redirect, note: 'one guide per store (i12 S-d)'}
   - {from: 'docs/guides/STORAGE.md', to: 'docs/guides/stores/README.md', how: redirect, note: 'the stores landing page is the stores folder guide (i12 S-d, docs gate)'}
+  - {from: 'help:docs-tutorials-28-the-phone-top-bar', to: 'help:user-guide#the-phone-top-bar', how: merge, note: 'Help slug'}

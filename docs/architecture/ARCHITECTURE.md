@@ -623,7 +623,7 @@ the heap and 0.04 ms from a segment file read with positional reads (548 KB on d
   *Wiring a blotter to Kafka: what is already guaranteed.* A blotter follows a Kafka topic through the same live-table path, so a feed at Kafka rate
   already costs a browser at most four grid writes and four pushed frames a second per table, newest row per key; a slow browser never delays
   another; a user cannot hold more than the per-user cap. With no broker the connector says live updates are paused (not down) and logs no error, and a blotter's snapshot read is handed on at once (the connector answers `false` while the broker is waiting or lost) so the lake's snapshot is served in well under two seconds, with live marked paused; the live deltas start when the supervisor reconnects. Nothing needs Kafka to start.
-- **Alerts and monitors.** The alert engine (`drishti-server`, `AlertEngine`) subscribes to the topics of every
+- **Alerts and monitors.** The alert engine (`drishti-server`, `AlertService`) subscribes to the topics of every
   entity an enabled rule watches, evaluates each rule's Rachana-EL condition on every frame and fires on the
   false → true edge. A monitor stream holds one `ViewStream` per row and multiplexes their strip patches as `row`
   events.
@@ -1209,8 +1209,9 @@ the same interfaces.
 **What runs today.** Linear algebra: OpenBLAS (bundled through bytedeco for Linux and Windows x86-64) behind `LinearAlgebra` in
 drishti-math's `ArrayBlas` seam (`math-core`, `math-native-openblas`: the Java kernels, `OpenBlasArrayBlas`, `GuardedArrayBlas`, the self-test and the breaker), with `drishti-compute`'s `compute.linalg.Blas` as the host side only (modes, status, Admin switch, cluster agreement) and the server's `server.nativelib`
 (`NativeLibraries`, `OpenBlasEngine`), with the Java kernels as the fallback, `drishti.native.blas.mode` (`auto` or `java`), Health
-DEGRADED and an alert when it falls back ([HIGH_PERFORMANCE_NATIVE.md section 6](../plans/HIGH_PERFORMANCE_NATIVE.md#6-blas)). The module
-`drishti-native` below is the design that gathers every native capability into one home.
+DEGRADED and an alert when it falls back ([HIGH_PERFORMANCE_NATIVE.md section 6](../plans/HIGH_PERFORMANCE_NATIVE.md#6-blas)). The rest
+of this section is the design of a module `drishti-native` that gathers every native capability into one home. **It is not built**: apart
+from the linear-algebra seam above, the interfaces it names do not exist.
 
 **The rule.**
 
@@ -1603,10 +1604,9 @@ source, data versions, rows read, functions with versions, time), every export, 
 
 ### 26.13 Tests that prove it
 
-`GroupingSetsCompilerTest` (one query for cells and every total level, parameters bound, row rules before grouping), `MergeOrderTest` and
-`ClusterMergeTest` (the same digits on 1, 2 and 3 nodes and any arrival order), `TrueTotalsTest` (every non-additive total equals the
+The pivot engine's tests are in the engines repository (`engine-analytics`) and the server's in this one: `ClusterMergeTest` (the same digits on 1, 2 and 3 nodes and any arrival order), `TrueTotalsTest` (every non-additive total equals the
 measure over the union of its members), `SketchErrorTest` (HLL, KLL and Space-Saving within their stated errors on seeded data; exact on
-request equals exact), `ExactQuantileTest`, `FunctionHarnessTest`, `CustomFunctionsTest`, `FormulaFunctionTest` and
+request equals exact), `CustomFunctionsTest`, `FormulaFunctionTest` and
 `PivotFormulaParityTest` (formulas equal in Java and SQL), `test_pivot_fn.py` (Python's four steps and sandbox), `CurrencyAndUnitsTest`, `ShowAsTest`,
 `ExplainAddsUpTest`, `WhatIfOverlayTest`, `RollupTest`, `ProgressiveTest`, `ScaleSwitchesTest`, `LivePivotTest`, `ParquetRouteTest`,
 `DocumentPivotTest` (paths, grains, once per parent, lists never crossed), `PivotExportTest`, `BiParityTest`, `AggregationOwnerTest`, and
@@ -1763,11 +1763,6 @@ on an engine and what disappears at the moment of the change; C's matrix is the 
 | Test | Proves |
 |---|---|
 | `EngineCatalogueTest` | the catalogue and the console's copy are identical; no cycle; every word known |
-| `EngineFilesTest` | the import order (environment > local file > engine file > shipped copy), each other key name with its warning, the jar copies identical to the site files |
-| `EngineRegistryTest` | an engine off at start creates no thread, opens no date, registers no connector or computed kind, reserves no memory; on, it does |
-| `EngineApiTest` | a whole server: an engine turned off answers `404 DRS-1020` in words and on again answers; a dependency refusal (`DRS-1021`); the file written with its switch and `changed`; History; an engine off with its dependents hides their BI datasets and API |
-| `EngineClusterTest` (two members) | an engine on one member only: the other's answer is the first member's, routed; off there: `404` within the gossip time; the digest carries `engines` |
-| `EditionWorldServerTest` | a distribution's `features:` preset of `off` switches the engine off |
 | `tests/test_engine_off_everywhere.py` (console) | for every engine of the catalogue (generated from it): its words unknown on the command line, in FUNC, type-ahead and search; no menu item, Help entry, tile, chip, BI dataset or playground link on any route; the CLI exits 3 with the words |
 | `tests/test_engines_browser.py` | the page: switch, reason, review, refusal words, restart pill, history (with the guide's screenshots) |
 | `tools/test_enginescli.py` | the command line and its exit codes |

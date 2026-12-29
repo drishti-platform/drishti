@@ -1666,12 +1666,11 @@ The same service answers `drishti.py history` (REST), the export routes, the fie
 | Test | Checks |
 |---|---|
 | `HistoryRangeTest` (engine) | every row of section 4.2: bare number, `30D`, `2W`, `3M`, `1Y`, `YTD`, `MTD`, `QTD`, `FROM … [TO …]`, `DIFF`, case, `<GO>`; never the first word; ids with spaces; operators and `*` stay searches |
-| `HistoryWindowTest` | data days vs calendar days over the business calendar (weekends, holidays), the baseline day, `max-days` from pack and server, `DRS-4021`, `DRS-4022` |
-| `HistoryRowsTest` | latest version per day, snapshot lookback days skipped, effective days carried and marked, `changed` against the baseline, `ignore-changes`, parts counts, summary (high/low with dates, change %), diff rows equal `DocumentDiff`'s |
-| `HistorySpecTest` | the schema of section 6.1, defaults, every `DRS-2061` problem, unknown keys as warnings |
-| `HistoryCacheTest` | a new `dataVersion` misses; no version, no caching; size bound |
+| `HistoryServiceTest` | data days vs calendar days over the business calendar, the baseline day, the limits and their codes, latest version per day, `changed`, the summary and the diff rows |
+| `HistoryCacheBoundTest`, `HistoryCacheMasksTest` | the cache: size bound, a new `dataVersion` misses, masks never cross people |
+| `HistoryBlockProblemsTest`, `ShippedHistoryBlocksTest` | the schema of section 6.1, its problems and warnings; every shipped `history:` block is valid |
 | `SourceRouterHistoryTest` | two connectors in read order split a range by coverage; peers asked only for the rest; a slow connector gives `partial` with `DRS-1014`; the budget is shared |
-| `HistoryControllerTest` (server) | masks on every row (a masked field is never `changed` and not in the summary), `requireOpen`, every error code, the answer's shape equals the fixture's (field by field), `~` ids |
+| `HistoryApiTest` (server) | masks on every row (a masked field is never `changed` and not in the summary), `requireOpen`, every error code, the answer's shape equals the fixture's (field by field), `~` ids |
 | console `test_history_routes.py` | `/go` redirects, `/v/…?days=` redirect, pick list with `days`, the template renders both shapes from the fixtures, missing data and `DRS-1012` pages |
 | `test_history_export.py` | names, BOM and CRLF, the formula guard, the JSON as served |
 | `tools/test_drishti_cli.py` | `history` text, `--json`, `--csv`, `--changes-only`, exit codes |
@@ -1798,7 +1797,7 @@ lists every file under the table's location first, then reads the references: th
 entry status, so a file a kept snapshot may read is never taken) and the statistics files. A file not referenced and older than
 `--older-than-hours` (72 at least: longer than the longest load) is deleted; `--dry-run` lists them. Reading the references after the
 listing means a commit landing in between only adds references; the age keeps a load in flight safe. The sweep reads the table with
-lake-iceberg whichever engine wrote it, on local disk and in S3 alike (`IcebergOrphanFilesTest`).
+lake-iceberg whichever engine wrote it, on local disk and in S3 alike.
 
 ### Connector and data-source review (standards)
 
@@ -2585,8 +2584,7 @@ Each suite first probes its simulator (`com.ash.drishtiplatform.framework.testki
 `If-Match` put, a stale `If-Match` delete, then eight racing creates five times) and prints one line, for example
 `[S3 conditional writes] S3Mock 4.12.4 (in-process): create-only covered, update-if-match covered, delete-if-match covered, racing
 writers NOT atomic (skipped)`; a contract case that needs what the simulator does not honour is skipped with that reason, and the
-stand-in still covers it. The Iceberg native engine's table on S3 has the same pair (`NativeOnS3SimulatorTest`: S3Mock in-process,
-MinIO binary), beside the Docker-based `NativeOnS3Test`.
+stand-in still covers it. The Iceberg engine's tests on S3 are in the Drishti Lake repository.
 
 MinIO: the test (`com.ash.drishtiplatform.framework.testkit.s3.MinioServer`) takes the binary from `DRISHTI_MINIO_BIN`, else from the git-ignored tools
 cache (`DRISHTI_TOOLS_CACHE`, default `tools/cache/minio/`), else downloads it from `DRISHTI_MINIO_URL` (default: the official

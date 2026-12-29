@@ -393,7 +393,7 @@ public final class GenUiAppFolder {
         if (node instanceof Map<?, ?> m) {
             for (Map.Entry<?, ?> e : m.entrySet()) {
                 String k = String.valueOf(e.getKey());
-                if (k.equals("rows") || k.equals("record")) {
+                if ((k.equals("rows") || k.equals("record")) && (e.getValue() instanceof Map<?, ?> || e.getValue() instanceof List<?>)) {   // a scalar under expect is an assertion
                     out.add(new Problem("RGK-110", "a scenario holds no " + k + ": its data is made by the server from the contracts' sample rows", file, path + "/" + k));
                 } else {
                     noRows(e.getValue(), file, path + "/" + k, out);

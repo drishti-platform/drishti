@@ -423,7 +423,9 @@ Every answer comes from the **stored** approved version (a draft for its author,
 person's rights now, never from what the frame sends: a read must be a name the panel declares and is read through the tables service as
 the person; a change is only a confirmation the person approves once, within `drishti.genui.sandbox.confirm.ttl` seconds, and goes through
 the one action front door, where the rights are checked again. Reads and requests are limited a minute per person and panel
-(`drishti.genui.code.bridge.reads-per-minute`, `requests-per-minute`). The frame document is served once, to a signed token of
+(`drishti.genui.code.bridge.reads-per-minute`, `requests-per-minute`). A table is staged once for each version of the read (the data, the
+person) and each window is cut from it; a table of more than `drishti.genui.code.bridge.max-rows` rows (default 100000) is refused
+(`BR-413`), never cut short. The frame document is served once, to a signed token of
 `drishti.genui.sandbox.token.ttl` seconds (signed with the site's sign-in secret), with a fixed content security policy; a bundle is
 served only when the code checker passed it for that very declaration (`POST /api/v1/genui/sandbox/bundles`, `genui:code`). The audit
 (kind `genui-code`) names the mount, the panel, the bundle hash and each refusal code, never a row, an input value or a token.

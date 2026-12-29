@@ -42,6 +42,7 @@ Rachana plugin for sajhamcpserver, its two backends) is in the
 13. [Applications: a folder of pages, versions, review](#13-applications-a-folder-of-pages-versions-review)
 14. [Promotion: an application in a module](#14-promotion-an-application-in-a-module)
 15. [Drive and test: synthetic rows, dry runs only](#15-drive-and-test-synthetic-rows-dry-runs-only)
+16. [The agent's tools on Drishti: the card, Elements kinds, streaming](#16-the-agents-tools-on-drishti-the-card-elements-kinds-streaming)
 
 ## 1. What GenUI is, and what it is not
 
@@ -520,4 +521,32 @@ steps: [..]}`, each step one map with one verb and, beside it or alone, an `expe
 | `as` | `{ as: a reader without limits.approve }` |
 | `expect` | assertions over the ViewModel: `page`, `panel`, `state`, `rows`, `cell`, `outcome` (`sent`, `refused`, `confirm`, `cancelled`), `dryRun` (always `true`), `args`, `overlay`, `navigation`, `open`, `step`, `draft`, `status`, `confirmation`, `scenario`, `file` |
 
-A scenario holds no rows (section 13 refuses `rows` and `data` in it); every problem names its step.
+A scenario holds no rows (section 13 refuses held data, a list or map under `rows` or `record`, in it; `expect: { rows: ... }` is an
+assertion and passes); every problem names its step.
+
+## 16. The agent's tools on Drishti: the card, Elements kinds, streaming
+
+An agent with its own model uses the Rachana GenUI kit's tools with `backend: drishti` (section 8). Every tool answers as the token's person
+and no answer carries a row. The kit asks the server for what it must not decide alone:
+
+- **The card** (`get_language`): `GET /api/v1/genui/language` answers the layers this person may use now, the Elements kinds offered, whether
+  AI is on and the application limits. `sutra` is always there. `elements` is there when `drishti.genui.layers` has it and at least one
+  kind is offered (`drishti.genui.elements.manifests`, narrowed by `drishti.genui.elements.offered`). `code` is there when the layer is on,
+  the sandbox site is healthy and the person holds `genui:code`. A layer that is off is left out of the card, never described as off.
+- **Elements kinds** (`search_elements`, `get_element`): `GET /api/v1/genui/elements` and `/elements/{kind}` answer the offered kinds
+  (props by class, events, binds, data, alt, the option schema). A kind the manifest does not offer answers `404` with the Core construct to
+  write instead. With the elements layer off for the caller, the search answers `RGK-214`.
+- **Checks and drafts** (`check_sutra` with `files`, `propose_app`): the server's check of section 13. `compiled: true` only when this
+  server compiled the folder. `compiled: false` comes with `compiled_note`, which says the host's checks alone ran. `propose_app` stores
+  a draft; proposing it is a person's step.
+- **Drive and test** (`drive_app`, `test_app`, `request_promotion`): sections 14 and 15. A token without `genui:drive` gets `RGK-216`.
+- **Streaming** (`begin_ui`, `add_panel`, `end_ui`): `POST /api/v1/genui/streams` with `{head, plan?, title?}`, then
+  `/streams/{id}/panels` with `{panel}` for each panel, then `/streams/{id}/end`. The server assembles the frames with Rachana's stream
+  assembler and compiles every frame as the caller. The agent gets the problems, never an op; the ops go to the stream's owner
+  (`GET /streams/{id}/ops`). The end checks the assembled Sutra again and stores it as the caller's board, as `POST /boards` does.
+  A stream belongs to its caller and lives on one node: a quiet stream ends after `drishti.genui.streams.quiet-seconds`, and a user holds at
+  most `drishti.genui.streams.max-open` streams (`429 RGK-196`). With `drishti.ai.enabled` false nothing new is streamed (`RGK-215`).
+  An unknown, ended or foreign stream answers `404 RGK-195`.
+
+Codes the tools add (Rachana's kit, the same on both backends): `RGK-215` AI is off, `RGK-216` the token lacks `genui:drive`, `RGK-217` no
+such application or version (or a stale `base`), `RGK-218` promotion needs a Drishti server, `RGK-219` a scenario that cannot run.

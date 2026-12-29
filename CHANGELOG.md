@@ -17,6 +17,12 @@
 
 ## 2.9.11.i15 (unreleased)
 
+- **The agent's tools on Drishti** (GENUI_GUIDE section 16). `GET /api/v1/genui/language` answers the card's facts for the caller:
+  the usable layers, the offered Elements kinds, AI on or off, the limits. `GET /api/v1/genui/elements` and `/elements/{kind}` answer the
+  offered kinds from the kind manifests (`drishti.genui.elements.manifests`, `.offered`). Framed streaming runs on the server:
+  `POST /api/v1/genui/streams`, `/streams/{id}/panels`, `/streams/{id}/end`. Every frame is compiled as the caller, the agent gets the
+  problems only, and the end stores the caller's board (`drishti.genui.streams.max-open`, `.quiet-seconds`, `.total-seconds`).
+  A scenario's `expect: { rows: ... }` is an assertion and is no longer refused as held data.
 - **An approved application can ship in a module.** An approver exports the approved version as a folder (its files, the lock, a review
   record of who proposed and decided, never a row; code bundles by hash), `drishti.py module app-add` puts it into a module's `apps/<name>/`
   and names it in `apps:` of `module.yaml`, and the one module packager packs it. Every installation then serves it with the AI layer off,

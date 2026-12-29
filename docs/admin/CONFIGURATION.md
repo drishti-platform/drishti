@@ -3350,6 +3350,11 @@ Sutras' own configuration keys (the server's `drishti.rachana.*`, `drishti.gover
 | `drishti.genui.board-versions` | integer | `10` | `DRISHTI_GENUI_BOARD_VERSIONS` | server | versions kept per board; older ones are removed when a new one is stored | restart |  | admin |
 | `drishti.genui.board-sweep-minutes` | integer | `10` | `DRISHTI_GENUI_BOARD_SWEEP_MINUTES` | server | how often each node removes the boards whose time passed and records genui.expire | restart |  | admin |
 | `drishti.genui.board-url` | string | empty | `DRISHTI_GENUI_BOARD_URL` | server | the link answered for a board, with {id} in it (the console page that draws it); empty: this server's /genui/boards/{id} | restart |  | admin |
+| `drishti.genui.elements.manifests` | string | empty | `DRISHTI_GENUI_ELEMENTS_MANIFESTS` | server | kind manifests (drishti_kinds.json files or their folders, comma list); empty: the elements layer offers nothing and the card leaves it out | restart |  | admin |
+| `drishti.genui.elements.offered` | string | empty | `DRISHTI_GENUI_ELEMENTS_OFFERED` | server | the kinds this site offers (comma list of el.<name>); empty: every kind its manifest marks offered | restart |  | admin |
+| `drishti.genui.streams.max-open` | integer | `2` | `DRISHTI_GENUI_STREAMS_MAX_OPEN` | server | open streams a user may hold on a node; the next begin answers 429 RGK-196 | restart |  | admin |
+| `drishti.genui.streams.quiet-seconds` | integer | `30` | `DRISHTI_GENUI_STREAMS_QUIET_SECONDS` | server | a stream quiet this long ends (RCH-5043); at least 5 | restart |  | admin |
+| `drishti.genui.streams.total-seconds` | integer | `300` | `DRISHTI_GENUI_STREAMS_TOTAL_SECONDS` | server | the longest a stream may take; at least 30 | restart |  | admin |
 | `drishti.genui.ask.card` | string | empty | `DRISHTI_GENUI_ASK_CARD` | server | a file with a site's own prompt card (the text between the card markers, or the whole file); empty: the built-in card. Held to the built-in card's checks; a card that fails switches Ask off | restart |  | admin |
 | `drishti.genui.ask.rounds` | integer | `8` | `DRISHTI_GENUI_ASK_ROUNDS` | server | model turns one question may take (design D10); the last one has no tools and must end in words | restart |  | admin |
 | `drishti.genui.ask.checks` | integer | `3` | `DRISHTI_GENUI_ASK_CHECKS` | server | Sutra checks one question may spend; the third failure stops the loop and the person gets the plain table | restart |  | admin |
@@ -6373,8 +6378,13 @@ Every environment variable a source names (`${NAME:default}`) or the code reads,
 | `DRISHTI_GENUI_BOARD_VERSIONS` | `drishti.genui.board-versions` | `10` | server | versions kept per board; older ones are removed when a new one is stored |
 | `DRISHTI_GENUI_CHECK_ATTEMPTS` | `drishti.genui.check-attempts` | `3` | server | failed checks per caller and Sutra name before the check says stop and simplify (RGK-140); an ok check clears the count |
 | `DRISHTI_GENUI_CONTRACT_WORDS` | `drishti.genui.contract-words` | `true` | server | true: describe a table with its title, unit and the contract's words (design D14 a); false: names and types only, for strict sites (D14 b) |
+| `DRISHTI_GENUI_ELEMENTS_MANIFESTS` | `drishti.genui.elements.manifests` | empty | server | kind manifests (drishti_kinds.json files or their folders, comma list); empty: the elements layer offers nothing and the card leaves it out |
+| `DRISHTI_GENUI_ELEMENTS_OFFERED` | `drishti.genui.elements.offered` | empty | server | the kinds this site offers (comma list of el.<name>); empty: every kind its manifest marks offered |
 | `DRISHTI_GENUI_ENABLED` | `drishti.genui.enabled` | `false` | server | serve /api/v1/genui/\*: the fragment catalogue (search, get), the tables the caller may use and the check of a Sutra, all as the caller sees them; off = the routes do not exist (404) |
 | `DRISHTI_GENUI_RISK_PACKS` | `drishti.genui.risk-packs` | empty | server | packs whose tables carry risk figures (none as shipped; an application names its own): a generated Sutra may not add up or average a figure of one that no contract calls additive (D7, RGK-114) |
+| `DRISHTI_GENUI_STREAMS_MAX_OPEN` | `drishti.genui.streams.max-open` | `2` | server | open streams a user may hold on a node; the next begin answers 429 RGK-196 |
+| `DRISHTI_GENUI_STREAMS_QUIET_SECONDS` | `drishti.genui.streams.quiet-seconds` | `30` | server | a stream quiet this long ends (RCH-5043); at least 5 |
+| `DRISHTI_GENUI_STREAMS_TOTAL_SECONDS` | `drishti.genui.streams.total-seconds` | `300` | server | the longest a stream may take; at least 30 |
 | `DRISHTI_GOVERNANCE_DIR` | `drishti.governance.dir` | `<data>/governance` | server | where proposals are kept with store: file; with content (the default) they are in the content store |
 | `DRISHTI_HAMMER_TOKEN` | the Explain hammer's bearer token | `(none)` | tools | The token tools/drillkit/explain\_hammer.py sends to a server with sign-in on (else its --token) |
 | `DRISHTI_HEARTBEAT_SECONDS` | lake demo-all | `30` | tools | How often a long lake build prints that it is alive |

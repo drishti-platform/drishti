@@ -3111,6 +3111,23 @@ goes into a module by a request and an export, and is driven and tested over syn
 | `GET` | `/genui/drive/{app}/versions/{version}` | a driven session of a version the caller may see (their draft, a proposal they review, the approved one or a promoted one): `{app, version, source, driven: true, dry_run: true, files, capability, scenarios[{file, name, steps, ok, problems}], data: {table: {table, synthetic: true, source, columns, rows}}, not_offered[]}`. The rows are made from the data contracts' samples, never read from a lake; a table not offered to the caller is named, never filled. A token needs `genui:drive` |
 | `POST` | `/genui/drive/{app}/versions/{version}/actions/{action}` | the action call body (as the dry run): the checks of the call against the contract and the form only, **never the front door and never a submit**: `{action, app, version, dry_run: true, driven: true, ok, problems[], fields[], confirm}`. Only for an action the application lists. A token needs `genui:drive` |
 
+**The agent's tools** ([GENUI_GUIDE.md section 16](GENUI_GUIDE.md#16-the-agents-tools-on-drishti-the-card-elements-kinds-streaming)):
+
+| Method | Path | Notes |
+|---|---|---|
+| `GET` | `/genui/language` | the caller's card facts: `{layers[], kinds[], ai: on\|off, limits: {pages, panels_per_page, files, code_panels_per_page}}`. A layer that is not usable for the caller is absent. A read |
+| `GET` | `/genui/elements` | `query`, `limit` (1 to 25), `library`: `{results[{kind, label, library, doc, props[], events[], bind[], data[]}], count}`; with the elements layer not usable for the caller `{results: [], count: 0, error: {code: RGK-214}}`. A read |
+| `GET` | `/genui/elements/{kind}` | one offered kind: `{found: true, kind, label, library, tag, stability, doc, props{}, code_only[], events[], event_detail{}, bind{}, data[], alt, when, schema?}`; a kind not offered `404` naming the Core construct to write. A read |
+| `POST` | `/genui/streams` | body `{head, plan?, title?}`: opens a stream as the caller. `{board, accepted, state, streaming, problems[], held[]?}`, never an op. `403 RGK-215` with AI off; `429 RGK-196` beyond `drishti.genui.streams.max-open`. A token needs `genui:use` |
+| `POST` | `/genui/streams/{id}/panels` | body `{panel}`: one panel frame; the same answer. `404 RGK-195` for a stream that is unknown, ended or not the caller's. A token needs `genui:use` |
+| `POST` | `/genui/streams/{id}/end` | the assembled Sutra compiled whole, then checked and stored as the caller's board: `{stream, accepted, state, matched?, published, board?, version?, tables[], fragments[], problems[]}`. A token needs `genui:use` |
+| `GET` | `/genui/streams/{id}/ops` | `after`: the stream's ops since that index, for its owner only (the board page paints them): `{stream, after, ops[], next}` |
+
+Codes of the tools: `RGK-195` no open stream, `RGK-196` too many open streams, `RGK-214` a layer not on the caller's card, `RGK-215` AI is
+off, `RGK-216` a token without `genui:drive`, `RGK-217` no such application or version (or a stale `base`), `RGK-218` promotion needs a
+Drishti server, `RGK-219` a scenario that cannot run. `RGK-216` to `RGK-219` are the kit's answers; the server answers its own codes and
+the kit maps them.
+
 `GET /genui/apps/{app}` answers the promoted application of that name when the site has no approved version of its own. Each call is one
 access-log event of kind `genui-app` (`genui.app.promotion-request`, `.promotion-decline`, `.export`, `.drive`) or `genui-action`
 (`genui.action.driven`), never a file's text, a row or a value.

@@ -17,6 +17,10 @@
 
 ## Unreleased
 
+- **A shaped or switched-off connector no longer serves raw vectors.** An engine reading a vector column (P&L vectors, exposure paths) through a
+  connector with a `where`, `map` or `set` of its own now gets that connector's rows, shaped as every other read gives them, instead of the
+  stored table as it is; a connector whose source system is switched off gives none. A connector without a shape reads exactly as before
+  (the VaR and exposure loaders take vectors only from such a connector).
 - **Several dates in place.** An input read over several dates is handed over as one file a date when every date is hot (an input with a
   vector column is written). No date is built for this: if one is not built yet, the whole input is written.
 - **Python engines read hot data in place.** The server hands a module's engine the hot date's own file when the caller sees every row and field of

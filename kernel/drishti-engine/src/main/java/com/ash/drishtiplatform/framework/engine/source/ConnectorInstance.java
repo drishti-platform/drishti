@@ -242,9 +242,19 @@ final class ConnectorInstance implements SourcePlugin, com.ash.drishtiplatform.f
         return ShapedColumns.read(delegate, shape, systems, kind, paths, asOf);
     }
 
+    /**
+     * The source's own rows and vectors as views: only a connector without a shape gives them. A shaped connector gives none (its
+     * {@code where}, {@code map} and {@code set} apply on the row path, which the caller then reads), and a switched-off one gives none
+     * (it always has a shape: its system).
+     */
     @Override
     public java.util.Optional<com.ash.drishtiplatform.api.BulkRead> bulk(com.ash.drishtiplatform.api.BulkRequest request) throws Exception {
-        return delegate.bulk(request);
+        return asStored() ? delegate.bulk(request) : java.util.Optional.empty();
+    }
+
+    /** No shape: the source's rows are served as it stores them (a switch of another system leaves them so; the row path filters). */
+    private boolean asStored() {
+        return shape.none() && !switchedOff();
     }
 
     /** The file is the source's own rows and fields: a connector with a shape of its own has none to give. */
@@ -266,13 +276,13 @@ final class ConnectorInstance implements SourcePlugin, com.ash.drishtiplatform.f
     @Override
     public boolean vectors(String kind, String column, java.util.List<String> texts, AsOf asOf, com.ash.drishtiplatform.api.VectorSink sink)
             throws Exception {
-        return delegate.vectors(kind, column, texts, asOf, sink);
+        return asStored() && delegate.vectors(kind, column, texts, asOf, sink);   // shaped or off: none, the row path reads
     }
 
     @Override
     public boolean vectors(String kind, String column, java.util.List<String> texts, AsOf asOf, com.ash.drishtiplatform.api.KeyRange range,
             com.ash.drishtiplatform.api.VectorSink sink) throws Exception {
-        return delegate.vectors(kind, column, texts, asOf, range, sink);
+        return asStored() && delegate.vectors(kind, column, texts, asOf, range, sink);
     }
 
     @Override

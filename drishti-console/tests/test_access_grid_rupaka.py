@@ -18,6 +18,7 @@ by a reader with the raw power first: that answer must hold the masked values, o
 from __future__ import annotations
 
 import json
+import os
 import re
 import zlib
 from pathlib import Path
@@ -40,7 +41,8 @@ ROLES = {"ag-raw": {"kinds": ["*"], "raw": True, "bi": ["bi"]}, "ag-masked": {"k
 PEOPLE = {"ag-rita": "ag-raw", "ag-ann": "ag-masked", "ag-nobi": "ag-closed", "ag-mara": "ag-masked-author"}
 ROLE_OF = {"limited": "ag-ann", "none": "ag-nobi"}
 CELLS = tuple(f"rupaka-reports.{w}.{r}" for w in ("file-export", "print-pdf", "flight", "ask-ai", "official", "admin") for r in ("limited", "none"))
-GRID = Path(__file__).resolve().parents[3] / "drishti-banking" / "tests" / "access" / "access_grid.tsv"
+# the access grid file: DRISHTI_TEST_ACCESS_GRID (the drill names it: a home copy has no sibling folders), else the application's checkout beside this repository
+GRID = Path(os.environ.get("DRISHTI_TEST_ACCESS_GRID") or Path(__file__).resolve().parents[3] / "drishti-banking" / "tests" / "access" / "access_grid.tsv")
 
 TABLE_YAML = """rachana: 3
 table: bi.access_grid_trade
@@ -228,7 +230,7 @@ WAYS = {"file-export": file_export, "print-pdf": print_pdf, "flight": flight, "a
 
 def test_the_access_grid_names_this_file_for_its_report_cells():
     if not GRID.is_file():
-        pytest.skip("the access grid's repository (drishti-banking) is not beside this one")
+        pytest.skip("the access grid's repository (drishti-banking) is not beside this one and DRISHTI_TEST_ACCESS_GRID names none")
     named = sorted(line.split("\t")[0] for line in GRID.read_text(encoding="utf-8").splitlines()
                    if "test_access_grid_rupaka.py#test_the_access_grids_rupaka_cells" in line)
     assert named == sorted(CELLS)

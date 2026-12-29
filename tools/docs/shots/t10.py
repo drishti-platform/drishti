@@ -245,7 +245,7 @@ def slicer_kinds(c: Ctx):
     c.save("25-slicer-kinds.jpg", clip={"x": 240, "y": 230, "width": 1040, "height": 670})
 
 
-# The two-facts model and its report (trading-risk, pnl-vs-exposure) belong to Banking now; the framework's tutorial has no shot of them (i10b).
+# The two-facts model and its report (trading-risk, pnl-vs-exposure) belong to a domain application now; the framework's tutorial has no shot of them (i10b).
 
 
 RELATIVE = """rachana: 2

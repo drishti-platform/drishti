@@ -272,12 +272,9 @@ public final class BindingService {
         return contracts.computeIfAbsent(kind, k -> {
             for (Pack p : packs.packs()) {
                 Path f = p.resolve("contracts/" + k + ".contract.yaml");
-                if (Files.isRegularFile(f)) {
-                    try {
-                        return YAML.readValue(java.nio.file.Files.readAllBytes(f), LinkedHashMap.class);
-                    } catch (IOException e) {
-                        return Map.of();
-                    }
+                if (Files.isRegularFile(f)) {                                  // one that does not parse is logged by ContractFiles, naming the file
+                    return com.ash.drishtiplatform.framework.packs.ContractFiles.read(f).filter(com.fasterxml.jackson.databind.JsonNode::isObject)
+                            .map(n -> (Map<String, Object>) YAML.convertValue(n, LinkedHashMap.class)).orElse(Map.of());
                 }
             }
             return Map.of();

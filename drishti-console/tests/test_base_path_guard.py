@@ -260,8 +260,7 @@ def _js_files() -> list[Path]:
 
 def _rupaka_part(sub: str, pattern: str) -> list[Path]:
     """The rupaka console part's files of one kind (none where its checkout is not found: the module's own tests cover it there)."""
-    root = rupaka_assets.plugin_root()
-    return sorted((root / sub).rglob(pattern)) if root is not None else []
+    return rupaka_assets.part_files(sub, pattern)          # its own files, never its ignored build output
 
 
 def _templates() -> list[Path]:

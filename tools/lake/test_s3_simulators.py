@@ -23,6 +23,7 @@ prints which conditional writes its simulator honours and skips the cases it doe
 import argparse
 import json
 import os
+import shutil
 import sys
 import tempfile
 import threading
@@ -208,7 +209,9 @@ class MinioS3Test(S3Suite, unittest.TestCase):
 
     @classmethod
     def start(cls, root):
-        return s3sim.Minio(Path(__file__).resolve().parents[2] / "tools" / "lake" / "target" / "minio" / "data")
+        data = Path(__file__).resolve().parents[2] / "tools" / "lake" / "target" / "minio" / "data"
+        shutil.rmtree(data, ignore_errors=True)          # every run starts on an empty store: tables an earlier run left would answer for this one
+        return s3sim.Minio(data)
 
 
 if __name__ == "__main__":

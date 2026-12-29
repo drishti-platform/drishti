@@ -17,7 +17,7 @@ no module's code; a module registers what the core asks of it, and the core asks
 
 * **routers** (C1): :func:`include` includes every module's routers, as its ``plugins/<module>/plugin.yaml`` lists them, and imports the
   files that register (``registers:``). A module's routes are always included; while the module is off they answer 404 (core/modules.py).
-* **commands** (C2): a typed command's page (``VAR DESK RATES`` -> the VaR explorer), asked in registration order with the words the
+* **commands** (C2): a typed command's page (``VAR DESK RATES`` -> its explorer page), asked in registration order with the words the
   edition must keep (:func:`command`, :func:`redirect`); a retired stored record's link (:func:`retired`, :func:`retired_link`).
 * **type-ahead** (C3): a word's own suggestions (:func:`type_ahead`, :func:`suggest`) and lines put before the server's (:func:`hints`).
 * **presets** (C5): a Pivot preset's word grammar (``MCUBE BANK BY DESK``) as a partial view (:func:`preset`, :func:`preset_parser`).

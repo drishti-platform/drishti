@@ -100,7 +100,7 @@ def current_lens() -> str | None:
 
 
 def _kinds_word(kind: str) -> str:
-    """``trade`` -> ``trades``, ``netting-set`` -> ``netting sets``, ``company`` -> ``companies``: the kind as a person says it."""
+    """``trade`` -> ``trades``, ``trade-valuation`` -> ``trade valuations``, ``company`` -> ``companies``: the kind as a person says it."""
     words = str(kind or "").replace("-", " ").replace("_", " ").strip()
     if not words:
         return "this kind"

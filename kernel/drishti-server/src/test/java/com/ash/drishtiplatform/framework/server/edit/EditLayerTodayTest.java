@@ -68,4 +68,27 @@ class EditLayerTodayTest {
         assertThat(layer.apply(doc, AsOf.LATEST).data().get("NOTIONAL").asDouble()).isEqualTo(2.0);
         assertThat(layer.note(ref, null)).contains("chg-1");
     }
+
+    /** "How this view was built" names every correction laid over the record: change id, fields, who made it, who approved it and when. */
+    @Test
+    void theNoteNamesTheChangesTheirApproversAndWhen() throws Exception {
+        ds = EditTestDb.sqlite(dir);
+        EditRecords records = new EditRecords(ds);
+        Instant applied = Instant.parse("2026-11-06T10:00:00Z");
+        Instant approved = Instant.parse("2026-11-06T09:59:00Z");
+        try (Connection c = ds.getConnection()) {
+            records.overlay(c, new EditRecords.Overlay("chg-1", "$.NOTIONAL", "trade", "MX-1", 2, 1, LocalDate.of(2026, 11, 6), null,
+                    EditRecords.ACTIVE, "asha", applied));
+            records.owned(c, new EditRecords.Owned("trade", "MX-1", "$.COMMENT", "checked", "chg-2", "ravi", applied));
+        }
+        EditLayer layer = new EditLayer(records, true, () -> LocalDate.of(2026, 11, 6));
+        Change one = new Change("chg-1", "trade:MX-1", "trade", "MX-1", LocalDate.of(2026, 11, 6), java.util.List.of(), null, "overlay", null, null,
+                Map.of(), "typo", "asha", applied, 1, Map.of(), false, java.util.List.of(new Change.Approval("kim", approved)));
+        layer.changes(id -> "chg-1".equals(id) ? java.util.Optional.of(one) : java.util.Optional.empty());
+        String note = layer.note(EntityRef.of("trade", "MX-1"), null);
+        assertThat(note).startsWith("2 fields edited here (overlays and owned values): ")
+                .contains("chg-1 (NOTIONAL; by asha; approved by kim at 2026-11-06T09:59:00Z; applied 2026-11-06T10:00:00Z)")
+                .contains("chg-2 (COMMENT; by ravi; applied 2026-11-06T10:00:00Z)");
+        assertThat(note.substring(note.indexOf("chg-2"))).doesNotContain("approved by");    // a change the log no longer holds: no approvers named
+    }
 }

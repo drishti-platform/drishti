@@ -2676,7 +2676,7 @@ The form says where (the site's policy may only make it stricter):
 
 | Target | What is written | Who sees it |
 |---|---|---|
-| **Correction** (`overlay`) | a correction kept in the Drishti database beside the source's value; the source is not changed | every page and route that reads the record shows the corrected value (and the page row the form edited); *How this view was built* says **Edited here** with the change id, the field and who made it; Admin → Edits lists it under *Open overlays* with the source's value |
+| **Correction** (`overlay`) | a correction kept in the Drishti database beside the source's value; the source is not changed | every page and route that reads the record shows the corrected value (and the page row the form edited); *How this view was built* says **Edited here** with each change id, its fields, who made it, who approved it and when, and when it was applied (owned values too); Admin → Edits lists it under *Open overlays* with the source's value |
 | **Owned** (`owned`) | the record's value itself, in the Drishti database (Drishti is its system of record) | every page and route that reads the record |
 | **Source** (`source`) | a command of the connector's `writes:`, sent to the source system in its own transaction ([Writing to a source](ADMIN_GUIDE.md#284-writing-to-a-source-writes)) | the page shows the value as pending until the source confirms it; a refusal withdraws it and the page shows the source's value again |
 

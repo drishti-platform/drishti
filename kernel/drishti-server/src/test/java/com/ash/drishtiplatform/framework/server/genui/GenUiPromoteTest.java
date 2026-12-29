@@ -284,4 +284,22 @@ class GenUiPromoteTest {
         shipped.add(new GenUiPromoted.Shipped("acme", modules.resolve("acme"), List.of("ghost-app")));
         assertThat(promoted().now().refused()).singleElement().satisfies(r -> assertThat(r.reasons()).anyMatch(s -> s.contains("is not in the module")));
     }
+
+    @Test
+    void aNameIsMatchedBeforeAnyFolderIsWalked() throws Exception {
+        java.nio.file.Path outside = modules.resolve("outside-app");
+        java.nio.file.Files.createDirectories(outside);
+        java.nio.file.Files.writeString(outside.resolve("x.app.yaml"), "name: x\n");
+        shipped.add(new GenUiPromoted.Shipped("acme", modules.resolve("acme"), List.of("../../outside-app", "Bad", "../..")));
+        assertThat(promoted().now().refused()).hasSize(3).allSatisfy(r -> assertThat(r.reasons()).singleElement()
+                .satisfies(s -> assertThat(s).contains("is not an application name")));
+        List<String> many = new java.util.ArrayList<>();
+        for (int i = 0; i < GenUiPromoted.MAX_APPS + 1; i++) {
+            many.add("app-" + i);
+        }
+        shipped.clear();
+        shipped.add(new GenUiPromoted.Shipped("acme", modules.resolve("acme"), many));
+        snapshot.incrementAndGet();
+        assertThat(promoted().now().refused()).anySatisfy(r -> assertThat(r.reasons()).anyMatch(s -> s.contains("at most " + GenUiPromoted.MAX_APPS)));
+    }
 }

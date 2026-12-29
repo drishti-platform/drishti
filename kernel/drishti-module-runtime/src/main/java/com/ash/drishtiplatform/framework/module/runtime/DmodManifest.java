@@ -382,6 +382,9 @@ public record DmodManifest(int format, String id, String version, String title, 
         if (!(m.get("apps") instanceof List<?> l)) {
             throw new ModuleRefusedException("V1", label + ": apps: is a list of application names (folders apps/<name>/)");
         }
+        if (l.size() > 64) {
+            throw new ModuleRefusedException("V1", label + ": apps: names " + l.size() + " applications; a module ships at most 64");
+        }
         java.util.Set<String> seen = new java.util.HashSet<>();
         for (Object o : l) {
             String n = o == null ? "" : String.valueOf(o).strip();

@@ -50,7 +50,7 @@ public final class GenUiAppFolder {
     /** The lock format. */
     public static final int LOCK_FORMAT = 1;
     /** An application's name (Rachana 2.18.1). */
-    static final Pattern NAME = Pattern.compile("[a-z][a-z0-9-]{1,63}");
+    public static final Pattern NAME = Pattern.compile("[a-z][a-z0-9-]{1,63}");
     private static final Pattern PATH = Pattern.compile("(?:([a-z][a-z0-9-]{1,63})\\.app\\.yaml|pages/([A-Za-z0-9][A-Za-z0-9_-]{0,63})\\.sutra\\.yaml"
             + "|tests/([A-Za-z0-9][A-Za-z0-9_-]{0,63})\\.scenario\\.yaml)");
     private static final Pattern PAGE_REF = Pattern.compile("([A-Za-z0-9][A-Za-z0-9_-]{0,63})@([1-9][0-9]{0,9})");

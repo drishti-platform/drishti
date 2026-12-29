@@ -70,6 +70,8 @@ public final class GenUiPromoted {
     /** The largest code bundle (the contract's {@code drishti.genui.code.bundle.max-bytes} ceiling). */
     public static final int BUNDLE_MAX_BYTES = 262_144;
 
+    /** The most applications one module ships (drishti-api {@code spec/module/apps.schema.json} {@code maxItems}). */
+    public static final int MAX_APPS = 64;
     private static final Pattern BUNDLE_FILE = Pattern.compile("bundles/([0-9a-f]{64})\\.js");
     private static final Pattern BUNDLE_NAME = Pattern.compile("sha256:([0-9a-f]{64})");
     private static final ObjectMapper JSON = new ObjectMapper();
@@ -272,8 +274,19 @@ public final class GenUiPromoted {
                     List<Read> out = new ArrayList<>();
                     Set<String> kinds = hostKinds.get().keySet();
                     for (Shipped s : installed.modules()) {
-                        for (String name : s.apps()) {
-                            out.add(readFolder(s.module(), name, s.dir().resolve(FOLDER).resolve(name), kinds, limits));
+                        List<String> names = s.apps();
+                        for (int i = 0; i < names.size(); i++) {
+                            String name = names.get(i);
+                            if (i >= MAX_APPS) {
+                                out.add(new Read(s.module(), name, Map.of(), null, Map.of(), Map.of(), null,
+                                        List.of("a module ships at most " + MAX_APPS + " applications")));
+                            } else if (name == null || !GenUiAppFolder.NAME.matcher(name).matches()) {
+                                // matched before any folder is resolved: a name such as ../.. never reaches the file system
+                                out.add(new Read(s.module(), String.valueOf(name), Map.of(), null, Map.of(), Map.of(), null,
+                                        List.of("'" + name + "' is not an application name (lower-case letters, digits and -, 2 to 64)")));
+                            } else {
+                                out.add(readFolder(s.module(), name, s.dir().resolve(FOLDER).resolve(name), kinds, limits));
+                            }
                         }
                     }
                     read = List.copyOf(out);
@@ -286,6 +299,9 @@ public final class GenUiPromoted {
 
     /** One application folder of a module, with every problem that does not depend on this moment (shape, lock, review, bundles). */
     static Read readFolder(String module, String name, Path dir, Set<String> hostKinds, GenUiAppFolder.Limits limits) {
+        if (name == null || !GenUiAppFolder.NAME.matcher(name).matches()) {
+            return new Read(module, String.valueOf(name), Map.of(), null, Map.of(), Map.of(), null, List.of("'" + name + "' is not an application name"));
+        }
         List<String> problems = new ArrayList<>();
         Map<String, String> files = new TreeMap<>();
         Map<String, String> bundles = new TreeMap<>();

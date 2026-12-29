@@ -228,6 +228,54 @@ public final class GenUiActions {
         return out;
     }
 
+    /**
+     * Every installed action as the Rachana action contract {@code checkApp} reads ({@code host:} of an application page, SPEC 2.18.9): the one
+     * place a module's write form becomes a contract (gate GB, X1). Its inputs are the record's key {@code id} (required: the front door
+     * writes one record), each field the action takes with its form's type, required flag and bounds, and {@code reason}, required where the
+     * form's {@code save:} requires one and optional otherwise. Whoever asks: a person's rights decide at the check (RGK-203) and at each use.
+     */
+    public com.ash.drishtiplatform.rachana.app.ActionContracts rachanaContracts() {
+        List<com.ash.drishtiplatform.rachana.app.ActionContracts.Contract> out = new ArrayList<>();
+        for (Resolved r : resolved()) {
+            List<Form.Field> fields = new ArrayList<>();
+            r.fields().values().forEach(rule -> fields.add(rule.field()));
+            out.add(rachanaContract(r.contract(), fields, r.first().save()));
+        }
+        return com.ash.drishtiplatform.rachana.app.ActionContracts.of(out);
+    }
+
+    /** One module action as a Rachana write contract (see {@link #rachanaContracts}); {@code fields} are the action's, in its order. */
+    public static com.ash.drishtiplatform.rachana.app.ActionContracts.Contract rachanaContract(ActionContract a, List<Form.Field> fields, Form.Save save) {
+        Map<String, com.ash.drishtiplatform.rachana.app.ActionContracts.Input> input = new LinkedHashMap<>();
+        input.put(RECORD_KEY, new com.ash.drishtiplatform.rachana.app.ActionContracts.Input("text", true, null, null, null));
+        for (Form.Field f : fields) {
+            input.put(f.id(), new com.ash.drishtiplatform.rachana.app.ActionContracts.Input(inputType(f.type()), f.required(), null, number(f.min()), number(f.max())));
+        }
+        input.putIfAbsent(REASON_INPUT, new com.ash.drishtiplatform.rachana.app.ActionContracts.Input("text", save != null && save.reason(), null, null, null));
+        return new com.ash.drishtiplatform.rachana.app.ActionContracts.Contract(a.id(), "write", a.title(), input, null, null, null, a.confirm(),
+                a.approval() > 0 ? "four-eyes" : "none");
+    }
+
+    /** The input naming the record an action writes (its key). */
+    public static final String RECORD_KEY = "id";
+    /** The input carrying the person's reason to the front door. */
+    public static final String REASON_INPUT = "reason";
+
+    /** A form field's type as a contract input's (SPEC 2.18.9 types); a type with no counterpart is text. */
+    static String inputType(String formType) {
+        return switch (formType == null ? "" : formType) {
+            case "number", "money" -> "number";
+            case "date", "datetime" -> "date";
+            case "bool" -> "boolean";
+            case "checklist" -> "list";
+            default -> "text";
+        };
+    }
+
+    private static Double number(Object o) {
+        return o instanceof Number n ? n.doubleValue() : null;
+    }
+
     private Map<String, String> pin(Resolved r) {
         Map<String, Object> d = new java.util.TreeMap<>(describe(r));
         d.remove("dry_run");

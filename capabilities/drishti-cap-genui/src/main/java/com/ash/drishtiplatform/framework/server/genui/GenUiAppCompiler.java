@@ -59,21 +59,25 @@ public final class GenUiAppCompiler implements GenUiAppCheck.Language {
     private final Supplier<Grammar> grammar;
     private final Supplier<ElCompiler> el;
     private final ElementsManifest elements;
+    private final Supplier<com.ash.drishtiplatform.rachana.app.ActionContracts> contracts;
 
     /**
      * @param grammar  the host's grammar now (Core, the host profile, its kinds and functions)
      * @param el       the host's expression compiler now
      * @param elements the Elements kind manifest, or null when this server has none
+     * @param contracts the action contracts the installed modules offer ({@link GenUiActions#rachanaContracts}), or null for none given
      */
-    public GenUiAppCompiler(Supplier<Grammar> grammar, Supplier<ElCompiler> el, ElementsManifest elements) {
+    public GenUiAppCompiler(Supplier<Grammar> grammar, Supplier<ElCompiler> el, ElementsManifest elements,
+            Supplier<com.ash.drishtiplatform.rachana.app.ActionContracts> contracts) {
         this.grammar = grammar;
         this.el = el;
         this.elements = elements;
+        this.contracts = contracts;
     }
 
-    /** Drishti's compiler: the instance now, and the Elements manifest from the class path when it is there. */
-    public static GenUiAppCompiler drishti() {
-        return new GenUiAppCompiler(() -> DrishtiRachana.current().grammar(), DrishtiRachana::compiler, classPathManifest());
+    /** Drishti's compiler: the instance now, the installed modules' action contracts, and the Elements manifest from the class path when there. */
+    public static GenUiAppCompiler drishti(Supplier<com.ash.drishtiplatform.rachana.app.ActionContracts> contracts) {
+        return new GenUiAppCompiler(() -> DrishtiRachana.current().grammar(), DrishtiRachana::compiler, classPathManifest(), contracts);
     }
 
     /** The Elements kind manifest on the class path, or null (then element panels do not compile). */
@@ -169,6 +173,9 @@ public final class GenUiAppCompiler implements GenUiAppCheck.Language {
 
     private Grammar grammar() {
         Grammar g = grammar.get().withCode(true);
+        if (contracts != null) {
+            g = g.withActions(contracts.get());
+        }
         return elements == null ? g : g.withElements(elements);
     }
 

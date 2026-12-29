@@ -214,8 +214,8 @@ public class GenUiConfiguration {
     /** Rachana's compile of applications (gate GB, X1): propose and approve of the elements and code layers hold the language's rules. */
     @Bean
     @ConditionalOnProperty(name = "drishti.genui.enabled", havingValue = "true")
-    GenUiAppCompiler genUiAppCompiler() {
-        return GenUiAppCompiler.drishti();
+    GenUiAppCompiler genUiAppCompiler(GenUiActions actions) {
+        return GenUiAppCompiler.drishti(actions::rachanaContracts);
     }
 
     /** The check of an application folder as a person: the folder, the layers, the person's tables and actions, the lock. */

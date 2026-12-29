@@ -1,5 +1,5 @@
 {
-  "_comment": "Copyright (c) 2026 Ashutosh Sinha. Proprietary. All rights reserved. L3 contract 1.0: the closed render-tree vocabulary, version 1. ONE source for the renderer (S16-1), check_code (S16-4), the level 1.12 text (S16-2a) and the fuzz and audit (S16-7). Taken from spike P0-A3 (8c06fa6) as measured; patterns and styleRefuse were constants of the spike renderer and are data here. Every change to this file is a security change (contract section 10).",
+  "_comment": "Copyright (c) 2026 Ashutosh Sinha. Proprietary. All rights reserved. L3 contract 1.0: the closed render-tree vocabulary, version 1. One source for the renderer, check_code, the level 1.12 text and the containment tests. Every change to an entry of this file is a security change (contract section 11).",
   "vocabulary": 1,
   "contract": "1.0",
   "limits": {

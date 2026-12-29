@@ -836,6 +836,6 @@ class GenUiSandboxBridgeTest {
         assertThat(hex(resource("genui-l3-contract/declaration-1.schema.json"))).isEqualTo("27fdc9e43a1c8b3e085c8bbbfcfa7475991e09dbc2002842681c29065e8cb6d7");
         assertThat(hex(resource("genui-l3-contract/http-1.schema.json"))).isEqualTo("1e828a5651b3588ca5c2047c0be16cbdc6afda077056fa24f14360045902eb4b");
         assertThat(hex(resource("genui-l3-contract/messages-1.schema.json"))).isEqualTo("134a79769372b748db1bbff27be803bde6811fb163e6821cd39bb297ff2c057f");
-        assertThat(hex(resource("genui-l3-contract/render-vocabulary-1.json"))).isEqualTo("9453ddd60a46c4772724bc3aa566b7f52a4f7961fea3b971388d21fa32229fe9");
+        assertThat(hex(resource("genui-l3-contract/render-vocabulary-1.json"))).isEqualTo("7bb7da52743f97de357865c88ae663f42fb370e771289e5294488db9f030810d");
     }
 }

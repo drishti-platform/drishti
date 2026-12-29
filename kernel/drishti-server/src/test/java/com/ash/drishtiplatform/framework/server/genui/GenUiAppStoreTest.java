@@ -249,6 +249,10 @@ class GenUiAppStoreTest {
             assertThat(c.why()).isEqualTo("drag points on a curve");
         });
         assertThat(up.lock()).as("the lock pins the bundle").contains("curve@5f1c");
+        assertThat(codes(checker().check(ANA, folder(n, CODE.replace("why: \"drag points on a curve\", ", "")), Map.of()))).as("no why").containsExactly("RGK-213");
+        String four = "profiles: [ code ]\npanels:\n" + "  - { id: c1, kind: code, bundle: b@1, why: w, alt: A }\n".repeat(1)
+                + "  - { id: c2, kind: code, bundle: b@1, why: w, alt: A }\n  - { id: c3, kind: code, bundle: b@1, why: w, alt: A }\n  - { id: c4, kind: code, bundle: b@1, why: w, alt: A }\n";
+        assertThat(codes(checker().check(ANA, folder(n, four), Map.of()))).as("four code panels on a page").containsExactly("RGK-202");
         assertThat(GenUiLayers.used(Map.of("panels", List.of(Map.of("kind", "group", "panels", List.of(Map.of("kind", "code"))))))).as("nested").contains("code");
         assertThatThrownBy(() -> new GenUiLayers(List.of("sutra", "scripts"))).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("scripts");
         assertThat(new GenUiLayers(List.of()).on()).as("sutra is always on").containsExactly("sutra");

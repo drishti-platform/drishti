@@ -117,6 +117,7 @@ public final class GenUiAppCheck {
             return new Result(false, problems, null, null, null, false);
         }
         problems.addAll(layerProblems(f));
+        problems.addAll(codeProblems(f));
         Set<String> mine = tables.apply(who);
         for (String t : f.capability().tables()) {
             if (!mine.contains(t)) {
@@ -156,6 +157,30 @@ public final class GenUiAppCheck {
                 out.add(new GenUiAppFolder.Problem("RGK-214", "this page uses the " + r.getKey() + " layer: " + r.getValue(), e.getKey(), ""));
             }
         }
+        return out;
+    }
+
+    /**
+     * The review rules of code panels (design 5.4): each carries a written {@code why:} the reviewer reads ({@code RGK-213}) and names its bundle;
+     * at most {@code drishti.genui.code.panels-per-page} of them a page ({@code RGK-202}).
+     */
+    List<GenUiAppFolder.Problem> codeProblems(GenUiAppFolder.Folder f) {
+        List<GenUiAppFolder.Problem> out = new ArrayList<>();
+        Map<String, Integer> perPage = new TreeMap<>();
+        for (GenUiAppFolder.CodePanel c : f.capability().code()) {
+            perPage.merge(c.file(), 1, Integer::sum);
+            if (c.why().isBlank()) {
+                out.add(new GenUiAppFolder.Problem("RGK-213", "code panel '" + c.panel() + "' has no why: say what no element offers (the reviewer reads it)", c.file(), ""));
+            }
+            if (c.bundle().isBlank()) {
+                out.add(new GenUiAppFolder.Problem("RGK-213", "code panel '" + c.panel() + "' names no bundle", c.file(), ""));
+            }
+        }
+        perPage.forEach((file, n) -> {
+            if (n > limits.codePanels()) {
+                out.add(new GenUiAppFolder.Problem("RGK-202", n + " code panels; at most " + limits.codePanels() + " a page (drishti.genui.code.panels-per-page)", file, ""));
+            }
+        });
         return out;
     }
 

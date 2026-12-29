@@ -400,7 +400,7 @@ that names the one it was made from (its base).
 
 **What the server checks** (at check, store, propose and again at approval where it can change): the folder's shape (one application document;
 every page named resolves to a file of the folder, of this application; no stray file), no data entry with rows, a record or an address
-(`RGK-110`), the site's limits (`RGK-202`: `drishti.genui.apps.max-pages`, `max-panels`, `max-files`; 64 KB a file), every table read is
+(`RGK-110`), the site's limits (`RGK-202`: `drishti.genui.apps.max-pages`, `max-panels`, `max-files`, `drishti.genui.code.panels-per-page`; 64 KB a file), a code panel without a written `why:` or a bundle (`RGK-213`), every table read is
 offered to you (`RGK-111`), every action listed is offered to you (`RGK-203`), and every layer used is on (`RGK-214`).
 
 **Layers.** `drishti.genui.layers` lists what this site offers: `sutra` (always), `elements` (Elements kinds, `kind: el.<name>`), `code`

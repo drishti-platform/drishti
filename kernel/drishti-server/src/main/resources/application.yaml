@@ -865,6 +865,8 @@ drishti:
       max-pages: ${DRISHTI_GENUI_APPS_MAX_PAGES:12}  # pages an application may have (RGK-202)
       max-panels: ${DRISHTI_GENUI_APPS_MAX_PANELS:60}  # panels a page of an application may have (RGK-202)
       max-files: ${DRISHTI_GENUI_APPS_MAX_FILES:64}  # files in an application's folder (each at most 64 KB)
+    code:
+      panels-per-page: ${DRISHTI_GENUI_CODE_PANELS_PER_PAGE:3}  # code panels a page may have, 1 to 3 (RGK-202); each needs a written why: (RGK-213)
     ask:                             # Ask: a question becomes a board, the loop on the server (needs drishti.ai.enabled and a model; feature genui of the AI policy); off = POST /api/v1/genui/ask does not exist
       card: ${DRISHTI_GENUI_ASK_CARD:}  # a file with a site's own prompt card (the text between the card markers, or the whole file); empty: the built-in card. Held to the built-in card's checks; a card that fails switches Ask off
       rounds: ${DRISHTI_GENUI_ASK_ROUNDS:8}  # model turns one question may take (design D10); the last one has no tools and must end in words

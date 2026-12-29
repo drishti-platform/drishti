@@ -216,14 +216,14 @@ public class GenUiConfiguration {
     GenUiAppCheck genUiAppCheck(GenUiData data, GenUiActions actions, GenUiLayers layers,
             org.springframework.beans.factory.ObjectProvider<GenUiAppCheck.Language> language,
             @Value("${drishti.genui.apps.max-pages:12}") int pages, @Value("${drishti.genui.apps.max-panels:60}") int panels,
-            @Value("${drishti.genui.apps.max-files:64}") int files) {
+            @Value("${drishti.genui.apps.max-files:64}") int files, @Value("${drishti.genui.code.panels-per-page:3}") int codePanels) {
         java.util.function.Supplier<java.util.Map<String, String>> kinds = () -> {
             java.util.Map<String, String> out = new java.util.TreeMap<>();
             com.ash.drishtiplatform.framework.rachana.DrishtiRachana.hostKinds().forEach(k -> out.put(k.kind(), GenUiAppFolder.sha256(k.toString())));
             return out;
         };
         return new GenUiAppCheck(who -> GenUiAppCheck.names(data.tables(who)), actions::pins, kinds, layers, language.getIfAvailable(() -> GenUiAppCheck.Language.NONE),
-                new GenUiAppFolder.Limits(Math.max(1, pages), Math.max(1, panels), Math.max(2, files), GenUiCheck.MAX_BYTES));
+                new GenUiAppFolder.Limits(Math.max(1, pages), Math.max(1, panels), Math.max(2, files), GenUiCheck.MAX_BYTES, Math.min(3, Math.max(1, codePanels))));
     }
 
     /** The application store: versions by content hash, the lifecycle with four eyes, in the identity database. */

@@ -62,9 +62,9 @@ public final class GenUiAppFolder {
     private static final ObjectMapper LOCK_JSON = new ObjectMapper().enable(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS).enable(SerializationFeature.INDENT_OUTPUT);
 
     /** The site's limits (design O13, as settings). */
-    public record Limits(int pages, int panels, int files, int fileBytes) {
+    public record Limits(int pages, int panels, int files, int fileBytes, int codePanels) {
         public static Limits defaults() {
-            return new Limits(12, 60, 64, GenUiCheck.MAX_BYTES);
+            return new Limits(12, 60, 64, GenUiCheck.MAX_BYTES, 3);
         }
     }
 

@@ -177,15 +177,16 @@ public class BlockForm implements QueryForm {
         if (m.get("valueCols") instanceof List<?> l) {
             for (Object o : l) {
                 if (o instanceof Map<?, ?> vm && vm.get("colId") != null) {
-                    String agg = vm.get("aggFunc") == null ? "sum" : String.valueOf(vm.get("aggFunc")).toLowerCase(java.util.Locale.ROOT);
+                    Object fn = vm.get("agg") != null ? vm.get("agg") : vm.get("aggFunc");     // agg; else the deprecated aggFunc, which the grid sends beside it through Elements 5.x (removed at 6.0)
+                    String agg = fn == null ? "sum" : String.valueOf(fn).toLowerCase(java.util.Locale.ROOT);
                     if (!AGGS.contains(agg)) {
-                        throw bad("aggFunc '" + agg + "' is not answered here: use one of " + new java.util.TreeSet<>(AGGS));
+                        throw bad("agg '" + agg + "' is not answered here: use one of " + new java.util.TreeSet<>(AGGS));
                     }
                     String by = vm.get("by") == null || String.valueOf(vm.get("by")).isBlank() ? null : String.valueOf(vm.get("by")).strip();
                     boolean ordered = "first".equals(agg) || "last".equals(agg);
                     if (ordered && by == null) {
                         throw bad(agg + " of '" + vm.get("colId") + "' needs an order, a group has none of its own: write the order column with "
-                                + "\"by\", {\"colId\": \"" + vm.get("colId") + "\", \"aggFunc\": \"" + agg + "\", \"by\": \"TRADE_DATE\"} (" + agg + "(MTM by TRADE_DATE))");
+                                + "\"by\", {\"colId\": \"" + vm.get("colId") + "\", \"agg\": \"" + agg + "\", \"by\": \"TRADE_DATE\"} (" + agg + "(MTM by TRADE_DATE))");
                     }
                     if (!ordered && by != null) {
                         throw bad("\"by\" belongs to first and last only: '" + agg + "' has no order");

@@ -377,10 +377,10 @@ fragments deep and without a cycle. A Sutra may carry a `doc:` too; without one 
 ### Rachana libraries (`libraries:`, `use: core/record-card@1`)
 
 Rachana ships typed fragment libraries: **core** (figures, records, tables, basic charts, forms, states). It is in Drishti's Rachana instance with no setup. A Sutra declares the libraries it uses and uses
-their fragments qualified, with the major:
+their fragments qualified, with the major (the libraries are written for level 1.9, so a Sutra that uses one declares `rachana: 1.9` or later):
 
 ```yaml
-rachana: 1.8
+rachana: 1.9
 sutra: record-card-example
 version: 1
 libraries: [core@1]

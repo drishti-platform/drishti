@@ -130,7 +130,7 @@
     host.appendChild(box);
     size(answerOf(d, closed).rows.length, 28);              // a height before the first draw: the grid draws the rows its height holds
     var grid = new G.Grid(box, {
-      columns: [{ id: 'v', field: 'v', header: label, type: 'number', measure: d.agg || 'value', additive: false, enableValue: true }],
+      columns: [{ id: 'v', field: 'v', header: label, type: 'number', measure: d.agg || 'value', additive: false, canAggregate: true }],
       layout: 'wells', density: 'compact', chrome: false, checkboxes: false, rowSelection: 'none', clientAggregation: false, pinTotals: false,
       label: (d.levels || []).join(' › ') || 'Nested rows',
       conditionalFormats: d.heat ? [{ measure: label, type: 'colourScale' }] : [],

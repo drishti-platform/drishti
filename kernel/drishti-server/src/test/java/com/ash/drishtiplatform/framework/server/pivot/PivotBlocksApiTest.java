@@ -130,7 +130,7 @@ class PivotBlocksApiTest {
     }
 
     private static Map<String, Object> sum(String col) {
-        return Map.of("colId", col, "aggFunc", "sum");
+        return Map.of("colId", col, "agg", "sum");
     }
 
     @Test
@@ -159,7 +159,7 @@ class PivotBlocksApiTest {
                 List.of(Map.of("measure", "min(" + num + ")", "as", "lo"), Map.of("measure", "max(" + num + ")", "as", "hi"))));
         for (String agg : List.of("first", "last")) {
             JsonNode a = blocks(req("rowGroupCols", List.of("productType"), "groupKeys", List.of(), "startRow", 0, "endRow", 500,
-                    "valueCols", List.of(Map.of("colId", num, "aggFunc", agg, "by", num))));
+                    "valueCols", List.of(Map.of("colId", num, "agg", agg, "by", num))));
             assertThat(a.path("rows").size()).isGreaterThan(1);
             for (JsonNode row : a.path("rows")) {
                 JsonNode cell = q.path("cells").path("productType=" + row.path("productType").asText() + "|*").path("values");
@@ -307,11 +307,12 @@ class PivotBlocksApiTest {
         call(post("/api/v1/pivot/blocks"), Map.of("startRow", 0), 400, null);
         call(post("/api/v1/pivot/blocks"), req("startRow", 0, "endRow", 99_999), 400, null);
         call(post("/api/v1/pivot/blocks"), req("pivotMode", true), 400, null);
+        // the earlier key (aggFunc, which the grid still sends beside agg) is read too: a wrong function under it is refused too
         call(post("/api/v1/pivot/blocks"), req("rowGroupCols", List.of("productType"), "valueCols", List.of(Map.of("colId", "x", "aggFunc", "wat"))), 400, null);
         // first and last need an order column ("by"): said in words; "by" belongs to them only; a list filter is answered (it holds no row of a text column)
-        assertThat(call(post("/api/v1/pivot/blocks"), req("rowGroupCols", List.of("productType"), "valueCols", List.of(Map.of("colId", "x", "aggFunc", "first"))), 400, null)
+        assertThat(call(post("/api/v1/pivot/blocks"), req("rowGroupCols", List.of("productType"), "valueCols", List.of(Map.of("colId", "x", "agg", "first"))), 400, null)
                 .getResponse().getContentAsString()).contains("needs an order").contains("by");
-        assertThat(call(post("/api/v1/pivot/blocks"), req("rowGroupCols", List.of("productType"), "valueCols", List.of(Map.of("colId", "x", "aggFunc", "sum", "by", "y"))), 400, null)
+        assertThat(call(post("/api/v1/pivot/blocks"), req("rowGroupCols", List.of("productType"), "valueCols", List.of(Map.of("colId", "x", "agg", "sum", "by", "y"))), 400, null)
                 .getResponse().getContentAsString()).contains("first and last only");
         call(post("/api/v1/pivot/blocks"), req("filterModel", Map.of("productType", Map.of("type", "wat"))), 400, null);
         assertThat(blocks(req("startRow", 0, "endRow", 3, "filterModel", Map.of("productType", Map.of("type", "list", "op", "has", "value", "IRS")))).path("rowCount").asLong())

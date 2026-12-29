@@ -37,7 +37,7 @@
     var host = $('[data-sutras-grid]'), rows = rowsOf();
     if (grid) { grid.setRows(rows); return; }
     grid = new G.Grid(host, { rows: rows, getRowId: function (r) { return r.name; }, layout: 'wells', density: 'compact', chrome: false, rowSelection: 'single', checkboxes: false, label: 'The Sutras',
-      columns: [{ field: 'label', header: 'Sutra (combination)', width: 230 }, { field: 'rows', header: 'Rows', type: 'number', width: 80, enableValue: false, aggFunc: null },
+      columns: [{ field: 'label', header: 'Sutra (combination)', width: 230 }, { field: 'rows', header: 'Rows', type: 'number', width: 80, canAggregate: false, agg: null },
         { field: 'checks', header: 'Checks', width: 90 }, { field: 'note', header: '', width: 80 }] });
     grid.on('selectionChanged', function (e) { if (e.ids && e.ids.length && e.ids[0] !== current) { choose(e.ids[0]); } });
     host.style.height = Math.max(240, Math.min(rows.length, 18) * 34 + 56) + 'px';

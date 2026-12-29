@@ -89,7 +89,7 @@
     if (typesGrid) { typesGrid.setRows(rows); return; }
     typesGrid = new G.Grid(host, { rows: rows, getRowId: function (r) { return r.type; }, layout: 'wells', density: 'compact', chrome: false, rowSelection: 'single', checkboxes: false, label: 'Connector types',
       columns: [{ field: 'type', header: 'Type', width: 170, cellClass: 'mono' }, { field: 'summary', header: 'What it reads', width: 560 },
-        { field: 'settings', header: 'Settings', type: 'number', width: 90, enableValue: false, aggFunc: null }] });
+        { field: 'settings', header: 'Settings', type: 'number', width: 90, canAggregate: false, agg: null }] });
     typesGrid.on('selectionChanged', function (e) { if (e.ids && e.ids.length) { choose(e.ids[0]); } });
     host.style.height = (Math.min(Math.max(rows.length, 3), 16) * 34 + 56) + 'px';
   }
@@ -200,7 +200,7 @@
       if (rows.length) {
         seesGrid = grid($('[data-sees-grid]'), seesGrid, { rows: rows, getRowId: function (x) { return x.kind + '|' + x.date + '|' + x.note; }, label: 'What the source holds',
           columns: [{ field: 'kind', header: 'Kind', width: 200, cellClass: 'mono' }, { field: 'date', header: 'Business date', width: 130 },
-            { field: 'rows', header: 'Rows', type: 'number', width: 110, enableValue: false, aggFunc: null }, { field: 'note', header: 'Note', width: 360 }] });
+            { field: 'rows', header: 'Rows', type: 'number', width: 110, canAggregate: false, agg: null }, { field: 'note', header: 'Note', width: 360 }] });
       } else { $('[data-sees-grid]').hidden = true; }
       sumOf('test', t.ok ? 'connected · ' + t.ms + ' ms' : 'not connected');
       fire('tested', t);
@@ -259,7 +259,7 @@
       $('[data-rows-h]').hidden = false;
       fieldsGrid = grid($('[data-fields-grid]'), fieldsGrid, { rows: info, getRowId: function (x) { return x.field; }, label: 'Fields and detected types',
         columns: [{ field: 'field', header: 'Field', width: 220, cellClass: 'mono' }, { field: 'type', header: 'Detected type', width: 150 }, { field: 'sample', header: 'Example', width: 300 },
-          { field: 'nulls', header: 'Empty', type: 'number', width: 80, enableValue: false, aggFunc: null }] });
+          { field: 'nulls', header: 'Empty', type: 'number', width: 80, canAggregate: false, agg: null }] });
       var cols = names.slice(0, 14).map(function (n, i) { return { field: 'c' + i, header: n, width: 140 }; });
       var rrows = rows.map(function (row, ri) { var o = { _id: ri }; names.slice(0, 14).forEach(function (n, i) { o['c' + i] = show1(row[n]); }); return o; });
       rowsGrid = grid($('[data-rows-grid]'), rowsGrid, { rows: rrows, getRowId: function (x) { return x._id; }, columns: cols, label: 'The first rows of ' + pvKind });

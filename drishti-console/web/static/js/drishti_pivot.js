@@ -91,8 +91,8 @@
       var num = f.type === "number", fns = Array.isArray(f.functions) ? f.functions : null;
       // the server's metadata: its display folder, hidden (More fields), the functions valid for it (none: the source's values are its measures)
       add({field: f.name, header: levelLabel[f.name] || (f.label ? cap(f.label) : f.name), type: num ? "number" : f.type === "date" ? "date" : "text", group: group, description: desc,
-        enableRowGroup: true, enablePivot: true, enableValue: fns ? fns.length > 0 : true,
-        aggFunc: fns && fns.length ? (fns.indexOf(num ? "sum" : "count_distinct") >= 0 ? (num ? "sum" : "count_distinct") : fns[0]) : num ? "sum" : "count_distinct",
+        canGroup: true, canPivot: true, canAggregate: fns ? fns.length > 0 : true,
+        agg: fns && fns.length ? (fns.indexOf(num ? "sum" : "count_distinct") >= 0 ? (num ? "sum" : "count_distinct") : fns[0]) : num ? "sum" : "count_distinct",
         additive: num, role: "field", folder: f.folder || null, listHidden: !!f.hidden, funcs: fns || undefined, unit: f.unit || null});
     });
     // an engine's source names its measures' group and says how its per-cell measures are computed (the catalogue's notes)
@@ -100,13 +100,13 @@
     (c.measures || []).forEach(function (m) {
       var perCell = m.perCell === undefined ? m.kind !== "mergeable" : !!m.perCell;
       add({id: "m:" + m.name, field: m.name, header: m.label || m.name, type: "number", group: mg, description: m.description || "", measure: m.name + "()",
-        additive: m.kind === "mergeable", enableRowGroup: false, enablePivot: false, enableValue: true, role: "measure", folder: m.folder || null,
+        additive: m.kind === "mergeable", canGroup: false, canPivot: false, canAggregate: true, role: "measure", folder: m.folder || null,
         listHidden: !!m.hidden, perCell: perCell, unit: m.unit || null,
         perCellNote: (addsUp.indexOf(m.name) >= 0 ? notes.perCellSumNote : notes.perCellNote) || null});
     });
     state.fields.forEach(add);                        // paths a person added (Path box)
     if (view) {
-      view.rows.concat(view.columns).forEach(function (d) { if (!ids[d]) { add({field: d, header: d, group: "Your fields", enableRowGroup: true, enablePivot: true}); } });
+      view.rows.concat(view.columns).forEach(function (d) { if (!ids[d]) { add({field: d, header: d, group: "Your fields", canGroup: true, canPivot: true}); } });
       Object.keys(view.filters || {}).forEach(function (d) { if (!ids[d] && d.charAt(0) !== "_") { add({field: d, header: d, group: "Your fields"}); } });
       view.values.forEach(function (x) { if (!valueOf(x, cols)) { add(measureColumn(x)); } });
     }
@@ -117,7 +117,7 @@
 
   function measureColumn(x) {
     return {id: "x:" + x.measure, field: x.measure, header: x.as || x.measure, type: "number", group: "Your measures", measure: x.measure,
-      additive: /^(count|sum)\(/.test(x.measure), enableRowGroup: false, enablePivot: false, enableValue: true, role: "measure", funcs: []};
+      additive: /^(count|sum)\(/.test(x.measure), canGroup: false, canPivot: false, canAggregate: true, role: "measure", funcs: []};
   }
 
   /** A view's value ({measure, as}) as a well's value: func(field) over a field, a native measure, else its own measure column. The label
@@ -129,7 +129,7 @@
     var col = parts.length ? byId(parts[0]) : null;
     var known = function (fn) { return G.aggFunc(fn) || SERVER_FUNCS.some(function (f) { return f.name === fn; }) || (col && Array.isArray(col.funcs) && col.funcs.indexOf(fn) >= 0); };
     if (col && known(m[1])) {
-      var v = {colId: parts[0], aggFunc: m[1], as: label};
+      var v = {colId: parts[0], agg: m[1], as: label};
       if (parts.length > 1) { v.args = parts.slice(1).map(function (a) { return byId(a) ? a : isNaN(+a) ? a : +a; }); }
       return Object.assign(v, show);
     }
@@ -633,7 +633,7 @@
   function addPath(path) {
     path = (path || "").trim();
     if (!/^(\$|size\()/.test(path)) { notice("a path starts with $ (or size(...)): $.HISTORY[0].MID"); return; }
-    if (!state.fields.some(function (f) { return f.field === path; })) { state.fields.push({field: path, header: path, group: "Your paths", enableRowGroup: true, enablePivot: true}); }
+    if (!state.fields.some(function (f) { return f.field === path; })) { state.fields.push({field: path, header: path, group: "Your paths", canGroup: true, canPivot: true}); }
     applyView(function (v) { if (v.rows.indexOf(path) < 0) { v.rows.push(path); } v.expanded = []; });
   }
 

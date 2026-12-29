@@ -102,7 +102,7 @@ const live = (batches, size, field) => {
   for (let b = 0; b < batches; b++) {
     const upd = [];
     for (let i = 0; i < size; i++) { s = (s * 1103515245 + 12345) & 0x7fffffff; const r = rows[s % N]; upd.push(Object.assign({}, r, { [field]: r[field] + 1 + (s % 1000) })); }
-    g.applyTransactionAsync({ update: upd });
+    g.queueChanges({ update: upd });
     g.flushTransactions();
     n += size;
   }

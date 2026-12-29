@@ -491,7 +491,7 @@
     var cols = g.header.map(function (h, i) {
       var num = g.rows.some(function (r) { return typeof r[i] === 'number'; });
       return { id: 'c' + i, field: 'c' + i, header: h, type: num ? 'number' : 'text', pinned: i ? null : 'left', width: i ? 120 : 180,
-        enableRowGroup: false, enablePivot: false, enableValue: false,
+        canGroup: false, canPivot: false, canAggregate: false,
         format: function (v) { return v == null ? '' : typeof v === 'number' && PE ? PE.format(v, 'compact') : String(v); } };
     });
     var rows = g.rows.map(function (r, j) { var o = { __id: String(j) }; r.forEach(function (v, i) { o['c' + i] = v; }); return o; });

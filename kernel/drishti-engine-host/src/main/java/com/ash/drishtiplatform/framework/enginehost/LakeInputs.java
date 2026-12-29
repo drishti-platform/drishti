@@ -88,6 +88,8 @@ final class LakeInputs implements Inputs {
      * @param wheres each input's compiled {@code where}, by input name
      * @param rowsIn counts the rows delivered (the host's stats)
      * @param grants the caller's node grants on the engine ({@link NodeGrants#of}), null when its file names none or the session is shared
+     *     (invariant: a shared session, viewer null, reads every row and holds no grants, so its lease is allowed; each request's visibility
+     *     carries its caller's filters and grants to the engine)
      * @param severalDates whether an input of several dates may be leased ({@code drishti.engine-lib.lease-several-dates})
      */
     LakeInputs(Descriptor descriptor, Map<String, InputBinder.Bound> bound, KindData data, ViewerAccess viewer, LocalDate date,

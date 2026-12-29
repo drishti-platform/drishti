@@ -182,6 +182,8 @@ class GenUiAppStoreTest {
         Map<String, String> f = folder(n, PLAIN);
         f.put("tests/smoke.scenario.yaml", "scenario: smoke\ngiven:\n  limits:\n    rows: [ { LIMIT: 5 } ]\n");
         assertThat(codes(checker().check(ANA, f, Map.of()))).as("a scenario's data is made by the server").containsExactly("RGK-110");
+        f.put("tests/smoke.scenario.yaml", "scenario: smoke\nsteps:\n  - { open: home, expect: { rows: filtered by app.state.owner } }\n");
+        assertThat(codes(checker().check(ANA, f, Map.of()))).as("expect rows is an assertion (GenUiScenario.EXPECT), not held data").doesNotContain("RGK-110");
     }
 
     @Test

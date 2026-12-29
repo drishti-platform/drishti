@@ -87,12 +87,12 @@
   </section>
   <section class="dq-card" aria-labelledby="dqHistory">
     <h2 id="dqHistory" class="dq-sub">History</h2>
-    <table class="dq-tbl"><thead><tr><th scope="col">When</th><th scope="col">What</th><th scope="col">Who</th></tr></thead><tbody>
-      {% for e in page.history %}<tr><td>{{ e.atLocal or e.at }}</td><td>{{ e.what }}</td><td>{{ e.who or '' }}</td></tr>{% else %}<tr><td colspan="3">Nothing yet for this date.</td></tr>{% endfor %}
-    </tbody></table>
+    <div class="dq-scroll"><table class="dq-tbl"><thead><tr><th scope="col">When</th><th scope="col">What</th><th scope="col">Who</th></tr></thead><tbody>
+      {% for e in page.history %}<tr><td>{{ e.atLocal or e.at }}</td><td class="dq-text">{{ e.what }}</td><td>{{ e.who or '' }}</td></tr>{% else %}<tr><td colspan="3">Nothing yet for this date.</td></tr>{% endfor %}
+    </tbody></table></div>
   </section>
   <dialog class="dq-dialog" data-dq-dialog aria-labelledby="dqDialogTitle">
-    <form method="dialog" data-dq-form>
+    <form method="dialog" data-dq-form novalidate>
       <h2 id="dqDialogTitle" class="dq-sub" data-dq-dialog-title></h2>
       <p class="dq-note" data-dq-dialog-words></p>
       <label for="dqReason">Reason (required)</label>
@@ -106,9 +106,9 @@
   <section class="dq-card" aria-labelledby="dqOpen">
     <h2 id="dqOpen" class="dq-sub">Data holds in place</h2>
     {% if open_holds %}
-    <table class="dq-tbl"><thead><tr><th scope="col">Kind</th><th scope="col">Date</th><th scope="col">Why</th><th scope="col">Placed</th></tr></thead><tbody>
-      {% for h in open_holds %}<tr><td><a href="{{ BASE }}/quality?kind={{ h.kind | urlencode }}&amp;date={{ h.date }}">{{ h.kind }}</a></td><td>{{ h.date }}</td><td>{{ h.reason }}</td><td>{{ h.placedAtLocal or h.placedAt }} by {{ h.placedBy }}</td></tr>{% endfor %}
-    </tbody></table>
+    <div class="dq-scroll"><table class="dq-tbl"><thead><tr><th scope="col">Kind</th><th scope="col">Date</th><th scope="col">Why</th><th scope="col">Placed</th></tr></thead><tbody>
+      {% for h in open_holds %}<tr><td><a href="{{ BASE }}/quality?kind={{ h.kind | urlencode }}&amp;date={{ h.date }}">{{ h.kind }}</a></td><td>{{ h.date }}</td><td class="dq-text">{{ h.reason }}</td><td>{{ h.placedAtLocal or h.placedAt }} by {{ h.placedBy }}</td></tr>{% endfor %}
+    </tbody></table></div>
     {% else %}<p class="dq-meta">No data hold is in place on a kind you may open. Name a kind to see its checks.</p>{% endif %}
   </section>
   {% endif %}

@@ -2676,12 +2676,15 @@ The form says where (the site's policy may only make it stricter):
 
 | Target | What is written | Who sees it |
 |---|---|---|
-| **Correction** (`overlay`) | a correction kept in the Drishti database beside the source's value; the source is not changed | every page that reads the record (and the page row the form edited) shows the corrected value; *How this view was built* says **Edited here** with the change id, the field and who made it; Admin → Edits lists it under *Open overlays* with the source's value |
-| **Owned** (`owned`) | the record's value itself, in the Drishti database (Drishti is its system of record) | every page that reads the record |
+| **Correction** (`overlay`) | a correction kept in the Drishti database beside the source's value; the source is not changed | live pages of the record (and the page row the form edited) show the corrected value; *How this view was built* says **Edited here** with the change id, the field and who made it; Admin → Edits lists it under *Open overlays* with the source's value |
+| **Owned** (`owned`) | the record's value itself, in the Drishti database (Drishti is its system of record) | live pages of the record |
 | **Source** (`source`) | a command of the connector's `writes:`, sent to the source system in its own transaction ([Writing to a source](ADMIN_GUIDE.md#284-writing-to-a-source-writes)) | the page shows the value as pending until the source confirms it; a refusal withdraws it and the page shows the source's value again |
 
 The lake's tables (in any store) are never written per change: pages read the correction from the Drishti database and lay it over the
 source's record.
+
+A corrected or owned value shows on **live pages**, those that fetch or subscribe to records: record pages, forms and blotters. Table
+snapshots, search, the Data view, BI and pivot, Impact and engine inputs show the source's value.
 
 ### The Approvals queue
 

@@ -133,3 +133,26 @@ import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]
+
+
+def test_a_limited_reader_sees_states_and_words_but_no_count(client, backend):
+    """The server sends a limited reader (a row rule on the kind, or a masked column of the rule) no count, figure, limit or key
+    (countsHidden): the page draws each rule's state and the server's words, and writes no number of its own in their place."""
+    calls = []
+    _install(backend, calls)
+
+    def hidden(rule, state):
+        r = _result(rule, state, 0)
+        r.update(checked=None, failing=None, value=None, limit=None, sampleKeys=[], keysHidden=True, countsHidden=True,
+                 words="fails (hold) (your access covers part of the rows: no count is shown)")
+        return r
+
+    async def results(kind, ident, date="", start="", end="", limit=500):
+        calls.append(("results", kind, date, start, end))
+        return {"results": [hidden("trade id unique", "fail"), hidden("desk is known", "warn")]}
+
+    backend.quality_results = results
+    page = client.get("/quality?kind=trade&date=2026-12-24").text
+    assert 'data-dq-rule="trade id unique"' in page and 'data-dq-rule="desk is known"' in page
+    assert "no count is shown" in page
+    assert "None" not in page and "null failing" not in page and "undefined" not in page

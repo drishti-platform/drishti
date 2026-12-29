@@ -219,16 +219,13 @@ Still at their own homes, off this jar: `FunctionProvider` (its `EvalContext` ca
 
 | SPI | Purpose | Example |
 |---|---|---|
-| `DrishtiModule` | the module's entry point: `start(ModuleContext)`, `stop()`, `health()`; the context gives the kernel services below, its settings, its folders and its logger | a module's `DrishtiModule` class |
-| `ModuleContext` services | `Kinds` (read and subscribe to bound kinds **as the person**), `KindWriter` (write produced kinds to their bound target), `Events`, `Scheduler`, `ComputePools` (incl. the Python pool), `Settings`, `Secrets` (**none**: modules get no secrets; section 13.4), `Audit`, `Registry` (ask, never read), `Caches`, `Clock` (business date) | a module reads its bound kinds through `Kinds` |
+| `DrishtiModule` | the module's entry point: `start(ModuleContext)`, `stop()`, `health()`; the context gives the kernel services below, its settings and its data folder | a module's `DrishtiModule` class |
+| `ModuleContext` services | `Kinds` (read and subscribe to bound kinds **as the person**), `KindWriter` (write produced kinds to their bound target), `ModuleSettings`, `audit`, the module's data folder, the business date, and `Kernel` (the typed services below). A module gets **no secrets** (section 13.4) | a module reads its bound kinds through `Kinds` |
 | `KindProvider` | answers a kind the module **computes** (replaces modules' `SourcePlugin`s and the reactive-connector Java runners): fetch, search, subscribe; inputs read through `Kinds` | a kind derived from other kinds |
 | `ModuleSettings` | binds the module's `settings/schema.json` to a typed record; validated at start and on change | a module's own windows, roots and defaults |
 | `AiToolProvider` | tools the AI assistant may call, each tied to a function (off function = no tool) | a tool that answers a question about the module's data |
 | `HomeTable`, `MeasureSource` | a module's own role-Home tables (served to the Homes it names) and measure source (figures and followed measures) | market data: `market_moves`, engine `marketdata` |
-| `RestModule` (annotation `@ModuleApi`) | marks the module's controllers; the kernel mounts them under the module's namespace (section 4.5) | `/api/v1/<prefix>/**` |
-| `ExportProvider` | named exports (workbook, regulatory files) | a module's named workbook |
-| `PlaygroundTemplates` | the generic workbook streamer's templates | a module's workbook templates |
-| `ModuleMigration` | upgrade hooks between module versions for its own stored state (no database migrations: state files and caches only) | a module's caches rebuilt on a format change |
+| `@ModuleApi` | marks the module's controllers; the kernel mounts them under the module's namespace (section 4.5) | `/api/v1/<prefix>/**` |
 
 The Java SPIs are discovered with `ServiceLoader` **inside the module's class loader** (`META-INF/services/…` in the module's jars) and,
 for Spring beans, through the module's own child application context (section 4.4).
@@ -1473,7 +1470,7 @@ Who may **use** a module once it is installed is entitlement (section 19.3.1) an
 
 ### 7.4 Upgrade and rollback
 
-- Upgrade: replace the file (one package per module id) and restart; `module.started` carries the new version; the module's `ModuleMigration` upgrades its own state files. On a
+- Upgrade: replace the file (one package per module id) and restart; `module.started` carries the new version; the module upgrades its own state files when it starts. On a
   running single server a newer file of a module that is installed is listed as available and adopted at the next restart, or by a `module remove` and an `module add` of that id
   (section 4.10). A cluster restarts node by node (section 4.11.8).
 - Rollback: put the previous file back and restart; state written by the newer version must be readable by the older.
@@ -1510,7 +1507,7 @@ command at every step.
 | Part | Contents |
 |---|---|
 | `drishti-kernel-api-<v>.jar` | the SPIs and service interfaces of section 2.3, Javadoc; Maven `com.ash.drishtiplatform.framework.sdk:drishti-kernel-api`, always scope **`provided`** (the kernel supplies it at run time; never inside a `.dmod`) |
-| `drishti-kernel-testkit-<v>.jar` | the harness (8.5), `ModuleConformanceSuite` (8.6) and `AbsenceSuite` (12.11); scope `test` |
+| `drishti-testkit` | the test harness (8.5); scope `test`. The conformance checks (8.6) and the absence check (12.11) are run by `tools/drishti.py module check` and `module verify --conformance` |
 | `drishti-module-parent` (pom) | the parent every module project inherits: Java 25, the versions of the kernel's libraries (section 4.4), the plugin's defaults, the licence-header check |
 | `drishti-module-parent` executions | `exec-maven-plugin` runs `drishti.py module verify --manifest-only` (validate), `module pack` (package) and `module verify --conformance` (verify); signing and publishing are not built |
 | `drishti-module-archetype` | the Maven archetype that creates a module project (8.3) |
@@ -1952,7 +1949,7 @@ Ordered. Each step is idempotent and logged; a failing step does not stop later 
 |---|---|---|
 | 1 | **Gate closes** | the module's routes answer *not available*; the scheduler starts nothing of it |
 | 2 | **Tell** | `module.leaving` on the bus |
-| 4 | **Withdraw contributions** | every SPI registration in `ModuleContributions` (engines, `PivotProvider`s, `FunctionProvider`s, explainers, approval sources, Flight forms, health figures, AI tools, exports, playground templates); its `KindProvider`s; its `CacheGroup`s cleared |
+| 4 | **Withdraw contributions** | every SPI registration in `Contributions` (engines, `PivotProvider`s, `FunctionProvider`s, explainers, approval sources, Flight forms, health figures, AI tools, exports, playground templates); its `KindProvider`s; its `CacheGroup`s cleared |
 | 5 | **Withdraw content** | packs, kinds, contracts, Sutras, lenses, functions, Home cards, BI content, report definitions, feeds; the search index's entries tagged `module:<id>`; Help pages, glossary terms; designer palette entries |
 | 6 | **Console** | static and Elements mounts withdrawn; its settings page removed |
 | 7 | **Server** | `DrishtiModule.stop()`; the child Spring context closed (its `@ModuleApi` mappings gone); the Python pool's import-path entry removed; the class loader dropped, with the leak check |
@@ -1975,7 +1972,7 @@ inside the module drains before the sequence runs: section 4.10, *In-flight work
 | Glossary | `docs/glossary.yaml` | glossary terms (5) | none of its terms |
 | Static assets | `console/static`, `elements/` | mounts withdrawn (6) | every recorded asset URL answers 404 |
 | REST endpoints | `@ModuleApi` | child context closed (7); gate first (1) | every recorded endpoint answers 404 `DRS-1025` |
-| SPI registrations | `ServiceLoader`, beans | `ModuleContributions` withdrawn (4) | the registry of contributions has no entry whose class loader is the module's |
+| SPI registrations | `ServiceLoader`, beans | `Contributions` withdrawn (4) | the registry of contributions has no entry whose class loader is the module's |
 | Scheduled jobs and feeds | `feeds/`, scheduler registrations | suspended, then removed (3, 5) | the scheduler lists none; no run starts after step 1 |
 | Python compute | `python.items`, packages | items unregistered (4), import path removed (7) | Build lists none; a run naming one is refused |
 | Caches (pivot, BI, Explain, its own) | `CacheGroup`, tagged entries | cleared (4) | cache reports have no group or entry tagged with it |
@@ -1983,7 +1980,7 @@ inside the module drains before the sequence runs: section 4.10, *In-flight work
 | Settings pages | `settings/`, `plugin.yaml` `settings:` | page removed (6); stored values kept for reinstall | Admin → Modules has no settings tab for it |
 | Sutras | `packs/*/sutras/` | pack withdrawn (5) | no kind matches one of its Sutras; its Sutra URLs 404 |
 | Designer palettes | tier-3 panel types | palette entries (5) | the designer offers none |
-| Exports | `ExportProvider`, export buttons | withdrawn (4) | the export list has none; scheduled exports paused |
+| Exports | the module's export buttons and routes | withdrawn (4) | the export list has none; scheduled exports paused |
 | Audit | audit lines carry `module` | **kept** (audit is never removed) | the module's audit lines are still there |
 | Metrics | meters named `<id>.*` | meters removed, series ended (9) | the metrics endpoint exposes none |
 | Event subscriptions | `events.subscribes` | removed (4) | publishing `data.loaded` reaches no handler of it |
@@ -2061,14 +2058,13 @@ removal and asserts neither sees the other's data or a broken page.
 **Guarantee**: after a module is removed (or switched off), no person, page, API, search, Help, job, cache, AI tool or registry anywhere
 on any node can reach anything of it; what stays is the site's data, people's saved work (marked) and the audit.
 
-**The absence suite** (`AbsenceSuite` in the testkit; the kernel runs it on the sample module and the first-party modules; every module runs it as
-conformance C14):
+**The absence check** (conformance C13 and C14, `tools/drishti.py module check`; every module passes it):
 
 1. **Install** the module in the harness (kernel + module, demo lake, two people signed in, one composed page open in a headless
    browser, one saved view, one workspace tile, one scheduled export).
 2. **Record every surface** into an inventory: the console route table and every URL it can produce; the sitemap per lens; the function
    list and type-ahead for each word; a search for each title, word and glossary term; the Help index; the asset list; the server's mapped
-   endpoints (OpenAPI); the scheduler; the Python items; `ModuleContributions` entries; AI tools; cache reports; metrics names; the
+   endpoints (OpenAPI); the scheduler; the Python items; `Contributions` entries; AI tools; cache reports; metrics names; the
    designer palette; settings pages; exports; event subscribers.
 3. **Switch it off** (the module switch with a test approver, and a restart of the harness's context).
 4. **Assert each surface is gone**: every recorded URL 404 with the right page or problem; every list,

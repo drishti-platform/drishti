@@ -1206,7 +1206,7 @@ of [HIGH_PERFORMANCE_NATIVE.md section 2.8](../plans/HIGH_PERFORMANCE_NATIVE.md#
 on Java 25 (JNI through JavaCPP today) and keeps room for the further paths of that design (FFM, the Vector API) as further implementations of
 the same interfaces.
 
-**What runs today.** Linear algebra: OpenBLAS (bundled through bytedeco for Linux and Windows x86-64) behind `LinearAlgebra` in
+**What runs today.** Linear algebra: OpenBLAS (bundled through bytedeco for Linux and Windows x86-64) behind
 drishti-math's `ArrayBlas` seam (`math-core`, `math-native-openblas`: the Java kernels, `OpenBlasArrayBlas`, `GuardedArrayBlas`, the self-test and the breaker), with `drishti-compute`'s `compute.linalg.Blas` as the host side only (modes, status, Admin switch, cluster agreement) and the server's `server.nativelib`
 (`NativeLibraries`, `OpenBlasEngine`), with the Java kernels as the fallback, `drishti.native.blas.mode` (`auto` or `java`), Health
 DEGRADED and an alert when it falls back ([HIGH_PERFORMANCE_NATIVE.md section 6](../plans/HIGH_PERFORMANCE_NATIVE.md#6-blas)). The rest
@@ -1839,7 +1839,7 @@ The answer is `columns`, `rows`, `totals` and `meta` (the generation or data-ver
 `dataAsOf`, `noAccess`, the canonical query, the plan hash, the security signature id, never the predicates). **Canonicalisation** (sorted keys
 and filter values, ids instead of names, defaults filled, relative dates resolved, visual-only properties dropped) makes the same question in
 any language produce the same plan hash, so caches, runs and standing queries are shared across SQL, MQ and the designer. A report visual
-becomes one MQ (`VisualMq`); a report's own measures travel as `define`. `model:` resolves in the layer's catalogue; `POST /datasets/{id}/query`
+becomes one MQ; a report's own measures travel as `define`. `model:` resolves in the layer's catalogue; `POST /datasets/{id}/query`
 answers `410 DRS-9150` with the equivalent MQ.
 
 ### 28.3 Drishti SQL
@@ -1991,7 +1991,7 @@ Every request, whatever the language, becomes one logical plan:
 | `Context(sub-plan, edits)` | a sub-plan in a modified filter context |
 | `Window`, `Having`, `Sort`, `Limit`, `Totals(levels)` | post-aggregation |
 | `Rel(op)` | relational operators over secured answers (composite DSQL) |
-| `PyTransform`, `PyAggregate`, `PyRender`, `PyCell` | Python nodes, run on the compute pool `python` (section 29) |
+| `PyTransform`, `PyColumn` | Python nodes, run on the compute pool `python` (section 29) |
 | `Answer(columns, meta)` | typed, masked rows and meta |
 
 **Guards** refuse fan-out, an unreachable field or rule (`DRS-9156`, `DRS-9020`), summing across currencies (`DRS-9158`) and semi-additive
@@ -2072,7 +2072,7 @@ Every BI question (report visuals, board tiles, model queries, SQL, statements, 
   connector's pool. Refresh enters admission as `BACKGROUND`.
 * **Cancellation** frees everything at once: queue place, admission waiter, building threads (interruptible connector slots), the DuckDB
   statement, the `tmp/` folder. Work whose caller is gone is cancelled unless the run is visible.
-* **Restart.** `RunRecovery` requeues queued and running runs (reads are safe to restart; attempts bounded) or fails them with `DRS-9085` and a
+* **Restart.** The server requeues queued and running runs (reads are safe to restart; attempts bounded) or fails them with `DRS-9085` and a
   reason, and tells the runner; nothing is lost without a word.
 * **The cluster.** Run records live in the content store, so every member sees the same runs. An ad-hoc heavy run executes on the model's
   **owner** (rendezvous hashing over alive Drishti\*net members, `ShardDirectory`), which holds its warm layers; a submit elsewhere is forwarded

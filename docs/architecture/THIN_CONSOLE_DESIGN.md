@@ -457,7 +457,7 @@ docs, one home for each fact:
 [API.md](https://github.com/drishti-platform/drishti-elements/blob/v5.0.0/docs/API.md),
 [CONTRACTS.md](https://github.com/drishti-platform/drishti-elements/blob/v5.0.0/docs/CONTRACTS.md),
 [THEMING.md](https://github.com/drishti-platform/drishti-elements/blob/v2.4.0/docs/THEMING.md),
-and [USING.md](https://github.com/drishti-platform/drishti-elements/blob/v5.0.0/docs/USING.md).
+and [installing.md](https://github.com/drishti-platform/drishti-elements/blob/v5.0.0/docs/topics/installing.md).
 This page says how Drishti holds and uses it.
 
 ### 9.1 The pin

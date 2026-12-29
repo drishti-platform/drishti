@@ -830,7 +830,7 @@ element thinks. **The sign-in button is greyed out**: your page's origin is not 
 The libraries the console draws with (grid and pivot, charts and maps, inputs, tree, graph, the data client, the designer kit) are Drishti
 Elements, a separate project by the same owner that Drishti vendors at a pinned version
 ([THIN_CONSOLE_DESIGN.md](../architecture/THIN_CONSOLE_DESIGN.md)). Using them in your own app, served by a host or from
-the release tree, is in its own docs: [USING.md](https://github.com/drishti-platform/drishti-elements/blob/main/docs/USING.md), with the
+the release tree, is in its own docs: [installing.md](https://github.com/drishti-platform/drishti-elements/blob/main/docs/topics/installing.md), with the
 [API reference](https://github.com/drishti-platform/drishti-elements/blob/main/docs/API.md) and the
 [contracts](https://github.com/drishti-platform/drishti-elements/blob/main/docs/CONTRACTS.md) a server answers (the live set, the errors, the
 data capabilities). A Drishti console serves the pinned copy under `/static/vendor/drishti-elements/<version>/` and its gallery at `/elements`.
@@ -847,7 +847,7 @@ it loads (`/static/js/<name>.js` and the embed routes' `/js/<name>.js` answer wi
 ### 1.14 A grid page on the Elements grid's own options
 
 A page builds the grid from the grid's own options: `columns`, the rows (`rows`, or a `datasource` for server-side rows), `pivot` and `rowModel`.
-Elements' [USING.md](https://github.com/drishti-platform/drishti-elements/blob/main/docs/USING.md) shows a first page with a grid and where a
+Elements' [installing.md](https://github.com/drishti-platform/drishti-elements/blob/main/docs/topics/installing.md) shows a first page with a grid and where a
 grid's rows live; its API reference lists every option.
 
 ### 1.15 Use Rachana and Elements in your own app, and GenUI

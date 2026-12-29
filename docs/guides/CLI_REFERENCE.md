@@ -3595,7 +3595,7 @@ as the caller's token (a token that acts needs the scope `quality:write`):
 
 Drishti Elements (the JavaScript libraries the console draws with) is a separate project vendored at a pinned version; its own
 `tools/elements/cli.py pack|dist` builds a packed pair of files or the release tree
-([USING.md](https://github.com/drishti-platform/drishti-elements/blob/main/docs/USING.md)). Drishti has no `elements` command; how the console
+([installing.md](https://github.com/drishti-platform/drishti-elements/blob/main/docs/topics/installing.md)). Drishti has no `elements` command; how the console
 holds the pin and how to move it: [THIN_CONSOLE_DESIGN.md](../architecture/THIN_CONSOLE_DESIGN.md).
 
 ### `feed`: the data feeds

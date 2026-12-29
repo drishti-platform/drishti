@@ -27,6 +27,7 @@ import com.ash.drishtiplatform.api.engine.Filter;
 import com.ash.drishtiplatform.api.engine.GroupScan;
 import com.ash.drishtiplatform.api.engine.InputTable;
 import com.ash.drishtiplatform.api.engine.Scan;
+import com.ash.drishtiplatform.api.engine.Visibility;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
@@ -73,7 +74,14 @@ class HostPartsTest {
         Descriptor d = Descriptors.parse(DESCRIPTOR);
         Map<String, InputBinder.Bound> bound = Map.of("items", new InputBinder.Bound("items", "sample/item@1", List.of("item"), 1, "named",
                 Map.of("GROUP", "TT_GROUP"), null));
-        return new LakeInputs(d, bound, data, viewer, null, wheres, new AtomicLong());
+        return inputs(viewer, wheres, data, null);
+    }
+
+    private static LakeInputs inputs(ViewerAccess viewer, Map<String, RowRule> wheres, Fixtures.Kinds data, Visibility.Grants grants) {
+        Descriptor d = Descriptors.parse(DESCRIPTOR);
+        Map<String, InputBinder.Bound> bound = Map.of("items", new InputBinder.Bound("items", "sample/item@1", List.of("item"), 1, "named",
+                Map.of("GROUP", "TT_GROUP"), null));
+        return new LakeInputs(d, bound, data, viewer, null, wheres, new AtomicLong(), grants, false);
     }
 
     private static Fixtures.Kinds owned() {
@@ -141,7 +149,7 @@ class HostPartsTest {
         for (String name : List.of("items", "others")) {
             bound.put(name, new InputBinder.Bound(name, "sample/item@1", List.of(name.substring(0, name.length() - 1)), 1, "named", Map.of("GROUP", "TT_GROUP"), null));
         }
-        LakeInputs in = new LakeInputs(d, bound, data, Fixtures.viewer("ann", Map.of(), Set.of()), null, Map.of(), new AtomicLong());
+        LakeInputs in = new LakeInputs(d, bound, data, Fixtures.viewer("ann", Map.of(), Set.of()), null, Map.of(), new AtomicLong(), null, false);
         assertThat(in.table("items").stamp()).isEqualTo("item=v1");
         assertThat(in.table("others").stamp()).isEqualTo("other=v1");
         Scan ids = new Scan(List.of("ID"), Filter.ALL, 100);
@@ -179,7 +187,7 @@ class HostPartsTest {
         Map<String, InputBinder.Bound> bound = Map.of("items", new InputBinder.Bound("items", "sample/item@1", List.of("item"), 1, "named",
                 Map.of("GROUP", "TT_GROUP"), null));
         List<String> rows = new ArrayList<>();
-        new LakeInputs(Descriptors.parse(history), bound, data, Fixtures.viewer("ann", Map.of(), Set.of()), d1, Map.of(), new AtomicLong())
+        new LakeInputs(Descriptors.parse(history), bound, data, Fixtures.viewer("ann", Map.of(), Set.of()), d1, Map.of(), new AtomicLong(), null, false)
                 .table("items").scan(new Scan(List.of("OWNER", "QTY"), Filter.ALL, 10), b -> {
                     for (int i = 0; i < b.rows(); i++) {
                         rows.add(b.texts("OWNER")[i] + ":" + b.integers("QTY")[i]);
@@ -187,7 +195,7 @@ class HostPartsTest {
                 });
         assertThat(rows).as("every held date, oldest first, whatever the snapshot date").containsExactly("2026-09-28:28", "2026-09-29:29");
         List<String> one = new ArrayList<>();
-        new LakeInputs(Descriptors.parse(DESCRIPTOR), bound, data, Fixtures.viewer("ann", Map.of(), Set.of()), d1, Map.of(), new AtomicLong())
+        new LakeInputs(Descriptors.parse(DESCRIPTOR), bound, data, Fixtures.viewer("ann", Map.of(), Set.of()), d1, Map.of(), new AtomicLong(), null, false)
                 .table("items").scan(new Scan(List.of("OWNER"), Filter.ALL, 10), b -> one.add(b.texts("OWNER")[0]));
         assertThat(one).as("no per: the snapshot date's rows").containsExactly("2026-09-28");
     }
@@ -228,6 +236,40 @@ class HostPartsTest {
         assertThat(inputs(ann, Map.of(), owned()).table("items").mapped(asked)).as("no hot file").isEmpty();
     }
 
+    /**
+     * Node grants limit a caller as a row rule does: a caller with no row rule and no mask but grants on some nodes only is never handed the
+     * host's whole file (it holds every node's rows); grants of every node, or an engine whose file names no grants, may be.
+     */
+    @Test
+    void theHostFileIsNotGivenToACallerLimitedByNodeGrantsAlone() throws Exception {
+        List<String> released = new ArrayList<>();
+        List<LocalDate> asked = new ArrayList<>();
+        Fixtures.Kinds data = new Fixtures.Kinds() {
+            @Override
+            public java.util.Optional<KindData.HostFile> hostFile(String kind, List<String> paths, List<String> vectors, LocalDate date) {
+                asked.add(date);
+                return java.util.Optional.of(new KindData.HostFile(java.nio.file.Path.of("/hot/items.arrow"), Set.of("QTY", "AMOUNT"),
+                        Set.of("TT_GROUP", "OWNER"), Set.of("QTY", "AMOUNT", "TT_GROUP", "OWNER"), 3, LocalDate.of(2026, 9, 28),
+                        () -> released.add(kind)));
+            }
+        };
+        data.put("item", owned().sets.get("item"));
+        List<String> cols = List.of("ID", "GROUP", "QTY", "AMOUNT", "OWNER");
+        ViewerAccess ann = Fixtures.viewer("ann", Map.of(), Set.of());
+        Visibility.Grants someNodes = new Visibility.Grants(false, new java.util.TreeMap<>(Map.of("DESK-A", "positions")));
+        for (Visibility.Grants limited : List.of(someNodes, Visibility.Grants.NONE)) {
+            assertThat(inputs(ann, Map.of(), data, limited).table("items").mapped(cols)).as("grants %s", limited.signature()).isEmpty();
+        }
+        assertThat(asked).as("no file is taken for a caller limited by grants").isEmpty();
+        try (var file = inputs(ann, Map.of(), data, Visibility.Grants.ALL).table("items").mapped(cols).orElseThrow()) {
+            assertThat(file.fields()).containsKey("QTY");
+        }
+        try (var file = inputs(ann, Map.of(), data, null).table("items").mapped(cols).orElseThrow()) {
+            assertThat(file.fields()).containsKey("QTY");
+        }
+        assertThat(released).as("both leases let go").containsExactly("item", "item");
+    }
+
     /** {@code per: []} over three hot dates is three files, all or none; each with its own date and checked against every mask. */
     @Test
     void severalDatesAreOneFileEachAndAllOrNone() throws Exception {
@@ -235,7 +277,7 @@ class HostPartsTest {
         List<LocalDate> days = List.of(LocalDate.of(2026, 9, 28), LocalDate.of(2026, 9, 29), LocalDate.of(2026, 9, 30));
         Map<String, InputBinder.Bound> bound = Map.of("items", new InputBinder.Bound("items", "sample/item@1", List.of("item"), 1, "named",
                 Map.of("GROUP", "TT_GROUP"), null));
-        for (String broken : java.util.Arrays.asList(null, "cold", "masked", "unbuilt")) {
+        for (String broken : java.util.Arrays.asList(null, "cold", "masked", "unbuilt", "switched-off")) {
             List<String> released = new ArrayList<>();
             List<LocalDate> asked = new ArrayList<>();
             Fixtures.Kinds data = new Fixtures.Kinds() {
@@ -267,7 +309,7 @@ class HostPartsTest {
             };
             data.put("item", owned().sets.get("item"));
             LakeInputs in = new LakeInputs(Descriptors.parse(history), bound, data, Fixtures.viewer("ann", Map.of(), Set.of("DESK")), days.get(0), Map.of(),
-                    new AtomicLong());
+                    new AtomicLong(), null, !"switched-off".equals(broken));
             var got = in.table("items").mapped(List.of("ID", "GROUP", "QTY", "OWNER"));
             if (broken == null) {
                 try (var file = got.orElseThrow()) {
@@ -279,8 +321,8 @@ class HostPartsTest {
                 assertThat(released).containsExactly("2026-09-28", "2026-09-29", "2026-09-30");
             } else {
                 assertThat(got).as(broken).isEmpty();
-                if ("unbuilt".equals(broken)) {
-                    assertThat(asked).as("one date not built: none is asked for its file").isEmpty();
+                if ("unbuilt".equals(broken) || "switched-off".equals(broken)) {
+                    assertThat(asked).as("%s: no date is asked for its file", broken).isEmpty();
                     continue;
                 }
                 assertThat(released).as("every file taken is let go: %s", broken)

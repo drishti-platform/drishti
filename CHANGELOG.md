@@ -17,6 +17,13 @@
 
 ## 2.9.11.i14 (unreleased)
 
+- **A worker engine is handed the host's whole hot file only when the caller sees every node.** Besides no row rule, no site `where` and no
+  masked field, the caller's node grants on the engine must be absent or `all`; a caller limited by node grants alone gets a written copy of
+  their own rows, as a caller with a row rule does.
+- **Leasing several dates is a setting, off as shipped.** `drishti.engine-lib.lease-several-dates` (default `false`): on, an input read over
+  several dates is handed over as each date's hot file, all dates or none; off, it is written for the engine.
+- **A role listed under the node grants never sees more than its entries.** A role with an entry that names no usable node now sees no node
+  (the server log says why, once per role); before, it was treated as unlisted, which `access.grants.unlisted: all` made every node.
 - **A module's menu entry and landing link open the module's own Home.** `/home/<id>` (a module's landing from the module menu or a
   landing-page link) shows that Home whatever the person's start Home is, and for an administrator whatever Home they view as; before, an
   administrator viewing as Risk manager saw the Risk manager Home instead of the module's cards. A Home that is not offered is refused, never

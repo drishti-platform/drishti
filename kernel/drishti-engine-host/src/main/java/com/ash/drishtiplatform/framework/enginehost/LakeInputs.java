@@ -74,6 +74,10 @@ final class LakeInputs implements Inputs {
     private final LocalDate date;
     private final Map<String, RowRule> wheres;
     private final AtomicLong rowsIn;
+    /** The caller's node grants on this engine (null: its file names none); a lease of the host's whole file needs null or all. */
+    private final com.ash.drishtiplatform.api.engine.Visibility.Grants grants;
+    /** {@code drishti.engine-lib.lease-several-dates}: an input of several dates may be leased as one file a date (off as shipped). */
+    private final boolean severalDates;
     private final Map<String, Table> tables = new ConcurrentHashMap<>();
     /** Told when a read finds an input at another version than the session's stamp names (the host marks the session stale). */
     private volatile Runnable moved = () -> { };
@@ -83,9 +87,11 @@ final class LakeInputs implements Inputs {
      *     request's visibility)
      * @param wheres each input's compiled {@code where}, by input name
      * @param rowsIn counts the rows delivered (the host's stats)
+     * @param grants the caller's node grants on the engine ({@link NodeGrants#of}), null when its file names none or the session is shared
+     * @param severalDates whether an input of several dates may be leased ({@code drishti.engine-lib.lease-several-dates})
      */
     LakeInputs(Descriptor descriptor, Map<String, InputBinder.Bound> bound, KindData data, ViewerAccess viewer, LocalDate date,
-            Map<String, RowRule> wheres, AtomicLong rowsIn) {
+            Map<String, RowRule> wheres, AtomicLong rowsIn, com.ash.drishtiplatform.api.engine.Visibility.Grants grants, boolean severalDates) {
         this.descriptor = descriptor;
         this.bound = bound;
         this.data = data;
@@ -93,6 +99,8 @@ final class LakeInputs implements Inputs {
         this.date = date;
         this.wheres = wheres;
         this.rowsIn = rowsIn;
+        this.grants = grants;
+        this.severalDates = severalDates;
     }
 
     /** {@code r} runs when a read finds an input moved past the version this session's stamp names. */
@@ -655,8 +663,9 @@ final class LakeInputs implements Inputs {
 
         /**
          * The hot date's own file, only when this caller may see all of it: one kind of one date, no row rule or site {@code where}, no
-         * asked field masked. It holds every row and field of the kind, so any doubt answers empty and the caller's rows are written for
-         * the engine instead.
+         * asked field masked, and every node (node grants absent or {@code all}: a caller limited by grants alone is not handed the rows of
+         * other nodes). It holds every row and field of the kind, so any doubt answers empty and the caller's rows are written for the engine
+         * instead. Several dates are leased only when {@code drishti.engine-lib.lease-several-dates} is on.
          */
         @Override
         public Optional<MappedInput> mapped(List<String> columns) throws EngineException {
@@ -664,7 +673,7 @@ final class LakeInputs implements Inputs {
                 return Optional.empty();
             }
             String kind = kinds.get(0);
-            if (!rule(kind).all() || !where().all()) {
+            if (!rule(kind).all() || !where().all() || grants != null && !grants.all()) {
                 return Optional.empty();
             }
             for (String c : columns) {
@@ -695,7 +704,7 @@ final class LakeInputs implements Inputs {
                 }
             }
             // several dates: ask of every date before taking any, so that nothing is built for an input that ends up written
-            if (days.size() > 1 && !days.stream().allMatch(day -> data.hot(kind, day))) {
+            if (days.size() > 1 && (!severalDates || !days.stream().allMatch(day -> data.hot(kind, day)))) {
                 return Optional.empty();
             }
             String before = versions();

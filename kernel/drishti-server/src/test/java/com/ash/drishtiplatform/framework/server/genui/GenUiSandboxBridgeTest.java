@@ -701,7 +701,7 @@ class GenUiSandboxBridgeTest {
         reordered.putAll(d);
         reordered.put("actions", List.of("var-limit.request-increase", "var-limit.explain-breach"));
         assertThat(CodePanels.hash(reordered)).isEqualTo(CodePanels.hash(d)).matches("[0-9a-f]{64}");
-        assertThat("sha256:" + CodePanels.hash(d)).isEqualTo(com.ash.drishtiplatform.rachana.code.CodeDeclaration.hash(d));
+        assertThat("sha256:" + CodePanels.hash(d)).isEqualTo(com.ash.drishtiplatform.rachana.code.CheckCode.declarationHash(d));
     }
 
     @Test

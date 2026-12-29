@@ -323,7 +323,7 @@ public final class CodePanels {
      * bytes the compiler hashes for approval, without the {@code sha256:} prefix.
      */
     public static String hash(Map<String, Object> decl) {
-        return com.ash.drishtiplatform.rachana.code.CodeDeclaration.hash(decl).substring("sha256:".length());
+        return com.ash.drishtiplatform.rachana.code.CheckCode.declarationHash(decl).substring("sha256:".length());
     }
 
     @SuppressWarnings("unchecked")

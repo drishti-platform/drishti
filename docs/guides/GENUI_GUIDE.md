@@ -384,14 +384,15 @@ text, never a row:
 | `app.lock` | written by the server, never sent: the level of each file, the hash of each file, the layers used, the pin of each action (module and contract hash), of each non-Core kind and of each code bundle, and what made it (model, card, question) |
 
 **Versions.** Every stored folder is a version named by the SHA-256 of its files and lock. A version never changes; any edit is a new version
-that names the one it was made from (its base).
+that names the one it was made from (its base). While an application has no approved version (none yet, or the approved one was retired) a
+new draft may leave the base out; another author's unseen draft never holds the name.
 
 **Life of a version.** `draft` → `proposed` → `approved` → `retired`.
 
 - A **draft** is its author's alone: nobody else, not even an approver, sees it. An outside agent with `genui:use` may check and store drafts
   for its person.
-- The author **proposes** it (a person's step, never a token's). The proposal is refused when its base is not the approved version now:
-  the reviewer would compare against the wrong version. Make a new version from the approved one and propose that.
+- The author **proposes** it (a person's step, never a token's). When the application has an approved version, the proposal is refused
+  unless its base is that version: the reviewer would compare against the wrong version. While none is approved, any draft may be proposed. Make a new version from the approved one and propose that.
 - A **second person** approves or rejects (with words). The author and the proposer can never approve their own version while sign-in is on.
   Approval is refused when the approved version changed after the proposal. The version it replaces becomes `retired`. A rejection or a
   withdrawal returns the version to draft.

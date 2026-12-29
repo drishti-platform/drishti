@@ -272,8 +272,9 @@ class GenUiAppStoreTest {
         assertThat(apps.list(BEN)).doesNotContainKey(n);
         assertThat(apps.store(ANA, ok(ANA, folder(n, PLAIN)), null, "again")).as("storing the same again: the version that exists")
                 .satisfies(v -> assertThat(v.hash()).isEqualTo(v1.hash()));
-        assertThatThrownBy(() -> apps.store(CAL, ok(CAL, folder(n, PLAIN.replace("id: t", "id: z"))), null, "")).as("the name is taken")
-                .isInstanceOf(GenUiException.class).hasMessageContaining("base");
+        GenUiApps.Version calDraft = apps.store(CAL, ok(CAL, folder(n, PLAIN.replace("id: t", "id: z"))), null, "");
+        assertThat(calDraft.author()).as("an unseen draft does not squat the name: CAL stores their own").isEqualTo("cal");
+        assertThat(apps.get(ANA, n, calDraft.hash())).as("and each sees only their own draft").isEmpty();
         assertThatThrownBy(() -> apps.store(RAE, ok(ANA, folder(name(), PLAIN)), null, "")).hasMessageContaining("not an author");
 
         assertThatThrownBy(() -> apps.propose(CAL, n, v1.hash(), null)).as("CAL does not see ANA's draft").hasMessageContaining("not found");
@@ -315,6 +316,29 @@ class GenUiAppStoreTest {
         assertThatThrownBy(() -> apps.propose(CAL, n, z.hash(), null)).as("a proposal on a stale base").hasMessageContaining("stale base");
         assertThatThrownBy(() -> apps.store(CAL, ok(CAL, folder(n, PLAIN.replace("id: t", "id: q"))), x.hash().replace('a', 'b').replace('0', '1'), ""))
                 .as("a base nobody sees").hasMessageContaining("not found");
+    }
+
+    @Test
+    void noLifecycleDeadEnds() {
+        GenUiApps apps = apps();
+        String n = name();
+        GenUiApps.Version v1 = apps.store(ANA, ok(ANA, folder(n, PLAIN)), null, "");
+        GenUiApps.Version v2 = apps.store(ANA, ok(ANA, folder(n, PLAIN.replace("id: t", "id: v2"))), v1.hash(), "");
+        GenUiApps.Version v3 = apps.store(ANA, ok(ANA, folder(n, PLAIN.replace("id: t", "id: v3"))), null, "");
+        assertThat(apps.propose(ANA, n, v2.hash(), null).state()).as("a second draft made from the first, before any approval").isEqualTo("proposed");
+        assertThat(apps.propose(ANA, n, v3.hash(), null).state()).as("a second draft with no base, before any approval").isEqualTo("proposed");
+        assertThat(apps.approve(BEN, n, v2.hash(), "").state()).isEqualTo("approved");
+        assertThatThrownBy(() -> apps.approve(BEN, n, v3.hash(), "")).as("once one is approved, the other is stale").hasMessageContaining("stale base");
+        assertThatThrownBy(() -> apps.store(ANA, ok(ANA, folder(n, PLAIN.replace("id: t", "id: v4"))), null, ""))
+                .as("with an approved version a new one names its base").hasMessageContaining("base");
+
+        apps.retire(BEN, n, "gone");
+        GenUiApps.Version fromRetired = apps.store(ANA, ok(ANA, folder(n, PLAIN.replace("id: t", "id: r1"))), v2.hash(), "");
+        GenUiApps.Version fresh = apps.store(CAL, ok(CAL, folder(n, PLAIN.replace("id: t", "id: r2"))), null, "");
+        assertThat(apps.propose(ANA, n, fromRetired.hash(), null).state()).as("a retired name: a draft made from the retired version").isEqualTo("proposed");
+        assertThat(apps.propose(CAL, n, fresh.hash(), null).state()).as("a retired name: a draft from nothing").isEqualTo("proposed");
+        assertThat(apps.approve(BEN, n, fresh.hash(), "").state()).isEqualTo("approved");
+        assertThat(apps.approvedHash(n)).isEqualTo(fresh.hash());
     }
 
     @Test

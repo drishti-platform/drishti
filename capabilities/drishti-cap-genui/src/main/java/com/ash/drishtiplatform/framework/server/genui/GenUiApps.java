@@ -36,8 +36,9 @@ import javax.sql.DataSource;
  *
  * <ul>
  *   <li><b>draft</b>: stored by an author; only the author sees it (another person's draft answers as an unknown one).</li>
- *   <li><b>proposed</b>: its author asks for review; the author and the approvers see it. A proposal is refused when its base is not the
- *       application's approved version now (a stale base): the reviewer would read a diff against the wrong version.</li>
+ *   <li><b>proposed</b>: its author asks for review; the author and the approvers see it. A proposal is refused when the application has an
+ *       approved version and the base is not that version (a stale base): the reviewer would read a diff against the wrong version. While no
+ *       version is approved (none yet, or the approved one retired) any draft may be proposed.</li>
  *   <li><b>approved</b>: a second person decides (four eyes: neither the author nor the proposer may approve, whenever sign-in is on; for a
  *       version that uses the code layer always, and only someone with the code-approver permission). Approval is refused when the approved
  *       version changed since the proposal (stale again); the version it replaces becomes <b>retired</b>. Readers who hold the application's
@@ -121,9 +122,10 @@ public final class GenUiApps {
     // ---- storing a draft -----------------------------------------------------------------------------------------------------
 
     /**
-     * Stores a checked folder as a draft of the caller. {@code base} is the version it was made from (null for a new application). The first
-     * version of a name claims it for its author; a later one must name a base the caller can see. The same folder stored again by its author
-     * answers the version that exists.
+     * Stores a checked folder as a draft of the caller. {@code base} is the version it was made from: null while the application has no approved
+     * version (a new name, a second draft before any approval, a name whose approved version was retired, a name another author holds only in a
+     * draft the caller cannot see); otherwise a version the caller can see. The same folder stored again by its author answers the version that
+     * exists.
      */
     public Version store(Principal who, GenUiAppCheck.Result checked, String base, String note) {
         if (!rights.mayAuthor(who)) {
@@ -164,7 +166,10 @@ public final class GenUiApps {
                     throw e;
                 }
             } else if (base == null) {
-                throw new GenUiException(409, "DRS-409", "the application '" + name + "' exists: a new version names the version it was made from (base)");
+                if (app.get()[1] != null) {
+                    throw new GenUiException(409, "DRS-409", "the application '" + name + "' has an approved version: a new version names the version it was made from (base)");
+                }
+                // No approved version (none yet, another author's unseen draft, or the approved one was retired): a draft starts from nothing, as the first.
             } else {
                 if (version(c, name, base).filter(v -> visible(who, v)).isEmpty()) {
                     throw GenUiException.notFound("base version");
@@ -304,7 +309,7 @@ public final class GenUiApps {
         long now = clock.getAsLong();
         return inTx(c -> {
             String approved = app(c, app).map(a -> a[1]).orElse(null);
-            if (!same(approved, cur.base())) {
+            if (!fresh(approved, cur.base())) {
                 throw stale(app, approved);
             }
             int n = update(c, "UPDATE drishti_genui_app_version SET state = ?, proposed_by = ?, proposed_ms = ?, decided_by = NULL, decided_ms = NULL, decision = NULL"
@@ -337,7 +342,7 @@ public final class GenUiApps {
         long now = clock.getAsLong();
         return inTx(c -> {
             String approved = app(c, app).map(a -> a[1]).orElse(null);
-            if (!same(approved, cur.base())) {
+            if (!fresh(approved, cur.base())) {
                 throw stale(app, approved);
             }
             int n = update(c, "UPDATE drishti_genui_app SET approved_hash = ?, updated_ms = ? WHERE app_name = ? AND "
@@ -443,8 +448,12 @@ public final class GenUiApps {
                 + "; make a new version from it and propose that");
     }
 
-    static boolean same(String a, String b) {
-        return a == null ? b == null : a.equals(b);
+    /**
+     * Whether a version made from {@code base} may be decided while {@code approved} is served: always while nothing is served (the reviewer reads
+     * it against nothing, whatever draft or retired version it grew from), otherwise only when it was made from the approved version.
+     */
+    static boolean fresh(String approved, String base) {
+        return approved == null || approved.equals(base);
     }
 
     /** One person, however the name is spelled (as sign-in and the Sutra approvals compare them). */

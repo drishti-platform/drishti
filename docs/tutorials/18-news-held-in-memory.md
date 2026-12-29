@@ -43,7 +43,7 @@ The in-memory lake is not the **hot memory**: hot memory keeps dates of an ordin
 ([OPERATIONS_GUIDE.md section 7.7](../guides/OPERATIONS_GUIDE.md#77-hot-memory-resident-mapped-and-cold-dates), `drishti.py hot ...`); an in-memory lake has no disk copy at all. The stores that do keep data on disk or in a database
 (Delta, Iceberg, PostgreSQL, Aerospike, files) are compared in [the stores guide](../guides/stores/README.md); PostgreSQL and Aerospike are full lake stores, equal to Delta.
 
-The reference is the [in-memory lake guide](../guides/stores/memory.md); the design is [IN_MEMORY_LAKE.md](../architecture/DATA_ARCHITECTURE.md#9-the-in-memory-lake-delta-tables-that-never-touch-a-disk).
+The reference is the [in-memory lake guide](../guides/stores/memory.md); the design is [the in-memory lake architecture](../architecture/DATA_ARCHITECTURE.md#9-the-in-memory-lake-delta-tables-that-never-touch-a-disk).
 
 ## Step 1 · Point the news connector at memory
 
@@ -271,12 +271,12 @@ Restart. `NEWS Apple` reads the disk lake; Admin → Lakes does not show *Held i
 
 You held a whole pack in memory only, filled by server jobs from its feed, read through the same connector, guarded at every place
 Drishti writes, measured and compacted by itself, and went back. The reference is the
-[in-memory lake guide](../guides/stores/memory.md); the design is [IN_MEMORY_LAKE.md](../architecture/DATA_ARCHITECTURE.md#9-the-in-memory-lake-delta-tables-that-never-touch-a-disk).
+[in-memory lake guide](../guides/stores/memory.md); the design is [the in-memory lake architecture](../architecture/DATA_ARCHITECTURE.md#9-the-in-memory-lake-delta-tables-that-never-touch-a-disk).
 
 ## Next steps
 
 - The [in-memory lake guide](../guides/stores/memory.md): every setting, the replenish sources and the guard.
-- The design: [IN_MEMORY_LAKE.md](../architecture/DATA_ARCHITECTURE.md#9-the-in-memory-lake-delta-tables-that-never-touch-a-disk).
+- The design: [the in-memory lake architecture](../architecture/DATA_ARCHITECTURE.md#9-the-in-memory-lake-delta-tables-that-never-touch-a-disk).
 
 ## If something goes wrong
 

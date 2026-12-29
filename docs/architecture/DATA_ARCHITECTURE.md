@@ -18,8 +18,7 @@
 How Drishti's data layer is built, for developers: **live updates** (section 1: streams, frames, coalescing, reconnects, live
 BI), **history queries** (section 2: an entity over time), **lake-iceberg** (section 3: Drishti's own Apache Iceberg
 engine), **reactive connectors** (section 4: R1 to R4 built; R5 and R6 planned), **the content store**
-(section 5: user content every node reaches), **the one Drishti database** (section 6: design, not built; the
-write-back tables are built), **loading** (section 7: the data inbox), **the lake file** (section 8), **the in-memory lake** (section 9),
+(section 5: user content every node reaches), **the Drishti database** (section 6: identity and write-back), **loading** (section 7: the data inbox), **the lake file** (section 8), **the in-memory lake** (section 9),
 **the parallel lake loader** (section 10) and **Arrow Flight** (section 11: data out to any client).
 
 | Section | Status |
@@ -29,7 +28,7 @@ write-back tables are built), **loading** (section 7: the data inbox), **the lak
 | 3. lake-iceberg | built (`native` is the default engine) |
 | 4. Reactive connectors | R1 to R4 built; R5 and R6 planned |
 | 5. The content store | built |
-| 6. The one Drishti database | design, not built (the write-back tables are built) |
+| 6. The Drishti database | built |
 | 7. Loading: the data inbox and the load rules | built (internal notes; the guide is DATA_LAKE_GUIDE.md) |
 | 8. The lake file | built |
 | 9. The in-memory lake | built (what is not yet: 9.10) |
@@ -111,19 +110,11 @@ and the per-store documents; bulk intake is the parallel lake loader ([section 1
     - [5.9 BI content and BI runs](#59-bi-content-and-bi-runs)
     - [5.10 Collaboration, notes and the admin data](#510-collaboration-notes-and-the-admin-data)
     - [5.11 UI-written configuration: shared overlays (built for load overrides)](#511-ui-written-configuration-shared-overlays-built-for-load-overrides)
-6. [The one Drishti database (design, not built)](#6-the-one-drishti-database-design-not-built)
-    - [6.1 The decision](#61-the-decision)
-    - [6.2 What lives in it, and what does not](#62-what-lives-in-it-and-what-does-not)
-    - [6.3 SQLite or PostgreSQL](#63-sqlite-or-postgresql)
-    - [6.4 No migrations: two complete schema files](#64-no-migrations-two-complete-schema-files)
-    - [6.5 The schema version stamp](#65-the-schema-version-stamp)
-    - [6.6 Switching and upgrading: `db copy`](#66-switching-and-upgrading-db-copy)
-    - [6.7 Configuration: config/db/database.yaml (planned)](#67-configuration-configdbdatabaseyaml-planned)
-    - [6.8 Several servers](#68-several-servers)
-    - [6.9 Today and the change](#69-today-and-the-change)
-    - [6.10 Build plan](#610-build-plan)
-    - [6.11 Tests](#611-tests)
-    - [6.12 Decisions (product owner, 2026-10-20)](#612-decisions-product-owner-2026-10-20)
+6. [The Drishti database](#6-the-drishti-database)
+    - [6.1 What lives in it, and what does not](#61-what-lives-in-it-and-what-does-not)
+    - [6.2 SQLite or PostgreSQL](#62-sqlite-or-postgresql)
+    - [6.3 The schema: two complete files, no migrations](#63-the-schema-two-complete-files-no-migrations)
+    - [6.4 Several servers](#64-several-servers)
 7. [Loading: the data inbox and the load rules (internal)](#7-loading-the-data-inbox-and-the-load-rules-internal)
 8. [The lake file: one description of every lake](#8-the-lake-file-one-description-of-every-lake)
 9. [The in-memory lake: Delta tables that never touch a disk](#9-the-in-memory-lake-delta-tables-that-never-touch-a-disk)
@@ -888,8 +879,7 @@ kept. The path index remains available if a very large view ever needs it.
 
 Status: **built**; the implementation notes say where
 the build differs from the design. Written 2026-10-20 from the
-design agreed with the product owner, checked against the code on `develop` and against the two connector branches that are not merged
-yet (lake-iceberg and iceberg-external; Cassandra). Related: [ARCHITECTURE.md section 5](ARCHITECTURE.md#5-walk-through-one-request) (a command becomes a screen),
+design agreed with the product owner. Related: [ARCHITECTURE.md section 5](ARCHITECTURE.md#5-walk-through-one-request) (a command becomes a screen),
 [CLUSTER_GUIDE.md](../guides/CLUSTER_GUIDE.md#1-several-servers-as-one-drishtinet) (forwarding), CLUSTER_GUIDE.md section 10 (slices and owners),
 [CLUSTER_GUIDE.md](../guides/CLUSTER_GUIDE.md#14-scale-strategy-for-one-server) (the history row of its table), [section 3](#3-lake-iceberg-apache-iceberg-on-iceberg-core-with-no-hadoop),
 [CASSANDRA_CONNECTOR.md](../../plugins/drishti-plugin-cassandra/README.md).
@@ -1384,15 +1374,14 @@ and Delta (years) behind it give one history. Each connector gets the remaining 
 
 ### 10. Fast paths, store by store
 
-What each layout allows, from the code (and the two unmerged branches, read with `git show`).
+What each layout allows.
 
 | Connector | Layout (real) | History fast path | Versions |
 |---|---|---|---|
 | **delta** (`LakeSourcePlugin`, `DeltaTable`) | one table per kind, partitioned `business_date=`; `(id, doc)` plus promoted columns (`layout.<kind>.columns`); `Layout.files()` is a `NavigableMap<LocalDate, List<Row>>` of the snapshot; a date's **id map** (`MappedIdMap`, memory-mapped) gives the file; one row group read by id statistics; heap and disk document caches | `days()` = `layout.files().subMap(from, true, to, true).keySet()`: the dates from the snapshot already in memory, no read. Per date: `idMap(kind, l, d).file(id)` (absent = no data, nothing read), then the one row group. When every asked field is promoted, read **only those columns** of that row group (a new `DeltaTable.row(l, d, file, id, columns)`; no `doc` decode, no JSON parse); otherwise the document through the existing caches. Reads go under `docReads` (`max-concurrent-reads`, 16). `knownAt` uses `layout(kind, knownAt)` once for the whole range. Effective tables: the entity's change dates are the dates whose id map holds it. | commits that added files for the date in the retained log (read once per table version, cached); `filesStamp(l, d)` already tells a restated date |
-| **lake-iceberg** (branch `worktree-agent-aea970bf1efcd2886`: `IcebergSourcePlugin`, `KindTable`, `NativeKindTable`, `lake-iceberg` `scan/Planner`, `scan/Pruning`) | one table per kind; `id`, `doc`, `business_date`, promoted columns (`LEGS.CURRENCY` as `LEGS__CURRENCY`); partitioned `identity(business_date)`, **sorted by id**, files of about 250k rows with disjoint id ranges, 1 MB row groups; manifests keep id bounds | **One planned scan**: `id = X AND business_date BETWEEN from AND to`, pruned by partition summaries and the manifests' id bounds, gives about one file per day with no per-day id map (an id map reads the whole day's id column, about 75 MB per 1M ids). Then each file's row group by its id statistics, projecting `(business_date, id, <promoted fields>)` or `doc`. Files read in parallel (8). `days()` from the planned layout's dates. `knownAt` plans the snapshot `snapshotAt(K)`. | snapshots that added files to the partition, from the snapshot log (`meta/Snapshot`) |
-| **iceberg-external** (same branch: `IcebergExternalPlugin`, `ExternalTable`, `KindConfig`) | any layout: id from identifier fields or named columns, date from a column, `day(ts)` or the partition spec; a table with no date is current-only | the same planned scan when the date is a partition or has column bounds; otherwise the per-day **id index** it already builds (`id-index-mb`); a table with no date has no history (`DRS-1012`) | as lake-iceberg |
-| **iceberg** (develop: `IcebergTable`, `IcebergLake`; kept as `engine: library` on the branch) | as lake-iceberg | the default (it re-reads the Parquet footer on every read) | none |
-| **cassandra** (branch `worktree-agent-ad01b2d6c9c414a21`: `CassandraSourcePlugin`, `CassandraLayout`, `DayReads`) | data table `PRIMARY KEY ((business_date, generation, bucket), id)`; **`entity_days`** `PRIMARY KEY ((kind, id), business_date)` DESC, written for every row; `kind_days` per date with its `generation` and `buckets` | `days()` = one single-partition range read: `SELECT business_date FROM entity_days WHERE kind=? AND id=? AND business_date >= ? AND business_date <= ?`, filtered by `kind_days` (an `entity_days` row may outlive its data). Then one token-aware point read per date (generation and bucket computed locally), in parallel. The documents cannot come from one query: `business_date` is in the data table's partition key. No `knownAt` (one generation kept, `DRS-1007`). | 1 (one generation kept) |
+| **lake-iceberg** (`IcebergSourcePlugin`, `KindTable`, `NativeKindTable`, `lake-iceberg` `scan/Planner`, `scan/Pruning`) | one table per kind; `id`, `doc`, `business_date`, promoted columns (`LEGS.CURRENCY` as `LEGS__CURRENCY`); partitioned `identity(business_date)`, **sorted by id**, files of about 250k rows with disjoint id ranges, 1 MB row groups; manifests keep id bounds | **One planned scan**: `id = X AND business_date BETWEEN from AND to`, pruned by partition summaries and the manifests' id bounds, gives about one file per day with no per-day id map (an id map reads the whole day's id column, about 75 MB per 1M ids). Then each file's row group by its id statistics, projecting `(business_date, id, <promoted fields>)` or `doc`. Files read in parallel (8). `days()` from the planned layout's dates. `knownAt` plans the snapshot `snapshotAt(K)`. | snapshots that added files to the partition, from the snapshot log (`meta/Snapshot`) |
+| **iceberg-external** (`IcebergExternalPlugin`, `ExternalTable`, `KindConfig`) | any layout: id from identifier fields or named columns, date from a column, `day(ts)` or the partition spec; a table with no date is current-only | the same planned scan when the date is a partition or has column bounds; otherwise the per-day **id index** it already builds (`id-index-mb`); a table with no date has no history (`DRS-1012`) | as lake-iceberg |
+| **cassandra** (`CassandraSourcePlugin`, `CassandraLayout`, `DayReads`) | data table `PRIMARY KEY ((business_date, generation, bucket), id)`; **`entity_days`** `PRIMARY KEY ((kind, id), business_date)` DESC, written for every row; `kind_days` per date with its `generation` and `buckets` | `days()` = one single-partition range read: `SELECT business_date FROM entity_days WHERE kind=? AND id=? AND business_date >= ? AND business_date <= ?`, filtered by `kind_days` (an `entity_days` row may outlive its data). Then one token-aware point read per date (generation and bucket computed locally), in parallel. The documents cannot come from one query: `business_date` is in the data table's partition key. No `knownAt` (one generation kept, `DRS-1007`). | 1 (one generation kept) |
 | **postgres** lake plugin (Drishti Lake's PostgreSQL store: one table `<domain>__<table>` per table, partitioned by `business_date`, read from its segment log) | one row per entity per date | the lake reader's range read of the table's segments for the entity and dates (one scan of the listed segments, partitions pruned by date); `days()` the same without `doc` | `null` |
 | **jdbc** query mode (`query.<kind>` with `:id` and `:asOf`) | a site's own SQL | an optional `history.<kind>` query with `:id`, `:from`, `:to` (documented in `JDBC_QUERIES.md`); without it the default per-day loop of the existing query | from a `generation` column when the query returns one |
 | **duckdb** (`DuckDbLayout`, `<domain>.entities`, promoted columns) | a row per entity per date | one query with `BETWEEN` as table-mode JDBC, promoted columns read directly | `null` |
@@ -1480,7 +1469,7 @@ a key of `application.yaml` or a `@ConfigurationProperties` binding is not in th
 
 **Super scale (CLUSTER_GUIDE.md › Super scale: 500 GB of JSON a day for seven years (design, not built), section 10, not built).** A slice is `(table, business day, group)`; each slice has owners on the ring
 (`hash(table, day, group)`, 64 virtual nodes, 2 owners for the `hot-days`). A history of one entity spans one slice per day, so the days
-spread over owners. `HistorySlices` (built with that design) groups the window's days by `owners[0]` of each day's slice
+spread over owners. A `HistorySlices` step (part of that design) would group the window's days by `owners[0]` of each day's slice
 (the group comes from the day's range map, section 9.1 there), sends one `/net/history` per owner with its days, merges, and reads any
 owner that does not answer within `forward-timeout` from S3 itself (section 10.3 there: anyone can read anything). 30 days on a ring of
 10 servers is at most 10 calls in parallel.
@@ -1514,7 +1503,7 @@ owner that does not answer within `forward-timeout` from S3 itself (section 10.3
 | 30 days, Cassandra | < 100 ms (estimate) | one `entity_days` read and 30 point reads of about 5 ms in parallel |
 
 **Iceberg.** The Iceberg builder measured one entity at **54 ms** median (native engine, doc cache emptied; 94 ms for a past date not yet
-read) against Delta's **4.3 ms** warm (ICEBERG_CONNECTOR.md section 17 on the branch). Thirty single reads would cost 1.6 s one after
+read) against Delta's **4.3 ms** warm. Thirty single reads would cost 1.6 s one after
 another, or about 300–600 ms eight at a time, and each new day also reads its whole id column for the id map. History must not go that
 way on Iceberg: the planned scan (section 10) prunes to one file per day by the manifests' id bounds, reads no id map, and reads only the
 needed columns, so the per-day cost is a footer (cached by the native engine) and one row group.
@@ -1675,12 +1664,11 @@ The same service answers `drishti.py history` (REST), the export routes, the fie
 | Test | Checks |
 |---|---|
 | `HistoryRangeTest` (engine) | every row of section 4.2: bare number, `30D`, `2W`, `3M`, `1Y`, `YTD`, `MTD`, `QTD`, `FROM … [TO …]`, `DIFF`, case, `<GO>`; never the first word; ids with spaces; operators and `*` stay searches |
-| `HistoryWindowTest` | data days vs calendar days over the business calendar (weekends, holidays), the baseline day, `max-days` from pack and server, `DRS-4021`, `DRS-4022` |
-| `HistoryRowsTest` | latest version per day, snapshot lookback days skipped, effective days carried and marked, `changed` against the baseline, `ignore-changes`, parts counts, summary (high/low with dates, change %), diff rows equal `DocumentDiff`'s |
-| `HistorySpecTest` | the schema of section 6.1, defaults, every `DRS-2061` problem, unknown keys as warnings |
-| `HistoryCacheTest` | a new `dataVersion` misses; no version, no caching; size bound |
+| `HistoryServiceTest` | data days vs calendar days over the business calendar, the baseline day, the limits and their codes, latest version per day, `changed`, the summary and the diff rows |
+| `HistoryCacheBoundTest`, `HistoryCacheMasksTest` | the cache: size bound, a new `dataVersion` misses, masks never cross people |
+| `HistoryBlockProblemsTest`, `ShippedHistoryBlocksTest` | the schema of section 6.1, its problems and warnings; every shipped `history:` block is valid |
 | `SourceRouterHistoryTest` | two connectors in read order split a range by coverage; peers asked only for the rest; a slow connector gives `partial` with `DRS-1014`; the budget is shared |
-| `HistoryControllerTest` (server) | masks on every row (a masked field is never `changed` and not in the summary), `requireOpen`, every error code, the answer's shape equals the fixture's (field by field), `~` ids |
+| `HistoryApiTest` (server) | masks on every row (a masked field is never `changed` and not in the summary), `requireOpen`, every error code, the answer's shape equals the fixture's (field by field), `~` ids |
 | console `test_history_routes.py` | `/go` redirects, `/v/…?days=` redirect, pick list with `days`, the template renders both shapes from the fixtures, missing data and `DRS-1012` pages |
 | `test_history_export.py` | names, BOM and CRLF, the formula guard, the JSON as served |
 | `tools/test_drishti_cli.py` | `history` text, `--json`, `--csv`, `--changes-only`, exit codes |
@@ -1722,7 +1710,7 @@ than 10,000 entities, deletes its folder at the end and exits 1 on a missed targ
 
 ### 22. Open questions
 
-All five were decided by the product owner on 2026-10-20, before the build started.
+All four were decided by the product owner on 2026-10-20, before the build started.
 
 1. **"As first reported."** Should a mode show each day as it was known at the end of that day (bitemporal, for audit), beside "latest"
    and "known at K"? It needs one time-travel layout per day on Delta and Iceberg: affordable for 30 days, not for 366.
@@ -1734,8 +1722,6 @@ All five were decided by the product owner on 2026-10-20, before the build start
    **Decided: with write-back's forms.** The block is edited as YAML and checked by `sutra lint` and the deploy check.
 4. **Ranges over a pick list** (`EQ sector=airlines 30`: many equities over time) are BI's job; keep them out of the command for good?
    **Decided: left to BI** (the `history` data source, section 15.4). The command takes a range for one entity only.
-5. **Tutorial numbering:** the ask names tutorial 1, Part E; 20 is not used on develop today. Keep 21?
-   **Decided: 21** (`docs/tutorials/01-first-15-minutes.md`).
 
 ## 3. lake-iceberg: Apache Iceberg on iceberg-core, with no Hadoop
 
@@ -1807,7 +1793,7 @@ lists every file under the table's location first, then reads the references: th
 entry status, so a file a kept snapshot may read is never taken) and the statistics files. A file not referenced and older than
 `--older-than-hours` (72 at least: longer than the longest load) is deleted; `--dry-run` lists them. Reading the references after the
 listing means a commit landing in between only adds references; the age keeps a load in flight safe. The sweep reads the table with
-lake-iceberg whichever engine wrote it, on local disk and in S3 alike (`IcebergOrphanFilesTest`).
+lake-iceberg whichever engine wrote it, on local disk and in S3 alike.
 
 ### Connector and data-source review (standards)
 
@@ -2471,7 +2457,7 @@ compute-demo book screen, two computed sources and two 250-point charts, 5.0 ms.
 ## 5. The content store: user content every node reaches
 
 Status: **built (Designs; BI content and BI runs; collaboration and notes; embed apps, pack switches and audit; governance proposals; load history), built.** Front-loaded from item 0 of write-back, the one Drishti database. Related:
-[section 6](#6-the-one-drishti-database-design-not-built) (the one Drishti database), [CLUSTER_GUIDE.md](../guides/CLUSTER_GUIDE.md#1-several-servers-as-one-drishtinet) (several servers),
+[section 6](#6-the-drishti-database) (the Drishti database), [CLUSTER_GUIDE.md](../guides/CLUSTER_GUIDE.md#1-several-servers-as-one-drishtinet) (several servers),
 [CONFIGURATION.md](../admin/CONFIGURATION.md) (`config/store/store.yaml`).
 
 ### 5.1 The problem
@@ -2594,8 +2580,7 @@ Each suite first probes its simulator (`com.ash.drishtiplatform.framework.testki
 `If-Match` put, a stale `If-Match` delete, then eight racing creates five times) and prints one line, for example
 `[S3 conditional writes] S3Mock 4.12.4 (in-process): create-only covered, update-if-match covered, delete-if-match covered, racing
 writers NOT atomic (skipped)`; a contract case that needs what the simulator does not honour is skipped with that reason, and the
-stand-in still covers it. The Iceberg native engine's table on S3 has the same pair (`NativeOnS3SimulatorTest`: S3Mock in-process,
-MinIO binary), beside the Docker-based `NativeOnS3Test`.
+stand-in still covers it. The Iceberg engine's tests on S3 are in the Drishti Lake repository.
 
 MinIO: the test (`com.ash.drishtiplatform.framework.testkit.s3.MinioServer`) takes the binary from `DRISHTI_MINIO_BIN`, else from the git-ignored tools
 cache (`DRISHTI_TOOLS_CACHE`, default `tools/cache/minio/`), else downloads it from `DRISHTI_MINIO_URL` (default: the official
@@ -2816,229 +2801,68 @@ the in-place restart (`Restarter`) triggered on every node when another node ins
 merged when read, like the audit). The pack state needs the store opened in the environment post-processor (packs load before the
 Spring context), so each node materialises the shared state to its local folders before the packs are read.
 
-## 6. The one Drishti database (design, not built)
+<a id="6-the-one-drishti-database-design-not-built"></a>
+## 6. The Drishti database
 
-Status: **design, not built** (`DrishtiDatabase`, `config/db/database.yaml`, the stamp and `db copy`); the write-back tables are built
-(2026-10-25) in the two existing complete schema files, on the identity database's pool
-([ARCHITECTURE.md › 31 Collaboration, write-back and approvals](ARCHITECTURE.md#31-collaboration-write-back-and-approvals)). To be built as **item 0 of write-back**, before write-back itself (decided by the product owner). The content store
-([section 5](#5-the-content-store-user-content-every-node-reaches))
-was front-loaded from it. Related:
-[ARCHITECTURE.md › 31 Collaboration, write-back and approvals](ARCHITECTURE.md#31-collaboration-write-back-and-approvals) (the edit log, lanes and overlays that live here), [CLUSTER_GUIDE.md](../guides/CLUSTER_GUIDE.md#1-several-servers-as-one-drishtinet) (several servers),
+The relational state Drishti owns is in one database, the identity database: users and roles, the write-back edit log and the records
+beside it. Related: [ARCHITECTURE.md › 31 Collaboration, write-back and approvals](ARCHITECTURE.md#31-collaboration-write-back-and-approvals)
+(the edit log, lanes and overlays that live here), [the content store](#5-the-content-store-user-content-every-node-reaches) (user content
+that every node reaches), [CLUSTER_GUIDE.md](../guides/CLUSTER_GUIDE.md#1-several-servers-as-one-drishtinet) (several servers) and
 [CONFIGURATION.md](../admin/CONFIGURATION.md) (the settings).
 
-### 6.1 The decision
+### 6.1 What lives in it, and what does not
 
-All relational state that Drishti owns lives in **one database**, the *Drishti database*. Identity already lives in one;
-the write-back edit log, its lanes, overlays and Drishti-owned data live in the same one, and so does anything relational added later.
-There is no second store to back up, secure, size or switch.
-
-- **PostgreSQL is the long-term choice** (several servers, a real deployment, backups by the site's DBAs).
-- **SQLite is the default**, for single-node setups: a Windows laptop, a demo machine, a developer. One file, nothing to install.
-- **You switch by configuration at any time**, through the planned `drishti.py db copy` (section 6.6). The code path is the same on both: the
-  same tables, the same SQL (with the few dialect differences kept in the two schema files and one small dialect class).
-
-```
-                       ┌──────────────────────────── the Drishti database ───────────────────────────┐
-  drishti-server ────▶ │ identity: users, roles, packs, preferences, tokens, sessions, audit, notes,  │
-  (one pool,           │           shares, threads, alerts, BI workspaces …           (today)        │
-   config/db/          │ write-back: drishti_edit_lane, drishti_edit_log, overlays, owned kinds      │
-   database.yaml)      │                                                                     │
-                       │ drishti_schema: the version stamp (section 6.5)                               │
-                       └────────────── SQLite file (default)  or  PostgreSQL (long term) ────────────┘
-
-  not here:  DuckDB (the BI engine: compute) · the lakes (Delta, Iceberg) · RocksDB caches · source systems
-```
-
-### 6.2 What lives in it, and what does not
-
-| Lives in the Drishti database | Does not |
+| Lives in the database | Does not |
 |---|---|
-| Identity: users, roles, packs per user, preferences, API tokens, sessions, the audit trail | **DuckDB**, the BI engine: it is compute over the lakes and BI files, rebuilt from them, never a system of record |
-| Collaboration: notes, shares, threads, comments, mentions, inbox and outbox | The **lakes** (Delta, Iceberg): source data, written only by the loader (`lake build`, `lake publish`) |
-| BI workspaces, items, versions, usage and BI runs only with `drishti.items.store: jpa` / `drishti.analytics.runs.store: local` (one node); by default they live in the content store and the `drishti_bi_*` and `drishti_bi_run*` tables are read only by a node on `jpa` ([section 5](#5-the-content-store-user-content-every-node-reaches) section 6.9); the content store's table `drishti_content` when `config/store/store.yaml` says `sqlite` or `postgres` ([section 5](#5-the-content-store-user-content-every-node-reaches)) | **Caches** (RocksDB, layout and fingerprint caches): derived, safe to delete |
-| Write-back (built): `drishti_edit_lane`, `drishti_edit_log`, `drishti_edit_request` (changes awaiting approval), `drishti_overlay`, `drishti_owned`, `drishti_edit_version` (each record's version) and `drishti_edit_cursor` (how far the reactive triggers and a follower of an edit primary have read each lane) ([ARCHITECTURE.md › 31 Collaboration, write-back and approvals](ARCHITECTURE.md#31-collaboration-write-back-and-approvals) sections 6.5, 6.7, 6.11 and 19). New tables only: the schema version does not move | **Source systems** (connector databases and other systems of record): Drishti reads them, and writes to them only through a connector's `writes:` |
-| Compute approvals (built): `drishti_compute_request` (requests to approve what a connector or pool requires) and `drishti_compute_approval` (the approved items, revocable) ([README.md](../guides/rupaka/README.md) section 6.6) | Locked Python environments, staged jars and request scratch folders: files under `<data dir>/compute/` |
-| Administrators' switches (built): `drishti_switch` (commands and packs on or off, each with its hybrid-logical-clock stamp and node) and `drishti_switch_log` (every change, with who and why); the system of record that Drishti*net gossip spreads ([ADMIN_GUIDE.md (Functions)](../guides/ADMIN_GUIDE.md#206-where-it-is-kept)). New tables only: the schema version does not move | |
-| Anything relational added later | Files that are documents by nature (Sutras, packs, connector and net configuration): they stay files under `config/` |
+| Identity: users, roles, packs per user, preferences, API tokens, sessions, the audit trail, the access log | **DuckDB**, the BI engine: it is compute over the lakes and BI files, rebuilt from them, never a system of record |
+| Collaboration: shares, threads, comments, mentions, inbox and outbox, the holds and seals | The **lakes** (Delta, Iceberg): source data, written only by the loader (`lake build`, `lake publish`) |
+| Designs imported from earlier releases, BI workspaces, items and runs when the stores named in section 5.9 are the database ones; the content store's table `drishti_content` when `config/store/store.yaml` says `sqlite` or `postgres` | **Caches** (RocksDB, layout and fingerprint caches): derived, safe to delete |
+| Write-back: `drishti_edit_lane`, `drishti_edit_log`, `drishti_edit_request`, `drishti_overlay`, `drishti_owned`, `drishti_edit_version`, `drishti_edit_cursor` | **Source systems**: Drishti reads them, and writes to them only through a connector's `writes:` |
+| Compute approvals (`drishti_compute_request`, `drishti_compute_approval`), administrators' switches (`drishti_switch`, `drishti_switch_log`), Admin edits of connectors (`drishti_override`, `drishti_override_log`) and GenUI boards (`drishti_genui_board`) | Files that are documents by nature (Sutras, packs, connector and net configuration): they stay under `config/`; locked Python environments, staged jars and scratch folders: under the data folder |
 
-The rule for a new feature: **state Drishti owns and must not lose, with rows and keys, goes in the Drishti database.** A feature
-never opens its own SQLite file or its own schema.
+A feature that keeps state Drishti owns, with rows and keys, uses this database; it does not open a database file of its own.
 
-### 6.3 SQLite or PostgreSQL
+### 6.2 SQLite or PostgreSQL
 
-| | SQLite (default) | PostgreSQL (long term) |
+| | SQLite (default) | PostgreSQL |
 |---|---|---|
 | For | one server: a laptop, Windows, a demo, a developer | several servers, production, managed backups |
-| Install | nothing: a file under the data folder | a PostgreSQL 14+ server (or RDS / Aurora PostgreSQL) |
-| Writers | one at a time (WAL: readers never wait; `busy_timeout`, `IMMEDIATE` transactions) | many |
-| Several Drishti servers | each has its own file; nothing is shared (write-back: section 6.8 and APPROVALS_GUIDE.md › The design and its reasons, section 11) | all share one database: identity, roles and the edit log are cluster-wide |
-| Backup | copy the file with the server stopped, or the planned `drishti.py db copy` to a new file | the DBA's backups, point-in-time recovery |
+| Install | nothing: a file under the data folder (`identity/drishti.db`) | a PostgreSQL server |
+| Writers | one at a time (WAL: readers never wait) | many |
+| Several Drishti servers | each has its own file; nothing is shared | all share one database: identity, roles and the edit log are cluster-wide |
+| Backup | copy the file with the server stopped | the database administrator's backups, point-in-time recovery |
 
-The two are equals in the code: every query is tested on both; neither is a "test" database.
+Both are equals in the code: the same tables and the same queries, with the few dialect differences kept in the two schema files.
+The database is chosen by the settings `drishti.identity.database-url`, `database-user` and `database-password`
+([CONFIGURATION.md](../admin/CONFIGURATION.md#drishtiidentity--users-passwords-and-the-identity-database)); the password is given through
+the environment or the settings files, never written in `application.yaml`. Changing from SQLite to PostgreSQL does not copy the rows:
+the new database starts with the schema only.
 
-### 6.4 No migrations: two complete schema files
+### 6.3 The schema: two complete files, no migrations
 
-**No database migrations, ever.** No Flyway, no Liquibase, no numbered `ALTER` scripts, no column fix-ups in Java.
+There are exactly two schema files in `drishti-identity` (`db/schema-sqlite.sql`, `db/schema-postgres.sql`), one per kind, each the
+**complete** schema: every table, column and index. There are no migrations and no version history; the difference between a database
+and the release's file is worked out from the two (`IdentitySchema`, `SchemaDiff`).
 
-- There are **exactly two schema files**, one per kind, each the **complete** schema: every table, column, key and index Drishti uses.
-  They move from `drishti-identity` to the module that owns the Drishti database (`db/schema-sqlite.sql`, `db/schema-postgres.sql`).
-- They are **applied at every start, idempotently**: `CREATE TABLE IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`. A fresh database
-  gets everything; an existing one at the same version is left as it is. A **new table** in a release is simply created by this step.
-- A **parity test** reads both files and checks they define the same tables, the same columns (by name, nullability and a mapped type:
-  `TEXT`↔`VARCHAR`, `INTEGER` 0/1↔`BOOLEAN`, `INTEGER PRIMARY KEY AUTOINCREMENT`↔`BIGSERIAL`), the same primary, unique and foreign keys
-  and the same indexes. A change to one file without the other fails the build.
-- A change to an **existing table's shape** (a column added, removed, retyped, a key changed) is made in both files, bumps the schema
-  version (section 6.5), and is reached by an existing database through `db copy` (section 6.6), never by an `ALTER`.
-
-```
- release N                       release N+1 (a column added to drishti_note)
- schema-sqlite.sql   (v4)        schema-sqlite.sql   (v5)   ─┐  parity test: same tables, columns, keys
- schema-postgres.sql (v4)        schema-postgres.sql (v5)   ─┘
-          │                                 │
-  existing db (v4) ── start N+1 ──▶ refused: "made by schema 4, this server needs 5: drishti.py db copy …"   (planned)
-          └──────────── drishti.py db copy ──▶ fresh db (v5) built from the complete schema, rows copied ──▶ start   (planned)
-```
-
-Why: a complete file is the truth you can read in one place; there is no chain of scripts to replay, reorder or repair, and SQLite's
-limited `ALTER TABLE` never shapes the design.
-
-### 6.5 The schema version stamp
-
-A one-row table holds the stamp:
-
-```sql
-CREATE TABLE IF NOT EXISTS drishti_schema (
-    id          INTEGER   PRIMARY KEY CHECK (id = 1),
-    version     INTEGER   NOT NULL,          -- the schema files' version, written in their first line
-    written_by  TEXT      NOT NULL,          -- the Drishti release that built the database
-    written_at  TIMESTAMP NOT NULL
-);
-```
-
-At start, after the idempotent apply:
-
-| The database | The server |
+| Start | What the server does |
 |---|---|
-| empty (new) | builds it from the complete schema and stamps it with the files' version |
-| stamped with the files' version | starts |
-| stamped with another version (older or newer) | **refuses to start**, naming both versions and the command: `the Drishti database was made by schema 4; this server needs schema 5. Stop the servers and run: drishti.py db copy --from config/db/database.yaml --to <new database.yaml>` |
-| not stamped (made by an older release) | compares its tables with the schema; if every existing table already has the schema's columns and keys it stamps it and starts, otherwise it refuses as above |
+| Default | runs the file (every statement is `IF NOT EXISTS`), adds a column the database still lacks, and warns, with the statements to run, about a difference it never changes itself (a column's type or `NOT NULL`) |
+| `drishti.identity.schema-verify-only: true` (the production default) | changes nothing; any difference refuses the start and names each one with the statements that fix it, for the database administrator to run |
 
-The version moves only when an existing table changes shape; a release that only adds tables keeps it.
+The tests compare both files and check that the differences are found (`SchemaDiffTest`, `PostgresSchemaDiffTest`,
+`SchemaPortableTypesTest`). The rule a production upgrade keeps is in [PRODUCTION_STANDARD.md](../admin/PRODUCTION_STANDARD.md).
 
-### 6.6 Switching and upgrading: `db copy`
+### 6.4 Several servers
 
-Switching from SQLite to PostgreSQL, from PostgreSQL to another PostgreSQL, or upgrading across a schema version is **one command**:
-
-```
-drishti.py db copy --from config/db/database.yaml --to config/db/database.postgres.yaml [--check] [--batch 5000]   # planned, not built
-```
-
-1. **Refuses** while a server uses the source (it checks the cluster's members and the SQLite lock); the copy needs the servers stopped.
-2. **Builds a fresh target** from the complete schema of the target's kind (it refuses a target that already has tables, unless
-   `--replace`).
-3. **Copies the rows** table by table in foreign-key order, in batches, columns matched by name: a column new in the target takes its
-   declared default; a column the target no longer has is listed and needs `--drop-columns` to proceed. Sequences (PostgreSQL) are set
-   past the highest copied key.
-4. **Checks** row counts per table and a checksum of every key column; any difference fails the copy and leaves the source untouched.
-5. **Stamps** the target with the schema version and prints the line to put in `database.yaml`.
-
-The source is never changed, so going back is pointing `database.yaml` at it again. `--check` does everything except the writes and
-reports what would be copied. Admin → Database shows the kind, the version, the size per table and the command for a copy.
-
-### 6.7 Configuration: `config/db/database.yaml` (planned)
-
-The database has its own file, like `config/connectors/` and `config/net/`, never in `application.yaml`. `application.yaml` keeps only
-the pointer:
-
-```yaml
-drishti:
-  db:
-    file: ${DRISHTI_DB_FILE:./config/db/database.yaml}   # the Drishti database; ready-made files in config/db.examples/
-```
-
-The planned `config/db/database.yaml` (not shipped yet):
-
-```yaml
-kind: sqlite                     # sqlite (default, one server) | postgres (several servers, production)
-sqlite:
-  file: ${drishti.data.dir}/identity/drishti.db     # under the data folder; the same file identity uses today, so an upgrade keeps it
-postgres:
-  url: ${DRISHTI_DB_URL:${DRISHTI_IDENTITY_DB_URL:}}            # jdbc:postgresql://db:5432/drishti
-  user: ${DRISHTI_DB_USER:${DRISHTI_IDENTITY_DB_USER:}}
-  password: ${DRISHTI_DB_PASSWORD:${DRISHTI_IDENTITY_DB_PASSWORD:}}   # only a ${ENV} placeholder; a literal is refused at start
-pool:
-  size: 20                       # PostgreSQL; SQLite (one writer) keeps 8
-  min-idle: 2
-  idle-timeout: 10m
-  max-lifetime: 30m
-  connection-timeout: 10s
-  leak-threshold: 60s
-  statement-timeout: 5m          # PostgreSQL only
-```
-
-- **The identity database settings move here:** `drishti.identity.database-url`, `database-user`, `database-password` and
-  `database-pool-size` leave `application.yaml`. The identity block keeps what is not about the database (passwords, lockout, the seed
-  administrator, `refresh-seconds`). A server that still finds one of the moved keys set starts, uses it, and warns once naming
-  `config/db/database.yaml` (planned); the old `DRISHTI_IDENTITY_DB_*` environment names keep working through the placeholders above.
-- `drishti.db.pool` in `application.yaml` stays as the default pool of the **database connectors**; the Drishti database's own pool is
-  the `pool:` above.
-- The password is only ever a `${ENV}` placeholder (the same rule as connector files).
-
-### 6.8 Several servers
-
-| Setup | The Drishti database | Write-back's edit log ([ARCHITECTURE.md › 31 Collaboration, write-back and approvals](ARCHITECTURE.md#31-collaboration-write-back-and-approvals) section 6.11) |
+| Setup | The database | Write-back's edit log ([ARCHITECTURE.md › 31](ARCHITECTURE.md#31-collaboration-write-back-and-approvals) section 6.11) |
 |---|---|---|
 | one server | SQLite (or PostgreSQL) | in the same database |
-| several servers, PostgreSQL | **one shared database**: identity and the edit log cluster-wide | in it: the full guarantee |
+| several servers, PostgreSQL | one shared database: identity and the edit log cluster-wide | in it: the full guarantee |
 | several servers on AWS, no PostgreSQL | SQLite per server | S3 conditional writes |
 | several servers, neither | SQLite per server | one named *edit primary* holds it; the others forward |
 
-PostgreSQL is what makes a cluster one system for everything Drishti owns; a cluster on SQLite works, and Admin → Edits and
-Admin → Database say plainly what is not shared.
-
-### 6.9 Today and the change
-
-| Today | After item 0 |
-|---|---|
-| `IdentityDatabase` in drishti-identity opens the pool and applies `db/schema-*.sql` (idempotent, "no migrations") | a `DrishtiDatabase` opens the one pool and applies the two complete files; identity, write-back and later features take their connections from it |
-| on SQLite three column fix-ups run in Java (`ensureHoldRange`, `ensureTokenScopes`, `ensureShareViewState`) | removed: the columns are in the complete schema; an older database without them is stamped only if it has them, otherwise `db copy` |
-| settings in `application.yaml` under `drishti.identity.database-*` | `config/db/database.yaml` (planned); a pointer in `application.yaml` |
-| no stamp, no parity test | `drishti_schema` and the parity test |
-
-### 6.10 Build plan
-
-| Step | What | Accepted when |
-|---|---|---|
-| 0.1 | `DrishtiDatabase` (pool, dialect, idempotent apply), the schema files moved, `drishti_schema`; identity uses it | every identity test passes on SQLite and PostgreSQL unchanged |
-| 0.2 | planned: `config/db/database.yaml`, `config/db.examples/`, the pointer, the moved keys with their warning | an older data folder starts with its users, roles and tokens and no setting changed |
-| 0.3 | the parity test; the column fix-ups removed | a column in one file and not the other fails the build |
-| 0.4 | planned: `drishti.py db copy` (and `--check`), the refusal on a version mismatch, Admin → Database | SQLite → PostgreSQL → SQLite round trip gives identical rows; a mismatched stamp refuses to start with the command named |
-| 0.5 | docs: CONFIGURATION, the admin guide, a tutorial step (UI, CLI, YAML) | the docs tests pass |
-
-The edit-log tables of write-back ([ARCHITECTURE.md › 31 Collaboration, write-back and approvals](ARCHITECTURE.md#31-collaboration-write-back-and-approvals) section 6.7) are added to both files in W1, on this base (built
-2026-10-25, in the files under `drishti-identity` until they move; the parity test covers them).
-
-### 6.11 Tests
-
-- **Parity:** the two files define the same tables, columns, keys and indexes.
-- **Idempotent:** applying the schema twice changes nothing; a new table is created on an existing database.
-- **Stamp:** a database stamped with another version refuses to start and names `db copy`; an unstamped one with the right shape is stamped.
-- **Copy:** SQLite → PostgreSQL → SQLite keeps every row (counts and key checksums); a dropped column needs `--drop-columns`; a running
-  server blocks the copy.
-- **Upgrade:** an older data folder starts with its users and settings; the old environment names still reach PostgreSQL.
-
-### 6.12 Decisions (product owner, 2026-10-20)
-
-1. **One Drishti database** for all Drishti-owned relational state: identity, the write-back edit log, lanes, overlays and owned data,
-   and anything relational later. PostgreSQL long term; SQLite the default for single-node setups; switch by configuration at any time.
-2. **No migrations, ever:** two complete schema files (SQLite, PostgreSQL), applied idempotently at start, kept equal by a parity test.
-3. **Switching or upgrading is `drishti.py db copy` (planned):** a fresh database from the complete schema with the rows copied; a schema version
-   stamp makes the server refuse a mismatch and name the command.
-4. **Its own configuration file** (planned), `config/db/database.yaml` (`kind: sqlite | postgres`, the SQLite file under the data folder, the
-   PostgreSQL url, user and password as `${ENV}`, the pool); the identity database settings move there; `application.yaml` keeps a pointer.
-5. **DuckDB is compute, not this store.**
-6. Built as **item 0**.
+PostgreSQL is what makes a cluster one system for everything Drishti owns; a cluster on SQLite works, and Admin → Edits says plainly
+what is not shared.
 
 ## 7. Loading: the data inbox and the load rules (internal)
 

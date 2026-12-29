@@ -499,7 +499,7 @@ Tools 1.1.0 (as before). Applications built on this release: **Drishti Genomics 
 
 ## Known issues
 
-Items carried to i9f, each with its reason, are in [docs/plans/I9F_CARRY_IN.md](docs/plans/I9F_CARRY_IN.md). The ones a user can meet:
+Items carried to i9f, each with its reason, are in `docs/plans/I9F_CARRY_IN.md`. The ones a user can meet:
 
 1. **Banking is not in this release.** Drishti Banking 1.0.0 (market risk, exposure, the trading-system modules, the Risk, Trading
    and Market lenses, Drishti Risk 0.2.3) is released later. A site that runs banking **stays on `v2.9.11.i_9d`**; upgrading it to

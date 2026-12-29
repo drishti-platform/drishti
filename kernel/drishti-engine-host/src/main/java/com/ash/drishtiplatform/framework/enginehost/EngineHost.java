@@ -50,7 +50,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * The engines of this node (ENGINE_INTEGRATION_DESIGN sections 0.4 and 11, the minimal host): at start the engine lib folder is read once
+ * The engines of this node (ENGINES_IN_DRISHTI.md, the minimal host): at start the engine lib folder is read once
  * with {@code engine-host}'s {@link EngineLib} (a class loader per JAR, discovery by {@code ServiceLoader}, the version and licence checks),
  * each engine file of {@code config/engines} read strictly, every engine put in exactly one state with its words, and those switched on
  * started. No state of any engine stops the server, a module, a pack or another engine. Health and stats are polled onto a

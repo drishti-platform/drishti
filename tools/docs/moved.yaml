@@ -120,6 +120,7 @@ moved:
   - {from: 'docs/lenses/mockups/var-matured/README.md', to: 'docs/architecture/LENSES.md', how: merge}
   - {from: 'docs/plans/CSV_LOADERS.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'docs/plans/ELEMENTS_SPLIT_RUNBOOK.md', to: '', how: delete, note: 'deleted outright'}
+  - {from: 'docs/plans/ENGINE_INTEGRATION_DESIGN.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'docs/plans/G4_REHEARSAL.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'docs/plans/GAP_FORECAST.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'docs/plans/H2_INVENTORY.md', to: '', how: delete, note: 'deleted outright'}
@@ -129,6 +130,7 @@ moved:
   - {from: 'docs/plans/I9D_DEV_PINS.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'docs/plans/I9F_CARRY_IN.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'docs/plans/LAUNCHER_REVIEW.md', to: '', how: delete, note: 'deleted outright'}
+  - {from: 'docs/plans/R2_CUT_PLAN.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'docs/plans/RENDERER_PARITY_GAPS.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'docs/plans/SHADOW_GAPS.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'docs/strategy/BI_AND_POWER_BI.md', to: 'docs/guides/rupaka/README.md', how: merge}

@@ -348,7 +348,7 @@ files:
   - {path: 'docs/plans/CONSOLE_ON_SPRING_BOOT.md', class: keep, lane: B}
   - {path: 'docs/plans/CSV_LOADERS.md', class: delete, lane: B}
   - {path: 'docs/plans/ELEMENTS_SPLIT_RUNBOOK.md', class: delete, lane: B}
-  - {path: 'docs/plans/ENGINE_INTEGRATION_DESIGN.md', class: keep, lane: B}
+  - {path: 'docs/plans/ENGINE_INTEGRATION_DESIGN.md', class: delete, lane: B}
   - {path: 'docs/plans/FIGMA_INTEGRATION.md', class: keep, lane: B}
   - {path: 'docs/plans/FINANCIAL_CRIME.md', class: keep, lane: B}
   - {path: 'docs/plans/G4_REHEARSAL.md', class: delete, lane: B}
@@ -364,7 +364,7 @@ files:
   - {path: 'docs/plans/LAUNCHER_REVIEW.md', class: delete, lane: B}
   - {path: 'docs/plans/LENSES_PROPOSALS.md', class: keep, lane: B}
   - {path: 'docs/plans/QUANT_SERVICE.md', class: keep, lane: B}
-  - {path: 'docs/plans/R2_CUT_PLAN.md', class: keep, lane: B}
+  - {path: 'docs/plans/R2_CUT_PLAN.md', class: delete, lane: B}
   - {path: 'docs/plans/RENDERER_PARITY_GAPS.md', class: delete, lane: B}
   - {path: 'docs/plans/SHADOW_GAPS.md', class: delete, lane: B}
   - {path: 'docs/products/elements/v5.0.0/docs/API.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}

@@ -41,7 +41,7 @@
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-common</artifactId></dependency>
     <!-- stored outputs: written the one way Drishti Lake offers a host (LakeRowsLoad) -->
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-lake-host</artifactId></dependency>
-    <!-- the server's own, shared with every engine JAR (ENGINE_INTEGRATION_DESIGN section 0.5): provided here, compile in drishti-server -->
+    <!-- the server's own, shared with every engine JAR (docs/architecture/ENGINES_IN_DRISHTI.md): provided here, compile in drishti-server -->
     <dependency><groupId>com.ash.drishtiplatform.api.engine</groupId><artifactId>engine-api</artifactId><scope>provided</scope></dependency>
     <dependency><groupId>com.ash.drishtiplatform.api.engine</groupId><artifactId>engine-host</artifactId><scope>provided</scope></dependency>
     <!-- Drishti Math is the host's fourth family library (engine API 0.1.4): one copy per JVM, handed to every engine parent-first, with its natives (org.bytedeco); engine JARs carry neither -->

@@ -14,7 +14,7 @@
  * See the LICENSE file in the root of this repository for the full terms.
  */
 /**
- * Drishti hosts engines (docs/architecture/ENGINES_IN_DRISHTI.md; docs/plans/ENGINE_INTEGRATION_DESIGN.md sections 0, 5 and 11): the engine
+ * Drishti hosts engines (docs/architecture/ENGINES_IN_DRISHTI.md and the engine API specification): the engine
  * JARs of {@code <home>/lib/engines} opened through drishti-engine's {@code engine-host}, bound from {@code config/engines/<id>.yaml}, fed
  * through {@link com.ash.drishtiplatform.framework.enginehost.KindData} (the read API the router serves) with the caller's row rules and masks applied, and
  * answered, stored and published by the host. The server wires the ports ({@link com.ash.drishtiplatform.framework.enginehost.KindData},

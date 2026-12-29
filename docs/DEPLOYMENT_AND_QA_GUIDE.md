@@ -2057,7 +2057,7 @@ The ActiveMQ and RabbitMQ connectors' state folders (`data/state/`) are the exce
 
 ```text
 $ curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" localhost:18480/api/v1/admin/health | python3 -c "import json,sys; print(json.load(sys.stdin)['server'])"
-{'version': '2.5.0', 'uptimeSeconds': 567, 'java': '25.0.4.1', 'heapUsedMb': 637, 'heapMaxMb': 15576, 'threads': 67, 'cpus': 24}
+{'version': '<version>', 'uptimeSeconds': 567, 'java': '25.0.4.1', 'heapUsedMb': 637, 'heapMaxMb': 15576, 'threads': 67, 'cpus': 24}
 ```
 
 On this 64 GB machine the ceiling is `15576` MB (a quarter). Set it on purpose in the service's environment, with a collector that suits a server (`-XX:+UseZGC`, [OPERATIONS_GUIDE.md section 7](guides/OPERATIONS_GUIDE.md#53-running-as-services-systemd)):
@@ -2068,7 +2068,7 @@ Environment=JAVA_TOOL_OPTIONS=-Xmx2g -XX:+UseZGC     # in the systemd unit, or e
 
 ```text
 $ curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" localhost:18480/api/v1/admin/health | python3 -c "import json,sys; print(json.load(sys.stdin)['server'])"
-{'version': '2.5.0', 'uptimeSeconds': 7, 'java': '25.0.4.1', 'heapUsedMb': 866, 'heapMaxMb': 2048, 'threads': 64, 'cpus': 24}
+{'version': '<version>', 'uptimeSeconds': 7, 'java': '25.0.4.1', 'heapUsedMb': 866, 'heapMaxMb': 2048, 'threads': 64, 'cpus': 24}
 ```
 
 You should see `heapMaxMb` at `2048`. How big? Give the server a heap of **8 GB or more** when it serves a big lake or many live streams ([OPERATIONS_GUIDE.md section 11](guides/OPERATIONS_GUIDE.md#7-data-stores-lakes-and-feeds)); leave the machine memory for the BI engine (`drishti.analytics.query.memory-limit`, 768 MB by default, and its threads), and watch **Heap high** in monitoring: `sum(jvm_memory_used_bytes{area="heap"}) / sum(jvm_memory_max_bytes{area="heap"}) > 0.9` for ten minutes means raise it or lower a cache.
@@ -2129,7 +2129,7 @@ For **monitoring**, Prometheus scrapes `/actuator/prometheus` with `Authorizatio
 
 ```text
 {"status": "DEGRADED", "summary": {"failedToStart": 0, "packsWithProblems": 1, "sourcesDown": 1, "sourcesDegraded": 0, "sources": 16, "packs": 8},
- "server": {"version": "2.5.0", "uptimeSeconds": 1078, "java": "25.0.4.1", "heapUsedMb": 2069, "heapMaxMb": 3072, "threads": 83, "cpus": 24},
+ "server": {"version": "<version>", "uptimeSeconds": 1078, "java": "25.0.4.1", "heapUsedMb": 2069, "heapMaxMb": 3072, "threads": 83, "cpus": 24},
  "sutras": {"hotReload": "WATCHING", "problemFiles": 0}, "live": {"streams": 0, "p50Ms": 0.0, "frames": 0, "droppedFrames": 0, "topics": 2000, "p99Ms": 0.0}}
 ```
 
@@ -2143,7 +2143,7 @@ Run these from the Drishti folder (the repository root, or the install folder of
 $ python3 tools/drishti.py doctor --server http://localhost:18480
 GREEN  java                    /usr/lib/jvm/java-25-openjdk-amd64/bin/java: Java 25.0 (Ubuntu)
 GREEN  server jar              <your folder>/lib/drishti-server-<version>-exec.jar (version <version>)
-GREEN  python                  /usr/bin/python3: Python 3.14.4
+GREEN  python                  /usr/bin/python3: Python 3.13.15
 GREEN  python pyyaml           installed
 YELLOW python deltalake        not installed (needed for data ingest --store delta)
                                fix: the two pip commands (requirements.txt, then config/compute/locks/python.lock; Drishti installs nothing)
@@ -2157,8 +2157,6 @@ YELLOW server                  http://localhost:18480: version <version>, java 2
 GREEN  token                   accepted; this token acts as drishti-dev-admin: scopes bi:write, design:write, loads:write, packs:admin
 doctor: 0 red, 3 yellow
 ```
-
-(This output is to be re-run: the jar name in it is newer than the run that printed the versions.)
 
 The **audit log** is the other thing to watch. Everything an administrator does is in it:
 
@@ -2178,7 +2176,7 @@ You should see the story of section 13.2, filtered to the development administra
 
 ```text
 $ curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" localhost:18480/api/v1/admin/health | python3 -c "import json,sys; print(json.load(sys.stdin)['server']['version'])"
-2.5.0
+<version>
 $ curl -s localhost:18480/actuator/health/readiness
 {"status":"UP"}
 ```

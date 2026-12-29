@@ -14,7 +14,7 @@
 
   See the LICENSE file in the root of this repository for the full terms.
 -->
-<!-- Not a module of the Drishti reactor (engines are built outside it, ENGINE_INTEGRATION_DESIGN 13 and the guard A7). It stands here only
+<!-- Not a module of the Drishti reactor (engines are built outside it, docs/architecture/ENGINES_IN_DRISHTI.md). It stands here only
      until the repository drishti-engines exists (EN-52); then the folder moves there unchanged. Built like engine-sample. -->
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>

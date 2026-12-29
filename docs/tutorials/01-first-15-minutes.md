@@ -194,7 +194,7 @@ form:
 
 Click the **BI** icon (or type `BI` and press Enter).
 
-You should see the BI home: a menu on the left (Home, Catalogue, My workspace, Datasets, Insights and so on) and, in the middle, the sections *Recent*, *Favourites*, *Certified for you* and *Shared with me*, which fill as you use BI. Business intelligence is Drishti's second front: reports and boards built on models and datasets, with their own guide ([../guides/rupaka/README.md](../guides/rupaka/TABLES_AND_MODELS.md)) and tutorial
+You should see the BI home: a menu on the left (Home, Catalogue, My workspace, Datasets, Insights and so on) and, in the middle, the sections *Recent*, *Favourites*, *Certified for you* and *Shared with me*, which fill as you use BI. Business intelligence is Drishti's second front: reports and boards built on models and datasets, with their own guide ([../guides/rupaka/README.md](../guides/rupaka/README.md)) and tutorial
 ([the reports tutorial, Part A](../guides/rupaka/REPORTS.md#part-a--your-first-bi-report)). The shipped models read the same lakes.
 
 **From the command line** (with the token of Step 9) `python3 tools/drishti.py bi catalogue list` prints the catalogue, one model or dataset a line.
@@ -214,10 +214,10 @@ Press **Create token**.
 You should see the secret (it starts `drk_`). It is shown **once**: copy it now and keep it in a file only you can read, then point the command line at it:
 
 ```bash
-mkdir -p <token file>s && cat > <token file>s/tutorial.token     # paste the secret, press Enter, then Ctrl+D
-chmod 600 <token file>s/tutorial.token
+mkdir -p <token folder> && cat > <token folder>/tutorial.token     # paste the secret, press Enter, then Ctrl+D
+chmod 600 <token folder>/tutorial.token
 export DRISHTI_SERVER=http://localhost:18480
-export DRISHTI_TOKEN=$(cat <token file>s/tutorial.token)
+export DRISHTI_TOKEN=$(cat <token folder>/tutorial.token)
 ```
 
 (The IDE's QA walk keeps it in `data/qa/token.txt` instead: [IDE_GUIDE.md](../guides/IDE_GUIDE.md). The folder `data/` is git-ignored.)

@@ -30,6 +30,8 @@
 - **Messages about old settings name no internal release code.** The log lines and refusals for the old hot-memory keys and the old
   `python.engines` form, and the Configuration reference, say these forms are removed in the next major release; the name comes from one
   place in the server.
+- **Documentation checked against the code.** Architecture, deployment and data pages name classes, tests, tools and settings that exist and say what is designed but not built; three built or finished plan documents are removed.
+
 - **The pages no longer load the Elements grid's compatibility adapter.** No page used it; every page draws the same. The integration guide's section 14 now describes a grid page built on the grid's own options, and Help no longer lists the adapter's reference page.
 - **A guard keeps other companies' product names out.** `config/names-not-used.txt` lists them; the commit gate (`guard names-not-used`) fails on any of them in a tracked file or a file name. Vendored folders and released changelog sections are not read.
 - **The measure-formula converter has a neutral name.** `drishti.py bi formula "FORMULA"` and `POST /api/v1/tables/editor/formula` with `{formula}`
@@ -684,7 +686,7 @@ The structure release; pins: Rachana 1.7.0, Elements 3.8.1, Lake 0.9.5, Tools 1.
   `--expect-es`; with no module the PASS line names the kernel steps). Moving a running single install: `UPGRADE_FROM_SINGLE_INSTALL.md` in the Banking repository.
   The demo accounts are two (`drishti-dev-analyst` and `drishti-dev-market`); `drishti.rachana.libraries.bundled-names` names the Rachana libraries an install
   bundles; the pinned Lake is **0.9.4** (the lake files list `lake.lakes.files`, `lake.business.today`, promoted nested columns in `lake check`; the Lake wheel is
-  checked at run time against `lib/lake-wheel.pin` and installed by the operator, never by the tools). What is carried to i9f: [docs/plans/I9F_CARRY_IN.md](docs/plans/I9F_CARRY_IN.md).
+  checked at run time against `lib/lake-wheel.pin` and installed by the operator, never by the tools). What is carried to i9f: `docs/plans/I9F_CARRY_IN.md`.
 
 - **The module API proxy finished (KERNEL_AND_MODULES.md 9.5), banking's pass-through handlers retired onto it**: `/m/<id>/api/<path>` forwards to
   the server's `/api/v1/<prefix>/<path>` as the person for exactly the endpoints a module declares under `api:` in its `console/plugin.yaml`

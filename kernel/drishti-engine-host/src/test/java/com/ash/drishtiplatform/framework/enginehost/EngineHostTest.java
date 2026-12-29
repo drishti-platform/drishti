@@ -38,7 +38,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * The drop-in proof inside Drishti's host (ENGINE_INTEGRATION_DESIGN 0.11): the sample engine's JAR copied into a temporary lib folder is
+ * The drop-in proof inside Drishti's host (ENGINES_IN_DRISHTI.md): the sample engine's JAR copied into a temporary lib folder is
  * found, checked, bound from its engine file and run; it answers through the host's inputs, its health and stats reach the board; suspend
  * and resume keep its answers; a licence that does not grant its product and a JAR built for a newer API are refused in words; a removed
  * JAR is "not installed" at the next start, and nothing else is affected by any of it.

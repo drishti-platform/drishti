@@ -48,7 +48,7 @@ The pivot engine, tables and models, reports and dashboards, the Notebook and Py
 
 | # | Tutorial | You will | Status |
 |---|---|---|---|
-| 10 | [The AI assistant](10-ai-assistant.md) | not in this release: the console shows no AI page and the server's AI layer is off | parked |
+| 10 | [The AI assistant](10-ai-assistant.md) | needs the Drishti AI add-on, off by default: the mock provider, describe a report, ask the data, explain a number, the AI policy, Test connection | written |
 
 ### Data in and out
 

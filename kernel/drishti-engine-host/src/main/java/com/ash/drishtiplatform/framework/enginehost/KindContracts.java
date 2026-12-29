@@ -65,7 +65,7 @@ public final class KindContracts {
         return new ArrayList<>(byContract.keySet());
     }
 
-    /** {@code owner/name@major}: a minor or patch after the major is dropped (contracts bind by major, ENGINE_INTEGRATION_DESIGN 0.6). */
+    /** {@code owner/name@major}: a minor or patch after the major is dropped (contracts bind by major, ENGINES_IN_DRISHTI.md). */
     static String normal(String contract) {
         String c = contract == null ? "" : contract.strip();
         int at = c.indexOf('@');

@@ -25,7 +25,7 @@ import java.util.Map;
 import java.util.function.Predicate;
 
 /**
- * Binding an engine's inputs to tables (engine specification 10.2; ENGINE_INTEGRATION_DESIGN 4.2), for each declared input the first rule
+ * Binding an engine's inputs to tables (engine specification 10.2; ENGINES_IN_DRISHTI.md), for each declared input the first rule
  * that applies: (1) the engine file names {@code kinds} or a {@code table}; (2) exactly one kind of the running packs conforms to the input's
  * contract; (3) several conform: blocked, {@code ENG-2012}, listing them (the host never guesses); (4) none, the input required: blocked,
  * {@code ENG-2011}; (5) none, optional: bound to "absent". Open inputs are not bound: each request names its tables, resolved as the caller.

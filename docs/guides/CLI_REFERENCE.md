@@ -106,7 +106,7 @@ Concepts used throughout (each is explained in its own guide; this one only link
   `<root>/<domain>/<date>/<kind>.jsonl` files.
 - A pack becomes known to a running server in **four ways**: its folder is copied into the packs folder the server watches (`pack deploy`, `pack make`'s `pack/<name>`: the server checks it and loads it by itself, no restart), the server is started with it in `DRISHTI_PACKS` (a restart),
   an administrator loads it in **Admin → Packs** (at once), or it is installed from a registry.
-  `drishti.py pack new --load`, `server packs load` and `pack install` are the command-line forms of the last two.
+  `server packs load` and `pack install` are the command-line forms of the last two. A module `pack new` writes is loaded from the server's modules folder instead (`--deploy`).
   [BUILD_GUIDE.md#292-loading-a-pack-while-the-server-runs](BUILD_GUIDE.md#292-loading-a-pack-while-the-server-runs) has the rules.
 
 ### Which tool for which job
@@ -308,7 +308,7 @@ DRISHTI_TOKEN or --token-file and is never printed.
 |---|---|---|
 | Python 3.11 or newer (the release is tested on 3.13) | everything | `python3 --version` |
 | PyYAML | `pack`, `data ingest`, `design create --from-sutra` | `python3 -c "import yaml"` |
-| `deltalake` and `pyarrow` | `data ingest --store delta`, `pack new --lake` | only when you write a Delta lake |
+| `deltalake` and `pyarrow` | `data ingest --store delta`, `pack make`, `pack new --source-for --load` | only when you write a Delta lake |
 | JDK 25 | `sutra`, `pack new`, `pack check`, `pack about-check` | `java -version` (the tool prefers `drishti.java.home` of the settings file, then `JAVA_HOME`, then `/usr/lib/jvm/java-25-openjdk-amd64`, then `java`) |
 | the exec jar `lib/drishti-server-<version>-exec.jar` | the same | `python tools/drishti.py build jar` (Maven builds it and installs it into `<home>/lib`), or pass `--jar` for a one-off run |
 | `openssl` | `pack keygen` | `openssl version` |
@@ -368,7 +368,7 @@ _drishti_complete() {
 
 ## 3. Connecting to a server: URL, tokens and permissions
 
-Commands in `server`, `design`, `pack install` and `pack new --load` call a running server over REST.
+Commands in `server`, `design` and `pack install` call a running server over REST.
 
 ```bash
 export DRISHTI_SERVER=http://localhost:18480        # or --server URL on each command
@@ -433,6 +433,9 @@ A refusal is exit code 1 with the server's own words, for example `the server sa
 arguments; its output, its `--junit` report and its exit code (0 ok, 1 problems, 2 usage) come straight through. What each
 does, `expect.yaml`, `tests/<sutra>/` and CI are [below](#testing-sutras-expectyaml-the-tests-convention-and-ci).
 Options this program does not know are passed on to the Java tool unchanged.
+
+`sutra design` keeps samples in the pack it drafts; `--anonymise` replaces names, ids and amounts in them (the default for data without
+`--schema`), `--no-anonymise` keeps them as read. The data loaded is never changed. `pack make` takes the same pair.
 
 **Lint a pack** (the shipped help-desk example; it prints the Sutra's absolute path, shortened here). The pack the command line names is loaded with
 the packs `DRISHTI_PACKS` names (and the packs it extends), never with the packs an administrator added to the server in this folder
@@ -553,6 +556,9 @@ file's day). The `--out` folder is created when missing; it must not hold files 
 one run reads several kinds: `--key economy=ECONOMY_ID,region=REGION_ID`. The generator is described in
 [BUILD_GUIDE.md](BUILD_GUIDE.md#11-what-a-sutra-is-and-when-one-applies); `--fallback` also writes a `<kind>-default` Sutra for documents no group matches.
 
+Other options of `sutra gen`: `--name-prefix P` (a prefix on every Sutra name), `-r`/`--recursive` (read `*.jsonl` in subfolders too),
+`--tests-dir DIR` (put the samples there instead of `<out>/tests`) and `--no-lint`.
+
 #### Many groups in many files: one command, one Sutra per group
 
 A common case: a folder of JSON Lines files where every line is a document of one kind with a unique id and a field that classifies it,
@@ -587,8 +593,8 @@ Options that help here: `--fallback` adds a low-priority `economy-default` Sutra
 gets a designed screen (rather than an inferred one); `--min-docs N` skips groups with fewer documents;
 `--date BUSINESS_DATE` (your data's business-date field) picks samples across business dates, newest first; several match fields
 (`--match INCOME_NAME,REGION_NAME`) give one Sutra per combination. To get a whole pack (kinds, mnemonics, tests, About
-skeleton, optionally a Delta lake or files) instead of Sutra files only, use `pack new` with the same options
-([below](#pack-new-a-complete-pack-from-json-lines)).
+skeleton, a binding and a `.dmod`) instead of Sutra files only, use `pack new` with the same options
+([below](#pack-new-a-content-module-from-json-lines)).
 
 It needs the built server jar (`./mvnw package -DskipTests`) and a JDK 25: all groups are designed in one Java run.
 
@@ -722,7 +728,7 @@ CI wiring are also in section 15 of the [Sutra developer guide](BUILD_GUIDE.md#2
 | Command | What it does | In the console |
 |---|---|---|
 | `pack make` | JSON Lines (or `--schema`) in, ONE deployable folder out: the pack, Delta data, a bundle, server config, run scripts | Create → New pack |
-| `pack new` | a complete pack from JSON Lines (kinds, Sutras, samples, tests, About text, a lake or files store; `--load` loads it) | Create → New pack |
+| `pack new` | JSON Lines in, a content module out: the pack, the data binding, a checked `.dmod` (`--load` writes the files store, `--deploy` installs it) | Create → New pack |
 | `pack regenerate` | new data, new Sutras, none of your edits lost | |
 | `pack diff` | what changed between two versions of a pack, and what breaks | |
 | `pack catalogue` | a readable catalogue (Markdown or HTML) for business review | |
@@ -787,13 +793,26 @@ Try it without touching anything of yours: `export DRISHTI_DELTA_ROOT=<this fold
 (add `--mode overwrite-dates` to replace a day you load again; the default `append` adds) into the same `data/delta`. Exit codes: 0 made and both checks passed, 1 made but a check failed
 (the folder is still written), 2 usage (no unique key, a missing field, `--out` exists without `--force`).
 
-### `pack new`: a complete pack from JSON Lines
+### `pack new`: a content module from JSON Lines
 
-Writes `modules/<module>/packs/<name>/` (or `--out`): `pack.yaml` (kinds, mnemonics, columns, and with a date a connector, routes and the
-optional `ingest:` block), `samples/`, one Sutra per kind or `--match` group, `tests/<sutra>/` with `expect.yaml`,
-`config/about.yaml` (kind titles and glossary entries with `TODO` text for you to fill in) and a `README.md`; then it runs
-`sutra lint` and `sutra test` on it. With a dated store option it also **writes your documents into that store**, so the pack
-has data on the day it is created.
+Reads every record of every file and writes a **content module**, `modules/<name>/` (or `--out`): `module.yaml`, the pack
+`packs/<name>/` (`pack.yaml`, a contract per kind, one Sutra per kind or `--match` combination, `tests/<sutra>/` with `expect.yaml`,
+`samples/`, `config/about.yaml` with `TODO` text for you to fill in, `README.md`), the data it needs, console routes and docs. It then
+runs `sutra lint` and `sutra test`, packs the folder into `dist/<name>-<version>.dmod` with the one packager and runs its checks.
+The module carries no connector: the kinds are **bound** in the site's `config/bindings.yaml` (with a file connector on the data's
+folder, or the one `--connector` names; `--site` chooses the config folder, `--no-binding` leaves the site alone).
+
+| Option | Meaning |
+|---|---|
+| `INPUT...` | files (`.jsonl`, `.jsonl.gz`, `.ndjson`, `.json` arrays) and folders of them (required) |
+| `--name NAME` | the module and pack name (required): lower-case letters, digits and `_`, **no hyphen** |
+| `--kind KIND` | the kind of every document (default: the file's name) |
+| `--key FIELD`, `--date FIELD`, `--match FIELD[,FIELD]` | the id field, the business-date field and the fields whose values split a kind into Sutras (`kind=FIELD,...` per kind); what is not given is inferred and printed with the reason |
+| `--dry-run` | print the plan (kinds, combinations, id check, dates, binding) and write nothing |
+| `--load` | write the documents into the files store the connector reads, `<files root>/<name>/<date>/<kind>.jsonl` |
+| `--files-root DIR` | the file connector's root (default: the input folder itself when it is laid out `<domain>/<date>/<kind>.jsonl`, else the data folder's files store) |
+| `--deploy`, `--modules-dir DIR` | copy the checked `.dmod` into the server's modules folder; restart the server to load it |
+| `--out DIR`, `--force` | where the module is written; replace a folder that exists |
 
 **What a generated Sutra holds** (the server's auto-designer, one rule set for `pack new`, `pack make` and Build's auto-design): a
 title with the id and, where the document names another entity, a link to it; a strip of key figures in the order
@@ -807,101 +826,32 @@ names and values (dates, amounts, rates as percentages, prices to four places); 
 blank in some records and a number or a date in others is typed by its values. [BUILD_GUIDE §10](BUILD_GUIDE.md#10-a-pack-from-json-lines-pack-new)
 has the rules.
 
-On the world economies of the test data (they have no business-date field, so no `--date`: the pack serves its samples and no dated store
-is written), with `--out` outside `config/packs` so nothing of the server's changes:
+Try it without touching the site's bindings:
 
 ```bash
 python3 tools/drishti.py pack new data/testdata/world-economy/economy/economy.2026-11-27.jsonl.gz --name economies \
-    --title "Economies" --kind economy --key ECONOMY_ID --match INCOME_NAME --out data/build/economies
+    --title "Economies" --kind economy --key ECONOMY_ID --match INCOME_NAME --dry-run
 ```
 
-```text
-213 documents, 1 kind(s), 4 group(s)
-drafting 4 Sutra(s) with one `sutra design --each` run ...
-kind            group                                          docs samples  sutra
-economy         INCOME_NAME=High income                          84       5  economy-high-income
-economy         INCOME_NAME=Low income                           23       5  economy-low-income
-economy         INCOME_NAME=Lower middle income                  47       5  economy-lower-middle-income
-economy         INCOME_NAME=Upper middle income                  59       5  economy-upper-middle-income
-...
-pack written to data/build/economies
-sutra lint: exit 0
-sutra test: exit 0
-```
+`economy` is a kind a shipped module already provides, so the plan says so and a real run stops until you give `--kind-prefix economies-`
+(or `--allow-shared-kinds`, for a server without that module).
 
-**The dated store.** `--date FIELD` names each document's business-date field (in the examples below `BUSINESS_DATE` stands for yours). Where the documents go is `--store`:
+**More `pack new` options** (`pack regenerate` also takes `--pack-domain`, `--catalog-samples`, `--sample-part-mb`, `--sutra-edits`,
+`--name-prefix` and `--recursive`):
 
-| `--store` | Writes | The pack declares | Needs |
-|---|---|---|---|
-| `delta` (default) | a Delta lake `<lake>/<pack>/<kind>/` partitioned by `business_date`, with `--lake DIR` | a `delta` connector (`DRISHTI_DELTA_ROOT`) | `deltalake`, `pyarrow` |
-| `files` | `<files-root>/<pack>/<date>/<kind>.jsonl` with `--files-root DIR` | a `file` connector (`DRISHTI_FILES_ROOT`) | nothing extra |
+| Option | Does |
+|---|---|
+| `--pack-domain D` | the domain the pack serves (`pack.yaml` `domain:`) |
+| `--name-prefix P`, `-r`/`--recursive` | a prefix on every Sutra name; read `*.jsonl` in subfolders too |
+| `--catalog-samples N`, `--sample-part-mb MB` | documents per kind kept in `samples/` (25); split a samples file above this size (50) |
+| `--sutra-edits FILE` | JSON `{sutra name: YAML}`: these texts replace the drafted Sutras before lint and test |
+| `--binding-plan FILE`, `--no-binding` | write the binding as a proposal for Admin → Data bindings, or write no binding and no connector file |
+| `--dist DIR` | where the `.dmod` is written (`dist/`) |
+| `--shared-table DOMAIN.TABLE`, `--own-table DOMAIN.TABLE`, `--lake-name NAME` | with `--source-for`: rows in a table several systems share, or the system's own table, and the lake read (`main`) |
+| `--map-edits FILE`, `--map-out FILE` | with `--source-for`: JSON fixes to the proposed field map; write the proposal too |
+| `--write-back`, `--inbox-match GLOB` | with `--source-for`: add the blotter's write-back to the live listener; the inbox rule's file-name pattern |
 
-Serve it by starting the server with `DRISHTI_DELTA_ROOT=<lake>` or `DRISHTI_FILES_ROOT=<root>`. The pack is read from the
-store for every date you ingested; the business-date picker and history work.
-
-The interest-rate curves of the test data carry their business date in `AS_OF` (sixty files, one a day, 28 curves each), so they
-fill a dated store:
-
-```bash
-python3 tools/drishti.py pack new data/testdata/market_data/ir-curve --name curves-demo --title "Curves demo" \
-    --kind ir-curve --key CURVE_ID --date AS_OF --match CURVE_TYPE --store files --files-root data/build/files --out data/build/curves-demo
-```
-
-```text
-1680 documents, 1 kind(s), 4 group(s)
-drafting 4 Sutra(s) with one `sutra design --each` run ...
-kind            group                                          docs samples  sutra
-ir-curve        CURVE_TYPE=Cross-currency basis                  420       5  ir-curve-cross-currency-basis
-ir-curve        CURVE_TYPE=Discount (OIS)                        420       5  ir-curve-discount-ois
-ir-curve        CURVE_TYPE=Government                            420       5  ir-curve-government
-ir-curve        CURVE_TYPE=Projection                            420       5  ir-curve-projection
-  ir-curve 2026-07-08: 28 rows -> data/build/files/curves-demo/2026-07-08/ir-curve.jsonl
-  ir-curve 2026-07-09: 28 rows -> data/build/files/curves-demo/2026-07-09/ir-curve.jsonl
-  ...
-  ir-curve 2026-09-30: 28 rows -> data/build/files/curves-demo/2026-09-30/ir-curve.jsonl
-kind                business date        rows
-ir-curve            2026-07-08             28
-...
-ir-curve            2026-09-30             28
-total rows: 1680
-Dated store (files): 1680 rows written to data/build/files (domain curves-demo); 0 document(s) without a date or id skipped
-pack written to data/build/curves-demo
-sutra lint: exit 0
-sutra test: exit 0
-```
-
-The same, into a **Delta lake** (`deltalake` and `pyarrow` are in the console's requirements):
-
-```bash
-python3 tools/drishti.py pack new data/testdata/market_data/ir-curve --name curves-lake --kind ir-curve \
-    --key CURVE_ID --date AS_OF --match CURVE_TYPE --lake data/build/delta --out data/build/curves-lake
-```
-
-```text
-1680 documents, 1 kind(s), 4 group(s)
-...
-  ir-curve 2026-07-08: 28 rows
-  ...
-  ir-curve 2026-09-30: 28 rows
-total rows: 1680
-Dated store (delta): 1680 rows written to data/build/delta (domain curves-lake); 0 document(s) without a date or id skipped
-pack written to data/build/curves-lake
-sutra lint: exit 0
-sutra test: exit 0
-```
-
-**`--load --server URL`** asks the running server to load the pack straight away (it calls `POST /api/v1/admin/packs/<name>/load`;
-you must be an administrator, and it takes effect at once, with no restart: the server answers `Applied now; no restart.`). The pack has
-to be where the server reads packs from: its `drishti.packs.dir` (default `./config/packs`) or its installed-dir. If `--out` is somewhere
-else the command says so.
-
-```bash
-python3 tools/drishti.py pack new data/testdata/market_data/ir-curve --name curves-demo --kind ir-curve \
-    --key CURVE_ID --date AS_OF --match CURVE_TYPE --store files --files-root data/files --load --server http://localhost:18480
-```
-
-**The `ingest:` block.** `pack new` records which field is each kind's id and which is its business date in `pack.yaml` (here,
-`data/build/curves-demo/pack.yaml`):
+**The `ingest:` block.** `pack new` records which field is each kind's id and which is its business date in the pack's `pack.yaml`:
 
 ```yaml
 ingest:
@@ -948,6 +898,15 @@ and reports help coverage per Sutra), and a check of the pack.yaml tooling keys:
 ```text
 pack.yaml form.ir-curve.fields[2] (ten-y): type 'money' is not one of text, number, amount, date, enum, id, bool
 pack.yaml form.ir-curve.fields[0] (index): operator 'between' does not suit type text (allowed: equals, contains, starts, regex)
+```
+
+The examples of this section, and of `pack about-check`, `pack catalogue`, `pack i18n` and `data ingest` below, use a pack folder
+`data/build/curves-demo` made from the test data's curves:
+
+```bash
+python3 tools/drishti.py pack make data/testdata/market_data/ir-curve --kind ir-curve --key CURVE_ID --date AS_OF \
+    --match CURVE_TYPE --name curves-demo --out data/build/curves-make
+cp -r data/build/curves-make/pack/curves-demo data/build/curves-demo
 ```
 
 ```bash
@@ -1260,6 +1219,10 @@ The server jar's `module` command has four more verbs, the ones the Maven build 
 | `install DMODS --into MODULES [--only ID,ID]` | the packages of a folder into an install's modules folder, each through a `.part` file and one replace, an older version of the same module removed, then `first-party.yaml` of that folder |
 | `install-jar JAR --into LIB` | the server's exec jar into an install's `lib/` the same way, any other `drishti-server-*-exec.jar` there removed; `lib/ext` is never touched |
 
+**`module kit PATH`** runs the engine kit on a module's Python engines (`engines.python` in `module.yaml`): every case and the laws, one
+certificate an engine. `PATH` is a module folder or a `.dmod`. `--cases DIR` (default `tests/kit` of the folder; a `.dmod` holds none),
+`--id ENGINE` (one engine), `--out DIR` (default `target/kit`), `--jar` and `--java` as for the other Java commands.
+
 ### `module list`, `module add`, `module remove`, `module status` and `module run`: the module set, and one module alone
 
 A module is a file an operator puts into a module folder; the **module set** says which of those files are part of this installation.
@@ -1395,7 +1358,7 @@ decides; documents whose own date differs are loaded and counted (*1 row of ir-c
 under 2026-07-08*). `--date-from name` refuses a file whose name carries no date. `--mode` defaults to `append`. `lake build` and the data
 inbox follow the same rules ([DATA_GUIDE.md section 2.8](DATA_GUIDE.md#28-feeds-the-table-and-business-date-of-a-file)).
 
-The curves of the test data into the files store of the `curves-demo` pack made [above](#pack-new-a-complete-pack-from-json-lines)
+The curves of the test data into the files store of the `curves-demo` pack made [above](#pack-check-lint--test--help-coverage-for-ci)
 (its `ingest:` block gives the key `CURVE_ID` and the date `AS_OF`; `--kind` because the file names are not kinds):
 
 ```bash
@@ -1431,6 +1394,8 @@ total rows: 1680
 ```
 
 For Delta (`--store delta --lake DIR`, the default store) the console's interpreter has `deltalake` and `pyarrow` already.
+
+`data ingest` and `data profile` take `-r`/`--recursive` to read the subfolders of a folder too.
 
 ### `data ingest --watch`: a drop folder that feeds the lake
 
@@ -1511,7 +1476,7 @@ audit) are in [DATA_GUIDE.md](DATA_GUIDE.md#6-export-data-download-a-dataset).
 
 ```
 drishti.py data get [--json]                                    the datasets you may download: pack, format, dates held
-drishti.py data get DATASET [--date D] [--columns A,B,C] [--where "LINE"]... [-o FILE | -o -] [--count [--json]] [--wait]
+drishti.py data get DATASET [--date D] [--columns A,B,C] [--where "LINE"]... [-o|--output FILE | -o -] [--count [--json]] [--wait]
 ```
 
 - `--date` is `yyyy-MM-dd` (or `today` / `yesterday`), one the dataset holds; without it, its latest date.
@@ -2038,6 +2003,18 @@ quotes with a year of daily history (`--range`) and the companies' and topics' h
 connectors, politely (`--delay`); `--only quote|news` takes one of the two, `--dry-run` says what it would fetch. It needs internet;
 the snapshot it writes is real data from Yahoo Finance and Google News, for internal demos only.
 
+Further options:
+
+| Command | Options |
+|---|---|
+| `lake build` | `-r`/`--recursive` (subfolders too), `-q`/`--quiet` (the one log line only), `-v`/`--verbose` (progress on standard error); `lake scan` takes `--recursive` too |
+| `lake demo` | `--lake-name NAME` (the lake file that gives each table its layout, `demo`), `--connectors-dir DIR`, `--jobs N` (datasets at once), `--memory-mb MB` (the loaders' heaps together), `--exposure demo\|ten-thousand\|committed` (how the generated datasets are made), `-q` |
+| `lake demo-all` | `lake demo`, then your own system's files: `--endur-dir DIR` or `--source-dir DIR` (with `--system`), `--files-only`, `--keep-synthetic` (`--keep-synthetic-endur`), `--connectors-dir DIR` |
+| `lake check` | `--connectors-dir DIR` |
+| `testdata capture-market` | `-q`/`--quiet` |
+
+`lake publish --no-check-files` (next section) skips the check that every file is in the target.
+
 A nightly `lake build` from cron or a systemd timer, safe re-runs and what a scheduler does with each exit code are in
 [OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md).
 
@@ -2474,11 +2451,13 @@ python3 tools/drishti.py server packs off  curves       # PUT  /api/v1/admin/pac
 
 ### `server commands`, `server engines` and `server blas`: the administrator's switches
 
-`server commands list|off|on|history` are the administrator's switches of Functions (`FUNC`) from the terminal: commands, or with
+`server commands list|off|on|history` (`list --off`: only those switched off) are the administrator's switches of Functions (`FUNC`) from the terminal: commands, or with
 `--pack` whole packs, on or off for everyone, each change with `--reason`
 ([ADMIN_GUIDE.md (Functions)](ADMIN_GUIDE.md#20-functions-func-every-command-and-turning-one-on-or-off)). As the admin
 endpoints are never for a personal token, it runs as an administrator's signed token, or where sign-in is off with `--user`.
-`server engines list|show|on|off|history` (also `admin engines`) switches a compute engine on or off for this instance, and
+`server engines list|show|on|off|history` (also `admin engines`) switches a compute engine on or off for this instance (`on` and `off` need
+`--reason` and take `--node ID`; `on --with-needs` also turns on what the engine needs, `off --with-dependents` what needs it; `show
+--sources` lists the sources, `list --cluster` every node), and
 `server blas status|java|native` (also `admin blas`) runs the engines' linear algebra
 on the bundled OpenBLAS or on the pure-Java path, live
 
@@ -2788,6 +2767,7 @@ settings and the Admin page are [OPERATIONS_GUIDE.md section 7.7](OPERATIONS_GUI
 | Command | Does | Options |
 |---|---|---|
 | `hot status` | one row per entry (module, target, date, variant, state, tier, pinned, bytes, leases, readers, stamp) and each target's warm-up progress | `--module`, `--target`, `--date`, `--variant` |
+| `hot window` | a target's window, newest first: built, building, failed (why, retried when), waiting, on request | `--target` |
 | `hot load` | warm a date now (joins a build in flight), or at an instant | `--target` and `--date` (required), `--variant`, `--tier mapped\|resident` (default `mapped`), `--at 2026-12-31T22:00:00Z` (a UTC instant: schedule it) |
 | `hot pin`, `hot unpin` | keep a date (every variant) in a tier, outside the roll and the clean-up; release it | `--target`, `--date` (required); `pin`: `--tier resident\|mapped` (default `resident`) |
 | `hot delete` | delete hot files only, never the lake; a file being read is marked and goes when its last reader leaves | at least one of `--module`, `--target`, `--date`, `--variant`, or `--all` (without one the command exits 2) |
@@ -3155,6 +3135,8 @@ check it against every sample, save edits made in your editor, send it for revie
 screens do about review is in [RACHANA_REFERENCE.md](RACHANA_REFERENCE.md#322-saving-and-proposing); the endpoints are in
 [API_REFERENCE.md](API_REFERENCE.md).
 
+`design create --notes "TEXT"` keeps a note on the design.
+
 | Command | Does | Endpoint |
 |---|---|---|
 | `design list` | your designs | `GET /api/v1/builder/designs` |
@@ -3408,7 +3390,10 @@ $ python3 tools/drishti.py bi item tests <item id>
 ### `bi runs`, `bi mq --async`, `bi sql --async`: BI runs
 
 `drishti.py bi runs list|get|submit|estimate|wait|result|cancel|rerun|export|share|unshare|promote|keep|schedule|schedules|storage|suggestions` does what the BI
-Runs tab does (sharing, schedules, CSV and Excel export, and for a bi-admin the rollup suggestions), as the token's user (`tools/biruns.py`); `bi mq` and `bi sql` take `--async [--wait 2s] [--yes]`. Examples, exit codes and output: [LIVE_REPORTS_AND_BOARDS.md section 3.12](rupaka/LIVE_REPORTS_AND_BOARDS.md#312-on-the-command-line)
+Runs tab does (sharing, schedules, CSV and Excel export, and for a bi-admin the rollup suggestions), as the token's user (`tools/biruns.py`); `bi mq` and `bi sql` take `--async [--wait 2s] [--yes]`.
+
+`bi runs submit` and `estimate` take one question: `--mq FILE` (a model query), `--sql TEXT --model NAME`, or `--report ID --page P --visual V`
+(with `--state FILE` for its slicers and drill path); `submit` adds `--wait`, `--yes` and `--title`. Examples, exit codes and output: [LIVE_REPORTS_AND_BOARDS.md section 3.12](rupaka/LIVE_REPORTS_AND_BOARDS.md#312-on-the-command-line)
 and [section 12 of this guide](#12-bi-and-tables).
 
 ### `bi statement`
@@ -3509,6 +3494,9 @@ The pivot engine as the token's user sees it (`tools/pivotcli.py`; [PIVOT.md](ru
   [--price P --quantity Q]`: the steps, the residual and the difference.
 - `pivot whatif [view flags] [--exclude FIELD=V1,V2] [--scale FIELD=X@DIM=V] [--set FIELD=X@DIM=V] [--add-json ROWS.json]`: the cells
   that change, what-if minus original.
+- `pivot run`, `live`, `estimate`, `export`, `save`, `explain`, `whatif` and `mr` take `--option KEY=V` (repeatable), a provider option of the
+  source (for the VaR source: `scope`, `horizon`, `method`, `confidence`, `esConfidence`, `set`, `ccy`). `pivot mr ladder` takes `--grid NAME`;
+  `pivot mr whatif` takes `--copy TRADE` and `--factor F` (default -1: unwind).
 - `pivot mr headline|cell|versions|explain|ladder|heat|whatif`: the lens of a cube a domain application brings (`/api/v1/risk/mr`): the view's headline, a
   cell's figures and versions, its explanation, a ladder, a heat map and a what-if; the application's guide names the sources it serves.
 - `pivot rollups list` (the rollups, their rows, version and last refresh, and the advice); `pivot rollups define ID --source S --grain
@@ -3571,7 +3559,7 @@ The data contract of every command (`tools/contracts.py`, also run on its own as
 - `contract check` fails when a command has no contract, a contract is invalid or no longer matches its pack (identity, id pattern,
   links, the decisions in `tools/contracts.policy.yaml`) and its samples and test data (fields added or gone, a required field empty,
   a value outside an enum, a changed type). `--no-data` skips the data and takes a second.
-- `contract docs` writes `docs/contracts/packs/<pack>.md` and the index `docs/contracts/packs/README.md`; `--check` fails when they are stale.
+- `contract docs` writes `docs/contracts/packs/<pack>.md` and the index `docs/contracts/packs/README.md`; `--check` fails when they are stale; `--repo DIR` names the repository a module's paths are written from.
 - `contract bootstrap KIND` drafts a contract from the pack, its samples and test data, its `config/about.yaml` glossary and its Sutras,
   and prints it; `--write` saves it (`--force` replaces one that exists), `--all` drafts every command without one. What the draft infers
   rather than reads is listed under `review` for a person to confirm.
@@ -3867,71 +3855,40 @@ Run and debug the tools from PyCharm, and the Java `sutra` from IntelliJ IDEA: [
 
 ### 18.1 JSONL folder or file to a pack, a lake or files, a running server and a live view
 
-You have JSON Lines: one file per kind (`ir-curve.jsonl`, `fx-spot.jsonl`), or a file mixing kinds with an envelope
-`{"kind": "...", "doc": {...}}`, or (as here) files named by day with `--kind`; every document has an id and a business date. Run on the
-quick-start server (the demo lakes, sign-in on, an administrator's token in `DRISHTI_TOKEN`) with the test data's interest-rate curves
-as a pack of its own. Its kind is `demo-curve`: a kind name is unique across the loaded packs, and [`ir-curve`](../contracts/packs/market_data.md#example-market_data-ir-curve) ([contract](../contracts/packs/market_data.md#crv-interest-rate-curve-ir-curve)) is market-data's.
+You have JSON Lines: one file per kind (`ir-curve.jsonl`), or a file mixing kinds with an envelope
+`{"kind": "...", "doc": {...}}`, or (as here) files named by day with `--kind`; every document has an id and a business date. The example
+takes the test data's interest-rate curves as a module of their own. Its kind is `demo-curve`: a kind name is unique across the loaded
+packs, and [`ir-curve`](../contracts/packs/market_data.md#example-market_data-ir-curve) ([contract](../contracts/packs/market_data.md#crv-interest-rate-curve-ir-curve)) is market-data's.
 
 ```bash
-# 1. build the pack in the server's packs folder and put the documents in the files store the server reads (<data>/files)
-python3 tools/drishti.py pack new data/testdata/market_data/ir-curve --name curves-demo --title "Curves demo" \
-    --kind demo-curve --key CURVE_ID --date AS_OF --match CURVE_TYPE --store files --files-root data/files
+# 1. look first: the plan (kinds, Sutras, id check, dates, binding); nothing is written
+python3 tools/drishti.py pack new data/testdata/market_data/ir-curve --name curves_demo --title "Curves demo" \
+    --kind demo-curve --key CURVE_ID --date AS_OF --match CURVE_TYPE --dry-run
 
-# 2. check it, and list the help text still to write
-python3 tools/drishti.py pack check config/packs/curves-demo
-python3 tools/drishti.py pack about-check config/packs/curves-demo
+# 2. write the module, bind it, load the documents into the files store and install the checked .dmod
+python3 tools/drishti.py pack new data/testdata/market_data/ir-curve --name curves_demo --title "Curves demo" \
+    --kind demo-curve --key CURVE_ID --date AS_OF --match CURVE_TYPE --files-root data/files --load --deploy
+
+# 3. check the pack, and list the help text still to write
+python3 tools/drishti.py pack check modules/curves_demo/packs/curves_demo
+python3 tools/drishti.py pack about-check modules/curves_demo/packs/curves_demo
 ```
 
-```text
-1680 documents, 1 kind(s), 4 group(s)
-drafting 4 Sutra(s) with one `sutra design --each` run ...
-kind            group                                          docs samples  sutra
-demo-curve      CURVE_TYPE=Cross-currency basis                  420       5  demo-curve-cross-currency-basis
-demo-curve      CURVE_TYPE=Discount (OIS)                        420       5  demo-curve-discount-ois
-demo-curve      CURVE_TYPE=Government                            420       5  demo-curve-government
-demo-curve      CURVE_TYPE=Projection                            420       5  demo-curve-projection
-...
-Dated store (files): 1680 rows written to data/files (domain curves-demo); 0 document(s) without a date or id skipped
-pack written to config/packs/curves-demo
-sutra lint: exit 0
-sutra test: exit 0
-== curves-demo: sutra lint: exit 0
-config/packs/curves-demo/sutras/demo-curve/demo-curve-government.v1.sutra.yaml:15 warning DRS-2047 field 'POINTS.ZERO_RATE' is shown but has no glossary entry (kinds.demo-curve.glossary in config/about.yaml, or a vocabulary entry)
-...
-== curves-demo: sutra test: exit 0
-```
-
-3. **The server picks the pack up by itself.** It watches its packs folder (`drishti.packs.dir`, default `./config/packs`): a new
-   pack folder is loaded within seconds, with no restart and no command. `server packs load` is for a pack on disk the server did not
-   load (one switched off, or one in `drishti.packs.installed-dir`); for this one it answers that it is loaded already:
-
-```text
-$ python3 tools/drishti.py server packs load curves-demo
-drishti: the server said 400 DRS-5001: DRS-5001 'curves-demo' is already loaded
-```
-
-With a **Delta lake** instead: `--lake data/delta/demo` in step 1 (the server's `DRISHTI_DELTA_ROOT`, default `<data>/delta`).
-
-4. Open the console, type `DC CRV-USD-OIS` and press Enter (`DC` is the mnemonic `pack new` chose, the kind's initials; see the pack's
-   `README.md`). Pick a business date in the top bar: each date you ingested has its documents. The same from a shell:
+Then restart the server ([`stop` and `start`](#setup-build-jar-start-stop-and-status-install-build-run-and-stop-drishti)), open the console, type `DC CRV-USD-OIS`
+and press Enter (`DC` is the mnemonic `pack new` chose, the kind's initials; see the module's `docs/README.md`), and pick a business date in
+the top bar: each date you loaded has its documents. The same from a shell:
 
 ```bash
 curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" "$DRISHTI_SERVER/api/v1/views/demo-curve/CRV-USD-OIS?asOf=2026-09-30" | head -c 300
 ```
 
-```text
-{"ref":{"kind":"demo-curve","id":"CRV-USD-OIS"},"mnemonic":"DC","title":{"pill":"Demo curve · USD","id":"CRV-USD-OIS","with":{"text":"CRV-USD-OIS","link":{"kind":"ir-curve","id":"CRV-USD-OIS","mnemonic":"CRV"}}},"strip":[{"label":...
-```
+New documents tomorrow: `data ingest --from new-day/ --kind demo-curve --pack modules/curves_demo/packs/curves_demo --store files --root data/files`; add
+`--mode overwrite-dates` to replace only the dates in the input (the default adds). To take the module away again, remove it
+(`module remove curves_demo`), and delete its bindings and its connector file (`config/bindings.yaml`, `config/connectors/curves_demo-files.yaml`).
 
-The title links to market-data's own `ir-curve` of the same id (the link graph knows `CURVE_ID` values are curves). New documents
-tomorrow: `data ingest --from new-day/ --kind demo-curve --pack config/packs/curves-demo --store files --root data/files`; add
-`--mode overwrite-dates` to replace only the dates in the input (the default adds), and the server picks the new files up on its next rescan. To take the pack away again:
-`server packs unload curves-demo` (`unload curves-demo: Applied now; no restart.`), then delete `config/packs/curves-demo` and
-`data/files/curves-demo`.
-
-**Three ways a pack becomes known** to a server (the third is [18.4](#184-registry-publish-and-install)): start with `DRISHTI_PACKS=...,curves-demo` and a
-restart, or put it in the watched packs folder as above; `server packs load curves-demo` (or **Admin → Packs → Load**; it takes effect at
-once, with no restart, and is remembered in `data/packs/added.yaml`); install from a registry. See
+**Other ways a pack becomes known** to a server (the registry is [18.4](#184-registry-publish-and-install)): start with `DRISHTI_PACKS=...` and a
+restart, copy the pack folder into the watched packs folder (`drishti.packs.dir`, loaded within seconds), `server packs load` or **Admin → Packs → Load**
+(a pack that is on disk; no restart, remembered in `data/packs/added.yaml`), or install from a registry. See
 [BUILD_GUIDE.md#292-loading-a-pack-while-the-server-runs](BUILD_GUIDE.md#292-loading-a-pack-while-the-server-runs).
 
 ### 18.2 A CI pipeline: lint, test, JUnit
@@ -4102,10 +4059,9 @@ Some commands add codes of their own, each named in its section:
 | `the server said 404 DRS-5006: DRS-5006 no design 'x'` | a wrong or someone else's design id | `design list` |
 | `the server said 400 DRS-5001: DRS-5001 say why the proposal is rejected` | a rejection needs a reason | add `--comment` |
 | `the server said 400 ...: cannot load 'x': ...` | the pack on disk fails the server's start-up check | run `pack check` on it; the message names the problem |
-| `pack_from_jsonl: <dir> exists; pass --force to overwrite it` | the output folder is not empty | `--force`, or another `--out` |
-| `pack_from_jsonl: --lake needs --date (the business-date field)` | a dated store needs each document's date | add `--date FIELD` |
-| `drishti: --load needs --server URL (or DRISHTI_SERVER)` | `pack new --load` has no server | add `--server` |
-| `pack.yaml ingest: 'x' is not one of the pack's kinds` / `ingest.ir-curve: needs key: <field> and date: <field>` | a hand-edited `ingest:` block | fix it as in [section 5](#pack-new-a-complete-pack-from-json-lines) |
+| `<dir> exists; pass --force to replace it` | the output folder is not empty | `--force`, or another `--out` |
+| `--load needs --lake <the lake's Delta root> (or DRISHTI_DELTA_ROOT)` | `pack new --source-for --load` has no lake | add `--lake` |
+| `pack.yaml ingest: 'x' is not one of the pack's kinds` / `ingest.ir-curve: needs key: <field> and date: <field>` | a hand-edited `ingest:` block | fix it as in [section 5](#pack-new-a-content-module-from-json-lines) |
 | `drishti: <path> is not a pack folder (no pack.yaml)` | `pack check` needs a pack folder | pass the folder with `pack.yaml` |
 | `sutra lint` shows `DRS-2047 field 'x' is shown but has no glossary entry` | a field has no help text | `pack about-check`, then `config/about.yaml` |
 | a view says `DRS-1001 <pack>-store holds ir-curve for <date> and does not list ir-curve/<id>` | the document is not in the store for that business date | pick a date you ingested; check with `data ingest --dry-run` |

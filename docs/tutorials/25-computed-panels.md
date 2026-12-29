@@ -22,7 +22,7 @@ this part you switch on the compute workers and the **compute-demo** sample pack
 Python engine fanned out over the workers of a pool, and by its Java twin inside the server), watch a panel go from *computing* with its
 progress to the result without a reload, ask the same computation from the command line, see a parameter refused in words, and send a
 write-back event that recomputes what a screen shows. Each step shows the UI, the command line and the YAML. The reference is
-[REACTIVE_CONNECTOR.md](../connectors/types/reactive/README.md); the design is [DATA_ARCHITECTURE.md](../architecture/DATA_ARCHITECTURE.md#4-reactive-connectors).
+[the reactive connector README](../connectors/types/reactive/README.md); the design is [DATA_ARCHITECTURE.md](../architecture/DATA_ARCHITECTURE.md#4-reactive-connectors).
 
 ## Time to complete
 
@@ -256,7 +256,7 @@ each kind's latency. The pools and workers behind the Python one are under Admin
 
 ## Next steps
 
-- [REACTIVE_CONNECTOR.md](../connectors/types/reactive/README.md): the connector file in full.
+- [the reactive connector README](../connectors/types/reactive/README.md): the connector file in full.
 - [CLI_REFERENCE.md › compute](../guides/CLI_REFERENCE.md#compute-reactive-connectors): every `compute` command and option; [DEVELOPER_GUIDE.md section 10.11](../guides/DEVELOPER_GUIDE.md#1011-connectors-that-compute-data-on-demand): writing an engine.
 - [DATA_ARCHITECTURE.md](../architecture/DATA_ARCHITECTURE.md#4-reactive-connectors): the design.
 - [Tutorial 19 · Build a pack and a screen](19-build-a-pack-and-a-screen.md): the screens that show a computed kind.

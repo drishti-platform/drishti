@@ -513,6 +513,10 @@ def test_the_platform_checks_fail_on_a_pack_a_connector_an_alert_or_a_kind_with_
         failed = {r["name"]: r["detail"] for r in run() if r["level"] == "fail"}
         assert set(failed) == {"pack other", "connector sa_cva_py_store", "alert source-down sa_cva_py_store", "CVAEX cva-exposures"}, failed
         assert "did not load" in failed["pack other"] and "not running" in failed["connector sa_cva_py_store"]
+        _Platform.answers = {**good, "/api/v1/search?q=SACVA": {"rows": [], "noData": {"latestDate": "2026-12-04", "businessDate": "2026-12-18"}},
+                             "/api/v1/search?q=SACVA&asOf=2026-12-04": {"rows": [{"id": "SACVA-1"}]}}
+        said = {r["name"]: (r["level"], r["detail"]) for r in run()}
+        assert said["SACVA sacva-capital"] == ("ok", "1 row(s) on its latest day 2026-12-04"), "data of an earlier day is asked on that day"
         _Platform.answers = {**good, "/api/v1/admin/health": {"packsNotLoaded": {"sa_cva_py": "refused"}, "packs": []}}
         failed = [r for r in run() if r["level"] == "fail" and r["name"].startswith("pack ")]
         assert [(r["name"], r["detail"]) for r in failed] == [("pack sa_cva_py", "did not load: refused")], "said once, as the server says it"

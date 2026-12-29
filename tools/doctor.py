@@ -317,11 +317,11 @@ def own_settings(settings: str) -> str | None:
     return ",".join(mine) or None
 
 
-def _get(op, url: str, timeout: float = 5, headers: dict | None = None) -> tuple[int, bytes]:
-    """(status, body) of a GET; status 0 when nothing answers."""
+def _get(op, url: str, timeout: float = 5, headers: dict | None = None, limit: int = 20000) -> tuple[int, bytes]:
+    """(status, body) of a GET, the body read up to ``limit`` bytes (-1: all of it); status 0 when nothing answers."""
     try:
         with op.open(urllib.request.Request(url, headers=headers or {}) if headers else url, timeout=timeout) as r:
-            return r.status, r.read(20000)
+            return r.status, r.read(limit)
     except urllib.error.HTTPError as e:
         return e.code, e.read(2000) if e.fp else b""
     except (OSError, ValueError):
@@ -483,7 +483,7 @@ def platform_checks(server: str, user: str, cmd, env=None, module_packs: dict | 
     out: list[dict] = []
 
     def get(path: str):
-        code, body = _get(op, srv + path, 120, hdr)
+        code, body = _get(op, srv + path, 120, hdr, -1)                 # Health is a large document: read it whole
         try:
             return code, json.loads(body.decode("utf-8", "replace")) if body else None
         except ValueError:
@@ -491,7 +491,8 @@ def platform_checks(server: str, user: str, cmd, env=None, module_packs: dict | 
 
     code, health = get("/api/v1/admin/health")
     if code != 200 or not isinstance(health, dict):
-        return [_a("fail", "platform health", f"{srv}/api/v1/admin/health answered HTTP {code} to the administrator", status)]
+        return [_a("fail", "platform health", f"{srv}/api/v1/admin/health answered HTTP {code} to the administrator"
+                   + (" with no JSON document" if code == 200 else ""), status)]
     for name, why in (health.get("packsNotLoaded") or {}).items():
         out.append(_a("fail", f"pack {name}", f"did not load: {str(why)[:300]}", status))
     if module_packs is None:
@@ -532,8 +533,15 @@ def platform_checks(server: str, user: str, cmd, env=None, module_packs: dict | 
                     continue
                 code, found = get("/api/v1/search?q=" + urllib.parse.quote(word))
                 n = len(found.get("rows") or []) if code == 200 and isinstance(found, dict) else 0
-                out.append(_a("ok" if n else "fail", f"{word} {kind}", f"{n} row(s)" if n else
-                              f"no record of the module {module}'s kind {kind} (search {word}: HTTP {code}, no row)", "" if n else status))
+                latest = ((found.get("noData") or {}).get("latestDate") or "") if not n and isinstance(found, dict) else ""
+                if latest:                                           # the kind's data is of another day than the business date: ask on its latest day
+                    code, found = get("/api/v1/search?q=" + urllib.parse.quote(word) + "&asOf=" + urllib.parse.quote(str(latest)))
+                    n = len(found.get("rows") or []) if code == 200 and isinstance(found, dict) else 0
+                said = f" on its latest day {latest}" if latest else ""
+                out.append(_a("ok" if n else "fail", f"{word} {kind}", f"{n} row(s){said}" if n else
+                              f"no record of the module {module}'s kind {kind} (search {word}{said}: HTTP {code}, no row"
+                              + (f"; {found.get('matched')} listed, partial" if isinstance(found, dict) and found.get("partial") else "") + ")",
+                              "" if n else status))
     return out
 
 

@@ -3071,6 +3071,29 @@ The view opens **in place of the page you were on** (Back returns to it), under 
 
 What each outcome of the question looks like: **published** opens the board; **fallback** opens a plain table of the data that fits the question (every column you may read, nothing computed) with the same banner and a line saying so; **declined** shows the server's sentence (the data is not there, or the request is not a view, or it is a total of a figure that cannot be added up); **ask** shows the model's question back, with a button that puts your question in the command line to finish; **refused** and **switched-off** show the words (a role, a rate, the daily cost cap, no model or prompt card). Another person cannot open your board: the link is the console's not-found page, the same as for a board that never was.
 
+
+#### Actions: the changes a screen may ask for
+
+A module declares its **action contracts** in its manifest (`actions:`, [KERNEL_AND_MODULES.md section 3.3](../architecture/KERNEL_AND_MODULES.md#33-the-manifest-moduleyaml)): each names
+one Sutra form with `save:` of the module's packs, the fields it takes, the roles it needs, the words a person confirms and its approvals. These routes
+answer only the actions **offered to the caller**: the module on and theirs, editing on, the edit power, the kind open to them, one of the action's
+roles, and every input field editable by them and not masked. Any other action, and an unknown one, answers `404 DRS-404 action not found`.
+
+| Method | Path | Notes |
+|---|---|---|
+| `GET` | `/genui/actions` | `{actions[], count}`: per action `{id, module, title, about?, kind, target, approval (none, one, two), four_eyes, reason (required or optional), confirm, requires[], input[{id, label, type, required, min?, max?, max_length?, pattern?, options?}], dry_run}`. Names and shapes only, never a value. A read |
+| `GET` | `/genui/actions/{id}` | one offered action, the same fields |
+| `POST` | `/genui/actions/{id}/dry-run` | body `{entity, input: {field: value}, seen?: {field: value}, reason?, basedOn?}`. Every check as the caller (the contract: only its fields and these keys; the form: types, limits, required, rules; the write-back front door: rights, masks, reason, dates) and **nothing submitted**: `{action, dry_run: true, ok, problems[{field?, message, severity}], changes[{kind, entity, target, where, approvals, reason_required, fields[]}], confirm}`. No stored value is answered. A token needs `genui:use` |
+| `POST` | `/genui/actions/{id}` | the same body: the submit a person confirmed, through the write-back front door (the change is named `via: action:<id>`). `202 {action, answer, changes[]}` where `answer` is the one form answer: `outcome: sent`, an effect per change `{do: action, action, change, state}` (`queued`, or `awaiting` approval by another person) and the host's words; `422` with `outcome: refused` and the problems, nothing submitted. **Never a token's call** (`token-never`): an agent gets the dry run |
+
+Every call is one access-log event of kind `genui-action` (`genui.actions`, `genui.action.dry-run`, `genui.action.submit`, the last recorded at
+once) with the module, kind, record id, the fields named and the verdict, never a value; the change itself is audited by write-back as every change is.
+
+```bash
+curl -s -X POST $B/genui/actions/var-limit.explain-breach/dry-run -H 'Content-Type: application/json' -H "Authorization: Bearer $TOKEN" \
+  -d '{"entity":"VL-LL~LL-0003","input":{"explanation":"A late hedge; flat by noon"}}'
+```
+
 ## 42. Routes for the console (stability `console`)
 
 The console calls these server routes and no route this reference does not list. Their stability is `console`: they serve the console

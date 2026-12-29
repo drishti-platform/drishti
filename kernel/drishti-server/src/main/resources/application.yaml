@@ -680,7 +680,7 @@ drishti:
           - POST /api/v1/ai/mcp/*/tools/*
           - POST /api/v1/bi/ai/*
       "[genui:use]":
-        description: "GenUI for outside agents (with read): search and read the fragment catalogue and describe the tables you may open. List, read, view, store, replace and delete your own boards (a board is a Sutra text, never a row; without this scope a token does not see boards at all). Names and shapes only, never a row; needs drishti.genui.enabled."
+        description: "GenUI for outside agents (with read): search and read the fragment catalogue and describe the tables you may open, and dry-run the actions you are offered (every check, nothing submitted). List, read, view, store, replace and delete your own boards (a board is a Sutra text, never a row; without this scope a token does not see boards at all). Names and shapes only, never a row; needs drishti.genui.enabled."
         allow:
           - GET /api/v1/genui/boards            # a read the scope opens: without it a token gets not found (a person's boards are theirs to hand over)
           - GET /api/v1/genui/boards/*
@@ -690,12 +690,14 @@ drishti:
           - PUT /api/v1/genui/boards/*
           - DELETE /api/v1/genui/boards/*
           - POST /api/v1/genui/ask
+          - POST /api/v1/genui/actions/*/dry-run   # an action's every check as the token's user; submits nothing, answers no stored value
       "[ai:admin]":
         description: "Send a test call to a configured model (Admin -> AI). Needs the admin role."
         allow:
           - POST /api/v1/admin/ai/test
     token-never:                       # never for a token, whatever its scopes: tokens, users, sign-in, personal and collaboration state
       - POST /api/v1/genui/boards/*/save   # Save as Sutra: a person proposes in the console (an agent's board becomes a Sutra only by a person's decision)
+      - POST /api/v1/genui/actions/*       # an action's submit: a person confirms the host's summary (an agent gets the dry run only)
       - PUT /api/v1/homes/me             # the caller's own start Home: a person's choice in the console
       - POST /api/v1/homes/state         # the person's Home layout state (what they moved, hid or collapsed): personal state, saved from the console
       - POST /api/v1/homes/admin/snapshot   # Role Homes: take the snapshot now (an administrator in the console)

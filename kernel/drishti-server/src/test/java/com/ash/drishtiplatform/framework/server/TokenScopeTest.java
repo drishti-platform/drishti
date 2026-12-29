@@ -120,6 +120,22 @@ class TokenScopeTest {
     }
 
     @Test
+    void anActionsDryRunNeedsTheGenUiScopeAndItsSubmitIsNeverATokensCall() {
+        var plain = List.of("read");
+        var genui = List.of("read", "genui:use");
+        assertThat(scopes.check(plain, "GET", "/api/v1/genui/actions")).as("the offered actions are names and shapes: a read").isEqualTo(com.ash.drishtiplatform.framework.server.security.TokenScopes.Verdict.ALLOWED);
+        assertThat(scopes.check(plain, "GET", "/api/v1/genui/actions/var-limit.explain-breach")).isEqualTo(com.ash.drishtiplatform.framework.server.security.TokenScopes.Verdict.ALLOWED);
+        assertThat(scopes.check(plain, "POST", "/api/v1/genui/actions/var-limit.explain-breach/dry-run"))
+                .isEqualTo(com.ash.drishtiplatform.framework.server.security.TokenScopes.Verdict.NEEDS_SCOPE);
+        assertThat(scopes.check(genui, "POST", "/api/v1/genui/actions/var-limit.explain-breach/dry-run"))
+                .as("an agent checks an action as its user").isEqualTo(com.ash.drishtiplatform.framework.server.security.TokenScopes.Verdict.ALLOWED);
+        for (var granted : List.of(genui, List.of("read", "genui:use", "edit"))) {
+            assertThat(scopes.check(granted, "POST", "/api/v1/genui/actions/var-limit.explain-breach"))
+                    .as("a person confirms an action's submit, whatever the token's scopes").isEqualTo(com.ash.drishtiplatform.framework.server.security.TokenScopes.Verdict.NEVER);
+        }
+    }
+
+    @Test
     void aTokenNeverExceedsItsUsersRoles() throws Exception {
         user("ari", "author");
         user("rae", "approver");

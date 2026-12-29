@@ -121,6 +121,72 @@ public class GenUiConfiguration {
         return new GenUiAsk(factory, catalogue, visibility, data, tables, check, boards, audit, card, direct, settings);
     }
 
+    /**
+     * The action registry (GenUI design, action contracts): the actions every installed module's manifest declares, read from the registry on
+     * each call (a module switched on or off changes the list at once), mapped onto the write-back front door.
+     */
+    @Bean
+    @ConditionalOnProperty(name = "drishti.genui.enabled", havingValue = "true")
+    GenUiActions genUiActions(AccessRegistry registry, GenUiVisibility visibility, Entitlements entitlements,
+            com.ash.drishtiplatform.framework.server.edit.EditService edits, com.ash.drishtiplatform.framework.server.edit.EditableFields fields,
+            GenUiAudit audit, com.ash.drishtiplatform.framework.engine.time.BusinessDates dates) {
+        java.util.function.Supplier<List<GenUiActions.Declared>> declared = () -> {
+            List<GenUiActions.Declared> out = new java.util.ArrayList<>();
+            for (com.ash.drishtiplatform.framework.registry.ModuleState m : registry.modules()) {
+                registry.manifest(m.id()).ifPresent(mf -> mf.actions().forEach(a -> out.add(new GenUiActions.Declared(m.id(), a))));
+            }
+            return out;
+        };
+        GenUiActions.Rights rights = new GenUiActions.Rights() {
+            @Override
+            public boolean editingOn() {
+                return edits.settings().enabled();
+            }
+
+            @Override
+            public boolean mayEdit(Principal p) {
+                return entitlements.mayEdit(p);
+            }
+
+            @Override
+            public boolean mayOpenKind(Principal p, String kind) {
+                return entitlements.mayOpenKind(p, kind);
+            }
+
+            @Override
+            public List<String> formRoles(Principal p) {
+                return entitlements.formRoles(p);
+            }
+
+            @Override
+            public boolean masked(Principal p, String field) {
+                return entitlements.masked(p, field);
+            }
+
+            @Override
+            public boolean moduleOpen(Principal p, String module) {
+                return visibility.moduleOpen(p, module);
+            }
+        };
+        GenUiActions.FrontDoor door = new GenUiActions.FrontDoor() {
+            @Override
+            public java.util.Map<String, com.ash.drishtiplatform.framework.server.edit.EditableFields.Rule> form(String sutra, String panel) {
+                return fields.ofForm(sutra, panel);
+            }
+
+            @Override
+            public List<com.ash.drishtiplatform.framework.server.edit.Change> check(Principal p, com.fasterxml.jackson.databind.JsonNode body) {
+                return edits.changes(p, body);
+            }
+
+            @Override
+            public List<java.util.Map<String, Object>> submit(Principal p, com.fasterxml.jackson.databind.JsonNode body) {
+                return edits.submit(p, body);
+            }
+        };
+        return new GenUiActions(declared, rights, door, audit, dates::current);
+    }
+
     /** Removes the boards whose time passed and records each (every node runs it; a board is removed, and recorded, by one). */
     @Bean
     @ConditionalOnProperty(name = "drishti.genui.enabled", havingValue = "true")

@@ -133,4 +133,9 @@ public final class GenUiVisibility {
     public String moduleOfPack(String pack) {
         return access.moduleOfPack(pack);
     }
+
+    /** The module is on, the person is entitled to it and it is active for them (what an action of the module needs). */
+    public boolean moduleOpen(Principal who, String module) {
+        return access.moduleOn(module) && access.moduleAllowed(who, module) && access.moduleActive(who, module);
+    }
 }

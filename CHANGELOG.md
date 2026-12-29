@@ -15,6 +15,16 @@
 -->
 # Changelog
 
+## 2.9.11.i15 (unreleased)
+
+- **Screens ask for changes through declared actions.** A module declares action contracts in its manifest (`actions:`: id, title, record
+  kind, the Sutra form with `save:` it goes through, the fields it takes, the roles it needs, the words a person confirms, its approvals). The
+  server offers an action only to a person whose rights allow it (module, editing, edit power, kind, role, every field editable and unmasked),
+  checks every request against the action, the form and the write-back front door, and answers the one form answer. New routes
+  `GET /api/v1/genui/actions`, `GET /api/v1/genui/actions/{id}`, `POST /api/v1/genui/actions/{id}/dry-run` (scope `genui:use`: every check, nothing
+  submitted, no stored value) and `POST /api/v1/genui/actions/{id}` (never a token's call). Four eyes, reasons and audit are write-back's; each
+  call is one access-log event of kind `genui-action` without values. A manifest whose `actions:` is malformed is refused (V1).
+
 ## 2.9.11.i14 (unreleased)
 
 - **The screens write the Elements grid's own names (Elements 5.0).** The pivot, the pack and connector designers, the formula editor, the

@@ -38,6 +38,7 @@ Rachana plugin for sajhamcpserver, its two backends) is in the
 9. [Administration: audit, limits, cost cap, the card](#9-administration-audit-limits-cost-cap-the-card)
 10. [Links, and what a generated screen may contain](#10-links-and-what-a-generated-screen-may-contain)
 11. [Troubleshooting](#11-troubleshooting)
+12. [Actions: the changes a screen may ask for](#12-actions-the-changes-a-screen-may-ask-for)
 
 ## 1. What GenUI is, and what it is not
 
@@ -345,3 +346,24 @@ The token, its scopes and how to give it to the kit are in [section 8](#8-outsid
 | `404 board not found` for a link | someone else's board, an expired one, or a deleted one: all look alike by design |
 | `422 RGK-172` on a board's view | the stored text no longer compiles for you (a table that is no longer yours) |
 | A refusal code (`RGK-`, `RCH-`) | the fix is in [API_REFERENCE.md section 41](API_REFERENCE.md#41-genui-for-outside-agents-apiv1genui) and the [error code table](API_REFERENCE.md#error-code-table) |
+
+## 12. Actions: the changes a screen may ask for
+
+A screen that only reads is a board; a screen that works asks for **actions**. An action is a named change a module declares in its
+manifest (`actions:`, [KERNEL_AND_MODULES.md section 3.3](../architecture/KERNEL_AND_MODULES.md#33-the-manifest-moduleyaml)): for example
+Banking's `var-limit.explain-breach` (record the desk's explanation of a VaR limit breach) and `var-limit.request-increase` (ask for a temporary
+increase, approved by a second person). Each action goes through one Sutra form with `save:`, so it is write-back as every form is: the form
+decides where the change goes, the field types and roles, the masks, whether a reason is needed and how many people approve.
+
+- **Offered, or absent.** You are offered an action while its module is on and yours, editing is on, you hold the edit power, may open the
+  record's kind, hold one of the roles the action names, and may edit each of its fields. Anything else is not listed and answers not found.
+- **Only as declared.** A request carries the record's id and the action's own fields, nothing else: no table, path or query. The server checks
+  it against the action, then the form, then as you at the write-back front door, and answers the one form answer (sent, or refused with the
+  reasons at the fields).
+- **A person confirms.** The page shows the action's own words above the server's summary of the change; the submit is never a token's call.
+  An outside agent (scope `genui:use`) may only **dry-run** an action: every check, nothing submitted, no stored value in the answer.
+- **Four eyes stay.** An action that needs approval waits in the one Approvals queue, and the person who asked can never approve it.
+- **Audited without values.** Each list, dry run and submit is one access-log event (kind `genui-action`) naming the action, record and fields.
+
+The routes are in [API_REFERENCE.md section 41](API_REFERENCE.md#41-genui-for-outside-agents-apiv1genui) (Actions). An action whose form is
+missing, saves to another kind, lacks one of its fields or says other approvals than its form is not offered, and the server log says why once.

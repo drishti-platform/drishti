@@ -733,7 +733,7 @@ subtotal and the grand total.
 
 ### Step 5a · A bridge, both ways, and a measure along another path
 
-**In the Console.** Open the model, **Tables** tab. Under **Many-to-many bridges** add a row: left key `economies.ISO3`, right key `groups.GROUP_ID`, bridge table `economy_group` (a table of your own with one row per economy and group it belongs to). In **Relationships** set a relationship's **Filter** to **Both ways** only if a one-side measure must be filtered by the many side. If the save is refused, the two paths and the fix buttons appear with the paths drawn; **Show the paths** draws them at any time. **Convert DAX to Rachana** at the bottom of the tab turns a pasted DAX measure into Rachana and names what it cannot convert.
+**In the Console.** Open the model, **Tables** tab. Under **Many-to-many bridges** add a row: left key `economies.ISO3`, right key `groups.GROUP_ID`, bridge table `economy_group` (a table of your own with one row per economy and group it belongs to). In **Relationships** set a relationship's **Filter** to **Both ways** only if a one-side measure must be filtered by the many side. If the save is refused, the two paths and the fix buttons appear with the paths drawn; **Show the paths** draws them at any time. **Convert a measure formula** at the bottom of the tab turns a pasted measure formula (`CALCULATE`, `ALL`, `SUMX` style) into Rachana and names what it cannot convert.
 
 **In YAML** (a table of your own that carries two years, joined to a `calendar` table):
 
@@ -747,7 +747,7 @@ measures:
   Growth by base year: { expr: "avg(years.GROWTH)", via: base_year }
 ```
 
-**At the prompt:** `tools/drishti.py bi dax "CALCULATE(AVERAGE(years[GROWTH]), USERELATIONSHIP(years[BASE_YEAR], calendar[YEAR]))"`
+**At the prompt:** `tools/drishti.py bi formula "CALCULATE(AVERAGE(years[GROWTH]), USERELATIONSHIP(years[BASE_YEAR], calendar[YEAR]))"`
 
 You should see group rows by group that do not add to the total when an economy sits in two groups: the total counts each year once.
 

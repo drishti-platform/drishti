@@ -410,7 +410,7 @@ with it chosen. The designer needs the `bi-author` power; its step-by-step use i
 
 #### 7.2 The report designer
 
-The panes are where Power BI authors expect them: the canvas on the left, then **Filters**, **Visualizations** (with **Build** and **Format**)
+The panes are where BI authors expect them: the canvas on the left, then **Filters**, **Visualizations** (with **Build** and **Format**)
 and **Fields**. The designer is an authoring tool, so it opens with its panes, as the pivot screen does behind **Customize ›**
 ([The screen](PIVOT.md#2-the-screen), mode A); a reader of the report meets the visuals alone, as a pivot's reader meets
 the View picker and the compact line. The same field-list rules hold in both: a hierarchy is one item, a model's hidden fields are left
@@ -564,7 +564,7 @@ Every code is listed with its fix in [OPERATIONS_GUIDE.md](../OPERATIONS_GUIDE.m
 
 ## Tutorial: Your first BI report
 
-Business intelligence from a first report to a published one: a model's questions, a report in the designer (cards, a map, a bar, a slicer), viewing and drilling it, publishing it and filtering like Power BI. Every step shows the UI, the command line where there is one, and the YAML. The other parts of the BI tutorial are on the pages beside this one (see the [index](README.md#the-pages-and-where-each-tutorial-is)).
+Business intelligence from a first report to a published one: a model's questions, a report in the designer (cards, a map, a bar, a slicer), viewing and drilling it, publishing it and filtering it. Every step shows the UI, the command line where there is one, and the YAML. The other parts of the BI tutorial are on the pages beside this one (see the [index](README.md#the-pages-and-where-each-tutorial-is)).
 
 ### Time to complete
 
@@ -588,7 +588,7 @@ Business intelligence from a first report to a published one: a model's question
 - (at the end) a **relative-date slicer** and a **tablet layout**: *last 3 months*, and two columns on an 820 px screen;
 - how the map drills **world, country, region** with a breadcrumb, and how a click on a map or a bar **cross-filters** the rest of the page;
 - how to publish: your own workspace, a shared workspace, the catalogue;
-- **filter like Power BI**: list, dropdown and range slicers, page and report scope, a top-N filter that tames a busy donut, bookmarks, and when to use a slicer instead of a click;
+- **filtering**: list, dropdown and range slicers, page and report scope, a top-N filter that tames a busy donut, bookmarks, and when to use a slicer instead of a click;
 - **drill-through**: a selected bar opens a page of its own with the value carried along;
 - (step 12) **a dataset and a model of your own, in the wizard**: narrow a pack dataset (some columns, some rows, a worked-out column), preview it, publish it and make a model of it in one click, with no YAML typed.
 - (step 13) **models**: a pack dataset with nothing to build, a report on it at once, then a model of your own with a measure, published, opened in the Notebook and watched by an alert, in the UI, over the API and as YAML.
@@ -796,7 +796,7 @@ shipped                       viewer            8  Shipped content
 
 You should see the report with `published v1` among the shipped items (two models, their datasets, two reports and two themes), and the workspace with one item. (Ids and dates differ on your machine.)
 
-### Step 8 · Filter like Power BI
+### Step 8 · Filter the report
 
 The shipped **World economics** report has two slicers, **Region** and **Income group**, both dropdowns whose choice holds on every page. Open it from the Catalogue (or type `BI world economics <GO>`).
 

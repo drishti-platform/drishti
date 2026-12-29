@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""Wave C acceptance (ARCHITECTURE.md §28 section 12.2, 2.4.0): a Power BI author builds the parity task list (docs/architecture/ARCHITECTURE.md §28 section 11.1, gaps 6 to 8 and 13) in BI
+"""Wave C acceptance (ARCHITECTURE.md §28 section 12.2, 2.4.0): a BI author builds the parity task list (docs/architecture/ARCHITECTURE.md §28 section 11.1, gaps 6 to 8 and 13) in BI
 Studio, in Chromium over the real server and console (tests/rupaka_report_stack.py, security on, the small lake of trade valuations), and never opens the YAML tab:
 
 * a P&L matrix by desk and portfolio across currencies, with subtotals at every level, opening at the first level, a colour scale on MTM and icons on
@@ -117,7 +117,7 @@ def fill(page, sel, value):
     page.locator(sel).press("Tab")
 
 
-def test_a_power_bi_author_builds_the_desk_pack_without_yaml(stack, browser):
+def test_a_bi_author_builds_the_desk_pack_without_yaml(stack, browser):
     page = sign_in(browser, "wes")
     page.goto(rupaka_report_stack.CONSOLE_URL + "/bi/designer")
     page.wait_for_function(has_option("[data-new-dataset]", "mq:test-trades-basic@1"))

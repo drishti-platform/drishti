@@ -791,8 +791,8 @@ def cmd_bi_workspace(a, extra) -> int:
     return 0
 
 
-def cmd_bi_dax(a, extra) -> int:
-    r = Api.from_args(a).json("POST", "/api/v1/tables/editor/dax", {"dax": a.text})
+def cmd_bi_formula(a, extra) -> int:
+    r = Api.from_args(a).json("POST", "/api/v1/tables/editor/formula", {"formula": a.text})
     if a.json:
         say_json(r)
         return 0 if r.get("rachana") else 2

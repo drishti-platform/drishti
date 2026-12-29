@@ -50,7 +50,7 @@ def _pages(views: list[str] | None = None) -> list[str]:
              "/s?q=TRD%20where%20mtm%20%3E%201m%20order%20by%20mtm%20desc%20limit%2020",
              f"/compare/{first}?a=2026-09-29&b=2026-09-30", f"/impact/{first}", "/history", "/m", "/alerts", "/w",
              "/build", "/build/pack/designer", "/approvals", "/reports", "/forms", "/servers", "/account", *(f"/admin/{a}" for a in ADMIN),
-             "/help", "/help/search?q=pivot", "/about", "/help/competitive-analysis",
+             "/help", "/help/search?q=pivot", "/about", "/help/capability-statement",
              # the newer pages: data loads (all, and one pack's), collaboration admin, the inbox, a share nobody may open, the landing page's way back
              "/bi/catalogue", "/bi/workspaces", "/bi/w/me", "/bi/datasets", "/bi/designer", "/bi/notebook", "/admin/bi",
              # Rupaka phase 3: the report viewer (a page and a drill-through page), the designer on a draft (their shells: no data behind the stand-in server)
@@ -76,7 +76,7 @@ def _pages(views: list[str] | None = None) -> list[str]:
     pages += [f"/asof?d=2026-09-29&next=/v/{first}", f"/asof?d=2026-09-29&k=2026-09-29T10:00&next=/v/{first}"]
     if not rupaka_assets.served():            # the BI pages are the rupaka module's: the framework alone has none
         pages = [p for p in pages if not p.startswith(("/bi/", "/admin/bi"))]
-    return list(dict.fromkeys(pages))       # once each: a page named above may also be a catalogue guide (/help/competitive-analysis)
+    return list(dict.fromkeys(pages))       # once each: a page named above may also be a catalogue guide (/help/capability-statement)
 
 
 # What a person would see as broken at this width: the page scrolling sideways, a top-bar control off screen, an image

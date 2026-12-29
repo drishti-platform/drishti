@@ -175,7 +175,7 @@ menus:
           - { id: install, href: /help/operations-start#2-install-and-run-on-one-machine, icon: flag, label: Install and run, desc: From nothing to your first view }
           - { id: release-notes, href: /help/release-notes, icon: tag, label: "What's new", desc: "The release notes: what changed in each release" }
           - { id: about, href: /about, icon: info-circle, label: "About {product}", desc: "Version, licence and credits", match: /about }
-          - { id: competitive-analysis, href: /help/competitive-analysis, icon: binoculars, label: Competitive analysis, desc: "Vendor by vendor: finance and risk, and data platforms · internal, administrators only", requires: [admin] }
+          - { id: capability-statement, href: /help/capability-statement, icon: clipboard-check, label: Capability statement, desc: "Strengths, gaps, plans and pitches · internal, administrators only", requires: [admin] }
   # The person's own menu (the account button at the right of the top bar, not a top menu): listed here so the Admin strip can link to it.
   - id: me
     label: Me
@@ -206,7 +206,7 @@ help-sections:
   - { id: operate, name: Operate, icon: hdd-stack, blurb: "Configuration, editions, lenses, clusters, deploy, users, troubleshooting" }
   - { id: reference, name: Reference, icon: book, blurb: "API, command line, tools, the Rachana and ViewModel references, release notes" }
   - { id: knowledge, name: Knowledge, icon: lightbulb, blurb: "What the words in your data mean: the knowledge pages and the glossary" }
-  - { id: internal, name: Internal, icon: binoculars, roles: [admin], blurb: "Administrators only: the competitive analysis" }
+  - { id: internal, name: Internal, icon: binoculars, roles: [admin], blurb: "Administrators only: the capability statement" }
 
 # Pages the menus do not list because they open from another page (the guard, tests/test_sitemap.py, holds each to a page of a menu):
 # the address and where it is reached from.

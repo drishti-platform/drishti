@@ -81,7 +81,7 @@ public class CommandController {
     }
 
     /**
-     * Resolves a command the way a Bloomberg terminal does: one entity opens it; several give a pick list.
+     * Resolves a command the way a market-data terminal does: one entity opens it; several give a pick list.
      * <ul>
      *   <li>{@code TRD MX-20000001}: that trade, when it exists;</li>
      *   <li>{@code TRD MX-200000}: no such trade, so every trade whose id starts with MX-200000 (or whose title contains it);

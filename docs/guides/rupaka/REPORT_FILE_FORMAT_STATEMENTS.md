@@ -448,7 +448,7 @@ unknown key a warning (so a stored report never stops opening). The designer's *
 multiples, Values, Conditional formatting; for a matrix Layout and Subtotals; for a slicer Slicer), the right control for each key with its
 range and hint, so whatever the pane offers the server accepts.
 
-| In Power BI | In BI Studio | YAML |
+| If you know it as | In BI Studio | YAML |
 |---|---|---|
 | Format, Visual, Values axis (min, max, log, gridlines) | Format, *Axes*, *Value axis* | `format: { valueAxis: { min, max, log, gridlines } }` |
 | Format, General, Title, Subtitle; Effects, Border, Shadow | Format, *Title*, *Subtitle*; *Frame*, *Border*, *Shadow* | `format: { subtitle, border: true, shadow: true }` |
@@ -854,7 +854,7 @@ The outputs below were captured on this version against the test stack of `drish
 
 #### Part C · Statements and field parameters
 
-Two things a Power BI or SSRS author expects are built. **Field parameters in a visual's wells**: the reader chooses which field a chart breaks
+Two things an experienced report author expects are built. **Field parameters in a visual's wells**: the reader chooses which field a chart breaks
 down by and which measure it shows. **Statements**: a report page laid out on paper, page by page (paper size, margins, a header and footer with page
 numbers, page breaks, column titles on every page, groups kept together), made as a PDF or Excel and sent by a subscription to many people, **each made as
 that person**. This part builds a model with two field parameters, a report whose chart the reader switches, and a monthly statement that bursts to a

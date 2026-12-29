@@ -52,7 +52,7 @@ users, roles, editions and the engine switches in [ADMIN_GUIDE.md](ADMIN_GUIDE.m
 
 ## 1. What you are running
 
-Drishti is a data viewer you drive from the keyboard, like a Bloomberg terminal: a short **command** (`CRV CRV-USD-OIS <GO>`: a
+Drishti is a data viewer you drive from the keyboard, like a market-data terminal: a short **command** (`CRV CRV-USD-OIS <GO>`: a
 **mnemonic**, then the **identifier** of one thing, then Enter) opens a full screen of figures, tables and charts. It is two
 processes, and users only ever talk to the console:
 

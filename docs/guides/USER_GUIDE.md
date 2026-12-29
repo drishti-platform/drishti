@@ -87,7 +87,7 @@ centre → Domain packs*) has a *Finding things* section with the same commands 
 | Servers | `/servers` | The Drishti servers this console may talk to ([Working with several servers](#working-with-several-servers)) |
 | Admin | `/admin/users`, `/admin/roles`, `/admin/audit`, `/admin/packs`, `/admin/connectors`, `/admin/artifacts`, `/admin/loads`, `/admin/lakes`, `/admin/collab`, `/admin/embedding`, `/admin/net`, `/admin/health`, `/admin/caches` (and `/admin/bi`, `/admin/tokens`, `/admin/access`, `/admin/bindings`, `/admin/edits`, `/admin/data-out`, `/admin/modules`, `/admin/engines`, `/admin/compute`, `/admin/capacity`, `/admin/configuration` where those features are on) | Users, roles, audit log, packs, connectors, installed artifacts, data loads, lakes (Delta, the default; Iceberg tables where configured: a **Format** column, and Iceberg maintenance with orphan-file removal, [OPERATIONS_GUIDE.md › Lake maintenance: Admin → Lakes → Maintain and `lake maintain`, section 16.3](OPERATIONS_GUIDE.md#163-iceberg-lakes)), collaboration moderation, embedding, Drishti\*net, health and caches (admins only) |
 | Help | `/help` | Tutorials, guides and every reference |
-| About | `/about` | The product page: features, measured performance, competitive analysis, technology, licence (system details for admins: `/admin/health`) |
+| About | `/about` | The product page: features, measured performance, competitive advantage, technology, licence (system details for admins: `/admin/health`) |
 
 ## Your Home
 
@@ -200,7 +200,7 @@ follows the theme, and on a phone it sits under the text. An edition or lens can
 ## The top bar
 
 Every page has the same top bar, on one row: **Views · Domains · Create · Admin · Help** and the landing page when you are signed in, and the public pages (signed out) in the same height, logo and
-wordmark (set in Cinzel; the slogan is in the footer, which also carries Help, About, the competitive analysis and the release notes).
+wordmark (set in Cinzel; the slogan is in the footer, which also carries Help, About and the release notes).
 
 The **Drishti name and logo** at its left end always lead to the landing page, also when you are signed in. The
 landing page then shows **← Back to …** (the view, Build, Admin or Help page you came from; `Alt+B`), so one click
@@ -2351,7 +2351,7 @@ The palette among the round tools of the top bar offers twelve themes (three of 
 | Terminal (default) | `terminal` | dark navy, amber accents |
 | Parchment | `light` | light, warm paper |
 | Blue | `blue` | light page; Sajha's blue: a navy-to-blue top bar with white text |
-| Wall Street | `wallstreet` | dark, the Bloomberg colours: black, amber, yellow |
+| Wall Street | `wallstreet` | dark, trading-terminal colours: black, amber, yellow |
 | Green | `green` | light page; Sajha's green: a deep-green top bar with white text |
 | Crimson | `crimson` | light page; a crimson-deep to crimson to indigo top bar with white text, deep-crimson headings |
 | Crimson dark | `crimson-dark` | the same crimson on a dark page |
@@ -2363,7 +2363,7 @@ The palette among the round tools of the top bar offers twelve themes (three of 
 
 **Choosing one.** Pick by the room and the screen, not by taste alone: a dark theme (Terminal, Wall Street, Crimson dark, Simple dark or one of the
 three Terminal hues) for a trading floor, a wall screen or long sessions; a light one (Parchment, Blue, Green, Crimson, Simple) for a bright office,
-a projector or anything you print or capture for a document. Wall Street is for people who read Bloomberg all day. A desk that wants its
+a projector or anything you print or capture for a document. Wall Street is for people who read a trading terminal all day. A desk that wants its
 screens told apart at a glance can give each its own Terminal hue. Your choice follows you (below); an administrator sets the default for
 everyone with `ui.default_theme` ([CONFIGURATION.md](../admin/CONFIGURATION.md)), and *My account → Settings → Theme* or
 `PATCH /api/v1/me/settings` (`"theme": "terminal-blue"`, [API_REFERENCE.md](API_REFERENCE.md)) set it too.
@@ -2768,7 +2768,7 @@ connectors, artifacts and health are in [The Admin pages at a glance](ADMIN_GUID
   (`/help/context/<page>`: Build opens the screen designer guide, BI the BI guide, Admin the users and roles guide, Workspaces, Monitors, Alerts and the inbox their own guides); on a view, `F1` opens [About this page](#about-this-page).
 - The **?** in each panel header explains that panel kind.
 - *Help → Developer* (`/help/developer`) gathers the programming references: the server's REST API (OpenAPI), the renderer's TypeScript API, and the Java and Python API references generated from the code (the plugin and connector SPI, the shard machinery, the compute worker SDK, BI Python items, `drishti.py` and its client library, the pack and test-data generator helpers). When the console has none built, the page says how to build them.
-- **About** (`/about`) is the product page (features, measured performance, competitive analysis, licence); loaded Sutras and source health are in *Admin → Health* (`/admin/health`).
+- **About** (`/about`) is the product page (features, measured performance, competitive advantage, licence); loaded Sutras and source health are in *Admin → Health* (`/admin/health`).
 
 ## Put Drishti on a phone's home screen
 

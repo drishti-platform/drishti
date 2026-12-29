@@ -30,7 +30,7 @@ packages:
   - { old: com.ash.drishtiplatform.framework.server.bi.mqhost,  new: com.ash.drishtiplatform.framework.server.analytics.items.mqhost }
   - { old: com.ash.drishtiplatform.framework.server.bi.runs,    new: com.ash.drishtiplatform.framework.server.analytics.items.runs }
   - { old: com.ash.drishtiplatform.framework.server.bi.sql,     new: com.ash.drishtiplatform.framework.server.analytics.items.sql }
-  - { old: com.ash.drishtiplatform.framework.server.bi.dax,     new: com.ash.drishtiplatform.framework.server.analytics.items.dax }
+  - { old: com.ash.drishtiplatform.framework.server.bi.dax,     new: com.ash.drishtiplatform.framework.server.analytics.items.formula }
   - { old: com.ash.drishtiplatform.framework.server.bi.expr.web, new: com.ash.drishtiplatform.framework.server.analytics.items.expr.web }
   # the root package is split by class (see classes): items store vs analytics wiring; this row is the default for the rest
   - { old: com.ash.drishtiplatform.framework.server.bi,         new: com.ash.drishtiplatform.framework.server.analytics.items }

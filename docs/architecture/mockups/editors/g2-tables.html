@@ -38,7 +38,7 @@
 <div class="yaml"><div class="yh">▾ YAML · live</div><span class="k">table</span>: trades-with-limits
 <span class="k">from</span>: { <span class="k">base</span>: trade, <span class="k">join</span>: [{ <span class="k">table</span>: measure-limit, <span class="k">type</span>: left, <span class="k">on</span>: "trade.DESK = measure-limit.DESK" }] }
 <span class="k">columns</span>: [TRADE_ID, DESK, { <span class="k">name</span>: MTM_USD, <span class="k">formula</span>: "trade.MTM * fx(trade.CCY,'USD')" }, LIMIT, AS_OF]</div>
-<div class="note"><b>A, column grid.</b> Sources and joins as rows, columns as a checklist with renames and computed columns (Rachana formulas), cost warning on cross-connector joins. Familiar (like Power BI's query editor), fast for wide tables.</div></div>
+<div class="note"><b>A, column grid.</b> Sources and joins as rows, columns as a checklist with renames and computed columns (Rachana formulas), cost warning on cross-connector joins. Familiar (like a BI tool's query editor), fast for wide tables.</div></div>
 
 <!-- B -->
 <div class="v" id="B"><div class="hdr"><div><div class="crumb">Build › Tables › Virtual tables</div><h1>trades-with-limits</h1></div><span class="pill draft">Draft</span><span class="sp"></span><span class="btn p">Propose for review</span></div>

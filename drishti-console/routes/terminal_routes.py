@@ -199,7 +199,7 @@ async def run_go(request: Request, q: str, confirmed: bool):
     if not r.get("ref") and r.get("matched") == 0 and not hist and len(q.replace("<GO>", "").split()) == 2:
         if (alias := await _one_suggestion(request, q.replace("<GO>", "").strip())) is not None:
             return RedirectResponse(f"/v/{alias['kind']}/{quote(alias['id'])}", status_code=303)   # FUND VTSAX: the fund whose share class it is
-    if not r.get("ref"):                    # several (or no) entities: a pick list, as on a Bloomberg terminal
+    if not r.get("ref"):                    # several (or no) entities: a pick list, as on a market-data terminal
         return RedirectResponse(f"/s?q={quote(r.get('list') or q)}" + (f"&{hist}" if hist else ""), status_code=303)
     if hist:
         return RedirectResponse(f"/v/{r['ref']['kind']}/{quote(r['ref']['id'])}/history?{hist}", status_code=303)

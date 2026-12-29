@@ -13,7 +13,7 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-package com.ash.drishtiplatform.framework.server.analytics.items.dax;
+package com.ash.drishtiplatform.framework.server.analytics.items.formula;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -24,10 +24,11 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Converts common DAX measure patterns to Rachana (the cookbook of docs/guides/RACHANA_REFERENCE.md). There is no DAX engine: this only rewrites text into the one
+ * Converts common measure-formula patterns ({@code CALCULATE}, {@code ALL}, {@code SUMX} and their kin) to Rachana (the measures cookbook of docs/guides/RACHANA_REFERENCE.md).
+ * There is no second formula engine: this only rewrites text into the one
  * grammar, and names exactly what it did not convert rather than guessing.
  */
-public final class DaxConverter {
+public final class MeasureFormulaConverter {
 
     /** The Rachana text ({@code null} when nothing could be written), what could not be converted, and what the author should check. */
     public record Result(String rachana, List<String> notConverted, List<String> notes) {}
@@ -43,12 +44,12 @@ public final class DaxConverter {
     private final Set<String> notes = new LinkedHashSet<>();
     private int p;
 
-    private DaxConverter() {}
+    private MeasureFormulaConverter() {}
 
-    /** Converts one DAX expression, or a {@code Name = expression} measure definition. */
-    public static Result convert(String dax) {
-        DaxConverter c = new DaxConverter();
-        String body = dax == null ? "" : dax.strip();
+    /** Converts one measure formula, or a {@code Name = expression} measure definition. */
+    public static Result convert(String formula) {
+        MeasureFormulaConverter c = new MeasureFormulaConverter();
+        String body = formula == null ? "" : formula.strip();
         int eq = body.indexOf('=');
         if (eq > 0 && body.substring(0, eq).matches("\\s*[\\w '\\[\\]]+\\s*") && !body.substring(0, eq).strip().contains("(")) {
             body = body.substring(eq + 1).strip();

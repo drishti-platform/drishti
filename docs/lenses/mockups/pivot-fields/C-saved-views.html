@@ -388,13 +388,13 @@ function bar() {
 }
 function cap(txt) {
   const base = location.pathname.split('/').pop();
-  const opt = x => `<a class="${x===OPT?'on':''}" href="${({A:'A-powerbi-panes',B:'B-trader-view',C:'C-saved-views'})[x]}.html#${H.join(',')}">${x}</a>`;
+  const opt = x => `<a class="${x===OPT?'on':''}" href="${({A:'A-panes',B:'B-trader-view',C:'C-saved-views'})[x]}.html#${H.join(',')}">${x}</a>`;
   const tok = (on, lab, add, drop) => { const s = H.filter(x=>!drop.includes(x)); if (add) s.push(add); return `<a class="${on?'on':''}" href="${base}#${s.join(',')}">${lab}</a>`; };
   return `<div class="cap"><b>Mock-up ${OPT}</b><span>${txt}</span><span class="sp"></span>`
     + `${opt('A')}${opt('B')}${opt('C')} · ${tok(SCOPE==='desk','desk','desk',['pos','desk'])}${tok(SCOPE==='pos','position','pos',['pos','desk'])} · ${tok(OPEN,'open','open',['open','collapsed'])}${tok(!OPEN,'closed',OPT==='A'?'collapsed':'',['open','collapsed'])} · ${tok(!has('light'),'dark','',['light'])}${tok(has('light'),'light','light',['light'])}</div>`;
 }
 
-/* ---- A: Power BI panes ---- */
+/* ---- A: Panes ---- */
 function optA() {
   const corner = `<span class="hpath">MGMT <i>▸</i> Desk <i>›</i> Book <i>›</i> Position</span>`
     + `<span class="drill" title="drill: up a level · drill-down mode · next level · expand all"><span title="Drill up (Alt+↑)">↑</span><span class="on" title="Drill-down mode on: a click on a row opens it">↓</span><span title="Go to the next level (Alt+↓)">⇊</span><span title="Expand all down one level">⤓</span></span>`;
@@ -417,7 +417,7 @@ function optA() {
   }
   const ghost = OPEN && SCOPE==='desk' ? '<div class="ghostdrag" id="ghost">⋔ LEGAL  Legal entity › Desk › Book</div>' : '';
   const keys = `<div class="keys"><span><kbd>\\</kbd>show or hide the panes</span><span><kbd>/</kbd>search fields</span><span><kbd>R</kbd><kbd>C</kbd><kbd>V</kbd><kbd>F</kbd>put the selected field</span><span><kbd>Alt+↑</kbd><kbd>Alt+↓</kbd>drill up / next level</span><span><kbd>→</kbd><kbd>←</kbd>open / close a row</span><span><kbd>1</kbd>–<kbd>9</kbd>open to a level</span><span><kbd>Enter</kbd>a cell's trades</span><span><kbd>E</kbd>explain</span></div>`;
-  return cap('Power BI panes: the grid fills the left; Build and Fields on the right, collapsible to a rail (\\).') + bar() + head()
+  return cap('Panes: the grid fills the left; Build and Fields on the right, collapsible to a rail (\\).') + bar() + head()
     + `<div class="main">${g}${panes}</div>` + keys + ghost;
 }
 

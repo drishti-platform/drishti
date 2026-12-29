@@ -54,7 +54,7 @@ test('the bullet: a scale with room past the limit, and words with the figure, t
 });
 
 test('the grid draws sparkline, bar and bullet cells through one chart bullet', async () => {
-  const G = Object.assign({}, await import('../../../vendor/drishti-elements/4.2.1/elements/drishti-tables/src/drishti_index.js'), await import('../../../vendor/drishti-elements/4.2.1/elements/drishti-grid-model/src/drishti_index.js'), await import('../../../vendor/drishti-elements/4.2.1/elements/drishti-grid-window/src/drishti_index.js'), await import('../../../vendor/drishti-elements/4.2.1/elements/drishti-grid-view/src/drishti_index.js'), await import('../../../vendor/drishti-elements/4.2.1/elements/drishti-grid-ag/src/drishti_index.js'), await import('../../../vendor/drishti-elements/4.2.1/elements/drishti-grid-live/src/drishti_index.js'));
+  const G = Object.assign({}, await import('../../../vendor/drishti-elements/4.2.1/elements/drishti-tables/src/drishti_index.js'), await import('../../../vendor/drishti-elements/4.2.1/elements/drishti-grid-model/src/drishti_index.js'), await import('../../../vendor/drishti-elements/4.2.1/elements/drishti-grid-window/src/drishti_index.js'), await import('../../../vendor/drishti-elements/4.2.1/elements/drishti-grid-view/src/drishti_index.js'), await import('../../../vendor/drishti-elements/4.2.1/elements/drishti-grid-live/src/drishti_index.js'));
   const calls = [];
   const el = (tag) => ({ tag, children: [], setAttribute() {}, appendChild(c) { this.children.push(c); return c; }, append(...c) { c.forEach((x) => this.appendChild(x)); }, style: {},
     set className(v) { this.cls = v; }, set textContent(v) { this.text = v; } });
@@ -88,7 +88,7 @@ test('a kernel density peaks at 1 near the data, tenors sort by length, a diverg
 });
 
 test('grid: threshold and top rules colour the right figures, a view survives a share link, the heat preset formats every measure', async () => {
-  const G = Object.assign({}, await import('../../../vendor/drishti-elements/4.2.1/elements/drishti-tables/src/drishti_index.js'), await import('../../../vendor/drishti-elements/4.2.1/elements/drishti-grid-model/src/drishti_index.js'), await import('../../../vendor/drishti-elements/4.2.1/elements/drishti-grid-window/src/drishti_index.js'), await import('../../../vendor/drishti-elements/4.2.1/elements/drishti-grid-view/src/drishti_index.js'), await import('../../../vendor/drishti-elements/4.2.1/elements/drishti-grid-ag/src/drishti_index.js'), await import('../../../vendor/drishti-elements/4.2.1/elements/drishti-grid-live/src/drishti_index.js'));
+  const G = Object.assign({}, await import('../../../vendor/drishti-elements/4.2.1/elements/drishti-tables/src/drishti_index.js'), await import('../../../vendor/drishti-elements/4.2.1/elements/drishti-grid-model/src/drishti_index.js'), await import('../../../vendor/drishti-elements/4.2.1/elements/drishti-grid-window/src/drishti_index.js'), await import('../../../vendor/drishti-elements/4.2.1/elements/drishti-grid-view/src/drishti_index.js'), await import('../../../vendor/drishti-elements/4.2.1/elements/drishti-grid-live/src/drishti_index.js'));
   const range = { min: 0, max: 100, maxAbs: 100 };
   assert.ok(G.cfBackground({ type: 'threshold', op: 'gt', value: 50, tone: 'bad' }, 60, range));
   assert.equal(G.cfBackground({ type: 'threshold', op: 'gt', value: 50 }, 40, range), null);
@@ -169,7 +169,7 @@ test('data: bins are counted once (page or worker), a worker-less page still ans
 });
 
 test('grid master-detail: Alt+Down opens the focused row\'s detail and Alt+Up closes it, only when the grid has a detail', async () => {
-  const G = Object.assign({}, await import('../../../vendor/drishti-elements/4.2.1/elements/drishti-tables/src/drishti_index.js'), await import('../../../vendor/drishti-elements/4.2.1/elements/drishti-grid-model/src/drishti_index.js'), await import('../../../vendor/drishti-elements/4.2.1/elements/drishti-grid-window/src/drishti_index.js'), await import('../../../vendor/drishti-elements/4.2.1/elements/drishti-grid-view/src/drishti_index.js'), await import('../../../vendor/drishti-elements/4.2.1/elements/drishti-grid-ag/src/drishti_index.js'), await import('../../../vendor/drishti-elements/4.2.1/elements/drishti-grid-live/src/drishti_index.js'));
+  const G = Object.assign({}, await import('../../../vendor/drishti-elements/4.2.1/elements/drishti-tables/src/drishti_index.js'), await import('../../../vendor/drishti-elements/4.2.1/elements/drishti-grid-model/src/drishti_index.js'), await import('../../../vendor/drishti-elements/4.2.1/elements/drishti-grid-window/src/drishti_index.js'), await import('../../../vendor/drishti-elements/4.2.1/elements/drishti-grid-view/src/drishti_index.js'), await import('../../../vendor/drishti-elements/4.2.1/elements/drishti-grid-live/src/drishti_index.js'));
   const mk = (on) => new G.GridNavigator({ rowCount: () => 5, columnCount: () => 3, detailEnabled: () => on });
   const key = (k) => ({ key: k, altKey: true, ctrlKey: false, metaKey: false, shiftKey: false });
   const n = mk(true);

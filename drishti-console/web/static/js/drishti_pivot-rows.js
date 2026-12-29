@@ -100,7 +100,7 @@
   }
 
   function build(o) {
-    var v = P.view(), c = P.catalogue(), G = Object.assign({}, E.tables, E.grid_model, E.grid_window, E.grid_view, E.grid_ag, E.grid_live), D = Object.assign({}, E.data_core, E.data_rdp);
+    var v = P.view(), c = P.catalogue(), G = Object.assign({}, E.tables, E.grid_model, E.grid_window, E.grid_view, E.grid_live), D = Object.assign({}, E.data_core, E.data_rdp);
     if (!v || !c || !G || !D) { P.notice("The Rows view needs the pivot's source first."); return; }
     var cols = columnsOf(c, v), key = keyOf(c);
     var ds = watch(D.serverSideSource(API, {source: v.source, date: v.date || c.date}));

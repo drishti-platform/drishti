@@ -52,6 +52,8 @@ commit:
     run: guard leg-commands
   - name: guard-parse
     run: guard parse
+  - name: guard-names-not-used
+    run: guard names-not-used
   - name: license-headers
     run: python3 tools/license_headers.py
   - name: contracts-check

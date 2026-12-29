@@ -41,8 +41,8 @@ def _sections() -> list:
 
 
 def _categories() -> list:
-    """help.yaml's sections with the pages everyone may see: a page with `roles:` (administrators only, such as the internal competitive
-    analysis) is not in the customer-facing map, nor a section with `roles:` (Internal)."""
+    """help.yaml's sections with the pages everyone may see: a page with `roles:` (administrators only, such as the internal capability
+    statement) is not in the customer-facing map, nor a section with `roles:` (Internal)."""
     secs = _sections()                                                     # names: the sitemap's and the modules'
     out = [{**s, "guides": [g for g in _pages(s) if not g.get("roles")]} for s in secs if not s.get("roles")]
     return [s for s in out if s["guides"]]

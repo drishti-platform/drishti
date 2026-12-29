@@ -132,7 +132,8 @@ moved:
   - {from: 'docs/plans/RENDERER_PARITY_GAPS.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'docs/plans/SHADOW_GAPS.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'docs/strategy/BI_AND_POWER_BI.md', to: 'docs/guides/rupaka/README.md', how: merge}
-  - {from: 'docs/strategy/COMPETITIVE_LANDSCAPE.md', to: 'docs/strategy/COMPETITIVE_ANALYSIS.md', how: merge}
+  - {from: 'docs/strategy/COMPETITIVE_ANALYSIS.md', to: 'docs/strategy/CAPABILITY_STATEMENT.md', how: rename}
+  - {from: 'docs/strategy/COMPETITIVE_LANDSCAPE.md', to: 'docs/strategy/CAPABILITY_STATEMENT.md', how: merge}
   - {from: 'docs/tutorials/12-a-day-of-bank-data.md', to: 'docs/tutorials/16-load-your-own-data-into-a-new-lake.md', how: merge}
   - {from: 'docs/tutorials/21-run-it-in-production.md', to: 'docs/DEPLOYMENT_AND_QA_GUIDE.md', how: merge}
   - {from: 'drishti-console/web/guides/developer.md', to: 'docs/guides/API_REFERENCE.md', how: merge}
@@ -208,7 +209,7 @@ moved:
   - {from: 'docs/contracts/samples/world-economy.md', to: 'docs/contracts/packs/world-economy.md', how: redirect, note: 'section <leaf> is now <pack>.md#example-world-economy-<leaf>'}
   - {from: 'help:pvf-loading', to: 'help:bank-data-guide', how: merge, note: 'Help slug; help.yaml moved: redirects the old address'}
   - {from: 'help:bi-report-models', to: 'help:bi-tables-models#models-and-datasets-for-reports', how: merge, note: 'Help slug'}
-  - {from: 'help:bi-and-power-bi', to: 'help:bi-guide#drishti-bi-and-power-bi-compared', how: merge, note: 'Help slug'}
+  - {from: 'help:bi-and-power-bi', to: 'help:bi-guide#what-drishti-bi-does-and-what-it-does-not-yet', how: merge, note: 'Help slug'}
   - {from: 'help:sharing-and-discussion', to: 'help:user-guide#sharing-and-discussion', how: merge, note: 'Help slug'}
   - {from: 'help:data-samples', to: 'help:docs-contracts-readme', how: merge, note: 'Help slug'}
   - {from: 'drishti-console/web/guides/developer.md', to: 'docs/guides/API_REFERENCE.md', how: merge, note: 'section Developer: API references; help.yaml developer: doc + section'}
@@ -542,7 +543,6 @@ moved:
   - {from: 'docs/guides/EMBED_GUIDE.md#12-troubleshooting-by-code', to: 'docs/guides/INTEGRATION_GUIDE.md#112-troubleshooting-by-code', how: redirect, note: 'merged into the integration guide'}
   - {from: 'docs/guides/EMBED_GUIDE.md#13-drishti-elements-libraries-in-your-own-app', to: 'docs/guides/INTEGRATION_GUIDE.md#113-drishti-elements-libraries-in-your-own-app', how: redirect, note: 'merged into the integration guide'}
   - {from: 'docs/guides/EMBED_GUIDE.md#names-a-host-page-sees', to: 'docs/guides/INTEGRATION_GUIDE.md#names-a-host-page-sees', how: redirect, note: 'merged into the integration guide'}
-  - {from: 'docs/guides/EMBED_GUIDE.md#14-moving-an-ag-grid-enterprise-pivot-app', to: 'docs/guides/INTEGRATION_GUIDE.md#114-moving-an-ag-grid-enterprise-pivot-app', how: redirect, note: 'merged into the integration guide'}
   - {from: 'docs/guides/EMBED_GUIDE.md#15-use-rachana-and-elements-in-your-own-app-and-genui', to: 'docs/guides/INTEGRATION_GUIDE.md#115-use-rachana-and-elements-in-your-own-app-and-genui', how: redirect, note: 'merged into the integration guide'}
   - {from: 'docs/guides/EMBED_GUIDE.md#drishti-elements-in-react-vue-and-angular', to: 'docs/guides/INTEGRATION_GUIDE.md#116-drishti-elements-in-react-vue-and-angular', how: redirect, note: 'merged into the integration guide'}
   - {from: 'docs/guides/EMBED_GUIDE.md#run-them', to: 'docs/guides/INTEGRATION_GUIDE.md#run-them', how: redirect, note: 'merged into the integration guide'}
@@ -577,7 +577,8 @@ moved:
   - {from: 'docs/guides/FLIGHT_GUIDE.md#71-python', to: 'docs/guides/INTEGRATION_GUIDE.md#21471-python', how: redirect, note: 'merged into the integration guide'}
   - {from: 'docs/guides/FLIGHT_GUIDE.md#72-java', to: 'docs/guides/INTEGRATION_GUIDE.md#21472-java', how: redirect, note: 'merged into the integration guide'}
   - {from: 'docs/guides/FLIGHT_GUIDE.md#73-jdbc-dbeaver-datagrip-any-jdbc-program', to: 'docs/guides/INTEGRATION_GUIDE.md#21473-jdbc-dbeaver-datagrip-any-jdbc-program', how: redirect, note: 'merged into the integration guide'}
-  - {from: 'docs/guides/FLIGHT_GUIDE.md#74-odbc-excel-power-bi-tableau', to: 'docs/guides/INTEGRATION_GUIDE.md#21474-odbc-excel-power-bi-tableau', how: redirect, note: 'merged into the integration guide'}
+  - {from: 'docs/guides/FLIGHT_GUIDE.md#74-odbc-excel-power-bi-tableau', to: 'docs/guides/INTEGRATION_GUIDE.md#21474-odbc-spreadsheets-and-bi-tools', how: redirect, note: 'merged into the integration guide'}
+  - {from: 'docs/guides/INTEGRATION_GUIDE.md#21474-odbc-excel-power-bi-tableau', to: 'docs/guides/INTEGRATION_GUIDE.md#21474-odbc-spreadsheets-and-bi-tools', how: redirect, note: 'heading retitled'}
   - {from: 'docs/guides/DEVELOPER_GUIDE.md#111-before-you-start', to: 'docs/guides/INTEGRATION_GUIDE.md#31-before-you-start', how: redirect, note: 'merged into the integration guide'}
   - {from: 'docs/guides/DEVELOPER_GUIDE.md#112-your-first-five-calls', to: 'docs/guides/INTEGRATION_GUIDE.md#32-your-first-five-calls', how: redirect, note: 'merged into the integration guide'}
   - {from: 'docs/guides/DEVELOPER_GUIDE.md#113-clients-scripts-notebooks-and-excel', to: 'docs/guides/INTEGRATION_GUIDE.md#33-clients-scripts-notebooks-and-excel', how: redirect, note: 'merged into the integration guide'}

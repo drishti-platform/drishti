@@ -552,7 +552,7 @@ POST /api/v1/subscriptions/preview	own	the person's own subscriptions as they wr
 POST /api/v1/sutras	none	layouts, and what is inferred from the document in the request
 POST /api/v1/tables/editor/access	none	definitions of tables and models; the records a definition shows are asked by the way "a table's preview"
 POST /api/v1/tables/editor/check	none	definitions of tables and models; the records a definition shows are asked by the way "a table's preview"
-POST /api/v1/tables/editor/dax	none	definitions of tables and models; the records a definition shows are asked by the way "a table's preview"
+POST /api/v1/tables/editor/formula	none	definitions of tables and models; the records a definition shows are asked by the way "a table's preview"
 POST /api/v1/tables/editor/propose	none	definitions of tables and models; the records a definition shows are asked by the way "a table's preview"
 POST /api/v1/tables/editor/python/contract	none	definitions of tables and models; the records a definition shows are asked by the way "a table's preview"
 POST /api/v1/tables/editor/python/notebook	none	definitions of tables and models; the records a definition shows are asked by the way "a table's preview"

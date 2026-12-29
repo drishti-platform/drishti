@@ -458,7 +458,8 @@ files:
   - {path: 'docs/products/rachana/v1.10.0/spec/1/LEVEL-1.4.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/rachana/v1.10.0/spec/1/SPEC.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/strategy/BI_AND_POWER_BI.md', class: merge, lane: A}
-  - {path: 'docs/strategy/COMPETITIVE_ANALYSIS.md', class: keep, lane: A}
+  - {path: 'docs/strategy/CAPABILITY_STATEMENT.md', class: keep, lane: A}
+  - {path: 'docs/strategy/COMPETITIVE_ANALYSIS.md', class: rename, lane: A}
   - {path: 'docs/strategy/COMPETITIVE_LANDSCAPE.md', class: merge, lane: A}
   - {path: 'docs/tutorials/01-first-15-minutes.md', class: keep, lane: A}
   - {path: 'docs/tutorials/02-look-up-anything.md', class: keep, lane: A}

@@ -68,7 +68,7 @@ def _me(request):
 
 def visible(request, guide) -> bool:
     """Whether this person, in this edition, sees a guide: the edition keeps it (:func:`shown`), the guide's ``roles:`` let them
-    (help.yaml; ``roles: [admin]`` for an internal page such as the competitive analysis) and its engine runs in the cluster (help.yaml
+    (help.yaml; ``roles: [admin]`` for an internal page such as the capability statement) and its engine runs in the cluster (help.yaml
     ``engine:``). Help is documentation, not data: a running engine's pages are open to anyone who can open Help, whatever the Engines
     menu's ``opens:`` say. A guide they may not see is not listed, not found by search and not reached by its address (404)."""
     return guide.permits(_me(request)) and shown(_edition(request), guide) and _engine_on(guide) and _module_on(guide) and _packs_on(request, guide)
@@ -195,7 +195,7 @@ async def help_index(request: Request):
         g.engine and not engines.engine_available(g.engine) for g in lib.guides.values())
     names = {c["id"]: c["id"] for c in secs}                  # the sections this person sees (a module they do not have is not named to them)
     return render(request, "help/index.html", sections=secs, count=sum(len(c["guides"]) for c in secs), most=most, engines_hidden=hidden,
-                  section_names=names, screen="help", competitive=_competitive(request, lib))
+                  section_names=names, screen="help", capability=_capability(request, lib))
 
 
 @router.get("/help/section/{sid}")
@@ -388,16 +388,16 @@ def _siblings(request, lib, guide) -> dict:
     return {**sec, "guides": [g for g in sec["guides"] if visible(request, g)]}
 
 
-def _competitive(request, lib) -> bool:
-    """The one competitive analysis (help.yaml slug competitive-analysis) is linked only for those who may open it: administrators."""
-    g = lib.guides.get("competitive-analysis")
+def _capability(request, lib) -> bool:
+    """The capability statement (help.yaml slug capability-statement) is linked only for those who may open it: administrators."""
+    g = lib.guides.get("capability-statement")
     return bool(g and visible(request, g))
 
 
 @router.get("/about/competitive")
 async def competitive(request: Request):
-    """One competitive analysis: the Help guide docs/strategy/COMPETITIVE_ANALYSIS.md (administrators only); the old address leads there."""
-    return RedirectResponse("/help/competitive-analysis", status_code=301)
+    """An old address: it leads to the Help guide docs/strategy/CAPABILITY_STATEMENT.md (administrators only)."""
+    return RedirectResponse("/help/capability-statement", status_code=301)
 
 
 @router.get("/about")
@@ -411,4 +411,4 @@ async def about(request: Request):
     from core import modules
     names = [(modules.plugin(m).title if modules.plugin(m) else m) for m in modules.modules_for_page()]   # the installed, enabled modules: the distribution's own list
     return render(request, "help/about.html", info=info, notices=lib.guides.get("third-party-notices"), screen="about",
-                  competitive=_competitive(request, lib), module_names=names)
+                  capability=_capability(request, lib), module_names=names)

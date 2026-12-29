@@ -325,15 +325,15 @@ class ModellingDepthTest {
     }
 
     @Test
-    void daxConvertsCommonPatternsAndNamesTheRest() {
-        var r = com.ash.drishtiplatform.framework.server.analytics.items.dax.DaxConverter.convert("Live = CALCULATE([MTM], trades[STATUS] = \"LIVE\")");
+    void measureFormulasConvertCommonPatternsAndNameTheRest() {
+        var r = com.ash.drishtiplatform.framework.server.analytics.items.formula.MeasureFormulaConverter.convert("Live = CALCULATE([MTM], trades[STATUS] = \"LIVE\")");
         assertThat(r.rachana()).isEqualTo("calc(measure('MTM'), ignore = [trades.STATUS], where = trades.STATUS == 'LIVE')");
-        assertThat(com.ash.drishtiplatform.framework.server.analytics.items.dax.DaxConverter.convert("CALCULATE(SUM(trades[MTM]), ALL(desks))").rachana()).isEqualTo("calc(sum(trades.MTM), ignore = [desks])");
-        assertThat(com.ash.drishtiplatform.framework.server.analytics.items.dax.DaxConverter.convert("CALCULATE([MTM], ALLEXCEPT(desks, desks[REGION]))").rachana()).isEqualTo("calc(measure('MTM'), ignore = [desks], keep = [desks.REGION])");
-        assertThat(com.ash.drishtiplatform.framework.server.analytics.items.dax.DaxConverter.convert("SUMX(VALUES(desks[NAME]), CALCULATE(MAX(trades[MTM])))").rachana()).isEqualTo("sum_by(calc(max(trades.MTM)), by = [desks.NAME])");
-        assertThat(com.ash.drishtiplatform.framework.server.analytics.items.dax.DaxConverter.convert("CALCULATE([MTM], FILTER(ALL(desks[NAME]), [VaR] > 1000000))").rachana())
+        assertThat(com.ash.drishtiplatform.framework.server.analytics.items.formula.MeasureFormulaConverter.convert("CALCULATE(SUM(trades[MTM]), ALL(desks))").rachana()).isEqualTo("calc(sum(trades.MTM), ignore = [desks])");
+        assertThat(com.ash.drishtiplatform.framework.server.analytics.items.formula.MeasureFormulaConverter.convert("CALCULATE([MTM], ALLEXCEPT(desks, desks[REGION]))").rachana()).isEqualTo("calc(measure('MTM'), ignore = [desks], keep = [desks.REGION])");
+        assertThat(com.ash.drishtiplatform.framework.server.analytics.items.formula.MeasureFormulaConverter.convert("SUMX(VALUES(desks[NAME]), CALCULATE(MAX(trades[MTM])))").rachana()).isEqualTo("sum_by(calc(max(trades.MTM)), by = [desks.NAME])");
+        assertThat(com.ash.drishtiplatform.framework.server.analytics.items.formula.MeasureFormulaConverter.convert("CALCULATE([MTM], FILTER(ALL(desks[NAME]), [VaR] > 1000000))").rachana())
                 .isEqualTo("calc(measure('MTM'), ignore = [desks.NAME], by = [desks.NAME], having = measure('VaR') > 1000000)");
-        var no = com.ash.drishtiplatform.framework.server.analytics.items.dax.DaxConverter.convert("RANKX(ALL(desks), [MTM])");
+        var no = com.ash.drishtiplatform.framework.server.analytics.items.formula.MeasureFormulaConverter.convert("RANKX(ALL(desks), [MTM])");
         assertThat(no.rachana()).isNull();
         assertThat(no.notConverted().get(0)).startsWith("RANKX");
     }

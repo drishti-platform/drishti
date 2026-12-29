@@ -7336,7 +7336,7 @@ Where each part lives is in the table "Who computes each part" above; the design
 
 ## Measures cookbook
 
-A first map of Rachana for an author who knows the measure formulas of other BI tools (`CALCULATE`, `ALL`, `SUMX` and their kin). There is no second formula engine: one grammar. `drishti.py bi dax "..."` and the model editor's Tables tab (**Convert a measure formula**) apply this table and name exactly what they did not convert.
+A first map of Rachana for an author who knows the measure formulas of other BI tools (`CALCULATE`, `ALL`, `SUMX` and their kin). There is no second formula engine: one grammar. `drishti.py bi formula "..."` and the model editor's Tables tab (**Convert a measure formula**) apply this table and name exactly what they did not convert.
 
 | Familiar formula | Rachana |
 |---|---|

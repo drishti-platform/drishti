@@ -911,7 +911,7 @@ bg, bg-2, surface and surface-2, and for `--d-on-accent` on accent fills; ≥ 3:
 | `/bi/notebook`, `/bi/transform` | the Notebook (SQL cells run by the server, Python cells on its compute pool), the Transform editor (Python data prep step by step) |
 | `/inbox`, `/share/{id}` | The inbox and the page a shared link opens |
 | `/help`, `/help/{slug}`, `/help/search`, `/help/examples` | Help centre: guides and the repository's docs rendered in-app; F1 opens help for the current screen; the Rachana examples |
-| `/about` | Version and build, Java, uptime, loaded Sutras, source health, licence and notices; for administrators, the link to the competitive analysis (Help, `competitive-analysis`; `/about/competitive` leads there) |
+| `/about` | Version and build, Java, uptime, loaded Sutras, source health, licence and notices; for administrators, the link to the capability statement (Help, `capability-statement`; `/about/competitive` leads there) |
 | `/login`, `/logout`, `/account` | Sign-in and sign-out; own profile, settings and password |
 | `/asof` | Sets the business date (and "known at") for the session, then returns to the page |
 | `/servers` | One console, many servers: the list of servers and the one this browser works with |

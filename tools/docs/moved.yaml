@@ -132,7 +132,8 @@ moved:
   - {from: 'docs/plans/RENDERER_PARITY_GAPS.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'docs/plans/SHADOW_GAPS.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'docs/strategy/BI_AND_POWER_BI.md', to: 'docs/guides/rupaka/README.md', how: merge}
-  - {from: 'docs/strategy/COMPETITIVE_LANDSCAPE.md', to: 'docs/strategy/COMPETITIVE_ANALYSIS.md', how: merge}
+  - {from: 'docs/strategy/COMPETITIVE_ANALYSIS.md', to: 'docs/strategy/CAPABILITY_STATEMENT.md', how: rename}
+  - {from: 'docs/strategy/COMPETITIVE_LANDSCAPE.md', to: 'docs/strategy/CAPABILITY_STATEMENT.md', how: merge}
   - {from: 'docs/tutorials/12-a-day-of-bank-data.md', to: 'docs/tutorials/16-load-your-own-data-into-a-new-lake.md', how: merge}
   - {from: 'docs/tutorials/21-run-it-in-production.md', to: 'docs/DEPLOYMENT_AND_QA_GUIDE.md', how: merge}
   - {from: 'drishti-console/web/guides/developer.md', to: 'docs/guides/API_REFERENCE.md', how: merge}

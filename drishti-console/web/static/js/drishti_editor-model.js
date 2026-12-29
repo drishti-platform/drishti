@@ -164,7 +164,7 @@
     panel.appendChild(h('div', { 'data-model-cost': '' }));
     refresh(ctx, panel.parentNode);
     refusal(ctx, panel, doc);
-    daxBox(ctx, panel);
+    formulaBox(ctx, panel);
   }
 
   /* ---- Many-to-many bridges: table first; the paths are drawn on a refusal or when asked ------------------------------------------- */
@@ -235,14 +235,14 @@
   }
 
   /* A measure formula to Rachana: the server converts and names exactly what it could not */
-  function daxBox(ctx, panel) {
+  function formulaBox(ctx, panel) {
     var h = ctx.h;
     panel.appendChild(h('h3', { text: 'Convert a measure formula' }));
-    var input = h('input', { type: 'text', 'data-dax-input': '', 'aria-label': 'Measure formula', placeholder: 'CALCULATE(SUM(trades[MTM]), ALL(desks))', class: 'ed-in' });
-    var out = h('div', { 'data-dax-output': '' });
+    var input = h('input', { type: 'text', 'data-formula-input': '', 'aria-label': 'Measure formula', placeholder: 'CALCULATE(SUM(trades[MTM]), ALL(desks))', class: 'ed-in' });
+    var out = h('div', { 'data-formula-output': '' });
     panel.appendChild(input);
-    panel.appendChild(addButton(ctx, 'Convert', 'data-dax-convert', function () {
-      ctx.api('POST', 'dax', { dax: input.value }).then(function (r) {
+    panel.appendChild(addButton(ctx, 'Convert', 'data-formula-convert', function () {
+      ctx.api('POST', 'formula', { formula: input.value }).then(function (r) {
         E.clear(out);
         if (r.rachana) { out.appendChild(h('p', { class: 'ed-small', text: r.rachana })); }
         (r.notes || []).forEach(function (n) { out.appendChild(h('p', { class: 'ed-small', text: 'Note: ' + n })); });

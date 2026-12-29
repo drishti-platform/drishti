@@ -210,7 +210,7 @@ class Guide:
 
     def permits(self, ident) -> bool:
         """Whether this person may see the guide: an unrestricted guide anyone; a guide with ``roles:`` (an internal page such as the
-        competitive analysis, ``roles: [admin]``) only an administrator or someone holding one of its roles. Nobody signed in: no."""
+        capability statement, ``roles: [admin]``) only an administrator or someone holding one of its roles. Nobody signed in: no."""
         if not self.roles:
             return True
         if ident is None:

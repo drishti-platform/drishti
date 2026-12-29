@@ -19,7 +19,13 @@
 
 - **The pages no longer load the Elements grid's compatibility adapter.** No page used it; every page draws the same. The integration guide's section 14 now describes a grid page built on the grid's own options, and Help no longer lists the adapter's reference page.
 - **A guard keeps other companies' product names out.** `config/names-not-used.txt` lists them; the commit gate (`guard names-not-used`) fails on any of them in a tracked file or a file name. Vendored folders and released changelog sections are not read.
-- **The BI guide describes Drishti on its own terms.** The comparison section is replaced by a list of what Drishti BI does and what is not built yet. The reference's formula map is now the **measures cookbook**, and the model editor's button reads **Convert a measure formula**; `drishti.py bi dax` and its route are unchanged. Other BI product names are added to the guard's list.
+- **The measure-formula converter has a neutral name.** `drishti.py bi formula "FORMULA"` and `POST /api/v1/tables/editor/formula` with `{formula}`
+  convert a measure formula to Rachana as before (the answer is unchanged: `{rachana, notConverted, notes}`); the model editor's Convert button calls
+  the new route. The command, the route and the body key of the earlier name are gone.
+- **The internal competitive analysis is a capability statement.** `docs/strategy/CAPABILITY_STATEMENT.md` (Help, administrators only, address
+  `/help/capability-statement`; `/about/competitive` leads there) says what Drishti does well, what it lacks, what is planned and how to pitch it, and names no
+  other company's product. The guard's list gains more BI product names.
+- **The BI guide describes Drishti on its own terms.** The comparison section is replaced by a list of what Drishti BI does and what is not built yet. The reference's formula map is now the **measures cookbook**, and the model editor's button reads **Convert a measure formula**; Other BI product names are added to the guard's list.
 - **A module's start-up work can wait for the cluster too.** A builder of hot files hears when the node's warm-up starts (on a Drishti\*net member, once its members have
   settled), so work done once per cluster at start runs only on the member that builds the date ahead.
 - **Elements 4.2.1 is vendored** (`vendor/drishti-elements/4.2.1/`, replacing 4.2.0; the renderer folder is `static/render/4.2.1/`): a chart category the

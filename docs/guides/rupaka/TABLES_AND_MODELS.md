@@ -747,7 +747,7 @@ measures:
   Growth by base year: { expr: "avg(years.GROWTH)", via: base_year }
 ```
 
-**At the prompt:** `tools/drishti.py bi dax "CALCULATE(AVERAGE(years[GROWTH]), USERELATIONSHIP(years[BASE_YEAR], calendar[YEAR]))"`
+**At the prompt:** `tools/drishti.py bi formula "CALCULATE(AVERAGE(years[GROWTH]), USERELATIONSHIP(years[BASE_YEAR], calendar[YEAR]))"`
 
 You should see group rows by group that do not add to the total when an economy sits in two groups: the total counts each year once.
 

@@ -414,7 +414,7 @@ sections:
     groups:
       - title: "Internal"
         guides:
-          - { slug: competitive-analysis, domain: core, doc: strategy/COMPETITIVE_ANALYSIS.md, title: "Competitive analysis (internal)", icon: binoculars, roles: [admin], summary: "Internal, not for customers, administrators only: where {product} stands against finance and risk vendors and against general data and analytics platforms; what is built today; capability matrices; per competitor where it wins, where it loses and how to position it; what still decides deals; pricing observations; sources." }
+          - { slug: capability-statement, domain: core, doc: strategy/CAPABILITY_STATEMENT.md, title: "Capability statement (internal)", icon: clipboard-check, roles: [admin], summary: "Internal, administrators only: what {product} does well today, what it lacks, what is planned and how to pitch it" }
 
 # "What does this mean?" beside a data page's help (the explorers' ?, a view's About): the Knowledge page, or glossary entry, that
 # explains the screen (var, exposure) or the kind of the record (core/app.py reads it at start; tests/test_help.py checks each target).

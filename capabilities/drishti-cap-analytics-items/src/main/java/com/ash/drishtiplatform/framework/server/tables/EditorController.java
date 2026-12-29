@@ -100,10 +100,10 @@ public class EditorController {
     }
 
     /** {@code {name, kind, grain}}: the + New steps' suggested table over a kind. */
-    /** Converts a measure formula to Rachana for the Tables tab and {@code drishti.py bi dax}: names exactly what could not be converted. */
-    @PostMapping("/dax")
-    public java.util.Map<String, Object> dax(@org.springframework.web.bind.annotation.RequestBody java.util.Map<String, Object> body) {
-        com.ash.drishtiplatform.framework.server.analytics.items.dax.DaxConverter.Result r = com.ash.drishtiplatform.framework.server.analytics.items.dax.DaxConverter.convert(String.valueOf(body.getOrDefault("dax", "")));
+    /** Converts a measure formula to Rachana for the Tables tab and {@code drishti.py bi formula}: names exactly what could not be converted. */
+    @PostMapping("/formula")
+    public java.util.Map<String, Object> formula(@org.springframework.web.bind.annotation.RequestBody java.util.Map<String, Object> body) {
+        com.ash.drishtiplatform.framework.server.analytics.items.formula.MeasureFormulaConverter.Result r = com.ash.drishtiplatform.framework.server.analytics.items.formula.MeasureFormulaConverter.convert(String.valueOf(body.getOrDefault("formula", "")));
         java.util.Map<String, Object> out = new java.util.LinkedHashMap<>();
         out.put("rachana", r.rachana());
         out.put("notConverted", r.notConverted());

@@ -25,9 +25,15 @@ Power BI
 Tableau
 Qlik
 Looker
+Metabase
+ThoughtSpot
+MicroStrategy
+Spotfire
+Sisense
+DAX
 allow: docs/products/elements/v4.2.0/   # frozen copies of the released Elements 4.2.0 documents (Help offline); they go when Drishti pins Elements 5.0.0
-allow: docs/strategy/COMPETITIVE_ANALYSIS.md   # the internal competitive analysis (administrators only); whether it stays is the owner's decision
 allow: tools/docs/merge_log_N_I9E.txt   # the record of a finished documentation merge (old headings, unchanged)
 allow-line: BI_AND_POWER_BI   # an old document path, kept so old links still lead somewhere
 allow-line: bi-and-power-bi   # an old Help address, kept so old links still lead somewhere
 allow-line: odbc-excel-power-bi-tableau   # an old heading address, kept so old links still lead somewhere
+allow-line: server.bi.dax   # the package name of an earlier release, in the record of renames (tools/bi_names/bi-renames.yaml) that refuses old settings

@@ -100,17 +100,18 @@ def test_about_page(client):
     # a product page: no Sutra, source or pack listing
     for text in ("irs-vanilla v3", "Sutras loaded", "Domain packs</dt>", "<dt>Java</dt>", "pnl-code"):
         assert text not in r.text, text
-    assert 'href="/help/competitive-analysis"' in r.text                 # security off: the acting user is an administrator
+    assert 'href="/help/capability-statement"' in r.text                 # security off: the acting user is an administrator
 
 
-def test_one_competitive_analysis(client):
-    """One competitive analysis, the Help guide: the old landscape page's address leads to it, and About, the Help centre and the Help
+def test_the_capability_statement(client):
+    """The capability statement, a Help guide: the old comparison page's address leads to it, and About, the Help centre and the Help
     menu link it (for administrators; test_an_admin_only_page_is_shown_to_administrators_and_hidden_from_everyone_else for the rest)."""
     r = client.get("/about/competitive", follow_redirects=False)
-    assert r.status_code == 301 and r.headers["location"] == "/help/competitive-analysis"
-    assert 'href="/help/competitive-analysis"' in client.get("/about").text and 'href="/help/competitive-analysis"' in client.get("/help").text
+    assert r.status_code == 301 and r.headers["location"] == "/help/capability-statement"
+    assert 'href="/help/capability-statement"' in client.get("/about").text and 'href="/help/capability-statement"' in client.get("/help").text
     assert "/about/competitive" not in client.get("/help").text
     assert not (CONSOLE / "config" / "competitive.yaml").exists()
+    assert not (CONSOLE.parent / "docs" / "strategy" / "COMPETITIVE_ANALYSIS.md").exists()
 
 
 def test_mobile_ready(client):

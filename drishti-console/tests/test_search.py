@@ -129,9 +129,9 @@ def test_two_people_see_different_results(two):
     a, m = _find(alice, "cp-secret"), _find(mira, "cp-secret")
     assert any(s.get("id") == "CP-SECRET" for s in a["items"])
     assert not any(s.get("id") == "CP-SECRET" for s in m["items"])                          # the server's entitlements
-    a, m = _find(alice, "competitive analysis"), _find(mira, "competitive analysis")
-    assert any(s.get("href") == "/help/competitive-analysis" for s in a["items"])
-    assert not any(s.get("href") == "/help/competitive-analysis" for s in m["items"])           # Help's own rule: administrators only
+    a, m = _find(alice, "capability statement"), _find(mira, "capability statement")
+    assert any(s.get("href") == "/help/capability-statement" for s in a["items"])
+    assert not any(s.get("href") == "/help/capability-statement" for s in m["items"])           # Help's own rule: administrators only
     a, m = _find(alice, "connectors"), _find(mira, "connectors")
     assert any(s["group"] == "screen" and s.get("href", "").startswith("/admin") for s in a["items"])
     assert not any(s["group"] == "screen" and s.get("href", "").startswith("/admin") for s in m["items"])   # the menus' requires: admin

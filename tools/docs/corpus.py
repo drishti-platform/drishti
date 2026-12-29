@@ -19,7 +19,7 @@
                                            ``tools/docs/moved.yaml`` (old path -> new home for every file that goes)
 ``python3 tools/docs/corpus.py --check``   fail when either file differs from what the rules and the tracked files give
 
-The rules are the 81 rows of section 2 in order; the first match wins; a tracked file that no rule matches, or one the manifest does
+The rules are the 82 rows of section 2 in order; the first match wins; a tracked file that no rule matches, or one the manifest does
 not list, is an error. One more rule is not a row: a file that is already a target (a new file) is classed by the same rules.
 """
 from __future__ import annotations
@@ -123,8 +123,9 @@ R: list[tuple[str, str, str, str, str]] = [
     (r"docs/plans/(COUNTERPARTY_ENGINES|FINANCIAL_CRIME|IFRS9_ECL|HIGH_PERFORMANCE_NATIVE|FIGMA_INTEGRATION|LENSES_PROPOSALS|AI_MANAGEMENT|QUANT_SERVICE|DRISHTI_RISK_DESIGN|ENGINE_INTEGRATION_DESIGN|R2_CUT_PLAN|CONSOLE_ON_SPRING_BOOT)\.md", "keep", "B", "", ""),
     (r"docs/plans/[^/]+\.md", "delete", "B", "", ""),
     (r"docs/strategy/BI_AND_POWER_BI\.md", "merge", "A", GL + "rupaka/README.md", ""),
-    (r"docs/strategy/COMPETITIVE_ANALYSIS\.md", "keep", "A", "", ""),
-    (r"docs/strategy/COMPETITIVE_LANDSCAPE\.md", "merge", "A", "docs/strategy/COMPETITIVE_ANALYSIS.md", ""),
+    (r"docs/strategy/CAPABILITY_STATEMENT\.md", "keep", "A", "", ""),
+    (r"docs/strategy/COMPETITIVE_ANALYSIS\.md", "rename", "A", "docs/strategy/CAPABILITY_STATEMENT.md", ""),
+    (r"docs/strategy/COMPETITIVE_LANDSCAPE\.md", "merge", "A", "docs/strategy/CAPABILITY_STATEMENT.md", ""),
     (r"docs/tutorials/README\.md", "generate", "A", "", "tools/docs/help_map.py"),
     (r"docs/tutorials/21-run-it-in-production\.md", "merge", "A", "docs/DEPLOYMENT_AND_QA_GUIDE.md", ""),
     (r"docs/tutorials/\d\d-[^/]+\.md", "keep", "A", "", ""),

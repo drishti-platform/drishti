@@ -272,33 +272,12 @@ final class RouterKindData implements KindData {
 
     @Override
     public Optional<HostFile> hostFile(String kind, java.util.List<String> paths, java.util.List<String> vectors, LocalDate date) {
-        Optional<com.ash.drishtiplatform.api.BulkRead> got;
         try {
-            got = router.bulk(new com.ash.drishtiplatform.api.BulkRequest(kind, asOf(date), paths, vectors, null, null, true));
+            return router.hotFile(new com.ash.drishtiplatform.api.BulkRequest(kind, asOf(date), paths, vectors, null, null, true))
+                    .map(f -> new HostFile(f.file(), f.numbers(), f.texts(), f.paths(), f.rows(), f.businessDate(), f::close));
         } catch (Exception e) {
             LOG.warn("engine input: no host file of {} on {}: {}", kind, date, e.toString());
             return Optional.empty();
-        }
-        if (got.isEmpty()) {
-            return Optional.empty();
-        }
-        com.ash.drishtiplatform.api.BulkRead b = got.get();
-        boolean ok = false;
-        try {
-            if (b.file() == null || b.filePaths().isEmpty() || b.incomplete() != null || !b.mixed().isEmpty()) {
-                return Optional.empty();
-            }
-            java.util.Set<String> numbers = new java.util.LinkedHashSet<>();
-            java.util.Set<String> texts = new java.util.LinkedHashSet<>();
-            for (String p : paths) {
-                (b.columns().carrier(p) == com.ash.drishtiplatform.api.engine.ColumnSchema.Carrier.TEXT ? texts : numbers).add(p);
-            }
-            ok = true;
-            return Optional.of(new HostFile(b.file(), numbers, texts, b.filePaths(), b.rows(), b.businessDate(), b::close));
-        } finally {
-            if (!ok) {
-                b.close();
-            }
         }
     }
 

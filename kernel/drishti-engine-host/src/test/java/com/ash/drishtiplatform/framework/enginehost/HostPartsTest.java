@@ -228,6 +228,57 @@ class HostPartsTest {
         assertThat(inputs(ann, Map.of(), owned()).table("items").mapped(asked)).as("no hot file").isEmpty();
     }
 
+    /** {@code per: []} over three hot dates is three files, all or none; each with its own date and checked against every mask. */
+    @Test
+    void severalDatesAreOneFileEachAndAllOrNone() throws Exception {
+        String history = DESCRIPTOR.replace("    scope-columns: [ GROUP ]\n", "    scope-columns: [ GROUP ]\n    per: []\n");
+        List<LocalDate> days = List.of(LocalDate.of(2026, 9, 28), LocalDate.of(2026, 9, 29), LocalDate.of(2026, 9, 30));
+        Map<String, InputBinder.Bound> bound = Map.of("items", new InputBinder.Bound("items", "sample/item@1", List.of("item"), 1, "named",
+                Map.of("GROUP", "TT_GROUP"), null));
+        for (String broken : java.util.Arrays.asList(null, "cold", "masked")) {
+            List<String> released = new ArrayList<>();
+            Fixtures.Kinds data = new Fixtures.Kinds() {
+                @Override
+                public java.util.Optional<java.util.NavigableSet<LocalDate>> dates(String kind) {
+                    return java.util.Optional.of(new java.util.TreeSet<>(days));
+                }
+
+                @Override
+                public String datedBy(String kind) {
+                    return "OWNER";
+                }
+
+                @Override
+                public java.util.Optional<KindData.HostFile> hostFile(String kind, List<String> paths, List<String> vectors, LocalDate date) {
+                    if ("cold".equals(broken) && date.equals(days.get(2))) {
+                        return java.util.Optional.empty();
+                    }
+                    Set<String> held = "masked".equals(broken) && date.equals(days.get(2)) ? Set.of("QTY", "TT_GROUP", "DESK") : Set.of("QTY", "TT_GROUP");
+                    return java.util.Optional.of(new KindData.HostFile(java.nio.file.Path.of("/hot/" + date + ".arrow"), Set.of("QTY"), Set.of("TT_GROUP"),
+                            held, 2, date, () -> released.add(date.toString())));
+                }
+            };
+            data.put("item", owned().sets.get("item"));
+            LakeInputs in = new LakeInputs(Descriptors.parse(history), bound, data, Fixtures.viewer("ann", Map.of(), Set.of("DESK")), days.get(0), Map.of(),
+                    new AtomicLong());
+            var got = in.table("items").mapped(List.of("ID", "GROUP", "QTY", "OWNER"));
+            if (broken == null) {
+                try (var file = got.orElseThrow()) {
+                    assertThat(file.more()).hasSize(2);
+                    assertThat(java.util.stream.Stream.concat(java.util.stream.Stream.of(file), file.more().stream()).map(f -> f.constants().get("OWNER")))
+                            .containsExactly("2026-09-28", "2026-09-29", "2026-09-30");
+                    assertThat(released).isEmpty();
+                }
+                assertThat(released).containsExactly("2026-09-28", "2026-09-29", "2026-09-30");
+            } else {
+                assertThat(got).as(broken).isEmpty();
+                assertThat(released).as("every file taken is let go: %s", broken)
+                        .containsExactlyInAnyOrder(broken.equals("cold") ? new String[] {"2026-09-28", "2026-09-29"}
+                                : new String[] {"2026-09-28", "2026-09-29", "2026-09-30"});
+            }
+        }
+    }
+
     /**
      * The column of the kind's dated-by field (here OWNER, not {@code business_date}) is the host's own: a lease with a constant. A column the
      * file does not keep, of a kind dated by another field or by none, means no lease.

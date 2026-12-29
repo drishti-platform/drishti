@@ -17,6 +17,7 @@ package com.ash.drishtiplatform.framework.plugin.lake;
 
 import com.ash.drishtiplatform.api.AsOf;
 import com.ash.drishtiplatform.api.BulkRead;
+import com.ash.drishtiplatform.api.HotFile;
 import com.ash.drishtiplatform.api.BulkRequest;
 import com.ash.drishtiplatform.api.engine.Lease;
 import com.ash.drishtiplatform.api.hot.HotAccess;
@@ -157,7 +158,7 @@ final class LakeHot {
                 BulkRead out = new BulkRead(day.columns(r.columns(), held), vectors, BulkRead.ID_COLUMN, date, null, Map.of(), lease.stamp(), () -> {
                     open.set(false);
                     lease.close();
-                }, day.file(), day.paths());
+                });
                 ok = true;
                 return Optional.of(out);
             } finally {
@@ -171,11 +172,8 @@ final class LakeHot {
         }
     }
 
-    /** A hot day's file, held by a lease until {@code release} runs. */
-    record MappedFile(java.nio.file.Path file, long rows, com.ash.drishtiplatform.api.hot.HotStamp stamp, Runnable release) {}
-
-    /** The hot day's mapped file for a worker the host launched (holding the entry until released), or empty when it is read cold. */
-    Optional<MappedFile> mappedFile(BulkRequest r) {
+    /** The hot day's mapped file (holding the entry until released), or empty when it is read cold: the one route to the file. */
+    Optional<HotFile> mappedFile(BulkRequest r) {
         if (p.memoryOnly || r.asOf() == null || r.asOf().knownAt() != null || !p.context.hot().isPresent()) {
             return Optional.empty();
         }
@@ -201,7 +199,8 @@ final class LakeHot {
                     return Optional.empty();
                 }
                 ok = true;
-                return Optional.of(new MappedFile(day.file(), day.rows(), lease.stamp(), lease::close));
+                return Optional.of(new HotFile(day.file(), java.util.Set.copyOf(day.numberPaths()), java.util.Set.copyOf(day.textPaths()),
+                        java.util.Set.copyOf(day.vectorNames()), day.rows(), now.date(), lease.stamp(), lease::close));
             } finally {
                 if (!ok) {
                     lease.close();

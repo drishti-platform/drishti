@@ -1655,6 +1655,17 @@ public final class SourceRouter implements com.ash.drishtiplatform.framework.com
         return Optional.empty();
     }
 
+    /** The hot file of the request's date from the first source in routing order that has one; the reader closes it. Empty when none does. */
+    public Optional<com.ash.drishtiplatform.api.HotFile> hotFile(com.ash.drishtiplatform.api.BulkRequest request) throws Exception {
+        for (SourcePlugin p : candidates(request.kind())) {
+            Optional<com.ash.drishtiplatform.api.HotFile> f = p.hotFile(request);
+            if (f.isPresent()) {
+                return f;
+            }
+        }
+        return Optional.empty();
+    }
+
     /** Column batches of the kind over a date range from the first source in routing order that answers as columns (ARCHITECTURE.md §28 6.1). */
     public Optional<com.ash.drishtiplatform.api.ArrowScan> scan(com.ash.drishtiplatform.api.ScanRequest request) throws Exception {
         for (SourcePlugin p : candidates(request.kind())) {

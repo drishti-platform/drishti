@@ -675,14 +675,8 @@ final class LakeInputs implements Inputs {
                     return Optional.empty();
                 }
             }
-            LocalDate on = date;
             java.util.NavigableSet<LocalDate> held = whole() ? data.dates(kind).orElse(null) : null;
-            if (held != null && !held.isEmpty()) {                     // per: [] reads every date: one file only when there is one date
-                if (held.size() > 1) {
-                    return Optional.empty();
-                }
-                on = held.first();
-            }
+            List<LocalDate> days = held == null || held.isEmpty() ? java.util.Collections.singletonList(date) : List.copyOf(held);
             String idKey = input.key().size() == 1 ? input.key().get(0) : null;
             Set<String> columnar = data.columnar(kind);
             List<String> paths = new ArrayList<>();
@@ -701,17 +695,38 @@ final class LakeInputs implements Inputs {
                 }
             }
             String before = versions();
-            Optional<KindData.HostFile> got = data.hostFile(kind, paths, vectors, on);
-            if (got.isEmpty()) {
-                return Optional.empty();
-            }
-            KindData.HostFile file = got.get();
+            List<MappedInput> files = new ArrayList<>();               // one a date, oldest first; all of them or none
             boolean ok = false;
             try {
+                long rows = 0;
+                for (LocalDate day : days) {
+                    check();
+                    Optional<KindData.HostFile> got = data.hostFile(kind, paths, vectors, day);
+                    Optional<MappedInput> one = got.isEmpty() ? Optional.empty() : leased(got.get(), columns, dated);
+                    if (one.isEmpty()) {
+                        return Optional.empty();                       // one date not hot or not to be handed over: the whole input is written
+                    }
+                    files.add(one.get());
+                    rows += got.get().rows();
+                }
                 if (!versions().equals(before)) {
-                    return Optional.empty();                           // a commit while it was taken: the written read sorts it out
+                    return Optional.empty();                           // a commit while they were taken: the written read sorts it out
                 }
                 verify(before);
+                rowsIn.addAndGet(rows);
+                ok = true;
+                return Optional.of(files.size() == 1 ? files.get(0) : MappedInput.several(files));
+            } finally {
+                if (!ok) {
+                    files.forEach(MappedInput::close);
+                }
+            }
+        }
+
+        /** One date's file under the contract's column names; empty, the file let go, when the caller may not be given it. */
+        private Optional<MappedInput> leased(KindData.HostFile file, List<String> columns, Set<String> dated) {
+            boolean ok = false;
+            try {
                 if (viewer != null && file.paths().stream().anyMatch(viewer::masked)) {
                     return Optional.empty();                           // the file is read whole: one masked field in it rules it out
                 }
@@ -735,7 +750,6 @@ final class LakeInputs implements Inputs {
                         fields.put(c, "$id");                          // the key is the entity's id
                     }
                 }
-                rowsIn.addAndGet(file.rows());
                 ok = true;
                 return Optional.of(MappedInput.held(file.file(), fields, constants, file.release()));
             } finally {

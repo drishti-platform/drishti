@@ -441,14 +441,6 @@ final class ArrowDayBuilder implements HotBuilder, HotStamping, com.ash.drishtip
             return b == null ? EMPTY : b;
         }
 
-        /** Every document path the file holds. */
-        java.util.Set<String> paths() {
-            java.util.Set<String> all = new java.util.LinkedHashSet<>(numberPaths);
-            all.addAll(textPaths);
-            all.addAll(vectorNames);
-            return all;
-        }
-
         /** The requested columns and the ids as the engine API's {@link Columns}, over the mapped bytes; {@code lease} bounds their use. */
         Columns columns(List<String> paths, Lease lease) {
             Map<String, Spot> held = new LinkedHashMap<>();

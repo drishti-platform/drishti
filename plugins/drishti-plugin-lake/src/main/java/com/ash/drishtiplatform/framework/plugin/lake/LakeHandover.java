@@ -51,9 +51,9 @@ final class LakeHandover {
         }
         if (Boolean.parseBoolean(System.getProperty("drishti.source.handover.mapped", "false")) && tickets.isHostLaunched(caller)
                 && r.asOf().knownAt() == null) {
-            Optional<LakeHot.MappedFile> m = p.lakeHot.mappedFile(r);
+            Optional<com.ash.drishtiplatform.api.HotFile> m = p.lakeHot.mappedFile(r);
             if (m.isPresent()) {
-                LakeHot.MappedFile f = m.get();
+                com.ash.drishtiplatform.api.HotFile f = m.get();
                 String t = tickets.issue(caller, "mapped:" + r.kind(), f.release());
                 return Optional.of(new Handover(Handover.Kind.MAPPED_FILE, f.file().toUri(), t, f.rows(), f.stamp()));
             }

@@ -247,6 +247,12 @@ final class ConnectorInstance implements SourcePlugin, com.ash.drishtiplatform.f
         return delegate.bulk(request);
     }
 
+    /** The file is the source's own rows and fields: a connector with a shape of its own has none to give. */
+    @Override
+    public java.util.Optional<com.ash.drishtiplatform.api.HotFile> hotFile(com.ash.drishtiplatform.api.BulkRequest request) throws Exception {
+        return plain() && !switchedOff() ? delegate.hotFile(request) : java.util.Optional.empty();
+    }
+
     @Override
     public java.util.Set<String> vectorColumns(String kind) {
         return delegate.vectorColumns(kind);

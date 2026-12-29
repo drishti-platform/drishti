@@ -534,6 +534,10 @@ public class LakeSourcePlugin implements SourcePlugin, com.ash.drishtiplatform.f
                 : lakeTables.fromOneSnapshot(request.kind(), request.asOf() == null ? null : request.asOf().knownAt(), () -> SourcePlugin.super.bulk(request));
     }
     @Override
+    public Optional<com.ash.drishtiplatform.api.HotFile> hotFile(com.ash.drishtiplatform.api.BulkRequest request) {
+        return lakeHot.mappedFile(request);
+    }
+    @Override
     public Optional<com.ash.drishtiplatform.api.Handover> handover(com.ash.drishtiplatform.api.BulkRequest request, String caller) {
         return lakeHandover.handover(request, caller);
     }

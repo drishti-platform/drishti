@@ -33,10 +33,11 @@ data/testdata/
   gleif/<kind>/                 REAL public data: LEI records, relationships, identifier mappings (GLEIF, CC0)
 ```
 
-Written by `tools/testdata/make_testdata.py` (deterministic; `--check` says whether the files are current), read by
-`drishti.py lake demo` (`tools/lake/demo.py`). The market snapshot under `news-and-markets/` is the exception: real data, captured
-with internet by `tools/testdata/capture_market.py` ([below](#the-market-snapshot-news-and-markets-offline)), kept as it is by
-`make_testdata.py`; so are the public packs' data ([below](#public-data-every-public-packs-snapshot-one-table)), written by their own generators.
+Read by `drishti.py lake demo` (`tools/lake/demo.py`). The market snapshot under `news-and-markets/` is real data, captured with internet by
+`tools/testdata/capture_market.py` ([below](#the-market-snapshot-news-and-markets-offline)); the public packs' data
+([below](#public-data-every-public-packs-snapshot-one-table)) is written by their own feeds. The reference and market datasets
+(`core/`, `market_data/`) are fictitious data committed as they are; their generator belongs to an application that extends this
+framework and is not part of this repository.
 
 **File names.** Every file follows the load rules ([DATA_LAKE_GUIDE.md](../../docs/guides/DATA_LAKE_GUIDE.md#52-the-business-date-of-a-file), section 5.2):
 `<table>.<YYYY-MM-DD>.jsonl.gz`, the table the dataset's connector reads (`counterparty`, `ir-curve` ...) and the
@@ -48,7 +49,7 @@ where a date is several files (the funds' holdings). `tools/lake/feedfiles.py` w
 
 ## Quick start: four steps
 
-1. **Clone** the repository (`git clone …`, then `cd drishti`; the product repositories sit side by side under `~/IdeaProjects/drishti-platform/`, each cloned from `github.com/drishti-platform/<repo>`).
+1. **Clone** the repository (`git clone …`, then `cd drishti`; the product repositories are cloned side by side into one folder, each from `github.com/drishti-platform/<repo>`).
 2. **Install** once: the libraries into the Python you run Drishti with (PyYAML, the Drishti Lake wheel and pyarrow among them),
    `python3 tools/drishti.py setup` (into the Python you run it with, from the offline wheel pack),
    and the server jar in `lib/`: `python3 tools/drishti.py build all`.
@@ -133,7 +134,7 @@ on the last day, and the folder's compressed size (MB). The 30 reference and mar
 | `market_data/rate-fixing` | market_data · `rate-fixing` | `INDEX_ID` | `market-store` → `market/rate-fixing` | business_date | 7 | 5–7 | 7 | 0.12 |
 | `market_data/repo-curve` | market_data · `repo-curve` | `CURVE_ID` | `market-store` → `market/repo-curve` | business_date | 7 | 7–7 | 7 | 0.03 |
 
-**Market data is one picture each day** (`tools/testdata/marketdays.py`, QA2-201). An equity's `PRICE` and a commodity's `FRONT` are
+**Market data is one picture each day.** An equity's `PRICE` and a commodity's `FRONT` are
 the close of the document's own `OHLC` bar of that day, an index `LEVEL`, an FX `MID` and a bond `PRICE` the day's point of its own
 `HISTORY`; the embedded series are the trailing window ending on the day (no point after it; points before the series' first are walked
 back with its own volatility). Next to the price: an FX `BID` and `ASK` keep the spread around `MID`; a bond's `YIELD` moves against its
@@ -142,8 +143,8 @@ the bond's age; an equity's `MARKET_CAP` moves with its price. A fixing index's 
 = `RATE` × 100). The IR and repo curves of a currency move together by one shift and twist a day (`ZERO_RATE`, `QUOTE`, `DF`,
 `FORWARDS`, `TEN_Y`, `SLOPE_2S_10S`, `OVERNIGHT`; `BUILT_AT` the day's); a commodity curve is scaled to its commodity's `FRONT`, an FX
 forward curve to its pair's `MID`. Credit curves, vol surfaces and cubes, dividend, inflation and correlation documents keep the last
-day's values. `tools/testdata/test_market_quotes.py` checks every committed day: no `MID` outside `BID`/`ASK`, no bond price and yield
-up together, no headline that is not its own series' point, no curve apart from its underlier.
+day's values. In the committed data no `MID` is outside `BID`/`ASK`, no bond price and yield move up together, no headline is off its
+own series and no curve is apart from its underlier.
 
 **Files.** One document a line, gzip, sorted by key, one file a business day named by its table: `<table>.<first day>.jsonl.gz` holds
 the snapshot, `<table>.<day>.jsonl.gz` of each later day the changes (the documents new or different that day, whole; an empty file when
@@ -269,11 +270,11 @@ manifest names the pack, kind, connector, key and partitions of each dataset); t
 # the first day of the counterparties (core pack: table counterparty, connector reference-store, domain reference): the table and the
 # business date (2026-07-08) come from the file's name; mode replace, so running it again replaces that day
 python3 tools/drishti.py lake build --from data/testdata/core/counterparty/counterparty.2026-07-08.jsonl.gz \
-    --mode overwrite-dates --lake data/delta/demo
+    --mode replace-date --lake data/delta/demo
 
 # the same kind under another business date: --as-of wins over the name's
 python3 tools/drishti.py lake build --from data/testdata/core/counterparty/counterparty.2026-07-08.jsonl.gz \
-    --as-of 2026-09-22 --mode overwrite-dates --lake data/delta/demo
+    --as-of 2026-09-22 --mode replace-date --lake data/delta/demo
 ```
 
 A change file holds only that day's new and changed documents, so it is not a day's state on its own: later days are the snapshot with
@@ -281,14 +282,8 @@ the changes applied by key. `lake demo --only market_data/ir-curve` does that fo
 
 **Pointing packs at the lakes.** Each pack's Delta connectors read `${DRISHTI_DELTA_ROOT:<data>/delta}` ([DATA_GUIDE.md section 9](../../docs/guides/DATA_GUIDE.md#9-connector-files-and-admin--connectors)). Start the server with `DRISHTI_DELTA_ROOT=/elsewhere` to read a lake built elsewhere with `lake demo --lake /elsewhere`.
 
-## Regenerating
+## Changing the data
 
-```bash
-python3 tools/testdata/make_testdata.py           # rewrites the dataset folders and testdata.yaml (this README stays)
-python3 tools/testdata/make_testdata.py --check   # fails when the files differ from what would be written
-python3 -m unittest -q tools/testdata/test_market_quotes.py
-```
-
-The generator never touches `news-and-markets/` (the captured market snapshot; `capture-market` refreshes it), `us-equities/`, `gleif/`
-or the other public packs' folders (their feeds' `--snapshot` write them). The world-economy figures include IMF series, so they are
-for internal demonstrations only.
+The committed files are the data; edit them only through the tools that write them. `capture-market` refreshes `news-and-markets/`, and a
+feed's `--snapshot` run refreshes its pack's folder (both update `testdata.yaml`). The world-economy figures include IMF series, so they
+are for internal demonstrations only.

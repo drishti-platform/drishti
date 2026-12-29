@@ -170,3 +170,11 @@ import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]
+
+
+def test_merge_audit_takes_a_heading_named_by_its_digest():
+    """A log line may name a heading by the digest of its words, so a public log never repeats words it may not carry."""
+    key = merge_audit.head_key("7.4 Some Heading")
+    log = merge_audit.parse_log(f"old.md | {merge_audit.digest(key)} | the new home\n")
+    assert merge_audit.audit({"old.md": "# Some Heading\n"}, {"old.md": "new.md"}, {"new.md": "# Other\n"}, log) == []
+    assert merge_audit.audit({"old.md": "# Some Heading\n"}, {"old.md": "new.md"}, {"new.md": "# Other\n"}, set()) != []

@@ -37,7 +37,6 @@ Opus
 Sonnet
 Haiku
 allow: tools/docs/merge_log_N_I9E.txt   # the record of a finished documentation merge (old headings, unchanged)
-allow: tools/docs/merge_log_N_S14.txt   # the record of a finished documentation merge (old headings, unchanged)
 allow-line: BI_AND_POWER_BI   # an old document path, kept so old links still lead somewhere
 allow-line: bi-and-power-bi   # an old Help address, kept so old links still lead somewhere
 allow-line: odbc-excel-power-bi-tableau   # an old heading address, kept so old links still lead somewhere

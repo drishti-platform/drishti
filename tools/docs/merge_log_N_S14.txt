@@ -32,9 +32,9 @@ docs/lenses/mockups/var-matured/README.md | Recommendation | a design not built,
 docs/strategy/COMPETITIVE_ANALYSIS.md | 1. Summary | a design not built, removed from the repository
 docs/strategy/COMPETITIVE_ANALYSIS.md | 7. Sources | a design not built, removed from the repository
 docs/strategy/COMPETITIVE_LANDSCAPE.md | 7. Sources | a design not built, removed from the repository
-# Headings that named another company's product, and an example whose output changed: the text is kept under its current wording.
+# Headings named by digest (their words name products of other companies), and an example whose output changed: the text is kept under its current wording.
 # A command holding a pipe is written without it (the log's separator).
-docs/guides/EMBED_GUIDE.md | 14. Moving an AG Grid Enterprise pivot app | docs/guides/INTEGRATION_GUIDE.md, the grid page section
-docs/guides/FLIGHT_GUIDE.md | 7.4 ODBC (Excel, Power BI, Tableau) | docs/guides/INTEGRATION_GUIDE.md, ODBC (spreadsheets and BI tools)
-docs/guides/bi/MODELS_AND_DATASETS_FOR_REPORTS.md | Step 23 · How this compares with Power BI | a product comparison, removed from the repository
+docs/guides/EMBED_GUIDE.md | sha256:bcbdd9154b7b253f | docs/guides/INTEGRATION_GUIDE.md, the grid page section
+docs/guides/FLIGHT_GUIDE.md | sha256:3b0da080473f09ae | docs/guides/INTEGRATION_GUIDE.md, ODBC (spreadsheets and BI tools)
+docs/guides/bi/MODELS_AND_DATASETS_FOR_REPORTS.md | sha256:0c2e9798856bd8d7 | a product comparison, removed from the repository
 docs/tutorials/21-run-it-in-production.md | $ curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" localhost:18480/api/v1/admin/health python3 -c "import json,sys; print(json.load(sys.stdin)['server']['version'])" | docs/DEPLOYMENT_AND_QA_GUIDE.md, the health and readiness checks

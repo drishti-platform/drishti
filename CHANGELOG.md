@@ -24,6 +24,10 @@
 - **A Home that names an area after a row the page draws itself is refused when it loads.** The page draws the `status`, `kpis` and `launch`
   rows of every templated Home; a layout whose own area had one of those names overlapped them, and the Home answered "sutra invalid"
   (DRS-2059) each time it was opened. Such a Home file is now refused at load with the area named, under the Homes' faults.
+- **A search of an earlier day lists that day's records.** A lake table's listing came from its newest day whatever date was asked, then each
+  record was read on the date asked: for a table whose ids carry their day (a module's computed results, `SACVA-20261204-TOTAL`), a search
+  of an earlier day, or the "Search on <newest date>" offer when the newest date falls on a weekend, listed records it could then not read and
+  showed none. A date that reads an older partition now lists that partition's ids; a date no partition answers lists nothing.
 - **A pack that loads late starts its connectors.** A pack refused at the start and loaded on its retry, a pack folder added, or a module's pack that
   comes back after it was switched on, starts the connectors it defines at once: before, they stayed "not started" until the next restart. Every
   change of the pack set also brings the data bindings and source systems up to date.

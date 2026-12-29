@@ -136,7 +136,7 @@ A loaded file moves to `outbox/<day>/<run>/` with its report (`<file>.loaded.jso
 
 1. **The file.** Drop it on the page (or pick one already in the inbox).
 2. **Table.** `quote` (kind `quote`), filled from the file's name when it can be; the pack, kind and connector it resolves to show beside it.
-3. **Lake and mode.** Lake `demo`; mode **replace** for a full day's file (the page starts on append).
+3. **Lake and mode.** Lake `demo`; mode **replace-date** for a full day's file (the page starts on append).
 4. **Checks.** A sample of the rows is checked: the required fields (`QUOTE_ID`, `SYMBOL`, `NAME`, `EXCHANGE`, `CURRENCY`, `INSTRUMENT_TYPE`, `PRICE`, `PREVIOUS_CLOSE`, `CHANGE`, `CHANGE_PCT`, `DAY_LOW`, `DAY_HIGH`, `FIFTY_TWO_WEEK_LOW`, `FIFTY_TWO_WEEK_HIGH`, `VOLUME`, `MARKET_STATE`, `AS_OF`, `HISTORY`, `DAY_RANGE`, `FIFTY_TWO_WEEK_RANGE`, `HISTORY_RANGE`, `INTERVAL`, `PROVENANCE`, `SNAPSHOT`, `SNAPSHOT_CAPTURED_AT`, `ANALYTICS`), the key `QUOTE_ID` on every row, the rows the table already holds for the date. A refusal blocks Push; replacing a date that has rows asks you to tick that you mean it.
 5. **Push.** The file goes to the inbox, its `.ready` last; the next cycle (or Load now) loads it as in 4a.
 
@@ -144,14 +144,14 @@ The same from the command line (the same checks, the same endpoints):
 
 ```bash
 cd "$DRISHTI_HOME"
-python3.13 tools/drishti.py dataload ready --file /landing/quote.2026-11-27.jsonl.gz --table quote --mode replace --check
-python3.13 tools/drishti.py dataload ready --file /landing/quote.2026-11-27.jsonl.gz --table quote --mode replace --push
+python3.13 tools/drishti.py dataload ready --file /landing/quote.2026-11-27.jsonl.gz --table quote --mode replace-date --check
+python3.13 tools/drishti.py dataload ready --file /landing/quote.2026-11-27.jsonl.gz --table quote --mode replace-date --push
 ```
 
 ```bat
 cd /d %DRISHTI_HOME%
-py -3.13 tools\drishti.py dataload ready --file C:\landing\quote.2026-11-27.jsonl.gz --table quote --mode replace --check
-py -3.13 tools\drishti.py dataload ready --file C:\landing\quote.2026-11-27.jsonl.gz --table quote --mode replace --push
+py -3.13 tools\drishti.py dataload ready --file C:\landing\quote.2026-11-27.jsonl.gz --table quote --mode replace-date --check
+py -3.13 tools\drishti.py dataload ready --file C:\landing\quote.2026-11-27.jsonl.gz --table quote --mode replace-date --push
 ```
 
 Exit `0` checked (and pushed), `1` a check refused it (the reason and its fix are printed). Add `--yes-replace` when the date already holds rows that this file is meant to replace.

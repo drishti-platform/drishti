@@ -200,7 +200,7 @@ A loaded file moves to `outbox/<day>/<run>/` with its report (`<file>.loaded.jso
 
 1. **The file.** Drop it on the page (or pick one already in the inbox).
 2. **Table.** `fund` (kind `fund`), filled from the file's name when it can be; the pack, kind and connector it resolves to show beside it.
-3. **Lake and mode.** Lake `demo`; mode **replace** for a full day's file (the page starts on append).
+3. **Lake and mode.** Lake `demo`; mode **replace-date** for a full day's file (the page starts on append).
 4. **Checks.** A sample of the rows is checked: the required fields (`TICKER`, `NAME`, `TYPE`, `FUND_KEY`, `CIK`, `REGISTRANT`, `LEI`, `REGISTRANT_LEI`, `TICKERS`, `CLASSES`, `CLASS_COUNT`, `IS_ETF`, `IS_INDEX`, `IS_FUND_OF_FUNDS`, `IS_TARGET_DATE`, `IS_MASTER_FEEDER`, `AUTHORISED_PARTICIPANTS`, `LENDS_SECURITIES`, `GLEIF_RELATIONSHIPS`, `RANK`, `REPORT_DATE`, `FILED`, `ACCESSION`, `NPORT_URL`, `TOTAL_ASSETS`, `NET_ASSETS`, `ANNUAL_RETURNS`, `RETURN_3M`, `FLOWS`, `SALES`, `REDEMPTIONS`, `REINVESTMENT`, `NET_FLOW`, `HOLDING_COUNT`, `HOLDINGS_SHOWN`, `HOLDINGS_REST_COUNT`, `HOLDINGS_REST_PCT`, `HOLDINGS_REST_VALUE`, `TOP10_PCT`, `TOP50_PCT`, `HHI`, `LARGEST`, `LARGEST_PCT`, `WITH_LEI`, `EQUITY_PCT`, `US_COMPANY_PCT`, `US_COMPANIES`, `BY_ASSET`, `BY_ISSUER_TYPE`, `BY_COUNTRY`, `BY_SECTOR`, `DERIVATIVE_COUNT`, `DERIVATIVES_NOTIONAL`, `DERIVATIVES`, `COUNTERPARTIES`, `COUNTERPARTY_COUNT`, `HOLDINGS`, `VIEWS`, `PROVENANCE`, `ALSO_HELD_BY`), the key `TICKER` on every row, the rows the table already holds for the date. A refusal blocks Push; replacing a date that has rows asks you to tick that you mean it.
 5. **Push.** The file goes to the inbox, its `.ready` last; the next cycle (or Load now) loads it as in 4a.
 
@@ -208,14 +208,14 @@ The same from the command line (the same checks, the same endpoints):
 
 ```bash
 cd "$DRISHTI_HOME"
-python3.13 tools/drishti.py dataload ready --file /landing/fund.2026-11-27.jsonl.gz --table fund --mode replace --check
-python3.13 tools/drishti.py dataload ready --file /landing/fund.2026-11-27.jsonl.gz --table fund --mode replace --push
+python3.13 tools/drishti.py dataload ready --file /landing/fund.2026-11-27.jsonl.gz --table fund --mode replace-date --check
+python3.13 tools/drishti.py dataload ready --file /landing/fund.2026-11-27.jsonl.gz --table fund --mode replace-date --push
 ```
 
 ```bat
 cd /d %DRISHTI_HOME%
-py -3.13 tools\drishti.py dataload ready --file C:\landing\fund.2026-11-27.jsonl.gz --table fund --mode replace --check
-py -3.13 tools\drishti.py dataload ready --file C:\landing\fund.2026-11-27.jsonl.gz --table fund --mode replace --push
+py -3.13 tools\drishti.py dataload ready --file C:\landing\fund.2026-11-27.jsonl.gz --table fund --mode replace-date --check
+py -3.13 tools\drishti.py dataload ready --file C:\landing\fund.2026-11-27.jsonl.gz --table fund --mode replace-date --push
 ```
 
 Exit `0` checked (and pushed), `1` a check refused it (the reason and its fix are printed). Add `--yes-replace` when the date already holds rows that this file is meant to replace.

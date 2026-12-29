@@ -40,7 +40,7 @@ The outputs of the command line below are real captures; paths are shortened to 
 without the steps, use `deploy/stack/` at the repository's root: `python tools/drishti.py start cluster` starts the servers described in
 `deploy/stack/stack.yaml` and a console on 17480 given the first alone; `drishti.py status --cluster deploy/stack/stack.yaml` shows the
 members and `drishti.py stop cluster` stops them by process id. The secrets are made on the first start and stay out of git.
-See [deploy/stack/README.md](../guides/CLUSTER_GUIDE.md#deploystack-a-ready-made-local-drishtinet-cluster).
+See [the ready-made local cluster](../guides/CLUSTER_GUIDE.md#deploystack-a-ready-made-local-drishtinet-cluster).
 
 ## What you will learn
 
@@ -304,7 +304,7 @@ drishti:
 ```
 
 The servers' Docker and ECS images and the systemd unit run this drain by themselves on a stop; a whole cluster is upgraded one node at a
-time with `python tools/drishti.py cluster roll` ([OPERATIONS_GUIDE.md, upgrades](../guides/OPERATIONS_GUIDE.md#18-upgrades-and-rollback)).
+time with `python tools/drishti.py cluster roll --inventory my-cluster.yaml --version <release>` ([OPERATIONS_GUIDE.md, upgrades](../guides/OPERATIONS_GUIDE.md#18-upgrades-and-rollback)).
 
 Now stop node a, the one the console was given (`python3 tools/drishti.py stop server --node drishti-a --data-dir <your folder>/a/data` stops it by its pid file). **The YAML:** none; the console's `backend.*` settings of Step 5 decide how it moves. Within `fail_after` failed requests or health checks the console sets a aside and moves your
 session to another server: a read that failed is retried once there, a write is never repeated (it fails with an error naming the server, and you check and make it again). The
@@ -358,7 +358,7 @@ $ curl -s http://$IP:18785/api/v1/admin/users/rita -H "Authorization: Bearer $DR
 ```
 
 **You should see:** Admin → Cluster → Members on b counting the changes applied from a (*Users' saved searches, layouts, pivots and workspaces are
-copied ...: N changes sent, M applied here*), your saved search in the list on b after the failover, and on b's **Admin → Audit** the user
+copied ...: N changes sent, M applied here*), your saved search in the list on b after the failover, and on b's **Admin → Audit log** the user
 `rita` as `user-created` by `net:drishti-a`.
 
 ## Step 9 · What to watch, and an upgrade node by node
@@ -376,7 +376,7 @@ $ curl -s http://$IP:17784/readyz                         # the console can reac
 
 You should see `UP` three times; on the node you drained in step 7 the readiness answer is `OUT_OF_SERVICE` until you undrain it. For people, **Admin → Health** shows the status of the node the console is on (`OK`, `DEGRADED` when a source is down or a pack has a problem), the version and the heap, and what is being retried; **Admin → Cluster → Members** shows every node. Monitoring with Prometheus and the suggested alerts are in [OPERATIONS_GUIDE.md](../guides/OPERATIONS_GUIDE.md#13-monitoring-and-health), the single-server checklist in DEPLOYMENT_AND_QA_GUIDE.md.
 
-A cluster is upgraded one node at a time, so it never stops answering: **drain** the node (step 7, wait for *Safe to stop*), stop it, replace its jar and `config/packs/` (keep its `config/net/` and its `application.local.yaml`), start it, wait for its readiness to be `UP` and for it to be `alive` in Members, then do the next. Upgrade the console together with the servers (a new console cannot sign anyone in to an older server). `python tools/drishti.py cluster roll` does the loop for you ([CLUSTER_GUIDE.md, rolling upgrades](../guides/CLUSTER_GUIDE.md#82-rolling-upgrades)); rolling back is the same loop with the old jar.
+A cluster is upgraded one node at a time, so it never stops answering: **drain** the node (step 7, wait for *Safe to stop*), stop it, replace its jar and `config/packs/` (keep its `config/net/` and its `application.local.yaml`), start it, wait for its readiness to be `UP` and for it to be `alive` in Members, then do the next. Upgrade the console together with the servers (a new console cannot sign anyone in to an older server). `python tools/drishti.py cluster roll --inventory my-cluster.yaml --version <release>` does the loop for you (the inventory is a copy of `deploy/rolling.example.yaml`; `--dry-run` prints every step) ([CLUSTER_GUIDE.md, rolling upgrades](../guides/CLUSTER_GUIDE.md#82-rolling-upgrades)); rolling back is the same loop with the old jar.
 
 You should see Members with all three nodes `alive` at the new version after the last one, and the console's page never reloading to the sign-in.
 

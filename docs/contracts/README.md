@@ -6,11 +6,8 @@
 
 # Data contracts for computed measures
 
-*Revision 1.0 · 2026-10-25 · Companion to [the release notes](../../RELEASE_NOTES.md)*
-
 Drishti keeps **fundamental data** as it is and **computes every risk measure when asked**, for any scope, from trade-level inputs in one
-common risk lake. Each document in this folder is the **data contract** of one measure, or of one group of related commands. It states
-exactly:
+common risk lake. A **data contract** of a measure, or of a group of related commands, states exactly:
 - what an upstream engine must deliver;
 - what Drishti builds from it, in memory and on disk;
 - what Drishti answers.
@@ -25,8 +22,8 @@ This page holds the rules every contract shares. A contract states only where it
 
 ## Contents
 
-- [1. Status of each contract](#1-status-of-each-contract)
-- 2. The common risk lake
+- [1. Where each contract is](#1-where-each-contract-is)
+- [2. The common risk lake](#2-the-common-risk-lake)
 - [3. Four kinds of data](#3-four-kinds-of-data)
 - [4. Shared keys](#4-shared-keys)
 - [5. Types, names and encodings](#5-types-names-and-encodings)
@@ -43,31 +40,16 @@ This page holds the rules every contract shares. A contract states only where it
 - [16. Contracts of every command](#16-contracts-of-every-command)
 - [17. The data tables of the guides](#17-the-data-tables-of-the-guides)
 
-## 1. Status of each contract
+## 1. Where each contract is
 
-**Scope (product owner, 2026-10-25): "Just fundamentals and risk measure is good for now."** The active work is the contracts of every
-command (the fundamental data, [section 16](#16-contracts-of-every-command)), risk measure (VAR_GUIDE.md Part II) and exposure (EXPOSURE_GUIDE.md Part II). Every other computed measure is
-**PARKED**: its contract stays here as a design, the stored kind it would replace stays active and unchanged, and nothing of it is built
-until the product owner brings it back. The twelve contracts that are not built (valuation adjustment, COLL, GRP, LIM, MC, grouping, PNL, SACCR, STR, TVAL,
-TRADING_GROUPINGS, WWR) are designs, not contracts of the running product: they live in docs/plans/contracts.
+| Contract of | Where it is |
+|---|---|
+| The data of every command (mnemonic) of every pack | One YAML file beside its pack, with a generated page under [packs/](packs/README.md) ([section 16](#16-contracts-of-every-command)) |
+| Groupings and analytics computed from other kinds (LEIG, LEIC, SIC, ECG, USEQ ratios, PXH analytics) | [Groupings and analytics, the contract at a glance](../guides/rupaka/GROUPINGS_AND_ANALYTICS.md#9-the-contract-at-a-glance) |
+| The computed risk measures (their inputs, computations and answers) | The guides of the modules that compute them, in Drishti Banking (the risk measure and exposure guides, Part II of each) |
 
-**built** describes code that exists and is tested. **PLANNED** is the contract the release will implement: column names and rules
-may still change before it ships, and the document records each change.
-
-| Contract (a name in code font is not written yet) | Commands (retired kind) | Status |
-|---|---|---|
-| VAR_GUIDE.md Part II | VAR (`var`), VNODE (`var-node`): both retired; also PORT, POS and DESK figures | BUILT (part 1: retirement, derived positions, official captures; part 2: memory tiering, the computed kinds and the Python engine); Part II of the risk measure guide since 2026-10-26 |
-| Regulatory capital.md | MEASURE, computed (`regulatory-capital-sa-result`); inputs SENS (`position-input`) and RFAC (`risk-factor`), every field, the bucket grids and worked records; retires regulatory capital (`regulatory-capital-sensitivity`) | BUILT: the engine, MEASURE, the playground (the regulatory capital guide); SENS and RFAC `active` with demo data; DRCI and RRAI `planned`; the computed kind and official captures are design |
-| EXPOSURE_GUIDE.md Part II | EXP (`profile-result`; the stored `exposure-profile` retired) | BUILT (part 1: engine, API, computed kind, official results; part 2: the explorer, the what-if and its exact `paths` method in the Java engine, the CLI); Part II of the exposure guide since 2026-10-26 |
-| [BUILD_GUIDE.md Part II](../guides/rupaka/GROUPINGS_AND_ANALYTICS.md#9-the-contract-at-a-glance) | LEIG, LEIC, SIC, ECG (`lei-group`, `lei-country`, `sic-sector`, `country-group`: stored pages retired, computed under the same kinds), USEQ ratios, PXH analytics | BUILT (2026-10-26; Track B) |
-| `CONCENTRATION.md` | large exposures (new); the OSFI report once its template is supplied | PARKED (not written) |
-| `LIQUIDITY.md` | LCR, NSFR, NCCF, cash-flow gaps (new) | PARKED (not written) |
-| `IRRBB.md` | ΔEVE, ΔNII (new) | PARKED (not written) |
-| `CREDIT.md` | expected credit loss, credit risk measure (new) | PARKED (not written) |
-
-The table lists the contracts of the computed measures. Every command that exists today, stored or computed, also has a
-machine-readable contract of its own data ([section 16](#16-contracts-of-every-command)); a retiring kind's contract names the
-document above that replaces it.
+Sections 2 to 15 are the rules every computed measure's contract shares. A measure with no published contract keeps its stored kind, and
+nothing computes it.
 
 ## 2. The common risk lake
 
@@ -103,7 +85,7 @@ ${DRISHTI_DELTA_ROOT}                         default ${lake.data.dir}/delta
 |---|---|---|---|
 | **Fundamental: masters and terms** | Source systems, through their packs | Their own connectors | trades, counterparties, books, desks, legal entities, CSAs and agreements, market data, GLEIF |
 | **Fundamental: engine inputs** | Upstream engines, once per business date | The common risk lake | P&L vectors, sensitivities, scenario P&L, exposure paths, cash flows |
-| **Drishti-owned** | Drishti, from users' actions | The Drishti database and the content store ([DATA_ARCHITECTURE.md](../architecture/DATA_ARCHITECTURE.md#6-the-one-drishti-database-design-not-built), [DATA_ARCHITECTURE.md](../architecture/DATA_ARCHITECTURE.md#5-the-content-store-user-content-every-node-reaches)) | derived positions, the system baskets (the bank's own, `system-basket`, VAR_GUIDE.md section 5.7), people's baskets, captures, official end-of-day captures |
+| **Drishti-owned** | Drishti, from users' actions | The Drishti database and the content store ([DATA_ARCHITECTURE.md](../architecture/DATA_ARCHITECTURE.md#6-the-one-drishti-database-design-not-built), [DATA_ARCHITECTURE.md](../architecture/DATA_ARCHITECTURE.md#5-the-content-store-user-content-every-node-reaches)) | derived positions, the system baskets (the bank's own, `system-basket`, the risk measure guide section 5.7), people's baskets, captures, official end-of-day captures |
 | **Computed answers** | Drishti, when asked | Nowhere: computed, cached in memory, and stored only as a capture | Risk measure, regulatory capital charge, EAD, EE/exposure-profile, LCR … |
 
 **The rule:** a computed figure is never stored in a fundamental or input table. A guard test fails the build when a table carries a
@@ -132,7 +114,7 @@ Every table in the risk lake joins to the masters and to each other through thes
 | `SCENARIO_ID` | A stress scenario | `SCN-…` | `shock-scenario` (SCN) |
 | `BUSINESS_DATE` | The close of business a row describes | `YYYY-MM-DD` | |
 
-**Scopes.** The scope grammar (VAR_GUIDE.md section 5) addresses any set of trades through these keys: `BANK`, `DESK:`, `BOOK:`,
+**Scopes.** The scope grammar (the risk measure guide, section 5) addresses any set of trades through these keys: `BANK`, `DESK:`, `BOOK:`,
 `POS:`, `TRD:`, `PORT:`, `BASKET:`, `CAPTURE:`, `WHERE:`, and `CPTY:`, `GROUP:` (a connected group, through GLEIF parents),
 `grouping:` and `LE:`. Terms combine with `+` (union), `-` (difference) and `&` (intersection). Every measure takes the same scope text.
 
@@ -199,7 +181,7 @@ A **vector** is a fixed-length list of numbers that belongs to one row, such as 
 - **No missing elements:** a vector holds a number in every slot. A scenario a trade cannot be valued under is the engine's to fill
   (with its own rule, written in its run log), never `null` or `NaN`.
 - **In memory:** Drishti may hold a hot copy at lower precision (float32) under a memory budget, while every sum is done in float64.
-  The contract states which (VAR_GUIDE.md section 25).
+  The contract states which (the risk measure guide, section 25).
 - **Test data:** a vector is written as a JSON array in the `.jsonl.gz` files and becomes the `list<double>` column at `lake build`
   (`layout.<kind>.vectors` in the pack's connector settings).
 
@@ -247,7 +229,7 @@ engine answers.
   compared with another capture or with now.
 - **Official end-of-day captures:** after a date's inputs are complete, Drishti captures each hierarchy node's figures as the official
   record. That is the only stored copy of a computed figure, and it is a capture, not an input.
-- **Published official results (product owner, 2026-10-25).** So that other systems (reporting, regulatory feeds, a data warehouse) can
+- **Published official results.** So that other systems (reporting, regulatory feeds, a data warehouse) can
   read yesterday's official numbers as a table, every measure also **publishes its official end-of-day captures** to a separate,
   read-only results area of the lake, never mixed with the inputs:
 
@@ -255,9 +237,7 @@ engine answers.
   ${DRISHTI_DELTA_ROOT}
   ├── risk/                                   inputs (section 2): engines read these
   └── risk-results/                           published official results: engines never read these
-      ├── official-results/                       one Delta table per measure
-      ├── regulatory capital official/
-      └── ...
+      └── <measure>-official/                     one Delta table per measure
   ```
 
   - **One table per measure** (`<measure>-official`), one row per hierarchy node (both hierarchies) per business date: the shared
@@ -307,13 +287,12 @@ engine answers.
 
 ## 14. Retiring the stored version
 
-Every command that moves to the compute model retires its stored version **in the same release**; the two never coexist
-(product owner, 2026-10-25). For each:
+Every command that moves to the compute model retires its stored version **in the same release**; the two never coexist. For each:
 1. **Links keep working.** The old command, its old ids and every link open the computed page at the matching scope (`VAR-COMM` opens
    `VAR DESK:COMM`).
 2. **The stored kind is removed:** its samples, test data, Sutra, connector routes, about texts and generators.
 3. **The numbers are reconciled first.** The computed figures are compared with the last stored ones on the test data, and the release
-   notes explain every difference (for example, the stored `VAR-COMM` read 446.9m while the engine computed 1.97m on a sample and 17.5m on every live trade: VAR_GUIDE.md section 21.2).
+   notes explain every difference (for example, the stored `VAR-COMM` read 446.9m while the engine computed 1.97m on a sample and 17.5m on every live trade).
 4. **A guard test** (the domain application's contract tests) fails the build when a retired kind returns, or when an input table or a fundamental kind carries a column a compute
    engine produces (`VAR_99`, `ES_975`, `COMPONENT_VAR`, `EAD`, `exposure-profile_PEAK`, `UTILISATION` …).
 5. **Docs and CHANGELOG** say what was retired, what replaced it, and how old links behave.
@@ -325,9 +304,9 @@ it, no sample, test data or public-data generator holds it, and its contract is 
 
 ## 15. The sections of every contract
 
-Each contract in this folder has the same sections, in this order, so any two can be read side by side:
+Each measure contract has the same sections, in this order, so any two can be read side by side:
 
-1. **Summary:** what the measure is, the commands, what is retired, the release and status.
+1. **Summary:** what the measure is, the commands and what is retired.
 2. **The measure in one page:** what it answers, for whom, and the formula in words.
 3. **Inputs from upstream engines:** each table: path, grain, key, columns (name, type, required, unit, meaning, example), partitioning
    and sort, row counts, cadence and due time.
@@ -361,11 +340,11 @@ are the contracts.
 |---|---|
 | `kind`, `mnemonic`, `pack`, `version` | Which command; the contract's version ([section 13](#13-versioning-a-contract)), `"1.0"` today |
 | `class` | `fundamental`, `input`, `drishti-owned` or `computed` ([section 3](#3-four-kinds-of-data)) |
-| `status` | `active`; `retiring` with `retiring-in` (the release) and `replaced-by` (the contract in this folder that replaces it); or `planned`: an input designed before its data exists, with no command, no test data and no engine reading it yet (its proposed mnemonic must not be a command; the pack's page lists it under *Planned inputs*; the inputs of regulatory risk measure reporting are the first) |
+| `status` | `active`; `retiring` with `retiring-in` (the release) and `replaced-by` (the measure contract that replaces it); or `planned`: an input designed before its data exists, with no command, no test data and no engine reading it yet (its proposed mnemonic must not be a command; the pack's page lists it under *Planned inputs*; the inputs of regulatory risk measure reporting are the first) |
 | `title`, `description`, `source` | The command's label, what it shows, and the upstream system (or `public data: <publisher>`, or `computed by Drishti: ...`) |
 | `grain`, `key`, `id-pattern` | One sentence: one row per ...; the business key; the id patterns of the pack's graph |
 | `dated-by`, `cadence` | The business-date field (`business_date` for the lake's partition, `snapshot`, or `on request`); `frequency` (`daily`, `intraday`, `static`, `on change`) and `due` |
-| `binding-hint` | What a site usually binds, never a connector, a plugin or a location (docs/architecture/KERNEL_AND_MODULES.md section 5.2): the lake table (`risk.scenario-values`), the partitions, the promoted columns, the vectors, `computed: true` for a kind Drishti computes, and the test-data folders. Which connector serves the kind is the site's binding (`config/bindings.yaml`, Admin → Data bindings) |
+| `binding-hint` | What a site usually binds, never a connector, a plugin or a location ([KERNEL_AND_MODULES.md](../architecture/KERNEL_AND_MODULES.md) section 5.2): the lake table (`risk.scenario-values`), the partitions, the promoted columns, the vectors, `computed: true` for a kind Drishti computes, and the test-data folders. Which connector serves the kind is the site's binding (`config/bindings.yaml`, Admin → Data bindings) |
 | `list` | How the kind may be listed: `requires`, the fields one of which must narrow a list (`SPV` lists nothing bare: the form asks for a position, trade, book or desk; the API answers `400 DRS-5001` naming them, never a scan), and `why`, the one line the form and the refusal show. A record by its id and a narrowed list read only what they name; the vector columns stay on the record page |
 | `fields`, `nested` | Each field: `name`, `type` ([section 5](#5-types-names-and-encodings), plus `record`, `text list`, `id list`, `date list`, `list` and `unknown`), `presence` (`required`, `optional`, `derived`), `unit`, `description`, `example`, `enum`, `pattern`, `link`; a figure that a compute engine will produce is `derived` with a `note` (and `retiring-in` when its record stays). `nested` lists the fields of each nested path (`TRADES[]`, `KYC`) the same way |
 | `links`, `validation` | The fields that link to another kind; the rules: `required`, `unique` (key per date), `enum`, `pattern`, `link`, `range`, `vector-length` |
@@ -373,7 +352,7 @@ are the contracts.
 
 **How a contract is made and kept true** (`drishti.py contract`, [CLI_REFERENCE.md](../guides/CLI_REFERENCE.md)):
 - `contract bootstrap KIND --write` drafts one from the pack (mnemonics, graph, connectors and their layout), its samples and test data
-  (`data/testdata`), its `config/about.yaml` glossary (descriptions, units, values) and its Sutras (labels). The product owner's decisions
+  (`data/testdata`), its `config/about.yaml` glossary (descriptions, units, values) and its Sutras (labels). The decisions
   that the data cannot tell (class, retirement, which fields are computed figures) come from `tools/contracts.policy.yaml`. What the draft
   infers instead of reads (required from 100% coverage, an enum from a few values, a number's type from its name, a missing unit or
   description) goes to `review`, never into the contract as a fact. From then on people own the file: confirm a point, edit the

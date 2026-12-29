@@ -14,7 +14,6 @@
  * See the LICENSE file in the root of this repository for the full terms.
  */
 package com.ash.drishtiplatform.framework.engine.source;
-package com.ash.drishtiplatform.framework.engine.source;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -65,6 +64,10 @@ class WriteBackRoutesTest {
         @Override
         public PluginManifest manifest() {
             return new PluginManifest("book", "t", Set.of("trade"), new SourceCapabilities(false, false, true, true));
+        }
+
+        @Override
+        public void start(com.ash.drishtiplatform.api.SourceContext c) {
         }
 
         private static EntityDocument doc(int i) {

@@ -452,7 +452,7 @@ every option: [DEPLOYMENT_AND_QA_GUIDE.md › section 11.6](../DEPLOYMENT_AND_QA
 ### 2.1 The ready-made local cluster: deploy/stack
 
 For a cluster on one machine without the steps below, the repository's `deploy/stack/` starts three servers and a console from one file,
-`stack.yaml` ([deploy/stack/README.md](#deploystack-a-ready-made-local-drishtinet-cluster)):
+`stack.yaml` ([below](#deploystack-a-ready-made-local-drishtinet-cluster)):
 
 ```bash
 python tools/drishti.py start cluster       # start what is not running: the three servers, then the console

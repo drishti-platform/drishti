@@ -88,6 +88,14 @@ public final class GenUiAudit {
         durable.accept(event(who.user(), "genui.ask", boardId, "outcome=" + outcome + " " + detail));
     }
 
+    /**
+     * One draft of a local-model application (S16-10): user, and in the detail the card's hash, the model, the ship rule's state, the recipe, the application's
+     * name, the tables, pages written / shown as a plain table, model answers, tokens and cost. Never the request, the model's words or a row. Recorded now.
+     */
+    public void localApp(Principal who, String outcome, String detail) {
+        durable.accept(event(who.user(), "genui.local-app", null, "outcome=" + outcome + " " + detail));
+    }
+
     private AccessLog.Event event(String user, String action, String id, String detail) {
         return new AccessLog.Event(clock.get(), user, action, KIND, id, detail.length() > DETAIL ? detail.substring(0, DETAIL) : detail, null);
     }

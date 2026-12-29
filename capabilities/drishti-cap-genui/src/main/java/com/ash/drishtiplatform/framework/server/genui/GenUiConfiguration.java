@@ -121,6 +121,38 @@ public class GenUiConfiguration {
         return new GenUiAsk(factory, catalogue, visibility, data, tables, check, boards, audit, card, direct, settings);
     }
 
+    /**
+     * The local-model application (S16-10): present only with GenUI, AI and {@code drishti.genui.local-app.enabled} on; it still answers switched off until the ship
+     * rule passes on the numbers of a held-out run for the configured model. The card is the direct profile's ({@code drishti.genui.ask.direct.card}); each page is
+     * checked alone by the server's check (the whole-application check joins when the application store wires checkApp).
+     */
+    @Bean
+    @ConditionalOnProperty(name = {"drishti.genui.enabled", "drishti.ai.enabled", "drishti.genui.local-app.enabled"}, havingValue = "true")
+    GenUiLocalApp genUiLocalApp(com.ash.drishtiplatform.ai.api.llm.LLMFactory factory, GenUiCatalogue catalogue, GenUiVisibility visibility, GenUiData data, GenUiCheck check,
+            GenUiAudit audit, @Value("${drishti.genui.local-app.model:}") String model, @Value("${drishti.genui.local-app.ship-rule:}") String shipRule,
+            @Value("${drishti.genui.local-app.recipes:}") String recipes, @Value("${drishti.genui.local-app.repairs:2}") int repairs,
+            @Value("${drishti.genui.local-app.pages:12}") int pages, @Value("${drishti.genui.local-app.rounds:24}") int rounds,
+            @Value("${drishti.genui.local-app.fragments:5}") int fragments, @Value("${drishti.genui.local-app.shots:2}") int shots,
+            @Value("${drishti.genui.local-app.seed:-1}") int seed, @Value("${drishti.genui.local-app.tables:3}") int tables,
+            @Value("${drishti.genui.local-app.ship.on-percent:80}") double on, @Value("${drishti.genui.local-app.ship.experimental-percent:60}") double experimental,
+            @Value("${drishti.genui.local-app.ship.p50-seconds:10}") double p50, @Value("${drishti.genui.local-app.ship.hosted-gap:10}") double gap,
+            @Value("${drishti.genui.local-app.ship.min-tasks:100}") int minTasks, @Value("${drishti.genui.ask.direct.card:}") String directCard) {
+        GenUiLocalApp.Settings settings = new GenUiLocalApp.Settings(true, model, repairs, pages, rounds, fragments, shots, seed, tables);
+        String modelId;
+        try {
+            modelId = factory.gateway().registry().chat(model.isBlank() ? null : model.strip()).info().id();
+        } catch (RuntimeException e) {
+            modelId = "";                                                // no model resolves: the ship rule says so (another model's numbers)
+        }
+        GenUiShipRule.Verdict verdict = GenUiShipRule.read(shipRule, modelId, new GenUiShipRule.Bars(on, experimental, p50, gap, minTasks));
+        GenUiLocalApp app = new GenUiLocalApp(settings, GenUiLocalAppPlan.Recipes.load(recipes), GenUiAskDirect.Card.load(directCard), verdict,
+                com.ash.drishtiplatform.framework.rachana.DrishtiRachana.level(), data, GenUiLocalApp.fragments(catalogue, visibility), (who, appDocument, page) -> check.verify(who, page),
+                who -> java.util.List.of(), audit, GenUiLocalApp.opener(factory, model), System::nanoTime);
+        String off = app.off();
+        org.slf4j.LoggerFactory.getLogger(GenUiConfiguration.class).info("GenUI local-model applications: {}", off == null ? "offered (" + verdict.state() + ")" : "switched off: " + off);
+        return app;
+    }
+
     /** Removes the boards whose time passed and records each (every node runs it; a board is removed, and recorded, by one). */
     @Bean
     @ConditionalOnProperty(name = "drishti.genui.enabled", havingValue = "true")

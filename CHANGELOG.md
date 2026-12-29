@@ -15,6 +15,20 @@
 -->
 # Changelog
 
+## 2.9.11.i15 (unreleased)
+
+- **A local model can draft an L1 application, one page at a time, off unless its numbers pass (S16-10).** The server plans the application from a
+  recipe (`genui/local-app-recipes.yaml`: overview, list and breakdown, monitor, propose and approve, compare; a site's file through
+  `drishti.genui.local-app.recipes`), the caller's tables the request names and the caller's actions by name; the model writes each page as the
+  direct profile writes an answer, held to that page's own answer schema (Rachana `AnswerSchema`; a fragment's `action` parameter held to the page's
+  actions), with at most two repairs, then the plain table; the server writes the application document (level 1.10). `GET`/`POST
+  /api/v1/genui/local-app`, scope `genui:use`, audit event `genui.local-app`. Off unless `drishti.genui.local-app.enabled`, Rachana level 1.10
+  and the ship rule (`GenUiShipRule`: the result file of a held-out run for this very model; on at 80 % compile within three tries with a GPU median
+  of 10 s a page and within 10 points of a hosted run, experimental from 60 %, off below; the hosted clause pending without a hosted run; `measure`
+  for a measuring server). `tools/genui_local_eval.py` runs the held-out tasks through the server against the operator's external model server
+  and writes the numbers. Ask's direct profile and the pages share one composer (`GenUiAskDirect.compose`). Tests: `GenUiLocalAppTest`,
+  `GenUiShipRuleTest` (fake model), `tools/test_genui_local_eval.py` (fake server).
+
 ## 2.9.11.i14 (unreleased)
 
 - **A worker engine is handed the host's whole hot file only when the caller sees every node.** Besides no row rule, no site `where` and no

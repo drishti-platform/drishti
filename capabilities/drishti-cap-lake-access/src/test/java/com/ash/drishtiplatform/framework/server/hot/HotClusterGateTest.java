@@ -23,9 +23,11 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The warm-up of a Drishti*net member waits until it has joined and its members have settled; a change of members rolls the windows again. */
+@Tag("kernel")
 class HotClusterGateTest {
 
     /** A clock the test moves. */

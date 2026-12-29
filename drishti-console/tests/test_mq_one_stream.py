@@ -223,3 +223,10 @@ def test_a_broken_stream_is_opened_again_with_the_whole_set_and_fresh_answers_an
     assert len(server.opens) == 2 and "fresh=true" in server.opens[1]["path"] and "fresh" not in server.opens[0]["path"]
     assert server.streams["st_2"]["ids"] == {f"sq_{i:02d}" for i in range(60)}, "the whole set: 50 opened, the rest added"
     assert sorted(server.deletes) == sorted(f"sq_{i:02d}" for i in range(60))
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

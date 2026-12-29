@@ -94,3 +94,10 @@ def test_an_engine_descriptor_that_is_not_strict_yaml_further_down_still_gives_i
         z.writestr("META-INF/drishti-engine/capacity.engine.yaml",
                    "id: capacity\nversion: 0.6.0\nproduct: drishti-platform\ntables:\n  lines:\n    about: Every text of the plan: the settings and the warnings.\n")
     assert P.jar_engines(jar) == [{"id": "capacity", "version": "0.6.0", "product": "drishti-platform"}]
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

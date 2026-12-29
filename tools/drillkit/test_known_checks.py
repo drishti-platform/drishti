@@ -68,3 +68,10 @@ def test_the_command_line(tmp_path):
 def test_the_gate_asks_it_and_names_the_variable():
     text = (Path(__file__).resolve().parents[1] / "drill.sh").read_text(encoding="utf-8")
     assert "DRILL_KNOWN_CHECKS" in text and "known_checks.py" in text and "-rfEs" in text
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

@@ -276,6 +276,7 @@ def test_a_bookmark_and_reset_go_through_the_page_route_and_the_row_shows_the_se
     page.click("[data-reset]")
     row_settled(page)
     assert control_values(page, CCY) == []
+    expect(page.locator('[data-visual="trades"]')).not_to_contain_text("DRS-9083")                   # no replaced question's error: the newest answer is the one drawn
     assert card_value(page, "trades") == len(rows)
     clean(page)
 

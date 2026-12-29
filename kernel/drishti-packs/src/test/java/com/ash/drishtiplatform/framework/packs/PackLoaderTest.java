@@ -195,12 +195,48 @@ class PackLoaderTest {
                 + " PARTY: { kind: party, scope: all } } }\n");
         PackLoader l = new PackLoader();
         Map<String, Object> p = l.properties(l.load(dir, List.of("world")));
-        assertThat(p).containsEntry("drishti.graph.fields.JURISDICTION.kind", "jurisdiction")
-                .containsEntry("drishti.graph.fields.JURISDICTION.from[0]", "jurisdiction")
-                .containsEntry("drishti.graph.fields.JURISDICTION.from[1]", "party");
+        assertThat(p).containsEntry("drishti.graph.fields.JURISDICTION.scoped.world.kind", "jurisdiction")
+                .containsEntry("drishti.graph.fields.JURISDICTION.scoped.world.label", "Country")
+                .containsEntry("drishti.graph.fields.JURISDICTION.scoped.world.from[0]", "jurisdiction")
+                .containsEntry("drishti.graph.fields.JURISDICTION.scoped.world.from[1]", "party");
+        assertThat(p).doesNotContainKey("drishti.graph.fields.JURISDICTION.kind").containsEntry("drishti.graph.fields.PARTY.kind", "party");
         assertThat(p.keySet()).noneMatch(k -> k.startsWith("drishti.graph.fields.PARTY.from"));      // all: every kind, as before
         write(dir, "odd", "kinds: [x]\ngraph: { fields: { X: { kind: x, scope: elsewhere } } }\n");
         assertThatThrownBy(() -> l.properties(l.load(dir, List.of("odd")))).hasMessageContaining("scope is pack");
+    }
+
+    /** Two packs that do not extend each other use one field name for their own kinds: each keeps its link, beside a global one. */
+    @Test
+    void unrelatedPacksUseOneFieldNameWithScopePack(@TempDir Path dir) throws Exception {
+        write(dir, "exposures", "kinds: [exposure]
+graph: { fields: { COUNTERPARTY_ID: { kind: exposure, scope: pack } } }
+");
+        write(dir, "lending", "kinds: [borrower]
+graph: { fields: { COUNTERPARTY_ID: { kind: borrower, scope: pack } } }
+");
+        write(dir, "climate", "kinds: [party]
+graph: { fields: { COUNTERPARTY_ID: { kind: party } } }
+");
+        PackLoader l = new PackLoader();
+        Map<String, Object> p = l.properties(l.load(dir, List.of("exposures", "lending", "climate")));
+        assertThat(p).containsEntry("drishti.graph.fields.COUNTERPARTY_ID.scoped.exposures.kind", "exposure")
+                .containsEntry("drishti.graph.fields.COUNTERPARTY_ID.scoped.exposures.from[0]", "exposure")
+                .containsEntry("drishti.graph.fields.COUNTERPARTY_ID.scoped.lending.kind", "borrower")
+                .containsEntry("drishti.graph.fields.COUNTERPARTY_ID.scoped.lending.from[0]", "borrower")
+                .containsEntry("drishti.graph.fields.COUNTERPARTY_ID.kind", "party");
+    }
+
+    @Test
+    void twoGlobalFieldsOfDifferentKindsAreRefusedAndTheMessageNamesScopePack(@TempDir Path dir) throws Exception {
+        write(dir, "a", "kinds: [x]
+graph: { fields: { F: { kind: x } } }
+");
+        write(dir, "b", "kinds: [y]
+graph: { fields: { F: { kind: y, scope: all } } }
+");
+        PackLoader l = new PackLoader();
+        assertThatThrownBy(() -> l.properties(l.load(dir, List.of("a", "b")))).hasMessageContaining("field F is defined by both")
+                .hasMessageContaining("or give the field `scope: pack`");
     }
 
     @Test

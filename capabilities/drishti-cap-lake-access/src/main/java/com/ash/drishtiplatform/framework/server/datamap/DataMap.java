@@ -130,7 +130,7 @@ public final class DataMap {
 
     /** The kinds and declared joins of these packs, in pack order; joins to kinds no loaded pack owns are left out. */
     public static Structure read(List<Pack> packs) {
-        Map<String, GraphField> graph = graphFields(packs);
+        Map<String, List<GraphField>> graph = graphFields(packs);
         List<Kind> kinds = new ArrayList<>();
         Map<String, JsonNode> contracts = new HashMap<>();
         for (Pack p : packs) {
@@ -159,8 +159,10 @@ public final class DataMap {
             c.path("nested").fields().forEachRemaining(e -> e.getValue().forEach(f ->
                     add(mine, k, e.getKey() + "." + f.path("name").asText(""), f.path("link").asText(""), "contract field")));
             for (JsonNode f : c.path("fields")) {
-                GraphField g = graph.get(f.path("name").asText(""));
-                if (g != null && (g.pack() == null || g.pack().equals(k.pack()))) {
+                List<GraphField> named = graph.getOrDefault(f.path("name").asText(""), List.of());
+                GraphField g = named.stream().filter(x -> k.pack().equals(x.pack())).findFirst()      // the pack's own first
+                        .or(() -> named.stream().filter(x -> x.pack() == null).findFirst()).orElse(null);
+                if (g != null) {
                     add(mine, k, f.path("name").asText(""), g.kind(), "graph field of " + g.declaredBy());
                 }
             }
@@ -178,16 +180,17 @@ public final class DataMap {
 
     private record GraphField(String kind, String pack, String declaredBy) {}
 
-    /** {@code graph.fields} of every pack: field → kind; a field with {@code scope: pack} is a link only in that pack's kinds. */
+    /** {@code graph.fields} of every pack, by field name; a field with {@code scope: pack} is a link only in that pack's kinds. */
     @SuppressWarnings("unchecked")
-    private static Map<String, GraphField> graphFields(List<Pack> packs) {
-        Map<String, GraphField> out = new HashMap<>();
+    private static Map<String, List<GraphField>> graphFields(List<Pack> packs) {
+        Map<String, List<GraphField>> out = new HashMap<>();
         for (Pack p : packs) {
             if (p.manifest().get("graph") instanceof Map<?, ?> g && g.get("fields") instanceof Map<?, ?> fields) {
                 fields.forEach((name, def) -> {
                     if (def instanceof Map<?, ?> d && d.get("kind") != null) {
                         String scope = d.get("scope") == null ? null : String.valueOf(d.get("scope"));
-                        out.putIfAbsent(String.valueOf(name), new GraphField(String.valueOf(d.get("kind")), "pack".equals(scope) ? p.name() : null, p.name()));
+                        out.computeIfAbsent(String.valueOf(name), x -> new ArrayList<>())
+                                .add(new GraphField(String.valueOf(d.get("kind")), "pack".equals(scope) ? p.name() : null, p.name()));
                     }
                 });
             }

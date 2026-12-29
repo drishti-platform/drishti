@@ -15,6 +15,13 @@
 -->
 # Changelog
 
+## 2.9.11.i15 (unreleased)
+
+- **Two unrelated packs may use one field name.** A graph field with `scope: pack` is now that pack's own: it is claimed and stored under the
+  pack's name, so it stands beside another pack's field of the same name, scoped or not. A record follows the definition of the pack that owns
+  its kind, else the definition for every kind, else the value is plain data. Two definitions for every kind that name different kinds are still
+  refused, and the message says to give the field `scope: pack`. Packs that set no scope behave as before.
+
 ## 2.9.11.i14 (unreleased)
 
 - **A module's menu entry and landing link open the module's own Home.** `/home/<id>` (a module's landing from the module menu or a

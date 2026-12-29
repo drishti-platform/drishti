@@ -413,6 +413,28 @@ refused with the reason.
 approved only by someone with `genui:code-approve`, always by a second person (even where sign-in is off). The review shows each code
 panel's bundle and written `why:`; the lock pins each bundle.
 
+**Code panels at run time.** A code panel runs in a frame of its own site (`drishti.genui.sandbox.origin`, another host than the console),
+with no cookie, no network and no page or `/api` of the console; it reaches data only through the bridge, as the person who opened it.
+Every answer comes from the **stored** approved version (a draft for its author, a proposal for its author and approvers) and that
+person's rights now, never from what the frame sends: a read must be a name the panel declares and is read through the tables service as
+the person; a change is only a confirmation the person approves once, within `drishti.genui.sandbox.confirm.ttl` seconds, and goes through
+the one action front door, where the rights are checked again. Reads and requests are limited a minute per person and panel
+(`drishti.genui.code.bridge.reads-per-minute`, `requests-per-minute`). The frame document is served once, to a signed token of
+`drishti.genui.sandbox.token.ttl` seconds (signed with the site's sign-in secret), with a fixed content security policy; a bundle is
+served only when the code checker passed it for that very declaration (`POST /api/v1/genui/sandbox/bundles`, `genui:code`). The audit
+(kind `genui-code`) names the mount, the panel, the bundle hash and each refusal code, never a row, an input value or a token.
+
+| Route | Who | What |
+|---|---|---|
+| `GET /api/v1/genui/sandbox/status` | any signed-in person | whether the sandbox can run here, and why not (`code`, `reason`) |
+| `POST /api/v1/genui/sandbox/mount` | the person opening the page | the panel's view and a one-time frame address |
+| `POST /api/v1/genui/sandbox/bridge` | the person, through the console | `read` a declared name; `request` a declared action (answers a confirmation) |
+| `POST /api/v1/genui/sandbox/confirm` | the person who was asked | `approve` or `cancel` a confirmation, once |
+| `GET <sandbox site>/frame/v1/<token>` | the browser's frame only | the frame document, once; no cookie, no identity |
+
+The console serves the sandbox site's frame path itself when the sandbox site's host name points at it, relays the four calls as the
+person at `/api/genui/sandbox/*`, and allows the sandbox site in its pages' `frame-src` only while the sandbox is healthy.
+
 **Review as data.** `GET /api/v1/genui/apps/{name}/diff?to=<version>` (`from` defaults to the version's base) answers the capability diff
 (pages, tables read, actions, layers, kinds, code panels, permissions: each added and removed), `widens` when the newer version asks for more,
 and each changed file with its line diff.

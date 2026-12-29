@@ -701,6 +701,35 @@ CREATE TABLE IF NOT EXISTS drishti_genui_app_file (
     PRIMARY KEY (app_name, version_hash, path)
 );
 
+-- GenUI code bundles (L3 contract 1.0, section 6.3): one script per bundle, named by the SHA-256 of its bytes, immutable; each pass of
+-- check_code for one declaration (the canonical JSON hash of the stored code panel) with the checker's version. Served only inside a frame.
+CREATE TABLE IF NOT EXISTS drishti_genui_bundle (
+    bundle      VARCHAR(80)  NOT NULL PRIMARY KEY,
+    body        TEXT         NOT NULL,
+    author_user VARCHAR(255) NOT NULL,
+    stored_ms   BIGINT       NOT NULL
+);
+CREATE TABLE IF NOT EXISTS drishti_genui_bundle_check (
+    bundle      VARCHAR(80)  NOT NULL,
+    declaration VARCHAR(64)  NOT NULL,
+    checker     VARCHAR(64)  NOT NULL,
+    checked_ms  BIGINT       NOT NULL,
+    PRIMARY KEY (bundle, declaration)
+);
+-- GenUI code panel mounts (L3 contract addendum A2): one row per frame token minted (its mount id, person and names, no value); the frame
+-- service takes a row once (served_ms), so a token is used once across the cluster. Rows past their end are removed at the next mount.
+CREATE TABLE IF NOT EXISTS drishti_genui_sandbox_mount (
+    mid        VARCHAR(32)  NOT NULL PRIMARY KEY,
+    user_name  VARCHAR(255) NOT NULL,
+    app_name   VARCHAR(64)  NOT NULL,
+    version    VARCHAR(64)  NOT NULL,
+    page       VARCHAR(64)  NOT NULL,
+    panel      VARCHAR(64)  NOT NULL,
+    created_ms BIGINT       NOT NULL,
+    expires_ms BIGINT       NOT NULL,
+    served_ms  BIGINT
+);
+
 -- Data quality (docs/guides/DATA_QUALITY.md): the result of each rule of each run, the data holds, and the one issue per kind, date and
 -- rule. Counts and at most 20 sample keys, never a row of data. Holds and issues are never deleted (released and closed ones are history);
 -- results older than drishti.quality.results.keep-days are removed. Every node reads the same tables, so every node answers the same state.

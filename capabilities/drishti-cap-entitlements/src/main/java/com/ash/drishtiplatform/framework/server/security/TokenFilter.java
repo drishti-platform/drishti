@@ -75,7 +75,20 @@ public final class TokenFilter extends OncePerRequestFilter {
         }
         // the exchange authenticates inside its own request; the key set is public
         return !path.startsWith("/api/v1/") || path.equals("/api/v1/embed/token") || path.equals("/api/v1/embed/jwks")
-                || path.equals("/api/v1/version");     // the API's version: asked before any sign-in (the console's start-up handshake)
+                || path.equals("/api/v1/version")      // the API's version: asked before any sign-in (the console's start-up handshake)
+                || sandboxFrame(request.getMethod(), path);
+    }
+
+    /** The one path of the code sandbox's frame documents (GenUI L3 contract 4.4, addendum A2 Q3): a GET whose capability is its signed token. */
+    static final java.util.regex.Pattern SANDBOX_FRAME = java.util.regex.Pattern.compile("/api/v1/genui/sandbox/frame/[A-Za-z0-9_.-]{1,1024}");
+
+    /**
+     * Whether a request is a frame document request of the code sandbox: GET, exactly {@code /api/v1/genui/sandbox/frame/<token>}. It carries no
+     * identity by design (the sandbox site has no session and the console edge forwards none); the route itself refuses one that carries a cookie or an
+     * authorisation header, and serves nothing without a good, unused, unexpired token. No other path is let through.
+     */
+    static boolean sandboxFrame(String method, String path) {
+        return "GET".equals(method) && SANDBOX_FRAME.matcher(path).matches();
     }
 
     /** Switches on other bearer kinds (the embed token of Drishti Elements); without them a bearer that is not a session or personal token is refused as before. */

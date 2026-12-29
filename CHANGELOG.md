@@ -27,6 +27,15 @@
   kinds, code panels). Rows never enter an application. New routes under `/api/v1/genui/apps` (check and drafts for `genui:use` tokens;
   propose and every decision a person's), events of kind `genui-app`, settings `drishti.genui.apps.max-pages`, `max-panels`, `max-files`.
 
+- **Code panels run in their own sandbox site, through a bridge that decides as the person.** `/api/v1/genui/sandbox` (`status`,
+  `mount`, `bridge`, `confirm`, `bundles`) and the frame document at `frame/<token>` (signed, 60 s, served once on any node: a mount ledger
+  in the identity database; no cookie or identity accepted; the contract's fixed content security policy). Reads and actions come from the
+  stored version and the person's rights, never from the frame; a change is a confirmation approved once and submitted through the action
+  front door; rates per person and panel; audit kind `genui-code` without values. The console serves the sandbox host's frame path, relays
+  the four calls and opens `frame-src` to the sandbox only while it is healthy. Health row `genui.sandbox`. New tables
+  `drishti_genui_bundle`, `drishti_genui_bundle_check`, `drishti_genui_sandbox_mount`; settings `drishti.genui.sandbox.token.ttl`,
+  `confirm.ttl`, `harness`, `drishti.genui.code.browsers`, `bundle.max-bytes`, `limit.*`, `bridge.*-per-minute`.
+
 - **Screens ask for changes through declared actions.** A module declares action contracts in its manifest (`actions:`: id, title, record
   kind, the Sutra form with `save:` it goes through, the fields it takes, the roles it needs, the words a person confirms, its approvals). The
   server offers an action only to a person whose rights allow it (module, editing, edit power, kind, role, every field editable and unmasked),

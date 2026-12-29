@@ -861,12 +861,27 @@ drishti:
       origin: ${DRISHTI_GENUI_SANDBOX_ORIGIN:}  # the separate site that runs code panels (https://...); empty: the code layer is refused whatever drishti.genui.layers says
       console:
         origin: ${DRISHTI_GENUI_SANDBOX_CONSOLE_ORIGIN:}  # the console's public origins (comma list), required with sandbox.origin; empty: the code layer is refused
+      token:
+        ttl: ${DRISHTI_GENUI_SANDBOX_TOKEN_TTL:60}  # seconds a frame token lives, 10 to 300; a token is used once (on any node)
+      confirm:
+        ttl: ${DRISHTI_GENUI_SANDBOX_CONFIRM_TTL:60}  # seconds a code panel's confirmation of a change stays open, 15 to 300
+      harness: ${DRISHTI_GENUI_SANDBOX_HARNESS:false}  # test builds only: frames carry the containment audit script; refused on a site whose profile is production
     apps:                            # applications (a folder of Sutras with app.lock, versions by content hash, draft -> proposed -> approved -> retired)
       max-pages: ${DRISHTI_GENUI_APPS_MAX_PAGES:12}  # pages an application may have (RGK-202)
       max-panels: ${DRISHTI_GENUI_APPS_MAX_PANELS:60}  # panels a page of an application may have (RGK-202)
       max-files: ${DRISHTI_GENUI_APPS_MAX_FILES:64}  # files in an application's folder (each at most 64 KB)
     code:
       panels-per-page: ${DRISHTI_GENUI_CODE_PANELS_PER_PAGE:3}  # code panels a page may have, 1 to 3 (RGK-202); each needs a written why: (RGK-213)
+      browsers: ${DRISHTI_GENUI_CODE_BROWSERS:chromium>=156,firefox>=157}  # the browsers code panels run in (families the release's containment run passed); any other browser draws the panel's alt text
+      bundle:
+        max-bytes: ${DRISHTI_GENUI_CODE_BUNDLE_MAX_BYTES:262144}  # the largest bundle of a code panel, 4096 to 262144 bytes
+      limit:
+        nodes: ${DRISHTI_GENUI_CODE_LIMIT_NODES:5000}  # elements and text nodes a code panel may draw, 100 to 5000
+        start-ms: ${DRISHTI_GENUI_CODE_LIMIT_START_MS:3000}  # ms a code panel has to start before it is stopped, 1000 to 10000
+        height-max: ${DRISHTI_GENUI_CODE_LIMIT_HEIGHT_MAX:480}  # the tallest a code panel may draw itself, 120 to 2000 px
+      bridge:
+        reads-per-minute: ${DRISHTI_GENUI_CODE_BRIDGE_READS_PER_MINUTE:120}  # reads per person, application version and code panel a minute, 10 to 600 (BR-429)
+        requests-per-minute: ${DRISHTI_GENUI_CODE_BRIDGE_REQUESTS_PER_MINUTE:6}  # change requests per person, application version and code panel a minute, 1 to 30 (BR-429)
     ask:                             # Ask: a question becomes a board, the loop on the server (needs drishti.ai.enabled and a model; feature genui of the AI policy); off = POST /api/v1/genui/ask does not exist
       card: ${DRISHTI_GENUI_ASK_CARD:}  # a file with a site's own prompt card (the text between the card markers, or the whole file); empty: the built-in card. Held to the built-in card's checks; a card that fails switches Ask off
       rounds: ${DRISHTI_GENUI_ASK_ROUNDS:8}  # model turns one question may take (design D10); the last one has no tools and must end in words

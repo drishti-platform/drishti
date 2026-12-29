@@ -56,6 +56,7 @@ moved:
   bi-report-models: bi-tables-models#models-and-datasets-for-reports
   bi-and-power-bi: bi-guide#what-drishti-bi-does-and-what-it-does-not-yet
   sharing-and-discussion: user-guide#sharing-and-discussion
+  docs-tutorials-28-the-phone-top-bar: user-guide#the-phone-top-bar
   docs-guides-pivot-guide: bi-pivot             # the pivot guide's address before the BI section (F1 and links made then)
   tables-guide: bi-tables-models                # the tables guide's address before the BI section
   live-results-guide: user-guide#live-results-and-blotters   # i7n: merged into the User guide
@@ -109,7 +110,6 @@ sections:
               { slug: bi-groupings, doc: guides/rupaka/GROUPINGS_AND_ANALYTICS.md, title: "Groupings and analytics", icon: diagram-2, summary: "The groupings and analytics computed instead of stored: LEIG, LEIC, SIC, ECG, PXH and the USEQ ratios, their data contract and how they are computed; with the tutorial." },
           ] }
           - { slug: docs-tutorials-26-your-home, domain: core, doc: tutorials/26-your-home.md, title: "Your Home tutorial", icon: mortarboard, kind: tutorial, summary: "Hands-on steps: open your Home, pick a layout, arrange and hide a panel, read the Home's YAML, add a layout of your own, a panel with requires, and the Home on a phone." }
-          - { slug: docs-tutorials-28-the-phone-top-bar, domain: core, doc: tutorials/28-the-phone-top-bar.md, title: "The phone top bar tutorial", icon: mortarboard, kind: tutorial, summary: "Hands-on steps: read the one-row bar on a narrow window, go to a page, pause live updates, choose a business day, the theme and search, and close a sheet by finger and by key." }
       - title: "World and public data"
         words: [FUND, WDI]
         guides:

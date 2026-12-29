@@ -461,10 +461,10 @@ files:
   - {path: 'docs/products/rachana/v1.10.1/docs/WRITING_SUTRAS.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/rachana/v1.10.1/spec/1/LEVEL-1.4.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/rachana/v1.10.1/spec/1/SPEC.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/strategy/BI_AND_POWER_BI.md', class: merge, lane: A}
+  - {path: 'docs/strategy/BI_AND_POWER_BI.md', class: delete, lane: A}
   - {path: 'docs/strategy/CAPABILITY_STATEMENT.md', class: keep, lane: A}
-  - {path: 'docs/strategy/COMPETITIVE_ANALYSIS.md', class: rename, lane: A}
-  - {path: 'docs/strategy/COMPETITIVE_LANDSCAPE.md', class: merge, lane: A}
+  - {path: 'docs/strategy/COMPETITIVE_ANALYSIS.md', class: delete, lane: A}
+  - {path: 'docs/strategy/COMPETITIVE_LANDSCAPE.md', class: delete, lane: A}
   - {path: 'docs/tutorials/01-first-15-minutes.md', class: keep, lane: A}
   - {path: 'docs/tutorials/02-look-up-anything.md', class: keep, lane: A}
   - {path: 'docs/tutorials/03-query-by-form.md', class: keep, lane: A}
@@ -485,7 +485,6 @@ files:
   - {path: 'docs/tutorials/25-computed-panels.md', class: keep, lane: A}
   - {path: 'docs/tutorials/26-your-home.md', class: keep, lane: A}
   - {path: 'docs/tutorials/27-switches-and-connector-edits.md', class: keep, lane: A}
-  - {path: 'docs/tutorials/28-the-phone-top-bar.md', class: keep, lane: A}
   - {path: 'docs/tutorials/29-python-functions-in-a-pack.md', class: keep, lane: A}
   - {path: 'docs/tutorials/30-frames-and-table-steps.md', class: keep, lane: A}
   - {path: 'docs/tutorials/31-kept-builds-and-the-build-queue.md', class: keep, lane: A}

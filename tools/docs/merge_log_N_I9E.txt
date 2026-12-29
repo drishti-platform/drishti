@@ -94,7 +94,7 @@ docs/guides/bi/MODELS_AND_DATASETS_FOR_REPORTS.md | Step 19 · A measure over tw
 docs/guides/bi/MODELS_AND_DATASETS_FOR_REPORTS.md | Step 20 · A dataset made by a Python Transform | removed from the framework's documents with the domain applications (i9e)
 docs/guides/bi/MODELS_AND_DATASETS_FOR_REPORTS.md | Step 21 · Two readers: each dataset is filtered as the reader, before anything is joined | removed from the framework's documents with the domain applications (i9e)
 docs/guides/bi/MODELS_AND_DATASETS_FOR_REPORTS.md | Step 22 · The same analysis in the Notebook, promoted to a visual | removed from the framework's documents with the domain applications (i9e)
-docs/guides/bi/MODELS_AND_DATASETS_FOR_REPORTS.md | Step 23 · How this compares with Power BI | removed from the framework's documents with the domain applications (i9e)
+docs/guides/bi/MODELS_AND_DATASETS_FOR_REPORTS.md | Step 23 · How this compares with another BI product | removed from the framework's documents with the domain applications (i9e)
 docs/guides/bi/MODELS_AND_DATASETS_FOR_REPORTS.md | measures: | removed from the framework's documents with the domain applications (i9e)
 docs/guides/bi/MODELS_AND_DATASETS_FOR_REPORTS.md | bridges: | removed from the framework's documents with the domain applications (i9e)
 docs/guides/bi/MODELS_AND_DATASETS_FOR_REPORTS.md | trades.DESK → desk_pnl.id 100% of 10 values match (many-to-one) | removed from the framework's documents with the domain applications (i9e)

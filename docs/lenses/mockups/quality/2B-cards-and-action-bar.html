@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<!--
+  Project Drishti · Any data. Any domain. One grammar.
+
+  Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+  All rights reserved.
+
+  PROPRIETARY AND CONFIDENTIAL.
+
+  This file is the confidential and proprietary property of Ashutosh Sinha.
+  Unauthorised copying, use, modification, distribution or disclosure of this
+  file, via any medium, is strictly prohibited except with the express prior
+  written permission of the copyright holder.
+
+  See the LICENSE file in the root of this repository for the full terms.
+
+  A screen mock-up (quality/2B-cards-and-action-bar.html), self-contained: system fonts, everything inline, nothing from a CDN.
+  Screen 2: rule cards grouped by result; the hold sits in a sticky bottom bar that opens the release form in place. See README.md beside it. Sample figures only. Dark theme by default; #light for light.
+  Phone first: the same screen is drawn twice, in a phone frame (390 px) and a desktop frame; container queries do the layout.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data quality page: B, rule cards and a sticky hold bar</title>
+<script>if(location.hash.indexOf('light')>=0)document.documentElement.classList.add('light');</script>
+<style>
+:root{--bg:#0e1628;--bg2:#121c33;--panel:#16213a;--panel2:#1b2744;--line:#26345a;--ink:#e7ecf5;--muted:#93a0b8;--amber:#e8a33a;--link:#7fb2ff;--ok:#5fd39a;--warn:#f2c14e;--bad:#ff7a7a;--onacc:#14100a;--sans:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;--mono:ui-monospace,Menlo,Consolas,monospace;color-scheme:dark}
+html.light{--bg:#f7f5f0;--bg2:#efebe3;--panel:#fff;--panel2:#faf8f4;--line:#e2dcd0;--ink:#172440;--muted:#55607a;--amber:#985b0a;--link:#1f5fc4;--ok:#1b784c;--warn:#8a6100;--bad:#b42323;--onacc:#fff;color-scheme:light}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg2);color:var(--ink);font:13px/1.4 var(--sans)}
+.mono{font-family:var(--mono)}.muted{color:var(--muted)}a{color:var(--link)}.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+.stage{display:flex;gap:24px;padding:16px;align-items:flex-start;flex-wrap:wrap}
+.stage>section>h2{margin:0 0 6px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.frame{container-type:inline-size;background:var(--bg);border:1px solid var(--line);border-radius:14px;overflow:hidden;position:relative}
+.frame.phone{width:390px;min-height:780px;border-radius:28px;border-width:6px}.frame.desk{width:1180px;min-height:780px}
+.bar{display:flex;gap:10px;align-items:center;padding:6px 12px;border-bottom:1px solid var(--line);background:var(--bg2)}.brand{font-weight:700;letter-spacing:.12em;color:var(--amber)}
+.app{padding:10px;display:flex;flex-direction:column;gap:10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+h3{margin:0;font-size:13px}h4{margin:0 0 6px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1 1 240px}
+table{border-collapse:collapse;width:100%}th,td{padding:5px 7px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}th{color:var(--muted);font-size:11.5px;font-weight:600;background:var(--panel2)}td.n,th.n{text-align:right}
+.pill{display:inline-flex;gap:4px;align-items:center;padding:1px 8px;border-radius:10px;font-size:11.5px;border:1px solid var(--line);background:none;color:var(--ink);cursor:pointer;font-family:inherit}
+.pill.danger{color:var(--bad);border-color:var(--bad)}.pill.warn{color:var(--warn);border-color:var(--warn)}.pill.info{color:var(--link);border-color:var(--link)}.pill.ok{color:var(--ok);border-color:var(--ok)}.pill.muted{color:var(--muted)}
+.pill.on{background:var(--panel2);font-weight:600}
+button{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:5px 10px;cursor:pointer;color:var(--ink);font-family:inherit;font-size:12.5px;min-height:32px}button.pri{background:var(--amber);color:var(--onacc);border-color:var(--amber);font-weight:600}button.dng{color:var(--bad);border-color:var(--bad)}
+input,select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px;color:var(--ink);font-family:inherit;font-size:12.5px}
+.note{border-left:3px solid var(--amber);padding:6px 10px;background:var(--panel2);color:var(--muted);border-radius:0 6px 6px 0}
+.banner{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border:1px solid var(--bad);border-left-width:4px;border-radius:6px;padding:8px 10px;background:color-mix(in srgb,var(--bad) 10%,var(--panel))}
+.banner.w{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 9%,var(--panel))}
+.pop{background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 28px rgba(0,0,0,.45);padding:10px 12px;width:330px}
+.pop h5{margin:0 0 6px;display:flex;gap:8px;align-items:center;font-size:12.5px}.pop p{margin:4px 0}.pop hr{border:0;border-top:1px solid var(--line);margin:8px 0}
+.pop ul{margin:4px 0 6px 16px;padding:0}.pop li{margin:2px 0}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);border-radius:14px 14px 0 0;padding:10px 14px 16px;box-shadow:0 -10px 30px rgba(0,0,0,.5)}
+.sheet .grab{width:40px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 8px}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.45)}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--warn);margin-left:4px;vertical-align:middle}
+.dot.d{background:var(--bad)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:12px}.kv dt{color:var(--muted)}.kv dd{margin:0}
+.spark{display:flex;gap:2px;align-items:flex-end;height:26px}.spark i{display:block;width:8px;background:var(--warn);border-radius:1px}.spark i.z{background:var(--line)}.spark i.b{background:var(--bad)}
+.hide-phone{display:none}.only-phone{display:block}
+@container (min-width:700px){.hide-phone{display:revert}.only-phone{display:none}}
+
+</style>
+</head>
+<body>
+<div class="stage">
+<section><h2>Phone (390 px)</h2><div class="frame phone" id="p"></div></section>
+<section><h2>Desktop</h2><div class="frame desk" id="d"></div></section>
+</div>
+<template id="screen">
+<div class="bar"><span class="brand">DRISHTI</span><span class="muted">Data quality</span><span class="muted" style="margin-left:auto">mira (risk analyst)</span></div>
+<div class="app" style="padding-bottom:120px">
+ <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="font-size:15px">Positions</b><span class="muted">2026-12-24 &middot; load L-88214</span><span style="flex:1"></span><button>&#8635; Check again</button></div>
+ <div class="row" style="gap:8px"><div class="card" style="flex:1 1 80px;text-align:center"><div class="bad" style="font-size:20px;font-weight:700">1</div><div class="muted">fail</div></div><div class="card" style="flex:1 1 80px;text-align:center"><div class="warn" style="font-size:20px;font-weight:700">2</div><div class="muted">warn</div></div><div class="card" style="flex:1 1 80px;text-align:center"><div class="muted" style="font-size:20px;font-weight:700">1</div><div class="muted">not run</div></div><div class="card" style="flex:1 1 80px;text-align:center"><div class="ok" style="font-size:20px;font-weight:700">2</div><div class="muted">pass</div></div></div>
+ <h4 style="margin:4px 0 0">Failed</h4>
+ <div class="card" style="border-left:4px solid var(--bad)"><div style="display:flex;gap:6px;align-items:center"><b>Unique trade key</b><span class="pill danger" style="margin-left:auto">hold</span></div><p style="margin:4px 0">214 keys are seen more than once (limit 0).</p><div style="display:flex;gap:10px"><a href="#">See rows</a><a href="#">Issue Q-311</a></div></div>
+ <h4 style="margin:4px 0 0">Warnings</h4>
+ <div class="card" style="border-left:4px solid var(--warn)"><div style="display:flex;gap:6px"><b>Desk is known</b><span class="pill warn" style="margin-left:auto">warn</span></div><p style="margin:4px 0">12 rows have a desk not in the desk list.</p></div>
+ <div class="card" style="border-left:4px solid var(--warn)"><div style="display:flex;gap:6px"><b>Row count against the load</b><span class="pill warn" style="margin-left:auto">warn</span></div><p style="margin:4px 0">248,310 rows of 248,524 announced.</p></div>
+ <h4 style="margin:4px 0 0">Not run &middot; passed</h4>
+ <div class="card"><span class="muted">&#8856; Notional total against trades: trades not loaded yet</span><br><span class="ok">&#10003; Currency is ISO &middot; &#10003; Book is filled</span></div>
+</div>
+<div style="position:absolute;left:0;right:0;bottom:0;background:var(--panel);border-top:2px solid var(--bad);padding:10px 12px">
+ <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="bad">&#9940; <b>Held</b></span><span class="muted" style="flex:1 1 160px">since 06:12 &middot; official results and sends wait</span><button class="pri">Release</button></div>
+ <div style="margin-top:8px;border-top:1px solid var(--line);padding-top:8px"><label>Reason (required)<br><textarea rows="2" style="width:100%">Duplicates are two late amendments; fix tomorrow.</textarea></label><p class="muted" style="margin:4px 0">Four-eyes on: goes to the approval queue.</p><div style="display:flex;gap:8px;justify-content:flex-end"><button>Cancel</button><button class="pri">Ask for release</button></div></div>
+</div>
+
+</template>
+<script>
+['p','d'].forEach(function(id){var f=document.getElementById(id);f.appendChild(document.getElementById('screen').content.cloneNode(true));f.querySelectorAll('[data-only]').forEach(function(e){if(e.getAttribute('data-only')!==id)e.remove();});});
+</script>
+</body>
+</html>

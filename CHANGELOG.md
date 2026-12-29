@@ -60,6 +60,14 @@
   server then gives the engine each caller's grants, the union over the caller's roles, as part of the request's visibility and its signature, so no
   answer or kept state is shared between two people with different grants. Modules read the same grants through the kernel (`Engines.grants`) and
   ask as the server itself (`Engines.askAsServer`) only for the structure they share and the official records. The server reads the Drishti API 1.2.0.
+- **A shaped or switched-off connector no longer serves raw vectors.** An engine reading a vector column (P&L vectors, exposure paths) through a
+  connector with a `where`, `map` or `set` of its own now gets that connector's rows, shaped as every other read gives them, instead of the
+  stored table as it is; a connector whose source system is switched off gives none. A connector without a shape reads exactly as before
+  (the VaR and exposure loaders take vectors only from such a connector).
+- **Several dates in place.** An input read over several dates is handed over as one file a date when every date is hot (an input with a
+  vector column is written). No date is built for this: if one is not built yet, the whole input is written.
+- **Python engines read hot data in place.** The server hands a module's engine the hot date's own file when the caller sees every row and field of
+  the data and the engine asks for it; callers with a row rule, or a mask on any field the file holds, get a written copy of their rows, as before. The column a kind is dated by (its data contract's `dated-by`) is supplied by the server, so it need not be kept as a column.
 - **A module's start-up work can wait for the cluster too.** A builder of hot files hears when the node's warm-up starts (on a Drishti\*net member, once its members have
   settled), so work done once per cluster at start runs only on the member that builds the date ahead.
 - **Elements 4.2.1 is vendored** (`vendor/drishti-elements/4.2.1/`, replacing 4.2.0; the renderer folder is `static/render/4.2.1/`): a chart category the

@@ -452,6 +452,10 @@ final class Pool implements AutoCloseable {
                 throw new ComputeException(ComputeException.Code.REFUSED, "the mapped input " + name + " cannot be read (" + x.getClass().getSimpleName()
                         + ": " + x.getMessage() + ")", job.id(), x);
             }
+            if (in.kind() == MappedInput.Kind.MATRIX_FLOAT32) {
+                throw new ComputeException(ComputeException.Code.REFUSED, "the mapped input " + name + " is a FLOAT32 matrix, which a function is not handed",
+                        job.id(), null);
+            }
             if (in.kind() == MappedInput.Kind.MATRIX_FLOAT64) {
                 long bytes;
                 try {

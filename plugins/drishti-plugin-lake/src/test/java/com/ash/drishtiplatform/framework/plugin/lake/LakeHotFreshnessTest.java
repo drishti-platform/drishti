@@ -174,7 +174,7 @@ class LakeHotFreshnessTest {
     @ValueSource(strings = {"delta", "iceberg", "files"})
     void aWorkerIsNotHandedAFileThatIsBehind(String store) throws Exception {
         withLake(store, (p, hot, table) -> {
-            LakeHot.MappedFile f = p.lakeHot.mappedFile(LakeHotBulkTest.ASK.at(LakeSourceParityTest.D1)).orElseThrow();
+            com.ash.drishtiplatform.api.HotFile f = p.lakeHot.mappedFile(LakeHotBulkTest.ASK.at(LakeSourceParityTest.D1)).orElseThrow();
             assertThat(f.rows()).isEqualTo(4);
             f.release().run();
             hot.renews = false;

@@ -152,4 +152,15 @@ class RouterKindDataVectorsTest {
         assertThat(auto.threads()).isEqualTo(Math.max(1, Math.min(8, Runtime.getRuntime().availableProcessors())));
         assertThat(auto.bufferBytes()).isEqualTo(auto.threads() * 32L << 20);
     }
+
+    @org.junit.jupiter.api.Test
+    void theDatedByFieldIsTheContractsOwn(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws java.io.IOException {
+        java.nio.file.Path dated = java.nio.file.Files.writeString(dir.resolve("a.contract.yaml"), "kind: a\ndated-by: AS_OF\n");
+        java.nio.file.Path undated = java.nio.file.Files.writeString(dir.resolve("b.contract.yaml"), "kind: b\n");
+        java.util.Map<String, java.nio.file.Path> contracts = java.util.Map.of("a", dated, "b", undated);
+        RouterKindData data = new RouterKindData(null, java.time.Duration.ofSeconds(2), null, contracts::get);
+        org.assertj.core.api.Assertions.assertThat(data.datedBy("a")).isEqualTo("AS_OF");
+        org.assertj.core.api.Assertions.assertThat(data.datedBy("b")).isNull();
+        org.assertj.core.api.Assertions.assertThat(data.datedBy("none")).isNull();
+    }
 }

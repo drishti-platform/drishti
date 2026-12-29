@@ -192,6 +192,146 @@ class HostPartsTest {
         assertThat(one).as("no per: the snapshot date's rows").containsExactly("2026-09-28");
     }
 
+    /**
+     * The host's own file is handed over only to a caller who sees every row and every asked field of one kind on one date; with a row
+     * rule, a site {@code where}, a masked field, or no hot file there is none, and the engine gets a written copy of the caller's rows.
+     */
+    @Test
+    void theHostFileIsGivenOnlyToACallerWhoSeesAllOfIt() throws Exception {
+        List<String> released = new ArrayList<>();
+        Fixtures.Kinds data = new Fixtures.Kinds() {
+            @Override
+            public java.util.Optional<KindData.HostFile> hostFile(String kind, List<String> paths, List<String> vectors, LocalDate date) {
+                return java.util.Optional.of(new KindData.HostFile(java.nio.file.Path.of("/hot/items.arrow"), Set.of("QTY", "AMOUNT"),
+                        Set.of("TT_GROUP", "OWNER"), Set.of("QTY", "AMOUNT", "TT_GROUP", "OWNER", "DESK", "PNL"), 3, LocalDate.of(2026, 9, 28),
+                        () -> released.add(kind)));
+            }
+        };
+        data.put("item", owned().sets.get("item"));
+        List<String> asked = List.of("ID", "GROUP", "QTY", "AMOUNT", "OWNER");
+        ViewerAccess ann = Fixtures.viewer("ann", Map.of(), Set.of());
+        try (var file = inputs(ann, Map.of(), data).table("items").mapped(asked).orElseThrow()) {
+            assertThat(file.fields()).containsExactly(Map.entry("ID", "$id"), Map.entry("GROUP", "t:TT_GROUP"), Map.entry("QTY", "n:QTY"),
+                    Map.entry("AMOUNT", "n:AMOUNT"), Map.entry("OWNER", "t:OWNER"));
+        }
+        assertThat(released).as("closing the file lets go of it").containsExactly("item");
+        assertThat(inputs(Fixtures.viewer("bob", Map.of("item", Fixtures.eq("TT_GROUP", "A")), Set.of()), Map.of(), data).table("items").mapped(asked))
+                .as("a row rule").isEmpty();
+        assertThat(inputs(Fixtures.viewer("bob", Map.of(), Set.of("OWNER")), Map.of(), data).table("items").mapped(asked)).as("a masked field").isEmpty();
+        for (String unasked : List.of("DESK", "PNL")) {
+            released.clear();
+            assertThat(inputs(Fixtures.viewer("bob", Map.of(), Set.of(unasked)), Map.of(), data).table("items").mapped(asked))
+                    .as("a masked field the file holds, not asked for: %s", unasked).isEmpty();
+            assertThat(released).as("and the file is let go").containsExactly("item");
+        }
+        assertThat(inputs(ann, Map.of("items", Fixtures.eq("OWNER", "cy")), data).table("items").mapped(asked)).as("the site's where").isEmpty();
+        assertThat(inputs(ann, Map.of(), owned()).table("items").mapped(asked)).as("no hot file").isEmpty();
+    }
+
+    /** {@code per: []} over three hot dates is three files, all or none; each with its own date and checked against every mask. */
+    @Test
+    void severalDatesAreOneFileEachAndAllOrNone() throws Exception {
+        String history = DESCRIPTOR.replace("    scope-columns: [ GROUP ]\n", "    scope-columns: [ GROUP ]\n    per: []\n");
+        List<LocalDate> days = List.of(LocalDate.of(2026, 9, 28), LocalDate.of(2026, 9, 29), LocalDate.of(2026, 9, 30));
+        Map<String, InputBinder.Bound> bound = Map.of("items", new InputBinder.Bound("items", "sample/item@1", List.of("item"), 1, "named",
+                Map.of("GROUP", "TT_GROUP"), null));
+        for (String broken : java.util.Arrays.asList(null, "cold", "masked", "unbuilt")) {
+            List<String> released = new ArrayList<>();
+            List<LocalDate> asked = new ArrayList<>();
+            Fixtures.Kinds data = new Fixtures.Kinds() {
+                @Override
+                public java.util.Optional<java.util.NavigableSet<LocalDate>> dates(String kind) {
+                    return java.util.Optional.of(new java.util.TreeSet<>(days));
+                }
+
+                @Override
+                public String datedBy(String kind) {
+                    return "OWNER";
+                }
+
+                @Override
+                public boolean hot(String kind, LocalDate date) {
+                    return !("unbuilt".equals(broken) && date.equals(days.get(2)));
+                }
+
+                @Override
+                public java.util.Optional<KindData.HostFile> hostFile(String kind, List<String> paths, List<String> vectors, LocalDate date) {
+                    asked.add(date);
+                    if ("cold".equals(broken) && date.equals(days.get(2))) {
+                        return java.util.Optional.empty();
+                    }
+                    Set<String> held = "masked".equals(broken) && date.equals(days.get(2)) ? Set.of("QTY", "TT_GROUP", "DESK") : Set.of("QTY", "TT_GROUP");
+                    return java.util.Optional.of(new KindData.HostFile(java.nio.file.Path.of("/hot/" + date + ".arrow"), Set.of("QTY"), Set.of("TT_GROUP"),
+                            held, 2, date, () -> released.add(date.toString())));
+                }
+            };
+            data.put("item", owned().sets.get("item"));
+            LakeInputs in = new LakeInputs(Descriptors.parse(history), bound, data, Fixtures.viewer("ann", Map.of(), Set.of("DESK")), days.get(0), Map.of(),
+                    new AtomicLong());
+            var got = in.table("items").mapped(List.of("ID", "GROUP", "QTY", "OWNER"));
+            if (broken == null) {
+                try (var file = got.orElseThrow()) {
+                    assertThat(file.more()).hasSize(2);
+                    assertThat(java.util.stream.Stream.concat(java.util.stream.Stream.of(file), file.more().stream()).map(f -> f.constants().get("OWNER")))
+                            .containsExactly("2026-09-28", "2026-09-29", "2026-09-30");
+                    assertThat(released).isEmpty();
+                }
+                assertThat(released).containsExactly("2026-09-28", "2026-09-29", "2026-09-30");
+            } else {
+                assertThat(got).as(broken).isEmpty();
+                if ("unbuilt".equals(broken)) {
+                    assertThat(asked).as("one date not built: none is asked for its file").isEmpty();
+                    continue;
+                }
+                assertThat(released).as("every file taken is let go: %s", broken)
+                        .containsExactlyInAnyOrder(broken.equals("cold") ? new String[] {"2026-09-28", "2026-09-29"}
+                                : new String[] {"2026-09-28", "2026-09-29", "2026-09-30"});
+            }
+        }
+    }
+
+    /**
+     * The column of the kind's dated-by field (here OWNER, not {@code business_date}) is the host's own: a lease with a constant. A column the
+     * file does not keep, of a kind dated by another field or by none, means no lease.
+     */
+    @Test
+    void theDatedByColumnIsSuppliedByTheHostAndAnotherColumnTheFileLacksIsNot() throws Exception {
+        List<String> asked = List.of("ID", "GROUP", "QTY", "OWNER");
+        for (String datedBy : java.util.Arrays.asList("OWNER", "AS_OF", null)) {
+            List<List<String>> wanted = new ArrayList<>();
+            Fixtures.Kinds data = new Fixtures.Kinds() {
+                @Override
+                public Set<String> columnar(String kind) {
+                    return Set.of("TT_GROUP", "QTY");                 // OWNER is not kept as a column
+                }
+
+                @Override
+                public String datedBy(String kind) {
+                    return datedBy;
+                }
+
+                @Override
+                public java.util.Optional<KindData.HostFile> hostFile(String kind, List<String> paths, List<String> vectors, LocalDate date) {
+                    wanted.add(paths);
+                    return java.util.Optional.of(new KindData.HostFile(java.nio.file.Path.of("/hot/items.arrow"), Set.of("QTY"), Set.of("TT_GROUP"),
+                            Set.of("QTY", "TT_GROUP"), 3, LocalDate.of(2026, 9, 28), () -> { }));
+                }
+            };
+            data.put("item", owned().sets.get("item"));
+            var got = inputs(Fixtures.viewer("ann", Map.of(), Set.of()), Map.of(), data).table("items").mapped(asked);
+            if ("OWNER".equals(datedBy)) {
+                try (var file = got.orElseThrow()) {
+                    assertThat(file.fields()).containsExactly(Map.entry("ID", "$id"), Map.entry("GROUP", "t:TT_GROUP"), Map.entry("QTY", "n:QTY"),
+                            Map.entry("OWNER", "c:OWNER"));
+                    assertThat(file.constants()).containsExactly(Map.entry("OWNER", "2026-09-28"));
+                    assertThat(wanted.get(0)).doesNotContain("OWNER");
+                }
+            } else {
+                assertThat(got).as("OWNER is not kept and the kind is dated by %s", datedBy).isEmpty();
+            }
+        }
+    }
+
     @Test
     void rowRulesTheSitesWhereAndMasksAreAppliedBeforeDelivery() throws Exception {
         ViewerAccess bob = Fixtures.viewer("bob", Map.of("item", Fixtures.eq("TT_GROUP", "A")), Set.of("OWNER"));

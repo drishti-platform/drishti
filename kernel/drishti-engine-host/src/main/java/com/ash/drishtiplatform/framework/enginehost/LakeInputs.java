@@ -25,6 +25,7 @@ import com.ash.drishtiplatform.api.engine.Filter;
 import com.ash.drishtiplatform.api.engine.GroupScan;
 import com.ash.drishtiplatform.api.engine.InputTable;
 import com.ash.drishtiplatform.api.engine.Inputs;
+import com.ash.drishtiplatform.api.engine.MappedInput;
 import com.ash.drishtiplatform.api.engine.Scan;
 import com.ash.drishtiplatform.api.engine.VectorScan;
 import com.ash.drishtiplatform.api.engine.VectorSink;
@@ -649,6 +650,116 @@ final class LakeInputs implements Inputs {
             String after = versions();
             if (!after.equals(version)) {
                 throw movedWhileReading(version, after);               // a commit during the read: these rows are of no one version
+            }
+        }
+
+        /**
+         * The hot date's own file, only when this caller may see all of it: one kind of one date, no row rule or site {@code where}, no
+         * asked field masked. It holds every row and field of the kind, so any doubt answers empty and the caller's rows are written for
+         * the engine instead.
+         */
+        @Override
+        public Optional<MappedInput> mapped(List<String> columns) throws EngineException {
+            if (input.open() || kinds.size() != 1 || bound.onOrBefore() || bound.field() != null) {
+                return Optional.empty();
+            }
+            String kind = kinds.get(0);
+            if (!rule(kind).all() || !where().all()) {
+                return Optional.empty();
+            }
+            for (String c : columns) {
+                if (!declared.contains(c) && !c.equals(input.vector())) {
+                    throw new EngineException("ENG-2003", Kind.REFUSED, c + " is not a declared column of " + name + "; it declares " + declared);
+                }
+                if (viewer != null && (viewer.masked(bound.column(c)) || viewer.masked(c))) {
+                    return Optional.empty();
+                }
+            }
+            java.util.NavigableSet<LocalDate> held = whole() ? data.dates(kind).orElse(null) : null;
+            List<LocalDate> days = held == null || held.isEmpty() ? java.util.Collections.singletonList(date) : List.copyOf(held);
+            String idKey = input.key().size() == 1 ? input.key().get(0) : null;
+            Set<String> columnar = data.columnar(kind);
+            List<String> paths = new ArrayList<>();
+            List<String> vectors = new ArrayList<>();
+            Set<String> dated = new java.util.HashSet<>();             // supplied by the host, not asked of the file
+            for (String c : columns) {
+                String path = bound.column(c);
+                if (c.equals(input.vector())) {
+                    vectors.add(path);
+                } else if (path.equals(data.datedBy(kind))) {
+                    dated.add(c);
+                } else if (columnar.isEmpty() || columnar.contains(path)) {
+                    paths.add(path);
+                } else if (!c.equals(idKey)) {
+                    return Optional.empty();
+                }
+            }
+            // several dates: ask of every date before taking any, so that nothing is built for an input that ends up written
+            if (days.size() > 1 && !days.stream().allMatch(day -> data.hot(kind, day))) {
+                return Optional.empty();
+            }
+            String before = versions();
+            List<MappedInput> files = new ArrayList<>();               // one a date, oldest first; all of them or none
+            boolean ok = false;
+            try {
+                long rows = 0;
+                for (LocalDate day : days) {
+                    check();
+                    Optional<KindData.HostFile> got = data.hostFile(kind, paths, vectors, day);
+                    Optional<MappedInput> one = got.isEmpty() ? Optional.empty() : leased(got.get(), columns, dated);
+                    if (one.isEmpty()) {
+                        return Optional.empty();                       // one date not hot or not to be handed over: the whole input is written
+                    }
+                    files.add(one.get());
+                    rows += got.get().rows();
+                }
+                if (!versions().equals(before)) {
+                    return Optional.empty();                           // a commit while they were taken: the written read sorts it out
+                }
+                verify(before);
+                rowsIn.addAndGet(rows);
+                ok = true;
+                return Optional.of(files.size() == 1 ? files.get(0) : MappedInput.several(files));
+            } finally {
+                if (!ok) {
+                    MappedInput.closeAll(files);
+                }
+            }
+        }
+
+        /** One date's file under the contract's column names; empty, the file let go, when the caller may not be given it. */
+        private Optional<MappedInput> leased(KindData.HostFile file, List<String> columns, Set<String> dated) {
+            boolean ok = false;
+            try {
+                if (viewer != null && file.paths().stream().anyMatch(viewer::masked)) {
+                    return Optional.empty();                           // the file is read whole: one masked field in it rules it out
+                }
+                if (!dated.isEmpty() && file.businessDate() == null) {
+                    return Optional.empty();
+                }
+                Map<String, String> fields = new LinkedHashMap<>();
+                Map<String, String> constants = new LinkedHashMap<>();
+                for (String c : columns) {
+                    String path = bound.column(c);
+                    if (c.equals(input.vector())) {
+                        fields.put(c, "v:" + path);
+                    } else if (dated.contains(c)) {
+                        fields.put(c, "c:" + path);
+                        constants.put(c, file.businessDate().toString());
+                    } else if (file.numbers().contains(path)) {
+                        fields.put(c, "n:" + path);
+                    } else if (file.texts().contains(path)) {
+                        fields.put(c, "t:" + path);
+                    } else {
+                        fields.put(c, "$id");                          // the key is the entity's id
+                    }
+                }
+                ok = true;
+                return Optional.of(MappedInput.held(file.file(), fields, constants, file.release()));
+            } finally {
+                if (!ok) {
+                    file.release().run();
+                }
             }
         }
 

@@ -368,6 +368,12 @@ public class HotMemoryService implements HotMemory, com.ash.drishtiplatform.fram
         return outsideWindow(t, date);
     }
 
+    @Override
+    public boolean built(String target, LocalDate date) {
+        Target t = target(target);
+        return on(t) && t.get(date, "") != null;
+    }
+
     /** Where a target's own settings are read when it is declared ({@link HotConfig.TargetSettings}); set before the first target. */
     void settings(java.util.function.Function<String, String> get) {
         this.settings = get;

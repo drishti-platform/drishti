@@ -2193,6 +2193,9 @@ Data, **Map**, **Layout**, Finalize and Deploy.
 
 The native fields no kind field takes stay in the stored row, as the system sent them: Raw JSON shows them, and a Sutra added to the source pack can show them
 (a source pack has no page section of its own).
+A source connector with a `where`, `map` or `set` serves its rows shaped to every reader, engines included: a vector column (P&L vectors)
+is then read row by row by a module's engine rather than as a view of the stored table (the VaR and exposure loaders read vectors only as
+views: give them a connector without a shape), and a switched-off system's connector serves nothing.
 
 The same on the command line: `drishti.py pack new --source-for <kind> --system MYSYS <file>` prints
 the map, `--map-edits` fixes it, `--deploy` copies the pack to the site's packs folder.

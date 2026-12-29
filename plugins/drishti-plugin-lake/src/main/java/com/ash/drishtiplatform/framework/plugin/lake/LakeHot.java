@@ -17,6 +17,7 @@ package com.ash.drishtiplatform.framework.plugin.lake;
 
 import com.ash.drishtiplatform.api.AsOf;
 import com.ash.drishtiplatform.api.BulkRead;
+import com.ash.drishtiplatform.api.HotFile;
 import com.ash.drishtiplatform.api.BulkRequest;
 import com.ash.drishtiplatform.api.engine.Lease;
 import com.ash.drishtiplatform.api.hot.HotAccess;
@@ -171,11 +172,8 @@ final class LakeHot {
         }
     }
 
-    /** A hot day's file, held by a lease until {@code release} runs. */
-    record MappedFile(java.nio.file.Path file, long rows, com.ash.drishtiplatform.api.hot.HotStamp stamp, Runnable release) {}
-
-    /** The hot day's mapped file for a worker the host launched (holding the entry until released), or empty when it is read cold. */
-    Optional<MappedFile> mappedFile(BulkRequest r) {
+    /** The hot day's mapped file (holding the entry until released), or empty when it is read cold: the one route to the file. */
+    Optional<HotFile> mappedFile(BulkRequest r) {
         if (p.memoryOnly || r.asOf() == null || r.asOf().knownAt() != null || !p.context.hot().isPresent()) {
             return Optional.empty();
         }
@@ -201,7 +199,8 @@ final class LakeHot {
                     return Optional.empty();
                 }
                 ok = true;
-                return Optional.of(new MappedFile(day.file(), day.rows(), lease.stamp(), lease::close));
+                return Optional.of(new HotFile(day.file(), java.util.Set.copyOf(day.numberPaths()), java.util.Set.copyOf(day.textPaths()),
+                        java.util.Set.copyOf(day.vectorNames()), day.rows(), now.date(), lease.stamp(), lease::close));
             } finally {
                 if (!ok) {
                     lease.close();
@@ -210,6 +209,25 @@ final class LakeHot {
         } catch (IOException | RuntimeException e) {
             LakeSourcePlugin.LOG.warn("hot {} {}: no mapped file ({})", r.kind(), r.asOf().businessDate(), e.toString());
             return Optional.empty();
+        }
+    }
+
+    /** True when {@link #mappedFile} has a built file to open for the date; builds and warms no date. */
+    boolean ready(String kind, AsOf asOf) {
+        if (p.memoryOnly || asOf == null || asOf.knownAt() != null || !p.context.hot().isPresent()) {
+            return false;
+        }
+        try {
+            Day now = eligible(kind, asOf);
+            if (now == null) {
+                return false;
+            }
+            HotAccess hot = p.context.hot().get();
+            String target = register(hot, kind);
+            return !(hot instanceof com.ash.drishtiplatform.framework.common.support.HotColdDates w) || w.built(target, now.date());
+        } catch (RuntimeException e) {
+            LakeSourcePlugin.LOG.warn("hot {} {}: not ready ({})", kind, asOf.businessDate(), e.toString());
+            return false;
         }
     }
 

@@ -70,6 +70,38 @@ public interface KindData {
         return java.util.Set.of();
     }
 
+    /**
+     * The host's own file of the kind on the date ({@code null}: the latest), for a worker that reads it in place: only a hot date has one.
+     * {@code paths} and {@code vectors} are columns the file must hold; {@link HostFile#release} lets go of it. Empty when there is none, or
+     * the file lacks one of the columns.
+     */
+    default Optional<HostFile> hostFile(String kind, java.util.List<String> paths, java.util.List<String> vectors, LocalDate date) {
+        return Optional.empty();
+    }
+
+    /**
+     * A file held for a reader: the columns among those asked that it holds as numbers ({@code n:<path>}) and as texts ({@code t:<path>}),
+     * every path the file holds (asked for or not: all of them are checked against the caller's masks), its rows, and what lets go of it. A vector column is the field {@code v:<path>}, its row lengths {@code l:<path>}, the ids {@code $id}.
+     */
+    record HostFile(java.nio.file.Path file, java.util.Set<String> numbers, java.util.Set<String> texts, java.util.Set<String> paths, long rows,
+            LocalDate businessDate, Runnable release) {}
+
+    /**
+     * False when {@link #hostFile} of the date would have to build a file first, or has none to give; asking builds nothing. True when
+     * the host cannot tell.
+     */
+    default boolean hot(String kind, LocalDate date) {
+        return true;
+    }
+
+    /**
+     * The field the kind's data contract says its documents are dated by ({@code dated-by}), or null when the contract says none. On a
+     * one-date file every row holds the file's business date in that field, so the host may supply it.
+     */
+    default String datedBy(String kind) {
+        return null;
+    }
+
     /** One vector column with some text columns, row by row in a stable order; false when the kind keeps no such vector column. */
 
     boolean vectors(String kind, String column, List<String> texts, LocalDate date, VectorSink sink) throws Exception;

@@ -1655,6 +1655,41 @@ public final class SourceRouter implements com.ash.drishtiplatform.framework.com
         return Optional.empty();
     }
 
+    /**
+     * The hot file of the request's date; the reader closes it. The sources are asked in the order of {@link #columns}, and by its
+     * rule the source that holds the date is authoritative: when it has no file to give (its connector shapes what it reads, or is
+     * switched off), the answer is empty rather than the file of a store behind it. A union kind is several stores, not one file.
+     */
+    public Optional<com.ash.drishtiplatform.api.HotFile> hotFile(com.ash.drishtiplatform.api.BulkRequest request) throws Exception {
+        return fromTheHolder(request.kind(), request.asOf(), p -> p.hotFile(request));
+    }
+
+    /** True when {@link #hotFile} of the date has a file already built to give; asking builds and warms nothing. */
+    public boolean hotReady(String kind, AsOf asOf) throws Exception {
+        return fromTheHolder(kind, asOf, p -> p.hotReady(kind, asOf) ? Optional.of(true) : Optional.empty()).isPresent();
+    }
+
+    private interface Ask<T> {
+        Optional<T> of(SourcePlugin source) throws Exception;
+    }
+
+    private <T> Optional<T> fromTheHolder(String kind, AsOf at, Ask<T> ask) throws Exception {
+        AsOf asOf = at == null ? AsOf.LATEST : at;
+        List<SourcePlugin> candidates = candidates(kind);
+        readOrder(candidates, asOf);
+        for (SourcePlugin p : candidates) {
+            DateCoverage coverage = coverage(p, kind, asOf);
+            if (refusesKnownAt(p, asOf, coverage) || registry.union(p.manifest().name())) {
+                return Optional.empty();
+            }
+            Optional<T> got = ask.of(p);
+            if (got.isPresent() || coverage == DateCoverage.HELD) {
+                return got;
+            }
+        }
+        return Optional.empty();
+    }
+
     /** Column batches of the kind over a date range from the first source in routing order that answers as columns (ARCHITECTURE.md §28 6.1). */
     public Optional<com.ash.drishtiplatform.api.ArrowScan> scan(com.ash.drishtiplatform.api.ScanRequest request) throws Exception {
         for (SourcePlugin p : candidates(request.kind())) {

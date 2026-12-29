@@ -231,7 +231,7 @@ public class EngineHostConfiguration {
         HostedEngine.Auditor auditor = log == null ? null : log::record;
         Outputs outputs = new Outputs(new LakeOutputStore(env::resolveRequiredPlaceholders, env.getRequiredProperty("drishti.engine-lib.store-format")));
         EngineHost.Ports ports = new EngineHost.Ports(new RouterKindData(router, Duration.ofSeconds(env.getProperty("drishti.engine-lib.read-seconds",
-                Long.class, 60L)), vectorReads(env.getProperty("drishti.engine-lib.read-decoders", Integer.class, 0))), KindContracts.of(manifests), PackUses.of(manifests), new ElWhere(), outputs, auditor, VISIBILITY_RULES,
+                Long.class, 60L)), vectorReads(env.getProperty("drishti.engine-lib.read-decoders", Integer.class, 0)), RouterKindData.contractsOf(packs)), KindContracts.of(manifests), PackUses.of(manifests), new ElWhere(), outputs, auditor, VISIBILITY_RULES,
                 env::resolvePlaceholders, id -> catalogue.get(id).isPresent() || builtIn(registry.getIfAvailable(), id),
                 EngineHostConfiguration::nextCron,
                 (id, file) -> env.getProperty("drishti.engines." + id + ".enabled", Boolean.class, file),   // the ledger above the file: the one precedence

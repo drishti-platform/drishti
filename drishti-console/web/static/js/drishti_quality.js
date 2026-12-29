@@ -80,7 +80,7 @@
     var place = page.querySelector('[data-dq-place]');
     if (place) {
       place.addEventListener('click', function () {
-        ask('Place a hold on ' + kind + ', ' + date, 'While the hold stands, official results of this date are not published. Pages and VaR builds still work and carry the Held mark.', false,
+        ask('Place a hold on ' + kind + ', ' + date, 'While the hold stands, official results of this date are not published. Pages and engine builds still work and carry the Held mark.', false,
           function (why, out) {
             api('POST', drishti_url('/quality/api/holds'), { kind: kind, date: date, reason: why }).then(function (r) {
               if (!r.ok) { say(out, problem(r), true); return; }

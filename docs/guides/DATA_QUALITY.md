@@ -233,8 +233,8 @@ rows were left out, the issue resolved when none are.
 - **Before an official publish** a module calls `kernel.quality().requirePublishable(inputKinds, date)`; it throws `Kernel.Refused`
   (`DRS-4091`) while an input is held or still being checked.
 
-Banking's VaR reports the morning run's unusable rows (rule `var-intake`, on the P&L vector kind); the SA-CCR engine reports the
-netting sets with no trade on the date.
+For example, an engine of a domain module reports the morning run's unusable input rows under its own rule on the kind it reads, or the
+groups it was asked for that have no rows on the date.
 
 ## 9. Access
 

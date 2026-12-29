@@ -54,7 +54,7 @@ class ConnectorInstanceBulkTest {
 
     private static final AsOf ON = AsOf.of(LocalDate.of(2026, 9, 30));
     private static final KeyRange RANGE = new KeyRange(List.of("TRADE_ID"), List.of("T1"), List.of("T2"));
-    private static final BulkRequest ASK = new BulkRequest("pnl-vector", ON, List.of("DESK", "SOURCE_SYSTEM"), List.of("PNL"), null, null);
+    private static final BulkRequest ASK = new BulkRequest("day-vector", ON, List.of("DESK", "SOURCE_SYSTEM"), List.of("PNL"), null, null);
 
     /** Two stored rows of two systems and desks, each with a P&amp;L vector. */
     private static final Map<String, Map<String, Object>> ROWS = new LinkedHashMap<>();
@@ -70,14 +70,14 @@ class ConnectorInstanceBulkTest {
 
         @Override
         public PluginManifest manifest() {
-            return new PluginManifest("store", "t", Set.of("pnl-vector"), new SourceCapabilities(true, false, true));
+            return new PluginManifest("store", "t", Set.of("day-vector"), new SourceCapabilities(true, false, true));
         }
 
         @Override
         public void start(SourceContext c) {}
 
         private static EntityDocument doc(String id) {
-            return new EntityDocument(EntityRef.of("pnl-vector", id), DataNode.of(ROWS.get(id)), new Provenance("store", 1, Instant.now(), false));
+            return new EntityDocument(EntityRef.of("day-vector", id), DataNode.of(ROWS.get(id)), new Provenance("store", 1, Instant.now(), false));
         }
 
         @Override
@@ -135,8 +135,8 @@ class ConnectorInstanceBulkTest {
 
     private static SourceSystems systems(String offId) {
         SourceSystems s = new SourceSystems();
-        s.installed(List.of(new SourceSystems.System("ALPHA", "source-alpha", Set.of("pnl-vector"), true),
-                new SourceSystems.System("BETA", "source-beta", Set.of("pnl-vector"), true)));
+        s.installed(List.of(new SourceSystems.System("ALPHA", "source-alpha", Set.of("day-vector"), true),
+                new SourceSystems.System("BETA", "source-beta", Set.of("day-vector"), true)));
         if (offId != null) {
             s.switchTo(offId, false);
         }
@@ -148,8 +148,8 @@ class ConnectorInstanceBulkTest {
         List<String> out = new ArrayList<>();
         VectorSink sink = (id, values, length, texts) -> out.add(id + " " + java.util.Arrays.toString(java.util.Arrays.copyOf(values, length))
                 + " " + java.util.Arrays.toString(texts));
-        boolean read = range == null ? c.vectors("pnl-vector", "PNL", List.of("DESK"), ON, sink)
-                : c.vectors("pnl-vector", "PNL", List.of("DESK"), ON, range, sink);
+        boolean read = range == null ? c.vectors("day-vector", "PNL", List.of("DESK"), ON, sink)
+                : c.vectors("day-vector", "PNL", List.of("DESK"), ON, range, sink);
         if (!read) {
             out.add("not read");
         }
@@ -158,7 +158,7 @@ class ConnectorInstanceBulkTest {
 
     private static List<String> documentRows(ConnectorInstance c) throws Exception {
         List<String> out = new ArrayList<>();
-        c.documents("pnl-vector", ON, d -> {
+        c.documents("day-vector", ON, d -> {
             DataNode v = d.data().get("PNL");
             List<Double> values = new ArrayList<>();
             for (int i = 0; i < v.size(); i++) {
@@ -202,6 +202,6 @@ class ConnectorInstanceBulkTest {
         assertThat(vectorRows(c, null)).containsExactly("not read");
         assertThat(vectorRows(c, RANGE)).containsExactly("not read");
         assertThat(documentRows(c)).as("the row path: the connector's own rows, vector included").containsExactly("T1 [1.0, 2.0]");
-        assertThat(c.columns("pnl-vector", List.of("DESK"), ON).orElseThrow().ids()).containsExactly("T1");
+        assertThat(c.columns("day-vector", List.of("DESK"), ON).orElseThrow().ids()).containsExactly("T1");
     }
 }

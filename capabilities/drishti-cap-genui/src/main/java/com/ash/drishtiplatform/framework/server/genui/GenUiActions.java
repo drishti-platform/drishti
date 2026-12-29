@@ -201,6 +201,29 @@ public final class GenUiActions {
         return out;
     }
 
+    /**
+     * The actions offered to the person, each pinned for an application's lock: id → {@code {module, contract}}, the contract being the SHA-256 of
+     * the action as described (its words, approvals, roles and the input's shape), so a changed contract shows as a changed pin. No audit event:
+     * this is part of a check that records its own.
+     */
+    public Map<String, Map<String, String>> pins(Principal p) {
+        Map<String, Map<String, String>> out = new LinkedHashMap<>();
+        for (Resolved r : resolved()) {
+            if (offered(p, r)) {
+                Map<String, Object> d = new java.util.TreeMap<>(describe(r));
+                d.remove("dry_run");
+                String text;
+                try {
+                    text = JSON.writer().with(com.fasterxml.jackson.databind.SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS).writeValueAsString(d);
+                } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+                    throw new IllegalStateException(e);
+                }
+                out.put(r.contract().id(), Map.of("module", r.declared().module(), "contract", GenUiAppFolder.sha256(text)));
+            }
+        }
+        return out;
+    }
+
     /** One offered action, or not found (an action that is not offered is absent). */
     public Map<String, Object> describe(Principal p, String id) {
         Resolved r = find(p, id);

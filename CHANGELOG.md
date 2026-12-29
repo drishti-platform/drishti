@@ -17,6 +17,16 @@
 
 ## 2.9.11.i15 (unreleased)
 
+- **Generated applications are kept as reviewed, versioned folders.** An application (several pages, Rachana level 1.10) is stored as a
+  folder of text: its application document, its pages, its scenarios and an `app.lock` the server writes (levels, file hashes, layers, the
+  pins of its actions, kinds and code bundles, provenance). Every version is named by the hash of its content and never changes; it moves
+  draft → proposed → approved → retired. Drafts are their author's alone; a proposal on a stale base is refused; a second person approves;
+  the approved version is served with the AI layer off. `drishti.genui.layers` (`sutra` by default, `elements`, `code`) is enforced at
+  check, store, propose and approval; the code layer also needs a healthy sandbox site (`drishti.genui.sandbox.origin`), `genui:code` to
+  author and `genui:code-approve` to approve, with four eyes always. The review reads a capability diff (pages, tables, actions, layers,
+  kinds, code panels). Rows never enter an application. New routes under `/api/v1/genui/apps` (check and drafts for `genui:use` tokens;
+  propose and every decision a person's), events of kind `genui-app`, settings `drishti.genui.apps.max-pages`, `max-panels`, `max-files`.
+
 - **Screens ask for changes through declared actions.** A module declares action contracts in its manifest (`actions:`: id, title, record
   kind, the Sutra form with `save:` it goes through, the fields it takes, the roles it needs, the words a person confirms, its approvals). The
   server offers an action only to a person whose rights allow it (module, editing, edit power, kind, role, every field editable and unmasked),

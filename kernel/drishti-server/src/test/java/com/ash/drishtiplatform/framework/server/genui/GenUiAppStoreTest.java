@@ -1,0 +1,443 @@
+/*
+ * Project Drishti · Any data. Any domain. One grammar.
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY AND CONFIDENTIAL.
+ *
+ * This file is the confidential and proprietary property of Ashutosh Sinha.
+ * Unauthorised copying, use, modification, distribution or disclosure of this
+ * file, via any medium, is strictly prohibited except with the express prior
+ * written permission of the copyright holder.
+ *
+ * See the LICENSE file in the root of this repository for the full terms.
+ */
+package com.ash.drishtiplatform.framework.server.genui;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.ash.drishtiplatform.api.kernel.security.Principal;
+import com.zaxxer.hikari.HikariDataSource;
+import java.sql.Connection;
+import java.sql.ResultSet;
+import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
+
+/**
+ * The application artifact (S15-7): the folder is read and refused by rule (shape, rows never, limits, layers), versions are named by their
+ * content, the lock pins what was checked, the lifecycle draft → proposed → approved → retired holds its rules (author only drafts, stale base
+ * refused at propose and approve, four eyes, code approver for the code layer), the capability diff is data, and no row is stored.
+ */
+@Tag("kernel")
+class GenUiAppStoreTest {
+
+    @TempDir static java.nio.file.Path dbDir;
+    private static HikariDataSource pool;
+    private static int seq;
+
+    private final AtomicLong now = new AtomicLong(1_800_000_000_000L);
+    private final List<String> layerWords = new ArrayList<>(List.of("sutra"));
+    private final AtomicBoolean sandboxUp = new AtomicBoolean(false);
+    private boolean signIn = true;
+
+    static final Principal ANA = new Principal("ana", List.of("author"));
+    static final Principal BEN = new Principal("ben", List.of("checker"));
+    static final Principal CAL = new Principal("cal", List.of("author", "checker"));
+    static final Principal RAE = new Principal("rae", List.of("reader"));
+    static final Principal COD = new Principal("cod", List.of("checker", "code-approver"));
+
+    private static synchronized HikariDataSource db() {
+        if (pool == null) {
+            pool = new HikariDataSource();
+            pool.setJdbcUrl("jdbc:sqlite:" + dbDir.resolve("identity.db"));
+            pool.setMaximumPoolSize(8);
+            pool.addDataSourceProperty("journal_mode", "WAL");
+            pool.addDataSourceProperty("busy_timeout", "10000");
+            pool.addDataSourceProperty("transaction_mode", "IMMEDIATE");
+            new ResourceDatabasePopulator(new ClassPathResource("db/schema-sqlite.sql")).execute(pool);
+        }
+        return pool;
+    }
+
+    @AfterAll
+    static void close() {
+        if (pool != null) {
+            pool.close();
+        }
+    }
+
+    final GenUiApps.Rights rights = new GenUiApps.Rights() {
+        @Override public boolean signInOn() { return signIn; }
+        @Override public boolean mayAuthor(Principal p) { return p.roles().contains("author"); }
+        @Override public boolean mayApprove(Principal p) { return p.roles().contains("checker"); }
+        @Override public boolean holds(Principal p, String permission) {
+            return switch (permission) {
+                case "limits.read" -> true;
+                case "limits.admin" -> !p.user().equals("rae");
+                case GenUiApps.CODE_AUTHOR -> p.user().equals("cal") || p.user().equals("ana");
+                case GenUiApps.CODE_APPROVER -> p.roles().contains("code-approver");
+                default -> false;
+            };
+        }
+    };
+
+    GenUiAppCheck checker() {
+        GenUiLayers layers = new GenUiLayers(layerWords, () -> sandboxUp.get() ? new GenUiLayers.Sandbox(true, null) : new GenUiLayers.Sandbox(false, "the sandbox site answers 503"));
+        return new GenUiAppCheck(p -> p.user().equals("rae") ? Set.of() : Set.of("limit_use", "limits"),
+                p -> p.user().equals("rae") ? Map.of() : Map.of("limits.approve", Map.of("module", "banking", "contract", "c1"),
+                        "limits.propose", Map.of("module", "banking", "contract", "c2")),
+                () -> Map.of("bi.report", "k1"), layers, GenUiAppCheck.Language.NONE, GenUiAppFolder.Limits.defaults());
+    }
+
+    GenUiApps apps() {
+        return new GenUiApps(db(), now::incrementAndGet, rights, checker());
+    }
+
+    /** A unique application name per test (the database is shared by the tests of this class). */
+    static synchronized String name() {
+        return "limits-" + (++seq);
+    }
+
+    static Map<String, String> folder(String name, String pageBody) {
+        Map<String, String> f = new TreeMap<>();
+        f.put(name + ".app.yaml", "rachana: 1.10\napp: " + name + "\ntitle: Limits\nrequires: [ limits.read ]\nstart: list\npages:\n"
+                + "  list: { sutra: " + name + "-list@1, title: Limits }\n  detail: { sutra: " + name + "-detail@1, requires: limits.admin }\n"
+                + "actions: [ limits.propose ]\n");
+        f.put("pages/" + name + "-list.sutra.yaml", "rachana: 1.10\nsutra: " + name + "-list\nversion: 1\napp: " + name + "\n" + pageBody);
+        f.put("pages/" + name + "-detail.sutra.yaml", "rachana: 1.10\nsutra: " + name + "-detail\nversion: 1\napp: " + name
+                + "\ndata:\n  use: { table: limit_use }\npanels:\n  - { id: t, kind: table, rows: $.use }\n");
+        f.put("tests/smoke.scenario.yaml", "scenario: smoke\nsteps:\n  - { open: list }\n  - { expect: { panel: t, state: ready } }\n");
+        return f;
+    }
+
+    static final String PLAIN = "data:\n  lim: { table: limits }\npanels:\n  - { id: t, kind: table, rows: $.lim }\n";
+
+    GenUiAppCheck.Result ok(Principal who, Map<String, String> files) {
+        GenUiAppCheck.Result r = checker().check(who, files, Map.of("model", "test"));
+        assertThat(r.problems()).as("problems").isEmpty();
+        assertThat(r.ok()).isTrue();
+        return r;
+    }
+
+    static List<String> codes(GenUiAppCheck.Result r) {
+        return r.problems().stream().map(GenUiAppFolder.Problem::code).toList();
+    }
+
+    // ---- the folder ----------------------------------------------------------------------------------------------------------
+
+    @Test
+    void aFolderIsNamedByItsContentAndItsLockPinsWhatWasChecked() {
+        String n = name();
+        GenUiAppCheck.Result a = ok(ANA, folder(n, PLAIN));
+        GenUiAppCheck.Result b = ok(CAL, folder(n, PLAIN));
+        assertThat(a.hash()).as("same folder, same server: same version").isEqualTo(b.hash()).matches("[0-9a-f]{64}");
+        assertThat(a.lock()).isEqualTo(b.lock()).contains("\"limits.propose\"").contains("\"banking\"").contains("\"c2\"")
+                .contains("\"pages/" + n + "-list.sutra.yaml\" : \"1.10\"").doesNotContain("limits.approve").doesNotContain("ana");
+        GenUiAppCheck.Result c = ok(ANA, folder(n, PLAIN.replace("id: t", "id: u")));
+        assertThat(c.hash()).as("one character more or less is another version").isNotEqualTo(a.hash());
+        Map<String, String> withLock = new TreeMap<>(folder(n, PLAIN));
+        withLock.put("app.lock", "{\"forged\": true}");
+        assertThat(ok(ANA, withLock).hash()).as("a sent lock is dropped: the server writes it").isEqualTo(a.hash());
+        GenUiAppFolder.Capability cap = a.folder().capability();
+        assertThat(cap.pages()).extracting(GenUiAppFolder.Page::id).containsExactly("list", "detail");
+        assertThat(cap.tables()).containsExactly("limit_use", "limits");
+        assertThat(cap.actions()).containsExactly("limits.propose");
+        assertThat(cap.layers()).containsExactly("sutra");
+        assertThat(GenUiAppFolder.Capability.fromJson(cap.toJson())).isEqualTo(cap);
+    }
+
+    @Test
+    void rowsNeverEnterAnApplication() {
+        String n = name();
+        for (String body : List.of("data:\n  x: { rows: [ { a: 1 } ] }\npanels: []\n", "data:\n  x: { record: { a: 1 } }\npanels: []\n",
+                "data:\n  x: { url: \"https://elsewhere.example/x\" }\npanels: []\n", "data:\n  x: somewhere\npanels: []\n")) {
+            assertThat(codes(checker().check(ANA, folder(n, body), Map.of()))).as(body).contains("RGK-110");
+        }
+        Map<String, String> f = folder(n, PLAIN);
+        f.put("tests/smoke.scenario.yaml", "scenario: smoke\ngiven:\n  limits:\n    rows: [ { LIMIT: 5 } ]\n");
+        assertThat(codes(checker().check(ANA, f, Map.of()))).as("a scenario's data is made by the server").containsExactly("RGK-110");
+    }
+
+    @Test
+    void aFolderThatCannotStandIsRefusedByRule() {
+        String n = name();
+        Map<String, String> f = folder(n, PLAIN);
+        f.remove("pages/" + n + "-detail.sutra.yaml");
+        assertThat(codes(checker().check(ANA, f, Map.of()))).containsExactly("RCH-2141");
+        f = folder(n, PLAIN);
+        f.put("pages/stray.sutra.yaml", "rachana: 1.10\nsutra: stray\napp: " + n + "\npanels: []\n");
+        assertThat(codes(checker().check(ANA, f, Map.of()))).as("a page file no page names").containsExactly("RCH-2141");
+        f = folder(n, PLAIN);
+        f.put("pages/" + n + "-list.sutra.yaml", "rachana: 1.10\nsutra: " + n + "-list\nversion: 1\napp: other\n" + PLAIN);
+        assertThat(codes(checker().check(ANA, f, Map.of()))).as("a page of another application").containsExactly("RCH-2141");
+        f = folder(n, PLAIN);
+        f.put("../etc/passwd", "x");
+        assertThat(codes(checker().check(ANA, f, Map.of()))).containsExactly("RGK-202");
+        f = folder(n, PLAIN);
+        f.put("tests/bin.scenario.yaml", "scenario: x\u0000");
+        assertThat(codes(checker().check(ANA, f, Map.of()))).as("text only").containsExactly("RGK-202");
+        f = folder(n, PLAIN);
+        f.put(n + ".app.yaml", f.get(n + ".app.yaml").replace("rachana: 1.10", "rachana: 1.9"));
+        assertThat(codes(checker().check(ANA, f, Map.of()))).containsExactly("RCH-2008");
+        f = folder(n, PLAIN);
+        f.put(n + ".app.yaml", f.get(n + ".app.yaml") + "panels: []\n");
+        assertThat(codes(checker().check(ANA, f, Map.of()))).containsExactly("RCH-2140");
+        StringBuilder pages = new StringBuilder("rachana: 1.10\napp: " + n + "\npages:\n");
+        Map<String, String> many = new TreeMap<>();
+        for (int i = 0; i < 13; i++) {
+            pages.append("  p").append(i).append(": { sutra: p").append(i).append("@1 }\n");
+            many.put("pages/p" + i + ".sutra.yaml", "rachana: 1.10\nsutra: p" + i + "\napp: " + n + "\npanels: []\n");
+        }
+        many.put(n + ".app.yaml", pages.toString());
+        assertThat(codes(checker().check(ANA, many, Map.of()))).as("13 pages over the limit of 12").containsExactly("RGK-202");
+        StringBuilder panels = new StringBuilder("panels:\n");
+        for (int i = 0; i < 61; i++) {
+            panels.append("  - { id: m").append(i).append(", kind: markdown, text: hi }\n");
+        }
+        assertThat(codes(checker().check(ANA, folder(n, panels.toString()), Map.of()))).containsExactly("RGK-202");
+        assertThat(codes(checker().check(ANA, Map.of(), Map.of()))).containsExactly("RCH-2140");
+    }
+
+    @Test
+    void tablesAndActionsMustBeOfferedToTheCaller() {
+        String n = name();
+        assertThat(codes(checker().check(RAE, folder(n, PLAIN), Map.of()))).containsExactly("RGK-111", "RGK-111", "RGK-203");
+    }
+
+    // ---- layers --------------------------------------------------------------------------------------------------------------
+
+    static final String ELEMENTS = "panels:\n  - { id: w, kind: el.wizard, alt: Wizard }\n";
+    static final String CODE = "profiles: [ code ]\npanels:\n  - { id: curve, kind: code, bundle: \"curve@5f1c\", why: \"drag points on a curve\", alt: Curve }\n";
+
+    @Test
+    void aLayerThatIsOffIsRefusedWithItsReason() {
+        String n = name();
+        GenUiAppCheck.Result r = checker().check(ANA, folder(n, ELEMENTS), Map.of());
+        assertThat(codes(r)).containsExactly("RGK-214");
+        assertThat(r.problems().get(0).message()).contains("elements layer is off").contains("drishti.genui.layers");
+        layerWords.add("elements");
+        assertThat(ok(ANA, folder(n, ELEMENTS)).folder().capability().layers()).containsExactly("sutra", "elements");
+        assertThat(codes(checker().check(ANA, folder(n, "profiles: [ elements ]\npanels: []\n"), Map.of()))).as("a claim alone counts").isEmpty();
+
+        assertThat(codes(checker().check(ANA, folder(n, CODE), Map.of()))).containsExactly("RGK-214");
+        layerWords.add("code");
+        GenUiAppCheck.Result down = checker().check(ANA, folder(n, CODE), Map.of());
+        assertThat(down.problems().get(0).message()).as("on by the word, but the sandbox is down").contains("needs its sandbox").contains("503");
+        sandboxUp.set(true);
+        GenUiAppCheck.Result up = ok(ANA, folder(n, CODE));
+        assertThat(up.folder().capability().code()).singleElement().satisfies(c -> {
+            assertThat(c.bundle()).isEqualTo("curve@5f1c");
+            assertThat(c.why()).isEqualTo("drag points on a curve");
+        });
+        assertThat(up.lock()).as("the lock pins the bundle").contains("curve@5f1c");
+        assertThat(GenUiLayers.used(Map.of("panels", List.of(Map.of("kind", "group", "panels", List.of(Map.of("kind", "code"))))))).as("nested").contains("code");
+        assertThatThrownBy(() -> new GenUiLayers(List.of("sutra", "scripts"))).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("scripts");
+        assertThat(new GenUiLayers(List.of()).on()).as("sutra is always on").containsExactly("sutra");
+        assertThat(new GenUiLayers(List.of("code")).usable()).as("code without a sandbox is not usable").containsExactly("sutra");
+    }
+
+    // ---- the lifecycle -------------------------------------------------------------------------------------------------------
+
+    @Test
+    void draftsAreTheAuthorsAndApprovalTakesASecondPerson() {
+        GenUiApps apps = apps();
+        String n = name();
+        GenUiApps.Version v1 = apps.store(ANA, ok(ANA, folder(n, PLAIN)), null, "first");
+        assertThat(v1.state()).isEqualTo("draft");
+        assertThat(apps.get(BEN, n, v1.hash())).as("another person's draft is unknown, even to an approver").isEmpty();
+        assertThat(apps.versions(BEN, n)).isEmpty();
+        assertThat(apps.list(BEN)).doesNotContainKey(n);
+        assertThat(apps.store(ANA, ok(ANA, folder(n, PLAIN)), null, "again")).as("storing the same again: the version that exists")
+                .satisfies(v -> assertThat(v.hash()).isEqualTo(v1.hash()));
+        assertThatThrownBy(() -> apps.store(CAL, ok(CAL, folder(n, PLAIN.replace("id: t", "id: z"))), null, "")).as("the name is taken")
+                .isInstanceOf(GenUiException.class).hasMessageContaining("base");
+        assertThatThrownBy(() -> apps.store(RAE, ok(ANA, folder(name(), PLAIN)), null, "")).hasMessageContaining("not an author");
+
+        assertThatThrownBy(() -> apps.propose(CAL, n, v1.hash(), null)).as("CAL does not see ANA's draft").hasMessageContaining("not found");
+        GenUiApps.Version p = apps.propose(ANA, n, v1.hash(), "please review");
+        assertThat(p.state()).isEqualTo("proposed");
+        assertThat(p.proposedBy()).isEqualTo("ana");
+        assertThat(apps.get(BEN, n, v1.hash())).as("the approvers see a proposal").isPresent();
+        assertThat(apps.approved(RAE, n)).as("nothing is served before approval").isEmpty();
+
+        assertThatThrownBy(() -> apps.approve(ANA, n, v1.hash(), "")).as("not an approver").hasMessageContaining("may not approve");
+        Principal anaChecker = new Principal("ANA ", List.of("author", "checker"));
+        assertThatThrownBy(() -> apps.approve(anaChecker, n, v1.hash(), "")).as("four eyes, however the name is spelled")
+                .isInstanceOf(GenUiException.class).hasMessageContaining("four eyes");
+        GenUiApps.Version a = apps.approve(BEN, n, v1.hash(), "fine");
+        assertThat(a.state()).isEqualTo("approved");
+        assertThat(a.decidedBy()).isEqualTo("ben");
+        assertThat(apps.approvedHash(n)).isEqualTo(v1.hash());
+        Principal reader = new Principal("rex", List.of("reader"));
+        assertThat(apps.approved(reader, n)).as("rex holds limits.read: the application is served").isPresent();
+        assertThat(apps.files(a)).containsOnlyKeys(folder(n, PLAIN).keySet().toArray(String[]::new));
+    }
+
+    @Test
+    void aStaleBaseIsRefusedAtProposeAndAtApprove() {
+        GenUiApps apps = apps();
+        String n = name();
+        GenUiApps.Version v1 = apps.store(ANA, ok(ANA, folder(n, PLAIN)), null, "");
+        apps.propose(ANA, n, v1.hash(), null);
+        apps.approve(BEN, n, v1.hash(), "");
+        GenUiApps.Version x = apps.store(ANA, ok(ANA, folder(n, PLAIN.replace("id: t", "id: x"))), v1.hash(), "");
+        GenUiApps.Version y = apps.store(CAL, ok(CAL, folder(n, PLAIN.replace("id: t", "id: y"))), v1.hash(), "");
+        apps.propose(ANA, n, x.hash(), null);
+        apps.propose(CAL, n, y.hash(), null);
+        apps.approve(BEN, n, x.hash(), "x first");
+        assertThat(apps.get(BEN, n, v1.hash()).orElseThrow().state()).as("the version it replaces is retired").isEqualTo("retired");
+        assertThatThrownBy(() -> apps.approve(BEN, n, y.hash(), "")).as("y was made from v1, which is no longer the approved version")
+                .isInstanceOf(GenUiException.class).hasMessageContaining("stale base");
+        GenUiApps.Version z = apps.store(CAL, ok(CAL, folder(n, PLAIN.replace("id: t", "id: zz"))), v1.hash(), "");
+        assertThatThrownBy(() -> apps.propose(CAL, n, z.hash(), null)).as("a proposal on a stale base").hasMessageContaining("stale base");
+        assertThatThrownBy(() -> apps.store(CAL, ok(CAL, folder(n, PLAIN.replace("id: t", "id: q"))), x.hash().replace('a', 'b').replace('0', '1'), ""))
+                .as("a base nobody sees").hasMessageContaining("not found");
+    }
+
+    @Test
+    void rejectWithdrawRetireAndDelete() {
+        GenUiApps apps = apps();
+        String n = name();
+        GenUiApps.Version v1 = apps.store(ANA, ok(ANA, folder(n, PLAIN)), null, "");
+        apps.propose(ANA, n, v1.hash(), null);
+        assertThatThrownBy(() -> apps.reject(BEN, n, v1.hash(), " ")).hasMessageContaining("say why");
+        GenUiApps.Version r = apps.reject(BEN, n, v1.hash(), "name the desk");
+        assertThat(r.state()).isEqualTo("draft");
+        assertThat(r.decision()).isEqualTo("name the desk");
+        apps.propose(ANA, n, v1.hash(), null);
+        assertThatThrownBy(() -> apps.withdraw(CAL, n, v1.hash())).as("CAL sees it as an approver, but is not its author").hasMessageContaining("only its author");
+        assertThat(apps.withdraw(ANA, n, v1.hash()).state()).isEqualTo("draft");
+        assertThat(apps.deleteDraft(CAL, n, v1.hash())).as("only the author deletes a draft").isFalse();
+        apps.propose(ANA, n, v1.hash(), null);
+        assertThat(apps.deleteDraft(ANA, n, v1.hash())).as("a proposal is not deleted").isFalse();
+        apps.approve(BEN, n, v1.hash(), "");
+        GenUiApps.Version gone = apps.retire(BEN, n, "replaced by the desk screen");
+        assertThat(gone.state()).isEqualTo("retired");
+        assertThat(apps.approved(BEN, n)).isEmpty();
+        assertThatThrownBy(() -> apps.retire(BEN, n, "")).hasMessageContaining("not found");
+
+        String m = name();
+        GenUiApps.Version d = apps.store(ANA, ok(ANA, folder(m, PLAIN)), null, "");
+        assertThat(apps.deleteDraft(ANA, m, d.hash())).isTrue();
+        assertThat(apps.approvedHash(m)).isNull();
+        assertThat(apps.store(CAL, ok(CAL, folder(m, PLAIN)), null, "").author()).as("the name is free again").isEqualTo("cal");
+    }
+
+    @Test
+    void theCodeLayerNeedsItsAuthorPermissionACodeApproverAndAlwaysFourEyes() {
+        layerWords.add("code");
+        sandboxUp.set(true);
+        signIn = false;                                                   // even where sign-in is off: four eyes stay for code
+        GenUiApps apps = apps();
+        String n = name();
+        Principal dan = new Principal("dan", List.of("author"));
+        assertThatThrownBy(() -> apps.store(dan, ok(dan, folder(n, CODE)), null, "")).hasMessageContaining(GenUiApps.CODE_AUTHOR);
+        GenUiApps.Version v = apps.store(CAL, ok(CAL, folder(n, CODE)), null, "");
+        assertThat(v.usesCode()).isTrue();
+        apps.propose(CAL, n, v.hash(), null);
+        assertThatThrownBy(() -> apps.approve(BEN, n, v.hash(), "")).as("an approver without the code-approver permission")
+                .hasMessageContaining(GenUiApps.CODE_APPROVER);
+        Principal calCoder = new Principal("cal", List.of("author", "checker", "code-approver"));
+        assertThatThrownBy(() -> apps.approve(calCoder, n, v.hash(), "")).hasMessageContaining("four eyes");
+        sandboxUp.set(false);
+        assertThatThrownBy(() -> apps.approve(COD, n, v.hash(), "")).as("the sandbox went down after the proposal: judged again at the decision")
+                .isInstanceOf(GenUiException.class).hasMessageContaining("sandbox");
+        sandboxUp.set(true);
+        assertThat(apps.approve(COD, n, v.hash(), "").state()).isEqualTo("approved");
+    }
+
+    @Test
+    void withSignInOffASutraOnlyApplicationMayBeApprovedByTheOnePerson() {
+        signIn = false;
+        GenUiApps apps = apps();
+        String n = name();
+        GenUiApps.Version v = apps.store(CAL, ok(CAL, folder(n, PLAIN)), null, "");
+        apps.propose(CAL, n, v.hash(), null);
+        assertThat(apps.approve(CAL, n, v.hash(), "").state()).as("as Sutra approvals: without sign-in there are no two people").isEqualTo("approved");
+    }
+
+    // ---- the diff and rows-never in storage ------------------------------------------------------------------------------------
+
+    @Test
+    void theCapabilityDiffIsData() {
+        GenUiApps apps = apps();
+        String n = name();
+        GenUiApps.Version v1 = apps.store(ANA, ok(ANA, folder(n, PLAIN)), null, "");
+        Map<String, String> f2 = folder(n, PLAIN);
+        f2.put(n + ".app.yaml", f2.get(n + ".app.yaml").replace("actions: [ limits.propose ]", "actions: [ limits.propose, limits.approve ]"));
+        f2.put("pages/" + n + "-list.sutra.yaml", f2.get("pages/" + n + "-list.sutra.yaml").replace("table: limits", "table: limit_use"));
+        GenUiApps.Version v2 = apps.store(ANA, ok(ANA, f2), v1.hash(), "");
+        Map<String, Object> d = GenUiAppFolder.diff(apps.files(v1), v1.capability(), apps.files(v2), v2.capability());
+        assertThat(d.get("widens")).isEqualTo(true);
+        assertThat(d.toString()).contains("actions={added=[limits.approve], removed=[]}").contains("tables={added=[], removed=[limits]}")
+                .contains("layers={added=[], removed=[]}");
+        @SuppressWarnings("unchecked")
+        Map<String, Object> files = (Map<String, Object>) d.get("files");
+        assertThat((List<?>) files.get("changed")).hasSize(2);
+        Map<String, Object> first = GenUiAppFolder.diff(null, null, apps.files(v1), v1.capability());
+        assertThat(first.toString()).as("a first version: everything is added").contains("added=[limits.propose]");
+    }
+
+    @Test
+    void noRowIsStoredOnlyTheFolderAndItsLock() throws Exception {
+        GenUiApps apps = apps();
+        String n = name();
+        Map<String, String> sent = folder(n, PLAIN);
+        GenUiApps.Version v = apps.store(ANA, ok(ANA, sent), null, "");
+        Map<String, String> stored = new LinkedHashMap<>();
+        try (Connection c = db().getConnection(); Statement s = c.createStatement();
+                ResultSet r = s.executeQuery("SELECT path, body FROM drishti_genui_app_file WHERE app_name = '" + n + "'")) {
+            while (r.next()) {
+                stored.put(r.getString(1), r.getString(2));
+            }
+        }
+        Map<String, String> expected = new TreeMap<>(sent);
+        expected.put("app.lock", apps.lock(v));
+        assertThat(stored).as("exactly the sent text and the lock").isEqualTo(expected);
+        assertThat(v.capability().toJson()).as("names only").doesNotContain("rows\":").doesNotContain("LIMIT");
+        assertThat(apps.lock(v)).doesNotContain("rows").doesNotContain("$.");
+    }
+
+    @Test
+    void twoPeopleAtOnceSeeOnlyTheirOwn() throws Exception {
+        GenUiApps apps = apps();
+        String a = name();
+        String c = name();
+        ExecutorService pool = Executors.newFixedThreadPool(8);
+        try {
+            List<Future<Boolean>> runs = new ArrayList<>();
+            GenUiApps.Version va = apps.store(ANA, ok(ANA, folder(a, PLAIN)), null, "");
+            GenUiApps.Version vc = apps.store(CAL, ok(CAL, folder(c, PLAIN)), null, "");
+            for (int i = 0; i < 40; i++) {
+                Callable<Boolean> mine = () -> apps.get(ANA, a, va.hash()).isPresent() && apps.get(ANA, c, vc.hash()).isEmpty() && !apps.list(ANA).containsKey(c);
+                Callable<Boolean> theirs = () -> apps.get(CAL, c, vc.hash()).isPresent() && apps.get(CAL, a, va.hash()).isEmpty() && !apps.list(CAL).containsKey(a);
+                runs.add(pool.submit(mine));
+                runs.add(pool.submit(theirs));
+            }
+            for (Future<Boolean> f : runs) {
+                assertThat(f.get()).isTrue();
+            }
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+}

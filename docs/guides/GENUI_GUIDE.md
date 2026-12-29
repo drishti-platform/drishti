@@ -39,6 +39,7 @@ Rachana plugin for sajhamcpserver, its two backends) is in the
 10. [Links, and what a generated screen may contain](#10-links-and-what-a-generated-screen-may-contain)
 11. [Troubleshooting](#11-troubleshooting)
 12. [Actions: the changes a screen may ask for](#12-actions-the-changes-a-screen-may-ask-for)
+13. [Applications: a folder of pages, versions, review](#13-applications-a-folder-of-pages-versions-review)
 
 ## 1. What GenUI is, and what it is not
 
@@ -367,3 +368,63 @@ decides where the change goes, the field types and roles, the masks, whether a r
 
 The routes are in [API_REFERENCE.md section 41](API_REFERENCE.md#41-genui-for-outside-agents-apiv1genui) (Actions). An action whose form is
 missing, saves to another kind, lacks one of its fields or says other approvals than its form is not offered, and the server log says why once.
+
+## 13. Applications: a folder of pages, versions, review
+
+An **application** is several pages that work together (Rachana level 1.10): a list, a detail, a form, an approval. It is kept as a folder of
+text, never a row:
+
+| File | What |
+|---|---|
+| `<name>.app.yaml` | the application document (header `app:`): its pages, navigation, shared state, the actions it uses, the permissions it needs |
+| `pages/<sutra>.sutra.yaml` | one page each, a Sutra that declares `app: <name>` |
+| `tests/<name>.scenario.yaml` | scenarios: steps and expectations, never rows (test data is made from the contracts' sample rows) |
+| `app.lock` | written by the server, never sent: the level of each file, the hash of each file, the layers used, the pin of each action (module and contract hash), of each non-Core kind and of each code bundle, and what made it (model, card, question) |
+
+**Versions.** Every stored folder is a version named by the SHA-256 of its files and lock. A version never changes; any edit is a new version
+that names the one it was made from (its base).
+
+**Life of a version.** `draft` → `proposed` → `approved` → `retired`.
+
+- A **draft** is its author's alone: nobody else, not even an approver, sees it. An outside agent with `genui:use` may check and store drafts
+  for its person.
+- The author **proposes** it (a person's step, never a token's). The proposal is refused when its base is not the approved version now:
+  the reviewer would compare against the wrong version. Make a new version from the approved one and propose that.
+- A **second person** approves or rejects (with words). The author and the proposer can never approve their own version while sign-in is on.
+  Approval is refused when the approved version changed after the proposal. The version it replaces becomes `retired`. A rejection or a
+  withdrawal returns the version to draft.
+- The **approved** version is served to everyone who holds the permissions in the application's `requires:` (a page with its own
+  `requires:` is left out for a reader without it). It is text the painter runs: the AI layer can be off.
+- An approver may **retire** the approved version; nothing is served until another is approved. A draft may be deleted by its author;
+  no other state is ever deleted.
+
+**What the server checks** (at check, store, propose and again at approval where it can change): the folder's shape (one application document;
+every page named resolves to a file of the folder, of this application; no stray file), no data entry with rows, a record or an address
+(`RGK-110`), the site's limits (`RGK-202`: `drishti.genui.apps.max-pages`, `max-panels`, `max-files`; 64 KB a file), every table read is
+offered to you (`RGK-111`), every action listed is offered to you (`RGK-203`), and every layer used is on (`RGK-214`).
+
+**Layers.** `drishti.genui.layers` lists what this site offers: `sutra` (always), `elements` (Elements kinds, `kind: el.<name>`), `code`
+(code panels in the sandbox). Default: `sutra` only. A page uses a layer when it claims the profile (`profiles: [elements]`) or has a panel of
+that kind, whichever says more. The `code` layer needs more than the word: the sandbox site (`drishti.genui.sandbox.origin`) and the
+console's origins (`drishti.genui.sandbox.console.origin`) must be set and the sandbox service healthy at that moment, or a code panel is
+refused with the reason.
+
+**Code panels: stricter review.** A version that uses the code layer needs the permission `genui:code` to be stored and proposed, and is
+approved only by someone with `genui:code-approve`, always by a second person (even where sign-in is off). The review shows each code
+panel's bundle and written `why:`; the lock pins each bundle.
+
+**Review as data.** `GET /api/v1/genui/apps/{name}/diff?to=<version>` (`from` defaults to the version's base) answers the capability diff
+(pages, tables read, actions, layers, kinds, code panels, permissions: each added and removed), `widens` when the newer version asks for more,
+and each changed file with its line diff.
+
+| Route | Who | What |
+|---|---|---|
+| `POST /api/v1/genui/apps/check` | person or token | the check, stores nothing |
+| `POST /api/v1/genui/apps` | person or token (`genui:use`) | store a draft (`files`, `base`, `note`, `provenance`) |
+| `GET /api/v1/genui/apps`, `/{name}`, `/{name}/versions`, `/{name}/versions/{version}`, `/{name}/diff` | person or token (`genui:use`) | list, the approved application, versions, one version, the diff |
+| `POST /api/v1/genui/apps/{name}/versions/{version}/propose`, `/approve`, `/reject`, `/withdraw`; `POST /api/v1/genui/apps/{name}/retire` | a person only | the lifecycle |
+| `DELETE /api/v1/genui/apps/{name}/versions/{version}` | the author (or their token) | delete a draft |
+
+Every step is one access-log event of kind `genui-app` naming the application, version, state, tables, actions and layers; never a file's
+text, never a row. The language of each page (expressions, routes, effects) is checked by the Rachana compiler of the application level; on
+a server without it the answer says `compiled: false` and the host's checks above are what ran.

@@ -187,6 +187,74 @@ public class GenUiConfiguration {
         return new GenUiActions(declared, rights, door, audit, dates::current);
     }
 
+    /**
+     * The layers this site offers ({@code drishti.genui.layers}, default {@code sutra}); the code layer also needs its sandbox site
+     * ({@code drishti.genui.sandbox.origin}), the console's origins ({@code drishti.genui.sandbox.console.origin}) and a sandbox service whose
+     * status is ok (the frame service's {@code status}), asked at every judgement.
+     */
+    @Bean
+    @ConditionalOnProperty(name = "drishti.genui.enabled", havingValue = "true")
+    GenUiLayers genUiLayers(@Value("${drishti.genui.layers:sutra}") List<String> layers, @Value("${drishti.genui.sandbox.origin:}") String origin,
+            @Value("${drishti.genui.sandbox.console.origin:}") String consoleOrigin, org.springframework.beans.factory.ObjectProvider<GenUiLayers.SandboxHealth> health) {
+        String site = origin == null ? "" : origin.strip();
+        String console = consoleOrigin == null ? "" : consoleOrigin.strip();
+        return new GenUiLayers(layers, () -> {
+            if (site.isEmpty()) {
+                return GenUiLayers.Sandbox.none();
+            }
+            if (console.isEmpty()) {
+                return new GenUiLayers.Sandbox(false, "drishti.genui.sandbox.console.origin is not set (the console's public origins are required with the sandbox site)");
+            }
+            GenUiLayers.SandboxHealth h = health.getIfAvailable();
+            return h == null ? new GenUiLayers.Sandbox(false, "the sandbox site " + site + " is set, but no sandbox service on this server answers for it") : h.now(site);
+        });
+    }
+
+    /** The check of an application folder as a person: the folder, the layers, the person's tables and actions, the lock. */
+    @Bean
+    @ConditionalOnProperty(name = "drishti.genui.enabled", havingValue = "true")
+    GenUiAppCheck genUiAppCheck(GenUiData data, GenUiActions actions, GenUiLayers layers,
+            org.springframework.beans.factory.ObjectProvider<GenUiAppCheck.Language> language,
+            @Value("${drishti.genui.apps.max-pages:12}") int pages, @Value("${drishti.genui.apps.max-panels:60}") int panels,
+            @Value("${drishti.genui.apps.max-files:64}") int files) {
+        java.util.function.Supplier<java.util.Map<String, String>> kinds = () -> {
+            java.util.Map<String, String> out = new java.util.TreeMap<>();
+            com.ash.drishtiplatform.framework.rachana.DrishtiRachana.hostKinds().forEach(k -> out.put(k.kind(), GenUiAppFolder.sha256(k.toString())));
+            return out;
+        };
+        return new GenUiAppCheck(who -> GenUiAppCheck.names(data.tables(who)), actions::pins, kinds, layers, language.getIfAvailable(() -> GenUiAppCheck.Language.NONE),
+                new GenUiAppFolder.Limits(Math.max(1, pages), Math.max(1, panels), Math.max(2, files), GenUiCheck.MAX_BYTES));
+    }
+
+    /** The application store: versions by content hash, the lifecycle with four eyes, in the identity database. */
+    @Bean
+    @ConditionalOnProperty(name = "drishti.genui.enabled", havingValue = "true")
+    GenUiApps genUiApps(com.zaxxer.hikari.HikariDataSource identityDataSource, Entitlements entitlements, GenUiAppCheck check,
+            com.ash.drishtiplatform.framework.server.security.SecurityProperties security) {
+        GenUiApps.Rights rights = new GenUiApps.Rights() {
+            @Override
+            public boolean signInOn() {
+                return security.enabled();
+            }
+
+            @Override
+            public boolean mayAuthor(Principal p) {
+                return entitlements.mayAuthor(p);
+            }
+
+            @Override
+            public boolean mayApprove(Principal p) {
+                return entitlements.mayApprove(p);
+            }
+
+            @Override
+            public boolean holds(Principal p, String permission) {
+                return entitlements.holds(p, permission);
+            }
+        };
+        return new GenUiApps(identityDataSource, System::currentTimeMillis, rights, check);
+    }
+
     /** Removes the boards whose time passed and records each (every node runs it; a board is removed, and recorded, by one). */
     @Bean
     @ConditionalOnProperty(name = "drishti.genui.enabled", havingValue = "true")

@@ -103,6 +103,24 @@ public final class GenUiAudit {
         durable.accept(event(who.user(), action, ACTION_KIND, actionId, detail));
     }
 
+    /** The kind of the application store's events: the record is the application's name. */
+    public static final String APP_KIND = "genui-app";
+
+    /**
+     * A step of the application store ({@code genui.app.check}, {@code .store}, {@code .read}, {@code .propose}, {@code .approve}, {@code .reject},
+     * {@code .withdraw}, {@code .retire}, {@code .delete}): the application's name, and in the detail the version hash, the state, the tables,
+     * actions and layers named and the verdict codes. Never a file's text, never a row. A change is recorded now (and fails the call if it cannot
+     * be); a read or a check is queued.
+     */
+    public void app(Principal who, String action, String app, String detail, boolean change) {
+        AccessLog.Event e = event(who.user(), action, APP_KIND, app, detail);
+        if (change) {
+            durable.accept(e);
+        } else {
+            queued.accept(e);
+        }
+    }
+
     private AccessLog.Event event(String user, String action, String id, String detail) {
         return event(user, action, KIND, id, detail);
     }

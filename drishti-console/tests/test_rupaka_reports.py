@@ -132,6 +132,23 @@ def test_the_report_page_holds_no_writable_slicer_state():
     assert "/pages/" in code and "panels: []" in code                                # the row is asked of the page route, controls only
 
 
+def test_a_stale_answer_never_paints_over_or_blocks_a_newer_one():
+    """A visual's questions are numbered per visual id across grid redraws: an answer is drawn only when its question is the newest of that visual and its frame
+    is still on the page. Reset draws the grid once (one question per visual: asking every visual and then drawing the grid let the older question cancel
+    the newer one at the server), and a newest question the server cancelled as replaced is asked once more (inline and as a run card)."""
+    text = (RA.overlay("static") / "js" / "drishti_rupaka-report.js").read_text(encoding="utf-8")
+    code = re.sub(r"/\*.*?\*/|//[^\n]*", "", text, flags=re.S)
+    assert "token !== entry.token" not in code and "token === entry.token" not in code, "an answer checked against its frame only, not the visual's newest question"
+    assert "function newestAsk(id, entry, token)" in code and "askSeq.get(id) === token" in code and "frames.get(id) === entry" in code
+    assert "entry.token = nextAsk(spec.id)" in code
+    reset = code[code.index("function reset()"):code.index("function bar()")]
+    assert "refreshAll" not in reset and reset.count("drawGrid()") == 1, "Reset asks each visual once"
+    assert "replacedByNewer(e) && !retried" in code
+    assert "alive: () => newestAsk(spec.id, entry, token)" in code
+    runs = (RA.overlay("static") / "js" / "drishti_rupaka-runs.js").read_text(encoding="utf-8")
+    assert "onEnd: ended" in runs and "newer selection" in runs
+
+
 def test_no_class_the_bi_pages_define_is_a_bootstrap_icons_glyph():
     """``bi-`` is also the icon prefix: a class named like an icon (``bi-grid``, ``bi-type``) paints that glyph on the element; the pages use their own names."""
     glyphs = set(re.findall(r"\.(bi-[a-z0-9-]+)::before", (RA.overlay("static") / "vendor" / "bootstrap-icons" / "bootstrap-icons.css").read_text(encoding="utf-8")))

@@ -76,7 +76,7 @@ class ModuleFoldersTest {
         assertThat(feeds.resolve("market_data")).isDirectory();
     }
 
-    /** Frozen until i14 (the retire list): the parents the upgrade looks in only shrink; adding one needs this test's owner. */
+    /** Frozen until ReleaseNames.OLD_FORMS_REMOVED_IN: the parents the upgrade looks in only shrink; adding one needs this test's owner. */
     @Test
     void theLegacyParentListIsFrozenAndOnlyShrinks() {
         java.util.Set<String> frozen = java.util.Set.of("modules", "compute/modules", "delta", "delta/demo", "iceberg", "files", "lake", "feeds");

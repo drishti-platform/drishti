@@ -39,7 +39,7 @@ public final class ModuleFolders {
     private static final Logger LOG = LoggerFactory.getLogger(ModuleFolders.class);
 
     /**
-     * The data-folder parents the upgrade looks in. FROZEN until i14 (where it is retired with the old ids; the i14 retire list): no new
+     * The data-folder parents the upgrade looks in. FROZEN until {@link com.ash.drishtiplatform.framework.common.ReleaseNames#OLD_FORMS_REMOVED_IN} (where it is retired with the old ids): no new
      * entry, emitters write the new form only; a guard test holds the list shrink-only.
      */
     static final List<String> LEGACY_PARENTS = List.of("modules", "compute/modules", "delta", "delta/demo", "iceberg", "files", "lake", "feeds");

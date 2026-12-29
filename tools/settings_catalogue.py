@@ -641,13 +641,16 @@ def _table(rows: list[Row]) -> list[str]:
 
 
 _HOT_ALIASES = ROOT / "capabilities/drishti-cap-lake-access/src/main/java/com/ash/drishtiplatform/framework/server/hot/HotKeyAliases.java"
+_RELEASE_NAMES = ROOT / "kernel/drishti-common/src/main/java/com/ash/drishtiplatform/framework/common/ReleaseNames.java"
 
 
 def hot_alias_lines() -> list[str]:
     """The old hot-memory keys as table rows, read from HotKeyAliases.java (the one list the server applies: ``markdownRows()`` writes the
     same cells): old key, environment variable, mapped or ignored, the new key, the release that removes it, the note."""
     src = _HOT_ALIASES.read_text(encoding="utf-8")
-    consts = {"REMOVED_IN": re.search(r'REMOVED_IN = "([^"]+)"', src).group(1)}
+    removed_in = re.search(r'OLD_FORMS_REMOVED_IN = "([^"]+)"', _RELEASE_NAMES.read_text(encoding="utf-8")).group(1)   # the one release name
+    assert re.search(r'REMOVED_IN = ReleaseNames\.OLD_FORMS_REMOVED_IN;', src), "HotKeyAliases.REMOVED_IN must come from ReleaseNames"
+    consts = {"REMOVED_IN": removed_in}
     prefix = "drishti.hot."
     for name, val in re.findall(r'(\w+) = HotConfig\.PREFIX \+ "([^"]+)"', src):
         consts[name] = prefix + val

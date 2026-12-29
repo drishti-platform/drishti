@@ -6215,17 +6215,17 @@ The per-module hot-file keys were replaced by the one `drishti.hot.*` set. While
 
 | Old key | Old environment variable | What happens | New key | Removed in | Note |
 |---|---|---|---|---|---|
-| `drishti.var.tier.max-disk-gb` | `DRISHTI_VAR_MAX_DISK_GB` | mapped | `drishti.hot.disk.max-gb` | i14 | summed with the exposure key when both are positive |
-| `drishti.ccr.exposure.max-disk-gb` | `DRISHTI_EXPOSURE_MAX_DISK_GB` | mapped | `drishti.hot.disk.max-gb` | i14 | summed with the other old disk key when both are positive |
-| `drishti.var.tier.keep-on-shutdown` | `DRISHTI_VAR_KEEP_HOT_FILES` | ignored (logged) | `drishti.hot.cleanup.grace` | i14 | files always stay when the server stops and are used again while their digest matches |
-| `drishti.ccr.exposure.keep-on-shutdown` | `DRISHTI_EXPOSURE_KEEP_HOT_FILES` | ignored (logged) | `drishti.hot.cleanup.grace` | i14 | files always stay when the server stops and are used again while their digest matches |
-| `drishti.hot.keep-on-shutdown` | `DRISHTI_HOT_KEEP_ON_SHUTDOWN` | ignored (logged) | `drishti.hot.cleanup.grace` | i14 | files always stay when the server stops and are used again while their digest matches |
-| `drishti.var.tier.disk-dates` |  | ignored (logged) | `drishti.hot.window-dates` | i14 | the disk is bounded by bytes, not by a count of dates |
-| `drishti.ccr.exposure.disk-dates` |  | ignored (logged) | `drishti.hot.window-dates` | i14 | the disk is bounded by bytes, not by a count of dates |
-| `drishti.var.tier.close-grace-seconds` |  | ignored (logged) | `drishti.hot.cleanup.grace` | i14 | a leased file stays mapped until its last reader is done |
-| `drishti.ccr.exposure.close-grace-seconds` |  | ignored (logged) | `drishti.hot.cleanup.grace` | i14 | a leased file stays mapped until its last reader is done |
-| `drishti.var.tier.dir` | `DRISHTI_VAR_HOT_DIR` | ignored (logged) | `drishti.hot.dir` | i14 | one hot folder for every module; old folders are removed by default only |
-| `drishti.ccr.exposure.hot-folder` | `DRISHTI_EXPOSURE_HOT_DIR` | ignored (logged) | `drishti.hot.dir` | i14 | one hot folder for every module; old folders are removed by default only |
+| `drishti.var.tier.max-disk-gb` | `DRISHTI_VAR_MAX_DISK_GB` | mapped | `drishti.hot.disk.max-gb` | the next major release | summed with the exposure key when both are positive |
+| `drishti.ccr.exposure.max-disk-gb` | `DRISHTI_EXPOSURE_MAX_DISK_GB` | mapped | `drishti.hot.disk.max-gb` | the next major release | summed with the other old disk key when both are positive |
+| `drishti.var.tier.keep-on-shutdown` | `DRISHTI_VAR_KEEP_HOT_FILES` | ignored (logged) | `drishti.hot.cleanup.grace` | the next major release | files always stay when the server stops and are used again while their digest matches |
+| `drishti.ccr.exposure.keep-on-shutdown` | `DRISHTI_EXPOSURE_KEEP_HOT_FILES` | ignored (logged) | `drishti.hot.cleanup.grace` | the next major release | files always stay when the server stops and are used again while their digest matches |
+| `drishti.hot.keep-on-shutdown` | `DRISHTI_HOT_KEEP_ON_SHUTDOWN` | ignored (logged) | `drishti.hot.cleanup.grace` | the next major release | files always stay when the server stops and are used again while their digest matches |
+| `drishti.var.tier.disk-dates` |  | ignored (logged) | `drishti.hot.window-dates` | the next major release | the disk is bounded by bytes, not by a count of dates |
+| `drishti.ccr.exposure.disk-dates` |  | ignored (logged) | `drishti.hot.window-dates` | the next major release | the disk is bounded by bytes, not by a count of dates |
+| `drishti.var.tier.close-grace-seconds` |  | ignored (logged) | `drishti.hot.cleanup.grace` | the next major release | a leased file stays mapped until its last reader is done |
+| `drishti.ccr.exposure.close-grace-seconds` |  | ignored (logged) | `drishti.hot.cleanup.grace` | the next major release | a leased file stays mapped until its last reader is done |
+| `drishti.var.tier.dir` | `DRISHTI_VAR_HOT_DIR` | ignored (logged) | `drishti.hot.dir` | the next major release | one hot folder for every module; old folders are removed by default only |
+| `drishti.ccr.exposure.hot-folder` | `DRISHTI_EXPOSURE_HOT_DIR` | ignored (logged) | `drishti.hot.dir` | the next major release | one hot folder for every module; old folders are removed by default only |
 
 ### Environment variable index
 

@@ -15,6 +15,8 @@
  */
 package com.ash.drishtiplatform.framework.module.runtime;
 
+import com.ash.drishtiplatform.framework.common.ReleaseNames;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -166,7 +168,7 @@ class PythonPartTest {
         assertThat(p.oldForm()).isTrue();
         assertThat(p.engines()).containsExactly("calc.engine:Square");
         assertThat(p.threads()).isEqualTo(2);
-        assertThat(PythonPart.oldFormNote("pyeng_py")).contains("pyeng_py", "removed in i14", "engines.python");
+        assertThat(PythonPart.oldFormNote("pyeng_py")).contains("pyeng_py", "removed in " + ReleaseNames.OLD_FORMS_REMOVED_IN, "engines.python").doesNotContainPattern("\\bi1[0-9]\\b");
     }
 
     @Test

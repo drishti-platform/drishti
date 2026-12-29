@@ -27,6 +27,9 @@
 - **Sutras that use a Rachana library are written at language level 1.9.** The libraries' fragments are written for 1.9, and a Sutra uses
   fragments of its own level or below. The pack, example and page-check Sutras that use `core` fragments, the GenUI prompt card and the
   library example of the Rachana reference now declare `rachana: 1.9`; nothing else in them changes.
+- **Messages about old settings name no internal release code.** The log lines and refusals for the old hot-memory keys and the old
+  `python.engines` form, and the Configuration reference, say these forms are removed in the next major release; the name comes from one
+  place in the server.
 - **The pages no longer load the Elements grid's compatibility adapter.** No page used it; every page draws the same. The integration guide's section 14 now describes a grid page built on the grid's own options, and Help no longer lists the adapter's reference page.
 - **A guard keeps other companies' product names out.** `config/names-not-used.txt` lists them; the commit gate (`guard names-not-used`) fails on any of them in a tracked file or a file name. Vendored folders and released changelog sections are not read.
 - **The measure-formula converter has a neutral name.** `drishti.py bi formula "FORMULA"` and `POST /api/v1/tables/editor/formula` with `{formula}`

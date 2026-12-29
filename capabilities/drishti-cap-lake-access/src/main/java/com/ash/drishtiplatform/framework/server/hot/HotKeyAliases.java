@@ -15,6 +15,8 @@
  */
 package com.ash.drishtiplatform.framework.server.hot;
 
+import com.ash.drishtiplatform.framework.common.ReleaseNames;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
@@ -38,7 +40,7 @@ public final class HotKeyAliases {
     public record Alias(String oldKey, String oldEnv, Kind kind, String newKey, String removedIn, String note) {
     }
 
-    public static final String REMOVED_IN = "i14";
+    public static final String REMOVED_IN = ReleaseNames.OLD_FORMS_REMOVED_IN;
     public static final String MAX_GB = HotConfig.PREFIX + "disk.max-gb";
     public static final String DIR = HotConfig.PREFIX + "dir";
 

@@ -24,7 +24,7 @@
     <java.version>25</java.version>
     <maven.compiler.release>25</maven.compiler.release>
     <!-- standalone: the same Lake pin as the root pom.xml's drishti.lake.version (hold them equal when the pin moves) -->
-    <drishti.lake.version>0.11.0</drishti.lake.version>
+    <drishti.lake.version>0.11.1</drishti.lake.version>
     <!-- the same Jackson as the root pom.xml's jackson-bom.version (hold them equal too) -->
     <jackson-bom.version>2.23.1</jackson-bom.version>
     <!-- the same Logback and SLF4J as the root pom.xml (hold them equal too) -->

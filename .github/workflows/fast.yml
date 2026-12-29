@@ -22,11 +22,11 @@ on:
 concurrency: { group: 'fast-${{ github.ref }}', cancel-in-progress: true }
 env:
   TOOLS_TAG: v1.3.0        # the product tags of the platform release (platform.yaml / COMPATIBILITY.md in drishti-platform/drishti-platform)
-  RACHANA_TAG: v1.10.0
-  LAKE_TAG: v0.11.0
+  RACHANA_TAG: v1.10.1
+  LAKE_TAG: v0.11.1
   MATH_TAG: v0.3.0
   API_TAG: v1.1.0
-  AI_TAG: v0.10.0
+  AI_TAG: v0.10.1
   ENGINES_TAG: v0.6.0      # drishti-platform-engines (the platform engines)
 jobs:
   verify:

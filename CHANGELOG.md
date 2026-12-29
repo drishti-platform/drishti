@@ -15,7 +15,7 @@
 -->
 # Changelog
 
-## Unreleased
+## 2.9.11.i13 (2026-12-29; tag `v2.9.11.i_13`)
 
 - **The pages no longer load the Elements grid's compatibility adapter.** No page used it; every page draws the same. The integration guide's section 14 now describes a grid page built on the grid's own options, and Help no longer lists the adapter's reference page.
 - **A guard keeps other companies' product names out.** `config/names-not-used.txt` lists them; the commit gate (`guard names-not-used`) fails on any of them in a tracked file or a file name. Vendored folders and released changelog sections are not read.

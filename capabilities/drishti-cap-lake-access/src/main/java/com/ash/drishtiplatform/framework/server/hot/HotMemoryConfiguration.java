@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.hot;
 
+import com.ash.drishtiplatform.framework.common.Branding;
 import com.ash.drishtiplatform.framework.server.loads.LoadService;
 import com.ash.drishtiplatform.framework.server.memlake.LakeTablesController;
 import java.io.IOException;
@@ -243,7 +244,7 @@ public class HotMemoryConfiguration {
                     }
                     case CHANGED -> {
                         log.info("hot warm-up: Drishti*net members now {}: every window rolls again", gate.settled());
-                        workers.getLast().execute(() -> guarded(() -> warmup.runAll("Drishti*net members changed"), log));
+                        workers.getLast().execute(() -> guarded(() -> warmup.runAll(Branding.netName() + " members changed"), log));
                     }
                     case NONE -> { }
                 }

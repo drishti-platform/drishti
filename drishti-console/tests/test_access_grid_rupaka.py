@@ -24,7 +24,11 @@ from pathlib import Path
 
 import pytest
 
+import rupaka_assets as RA
 import rupaka_report_stack as RS
+
+# the BI items (/api/v1/bi/items) are the rupaka module's routes: the file runs where the module is (the Rupaka-ON group), deselected elsewhere
+pytestmark = RA.requires_rupaka_pages
 
 TABLE = "bi.access_grid_trade"
 MODEL = "access-grid-trades"
@@ -243,3 +247,10 @@ def test_the_access_grids_rupaka_cells(stack, cell):
         if role == "none" and way != "ask-ai" and "masked author" not in what:      # no BI power: every BI door is shut (Ask is not BI)
             assert status >= 400, f"{cell}: {what}: {status} {text[:600]}"
     assert any(told), f"{cell}: the raw reader's answers hold no book, so the check proves nothing: {raws}"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

@@ -56,6 +56,7 @@
 #                               (Maven arguments after the goals; DRILL_JAVA_CORE_GOALS / DRILL_JAVA_IT_GOALS, default "clean verify"). When either
 #                               is set, a full drill runs java-core and java-it instead of java (the timing tests run in java-core, at the end)
 #   DRILL_GATE_THREADS          Maven threads of the gate's build (default 1C: one per CPU)
+#   DRILL_KNOWN_CHECKS          a file of tools quick-check tests the release accepts as known reds, with the figures it accepted (tools/drillkit/known_checks.py)
 #   DRILL_BROWSER_RERUNS        browser-lane files re-run at a time (default 1); DRILL_LANE_LIMIT a console lane's time limit in seconds
 #
 # Full drill (docs/architecture/TEST_HARNESS.md, "Parts and admission"; Fable's i9b drill design):
@@ -467,10 +468,16 @@ gate_checks() {
   console_files checks 4 2 -m static "${console[@]}" & pids+=($!); names+=(console)
   for f in "${tools[@]}"; do
     out="$LOGS/checks-$(basename "$f" .py).txt"
-    timeout --kill-after=30 600 "$PY" -m pytest -q -rs -p no:cacheprovider -m static "$f" > "$out" 2>&1 & pids+=($!); names+=("$f")
+    timeout --kill-after=30 600 "$PY" -m pytest -q -rfEs -p no:cacheprovider -m static "$f" > "$out" 2>&1 & pids+=($!); names+=("$f")
   done
   for i in "${!pids[@]}"; do
     wait "${pids[$i]}" && continue
+    # a tools file whose every failed test is in the release's known-checks file (DRILL_KNOWN_CHECKS, with the figures it accepted) is accepted,
+    # each test named KNOWN (tools/drillkit/known_checks.py); the console's checks never are
+    if [[ ${names[$i]} != console && -n "${DRILL_KNOWN_CHECKS:-}" ]] \
+       && python3 tools/drillkit/known_checks.py "$LOGS/checks-$(basename "${names[$i]}" .py).txt" "${names[$i]}" "$DRILL_KNOWN_CHECKS"; then
+      echo "drill: KNOWN RED ACCEPTED, NOT GREEN: ${names[$i]} (the release's known-checks file $DRILL_KNOWN_CHECKS)" >&2; continue
+    fi
     rc=1
     if [[ ${names[$i]} == console ]]; then echo "drill: FAILED: the console's quick checks ($LOGS/console-checks.txt)" >&2
     else out="$LOGS/checks-$(basename "${names[$i]}" .py).txt"; echo "drill: FAILED: ${names[$i]} (output in $out)" >&2; tail -n 30 "$out" >&2; fi

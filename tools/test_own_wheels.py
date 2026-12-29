@@ -99,7 +99,7 @@ def test_the_commands_drishti_prints_for_an_index_put_our_wheels_in_first(monkey
 
 @pytest.mark.parametrize("text,asked", [
     ("pip install -r requirements.txt", True), ("pip install --find-links lib/wheels -r drishti-console/requirements-test.txt", True),
-    ("pip3 install drishti-lake==0.11.0", True), ("pip download drishti-client", True),
+    ("pip3 install drishti-lake==0.11.1", True), ("pip download drishti-client", True),
     ("pip install --no-index --find-links w -r requirements.txt", False), ("pip install deltalake pyarrow", False),
     ("pip install --no-index --no-deps lib/wheels/drishti_*.whl\npip install -r requirements.txt", False),
     ("pip install -r requirements.txt\npip install --no-index --no-deps lib/wheels/drishti_*.whl", True)])

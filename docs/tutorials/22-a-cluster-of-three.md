@@ -358,7 +358,7 @@ $ curl -s http://$IP:18785/api/v1/admin/users/rita -H "Authorization: Bearer $DR
 ```
 
 **You should see:** Admin → Cluster → Members on b counting the changes applied from a (*Users' saved searches, layouts, pivots and workspaces are
-copied ...: N changes sent, M applied here*), your saved search in the list on b after the failover, and on b's **Admin → Audit** the user
+copied ...: N changes sent, M applied here*), your saved search in the list on b after the failover, and on b's **Admin → Audit log** the user
 `rita` as `user-created` by `net:drishti-a`.
 
 ## Step 9 · What to watch, and an upgrade node by node

@@ -1991,7 +1991,7 @@ Every request, whatever the language, becomes one logical plan:
 | `Context(sub-plan, edits)` | a sub-plan in a modified filter context |
 | `Window`, `Having`, `Sort`, `Limit`, `Totals(levels)` | post-aggregation |
 | `Rel(op)` | relational operators over secured answers (composite DSQL) |
-| `PyTransform`, `PyColumn` | Python nodes, run on the compute pool `python` (section 29) |
+| `PyTransform`, `PyAggregate`, `PyColumn` | Python nodes, run on the compute pool `python` (section 29) |
 | `Answer(columns, meta)` | typed, masked rows and meta |
 
 **Guards** refuse fan-out, an unreachable field or rule (`DRS-9156`, `DRS-9020`), summing across currencies (`DRS-9158`) and semi-additive

@@ -28,6 +28,7 @@ import re
 import subprocess
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 
 import javacmd
@@ -345,7 +346,8 @@ def _a(level: str, name: str, detail: str, fix: str = "") -> dict:
 
 
 def acceptance(console: str, password: str | None = None, wait: int = 0, opener=None, server: str | None = None, settings: str | None = None,
-               keys: dict | None = None, env=None, checks: list[dict] | None = None, expect: dict | None = None) -> list[dict]:
+               keys: dict | None = None, env=None, checks: list[dict] | None = None, expect: dict | None = None,
+               module_packs: dict | None = None) -> list[dict]:
     """The end-to-end proof that a first run worked: the server answers its health, the console answers and reaches that server, the
     development administrator signs in to the console (ONLY under the demo profile; another profile needs DRISHTI_SEED_PASSWORD, and
     DRISHTI_SEED_USERNAME when not the development administrator), then every DECLARED check (:func:`declared_checks`: the release's and
@@ -353,7 +355,8 @@ def acceptance(console: str, password: str | None = None, wait: int = 0, opener=
     server, and each expected figure is compared. One result per step; drishti.py renders them as one PASS line, or one ``[FAIL] ... Fix:
     <command>`` per problem (exit 1). ``password``: what drishti.py found (the environment's, else the development one); used only as the
     rules above allow. ``checks``: the declared checks as read (a test's own; None = the resolver's). ``expect``: ``{"<check> <label>":
-    value}`` overriding a declared figure (``--expect``). Every call is direct (no proxy)."""
+    value}`` overriding a declared figure (``--expect``). With the token secret set, :func:`platform_checks` follows (``module_packs``: a
+    test's own {module: pack.yaml files}; None = the resolver's). Every call is direct (no proxy)."""
     import time
     from urllib.parse import urlencode
     procs = _procs()
@@ -446,6 +449,91 @@ def acceptance(console: str, password: str | None = None, wait: int = 0, opener=
     restart = "   then restart:   " + cmd("stop", "all") + "   then   " + start_line
     for c in checks:
         out += run_check(op, base, srv, c, cmd, restart, expect or {})
+    if _sc().secret(env):                                            # the platform's own state, read as the administrator (the token secret signs it)
+        out += platform_checks(srv, user, cmd, env, module_packs)
+    return out
+
+
+#: the platform alert that says a source is down; a critical one for a source of a loaded module fails the run
+SOURCE_DOWN = "source-down"
+
+
+def module_packs_of(modules: list[str], resolution=None) -> dict[str, list[pathlib.Path]]:
+    """{module: the pack.yaml files of its packs} for the loaded ``modules``, as the one resolver found them."""
+    if resolution is None:
+        import resolved
+        resolution = resolved.current()
+    out: dict[str, list[pathlib.Path]] = {}
+    for pk in resolution.packs.all():
+        if pk.module in modules:
+            out.setdefault(pk.module, []).append(pathlib.Path(pk.manifest))
+    return out
+
+
+def platform_checks(server: str, user: str, cmd, env=None, module_packs: dict | None = None, opener=None) -> list[dict]:
+    """The platform's own state after a start or an upgrade, beyond what a module declares, asked of the server as the administrator:
+    every pack loaded (Health's ``packsNotLoaded``); every connector of a loaded module's packs running (Health's ``connectorsDown`` and
+    ``connectorsOff`` of those packs); no open critical ``source-down`` alert for one of them; and one record of each kind of a loaded
+    module's packs, asked by its command word (a search ``<WORD>`` answers at least one row). One result per finding, or one ``ok`` per kind."""
+    import yaml
+    op = opener or _opener()
+    srv = server.rstrip("/")
+    hdr = {"X-Drishti-User": user, "Authorization": "Bearer " + _sc().token_as(_sc().secret(env), user, ("admin",))}
+    status = cmd("status")
+    out: list[dict] = []
+
+    def get(path: str):
+        code, body = _get(op, srv + path, 120, hdr)
+        try:
+            return code, json.loads(body.decode("utf-8", "replace")) if body else None
+        except ValueError:
+            return code, None
+
+    code, health = get("/api/v1/admin/health")
+    if code != 200 or not isinstance(health, dict):
+        return [_a("fail", "platform health", f"{srv}/api/v1/admin/health answered HTTP {code} to the administrator", status)]
+    for name, why in (health.get("packsNotLoaded") or {}).items():
+        out.append(_a("fail", f"pack {name}", f"did not load: {str(why)[:300]}", status))
+    if module_packs is None:
+        try:
+            module_packs = module_packs_of(loaded_modules(op, srv))
+        except Exception as e:                                       # noqa: BLE001 - said in words
+            return out + [_a("fail", "module packs", f"the loaded modules' packs could not be read: {str(e)[:200]}", cmd("build", "jar"))]
+    manifests = {m: [yaml.safe_load(pathlib.Path(f).read_text(encoding="utf-8")) or {} for f in files] for m, files in module_packs.items()}
+    rows = {str(r.get("name")): r for r in health.get("packs") or [] if isinstance(r, dict)}
+    connectors: dict[str, str] = {}
+    for module, docs in manifests.items():
+        for doc in docs:
+            pack = str(doc.get("pack") or "")
+            row = rows.get(pack)
+            if row is None:
+                if pack not in (health.get("packsNotLoaded") or {}):
+                    out.append(_a("fail", f"pack {pack}", f"of the module {module} is not among the server's packs", status))
+                continue
+            for c in row.get("connectors") or []:
+                connectors[str(c)] = module
+            for c in [*(row.get("connectorsDown") or []), *(row.get("connectorsOff") or [])]:
+                out.append(_a("fail", f"connector {c}", f"of the module {module} (pack {pack}) is not running", status))
+    code, alerts = get("/api/v1/alerts")
+    for a in alerts if code == 200 and isinstance(alerts, list) else []:
+        text = json.dumps(a)
+        hit = next((c for c in connectors if c in text), None)
+        if hit and SOURCE_DOWN in text and "critical" in text.lower():
+            out.append(_a("fail", f"alert {SOURCE_DOWN} {hit}", f"a critical platform alert is open for the source {hit} of the module {connectors[hit]}", status))
+    for module, docs in manifests.items():
+        for doc in docs:
+            words = {}
+            for word, d in (doc.get("mnemonics") or {}).items():
+                if isinstance(d, dict) and d.get("kind"):
+                    words.setdefault(str(d["kind"]), str(word))
+            for kind in doc.get("kinds") or []:
+                word = words.get(str(kind))
+                if not word:
+                    continue
+                code, found = get("/api/v1/search?q=" + urllib.parse.quote(word))
+                n = len(found.get("rows") or []) if code == 200 and isinstance(found, dict) else 0
+                out.append(_a("ok" if n else "fail", f"{word} {kind}", f"{n} row(s)" if n else
+                              f"no record of the module {module}'s kind {kind} (search {word}: HTTP {code}, no row)", "" if n else status))
     return out
 
 

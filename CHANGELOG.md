@@ -17,6 +17,15 @@
 
 ## 2.9.11.i14 (unreleased)
 
+- **A module's menu entry and landing link open the module's own Home.** `/home/<id>` (a module's landing from the module menu or a
+  landing-page link) shows that Home whatever the person's start Home is, and for an administrator whatever Home they view as; before, an
+  administrator viewing as Risk manager saw the Risk manager Home instead of the module's cards. A Home that is not offered is refused, never
+  replaced by another. Choosing View as on a module's landing moves the page to `/home`, and the pressed View as button is the Home shown.
+- **A pack that loads late starts its connectors.** A pack refused at the start and loaded on its retry, a pack folder added, or a module's pack that
+  comes back after it was switched on, starts the connectors it defines at once: before, they stayed "not started" until the next restart. Every
+  change of the pack set also brings the data bindings and source systems up to date.
+- **`doctor --acceptance` checks the platform's own state.** With the token secret set it fails on a pack that did not load, a connector of a loaded
+  module that is not running, an open critical `source-down` alert for one, and a kind of a loaded module with no record (searched by its command word).
 - **The screens write the Elements grid's own names (Elements 5.0).** The pivot, the pack and connector designers, the formula editor, the
   notebook, the table charts and the tree rows give their grid columns `agg`, `canGroup`, `canPivot` and `canAggregate`, so the browser
   console shows no "earlier spelling" line. The pivot blocks API (`POST /api/v1/pivot/blocks`) reads a value column's function from `agg`;

@@ -47,6 +47,14 @@ public final class NodeGrants {
         return from == null ? null : viewer.grants(from);
     }
 
+    /**
+     * The one rule of what node grants mean for a read of whole data: they limit the caller unless the engine's file names none (null) or they
+     * are every node. A limited caller is never handed the host's whole file (the lease) nor a figure over every row of a kind the engine reads.
+     */
+    public static boolean limits(Visibility.Grants g) {
+        return g != null && !g.all();
+    }
+
     /** The grants' part of a visibility signature: empty when the file names none. */
     public static String signature(EngineFile file, ViewerAccess viewer) {
         Visibility.Grants g = of(file, viewer);

@@ -53,6 +53,24 @@ public class KernelEngines implements Engines {
         this.entitlements = entitlements;
         this.packs = packs;
         this.registry = registry;
+        if (entitlements != null) {
+            entitlements.nodeLimits(this::nodeLimited);               // data quality and issues ask it as Entitlements.limitedReader
+        }
+    }
+
+    /**
+     * Whether {@code p}'s node grants limit them on {@code kind}: some engine here binds the kind and gives them grants short of every node
+     * ({@link com.ash.drishtiplatform.framework.enginehost.NodeGrants#limits}, the rule the lease of a hot file uses).
+     */
+    boolean nodeLimited(com.ash.drishtiplatform.api.kernel.security.Principal p, String kind) {
+        for (HostedEngine h : host.engines()) {
+            if (h.binding() != null && h.binding().inputs().values().stream().anyMatch(b -> b.kinds().contains(kind))
+                    && com.ash.drishtiplatform.framework.enginehost.NodeGrants.limits(com.ash.drishtiplatform.framework.enginehost.NodeGrants.of(h.file(),
+                            new PrincipalAccess(p, entitlements, packs, Map.of(), grantEntries)))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Override

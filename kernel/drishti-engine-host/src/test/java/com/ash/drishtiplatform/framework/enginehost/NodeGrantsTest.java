@@ -68,4 +68,12 @@ class NodeGrantsTest {
         assertThat(NodeGrants.union(UNLISTED_NONE, List.of("risk"), e::get)).isEqualTo(Visibility.Grants.NONE);
         assertThat(NodeGrants.union(UNLISTED_ALL, List.of(), e::get)).isEqualTo(Visibility.Grants.ALL);
     }
+
+    @Test
+    void grantsLimitUnlessAbsentOrEveryNode() {
+        assertThat(NodeGrants.limits(null)).as("the engine's file names no grants").isFalse();
+        assertThat(NodeGrants.limits(Visibility.Grants.ALL)).isFalse();
+        assertThat(NodeGrants.limits(Visibility.Grants.NONE)).isTrue();
+        assertThat(NodeGrants.limits(NodeGrants.union(UNLISTED_ALL, List.of("desk-y"), entries()::get))).isTrue();
+    }
 }

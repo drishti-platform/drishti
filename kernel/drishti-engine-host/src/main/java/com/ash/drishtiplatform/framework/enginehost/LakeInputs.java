@@ -673,7 +673,7 @@ final class LakeInputs implements Inputs {
                 return Optional.empty();
             }
             String kind = kinds.get(0);
-            if (!rule(kind).all() || !where().all() || grants != null && !grants.all()) {
+            if (!rule(kind).all() || !where().all() || NodeGrants.limits(grants)) {
                 return Optional.empty();
             }
             for (String c : columns) {

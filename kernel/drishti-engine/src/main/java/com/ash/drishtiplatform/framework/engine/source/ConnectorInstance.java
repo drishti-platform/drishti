@@ -254,6 +254,11 @@ final class ConnectorInstance implements SourcePlugin, com.ash.drishtiplatform.f
     }
 
     @Override
+    public boolean hotReady(String kind, AsOf asOf) {
+        return plain() && !switchedOff() && delegate.hotReady(kind, asOf);
+    }
+
+    @Override
     public java.util.Set<String> vectorColumns(String kind) {
         return delegate.vectorColumns(kind);
     }

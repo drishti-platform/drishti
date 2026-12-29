@@ -694,6 +694,10 @@ final class LakeInputs implements Inputs {
                     return Optional.empty();
                 }
             }
+            // several dates: ask of every date before taking any, so that nothing is built for an input that ends up written
+            if (days.size() > 1 && !days.stream().allMatch(day -> data.hot(kind, day))) {
+                return Optional.empty();
+            }
             String before = versions();
             List<MappedInput> files = new ArrayList<>();               // one a date, oldest first; all of them or none
             boolean ok = false;
@@ -718,7 +722,7 @@ final class LakeInputs implements Inputs {
                 return Optional.of(files.size() == 1 ? files.get(0) : MappedInput.several(files));
             } finally {
                 if (!ok) {
-                    files.forEach(MappedInput::close);
+                    MappedInput.closeAll(files);
                 }
             }
         }

@@ -20,6 +20,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.ash.drishtiplatform.api.AsOf;
+import com.ash.drishtiplatform.api.BulkRequest;
+import com.ash.drishtiplatform.api.HotFile;
 import com.ash.drishtiplatform.api.ColumnSet;
 import com.ash.drishtiplatform.api.DataNode;
 import com.ash.drishtiplatform.api.DateCoverage;
@@ -100,6 +102,14 @@ class StoreAuthorityTest {
             return Optional.of(new ColumnSet(all, Map.of("mtm", mtm), Map.of(), asOf.businessDate()));
         }
 
+        /** Only the store named lake has hot files, as when the one in front of it shapes what it reads. */
+        @Override
+        public Optional<HotFile> hotFile(BulkRequest request) {
+            return name.equals("lake") && holds(request.asOf())
+                    ? Optional.of(new HotFile(java.nio.file.Path.of("lake.hot"), Set.of("mtm"), Set.of(), Set.of(), 1, request.asOf().businessDate(), null, null))
+                    : Optional.empty();
+        }
+
         @Override
         public DateCoverage coverage(String kind, AsOf asOf) {
             return !tells ? DateCoverage.UNKNOWN : holds(asOf) ? DateCoverage.HELD : DateCoverage.NOT_HELD;
@@ -163,6 +173,17 @@ class StoreAuthorityTest {
         assertThat(r.list("trade", "", 100, Duration.ofSeconds(1), AsOf.of(old), new SourceFailures()).hits()).extracting(h -> h.ref().id())
                 .containsExactly("MX-1", "MX-2", "MX-6");
         assertThat(r.columns("trade", List.of("mtm"), AsOf.of(old), Duration.ofSeconds(1)).orElseThrow().ids()).contains("MX-6");
+    }
+
+    @Test
+    void aHotFileIsNeverTakenFromBehindTheStoreThatHoldsTheDate() throws Exception {
+        SourceRouter r = recentInFrontOfTheLake(true, true);
+        assertThat(r.hotFile(mapped(D29))).isEmpty();                                  // recent holds it and has no file
+        assertThat(r.hotFile(mapped(LocalDate.of(2026, 9, 1)))).isPresent();           // recent does not hold it: the lake's file
+    }
+
+    private static BulkRequest mapped(LocalDate date) {
+        return new BulkRequest("trade", AsOf.of(date), List.of("mtm"), List.of(), null, null, true);
     }
 
     @Test

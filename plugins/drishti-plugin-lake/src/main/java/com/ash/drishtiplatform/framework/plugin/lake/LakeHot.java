@@ -212,6 +212,25 @@ final class LakeHot {
         }
     }
 
+    /** True when {@link #mappedFile} has a built file to open for the date; builds and warms no date. */
+    boolean ready(String kind, AsOf asOf) {
+        if (p.memoryOnly || asOf == null || asOf.knownAt() != null || !p.context.hot().isPresent()) {
+            return false;
+        }
+        try {
+            Day now = eligible(kind, asOf);
+            if (now == null) {
+                return false;
+            }
+            HotAccess hot = p.context.hot().get();
+            String target = register(hot, kind);
+            return !(hot instanceof com.ash.drishtiplatform.framework.common.support.HotColdDates w) || w.built(target, now.date());
+        } catch (RuntimeException e) {
+            LakeSourcePlugin.LOG.warn("hot {} {}: not ready ({})", kind, asOf.businessDate(), e.toString());
+            return false;
+        }
+    }
+
     /** The date that answers a read, in the snapshot of its table the read found. */
     private record Day(LocalDate date, TableSnapshot table) {}
 

@@ -282,6 +282,16 @@ final class RouterKindData implements KindData {
     }
 
     @Override
+    public boolean hot(String kind, LocalDate date) {
+        try {
+            return router.hotReady(kind, asOf(date));
+        } catch (Exception e) {
+            LOG.warn("engine input: cannot tell whether {} on {} is hot: {}", kind, date, e.toString());
+            return false;
+        }
+    }
+
+    @Override
     public java.util.Set<String> columnar(String kind) {
         return router.columnar(kind);
     }

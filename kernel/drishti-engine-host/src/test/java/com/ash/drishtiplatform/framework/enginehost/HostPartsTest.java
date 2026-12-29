@@ -235,8 +235,9 @@ class HostPartsTest {
         List<LocalDate> days = List.of(LocalDate.of(2026, 9, 28), LocalDate.of(2026, 9, 29), LocalDate.of(2026, 9, 30));
         Map<String, InputBinder.Bound> bound = Map.of("items", new InputBinder.Bound("items", "sample/item@1", List.of("item"), 1, "named",
                 Map.of("GROUP", "TT_GROUP"), null));
-        for (String broken : java.util.Arrays.asList(null, "cold", "masked")) {
+        for (String broken : java.util.Arrays.asList(null, "cold", "masked", "unbuilt")) {
             List<String> released = new ArrayList<>();
+            List<LocalDate> asked = new ArrayList<>();
             Fixtures.Kinds data = new Fixtures.Kinds() {
                 @Override
                 public java.util.Optional<java.util.NavigableSet<LocalDate>> dates(String kind) {
@@ -249,7 +250,13 @@ class HostPartsTest {
                 }
 
                 @Override
+                public boolean hot(String kind, LocalDate date) {
+                    return !("unbuilt".equals(broken) && date.equals(days.get(2)));
+                }
+
+                @Override
                 public java.util.Optional<KindData.HostFile> hostFile(String kind, List<String> paths, List<String> vectors, LocalDate date) {
+                    asked.add(date);
                     if ("cold".equals(broken) && date.equals(days.get(2))) {
                         return java.util.Optional.empty();
                     }
@@ -272,6 +279,10 @@ class HostPartsTest {
                 assertThat(released).containsExactly("2026-09-28", "2026-09-29", "2026-09-30");
             } else {
                 assertThat(got).as(broken).isEmpty();
+                if ("unbuilt".equals(broken)) {
+                    assertThat(asked).as("one date not built: none is asked for its file").isEmpty();
+                    continue;
+                }
                 assertThat(released).as("every file taken is let go: %s", broken)
                         .containsExactlyInAnyOrder(broken.equals("cold") ? new String[] {"2026-09-28", "2026-09-29"}
                                 : new String[] {"2026-09-28", "2026-09-29", "2026-09-30"});

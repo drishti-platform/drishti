@@ -22,4 +22,7 @@ public interface HotColdDates {
 
     /** True when the date is neither in the target's window, nor pinned, nor hot already. */
     boolean cold(String target, LocalDate date);
+
+    /** True when the date's file is built and held now: a lease of it builds nothing. */
+    boolean built(String target, LocalDate date);
 }

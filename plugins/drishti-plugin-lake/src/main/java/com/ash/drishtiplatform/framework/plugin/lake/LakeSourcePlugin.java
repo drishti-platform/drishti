@@ -538,6 +538,10 @@ public class LakeSourcePlugin implements SourcePlugin, com.ash.drishtiplatform.f
         return lakeHot.mappedFile(request);
     }
     @Override
+    public boolean hotReady(String kind, AsOf asOf) {
+        return lakeHot.ready(kind, asOf);
+    }
+    @Override
     public Optional<com.ash.drishtiplatform.api.Handover> handover(com.ash.drishtiplatform.api.BulkRequest request, String caller) {
         return lakeHandover.handover(request, caller);
     }

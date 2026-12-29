@@ -17,7 +17,8 @@
 
 ## Unreleased
 
-- **Several dates in place.** An input read over several dates is handed over as one file a date when every date is hot.
+- **Several dates in place.** An input read over several dates is handed over as one file a date when every date is hot (an input with a
+  vector column is written). No date is built for this: if one is not built yet, the whole input is written.
 - **Python engines read hot data in place.** The server hands a module's engine the hot date's own file when the caller sees every row and field of
   the data and the engine asks for it; callers with a row rule, or a mask on any field the file holds, get a written copy of their rows, as before. The column a kind is dated by (its data contract's `dated-by`) is supplied by the server, so it need not be kept as a column.
 - **A module's start-up work can wait for the cluster too.** A builder of hot files hears when the node's warm-up starts (on a Drishti\*net member, once its members have

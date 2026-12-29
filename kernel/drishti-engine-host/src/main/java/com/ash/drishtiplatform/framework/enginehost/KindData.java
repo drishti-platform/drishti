@@ -87,6 +87,14 @@ public interface KindData {
             LocalDate businessDate, Runnable release) {}
 
     /**
+     * False when {@link #hostFile} of the date would have to build a file first, or has none to give; asking builds nothing. True when
+     * the host cannot tell.
+     */
+    default boolean hot(String kind, LocalDate date) {
+        return true;
+    }
+
+    /**
      * The field the kind's data contract says its documents are dated by ({@code dated-by}), or null when the contract says none. On a
      * one-date file every row holds the file's business date in that field, so the host may supply it.
      */

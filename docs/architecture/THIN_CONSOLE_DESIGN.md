@@ -543,7 +543,7 @@ Build -> Learn -> Elements gallery (`/elements`) opens the gallery of the vendor
 
 `static/vendor/VENDOR.md`, "Drishti Elements: updating the pin", lists the steps: the release tree of the new tag into
 `vendor/drishti-elements/<new>/` (the old folder deleted), `drishti.elements.version`, the pinned paths of Drishti's libraries and pages,
-their bundles, the render folder, the element sheets, and the guards.
+their bundles, the render folder, the corpus list, and the guards.
 
 ### 9.10 Drishti's screens on the libraries
 

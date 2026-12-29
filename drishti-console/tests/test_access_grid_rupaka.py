@@ -24,7 +24,11 @@ from pathlib import Path
 
 import pytest
 
+import rupaka_assets as RA
 import rupaka_report_stack as RS
+
+# the BI items (/api/v1/bi/items) are the rupaka module's routes: the file runs where the module is (the Rupaka-ON group), deselected elsewhere
+pytestmark = RA.requires_rupaka_pages
 
 TABLE = "bi.access_grid_trade"
 MODEL = "access-grid-trades"

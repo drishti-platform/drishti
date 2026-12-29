@@ -101,7 +101,7 @@
     var rows = S.files.map(function (f) { return { path: f.path, size: f.bytes, state: f.state || 'uploaded' }; });
     if (filesGrid) { filesGrid.setRows(rows); } else if (rows.length) {
       filesGrid = new G.Grid(host, { rows: rows, getRowId: function (r) { return r.path; }, layout: 'wells', density: 'compact', chrome: false, rowSelection: 'none', label: 'Uploaded files',
-        columns: [{ field: 'path', header: 'File', width: 360, cellClass: 'mono' }, { field: 'size', header: 'Size', type: 'number', width: 110, enableValue: false, aggFunc: null, valueFormatter: function (p) { return bytes(p.value); } },
+        columns: [{ field: 'path', header: 'File', width: 360, cellClass: 'mono' }, { field: 'size', header: 'Size', type: 'number', width: 110, canAggregate: false, agg: null, valueFormatter: function (p) { return bytes(p.value); } },
           { field: 'state', header: 'State', width: 130 }] });
     }
     host.style.height = (Math.min(Math.max(rows.length, 1), 8) * 34 + 56) + 'px';
@@ -236,8 +236,8 @@
     var rows = S.analysis.sutras.filter(function (s) { return s.kind === S.kind; }).map(function (s) {
       return { combo: s.label, rows: s.count, share: a.rows ? s.count / a.rows : 0, sutra: s.name, note: s.rare ? 'rare' : '' };
     });
-    var cols = [{ field: 'combo', header: cfg.match.length ? cfg.match.join(' · ') : 'Combination', width: 300 }, { field: 'rows', header: 'Rows', type: 'number', width: 110, enableValue: false, aggFunc: null },
-      { field: 'share', header: 'Share', type: 'number', width: 90, enableValue: false, aggFunc: null, valueFormatter: function (p) { return C.formatPercent(p.value); } },
+    var cols = [{ field: 'combo', header: cfg.match.length ? cfg.match.join(' · ') : 'Combination', width: 300 }, { field: 'rows', header: 'Rows', type: 'number', width: 110, canAggregate: false, agg: null },
+      { field: 'share', header: 'Share', type: 'number', width: 90, canAggregate: false, agg: null, valueFormatter: function (p) { return C.formatPercent(p.value); } },
       { field: 'sutra', header: 'Sutra', width: 280, cellClass: 'mono' }, { field: 'note', header: '', width: 80 }];
     var host2 = $('[data-combos-grid]');
     host2.textContent = '';

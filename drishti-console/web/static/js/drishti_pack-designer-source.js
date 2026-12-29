@@ -102,7 +102,7 @@
     var cols = [{ field: 'to', header: 'Canonical field', width: 230, cellClass: 'mono', pinned: 'left' },
       { field: 'required', header: 'Req.', width: 60 },
       { field: 'native', header: m.system + ' field', width: 200, cellClass: 'mono', editable: true, options: natives.concat(rows.filter(function (r) { return /^= /.test(r.native); }).map(function (r) { return r.native; })) },
-      { field: 'confidence', header: 'Confidence', type: 'number', width: 110, enableValue: false, aggFunc: null, valueFormatter: function (p) { return p.value ? pct(p.value) : ''; },
+      { field: 'confidence', header: 'Confidence', type: 'number', width: 110, canAggregate: false, agg: null, valueFormatter: function (p) { return p.value ? pct(p.value) : ''; },
         cellClass: function (v) { return v >= 0.75 ? 'pd-ok' : v ? 'pd-warn' : ''; } },
       { field: 'state', header: 'State', width: 90, cellClass: function (v) { return v === 'missing' ? 'pd-bad' : v === 'check' ? 'pd-warn' : ''; } },
       { field: 'values', header: 'Value map', width: 220, cellClass: 'mono' },

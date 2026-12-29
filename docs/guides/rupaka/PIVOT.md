@@ -382,7 +382,7 @@ totals, compare and Explain stay in the pivot.
 
 **First and last by an order column.** A group has no order of its own, so `first` and `last` always name one: `first(MTM by TRADE_DATE)`
 is the `MTM` of the group's earliest row, `last(MTM by TRADE_DATE)` of its latest. In a pivot view write it as the measure
-`first(MTM by TRADE_DATE)`; in the Rows view's value column write `{"colId": "MTM", "aggFunc": "first", "by": "TRADE_DATE"}`. The server computes
+`first(MTM by TRADE_DATE)`; in the Rows view's value column write `{"colId": "MTM", "agg": "first", "by": "TRADE_DATE"}`. The server computes
 it (a `min`/`max` of the order and `arg_min`/`arg_max` over the order and the value on the lake's tables, the same answer from the rows on any
 other route). Order values are numbers or text (a date or a timestamp as ISO text orders right; number-like text counts as a number). Two rows
 with the **same order value give the smaller value** (for `first` and for `last`), so the answer never depends on row order or on how a cluster

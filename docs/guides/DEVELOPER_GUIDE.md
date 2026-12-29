@@ -3306,7 +3306,7 @@ kernel: ">=1.0 <2.0"                        # required, all five: the API ranges
 rachana: ">=1.0"
 contracts: ">=1.0"
 plugin-api: ">=2.0"
-elements: ">=4.1 <5"
+elements: ">=5.0 <6"
 landing: "sutra:shipment"                   # required: the page the module opens with, one of its own (C17)
 provides: {kinds: {freight: [shipment, lane-cost]}}     # pack name -> the kinds whose contracts it ships (C8)
 api: {prefix: freight}                      # its REST namespace: /api/v1/freight/...

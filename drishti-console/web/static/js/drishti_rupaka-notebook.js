@@ -57,8 +57,8 @@
     var shown = rows.slice(0, max || MAX_SHOWN);
     var cols = columns.map(function (c, i) {
       var num = shown.some(function (r) { return typeof r[i] === 'number'; });
-      return { id: 'c' + i, field: 'c' + i, header: String(c), type: num ? 'number' : 'text', pinned: i === 0 ? 'left' : null, enableRowGroup: false, enablePivot: false,
-        enableValue: false, format: function (v) { return v == null ? '' : String(v); } };
+      return { id: 'c' + i, field: 'c' + i, header: String(c), type: num ? 'number' : 'text', pinned: i === 0 ? 'left' : null, canGroup: false, canPivot: false,
+        canAggregate: false, format: function (v) { return v == null ? '' : String(v); } };
     });
     var data = shown.map(function (r, k) { var o = { __k: String(k) }; r.forEach(function (v, i) { o['c' + i] = v; }); return o; });
     var box = h('div', { class: 'bi-nb-grid', 'data-grid': '' });

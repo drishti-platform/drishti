@@ -165,11 +165,11 @@ class RachanaConfigurationLibrariesTest {
             var parser = DrishtiRachana.parser();                                   // the instance this request took
             n.names = List.of();
             n.fire();
-            var s = parser.parse("rachana: 1.8\nsutra: probe\nversion: 1\nlibraries: [core@1]\nmatch: { kind: trade }\ntitle: { id: $.ID }\n"
+            var s = parser.parse("rachana: 1.9\nsutra: probe\nversion: 1\nlibraries: [core@1]\nmatch: { kind: trade }\ntitle: { id: $.ID }\n"
                     + "panels:\n  - use: core/record-card@1\n    with:\n      record: \"{name: $.NAME, subtitle: $.SECTOR, status: $.STATE}\"\n"
                     + "      facts: [ { label: Staff, bind: \"@.STAFF\" } ]\n", "probe.v1.sutra.yaml", "x");
             assertThat(s.panels()).isNotEmpty();
-            assertThat(DrishtiRachana.parser().parse("rachana: 1.8\nsutra: probe-two\nversion: 1\nmatch: { kind: trade }\ntitle: { id: $.ID }\npanels: []\n",
+            assertThat(DrishtiRachana.parser().parse("rachana: 1.9\nsutra: probe-two\nversion: 1\nmatch: { kind: trade }\ntitle: { id: $.ID }\npanels: []\n",
                     "probe-two.v1.sutra.yaml", "x")).isNotNull();
         }
     }

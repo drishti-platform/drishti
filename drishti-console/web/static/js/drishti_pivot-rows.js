@@ -35,7 +35,7 @@
 
   function cap(s) { s = String(s || ""); return s.charAt(0).toUpperCase() + s.slice(1); }
 
-  /** The pivot's values as the server's value columns: sum(notional) is {colId: "notional", aggFunc: "sum"}; a measure of the engine's own is not a column. */
+  /** The pivot's values as the server's value columns: sum(notional) is {colId: "notional", agg: "sum"}; a measure of the engine's own is not a column. */
   function valuesOf(v) {
     var out = {};
     (v.values || []).forEach(function (x) {
@@ -52,8 +52,8 @@
       var desc = f.description || f.note || "";
       if (/^_|~|\./.test(f.name) || f.hidden || f.masked || /^path /.test(desc)) { return; }
       var num = f.type === "number";
-      cols.push({field: f.name, header: f.label ? cap(f.label) : f.name, type: num ? "number" : f.type === "date" ? "date" : "text", enableRowGroup: true,
-        enableValue: !!vals[f.name], aggFunc: vals[f.name] || (num ? "sum" : "count_distinct")});
+      cols.push({field: f.name, header: f.label ? cap(f.label) : f.name, type: num ? "number" : f.type === "date" ? "date" : "text", canGroup: true,
+        canAggregate: !!vals[f.name], agg: vals[f.name] || (num ? "sum" : "count_distinct")});
     });
     return cols;
   }

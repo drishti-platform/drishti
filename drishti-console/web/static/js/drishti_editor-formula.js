@@ -60,7 +60,7 @@
     var byField = {};
     var cols = o.columns.map(function (c) {
       byField[c.field] = c;
-      var x = { id: c.field, field: c.field, header: c.header, width: c.width || 160, validate: c.validate, sortable: false, filterable: false, enableRowGroup: false, enablePivot: false, enableValue: false,
+      var x = { id: c.field, field: c.field, header: c.header, width: c.width || 160, validate: c.validate, sortable: false, filterable: false, canGroup: false, canPivot: false, canAggregate: false,
         editable: !ro && !!c.set && (c.editable === undefined ? true : c.editable), options: c.options, editor: c.editor, type: c.type || 'text',
         complete: c.editor === 'code' ? E.complete(ctx.names) : undefined };
       if (c.render) { x.cellRenderer = function (p) { return c.render(p.row, p.doc); }; }

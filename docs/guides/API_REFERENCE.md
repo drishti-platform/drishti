@@ -2499,7 +2499,7 @@ with the table named:
 | `source` | the table or cube (required); `date`, `asOf`, `options`, `exact` as on the pivot query |
 | `startRow`, `endRow` | the block, `endRow` exclusive; at most 5,000 rows a block |
 | `rowGroupCols`, `groupKeys` | the row groups, outermost first (a field, or `field:group` for a date grouping), and the members of the level asked for (its parents' values; `[]` for the top). `groupKeys` shorter than `rowGroupCols` asks a **group level**; as long (or no grouping) asks the **rows** under the path |
-| `valueCols` | `[{colId, aggFunc}]`, `aggFunc` one of `sum avg min max count count_distinct median` (default `sum`) |
+| `valueCols` | `[{colId, agg}]`, `agg` one of `sum avg min max count count_distinct median` (default `sum`; the earlier key `aggFunc`, which the grid still sends beside it, is read too) |
 | `sortModel` | `[{colId, sort: asc\|desc}]`: blanks last, numbers as numbers, text in natural order |
 | `filterModel`, `quickFilter` | Elements' filter model per column: `text` (`contains notContains equals notEquals startsWith endsWith`), `number` and `date` (`equals notEquals lt lte gt gte between`), `set` (`values` kept or `excluded`), `blank`; a quick filter keeps rows holding every word |
 

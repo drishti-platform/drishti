@@ -136,6 +136,27 @@ class TokenScopeTest {
     }
 
     @Test
+    void aDrivenSessionNeedsTheDriveScopeAndTheExportIsNeverATokensCall() {
+        var use = List.of("read", "genui:use");
+        var drive = List.of("read", "genui:drive");
+        String version = "/api/v1/genui/drive/limits/versions/" + "a".repeat(64);
+        assertThat(scopes.check(use, "GET", version)).as("genui:use does not open a driven session").isEqualTo(com.ash.drishtiplatform.framework.server.security.TokenScopes.Verdict.NEEDS_SCOPE);
+        assertThat(scopes.check(drive, "GET", version)).isEqualTo(com.ash.drishtiplatform.framework.server.security.TokenScopes.Verdict.ALLOWED);
+        assertThat(scopes.check(use, "POST", version + "/actions/limits.propose")).isEqualTo(com.ash.drishtiplatform.framework.server.security.TokenScopes.Verdict.NEEDS_SCOPE);
+        assertThat(scopes.check(drive, "POST", version + "/actions/limits.propose")).as("a driven write is a dry run of the checks")
+                .isEqualTo(com.ash.drishtiplatform.framework.server.security.TokenScopes.Verdict.ALLOWED);
+        String app = "/api/v1/genui/apps/limits/versions/" + "a".repeat(64);
+        assertThat(scopes.check(drive, "POST", app + "/promotion")).as("an agent may request a promotion")
+                .isEqualTo(com.ash.drishtiplatform.framework.server.security.TokenScopes.Verdict.ALLOWED);
+        for (var granted : List.of(use, drive, List.of("read", "genui:use", "genui:drive", "edit"))) {
+            assertThat(scopes.check(granted, "POST", app + "/export")).as("a person exports an approved version into a module")
+                    .isEqualTo(com.ash.drishtiplatform.framework.server.security.TokenScopes.Verdict.NEVER);
+            assertThat(scopes.check(granted, "POST", "/api/v1/genui/promotions/r1/decline"))
+                    .isEqualTo(com.ash.drishtiplatform.framework.server.security.TokenScopes.Verdict.NEVER);
+        }
+    }
+
+    @Test
     void aTokenNeverExceedsItsUsersRoles() throws Exception {
         user("ari", "author");
         user("rae", "approver");

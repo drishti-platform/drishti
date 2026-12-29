@@ -71,7 +71,7 @@ public class GenUiController {
         return ResponseEntity.status(400).body(error("DRS-400", "the body is not a JSON object"));
     }
 
-    static Map<String, Object> error(String code, String message) {
+    public static Map<String, Object> error(String code, String message) {
         Map<String, Object> inner = new LinkedHashMap<>();
         inner.put("code", code);
         inner.put("message", message);

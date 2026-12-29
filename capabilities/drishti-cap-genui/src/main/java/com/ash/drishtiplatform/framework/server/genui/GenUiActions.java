@@ -210,18 +210,34 @@ public final class GenUiActions {
         Map<String, Map<String, String>> out = new LinkedHashMap<>();
         for (Resolved r : resolved()) {
             if (offered(p, r)) {
-                Map<String, Object> d = new java.util.TreeMap<>(describe(r));
-                d.remove("dry_run");
-                String text;
-                try {
-                    text = JSON.writer().with(com.fasterxml.jackson.databind.SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS).writeValueAsString(d);
-                } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
-                    throw new IllegalStateException(e);
-                }
-                out.put(r.contract().id(), Map.of("module", r.declared().module(), "contract", GenUiAppFolder.sha256(text)));
+                out.put(r.contract().id(), pin(r));
             }
         }
         return out;
+    }
+
+    /**
+     * Every installed action that resolves against its form, pinned as {@link #pins} pins it, whoever asks: what a promoted application's lock
+     * is compared with when its module is installed (a person's rights decide later, at each use).
+     */
+    public Map<String, Map<String, String>> installedPins() {
+        Map<String, Map<String, String>> out = new LinkedHashMap<>();
+        for (Resolved r : resolved()) {
+            out.put(r.contract().id(), pin(r));
+        }
+        return out;
+    }
+
+    private Map<String, String> pin(Resolved r) {
+        Map<String, Object> d = new java.util.TreeMap<>(describe(r));
+        d.remove("dry_run");
+        String text;
+        try {
+            text = JSON.writer().with(com.fasterxml.jackson.databind.SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS).writeValueAsString(d);
+        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+            throw new IllegalStateException(e);
+        }
+        return Map.of("module", r.declared().module(), "contract", GenUiAppFolder.sha256(text));
     }
 
     /** One offered action, or not found (an action that is not offered is absent). */
@@ -323,6 +339,27 @@ public final class GenUiActions {
         out.put("changes", list);
         out.put("confirm", r.contract().confirm());
         audit.actions(p, "genui.action.dry-run", id, detail(r, c, ok ? "ok" : "refused"));
+        return out;
+    }
+
+    /**
+     * A driven session's call ({@code genui:drive}): the checks of the call against the contract and the form only, as the person; never the front
+     * door (a driven session's records are synthetic, made from the contracts' samples, and nothing reads or writes the lake), never a submit.
+     * Answers {@code {action, dry_run: true, driven: true, ok, problems[], fields[], confirm}}.
+     */
+    public Map<String, Object> drivenCall(Principal p, String id, JsonNode body) {
+        Resolved r = find(p, id);
+        Call c = read(r, body);
+        boolean ok = c.problems().stream().noneMatch(GenUiActions::error);
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("action", id);
+        out.put("dry_run", true);
+        out.put("driven", true);
+        out.put("ok", ok);
+        out.put("problems", c.problems().stream().map(GenUiActions::problem).toList());
+        out.put("fields", c.named());
+        out.put("confirm", r.contract().confirm());
+        audit.actions(p, "genui.action.driven", id, detail(r, c, ok ? "ok" : "refused"));
         return out;
     }
 

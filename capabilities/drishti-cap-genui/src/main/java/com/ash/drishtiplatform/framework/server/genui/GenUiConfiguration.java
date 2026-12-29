@@ -217,11 +217,7 @@ public class GenUiConfiguration {
             org.springframework.beans.factory.ObjectProvider<GenUiAppCheck.Language> language,
             @Value("${drishti.genui.apps.max-pages:12}") int pages, @Value("${drishti.genui.apps.max-panels:60}") int panels,
             @Value("${drishti.genui.apps.max-files:64}") int files, @Value("${drishti.genui.code.panels-per-page:3}") int codePanels) {
-        java.util.function.Supplier<java.util.Map<String, String>> kinds = () -> {
-            java.util.Map<String, String> out = new java.util.TreeMap<>();
-            com.ash.drishtiplatform.framework.rachana.DrishtiRachana.hostKinds().forEach(k -> out.put(k.kind(), GenUiAppFolder.sha256(k.toString())));
-            return out;
-        };
+        java.util.function.Supplier<java.util.Map<String, String>> kinds = GenUiConfiguration::hostKindPins;
         return new GenUiAppCheck(who -> GenUiAppCheck.names(data.tables(who)), actions::pins, kinds, layers, language.getIfAvailable(() -> GenUiAppCheck.Language.NONE),
                 new GenUiAppFolder.Limits(Math.max(1, pages), Math.max(1, panels), Math.max(2, files), GenUiCheck.MAX_BYTES, Math.min(3, Math.max(1, codePanels))));
     }
@@ -253,6 +249,101 @@ public class GenUiConfiguration {
             }
         };
         return new GenUiApps(identityDataSource, System::currentTimeMillis, rights, check);
+    }
+
+    /** The hashes of the host kinds this server knows, as an application's lock pins them (one place for the check and the promoted). */
+    static java.util.Map<String, String> hostKindPins() {
+        java.util.Map<String, String> out = new java.util.TreeMap<>();
+        com.ash.drishtiplatform.framework.rachana.DrishtiRachana.hostKinds().forEach(k -> out.put(k.kind(), GenUiAppFolder.sha256(k.toString())));
+        return out;
+    }
+
+    @Bean
+    @ConditionalOnProperty(name = "drishti.genui.enabled", havingValue = "true")
+    com.ash.drishtiplatform.framework.server.genui.promote.GenUiPromoted.Installed genUiPromotedInstalled(AccessRegistry registry) {
+        return new com.ash.drishtiplatform.framework.server.genui.promote.GenUiPromoted.Installed() {
+            @Override
+            public List<com.ash.drishtiplatform.framework.server.genui.promote.GenUiPromoted.Shipped> modules() {
+                List<com.ash.drishtiplatform.framework.server.genui.promote.GenUiPromoted.Shipped> out = new java.util.ArrayList<>();
+                com.ash.drishtiplatform.framework.common.resolution.ModuleHomes homes =
+                        com.ash.drishtiplatform.framework.common.resolution.ModuleHomes.current().orElse(com.ash.drishtiplatform.framework.common.resolution.ModuleHomes.none());
+                for (com.ash.drishtiplatform.framework.registry.ModuleState m : registry.modules()) {
+                    if (!registry.moduleOn(m.id())) {
+                        continue;
+                    }
+                    List<String> names = registry.manifest(m.id()).map(com.ash.drishtiplatform.framework.registry.ModuleManifest::apps).orElse(List.of());
+                    java.util.Optional<java.nio.file.Path> dir = homes.dir(m.id());
+                    if (!names.isEmpty() && dir.isPresent()) {
+                        out.add(new com.ash.drishtiplatform.framework.server.genui.promote.GenUiPromoted.Shipped(m.id(), dir.get(), names));
+                    }
+                }
+                return out;
+            }
+
+            @Override
+            public long version() {
+                return 31L * com.ash.drishtiplatform.framework.common.resolution.ModuleHomes.version() + modules().hashCode();
+            }
+        };
+    }
+
+    /**
+     * The promoted applications of the installed modules ({@code apps:} of each module that is on, the folders {@code apps/<name>/} in the folder
+     * the module boot gave it), judged against the installed actions, kinds and layers at each call.
+     */
+    @Bean
+    @ConditionalOnProperty(name = "drishti.genui.enabled", havingValue = "true")
+    com.ash.drishtiplatform.framework.server.genui.promote.GenUiPromoted genUiPromoted(com.ash.drishtiplatform.framework.server.genui.promote.GenUiPromoted.Installed installed,
+            GenUiActions actions, GenUiLayers layers, GenUiAppCheck check, GenUiVisibility visibility, Entitlements entitlements) {
+        return new com.ash.drishtiplatform.framework.server.genui.promote.GenUiPromoted(installed, actions::installedPins, GenUiConfiguration::hostKindPins,
+                layers, check.limits(), new com.ash.drishtiplatform.framework.server.genui.promote.GenUiPromoted.Access() {
+                    @Override
+                    public boolean moduleOpen(Principal who, String module) {
+                        return visibility.moduleOpen(who, module);
+                    }
+
+                    @Override
+                    public boolean holds(Principal who, String permission) {
+                        return entitlements.holds(who, permission);
+                    }
+                });
+    }
+
+    /** Promotion requests and the export of an approved version as a module's folder; the sandbox's bundle store when this server has one. */
+    @Bean
+    @ConditionalOnProperty(name = "drishti.genui.enabled", havingValue = "true")
+    com.ash.drishtiplatform.framework.server.genui.promote.GenUiPromotion genUiPromotion(GenUiApps apps, com.zaxxer.hikari.HikariDataSource identityDataSource,
+            org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.genui.promote.GenUiPromotion.Bundles> bundles) {
+        return new com.ash.drishtiplatform.framework.server.genui.promote.GenUiPromotion(apps, identityDataSource, System::currentTimeMillis,
+                bundles.getIfAvailable(() -> com.ash.drishtiplatform.framework.server.genui.promote.GenUiPromotion.Bundles.NONE));
+    }
+
+    /**
+     * Driven sessions ({@code genui:drive}): synthetic rows from the data contracts' samples of the table's kind (its pack's
+     * {@code contracts/<kind>.contract.yaml}), never from a lake; writes as dry runs of the checks only.
+     */
+    @Bean
+    @ConditionalOnProperty(name = "drishti.genui.enabled", havingValue = "true")
+    com.ash.drishtiplatform.framework.server.genui.drive.GenUiDrive genUiDrive(GenUiApps apps, com.ash.drishtiplatform.framework.server.genui.promote.GenUiPromoted promoted,
+            GenUiData data, GenUiActions actions, GenUiAudit audit, TablesService tables, Entitlements entitlements,
+            com.ash.drishtiplatform.framework.packs.PackRegistry packs) {
+        com.ash.drishtiplatform.framework.server.genui.drive.GenUiSynthetic.Samples samples = (who, table) -> {
+            for (TablesService.Visible v : tables.visibleTables(entitlements.viewer(who))) {
+                if (!v.def().name().equals(table)) {
+                    continue;
+                }
+                for (com.ash.drishtiplatform.framework.packs.Pack p : packs.packs()) {
+                    if (p.kinds().contains(v.kind())) {
+                        List<com.ash.drishtiplatform.framework.server.genui.drive.GenUiContractSamples.Column> cols = v.def().columns().values().stream()
+                                .map(c -> new com.ash.drishtiplatform.framework.server.genui.drive.GenUiContractSamples.Column(c.name(), c.path())).toList();
+                        return com.ash.drishtiplatform.framework.server.genui.drive.GenUiContractSamples.of(cols, DataViewService.contract(p.dir(), v.kind()));
+                    }
+                }
+                return java.util.Map.of();
+            }
+            return java.util.Map.of();
+        };
+        return new com.ash.drishtiplatform.framework.server.genui.drive.GenUiDrive(apps, promoted, data, samples, actions, audit);
     }
 
     /** Removes the boards whose time passed and records each (every node runs it; a board is removed, and recorded, by one). */

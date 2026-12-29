@@ -26,6 +26,7 @@ package by id, or a .dmod on the machine the server runs on.
     list [--modules-dir D]   the `.dmod` files of the modules folder: module, version, size, hash (a file operation, no server needed);
                              with --loaded the server's own list: what it booted, whether each module is loaded or on, and why not;
                              with --available the packages in the server's module folders that the module set does not name
+    app-add EXPORT --module F  an approved GenUI application (its export) into a module folder: apps/<app>/ and module.yaml apps:
     run FILE                 the developer's loop: the kernel's thin jar with this module only, on a free port, data under --dir
 
 The other `module` commands (pack, verify, check, inspect) are the server jar's own verifier, in drishti_parser.py.
@@ -291,6 +292,14 @@ def register(cli, sub, add, srv, js) -> None:
     p = add(sub, "status", wrap(cmd_status), "module status: each module's state on every node, the problems and the proposals waiting", [srv],
             "examples:\n  drishti.py module status\n  drishti.py module status acme --json\n" + ex)
     p.add_argument("module", metavar="ID", nargs="?", help="one module (default: all)")
+    import genui_promote  # noqa: E402
+    p = add(sub, "app-add", wrap(genui_promote.cmd_app_add), "module app-add: put an approved GenUI application (its export) into a module folder", [],
+            "examples:\n  drishti.py module app-add limit-review.export.json --module modules/acme\n  drishti.py module pack modules/acme\n"
+            "The export is the answer of POST /api/v1/genui/apps/<app>/versions/<version>/export (a person who may approve), saved as a file.\n"
+            "The folder apps/<app>/ is replaced whole and module.yaml apps: names the application; the server checks it at install.\n"
+            "exit: 0 done, 1 refused (the reason is printed), 2 usage")
+    p.add_argument("export", help="the saved export answer (JSON)")
+    p.add_argument("--module", required=True, help="the module folder (holds module.yaml)")
     p = add(sub, "run", wrap(cmd_run), "module run: the kernel with this module only, on a free port (the developer's loop)", [],
             "examples:\n  drishti.py module run dist/greeter-0.1.0.dmod\n  drishti.py module run dist/greeter-0.1.0.dmod --port 18600 --dir target/run\n"
             "Unknown options are passed to the kernel (e.g. --drishti.ui.dev=true).")

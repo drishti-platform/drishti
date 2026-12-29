@@ -154,7 +154,7 @@ A loaded file moves to `outbox/<day>/<run>/` with its report (`<file>.loaded.jso
 
 1. **The file.** Drop it on the page (or pick one already in the inbox).
 2. **Table.** `region-economy` (kind `region-economy`), filled from the file's name when it can be; the pack, kind and connector it resolves to show beside it.
-3. **Lake and mode.** Lake `demo`; mode **replace** for a full day's file (the page starts on append).
+3. **Lake and mode.** Lake `demo`; mode **replace-date** for a full day's file (the page starts on append).
 4. **Checks.** A sample of the rows is checked: the required fields (`REGION_ID`, `NAME`, `REGION_CODE`, `ISO3`, `COUNTRY_NAME`, `YEAR`, `POPULATION_M`, `POPULATION`, `GDP_USD_BN`, `GDP_PER_CAPITA`, `SOURCE`, `FACTS`, `ECONOMY`, `PROVENANCE`), the key `REGION_ID` on every row, the rows the table already holds for the date. A refusal blocks Push; replacing a date that has rows asks you to tick that you mean it.
 5. **Push.** The file goes to the inbox, its `.ready` last; the next cycle (or Load now) loads it as in 4a.
 
@@ -162,14 +162,14 @@ The same from the command line (the same checks, the same endpoints):
 
 ```bash
 cd "$DRISHTI_HOME"
-python3.13 tools/drishti.py dataload ready --file /landing/region-economy.2026-11-27.jsonl.gz --table region-economy --mode replace --check
-python3.13 tools/drishti.py dataload ready --file /landing/region-economy.2026-11-27.jsonl.gz --table region-economy --mode replace --push
+python3.13 tools/drishti.py dataload ready --file /landing/region-economy.2026-11-27.jsonl.gz --table region-economy --mode replace-date --check
+python3.13 tools/drishti.py dataload ready --file /landing/region-economy.2026-11-27.jsonl.gz --table region-economy --mode replace-date --push
 ```
 
 ```bat
 cd /d %DRISHTI_HOME%
-py -3.13 tools\drishti.py dataload ready --file C:\landing\region-economy.2026-11-27.jsonl.gz --table region-economy --mode replace --check
-py -3.13 tools\drishti.py dataload ready --file C:\landing\region-economy.2026-11-27.jsonl.gz --table region-economy --mode replace --push
+py -3.13 tools\drishti.py dataload ready --file C:\landing\region-economy.2026-11-27.jsonl.gz --table region-economy --mode replace-date --check
+py -3.13 tools\drishti.py dataload ready --file C:\landing\region-economy.2026-11-27.jsonl.gz --table region-economy --mode replace-date --push
 ```
 
 Exit `0` checked (and pushed), `1` a check refused it (the reason and its fix are printed). Add `--yes-replace` when the date already holds rows that this file is meant to replace.

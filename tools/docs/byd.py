@@ -512,7 +512,7 @@ def render(repo: Path, k: Kind, sibs: list[Kind] | None = None) -> str:
     L += ["1. **The file.** Drop it on the page (or pick one already in the inbox).",
           f"2. **Table.** `{tname}` (kind `{k.name}`), filled from the file's name when it can be; the pack, kind and connector it resolves to "
           "show beside it.",
-          f"3. **Lake and mode.** Lake `{r0.lake}`; mode **replace** for a full day's file (the page starts on append).",
+          f"3. **Lake and mode.** Lake `{r0.lake}`; mode **replace-date** for a full day's file (the page starts on append).",
           "4. **Checks.** A sample of the rows is checked: "
           + (f"the required fields ({', '.join(f'`{x}`' for x in required)}), " if required else "")
           + (f"the key `{key}` on every row, " if key else "")
@@ -521,11 +521,11 @@ def render(repo: Path, k: Kind, sibs: list[Kind] | None = None) -> str:
     L.append("The same from the command line (the same checks, the same endpoints):")
     L.append("")
     L += ["```bash", 'cd "$DRISHTI_HOME"',
-          f"{LINUX_PY} dataload ready --file /landing/{f0} --table {tname} --mode replace --check",
-          f"{LINUX_PY} dataload ready --file /landing/{f0} --table {tname} --mode replace --push", "```", "",
+          f"{LINUX_PY} dataload ready --file /landing/{f0} --table {tname} --mode replace-date --check",
+          f"{LINUX_PY} dataload ready --file /landing/{f0} --table {tname} --mode replace-date --push", "```", "",
           "```bat", "cd /d %DRISHTI_HOME%",
-          f"{WINDOWS_PY} dataload ready --file C:\\landing\\{f0} --table {tname} --mode replace --check",
-          f"{WINDOWS_PY} dataload ready --file C:\\landing\\{f0} --table {tname} --mode replace --push", "```", ""]
+          f"{WINDOWS_PY} dataload ready --file C:\\landing\\{f0} --table {tname} --mode replace-date --check",
+          f"{WINDOWS_PY} dataload ready --file C:\\landing\\{f0} --table {tname} --mode replace-date --push", "```", ""]
     L.append("Exit `0` checked (and pushed), `1` a check refused it (the reason and its fix are printed). Add `--yes-replace` when the date already "
              "holds rows that this file is meant to replace.")
     L.append("")

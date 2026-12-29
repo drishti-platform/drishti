@@ -697,6 +697,7 @@ drishti:
           - GET /api/v1/genui/apps/*/versions
           - GET /api/v1/genui/apps/*/versions/*
           - GET /api/v1/genui/apps/*/diff
+          - GET /api/v1/genui/apps/*/pages/*/view   # one page's compiled view, drawn as the token's user (row rules, masks)
           - POST /api/v1/genui/apps              # store a checked folder as the user's draft (proposing it is a person's step)
           - DELETE /api/v1/genui/apps/*/versions/*   # the user's own draft only
           - GET /api/v1/genui/promoted          # the promoted applications of the installed modules the token's user may open

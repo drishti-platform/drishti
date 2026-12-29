@@ -131,6 +131,25 @@ public final class GenUiAppCompiler implements GenUiAppCheck.Language {
      * when the page does not compile as a page of its application (then no panel of it is served).
      */
     public Map<String, Map<String, Object>> declarations(Map<String, String> files, String pageFile) {
+        Sutra sutra = page(files, pageFile);
+        if (sutra == null) {
+            return null;
+        }
+        Map<String, Map<String, Object>> out = new LinkedHashMap<>();
+        if (sutra.extension(ElementPanel.DECLARATIONS) instanceof Map<?, ?> m) {
+            for (Map.Entry<?, ?> e : m.entrySet()) {
+                if (e.getValue() instanceof Map<?, ?> d) {
+                    Map<String, Object> one = new LinkedHashMap<>();
+                    d.forEach((k, v) -> one.put(String.valueOf(k), v));
+                    out.put(String.valueOf(e.getKey()), Collections.unmodifiableMap(one));
+                }
+            }
+        }
+        return Collections.unmodifiableMap(out);
+    }
+
+    /** One page of a folder compiled as a page of its application, or null when it does not compile. */
+    public Sutra page(Map<String, String> files, String pageFile) {
         Folder f = folder(files);
         String text = files.get(pageFile);
         if (f == null || text == null) {
@@ -142,18 +161,7 @@ public final class GenUiAppCompiler implements GenUiAppCheck.Language {
             if (doc == null) {
                 return null;
             }
-            Sutra sutra = new SutraParser(g.withApps(name -> doc)).parse(asScreen(text), f.named().getOrDefault(pageFile, pageFile), "genui");
-            Map<String, Map<String, Object>> out = new LinkedHashMap<>();
-            if (sutra.extension(ElementPanel.DECLARATIONS) instanceof Map<?, ?> m) {
-                for (Map.Entry<?, ?> e : m.entrySet()) {
-                    if (e.getValue() instanceof Map<?, ?> d) {
-                        Map<String, Object> one = new LinkedHashMap<>();
-                        d.forEach((k, v) -> one.put(String.valueOf(k), v));
-                        out.put(String.valueOf(e.getKey()), Collections.unmodifiableMap(one));
-                    }
-                }
-            }
-            return Collections.unmodifiableMap(out);
+            return new SutraParser(g.withApps(name -> doc)).parse(asScreen(text), f.named().getOrDefault(pageFile, pageFile), "genui");
         } catch (RuntimeException e) {                      // a SutraException included: the page does not compile
             return null;
         }

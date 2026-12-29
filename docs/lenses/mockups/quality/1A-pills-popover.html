@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<!--
+  Project Drishti · Any data. Any domain. One grammar.
+
+  Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+  All rights reserved.
+
+  PROPRIETARY AND CONFIDENTIAL.
+
+  This file is the confidential and proprietary property of Ashutosh Sinha.
+  Unauthorised copying, use, modification, distribution or disclosure of this
+  file, via any medium, is strictly prohibited except with the express prior
+  written permission of the copyright holder.
+
+  See the LICENSE file in the root of this repository for the full terms.
+
+  A screen mock-up (quality/1A-pills-popover.html), self-contained: system fonts, everything inline, nothing from a CDN.
+  Screen 1: the held / quality pills on a panel, a grid header and a home card. See README.md beside it. Sample figures only. Dark theme by default; #light for light.
+  Phone first: the same screen is drawn twice, in a phone frame (390 px) and a desktop frame; container queries do the layout.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data quality badge: A, corner pills and popover</title>
+<script>if(location.hash.indexOf('light')>=0)document.documentElement.classList.add('light');</script>
+<style>
+:root{--bg:#0e1628;--bg2:#121c33;--panel:#16213a;--panel2:#1b2744;--line:#26345a;--ink:#e7ecf5;--muted:#93a0b8;--amber:#e8a33a;--link:#7fb2ff;--ok:#5fd39a;--warn:#f2c14e;--bad:#ff7a7a;--onacc:#14100a;--sans:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;--mono:ui-monospace,Menlo,Consolas,monospace;color-scheme:dark}
+html.light{--bg:#f7f5f0;--bg2:#efebe3;--panel:#fff;--panel2:#faf8f4;--line:#e2dcd0;--ink:#172440;--muted:#55607a;--amber:#985b0a;--link:#1f5fc4;--ok:#1b784c;--warn:#8a6100;--bad:#b42323;--onacc:#fff;color-scheme:light}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg2);color:var(--ink);font:13px/1.4 var(--sans)}
+.mono{font-family:var(--mono)}.muted{color:var(--muted)}a{color:var(--link)}.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+.stage{display:flex;gap:24px;padding:16px;align-items:flex-start;flex-wrap:wrap}
+.stage>section>h2{margin:0 0 6px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.frame{container-type:inline-size;background:var(--bg);border:1px solid var(--line);border-radius:14px;overflow:hidden;position:relative}
+.frame.phone{width:390px;min-height:780px;border-radius:28px;border-width:6px}.frame.desk{width:1180px;min-height:780px}
+.bar{display:flex;gap:10px;align-items:center;padding:6px 12px;border-bottom:1px solid var(--line);background:var(--bg2)}.brand{font-weight:700;letter-spacing:.12em;color:var(--amber)}
+.app{padding:10px;display:flex;flex-direction:column;gap:10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+h3{margin:0;font-size:13px}h4{margin:0 0 6px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1 1 240px}
+table{border-collapse:collapse;width:100%}th,td{padding:5px 7px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}th{color:var(--muted);font-size:11.5px;font-weight:600;background:var(--panel2)}td.n,th.n{text-align:right}
+.pill{display:inline-flex;gap:4px;align-items:center;padding:1px 8px;border-radius:10px;font-size:11.5px;border:1px solid var(--line);background:none;color:var(--ink);cursor:pointer;font-family:inherit}
+.pill.danger{color:var(--bad);border-color:var(--bad)}.pill.warn{color:var(--warn);border-color:var(--warn)}.pill.info{color:var(--link);border-color:var(--link)}.pill.ok{color:var(--ok);border-color:var(--ok)}.pill.muted{color:var(--muted)}
+.pill.on{background:var(--panel2);font-weight:600}
+button{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:5px 10px;cursor:pointer;color:var(--ink);font-family:inherit;font-size:12.5px;min-height:32px}button.pri{background:var(--amber);color:var(--onacc);border-color:var(--amber);font-weight:600}button.dng{color:var(--bad);border-color:var(--bad)}
+input,select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px;color:var(--ink);font-family:inherit;font-size:12.5px}
+.note{border-left:3px solid var(--amber);padding:6px 10px;background:var(--panel2);color:var(--muted);border-radius:0 6px 6px 0}
+.banner{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border:1px solid var(--bad);border-left-width:4px;border-radius:6px;padding:8px 10px;background:color-mix(in srgb,var(--bad) 10%,var(--panel))}
+.banner.w{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 9%,var(--panel))}
+.pop{background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 28px rgba(0,0,0,.45);padding:10px 12px;width:330px}
+.pop h5{margin:0 0 6px;display:flex;gap:8px;align-items:center;font-size:12.5px}.pop p{margin:4px 0}.pop hr{border:0;border-top:1px solid var(--line);margin:8px 0}
+.pop ul{margin:4px 0 6px 16px;padding:0}.pop li{margin:2px 0}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);border-radius:14px 14px 0 0;padding:10px 14px 16px;box-shadow:0 -10px 30px rgba(0,0,0,.5)}
+.sheet .grab{width:40px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 8px}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.45)}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--warn);margin-left:4px;vertical-align:middle}
+.dot.d{background:var(--bad)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:12px}.kv dt{color:var(--muted)}.kv dd{margin:0}
+.spark{display:flex;gap:2px;align-items:flex-end;height:26px}.spark i{display:block;width:8px;background:var(--warn);border-radius:1px}.spark i.z{background:var(--line)}.spark i.b{background:var(--bad)}
+.hide-phone{display:none}.only-phone{display:block}
+@container (min-width:700px){.hide-phone{display:revert}.only-phone{display:none}}
+
+</style>
+</head>
+<body>
+<div class="stage">
+<section><h2>Phone (390 px)</h2><div class="frame phone" id="p"></div></section>
+<section><h2>Desktop</h2><div class="frame desk" id="d"></div></section>
+</div>
+<template id="screen">
+<div class="bar"><span class="brand">DRISHTI</span><span class="muted">Market risk &rsaquo; Morning view</span><span class="muted" style="margin-left:auto">mira (risk analyst)</span></div>
+<div class="app">
+ <div class="card" style="position:relative">
+  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><h3>Market risk by desk</h3>
+   <span class="pill danger" aria-haspopup="dialog" aria-expanded="true"><span aria-hidden="true">&#9940;</span>Held</span>
+   <span class="pill warn" aria-haspopup="dialog"><span aria-hidden="true">&#9888;</span>3 checks failed</span>
+   <span class="pill muted">+1</span><span class="muted" style="margin-left:auto">2026-12-24</span></div>
+  <table style="margin-top:8px"><tr><th>Desk</th><th class="n">VaR 99%</th><th class="n hide-phone">ES 97.5%</th><th class="n hide-phone">Positions</th></tr>
+  <tr><td>Rates</td><td class="n">4,812,300</td><td class="n hide-phone">6,120,410</td><td class="n hide-phone">81,204</td></tr>
+  <tr><td>Credit</td><td class="n">2,104,900</td><td class="n hide-phone">2,870,115</td><td class="n hide-phone">54,331</td></tr>
+  <tr><td>FX</td><td class="n">1,220,450</td><td class="n hide-phone">1,603,200</td><td class="n hide-phone">40,118</td></tr>
+  <tr><td>Commodities</td><td class="n">980,020</td><td class="n hide-phone">1,301,770</td><td class="n hide-phone">72,657</td></tr></table>
+  <div data-only="d" style="position:absolute;left:150px;top:36px;z-index:3"><div class="pop" style="" role="dialog" aria-label="Market risk by desk: Held, 3 checks failed">
+ <h5><span class="pill danger">&#9940; Held</span><span>positions &middot; 2026-12-24</span></h5>
+ <p>Placed by the rule <b>unique trade key</b> at 06:12: 214 keys are seen more than once. Official results for this date are not published until the hold is released.</p>
+ <p class="muted">Who can release: Data owners (Market risk).</p>
+ <hr>
+ <h5><span class="pill warn">&#9888; 3 checks failed</span></h5>
+ <ul><li><b>Unique trade key</b> &middot; 214 of 248,310 rows (hold)</li><li><b>Desk is known</b> &middot; 12 rows have a desk not in the desk list (warn)</li><li><b>Row count against the load</b> &middot; 248,310 of 248,524 announced (warn)</li></ul>
+ <p class="muted">Checked 06:12 &middot; 2 open issues</p>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><a href="#">Open issues (2)</a><a href="#">See rows</a><a href="#">Data quality</a><span style="flex:1"></span><button>Close</button></div>
+</div></div>
+ </div>
+ <div class="card">
+  <div style="display:flex;gap:8px;align-items:center"><h3>Positions</h3><span class="pill warn"><span aria-hidden="true">&#9888;</span>3 checks failed</span><span class="muted" style="margin-left:auto">grid</span></div>
+  <div style="overflow:auto;margin-top:8px"><table><tr><th>Trade id<span class="dot d" title="Unique trade key: 214 keys seen more than once"></span></th><th>Desk<span class="dot" title="Desk is known: 12 rows have a desk not in the desk list"></span></th><th>Book</th><th class="n">Notional</th></tr>
+  <tr><td class="mono">T-1004417</td><td>Rates</td><td>RT-NY-3</td><td class="n">25,000,000</td></tr><tr><td class="mono">T-1004418</td><td>FX</td><td>FX-LDN-1</td><td class="n">8,400,000</td></tr></table></div>
+  <p class="muted" style="margin:6px 0 0">A dot on a column header names the failed rule; hover or tap it for the words. No per-cell marks.</p>
+ </div>
+ <div class="row">
+  <div class="card"><div style="display:flex;gap:6px;align-items:center"><b>Firm VaR</b><span class="pill danger" style="margin-left:auto"><span aria-hidden="true">&#9940;</span>Held</span></div><div style="font-size:22px;font-weight:700;margin-top:4px">9,117,670</div><div class="muted">home card &middot; same pill in its frame</div></div>
+  <div class="card hide-phone"><div style="display:flex;gap:6px;align-items:center"><b>Limit use</b></div><div style="font-size:22px;font-weight:700;margin-top:4px">71%</div><div class="muted">no mark: its kinds passed</div></div>
+ </div>
+</div>
+<div data-only="p"><div class="scrim"></div><div class="sheet"><div class="grab"></div><div class="pop" style="width:auto;box-shadow:none;border:0;padding:0" role="dialog" aria-label="Market risk by desk: Held, 3 checks failed">
+ <h5><span class="pill danger">&#9940; Held</span><span>positions &middot; 2026-12-24</span></h5>
+ <p>Placed by the rule <b>unique trade key</b> at 06:12: 214 keys are seen more than once. Official results for this date are not published until the hold is released.</p>
+ <p class="muted">Who can release: Data owners (Market risk).</p>
+ <hr>
+ <h5><span class="pill warn">&#9888; 3 checks failed</span></h5>
+ <ul><li><b>Unique trade key</b> &middot; 214 of 248,310 rows (hold)</li><li><b>Desk is known</b> &middot; 12 rows have a desk not in the desk list (warn)</li><li><b>Row count against the load</b> &middot; 248,310 of 248,524 announced (warn)</li></ul>
+ <p class="muted">Checked 06:12 &middot; 2 open issues</p>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><a href="#">Open issues (2)</a><a href="#">See rows</a><a href="#">Data quality</a><span style="flex:1"></span><button>Close</button></div>
+</div></div></div>
+
+</template>
+<script>
+['p','d'].forEach(function(id){var f=document.getElementById(id);f.appendChild(document.getElementById('screen').content.cloneNode(true));f.querySelectorAll('[data-only]').forEach(function(e){if(e.getAttribute('data-only')!==id)e.remove();});});
+</script>
+</body>
+</html>

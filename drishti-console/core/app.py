@@ -377,6 +377,7 @@ def create_app(settings: Settings) -> FastAPI:
                         workspace_routes, collab_routes, thread_routes, collab_admin_routes, embed_admin_routes, connector_routes, form_routes, role_home_routes)
 
     from routes import edition_routes
+    from routes import quality_routes
     from routes import data_out_routes
     from routes import elements_routes, render_routes
     from routes import explain_routes, genui_routes
@@ -778,6 +779,7 @@ def create_app(settings: Settings) -> FastAPI:
     app.include_router(pack_routes.router)
     app.include_router(connector_designer_routes.router)
     app.include_router(approval_routes.router)          # the one Approvals queue (THIN_CONSOLE_DESIGN.md section 8.2) and the old review pages' redirects
+    app.include_router(quality_routes.router)           # Data quality and the Issues inbox (DATA_QUALITY.md section 6)
     app.include_router(ship_routes.router)
     app.include_router(admin_routes.router)
     app.include_router(help_routes.router)

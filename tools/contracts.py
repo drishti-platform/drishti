@@ -931,6 +931,12 @@ def schema_problems(contract: dict) -> list[str]:
     return [f"{'/'.join(str(p) for p in e.absolute_path) or '(top)'}: {e.message}" for e in sorted(v.iter_errors(contract), key=lambda e: list(e.absolute_path))]
 
 
+def shipped_rule_problems(contract: dict) -> list[str]:
+    """A shipped contract's rules only warn: a site makes a rule hold in its own override (<data>/quality/config/<pack>.yaml), never the pack."""
+    return [f"validation/{i}: on-fail hold in a shipped contract: every shipped rule warns; a site holds on it in its quality override"
+            for i, r in enumerate(contract.get("validation") or []) if isinstance(r, dict) and r.get("on-fail") == "hold"]
+
+
 def _family(t: str) -> str:
     return "number" if t in NUMBER else {"id": "text", "timestamp": "date"}.get(t, t)
 
@@ -1002,7 +1008,7 @@ def check(packs_dir: Path = PACKS, testdata: Path = TESTDATA, data: bool = True)
         if c is None:
             out.append(f"{cmd['code']} ({cmd['kind']}): no contract: run  drishti.py contract bootstrap {cmd['kind']} --write")
             continue
-        probs = schema_problems(c)
+        probs = schema_problems(c) + shipped_rule_problems(c)
         for k, want in (("kind", cmd["kind"]), ("pack", cmd["pack"]), ("mnemonic", cmd["code"])):
             if c.get(k) != want:
                 probs.append(f"{k} is '{c.get(k)}', the pack says '{want}'")
@@ -1037,7 +1043,7 @@ def _contract_files(packs_dir: Path) -> list[Path]:
 def planned_problems(c: dict, f: Path, codes: set[str]) -> list[str]:
     """A planned contract: an input designed before its data exists (no command, no data, no test data yet). It must be valid, name
     its own pack and file, and keep its proposed mnemonic free of the commands that exist."""
-    probs = schema_problems(c)
+    probs = schema_problems(c) + shipped_rule_problems(c)
     stem = f.name.removesuffix(".contract.yaml")
     if c.get("kind") != stem:
         probs.append(f"kind is '{c.get('kind')}', the file says '{stem}'")

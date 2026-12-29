@@ -779,6 +779,42 @@ class BackendClient:
         """approve, reject, withdraw, or questions (ask)."""
         return await self._send("POST", f"/approvals/{quote(kind)}/{quote(id_, safe=':@~+')}/{action}", ident, json=body)
 
+    # -- data quality and data issues (DATA_QUALITY.md) ------------------------------------------------------------
+    async def quality_state(self, kind: str, date: str, ident) -> dict:
+        return await self._send("GET", "/quality/state", ident, params={"kind": kind, "date": date})
+
+    async def quality_rules(self, kind: str, ident) -> dict:
+        return await self._send("GET", "/quality/rules", ident, params={"kind": kind})
+
+    async def quality_results(self, kind: str, ident, date: str = "", start: str = "", end: str = "", limit: int = 500) -> dict:
+        """The newest result of each rule on ``date``, or every result from ``start`` to ``end`` (the trend)."""
+        q = {"kind": kind, "limit": str(limit), **({"date": date} if date else {"from": start, "to": end})}
+        return await self._send("GET", "/quality/results", ident, params=q)
+
+    async def quality_holds(self, kind: str, date: str, ident, active: bool = True) -> dict:
+        q = {"active": "true" if active else "false", **({"kind": kind} if kind else {}), **({"date": date} if date else {})}
+        return await self._send("GET", "/quality/holds", ident, params=q)
+
+    async def quality_run(self, kind: str, date: str, ident) -> dict:
+        return await self._send("POST", "/quality/run", ident, json={"kind": kind, "date": date})
+
+    async def quality_place(self, kind: str, date: str, reason: str, ident) -> dict:
+        return await self._send("POST", "/quality/holds", ident, json={"kind": kind, "date": date, "reason": reason})
+
+    async def quality_release(self, id_: str, reason: str, ident) -> dict:
+        return await self._send("DELETE", f"/quality/holds/{quote(id_, safe='')}", ident, params={"reason": reason})
+
+    async def issues_list(self, ident, state: str = "", kind: str = "", mine: bool = False, limit: int = 200) -> dict:
+        q = {"limit": str(limit), **({"state": state} if state else {}), **({"kind": kind} if kind else {}), **({"mine": "true"} if mine else {})}
+        return await self._send("GET", "/issues", ident, params=q)
+
+    async def issue(self, id_: str, ident) -> dict:
+        return await self._send("GET", f"/issues/{quote(id_, safe='')}", ident)
+
+    async def issue_act(self, id_: str, action: str, body: dict, ident) -> dict:
+        """acknowledge, resolve, waive, reopen or assign: ``{reason, user, until}``."""
+        return await self._send("POST", f"/issues/{quote(id_, safe='')}/{action}", ident, json=body)
+
     async def admin_alerts(self, ident) -> dict:
         """``{rules, boards, platform}``: everyone's rules, the board tiles that notify, the platform alerts (administrators)."""
         return await self._get("/admin/alerts", ident)

@@ -294,6 +294,13 @@ the module off, the engine off, a read-only API token on a write, the provider's
 `OperationsClusterTest` an operation placed on another node (the same answer as the REST path through this node, computed there only) and
 that node down (the same `503 DRS-1032`).
 
+**Data quality: `kernel.quality()` (kernel API 1.2).** A module reports what its intake refused as a `Finding` (kind, business date, rule,
+`warn` or `hold`, rows checked and failing, words, at most 20 sample keys): `kernel.quality().report(finding)`; the kernel keeps it as a result of
+the kind and date and opens or resolves its issue. `state(kind, date)` answers `passed`, `warned`, `failed`, `held`, `checking` or `not-checked`.
+Before an official publish a module calls `requirePublishable(inputKinds, date)`, which throws `Kernel.Refused` (`409 DRS-4091`) while an input is
+under a data hold or still being checked. Without the data quality capability `quality()` is `Quality.NONE`: nothing is kept and everything is
+publishable. An engine reports the same through its answer (`Answer.findings`, engine API 0.1.12). See [DATA_QUALITY.md](../guides/DATA_QUALITY.md).
+
 `TypedCallParityTest` holds the parity: every call the Homes make, typed and over REST, for an administrator, a masked role, a
 row-ruled role, a role the kind is closed to, a lens, an earlier date box, another language, a read-only API token and a scoped one, several
 people at once, and again with the business today fixed. The market-data Home calls these services: a module's Spring

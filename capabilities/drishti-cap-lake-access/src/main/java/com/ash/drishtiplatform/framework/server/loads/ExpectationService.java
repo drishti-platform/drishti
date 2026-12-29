@@ -162,6 +162,13 @@ public final class ExpectationService implements AutoCloseable {
         for (Pack p : loads.loadedPacks()) {
             LoadsConfig cfg = loads.configs().effective(p);
             for (State s : states(p, now)) {
+                for (java.util.function.Consumer<State> l : listeners) {
+                    try {
+                        l.accept(s);                                  // data quality: a late, missing or failed load is an issue; a landed one closes it
+                    } catch (RuntimeException e) {
+                        org.slf4j.LoggerFactory.getLogger(ExpectationService.class).warn("a load expectation listener failed: {}", e.getMessage());
+                    }
+                }
                 if (LATE.equals(s.state()) || MISSING.equals(s.state())) {
                     if (loads.store().flagLate(p.name(), s.kind(), s.businessDate(), now)) {
                         flagged.add(s);
@@ -176,6 +183,13 @@ public final class ExpectationService implements AutoCloseable {
             }
         }
         return flagged;
+    }
+
+    private final List<java.util.function.Consumer<State>> listeners = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    /** Calls {@code listener} with every expected load's state at each pass (data quality opens and closes the load issues from it). */
+    public void onState(java.util.function.Consumer<State> listener) {
+        listeners.add(listener);
     }
 
     /** The late flags per pack (what Health shows), for the page. */

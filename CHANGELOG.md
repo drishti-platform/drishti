@@ -36,6 +36,26 @@
   `/help/capability-statement`; `/about/competitive` leads there) says what Drishti does well, what it lacks, what is planned and how to pitch it, and names no
   other company's product. The guard's list gains more BI product names.
 - **The BI guide describes Drishti on its own terms.** The comparison section is replaced by a list of what Drishti BI does and what is not built yet. The reference's formula map is now the **measures cookbook**, and the model editor's button reads **Convert a measure formula**; Other BI product names are added to the guard's list.
+- **Data quality: checks after every load, data holds and issues** ([DATA_QUALITY.md](docs/guides/DATA_QUALITY.md), tutorial 33). The rules of a kind's
+  data contract (and those its fields imply) run after each ready load in one pass over the named columns: `required`, `unique`, `enum`, `pattern`,
+  `range`, `type`, `link`, and the new `row-count` (against the announced rows, earlier dates or a range) and `total` (against another kind or the
+  previous date). A rule may carry `name`, `on-fail` (`warn`, the default, or `hold`) and `tolerance`; every shipped rule warns, and a site makes a
+  rule hold in its override (`<data>/quality/config/<pack>.yaml`). A failed hold rule places a **data hold**: official publishes that read the kind
+  on that date are refused (`DRS-4091`) until a person with `quality:release` releases it (four-eyes in Approvals when `drishti.quality.release.four-eyes`
+  is on) or a reload passes. Each failure opens an **issue** (open, acknowledged, resolved, waived; owner, due date, thread) that resolves by itself
+  when the rule passes; late, missing and failed loads open issues too. Results are kept 400 days. A load's steps gain `quality`. New: the routes
+  `/api/v1/quality/...` and `/api/v1/issues...`, the commands `drishti.py quality ...` and `drishti.py issues ...`, the permissions `quality:run`,
+  `quality:hold`, `quality:release` and `issues:manage`, the settings `drishti.quality.*`, the tables `quality_result`, `quality_hold` and
+  `data_issue` (created at start), and the capability module `drishti-cap-quality`. The contract check refuses a shipped `on-fail: hold`.
+- **Data quality and Issues pages** (Watch → Data quality, Watch → Issues). The Data quality page of a kind and date: Check again, Place a hold,
+  the hold banner with Release (a dialog with the reason and the four-eyes note; a sheet on a phone), the last ten business dates, one rules table with
+  each rule's trend, the history. The Issues inbox: chips (open and acknowledged, mine, overdue, resolved, waived), one table overdue first, the chosen
+  issue in a drawer beside it (full screen on a phone) with its actions and thread. The new permissions show in Admin → Roles; a token that acts needs
+  the scope `quality:write`. `GET /api/v1/quality/state` also says whether a release needs four-eyes (`fourEyes`). The quality pass has an opt-in
+  timing benchmark (BENCHMARK.md section 12).
+- **Engines report their intake as findings.** A module calls `kernel.quality().report(...)` (kernel API 1.2) and an engine answers
+  `Answer.findings` (engine API 0.1.12); the engine host keeps them as results of the kind and date. Before an official publish a module calls
+  `kernel.quality().requirePublishable(inputKinds, date)`. Drishti API 1.2.0.
 - **A module's start-up work can wait for the cluster too.** A builder of hot files hears when the node's warm-up starts (on a Drishti\*net member, once its members have
   settled), so work done once per cluster at start runs only on the member that builds the date ahead.
 - **Elements 4.2.1 is vendored** (`vendor/drishti-elements/4.2.1/`, replacing 4.2.0; the renderer folder is `static/render/4.2.1/`): a chart category the

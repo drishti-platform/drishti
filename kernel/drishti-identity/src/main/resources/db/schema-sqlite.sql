@@ -664,3 +664,73 @@ CREATE TABLE IF NOT EXISTS drishti_genui_board (
 );
 CREATE INDEX IF NOT EXISTS drishti_genui_board_owner ON drishti_genui_board (owner_user);
 CREATE INDEX IF NOT EXISTS drishti_genui_board_expiry ON drishti_genui_board (expires_ms);
+
+-- Data quality (docs/guides/DATA_QUALITY.md): the result of each rule of each run, the data holds, and the one issue per kind, date and
+-- rule. Counts and at most 20 sample keys, never a row of data. Holds and issues are never deleted (released and closed ones are history);
+-- results older than drishti.quality.results.keep-days are removed. Every node reads the same tables, so every node answers the same state.
+CREATE TABLE IF NOT EXISTS quality_result (
+    run_id        VARCHAR(64)  NOT NULL,
+    pack          VARCHAR(255) NOT NULL,
+    kind          VARCHAR(255) NOT NULL,
+    business_date VARCHAR(10)  NOT NULL,
+    load_id       VARCHAR(255),
+    rule_name     VARCHAR(255) NOT NULL,
+    rule_kind     VARCHAR(32)  NOT NULL,
+    on_fail       VARCHAR(8)   NOT NULL,
+    state         VARCHAR(16)  NOT NULL,
+    checked       BIGINT       NOT NULL,
+    failing       BIGINT       NOT NULL,
+    value         REAL,
+    limit_text    TEXT,
+    sample_keys   TEXT         NOT NULL,
+    words         TEXT         NOT NULL,
+    fields        TEXT         NOT NULL,
+    source        VARCHAR(16)  NOT NULL,
+    at_ms         BIGINT       NOT NULL,
+    PRIMARY KEY (run_id, rule_name)
+);
+CREATE INDEX IF NOT EXISTS ix_quality_result_date ON quality_result (kind, business_date, at_ms);
+CREATE INDEX IF NOT EXISTS ix_quality_result_at ON quality_result (at_ms);
+CREATE TABLE IF NOT EXISTS quality_hold (
+    hold_id        VARCHAR(64)  PRIMARY KEY,
+    pack           VARCHAR(255) NOT NULL,
+    kind           VARCHAR(255) NOT NULL,
+    business_date  VARCHAR(10)  NOT NULL,
+    rule_name      VARCHAR(255),
+    run_id         VARCHAR(64),
+    reason         TEXT         NOT NULL,
+    placed_by      VARCHAR(255) NOT NULL,
+    placed_at_ms   BIGINT       NOT NULL,
+    state          VARCHAR(16)  NOT NULL,
+    released_by    VARCHAR(255),
+    released_at_ms BIGINT,
+    release_reason TEXT
+);
+CREATE INDEX IF NOT EXISTS ix_quality_hold_date ON quality_hold (kind, business_date, state);
+CREATE TABLE IF NOT EXISTS data_issue (
+    issue_id      VARCHAR(32)  PRIMARY KEY,
+    seq           BIGINT       NOT NULL UNIQUE,
+    title         TEXT         NOT NULL,
+    source        VARCHAR(16)  NOT NULL,
+    pack          VARCHAR(255) NOT NULL,
+    kind          VARCHAR(255) NOT NULL,
+    business_date VARCHAR(10)  NOT NULL,
+    rule_name     VARCHAR(255) NOT NULL,
+    columns_json  TEXT         NOT NULL,
+    sample_keys   TEXT         NOT NULL,
+    severity      VARCHAR(8)   NOT NULL,
+    state         VARCHAR(16)  NOT NULL,
+    owner_user    VARCHAR(255),
+    due           VARCHAR(10),
+    reason_code   VARCHAR(64),
+    reason        TEXT,
+    waived_until  VARCHAR(10),
+    opened_by     VARCHAR(255) NOT NULL,
+    opened_at_ms  BIGINT       NOT NULL,
+    updated_at_ms BIGINT       NOT NULL,
+    last_run      VARCHAR(64),
+    failing       BIGINT       NOT NULL,
+    reminded      VARCHAR(10),
+    UNIQUE (kind, business_date, rule_name)
+);
+CREATE INDEX IF NOT EXISTS ix_data_issue_state ON data_issue (state, due);

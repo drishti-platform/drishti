@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<!--
+  Project Drishti · Any data. Any domain. One grammar.
+
+  Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+  All rights reserved.
+
+  PROPRIETARY AND CONFIDENTIAL.
+
+  This file is the confidential and proprietary property of Ashutosh Sinha.
+  Unauthorised copying, use, modification, distribution or disclosure of this
+  file, via any medium, is strictly prohibited except with the express prior
+  written permission of the copyright holder.
+
+  See the LICENSE file in the root of this repository for the full terms.
+
+  A screen mock-up (quality/3B-cards-by-due-timeline.html), self-contained: system fonts, everything inline, nothing from a CDN.
+  Screen 3: issues as cards grouped by due; the detail is one timeline of state changes and comments (a second page on a phone). See README.md beside it. Sample figures only. Dark theme by default; #light for light.
+  Phone first: the same screen is drawn twice, in a phone frame (390 px) and a desktop frame; container queries do the layout.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Issues: B, cards grouped by due and a timeline</title>
+<script>if(location.hash.indexOf('light')>=0)document.documentElement.classList.add('light');</script>
+<style>
+:root{--bg:#0e1628;--bg2:#121c33;--panel:#16213a;--panel2:#1b2744;--line:#26345a;--ink:#e7ecf5;--muted:#93a0b8;--amber:#e8a33a;--link:#7fb2ff;--ok:#5fd39a;--warn:#f2c14e;--bad:#ff7a7a;--onacc:#14100a;--sans:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;--mono:ui-monospace,Menlo,Consolas,monospace;color-scheme:dark}
+html.light{--bg:#f7f5f0;--bg2:#efebe3;--panel:#fff;--panel2:#faf8f4;--line:#e2dcd0;--ink:#172440;--muted:#55607a;--amber:#985b0a;--link:#1f5fc4;--ok:#1b784c;--warn:#8a6100;--bad:#b42323;--onacc:#fff;color-scheme:light}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg2);color:var(--ink);font:13px/1.4 var(--sans)}
+.mono{font-family:var(--mono)}.muted{color:var(--muted)}a{color:var(--link)}.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+.stage{display:flex;gap:24px;padding:16px;align-items:flex-start;flex-wrap:wrap}
+.stage>section>h2{margin:0 0 6px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.frame{container-type:inline-size;background:var(--bg);border:1px solid var(--line);border-radius:14px;overflow:hidden;position:relative}
+.frame.phone{width:390px;min-height:780px;border-radius:28px;border-width:6px}.frame.desk{width:1180px;min-height:780px}
+.bar{display:flex;gap:10px;align-items:center;padding:6px 12px;border-bottom:1px solid var(--line);background:var(--bg2)}.brand{font-weight:700;letter-spacing:.12em;color:var(--amber)}
+.app{padding:10px;display:flex;flex-direction:column;gap:10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+h3{margin:0;font-size:13px}h4{margin:0 0 6px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1 1 240px}
+table{border-collapse:collapse;width:100%}th,td{padding:5px 7px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}th{color:var(--muted);font-size:11.5px;font-weight:600;background:var(--panel2)}td.n,th.n{text-align:right}
+.pill{display:inline-flex;gap:4px;align-items:center;padding:1px 8px;border-radius:10px;font-size:11.5px;border:1px solid var(--line);background:none;color:var(--ink);cursor:pointer;font-family:inherit}
+.pill.danger{color:var(--bad);border-color:var(--bad)}.pill.warn{color:var(--warn);border-color:var(--warn)}.pill.info{color:var(--link);border-color:var(--link)}.pill.ok{color:var(--ok);border-color:var(--ok)}.pill.muted{color:var(--muted)}
+.pill.on{background:var(--panel2);font-weight:600}
+button{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:5px 10px;cursor:pointer;color:var(--ink);font-family:inherit;font-size:12.5px;min-height:32px}button.pri{background:var(--amber);color:var(--onacc);border-color:var(--amber);font-weight:600}button.dng{color:var(--bad);border-color:var(--bad)}
+input,select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px;color:var(--ink);font-family:inherit;font-size:12.5px}
+.note{border-left:3px solid var(--amber);padding:6px 10px;background:var(--panel2);color:var(--muted);border-radius:0 6px 6px 0}
+.banner{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border:1px solid var(--bad);border-left-width:4px;border-radius:6px;padding:8px 10px;background:color-mix(in srgb,var(--bad) 10%,var(--panel))}
+.banner.w{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 9%,var(--panel))}
+.pop{background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 28px rgba(0,0,0,.45);padding:10px 12px;width:330px}
+.pop h5{margin:0 0 6px;display:flex;gap:8px;align-items:center;font-size:12.5px}.pop p{margin:4px 0}.pop hr{border:0;border-top:1px solid var(--line);margin:8px 0}
+.pop ul{margin:4px 0 6px 16px;padding:0}.pop li{margin:2px 0}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);border-radius:14px 14px 0 0;padding:10px 14px 16px;box-shadow:0 -10px 30px rgba(0,0,0,.5)}
+.sheet .grab{width:40px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 8px}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.45)}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--warn);margin-left:4px;vertical-align:middle}
+.dot.d{background:var(--bad)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:12px}.kv dt{color:var(--muted)}.kv dd{margin:0}
+.spark{display:flex;gap:2px;align-items:flex-end;height:26px}.spark i{display:block;width:8px;background:var(--warn);border-radius:1px}.spark i.z{background:var(--line)}.spark i.b{background:var(--bad)}
+.hide-phone{display:none}.only-phone{display:block}
+@container (min-width:700px){.hide-phone{display:revert}.only-phone{display:none}}
+
+</style>
+</head>
+<body>
+<div class="stage">
+<section><h2>Phone (390 px)</h2><div class="frame phone" id="p"></div></section>
+<section><h2>Desktop</h2><div class="frame desk" id="d"></div></section>
+</div>
+<template id="screen">
+<div class="bar"><span class="brand">DRISHTI</span><span class="muted">Issues</span><span class="muted" style="margin-left:auto">mira (risk analyst)</span></div>
+<div style="display:flex">
+<div class="app" style="flex:1 1 360px;max-width:420px">
+ <div style="display:flex;gap:6px"><input placeholder="Search issues" style="flex:1"><select><option>Open</option><option>All</option></select></div>
+ <h4 style="margin:4px 0 0" class="bad">Overdue</h4><div class="card" style="padding:8px 10px;border-left:4px solid var(--warn)"><div style="display:flex;gap:6px;align-items:center"><b>Row count against the load</b><span class="muted mono" style="margin-left:auto">Q-301</span></div><div class="muted">Trades &middot; 12-18 &middot; owner mira</div><div style="display:flex;gap:6px;margin-top:4px"><span class="pill warn">warn</span><span class="pill info">open</span></div></div>
+ <h4 style="margin:4px 0 0">Due today</h4><div class="card" style="padding:8px 10px;border-left:4px solid var(--bad)"><div style="display:flex;gap:6px;align-items:center"><b>Unique trade key failed</b><span class="muted mono" style="margin-left:auto">Q-311</span></div><div class="muted">Positions &middot; 12-24 &middot; owner raj</div><div style="display:flex;gap:6px;margin-top:4px"><span class="pill danger">hold</span><span class="pill warn">acknowledged</span></div></div>
+ <h4 style="margin:4px 0 0">Later</h4><div class="card" style="padding:8px 10px;border-left:4px solid var(--warn)"><div style="display:flex;gap:6px;align-items:center"><b>Load is late</b><span class="muted mono" style="margin-left:auto">Q-309</span></div><div class="muted">Market data &middot; 12-24 &middot; owner &ndash;</div><div style="display:flex;gap:6px;margin-top:4px"><span class="pill warn">warn</span><span class="pill info">open</span></div></div><div class="card" style="padding:8px 10px;border-left:4px solid var(--warn)"><div style="display:flex;gap:6px;align-items:center"><b>Desk is known</b><span class="muted mono" style="margin-left:auto">Q-310</span></div><div class="muted">Positions &middot; 12-24 &middot; owner &ndash;</div><div style="display:flex;gap:6px;margin-top:4px"><span class="pill warn">warn</span><span class="pill info">open</span></div></div>
+</div>
+<div class="app hide-phone" style="flex:1 1 600px;border-left:1px solid var(--line)">
+ <div style="display:flex;gap:8px;align-items:center"><b style="font-size:15px">Q-311 &middot; Unique trade key failed</b><span style="flex:1"></span><button>Assign...</button><button>Resolve</button><button>Waive...</button></div>
+ <div style="display:flex;gap:4px;align-items:center"><span class="pill muted">open</span>&rarr;<span class="pill warn on">acknowledged</span>&rarr;<span class="pill muted">resolved / waived</span></div>
+ <div class="row"><div class="card"><dl class="kv"><dt>Subject</dt><dd>Positions &middot; 2026-12-24 &middot; trade id</dd><dt>Owner</dt><dd>raj</dd><dt>Due</dt><dd>today</dd></dl></div><div class="card"><dl class="kv"><dt>Failing</dt><dd>214 rows</dd><dt>Severity</dt><dd>hold</dd><dt>Rows</dt><dd><a href="#">See rows</a></dd></dl></div></div>
+ <div class="card"><h4>Timeline</h4><div style="border-left:2px solid var(--line);padding-left:10px;display:flex;flex-direction:column;gap:6px">
+<div><span class="muted">06:12</span> opened by the rule &middot; 214 rows</div><div><span class="muted">06:40</span> <b>raj</b>: Two amendments arrived twice from the trade feed.</div><div><span class="muted">06:41</span> acknowledged &middot; owner raj</div></div>
+<div style="display:flex;gap:6px;margin-top:8px"><input placeholder="Write a comment" style="flex:1"><button>Send</button></div></div>
+</div>
+</div>
+
+</template>
+<script>
+['p','d'].forEach(function(id){var f=document.getElementById(id);f.appendChild(document.getElementById('screen').content.cloneNode(true));f.querySelectorAll('[data-only]').forEach(function(e){if(e.getAttribute('data-only')!==id)e.remove();});});
+</script>
+</body>
+</html>

@@ -76,7 +76,7 @@ final class OutputGate {
             }
             out.add(mask.isEmpty() ? t : new Masked(t, mask));
         }
-        return new Answer(answer.status(), out, answer.missing(), answer.stamp(), answer.notes());
+        return new Answer(answer.status(), out, answer.missing(), answer.stamp(), answer.notes(), answer.findings());
     }
 
     /**

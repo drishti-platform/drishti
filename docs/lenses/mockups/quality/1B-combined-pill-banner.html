@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<!--
+  Project Drishti · Any data. Any domain. One grammar.
+
+  Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+  All rights reserved.
+
+  PROPRIETARY AND CONFIDENTIAL.
+
+  This file is the confidential and proprietary property of Ashutosh Sinha.
+  Unauthorised copying, use, modification, distribution or disclosure of this
+  file, via any medium, is strictly prohibited except with the express prior
+  written permission of the copyright holder.
+
+  See the LICENSE file in the root of this repository for the full terms.
+
+  A screen mock-up (quality/1B-combined-pill-banner.html), self-contained: system fonts, everything inline, nothing from a CDN.
+  Screen 1: one combined pill, an inline hold line under the heading, a tabbed popover. See README.md beside it. Sample figures only. Dark theme by default; #light for light.
+  Phone first: the same screen is drawn twice, in a phone frame (390 px) and a desktop frame; container queries do the layout.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data quality badge: B, one combined pill and a hold line</title>
+<script>if(location.hash.indexOf('light')>=0)document.documentElement.classList.add('light');</script>
+<style>
+:root{--bg:#0e1628;--bg2:#121c33;--panel:#16213a;--panel2:#1b2744;--line:#26345a;--ink:#e7ecf5;--muted:#93a0b8;--amber:#e8a33a;--link:#7fb2ff;--ok:#5fd39a;--warn:#f2c14e;--bad:#ff7a7a;--onacc:#14100a;--sans:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;--mono:ui-monospace,Menlo,Consolas,monospace;color-scheme:dark}
+html.light{--bg:#f7f5f0;--bg2:#efebe3;--panel:#fff;--panel2:#faf8f4;--line:#e2dcd0;--ink:#172440;--muted:#55607a;--amber:#985b0a;--link:#1f5fc4;--ok:#1b784c;--warn:#8a6100;--bad:#b42323;--onacc:#fff;color-scheme:light}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg2);color:var(--ink);font:13px/1.4 var(--sans)}
+.mono{font-family:var(--mono)}.muted{color:var(--muted)}a{color:var(--link)}.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+.stage{display:flex;gap:24px;padding:16px;align-items:flex-start;flex-wrap:wrap}
+.stage>section>h2{margin:0 0 6px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.frame{container-type:inline-size;background:var(--bg);border:1px solid var(--line);border-radius:14px;overflow:hidden;position:relative}
+.frame.phone{width:390px;min-height:780px;border-radius:28px;border-width:6px}.frame.desk{width:1180px;min-height:780px}
+.bar{display:flex;gap:10px;align-items:center;padding:6px 12px;border-bottom:1px solid var(--line);background:var(--bg2)}.brand{font-weight:700;letter-spacing:.12em;color:var(--amber)}
+.app{padding:10px;display:flex;flex-direction:column;gap:10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+h3{margin:0;font-size:13px}h4{margin:0 0 6px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1 1 240px}
+table{border-collapse:collapse;width:100%}th,td{padding:5px 7px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}th{color:var(--muted);font-size:11.5px;font-weight:600;background:var(--panel2)}td.n,th.n{text-align:right}
+.pill{display:inline-flex;gap:4px;align-items:center;padding:1px 8px;border-radius:10px;font-size:11.5px;border:1px solid var(--line);background:none;color:var(--ink);cursor:pointer;font-family:inherit}
+.pill.danger{color:var(--bad);border-color:var(--bad)}.pill.warn{color:var(--warn);border-color:var(--warn)}.pill.info{color:var(--link);border-color:var(--link)}.pill.ok{color:var(--ok);border-color:var(--ok)}.pill.muted{color:var(--muted)}
+.pill.on{background:var(--panel2);font-weight:600}
+button{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:5px 10px;cursor:pointer;color:var(--ink);font-family:inherit;font-size:12.5px;min-height:32px}button.pri{background:var(--amber);color:var(--onacc);border-color:var(--amber);font-weight:600}button.dng{color:var(--bad);border-color:var(--bad)}
+input,select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px;color:var(--ink);font-family:inherit;font-size:12.5px}
+.note{border-left:3px solid var(--amber);padding:6px 10px;background:var(--panel2);color:var(--muted);border-radius:0 6px 6px 0}
+.banner{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border:1px solid var(--bad);border-left-width:4px;border-radius:6px;padding:8px 10px;background:color-mix(in srgb,var(--bad) 10%,var(--panel))}
+.banner.w{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 9%,var(--panel))}
+.pop{background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 28px rgba(0,0,0,.45);padding:10px 12px;width:330px}
+.pop h5{margin:0 0 6px;display:flex;gap:8px;align-items:center;font-size:12.5px}.pop p{margin:4px 0}.pop hr{border:0;border-top:1px solid var(--line);margin:8px 0}
+.pop ul{margin:4px 0 6px 16px;padding:0}.pop li{margin:2px 0}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);border-radius:14px 14px 0 0;padding:10px 14px 16px;box-shadow:0 -10px 30px rgba(0,0,0,.5)}
+.sheet .grab{width:40px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 8px}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.45)}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--warn);margin-left:4px;vertical-align:middle}
+.dot.d{background:var(--bad)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:12px}.kv dt{color:var(--muted)}.kv dd{margin:0}
+.spark{display:flex;gap:2px;align-items:flex-end;height:26px}.spark i{display:block;width:8px;background:var(--warn);border-radius:1px}.spark i.z{background:var(--line)}.spark i.b{background:var(--bad)}
+.hide-phone{display:none}.only-phone{display:block}
+@container (min-width:700px){.hide-phone{display:revert}.only-phone{display:none}}
+
+</style>
+</head>
+<body>
+<div class="stage">
+<section><h2>Phone (390 px)</h2><div class="frame phone" id="p"></div></section>
+<section><h2>Desktop</h2><div class="frame desk" id="d"></div></section>
+</div>
+<template id="screen">
+<div class="bar"><span class="brand">DRISHTI</span><span class="muted">Market risk &rsaquo; Morning view</span><span class="muted" style="margin-left:auto">mira (risk analyst)</span></div>
+<div class="app">
+ <div class="card" style="position:relative">
+  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><h3>Market risk by desk</h3><span class="pill danger"><span aria-hidden="true">&#9940;</span>Held &middot; 3 checks</span><span class="muted" style="margin-left:auto">2026-12-24</span></div>
+  <div class="banner" style="margin-top:8px;padding:5px 8px"><span aria-hidden="true">&#9940;</span><span><b>Data on hold:</b> positions 2026-12-24 (unique trade key). Figures are shown; official results wait for release.</span><a href="#" style="margin-left:auto">why?</a></div>
+  <table style="margin-top:8px"><tr><th>Desk</th><th class="n">VaR 99%</th><th class="n hide-phone">ES 97.5%</th></tr>
+  <tr><td>Rates</td><td class="n">4,812,300</td><td class="n hide-phone">6,120,410</td></tr><tr><td>Credit</td><td class="n">2,104,900</td><td class="n hide-phone">2,870,115</td></tr><tr><td>FX</td><td class="n">1,220,450</td><td class="n hide-phone">1,603,200</td></tr></table>
+  <div data-only="d" style="position:absolute;right:12px;top:80px;z-index:3"><div class="pop" style="width:380px">
+   <div style="display:flex;gap:6px;margin-bottom:8px"><span class="pill on">Hold</span><span class="pill">Checks (3)</span><span class="pill">Issues (2)</span></div>
+   <p>Placed by the rule <b>unique trade key</b> at 06:12: 214 keys are seen more than once.</p><p class="muted">Who can release: Data owners (Market risk).</p>
+   <div style="display:flex;gap:8px;margin-top:6px"><a href="#">See rows</a><a href="#">Data quality</a><span style="flex:1"></span><button>Close</button></div></div></div>
+ </div>
+ <div class="card">
+  <div style="display:flex;gap:8px;align-items:center"><h3>Positions</h3><span class="pill warn"><span aria-hidden="true">&#9888;</span>3 checks</span></div>
+  <div style="overflow:auto;margin-top:8px"><table><tr><th>Trade id <span class="pill danger" style="padding:0 5px">1</span></th><th>Desk <span class="pill warn" style="padding:0 5px">1</span></th><th>Book</th><th class="n">Notional</th></tr>
+  <tr><td class="mono">T-1004417</td><td>Rates</td><td>RT-NY-3</td><td class="n">25,000,000</td></tr></table></div>
+  <p class="muted" style="margin:6px 0 0">Header shows a count chip per column (number of failed rules on it).</p>
+ </div>
+ <div class="row"><div class="card" style="border-top:3px solid var(--bad)"><div style="display:flex;gap:6px;align-items:center"><b>Firm VaR</b><span class="muted" style="margin-left:auto">&#9940; Held</span></div><div style="font-size:22px;font-weight:700;margin-top:4px">9,117,670</div><div class="muted">home card &middot; coloured top edge + word</div></div></div>
+</div>
+<div data-only="p"><div class="scrim"></div><div class="sheet"><div class="grab"></div>
+ <div style="display:flex;gap:6px;margin-bottom:8px"><span class="pill on">Hold</span><span class="pill">Checks (3)</span><span class="pill">Issues (2)</span></div>
+ <p>Placed by the rule <b>unique trade key</b> at 06:12: 214 keys are seen more than once.</p><p class="muted">Who can release: Data owners (Market risk).</p>
+ <div style="display:flex;gap:8px;margin-top:6px"><a href="#">See rows</a><a href="#">Data quality</a><span style="flex:1"></span><button>Close</button></div></div></div>
+
+</template>
+<script>
+['p','d'].forEach(function(id){var f=document.getElementById(id);f.appendChild(document.getElementById('screen').content.cloneNode(true));f.querySelectorAll('[data-only]').forEach(function(e){if(e.getAttribute('data-only')!==id)e.remove();});});
+</script>
+</body>
+</html>

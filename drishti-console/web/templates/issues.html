@@ -1,0 +1,86 @@
+{#
+  Project Drishti · Any data. Any domain. One grammar.
+
+  Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+  All rights reserved.
+
+  PROPRIETARY AND CONFIDENTIAL.
+
+  This file is the confidential and proprietary property of Ashutosh Sinha.
+  Unauthorised copying, use, modification, distribution or disclosure of this
+  file, via any medium, is strictly prohibited except with the express prior
+  written permission of the copyright holder.
+
+  See the LICENSE file in the root of this repository for the full terms.
+#}
+{# The Issues inbox (DATA_QUALITY.md section 5; the picked mock-up 3A): the chips (open + acknowledged, mine, overdue, resolved, waived),
+   one table of the issues the person may see (an issue shows only when they may open its kind), overdue first, and the chosen issue in a
+   drawer: state, owner, due, the failing count, See rows, the actions and the thread. On a desktop the drawer pushes the table; on a phone
+   it is the whole screen with a way back. Drawn by routes/quality_routes.py; the drawer and the actions are drishti_quality.js. #}
+{% extends "base.html" %}
+{% block title %}Issues · {{ PRODUCT }}{% endblock %}
+{% block screen %}issues{% endblock %}
+{% block body_class %}terminal{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ BASE }}/static/css/drishti_quality.css?v={{ ASSET_V }}">{% endblock %}
+{% block nav %}{% include "terminal/_topbar.html" %}{% endblock %}
+{% block content %}
+<div class="dq-page" data-issues data-open-id="{{ open_id }}" data-me="{{ me.user if me else '' }}">
+  <div class="dq-head">
+    <h1 class="dq-title">Issues</h1>
+    <a class="dq-help" href="{{ BASE }}/help/context/issues" title="Help: data issues" aria-label="Help: data issues"><i class="bi bi-question-circle" aria-hidden="true"></i></a>
+    <nav class="iq-chips" aria-label="Which issues">
+      {% for key, words, _, _, _ in chips %}<a class="iq-chip" href="{{ BASE }}/issues?chip={{ key }}{% if kind %}&amp;kind={{ kind | urlencode }}{% endif %}"{% if chip == key %} aria-current="page"{% endif %}>{{ words }}{% if chip == key %} ({{ rows | length }}){% endif %}</a>{% endfor %}
+    </nav>
+    {% if kind %}<span class="dq-meta">Kind {{ kind }} · <a href="{{ BASE }}/issues?chip={{ chip }}">every kind</a> · <a href="{{ BASE }}/quality?kind={{ kind | urlencode }}">Data quality</a></span>{% endif %}
+  </div>
+  <p class="dq-said" data-iq-said role="status" aria-live="polite">{{ error }}</p>
+  <div class="iq-main" data-iq-main>
+    <section class="dq-card iq-list" aria-labelledby="iqListTitle">
+      <h2 id="iqListTitle" class="visually-hidden">Issues, overdue first</h2>
+      <div class="dq-scroll">
+      <table class="dq-tbl iq-tbl" data-iq-table>
+        <thead><tr><th scope="col">Id</th><th scope="col">Title</th><th scope="col">Kind</th><th scope="col">Date</th><th scope="col">Sev.</th><th scope="col">State</th><th scope="col">Owner</th><th scope="col">Due</th></tr></thead>
+        <tbody>
+        {% for r in rows %}
+          <tr data-iq-row="{{ r.id }}"{% if r.overdue %} class="overdue"{% endif %}>
+            <td><button type="button" class="iq-open mono" data-iq-open="{{ r.id }}">{{ r.id }}</button></td>
+            <td>{{ r.title }}</td><td>{{ r.kind }}</td><td>{{ r.date }}</td>
+            <td class="st-{{ r.severity }}">{{ '⛔ hold' if r.severity == 'hold' else '⚠ warn' }}</td>
+            <td data-iq-state>{{ r.state }}</td><td>{{ r.owner or '–' }}</td>
+            <td class="iq-due">{{ r.due or '' }}{% if r.overdue %} · overdue{% endif %}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="8">No issues here. A failed check opens one; a passing check resolves it.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      <p class="dq-meta">You see an issue only when you may open its kind.</p>
+    </section>
+    <section class="dq-card iq-drawer" data-iq-drawer aria-labelledby="iqTitle" tabindex="-1" hidden>
+      <button type="button" class="dq-btn iq-back" data-iq-close>← Issues</button>
+      <div class="dq-head"><h2 id="iqTitle" data-iq-title></h2><button type="button" class="dq-btn" data-iq-close aria-label="Close the issue">✕</button></div>
+      <p class="dq-meta" data-iq-badges></p>
+      <dl class="iq-facts" data-iq-facts></dl>
+      <div class="iq-actions" role="toolbar" aria-label="Act on the issue">
+        <label for="iqReason" class="visually-hidden">Reason</label>
+        <input id="iqReason" type="text" maxlength="500" placeholder="Why (needed to resolve, waive or reopen)" data-iq-reason>
+        <button type="button" class="dq-btn" data-iq-act="acknowledge">Acknowledge</button>
+        <button type="button" class="dq-btn" data-iq-act="assign">Assign…</button>
+        <button type="button" class="dq-btn" data-iq-act="resolve">Resolve</button>
+        <button type="button" class="dq-btn" data-iq-act="waive">Waive…</button>
+        <button type="button" class="dq-btn" data-iq-act="reopen">Reopen</button>
+      </div>
+      <p class="dq-said" data-iq-act-said role="status" aria-live="polite"></p>
+      <h3 class="dq-sub">Thread</h3>
+      <ol class="iq-thread" data-iq-thread></ol>
+      <form class="iq-actions" data-iq-comment>
+        <label for="iqText" class="visually-hidden">Comment</label>
+        <input id="iqText" type="text" maxlength="2000" placeholder="Write to the people on this issue" data-iq-text>
+        <button type="submit" class="dq-btn">Send</button>
+      </form>
+    </section>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ BASE }}/static/js/drishti_quality.js?v={{ ASSET_V }}"></script>{% endblock %}

@@ -154,6 +154,16 @@ public final class EngineHost implements AutoCloseable {
         }
     }
 
+    /** Where every hosted engine's answer findings go (the server's data quality); set once by the host. */
+    public void findings(java.util.function.Consumer<List<com.ash.drishtiplatform.api.engine.Finding>> sink) {
+        findings = sink;
+        for (HostedEngine h : engines.values()) {
+            h.findings(sink);
+        }
+    }
+
+    private volatile java.util.function.Consumer<List<com.ash.drishtiplatform.api.engine.Finding>> findings;
+
     /** Level 2 of the memory governor over every engine, the one furthest over its floor first; answers the bytes given back. */
     public long yieldIdle(long bytes) {
         long gave = 0;
@@ -774,6 +784,7 @@ public final class EngineHost implements AutoCloseable {
         h.onCulprit(culpritHook);
         h.onRefused(this::answerRefused);
         h.hostNotes(hostNotes);                // every new instance on the board from its creation ("starting")
+        h.findings(findings);
         return h;
     }
 

@@ -116,7 +116,7 @@ public class LoadController {
         Pack found = reach(pack, p);
         LocalDate d = parseDate(date);
         List<Map<String, Object>> rows = loads.store().list(pack, blank(kind), d, blank(status), Math.max(1, Math.min(limit, 1000))).stream()
-                .filter(r -> entitlements.isAdmin(p) || entitlements.mayOpen(p, r.kind())).map(r -> view(r, false)).toList();
+                .filter(r -> entitlements.isAdmin(p) || entitlements.mayOpen(p, r.kind())).map(r -> view(p, r)).toList();
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("pack", found.name());
         out.put("kinds", found.kinds());
@@ -129,7 +129,7 @@ public class LoadController {
         reach(pack, p);
         LoadRecord r = loads.store().find(pack, id).filter(x -> entitlements.isAdmin(p) || entitlements.mayOpen(p, x.kind()))
                 .orElseThrow(() -> new DrishtiException(ErrorCode.LOAD_PACK_NOT_FOUND, "no load '" + id + "' in pack '" + pack + "'"));
-        return view(r, false);
+        return view(p, r);
     }
 
     /** What the pack expects, and today's state of each (and the last few business days'). */
@@ -195,6 +195,22 @@ public class LoadController {
             throw new DrishtiException(ErrorCode.LOAD_PACK_NOT_FOUND, "no loaded pack named '" + pack + "'");
         }
         return found;
+    }
+
+    /**
+     * A load in the history as this reader may see it: a reader with a row rule on the kind (or limited on it) sees no row count (rows,
+     * rejected, entities, the steps' words, the counts of the summary): they are counts of every row of the kind and date, not only theirs.
+     */
+    private Map<String, Object> view(Principal p, LoadRecord r) {
+        boolean limited = entitlements.rowRule(p, r.kind()).isPresent() || entitlements.limited(p, r.kind());
+        return view(limited ? withoutCounts(r) : r, false);
+    }
+
+    /** The load without its row counts: rows, rejected and entities left out, each step its name and result only. */
+    static LoadRecord withoutCounts(LoadRecord r) {
+        List<LoadRecord.Step> steps = r.steps().stream().map(s -> new LoadRecord.Step(s.name(), s.status(), "not shown: your access covers part of the rows", s.ms())).toList();
+        return new LoadRecord(r.id(), r.pack(), r.kind(), r.businessDate(), r.status(), null, null, r.source(), r.batchId(), r.note(), r.receivedAt(),
+                r.receivedBy(), r.attempt(), r.reload(), r.verified(), null, r.alerts(), r.notices(), steps, r.durationMs(), r.done(), r.dayStamp());
     }
 
     private static Map<String, Object> view(LoadRecord r, boolean duplicate) {

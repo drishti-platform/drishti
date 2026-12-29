@@ -166,7 +166,7 @@ overdue issue is told once a day. Each issue has a discussion thread, the same a
 **Data quality page** (Watch → Data quality, `/quality?kind=<kind>&date=<date>`). The kind and date, **Check again** and **Place a
 hold…**; a red banner for each data hold with **Release…**; the last ten business dates, each with its glyph (✓ pass, ⚠ warn, ✗ fail,
 ⊘ not run); one table of the rules (kind, on fail, result, failing, limit and the last ten dates), where a row opens the rule in words and
-its sample of failing keys (left out when part of the kind is outside your access); and the history of the date (checks, holds placed and
+its sample of failing keys (left out, with the counts, when a row rule of yours or a masked column touches the rule); and the history of the date (checks, holds placed and
 released). Release asks for a reason in a dialog (a sheet at the bottom on a phone); with four-eyes on it says the release goes to
 Approvals. With no kind named, the page lists the data holds in place on the kinds you may open.
 
@@ -247,7 +247,13 @@ netting sets with no trade on the date.
   are in each state, the holds, and the columns of failed rules with the rule's name.
 - A hold placed by a rule or an engine finding gives as its reason the rule's name only ("the rule unique:TRADE_ID failed"), never the
   rule's result words. A person's hold keeps the person's reason.
+- An engine's finding names no column (the engine reports rows it refused, not a column's rule), so the mask test does not apply to it:
+  its words and sample keys are shown whole to a reader no row rule or limit touches, and hidden from a row-ruled or limited reader like
+  any result. An engine writes its finding's words with counts and names only, never a value of a row.
 - Notices (the inbox) carry ids, the kind, the date and the rule: never a count, a key or a value.
+- A load's row counts (rows, rejected, entities, the steps' words and the counts of its summary) are counts of every row of the kind and
+  date: the loads list and a load leave them out for a reader with a row rule or limit on the kind, and load notices go only to people who
+  may open the kind whole.
 
 ## 10. Known limitations
 

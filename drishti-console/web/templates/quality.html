@@ -75,7 +75,7 @@
             {% if r.words %}{{ r.words }}. {% endif %}{{ r.said }}
             {% if r.sampleKeys %}<br>Sample keys: <span class="mono">{{ r.sampleKeys | join(', ') }}</span> ·
               <a href="{{ BASE }}/data?kind={{ kind | urlencode }}&amp;date={{ date }}">See rows</a> (opened under your access){% endif %}
-            {% if r.keysHidden %}<br>The sample keys are not shown: part of this kind is outside your access.{% endif %}
+            {% if r.keysHidden %}<br>The sample keys and counts are not shown for your access (a row rule of yours on this kind, or a masked column of the rule).{% endif %}
           </td></tr>
         {% else %}
           <tr><td colspan="7">No rules: the kind's contract declares none and its fields imply none.</td></tr>

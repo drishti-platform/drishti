@@ -121,7 +121,7 @@
       fact(dl, 'Failing', i.failingWords);
       fact(dl, 'Last seen', i.lastRun ? 'run ' + i.lastRun : '');
       fact(dl, 'Sample keys', (i.sampleKeys || []).join(', '));
-      if (i.keysHidden) { fact(dl, 'Sample keys', 'not shown: part of this kind is outside your access'); }
+      if (i.keysHidden) { fact(dl, 'Sample keys', 'not shown for your access (a row rule of yours on this kind, or a masked column of the rule)'); }
       fact(dl, 'Reason', i.reason);
       fact(dl, 'Waived until', i.waivedUntil);
       fact(dl, 'Opened', (i.openedAtLocal || i.openedAt) + ' by ' + i.openedBy);

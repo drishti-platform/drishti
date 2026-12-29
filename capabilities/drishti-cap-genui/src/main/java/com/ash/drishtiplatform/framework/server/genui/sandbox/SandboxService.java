@@ -566,7 +566,15 @@ public final class SandboxService implements GenUiLayers.SandboxHealth {
             m.appendReplacement(b, java.util.regex.Matcher.quoteReplacement(text));
         }
         m.appendTail(b);
-        return cut(b.toString().replaceAll("[\\p{Cntrl}]", " "), 500);
+        return cut(neutral(b.toString()), 500);
+    }
+
+    /**
+     * Text a person reads in a confirmation, made inert: control characters, format characters (bidi embeddings, overrides and isolates,
+     * zero-width characters: {@code \p{Cf}}) and the line and paragraph separators become a space, so the words cannot be reordered or hidden.
+     */
+    static String neutral(String text) {
+        return text == null ? "" : text.replaceAll("[\\p{Cc}\\p{Cf}\\u2028\\u2029]", " ");
     }
 
     /** {@code confirmRequest} → {@code confirmAnswer}. */

@@ -58,14 +58,25 @@ public class SandboxConfiguration {
     }
 
     /**
-     * The frame token's key (addendum A2, Q2): derived from the one secret every node and the console already share ({@code drishti.security.secret});
-     * with sign-in off there is none, and a random key of this process is used (a frame is then served only by the node that minted it).
+     * The frame token's key (addendum A2, Q2): derived from the one secret every node and the console already share ({@code drishti.security.secret}).
+     * With the code layer on and sign-in on, a secret shorter than 32 bytes stops the start in words (gate GB, bridge condition 4): it is never
+     * replaced in silence by a key of this process. Otherwise (the code layer off, or sign-in off, where the code layer is refused anyway) a random
+     * key of this process signs nothing that is served.
      */
     @Bean
-    FrameToken sandboxFrameToken(SecurityProperties security) {
-        String secret = security.secret();
-        if (security.enabled() && secret != null && secret.getBytes(StandardCharsets.UTF_8).length >= 32) {
+    FrameToken sandboxFrameToken(SecurityProperties security, @Value("${drishti.genui.layers:sutra}") List<String> layers) {
+        return frameToken(security.enabled(), security.secret(), layers);
+    }
+
+    static FrameToken frameToken(boolean signIn, String secret, List<String> layers) {
+        int bytes = secret == null ? 0 : secret.getBytes(StandardCharsets.UTF_8).length;
+        if (signIn && bytes >= 32) {
             return new FrameToken(secret.getBytes(StandardCharsets.UTF_8));
+        }
+        boolean code = layers != null && layers.stream().anyMatch(l -> l != null && com.ash.drishtiplatform.framework.server.genui.GenUiLayers.CODE.equalsIgnoreCase(l.strip()));
+        if (signIn && code) {
+            throw new IllegalStateException("drishti.genui.layers names code, but drishti.security.secret is " + bytes + " bytes: the frame token is signed with it"
+                    + " on every node, and it must be at least 32 bytes (set a longer secret, or take code out of drishti.genui.layers)");
         }
         return FrameToken.random();
     }

@@ -426,7 +426,8 @@ the one action front door, where the rights are checked again. Reads and request
 (`drishti.genui.code.bridge.reads-per-minute`, `requests-per-minute`). A table is staged once for each version of the read (the data, the
 person) and each window is cut from it; a table of more than `drishti.genui.code.bridge.max-rows` rows (default 100000) is refused
 (`BR-413`), never cut short. The frame document is served once, to a signed token of
-`drishti.genui.sandbox.token.ttl` seconds (signed with the site's sign-in secret), with a fixed content security policy; a bundle is
+`drishti.genui.sandbox.token.ttl` seconds (signed with the site's sign-in secret, which must be at least 32 bytes while `code` is in `drishti.genui.layers`, or the server
+does not start), with a fixed content security policy; a bundle is
 served only when the code checker passed it for that very declaration (`POST /api/v1/genui/sandbox/bundles`, `genui:code`). The audit
 (kind `genui-code`) names the mount, the panel, the bundle hash and each refusal code, never a row, an input value or a token.
 

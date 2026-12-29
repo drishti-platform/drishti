@@ -1,7 +1,6 @@
 # Project Drishti · Any data. Any domain. One grammar.
 # Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. PROPRIETARY AND CONFIDENTIAL.
 """tools/drillkit/known_checks.py: the gate accepts a failed tools file of quick checks only for listed tests with the accepted figures."""
-import subprocess
 import sys
 from pathlib import Path
 
@@ -61,9 +60,9 @@ def test_another_file_s_listed_ids_do_not_cover_it():
 def test_the_command_line(tmp_path):
     (tmp_path / "out.txt").write_text(OUT, encoding="utf-8")
     (tmp_path / "known.txt").write_text(KNOWN, encoding="utf-8")
-    run = [sys.executable, str(Path(kc.__file__)), str(tmp_path / "out.txt"), F]
-    assert subprocess.run([*run, str(tmp_path / "known.txt")], capture_output=True).returncode == 0
-    assert subprocess.run([*run, str(tmp_path / "missing.txt")], capture_output=True).returncode == 1
+    run = ["known_checks.py", str(tmp_path / "out.txt"), F]
+    assert kc.main([*run, str(tmp_path / "known.txt")]) == 0
+    assert kc.main([*run, str(tmp_path / "missing.txt")]) == 1
 
 
 def test_the_gate_asks_it_and_names_the_variable():

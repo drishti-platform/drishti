@@ -105,7 +105,7 @@ class GenUiPromoteTest {
     };
 
     GenUiLayers layers() {
-        return new GenUiLayers(layerWords, () -> sandboxUp.get() ? new GenUiLayers.Sandbox(true, null) : new GenUiLayers.Sandbox(false, "the sandbox site answers 503"));
+        return new GenUiLayers(layerWords, () -> sandboxUp.get() ? new GenUiLayers.Sandbox(true, null) : new GenUiLayers.Sandbox(false, "the sandbox site answers 503"), () -> true);
     }
 
     GenUiAppCheck checker() {

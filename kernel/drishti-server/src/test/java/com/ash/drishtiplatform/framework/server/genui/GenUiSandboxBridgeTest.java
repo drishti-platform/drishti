@@ -141,7 +141,7 @@ class GenUiSandboxBridgeTest {
     };
 
     GenUiAppCheck checker() {
-        GenUiLayers layers = new GenUiLayers(List.of("sutra", "code"), () -> new GenUiLayers.Sandbox(true, null));
+        GenUiLayers layers = new GenUiLayers(List.of("sutra", "code"), () -> new GenUiLayers.Sandbox(true, null), () -> true);
         Map<String, Map<String, String>> pins = Map.of("var-limit.explain-breach", Map.of("module", "banking", "contract", "c1"),
                 "var-limit.request-increase", Map.of("module", "banking", "contract", "c2"));
         return new GenUiAppCheck(p -> Set.of("limits"), p -> pins, Map::of, layers, GenUiAppCheck.Language.NONE, GenUiAppFolder.Limits.defaults());
@@ -763,7 +763,7 @@ class GenUiSandboxBridgeTest {
         assertThat(code(() -> broken.bridge(RIA, read("rows", 0, 1, Map.of())))).isEqualTo("BR-503");
         SandboxSettings prod = SandboxSettings.of(List.of("sutra", "code"), SANDBOX, CONSOLE, 60, 60, true, true, "chromium>=156", 3, 262_144, 5000, 3000, 480, 120, 6);
         assertThat(prod.problems()).contains("harness mode is on and the site is marked production");
-        GenUiLayers layers = new GenUiLayers(List.of("sutra", "code"), () -> broken.now(SANDBOX));
+        GenUiLayers layers = new GenUiLayers(List.of("sutra", "code"), () -> broken.now(SANDBOX), () -> true);
         assertThat(layers.why("code")).contains("does not match");
     }
 

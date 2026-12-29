@@ -408,12 +408,13 @@ offered to you (`RGK-111`), every action listed is offered to you (`RGK-203`), a
 
 **Layers.** `drishti.genui.layers` lists what this site offers: `sutra` (always), `elements` (Elements kinds, `kind: el.<name>`), `code`
 (code panels in the sandbox). Default: `sutra` only. A page uses a layer when it claims the profile (`profiles: [elements]`) or has a panel of
-that kind, whichever says more. The `code` layer needs more than the word: the sandbox site (`drishti.genui.sandbox.origin`) and the
+that kind, whichever says more. The `code` layer needs more than the word: sign-in must be on (`drishti.security.enabled`; without it a person is only a header name and
+four eyes cannot be kept), the sandbox site (`drishti.genui.sandbox.origin`) and the
 console's origins (`drishti.genui.sandbox.console.origin`) must be set and the sandbox service healthy at that moment, or a code panel is
 refused with the reason.
 
 **Code panels: stricter review.** A version that uses the code layer needs the permission `genui:code` to be stored and proposed, and is
-approved only by someone with `genui:code-approve`, always by a second person (even where sign-in is off). The review shows each code
+approved only by someone with `genui:code-approve`, always by a second person. The review shows each code
 panel's bundle and written `why:`; the lock pins each bundle.
 
 **Code panels at run time.** A code panel runs in a frame of its own site (`drishti.genui.sandbox.origin`, another host than the console),

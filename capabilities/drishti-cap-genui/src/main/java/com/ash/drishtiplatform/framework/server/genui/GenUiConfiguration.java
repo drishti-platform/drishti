@@ -190,12 +190,13 @@ public class GenUiConfiguration {
     /**
      * The layers this site offers ({@code drishti.genui.layers}, default {@code sutra}); the code layer also needs its sandbox site
      * ({@code drishti.genui.sandbox.origin}), the console's origins ({@code drishti.genui.sandbox.console.origin}) and a sandbox service whose
-     * status is ok (the frame service's {@code status}), asked at every judgement.
+     * status is ok (the frame service's {@code status}), asked at every judgement, and sign-in ({@code drishti.security.enabled}).
      */
     @Bean
     @ConditionalOnProperty(name = "drishti.genui.enabled", havingValue = "true")
     GenUiLayers genUiLayers(@Value("${drishti.genui.layers:sutra}") List<String> layers, @Value("${drishti.genui.sandbox.origin:}") String origin,
-            @Value("${drishti.genui.sandbox.console.origin:}") String consoleOrigin, org.springframework.beans.factory.ObjectProvider<GenUiLayers.SandboxHealth> health) {
+            @Value("${drishti.genui.sandbox.console.origin:}") String consoleOrigin, org.springframework.beans.factory.ObjectProvider<GenUiLayers.SandboxHealth> health,
+            com.ash.drishtiplatform.framework.server.security.SecurityProperties security) {
         String site = origin == null ? "" : origin.strip();
         String console = consoleOrigin == null ? "" : consoleOrigin.strip();
         return new GenUiLayers(layers, () -> {
@@ -207,7 +208,7 @@ public class GenUiConfiguration {
             }
             GenUiLayers.SandboxHealth h = health.getIfAvailable();
             return h == null ? new GenUiLayers.Sandbox(false, "the sandbox site " + site + " is set, but no sandbox service on this server answers for it") : h.now(site);
-        });
+        }, security::enabled);
     }
 
     /** The check of an application folder as a person: the folder, the layers, the person's tables and actions, the lock. */

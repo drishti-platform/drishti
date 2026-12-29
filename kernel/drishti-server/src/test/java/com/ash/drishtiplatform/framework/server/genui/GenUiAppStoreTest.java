@@ -101,7 +101,7 @@ class GenUiAppStoreTest {
     };
 
     GenUiAppCheck checker() {
-        GenUiLayers layers = new GenUiLayers(layerWords, () -> sandboxUp.get() ? new GenUiLayers.Sandbox(true, null) : new GenUiLayers.Sandbox(false, "the sandbox site answers 503"));
+        GenUiLayers layers = new GenUiLayers(layerWords, () -> sandboxUp.get() ? new GenUiLayers.Sandbox(true, null) : new GenUiLayers.Sandbox(false, "the sandbox site answers 503"), () -> signIn);
         return new GenUiAppCheck(p -> p.user().equals("rae") ? Set.of() : Set.of("limit_use", "limits"),
                 p -> p.user().equals("rae") ? Map.of() : Map.of("limits.approve", Map.of("module", "banking", "contract", "c1"),
                         "limits.propose", Map.of("module", "banking", "contract", "c2")),
@@ -243,6 +243,11 @@ class GenUiAppStoreTest {
         GenUiAppCheck.Result down = checker().check(ANA, folder(n, CODE), Map.of());
         assertThat(down.problems().get(0).message()).as("on by the word, but the sandbox is down").contains("needs its sandbox").contains("503");
         sandboxUp.set(true);
+        signIn = false;
+        GenUiAppCheck.Result noSignIn = checker().check(ANA, folder(n, CODE), Map.of());
+        assertThat(codes(noSignIn)).as("sign-in off: four eyes would compare header names only").containsExactly("RGK-214");
+        assertThat(noSignIn.problems().get(0).message()).contains("needs sign-in");
+        signIn = true;
         GenUiAppCheck.Result up = ok(ANA, folder(n, CODE));
         assertThat(up.folder().capability().code()).singleElement().satisfies(c -> {
             assertThat(c.bundle()).isEqualTo("curve@5f1c");
@@ -374,7 +379,6 @@ class GenUiAppStoreTest {
     void theCodeLayerNeedsItsAuthorPermissionACodeApproverAndAlwaysFourEyes() {
         layerWords.add("code");
         sandboxUp.set(true);
-        signIn = false;                                                   // even where sign-in is off: four eyes stay for code
         GenUiApps apps = apps();
         String n = name();
         Principal dan = new Principal("dan", List.of("author"));
@@ -389,6 +393,10 @@ class GenUiAppStoreTest {
         sandboxUp.set(false);
         assertThatThrownBy(() -> apps.approve(COD, n, v.hash(), "")).as("the sandbox went down after the proposal: judged again at the decision")
                 .isInstanceOf(GenUiException.class).hasMessageContaining("sandbox");
+        signIn = false;
+        assertThatThrownBy(() -> apps.approve(COD, n, v.hash(), "")).as("sign-in went off after the proposal: the code layer is refused at the decision")
+                .isInstanceOf(GenUiException.class).hasMessageContaining("needs sign-in");
+        signIn = true;
         sandboxUp.set(true);
         assertThat(apps.approve(COD, n, v.hash(), "").state()).isEqualTo("approved");
     }

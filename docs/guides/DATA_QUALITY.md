@@ -239,10 +239,15 @@ netting sets with no trade on the date.
 ## 9. Access
 
 - A person sees a kind's results, holds and issues only if they may open the kind. Otherwise the issue does not exist for them.
-- The sample keys of a result or issue are shown only to a reader no row rule, limit or mask touches on the kind; others see the count
-  with "some may be outside your access".
-- A rule over a column masked for the reader shows its failing count only, never its measured figure or limit.
-- Notices (the inbox) carry ids, the rule and counts: never a key or a value.
+- The counts, measured figure, limit, words and sample keys of a result, and the failing count and sample keys of an issue, are shown
+  only to a reader no row rule or limit touches on the kind and no mask touches on the rule's columns. Every other reader sees the state,
+  the rule's name and its columns, with `countsHidden: true` and words that say why: a run counts every row of the kind and date, not only
+  theirs, and a figure over a masked column is that column's data.
+- The mark on every answer (the pills) is the same for every reader, so it carries no row count and no figure: the state, how many rules
+  are in each state, the holds, and the columns of failed rules with the rule's name.
+- A hold placed by a rule or an engine finding gives as its reason the rule's name only ("the rule unique:TRADE_ID failed"), never the
+  rule's result words. A person's hold keeps the person's reason.
+- Notices (the inbox) carry ids, the kind, the date and the rule: never a count, a key or a value.
 
 ## 10. Known limitations
 

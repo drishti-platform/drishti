@@ -311,7 +311,8 @@ drishti:
     client:
       enabled: ${DRISHTI_EVENTS_CLIENT_ENABLED:false}  # mint a signed-in person's ticket for the console (POST /api/v1/events/ticket) through the Events Java client
       url: ${DRISHTI_EVENTS_CLIENT_URL:}  # the Events server's public address, e.g. https://events.example.org (its /api/v1/tickets mints)
-      key-env: DRISHTI_EVENTS_APP_KEY  # the NAME of the environment variable that holds this application's key at the Events server (never the key itself)
+      key-env: DRISHTI_EVENTS_APP_KEY  # the NAME of the environment variable that holds this application's key at the Events server (never the key itself; at least 32 characters)
+      sign-in: ${DRISHTI_EVENTS_CLIENT_SIGN_IN:key}  # key (the server names the person; Events app require-id-token false) | id-token (the console posts the person's ID token, sent on server to server; Events app require-id-token true, id-token-audience = the console's client id); never mixed
   node:
     # This server as one node of a cluster (CLUSTER_GUIDE.md sections 4.6, 9.1 and 10.1; CD1 and CD2)
     readiness:                       # what /actuator/health/readiness waits for (liveness and /actuator/health never wait)

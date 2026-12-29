@@ -31,6 +31,7 @@ from core.oidc import OidcError
 from core.csrf import json_body
 from core.events_join import SSO_COOKIE as EVENTS_SSO
 from core.events_join import TICKET_PATH as EVENTS_PATH
+from core.events_join import seal_sso
 from core.nextpath import safe_next
 from routes.common import ident, render
 
@@ -134,8 +135,8 @@ async def oidc_callback(request: Request, code: str = "", state: str = "", error
     r.delete_cookie(OIDC_COOKIE, path="/auth/oidc")
     _keep(r, auth, profile, session)
     events = request.app.state.events
-    if events.enabled and events.mode == "oidc":           # Drishti Events signs in with the same provider: keep the ID token for it alone
-        r.set_cookie(EVENTS_SSO, id_token, httponly=True, samesite="strict", secure=auth.secure_cookie, max_age=auth.session_ttl, path=EVENTS_PATH)
+    if events.enabled and events.mode == "oidc":           # Drishti Events: keep the ID token, sealed, for the server-to-server ticket
+        r.set_cookie(EVENTS_SSO, seal_sso(id_token, auth.session_secret), httponly=True, samesite="strict", secure=auth.secure_cookie, max_age=auth.session_ttl, path=EVENTS_PATH)
     return r
 
 

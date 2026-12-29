@@ -845,7 +845,15 @@ async def _events_health(request: Request, me) -> dict:
     words = server.get("words") or ""
     if state == "off" and console.mode == "ticket":
         words += "; the console signs people in with tickets, so its Events button cannot connect until the server joins (drishti.events.client.*)"
-    return {"state": state, "words": words, "url": console.url}
+    # which sign-in the tickets use, said plainly: the console's mode and the server's must agree (no silent fallback either way)
+    wanted = "id-token" if console.mode == "oidc" else "key"
+    server_sign_in = server.get("signIn") or ""
+    words += "; sign-in: " + ("the person's ID token, posted server to server" if wanted == "id-token" else "the application key (key mode)")
+    if server_sign_in and server_sign_in != wanted:
+        state = "misconfigured"
+        words += (f"; the server mints with sign-in {server_sign_in} but the console needs {wanted}: set drishti.events.client.sign-in: {wanted}"
+                  " (no ticket is given until they agree)")
+    return {"state": state, "words": words, "url": console.url, "signIn": wanted}
 
 
 def _console_distribution(app) -> dict:

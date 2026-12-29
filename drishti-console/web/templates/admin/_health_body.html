@@ -62,7 +62,7 @@
 {% if events_health %}
 <div class="hl-sum" data-events-health="{{ events_health.state }}" aria-label="Events server">
   <span><b>Events</b></span>
-  <span class="mono {{ 't-warn' if events_health.state == 'unreachable' }}" title="Joining the events server: events.* (console) and drishti.events.client.* (server); ADMIN_GUIDE section 30">{{ events_health.state }}{% if events_health.url %} · {{ events_health.url }}{% endif %} · {{ events_health.words }}</span>
+  <span class="mono {{ 't-warn' if events_health.state in ('unreachable', 'misconfigured') }}" title="Joining the events server: events.* (console) and drishti.events.client.* (server); ADMIN_GUIDE section 30">{{ events_health.state }}{% if events_health.url %} · {{ events_health.url }}{% endif %} · {{ events_health.words }}</span>
 </div>
 {% endif %}
 <div class="hl-sum" data-console-watch aria-label="Console and server connection">

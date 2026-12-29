@@ -16,6 +16,7 @@
 package com.ash.drishtiplatform.framework.server.events;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -29,57 +30,113 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.ResponseEntity;
 
-/** Joining Drishti Events: off by default and inert; a signed-in person's ticket through the Events Java client; unreachable is a 503. */
+/**
+ * Joining Drishti Events: off by default and inert; a signed-in person's ticket through the Events Java client, by key or for the person's
+ * ID token (never mixed, the token passed on and never answered); a refusal is a 401, unreachable a 503; the health line names the mode.
+ */
 @Tag("kernel")
 class EventsTicketControllerTest {
 
     private static final Principal ALICE = new Principal("alice", List.of("trader"));
+    private static final String KEY = "events-app-key-0123456789-0123456789";
+
+    /** A minter that records what it was asked and answers as told. */
+    private static final class Fake implements EventsTicketController.Minter {
+        final List<String> asked = new ArrayList<>();
+        RuntimeException fail;
+
+        @Override
+        public EventsTickets.Ticket mint(String user, List<String> roles) {
+            asked.add("key:" + user + roles);
+            if (fail != null) {
+                throw fail;
+            }
+            return new EventsTickets.Ticket("t-1", 1234L);
+        }
+
+        @Override
+        public EventsTickets.Ticket mintForIdToken(String idToken) {
+            asked.add("id:" + idToken);
+            if (fail != null) {
+                throw fail;
+            }
+            return new EventsTickets.Ticket("t-2", 5678L);
+        }
+    }
+
+    private static EventsTicketController.Prober up() {
+        return () -> new EventsTickets.Health("connected", "the events server answers (UP)");
+    }
 
     @Test
     void offByDefaultAndWhenHalfConfigured() {
         List<String> asked = new ArrayList<>();
-        assertEquals(404, new EventsTicketController(false, "https://events.test", "K", n -> { asked.add(n); return "key"; }, () -> 0).ticket(ALICE)
-                .getStatusCode().value());
-        assertEquals(404, new EventsTicketController(true, "", "K", n -> "key", () -> 0).ticket(ALICE).getStatusCode().value(), "no address");
-        assertEquals(404, new EventsTicketController(true, "https://events.test", "K", n -> null, () -> 0).ticket(ALICE).getStatusCode().value(),
+        assertEquals(404, new EventsTicketController(false, "https://events.test", "K", "key", n -> { asked.add(n); return KEY; }, () -> 0)
+                .ticket(ALICE, null).getStatusCode().value());
+        assertEquals(404, new EventsTicketController(true, "", "K", "key", n -> KEY, () -> 0).ticket(ALICE, null).getStatusCode().value(), "no address");
+        assertEquals(404, new EventsTicketController(true, "https://events.test", "K", "key", n -> null, () -> 0).ticket(ALICE, null).getStatusCode().value(),
                 "no key in the environment");
+        assertEquals(404, new EventsTicketController(true, "https://events.test", "K", "key", n -> "short-key", () -> 0).ticket(ALICE, null)
+                .getStatusCode().value(), "a key under 32 characters");
+        assertEquals(404, new EventsTicketController(true, "https://events.test", "K", "oidc", n -> KEY, () -> 0).ticket(ALICE, null)
+                .getStatusCode().value(), "an unknown sign-in mode does not join (no guess)");
     }
 
     @Test
-    void aSignedInPersonGetsATicketThatIsNeverCached() {
-        List<String> who = new ArrayList<>();
-        EventsTicketController c = new EventsTicketController((user, roles) -> {
-            who.add(user + roles);
-            return new EventsTickets.Ticket("t-1", 1234L);
-        }, () -> new EventsTickets.Health("connected", "up"), () -> 0);
-        ResponseEntity<Map<String, Object>> r = c.ticket(ALICE);
+    void keyModeMintsForTheSignedInPersonAndIsNeverCached() {
+        Fake f = new Fake();
+        EventsTicketController c = new EventsTicketController(f, up(), () -> 0, EventsTicketController.KEY);
+        ResponseEntity<Map<String, Object>> r = c.ticket(ALICE, null);
         assertEquals(200, r.getStatusCode().value());
         assertEquals("t-1", r.getBody().get("token"));
         assertEquals(1234L, r.getBody().get("expiresAt"));
         assertTrue(r.getHeaders().getCacheControl().contains("no-store"));
-        assertEquals(List.of("alice[trader]"), who);
-        assertEquals(401, c.ticket(null).getStatusCode().value());
-        assertEquals(401, c.ticket(new Principal("alice", List.of(), "some-app")).getStatusCode().value(), "an embedded application is not a person");
+        assertEquals(List.of("key:alice[trader]"), f.asked);
+        assertEquals(401, c.ticket(null, null).getStatusCode().value());
+        assertEquals(401, c.ticket(new Principal("alice", List.of(), "some-app"), null).getStatusCode().value(), "an embedded application is not a person");
+        assertEquals(400, c.ticket(ALICE, Map.of("idToken", "id.token.x")).getStatusCode().value(), "key mode takes no ID token (no mixing)");
+        assertEquals(1, f.asked.size());
     }
 
     @Test
-    void anUnreachableEventsServerIsA503() {
-        EventsTicketController c = new EventsTicketController((user, roles) -> {
-            throw new EventsException("unreachable", "the events server cannot be reached", true);
-        }, () -> new EventsTickets.Health("unreachable", "the events server cannot be reached: refused"), () -> 0);
-        ResponseEntity<Map<String, Object>> r = c.ticket(ALICE);
+    void idTokenModePassesTheTokenOnAndNeverMintsByKey() {
+        Fake f = new Fake();
+        EventsTicketController c = new EventsTicketController(f, up(), () -> 0, EventsTicketController.ID_TOKEN);
+        ResponseEntity<Map<String, Object>> r = c.ticket(ALICE, Map.of("idToken", "header.claims.sig"));
+        assertEquals(200, r.getStatusCode().value());
+        assertEquals("t-2", r.getBody().get("token"));
+        assertFalse(r.getBody().toString().contains("header.claims.sig"), "the ID token is never answered");
+        assertEquals(List.of("id:header.claims.sig"), f.asked);
+        assertEquals(400, c.ticket(ALICE, null).getStatusCode().value(), "no ID token: refused, never a key ticket");
+        assertEquals(400, c.ticket(ALICE, Map.of("idToken", " ")).getStatusCode().value());
+        assertEquals(1, f.asked.size());
+    }
+
+    @Test
+    void aRefusalIs401AndUnreachableIs503() {
+        Fake f = new Fake();
+        EventsTicketController c = new EventsTicketController(f, up(), () -> 0, EventsTicketController.ID_TOKEN);
+        f.fail = new EventsException("ticket", "the identity token is not accepted: the token has expired", false);
+        ResponseEntity<Map<String, Object>> refused = c.ticket(ALICE, Map.of("idToken", "a.b.c"));
+        assertEquals(401, refused.getStatusCode().value(), "an expired token, a wrong audience or another person: sign in again");
+        f.fail = new EventsException("unreachable", "the events server cannot be reached", true);
+        ResponseEntity<Map<String, Object>> r = c.ticket(ALICE, Map.of("idToken", "a.b.c"));
         assertEquals(503, r.getStatusCode().value());
         assertTrue(String.valueOf(r.getBody().get("error")).contains("works as before"));
     }
 
     @Test
-    void theHealthLineSaysOffConnectedOrUnreachable() {
-        assertEquals("off", new EventsTicketController(false, "https://events.test", "K", n -> "key", () -> 0).health(ALICE).get("state"),
-                "not joined: off, and nothing is asked");
-        EventsTicketController up = new EventsTicketController((u, r) -> null, () -> new EventsTickets.Health("connected", "the events server answers (UP)"), () -> 0);
-        assertEquals("connected", up.health(ALICE).get("state"));
-        EventsTicketController down = new EventsTicketController((u, r) -> null, () -> new EventsTickets.Health("unreachable", "refused"), () -> 0);
-        assertEquals(Map.of("state", "unreachable", "words", "refused", "url", "test"), down.health(ALICE));
-        assertThrows(org.springframework.web.server.ResponseStatusException.class, () -> up.health(null), "no one signed in");
+    void theHealthLineSaysOffConnectedOrUnreachableAndTheMode() {
+        Map<String, Object> off = new EventsTicketController(false, "https://events.test", "K", "key", n -> KEY, () -> 0).health(ALICE);
+        assertEquals("off", off.get("state"), "not joined: off, and nothing is asked");
+        EventsTicketController byKey = new EventsTicketController(new Fake(), up(), () -> 0, EventsTicketController.KEY);
+        assertEquals("connected", byKey.health(ALICE).get("state"));
+        assertEquals("key", byKey.health(ALICE).get("signIn"));
+        assertTrue(String.valueOf(byKey.health(ALICE).get("words")).contains("application key"));
+        EventsTicketController byToken = new EventsTicketController(new Fake(), () -> new EventsTickets.Health("unreachable", "refused"), () -> 0,
+                EventsTicketController.ID_TOKEN);
+        assertEquals("unreachable", byToken.health(ALICE).get("state"));
+        assertEquals("id-token", byToken.health(ALICE).get("signIn"));
+        assertThrows(org.springframework.web.server.ResponseStatusException.class, () -> byKey.health(null), "no one signed in");
     }
 }

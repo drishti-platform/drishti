@@ -13,8 +13,10 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 
-"""``POST /api/events-ticket``: the signed-in person's token for Drishti Events (core/events_join.py). 404 while the instance has not
-joined; never cached; the token is the person's own (their kept single sign-on ID token, or a ticket the server mints for them)."""
+"""``POST /api/events-ticket``: the signed-in person's ticket for Drishti Events (core/events_join.py). 404 while the instance has not
+joined; never cached. The page gets only a ticket: in ``oidc`` mode the console opens the person's sealed ID token and the server posts it to
+the Events server (server to server); in ``ticket`` mode the server mints with the application key. The ID token is never answered, logged
+or audited, and an ID token that has run out is never replaced by a key ticket."""
 from __future__ import annotations
 
 from fastapi import APIRouter, Request
@@ -39,17 +41,16 @@ async def events_ticket(request: Request):
     me = getattr(request.state, "identity", None)
     if me is None:
         return _answer(401, {"error": "sign in first"})
+    id_token = None
     if events.mode == "oidc":
-        kept = kept_sso(request.cookies.get(SSO_COOKIE))
-        if kept is not None:
-            return _answer(200, kept)
-    try:
-        got = await request.app.state.backend.events_ticket(me)
-    except BackendError as e:
-        if e.status == 404 and events.mode == "oidc":
+        id_token = kept_sso(request.cookies.get(SSO_COOKIE), request.app.state.auth.session_secret)
+        if id_token is None:
             return _answer(401, {"error": "your single sign-on for Drishti Events has run out: sign in again"})
-        if e.status in (401, 403):
-            return _answer(401, {"error": "sign in again"})
+    try:
+        got = await request.app.state.backend.events_ticket(me, id_token=id_token)
+    except BackendError as e:
+        if e.status in (400, 401, 403):
+            return _answer(401, {"error": "Drishti Events did not accept the sign-in: sign in again (the console works as before)"})
         return _answer(503, {"error": "Drishti Events cannot be reached; the console works as before"})
     if not isinstance(got, dict) or not got.get("token"):
         return _answer(503, {"error": "Drishti Events gave no ticket"})

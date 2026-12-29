@@ -15,7 +15,8 @@
 
 """Joining Drishti Events (core/events_join.py, routes/events_routes.py, templates/terminal/_events.html): off by default and inert (no
 button, no script, no request, the CSP unchanged); on, the Events button on every page of a signed-in person, the CSP naming the Events
-server and nothing else, and the person's token: their kept single sign-on ID token while valid, else a ticket the server mints."""
+server and nothing else, and the person's ticket only: minted by key, or (single sign-on) for their sealed ID token, which the console posts
+server to server and never answers; no key ticket when the ID token has run out."""
 from __future__ import annotations
 
 import base64
@@ -27,7 +28,7 @@ import pytest
 from conftest import CONSOLE
 from core.backend import BackendError
 from core.config import load_settings
-from core.events_join import SSO_COOKIE, EventsJoin, kept_sso, token_expiry
+from core.events_join import SSO_COOKIE, EventsJoin, kept_sso, seal_sso
 from test_edition import _app, _client
 
 ORIGIN = {"Origin": "http://testserver"}
@@ -48,14 +49,15 @@ def _joined(backend, monkeypatch, sign_in: str = "ticket"):
     monkeypatch.setenv("DRISHTI_EVENTS_URL", "wss://events.test/events")
     app = _app(backend, monkeypatch)
     app.state.events = EventsJoin(_Settings({"events.enabled": True, "events.url": "wss://events.test/events", "events.sign_in": sign_in}))
+    monkeypatch.setattr(app.state.auth, "session_secret", "test-session-secret-0123456789-0123456789")
     return app
 
 
 def _ticket_calls(backend, monkeypatch, answer=None, error: BackendError | None = None) -> list:
     calls = []
 
-    async def events_ticket(ident):
-        calls.append(ident.user)
+    async def events_ticket(ident, id_token=None):
+        calls.append(ident.user if id_token is None else (ident.user, id_token))
         if error is not None:
             raise error
         return answer or {"token": "ticket-for-" + ident.user, "expiresAt": 1234}
@@ -110,7 +112,7 @@ def test_a_ticket_per_person_never_cached(backend, monkeypatch):
     assert a.headers["cache-control"] == "no-store" and calls == ["alice", "bob"]
 
 
-@pytest.mark.parametrize("status,want", [(503, 503), (404, 503), (401, 401)])
+@pytest.mark.parametrize("status,want", [(503, 503), (404, 503), (401, 401), (400, 401), (429, 503)])
 def test_an_unreachable_events_server_is_said_in_words(backend, monkeypatch, status, want):
     app = _joined(backend, monkeypatch)
     _ticket_calls(backend, monkeypatch, error=BackendError(status, "DRS-5003", "no"))
@@ -118,19 +120,54 @@ def test_an_unreachable_events_server_is_said_in_words(backend, monkeypatch, sta
     assert r.status_code == want and r.json()["error"]
 
 
-def test_single_sign_on_first_then_a_ticket(backend, monkeypatch):
+def _secret(app) -> str:
+    return app.state.auth.session_secret
+
+
+def test_single_sign_on_posts_the_sealed_id_token_server_to_server_and_answers_only_the_ticket(backend, monkeypatch):
     app = _joined(backend, monkeypatch, sign_in="oidc")
     calls = _ticket_calls(backend, monkeypatch)
     live = _jwt(int(time.time()) + 600)
     c = _client(app)
-    c.cookies.set(SSO_COOKIE, live)
+    c.cookies.set(SSO_COOKIE, seal_sso(live, _secret(app)))
     r = c.post("/api/events-ticket", headers=ORIGIN)
-    assert r.json() == {"token": live, "expiresAt": token_expiry(live) * 1000} and calls == [], "the kept ID token, no server call"
-    c.cookies.set(SSO_COOKIE, _jwt(int(time.time()) + 10))
-    assert c.post("/api/events-ticket", headers=ORIGIN).json()["token"] == "ticket-for-alice", "an ID token about to end: a ticket"
-    _ticket_calls(backend, monkeypatch, error=BackendError(404, "DRS-4040", "not joined"))
-    assert c.post("/api/events-ticket", headers=ORIGIN).status_code == 401, "no ticket either: sign in again"
-    assert kept_sso(None) is None and kept_sso("not-a-jwt") is None
+    assert r.status_code == 200 and r.json() == {"token": "ticket-for-alice", "expiresAt": 1234}
+    assert calls == [("alice", live)], "the ID token goes to the server, server to server"
+    assert live not in r.text and live.split(".")[1] not in r.text, "the page never gets the ID token"
+
+
+def test_the_cookie_holds_no_readable_token_and_a_forged_one_is_refused(backend, monkeypatch):
+    app = _joined(backend, monkeypatch, sign_in="oidc")
+    live = _jwt(int(time.time()) + 600)
+    sealed = seal_sso(live, _secret(app))
+    assert live.split(".")[1] not in sealed and "alice" not in sealed
+    assert kept_sso(sealed, _secret(app)) == live
+    assert kept_sso(sealed, "another-secret-0123456789-0123456789") is None, "another console's secret opens nothing"
+    assert kept_sso(live, _secret(app)) is None, "a plain token in the cookie is refused"
+    assert kept_sso(None, _secret(app)) is None and kept_sso("not-sealed", _secret(app)) is None
+
+
+@pytest.mark.parametrize("cookie", ["expired", "ending", "plain", "missing"])
+def test_no_valid_id_token_means_sign_in_again_never_a_key_ticket(backend, monkeypatch, cookie):
+    app = _joined(backend, monkeypatch, sign_in="oidc")
+    calls = _ticket_calls(backend, monkeypatch)
+    c = _client(app)
+    now = int(time.time())
+    value = {"expired": seal_sso(_jwt(now - 10), _secret(app)), "ending": seal_sso(_jwt(now + 10), _secret(app)), "plain": _jwt(now + 600),
+             "missing": None}[cookie]
+    if value is not None:
+        c.cookies.set(SSO_COOKIE, value)
+    r = c.post("/api/events-ticket", headers=ORIGIN)
+    assert r.status_code == 401 and "sign in again" in r.json()["error"] and calls == [], "no silent fallback to a key ticket"
+
+
+def test_a_refused_id_token_shows_events_off_and_the_console_works(backend, monkeypatch):
+    app = _joined(backend, monkeypatch, sign_in="oidc")
+    _ticket_calls(backend, monkeypatch, error=BackendError(401, "DRS-4010", "Drishti Events did not accept the sign-in"))
+    c = _client(app)
+    c.cookies.set(SSO_COOKIE, seal_sso(_jwt(int(time.time()) + 600), _secret(app)))
+    assert c.post("/api/events-ticket", headers=ORIGIN).status_code == 401
+    assert c.get("/t").status_code == 200, "the console works as before"
 
 
 def _health_answers(backend, monkeypatch, events_answer=None, events_error=None) -> list:
@@ -161,10 +198,18 @@ def test_admin_health_says_off_without_asking_when_not_joined(backend, monkeypat
     assert 'data-events-health="off"' in page and "not joined" in page and "/events" not in asked
 
 
+def test_admin_health_names_a_sign_in_mismatch(backend, monkeypatch):
+    app = _joined(backend, monkeypatch, sign_in="oidc")
+    _health_answers(backend, monkeypatch, {"state": "connected", "words": "up", "signIn": "key"})
+    page = _client(app).get("/admin/health").text
+    assert 'data-events-health="misconfigured"' in page and "drishti.events.client.sign-in: id-token" in page
+
+
 @pytest.mark.parametrize("answer,error,state,words", [
     ({"state": "connected", "words": "the events server answers (UP)", "url": "https://events.test"}, None, "connected", "answers (UP)"),
     ({"state": "unreachable", "words": "the events server cannot be reached: refused"}, None, "unreachable", "cannot be reached"),
     ({"state": "off", "words": "this instance has not joined Drishti Events"}, None, "off", "cannot connect until the server joins"),
+    ({"state": "connected", "words": "up", "signIn": "key"}, None, "connected", "the application key (key mode)"),
     (None, BackendError(404, "DRS-5040", "no route"), "off", "has no Events client"),
     (None, BackendError(503, "DRS-5003", "server down"), "unreachable", "server down"),
 ])

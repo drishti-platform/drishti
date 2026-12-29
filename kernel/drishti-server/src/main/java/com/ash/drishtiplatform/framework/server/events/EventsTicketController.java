@@ -33,14 +33,20 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestAttribute;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Joining Drishti Events (docs/guides/ADMIN_GUIDE.md "Drishti Events"): {@code POST /api/v1/events/ticket} mints, through the Events Java
- * client, a five-minute ticket for the signed-in person, which the console hands to that person's page so it can sign in to the Events
- * server. Off by default ({@code drishti.events.client.enabled=false}): then the address answers 404 and nothing is ever sent anywhere.
+ * client, a short ticket for the signed-in person, which the console hands to that person's page so it can sign in to the Events server.
+ * Off by default ({@code drishti.events.client.enabled=false}): then the address answers 404 and nothing is ever sent anywhere.
  * The application key is read from the environment variable that {@code drishti.events.client.key-env} names; it is never logged.
- * An unreachable Events server answers 503 within two seconds and is logged at most once a minute.
+ * <p>{@code drishti.events.client.sign-in} says how: {@code key} (the server names the person; the Events application has
+ * {@code require-id-token: false}) or {@code id-token} (the console posts the person's ID token, which goes on server to server and the
+ * Events server takes the person from it; the application has {@code require-id-token: true}). The two never mix: in {@code id-token}
+ * mode a request without an ID token is refused (400), in {@code key} mode a request with one is refused (400), and the health line says
+ * which mode is on. The ID token is never logged or answered. A refusal of the Events server answers 401 (the console shows Events off);
+ * an unreachable Events server answers 503 within two seconds and is logged at most once a minute.
  */
 @RestController
 public class EventsTicketController {
@@ -48,10 +54,17 @@ public class EventsTicketController {
     private static final Logger LOG = LoggerFactory.getLogger(EventsTicketController.class);
     private static final long LOG_PAUSE_MS = 60_000;
 
-    /** Mints a ticket: (user, roles) to the ticket, or an EventsException. */
+    /** Mints a ticket: (user, roles) or an ID token to the ticket, or an EventsException. */
     interface Minter {
         EventsTickets.Ticket mint(String user, List<String> roles);
+
+        EventsTickets.Ticket mintForIdToken(String idToken);
     }
+
+    /** The key sign-in. */
+    static final String KEY = "key";
+    /** The ID-token sign-in. */
+    static final String ID_TOKEN = "id-token";
 
     /** Whether the Events server answers (the Java client's health). */
     interface Prober {
@@ -59,6 +72,7 @@ public class EventsTicketController {
     }
 
     private final boolean enabled;
+    private final String signIn;
     private final String url;
     private final Minter minter;
     private final Prober prober;
@@ -68,26 +82,45 @@ public class EventsTicketController {
 
     @Autowired
     public EventsTicketController(@Value("${drishti.events.client.enabled:false}") boolean enabled, @Value("${drishti.events.client.url:}") String url,
-            @Value("${drishti.events.client.key-env:DRISHTI_EVENTS_APP_KEY}") String keyEnv) {
-        this(enabled, url, keyEnv, System::getenv, System::currentTimeMillis);
+            @Value("${drishti.events.client.key-env:DRISHTI_EVENTS_APP_KEY}") String keyEnv,
+            @Value("${drishti.events.client.sign-in:key}") String signIn) {
+        this(enabled, url, keyEnv, signIn, System::getenv, System::currentTimeMillis);
     }
 
-    EventsTicketController(boolean enabled, String url, String keyEnv, Function<String, String> env, LongSupplier clock) {
+    EventsTicketController(boolean enabled, String url, String keyEnv, String signIn, Function<String, String> env, LongSupplier clock) {
         String key = keyEnv == null || keyEnv.isBlank() ? null : env.apply(keyEnv);
-        this.enabled = enabled && !url.isBlank() && key != null && !key.isBlank();
+        String mode = signIn == null ? "" : signIn.trim().toLowerCase(java.util.Locale.ROOT);
+        boolean goodMode = KEY.equals(mode) || ID_TOKEN.equals(mode);
+        boolean goodKey = key != null && key.length() >= 32;
+        this.enabled = enabled && !url.isBlank() && goodKey && goodMode;
+        this.signIn = goodMode ? mode : KEY;
         this.url = url;
         this.clock = clock;
         if (enabled && !this.enabled) {
             LOG.warn("Drishti Events: drishti.events.client.enabled is true but {}; tickets are off",
-                    url.isBlank() ? "drishti.events.client.url is empty" : "the variable " + keyEnv + " is not set");
+                    url.isBlank() ? "drishti.events.client.url is empty"
+                            : !goodMode ? "drishti.events.client.sign-in is neither key nor id-token"
+                            : key == null || key.isBlank() ? "the variable " + keyEnv + " is not set"
+                            : "the key in the variable " + keyEnv + " is shorter than 32 characters");
         }
         EventsTickets tickets = this.enabled ? new EventsTickets(URI.create(url), key) : null;
-        this.minter = tickets == null ? null : (user, roles) -> tickets.mint(user, roles, List.of());
+        this.minter = tickets == null ? null : new Minter() {
+            @Override
+            public EventsTickets.Ticket mint(String user, List<String> roles) {
+                return tickets.mint(user, roles, List.of());
+            }
+
+            @Override
+            public EventsTickets.Ticket mintForIdToken(String idToken) {
+                return tickets.mintForIdToken(idToken);
+            }
+        };
         this.prober = tickets == null ? null : tickets::health;
     }
 
-    EventsTicketController(Minter minter, Prober prober, LongSupplier clock) {
+    EventsTicketController(Minter minter, Prober prober, LongSupplier clock, String signIn) {
         this.enabled = true;
+        this.signIn = signIn;
         this.url = "test";
         this.minter = minter;
         this.prober = prober;
@@ -115,10 +148,11 @@ public class EventsTicketController {
             entitlements.requireAdmin(p);       // DRS forbidden for anyone else
         }
         if (!enabled) {
-            return Map.of("state", "off", "words", "this instance has not joined Drishti Events", "url", "");
+            return Map.of("state", "off", "words", "this instance has not joined Drishti Events", "url", "", "signIn", signIn);
         }
         EventsTickets.Health h = prober.health();
-        return Map.of("state", h.state(), "words", h.words(), "url", url);
+        return Map.of("state", h.state(), "words", h.words() + "; tickets by " + (ID_TOKEN.equals(signIn) ? "the person's ID token" : "the application key"),
+                "url", url, "signIn", signIn);
     }
 
     /**
@@ -126,17 +160,29 @@ public class EventsTicketController {
      * @return {token, expiresAt}; 404 when the instance has not joined; 401 for no one signed in; 503 when the Events server cannot mint
      */
     @PostMapping("/api/v1/events/ticket")
-    public ResponseEntity<Map<String, Object>> ticket(@RequestAttribute(name = Principal.ATTRIBUTE, required = false) Principal p) {
+    public ResponseEntity<Map<String, Object>> ticket(@RequestAttribute(name = Principal.ATTRIBUTE, required = false) Principal p,
+            @RequestBody(required = false) Map<String, Object> body) {
         if (!enabled) {
             return ResponseEntity.status(404).body(Map.of("error", "this instance has not joined Drishti Events"));
         }
         if (p == null || p.user() == null || p.user().isBlank() || p.embedApp() != null) {
             return ResponseEntity.status(401).body(Map.of("error", "a signed-in person is required"));
         }
+        Object given = body == null ? null : body.get("idToken");
+        String idToken = given instanceof String s && !s.isBlank() ? s : null;
+        if (ID_TOKEN.equals(signIn) && idToken == null) {
+            return ResponseEntity.status(400).body(Map.of("error", "this instance gets Events tickets only for the person's ID token"));
+        }
+        if (KEY.equals(signIn) && given != null) {
+            return ResponseEntity.status(400).body(Map.of("error", "this instance mints Events tickets with its key; set drishti.events.client.sign-in: id-token"));
+        }
         try {
-            EventsTickets.Ticket t = minter.mint(p.user(), p.roles() == null ? List.of() : p.roles());
+            EventsTickets.Ticket t = idToken != null ? minter.mintForIdToken(idToken) : minter.mint(p.user(), p.roles() == null ? List.of() : p.roles());
             return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(Map.of("token", t.token(), "expiresAt", t.expiresAt()));
         } catch (EventsException e) {
+            if (!e.retry()) {
+                return ResponseEntity.status(401).body(Map.of("error", "Drishti Events did not accept the sign-in"));
+            }
             long now = clock.getAsLong();
             if (now - loggedAt > LOG_PAUSE_MS) {
                 loggedAt = now;

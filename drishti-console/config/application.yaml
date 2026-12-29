@@ -201,7 +201,7 @@ live:                        # live updates (docs/architecture/DATA_ARCHITECTURE
 events:                      # Drishti Events (docs/guides/ADMIN_GUIDE.md "Drishti Events"): signals between the applications a person has open; OFF by default
   enabled: ${DRISHTI_EVENTS_ENABLED:false}  # join: every page of a signed-in person shows the Events button (SHARE, RECEIVE); off: no button, no script, no request, no connection
   url: ${DRISHTI_EVENTS_URL:}  # the Events server's WebSocket address, e.g. wss://events.example.org/events (its switches are read at the same host)
-  sign_in: auto  # how a page signs in to Events: oidc (the person's single sign-on ID token, kept at sign-in), ticket (minted by the server, drishti.events.client.*), auto (oidc when the console signs in with single sign-on, else ticket)
+  sign_in: auto  # how the person's Events ticket is minted: oidc (their single sign-on ID token, kept sealed at sign-in, posted server to server; the server needs drishti.events.client.sign-in: id-token), ticket (by the server's application key, sign-in: key), auto (oidc when the console signs in with single sign-on, else ticket). The page only ever gets the ticket
 lens:                        # the lenses (LENSES.md): workspaces a person opens ("Open Drishti World"); each arranges, none hides anything
   roles: {}                  # hook for role-based access later ({role: {link: true, start: risk}}): read, not wired
 features:                    # the console's own switches; a distribution presets them (the server sends the presets in its installation answer)

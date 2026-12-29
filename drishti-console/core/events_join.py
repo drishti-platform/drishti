@@ -20,20 +20,25 @@ configuration only, the ``events:`` block, OFF by default. Off means exactly as 
 no ticket asked, no connection opened.
 
 On, every page of a signed-in person draws one "Events" button in the top bar (a status dot, a small menu with the person's two switches
-SHARE and RECEIVE). The page signs in to the Events server with a token from ``POST /api/events-ticket`` (the signed-in person only):
+SHARE and RECEIVE). The page signs in to the Events server with a ticket from ``POST /api/events-ticket`` (the signed-in person only).
+The page only ever receives that short ticket; the person's ID token and the application key never reach it, the log or the audit:
 
-* ``oidc``: the person's single sign-on ID token, kept at sign-in in an HttpOnly cookie of its own (path ``/api/events-ticket``) while it
-  is valid; the Events server accepts the same identity provider (its ``oidc.audience`` = the console's client id). The default when the
-  console signs people in with single sign-on (``sign_in: auto``).
-* ``ticket``: a five-minute ticket minted by the Drishti server through the Events Java client (``drishti.events.client.*``, the
-  application key there). For a console with its own sign-in, and for demonstrations; also when a kept ID token has run out.
+* ``oidc``: the console signed the person in with single sign-on. Their ID token is kept at sign-in in an HttpOnly cookie of its own
+  (path ``/api/events-ticket``), **sealed** (AES-GCM under a key derived from ``auth.session_secret``), so the browser holds only bytes it
+  cannot read. On a ticket request the console opens it and the server posts it, server to server, to the Events server
+  (``{"idToken"}``, the server's ``drishti.events.client.sign-in: id-token``), which mints a ticket for exactly that person. An ID token
+  that has run out is never replaced by a key ticket: the button shows Events off until the person signs in again.
+* ``ticket``: the server mints a ticket for the signed-in person with the application key (``drishti.events.client.*``, sign-in
+  ``key``). For a console with its own sign-in, and for demonstrations.
 
 Nothing here is kept per person in a global: the settings are the instance's, the token is the request's own cookie or the server's answer.
 """
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
+import os
 import time
 from urllib.parse import urlsplit, urlunsplit
 
@@ -97,11 +102,29 @@ def token_expiry(token: str) -> int:
         return 0
 
 
-def kept_sso(cookie: str | None, now: float | None = None) -> dict | None:
-    """The kept ID token as the page's answer ``{token, expiresAt}`` while it is valid for more than the margin, else None."""
-    if not cookie:
+def _key(secret: str) -> bytes:
+    return hashlib.sha256(("drishti-events-sso:" + (secret or "")).encode()).digest()
+
+
+def seal_sso(id_token: str, secret: str) -> str:
+    """The ID token sealed for its cookie (AES-GCM, a fresh nonce): the browser keeps it but cannot read it."""
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    nonce = os.urandom(12)
+    sealed = AESGCM(_key(secret)).encrypt(nonce, id_token.encode(), b"drishti-events-sso")
+    return base64.urlsafe_b64encode(nonce + sealed).rstrip(b"=").decode()
+
+
+def kept_sso(cookie: str | None, secret: str, now: float | None = None) -> str | None:
+    """The kept ID token, opened, while it is valid for more than the margin; None when missing, forged, unreadable or about to end."""
+    if not cookie or not secret:
         return None
-    exp = token_expiry(cookie)
-    if exp - MARGIN_SECONDS <= (time.time() if now is None else now):
+    try:
+        from cryptography.exceptions import InvalidTag
+        from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+        raw = base64.urlsafe_b64decode(cookie + "=" * (-len(cookie) % 4))
+        token = AESGCM(_key(secret)).decrypt(raw[:12], raw[12:], b"drishti-events-sso").decode()
+    except (ValueError, TypeError, InvalidTag, UnicodeDecodeError):
         return None
-    return {"token": cookie, "expiresAt": exp * 1000}
+    if token_expiry(token) - MARGIN_SECONDS <= (time.time() if now is None else now):
+        return None
+    return token

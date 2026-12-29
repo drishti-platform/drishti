@@ -513,7 +513,7 @@ The guards in the drill's gate: `drishti-console/tests/test_no_relative_paths.py
 
 ### The data folder and the config folder
 
-Everything the product owner puts in files lives in one of two places, both under the launch roots above:
+Everything a site puts in files lives in one of two places, both under the launch roots above:
 
 | Folder | Setting (variable) | Holds |
 |---|---|---|

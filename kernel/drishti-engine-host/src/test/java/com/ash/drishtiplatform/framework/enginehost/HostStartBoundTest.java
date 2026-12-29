@@ -27,7 +27,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * Review B1 (docs: the i9b Fable review, section 1; design D2): engine code never runs on the start thread under the host lock. The
+ * Review B1 (docs: the i9b review, section 1; design D2): engine code never runs on the start thread under the host lock. The
  * test-only fault engine {@code engine-fault} hangs in {@code init} for ever; {@code engine-fault-ok} is its healthy neighbour. Written first (red
  * until lane L2 gave each engine a lifecycle gate): the host's start returns, the hanging engine ends FAILED
  * ({@code ENG-1017}, "did not start within the bound") and every other engine's transition answers at once.

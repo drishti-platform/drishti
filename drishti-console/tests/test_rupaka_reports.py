@@ -121,7 +121,7 @@ def test_the_new_scripts_and_stylesheets_exist_and_carry_no_cdn_or_inline_code()
 
 
 def test_the_report_page_holds_no_writable_slicer_state():
-    """A9b (Fable 2026-12-19, ruling 3): a slicer is a control of the page's controls row; a pick goes through Elements' bind to the page route, whose answer is
+    """A9b (review 2026-12-19, ruling 3): a slicer is a control of the page's controls row; a pick goes through Elements' bind to the page route, whose answer is
     the slicers' one state. The page never turns a control's value into slicer state: no control-change listener, no setSlicer, no write into state.slicers."""
     text = (RA.overlay("static") / "js" / "drishti_rupaka-report.js").read_text(encoding="utf-8")
     code = re.sub(r"/\*.*?\*/|//[^\n]*", "", text, flags=re.S)                     # what runs, not what the comments say

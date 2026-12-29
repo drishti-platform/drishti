@@ -1015,7 +1015,7 @@ everything internal.
 | Count caps | guides, tutorials, reference pages, Knowledge pages or Help's listed pages over their cap (`CAPS`) |
 | Customer text | version history ("since 2.x", "(2.9.x)") in a feature's guide or tutorial or a Knowledge page |
 | Help is user docs only | a Help entry pointing under `docs/architecture/`; a listed page's domain disagreeing with the register |
-| Architecture holds what is built | a document under `docs/architecture/` whose status line says "design, not built" or "proposed"; a document under `docs/plans/` that is built or finished (fold it into a guide and delete it) |
+| Architecture holds what is built | a document under `docs/architecture/` whose status line says "design, not built" or "proposed"; any document under `docs/plans/` (a design is kept outside the repository; public documents describe what is built) |
 | Stale generated sections | any generator's `--check` |
 
 A guide or tutorial over its line budget by more than 10%, and contract pages over their planned count, are warnings the summary lists.

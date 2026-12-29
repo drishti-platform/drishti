@@ -62,7 +62,7 @@ moved:
   docs-guides-live-results-guide: user-guide#live-results-and-blotters
   approvals-guide: user-guide#approvals                       # i7n: the using half is the User guide's, the administrator's half is Administration 28
   docs-guides-approvals-guide: user-guide#approvals
-  docs-guides-ai-guide: admin#27-ai-model-providers-and-mcp-servers   # i7n: the AI set-up is Administration 27; the designs not built are in docs/plans
+  docs-guides-ai-guide: admin#27-ai-model-providers-and-mcp-servers   # i7n: the AI set-up is Administration 27
 
 # The most used pages, first under the search box (a page the person cannot see is left out); label: a shorter name on its chip.
 most-used:

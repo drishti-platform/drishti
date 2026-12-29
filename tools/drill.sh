@@ -59,7 +59,7 @@
 #   DRILL_KNOWN_CHECKS          a file of tools quick-check tests the release accepts as known reds, with the figures it accepted (tools/drillkit/known_checks.py)
 #   DRILL_BROWSER_RERUNS        browser-lane files re-run at a time (default 1); DRILL_LANE_LIMIT a console lane's time limit in seconds
 #
-# Full drill (docs/architecture/TEST_HARNESS.md, "Parts and admission"; Fable's i9b drill design):
+# Full drill (docs/architecture/TEST_HARNESS.md, "Parts and admission"; the i9b drill design):
 # 1. The gate, a few minutes, every job at once; the first failure stops the drill with the list: licence headers; the generated documents
 #    and data that must be current; the docs and help console tests; the quick file checks (every test marked static); and one Java 25 build
 #    of the working tree (-P api-docs, Spotless) that runs only the rule tests and makes the server jar and the modules every later step uses.

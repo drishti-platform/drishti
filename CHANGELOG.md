@@ -20,8 +20,10 @@
 - **The screens write the Elements grid's own names (Elements 5.0).** The pivot, the pack and connector designers, the formula editor, the
   notebook, the table charts and the tree rows give their grid columns `agg`, `canGroup`, `canPivot` and `canAggregate`, so the browser
   console shows no "earlier spelling" line. The pivot blocks API (`POST /api/v1/pivot/blocks`) reads a value column's function from `agg`;
-  the earlier key `aggFunc`, which the grid sends beside it until Elements 6.0, is still read. The four modules declare the Elements range
+  the earlier key `aggFunc`, which the grid sends beside it, is deprecated: read through Elements 5.x and removed at 6.0. The four modules declare the Elements range
   `>=5.0 <6`.
+- **Help carries the Elements 5.0.0 documents** (`docs/products/elements/v5.0.0/`, replacing 4.2.0), with two new pages: *Elements: versions
+  and support* (the upgrade promise and the earlier spellings of grid names) and *Elements: the web-component contract*.
 - **Sutras that use a Rachana library are written at language level 1.9.** The libraries' fragments are written for 1.9, and a Sutra uses
   fragments of its own level or below. The pack, example and page-check Sutras that use `core` fragments, the GenUI prompt card and the
   library example of the Rachana reference now declare `rachana: 1.9`; nothing else in them changes.

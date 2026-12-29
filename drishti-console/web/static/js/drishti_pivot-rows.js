@@ -17,7 +17,7 @@
    /api/v1/pivot/blocks; Arrow where the server answers Arrow, JSON where it does not: a group level carries its members as objects and stays JSON).
    A group opens lazily (one request a level), a sort is asked of the server for the open levels only, a small level is read whole. The selection is the
    model's: select-all is carried as "all except these rows" (selectionState), so the rows not loaded are counted; hiding the ticked rows is the model's
-   applyTransaction on the blocks held; a set filter's members are the model's members() (the pivot's own count when the source has none).
+   rowModel.applyTransaction on the blocks held (the row-model contract); a set filter's members are the model's members() (the pivot's own count when the source has none).
    Nothing here sorts, filters, groups or adds: every figure is the server's. */
 (function () {
   "use strict";

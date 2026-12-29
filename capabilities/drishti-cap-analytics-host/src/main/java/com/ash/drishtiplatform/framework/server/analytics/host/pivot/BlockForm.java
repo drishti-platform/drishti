@@ -177,7 +177,7 @@ public class BlockForm implements QueryForm {
         if (m.get("valueCols") instanceof List<?> l) {
             for (Object o : l) {
                 if (o instanceof Map<?, ?> vm && vm.get("colId") != null) {
-                    Object fn = vm.get("agg") != null ? vm.get("agg") : vm.get("aggFunc");     // agg; else the earlier key, which the grid still sends beside it
+                    Object fn = vm.get("agg") != null ? vm.get("agg") : vm.get("aggFunc");     // agg; else the deprecated aggFunc, which the grid sends beside it through Elements 5.x (removed at 6.0)
                     String agg = fn == null ? "sum" : String.valueOf(fn).toLowerCase(java.util.Locale.ROOT);
                     if (!AGGS.contains(agg)) {
                         throw bad("agg '" + agg + "' is not answered here: use one of " + new java.util.TreeSet<>(AGGS));

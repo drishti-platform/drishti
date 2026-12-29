@@ -40,7 +40,7 @@ The outputs of the command line below are real captures; paths are shortened to 
 without the steps, use `deploy/stack/` at the repository's root: `python tools/drishti.py start cluster` starts the servers described in
 `deploy/stack/stack.yaml` and a console on 17480 given the first alone; `drishti.py status --cluster deploy/stack/stack.yaml` shows the
 members and `drishti.py stop cluster` stops them by process id. The secrets are made on the first start and stay out of git.
-See [deploy/stack/README.md](../guides/CLUSTER_GUIDE.md#deploystack-a-ready-made-local-drishtinet-cluster).
+See [the ready-made local cluster](../guides/CLUSTER_GUIDE.md#deploystack-a-ready-made-local-drishtinet-cluster).
 
 ## What you will learn
 

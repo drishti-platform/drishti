@@ -2362,39 +2362,47 @@ The generated screen is generic: anything computed from the document (a valuatio
 
 ## 10. A pack from JSON Lines: `pack new`
 
-`drishti.py pack new` turns existing data (one JSON document per line, or the loader envelope `{"kind","id","doc"}`) into a complete pack without
-writing a generator: kinds, Sutras (one per value combination of the fields you name), samples, tests, a form, an About skeleton, a lake or files
-store, and a README. Input is a folder of `*.jsonl` (`-r` for subfolders) and/or single `.jsonl` files; the kind is the file stem unless `--kind` is
-given. It uses the `sutra design --each` command of the server's exec jar (build the server first; `--jar`/`--java` to choose). The whole command line
-(`pack make`, `pack check`, `pack about-check`, `pack regenerate`, loading into a running server) is in [CLI_REFERENCE.md](CLI_REFERENCE.md); shipping a finished
-pack as a versioned, checksummed bundle (`pack bundle`, `verify`, `deploy`, `rollback`) is in [OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md#8-deploy-promote-and-roll-back-by-copying).
+`drishti.py pack new` turns existing data (one JSON document per line, or the loader envelope `{"kind","id","doc"}`) into a **content module**
+without writing a generator: the pack (kinds, contracts, one Sutra per value combination of the fields you name, samples, tests, a form, an About
+skeleton, a README), the data binding and a checked `.dmod`. Input is one or more `.jsonl`, `.jsonl.gz`, `.ndjson` or `.json` array files and folders
+of them (`-r` for subfolders); the kind is the file's name unless `--kind` is given. It uses the `sutra design --each` command of the server's exec jar
+(build the server first; `--jar`/`--java` to choose). Every option is in [CLI_REFERENCE.md](CLI_REFERENCE.md#pack-new-a-content-module-from-json-lines);
+shipping a finished pack as a versioned, checksummed bundle (`pack bundle`, `verify`, `deploy`, `rollback`) is in
+[OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md#8-deploy-promote-and-roll-back-by-copying).
 
 Worked example: the help-desk samples of [section 2](#2-the-worked-example-a-help-desk-pack), copied into a folder `jsonl/` (`ticket.jsonl`, `client.jsonl`):
 
 ```bash
-python3 tools/drishti.py pack new jsonl/ --name my-pack --title "My pack" \
+python3 tools/drishti.py pack new jsonl/ --name my_pack --title "My pack" \
     --key ticket=TICKET_ID,client=CLIENT_ID --match ticket=STATUS \
-    --samples 3 --fallback --out packs/my-pack
+    --samples 3 --fallback --no-binding
 ```
 
-The command prints the documents and kinds it read, one line for each Sutra it drafts (the kind, the group of values it matches, the documents and samples, the Sutra's name) and
-the pack's path. It then runs `sutra lint` and `sutra test` on the new pack (both exit `0`, with help warnings for the fields the About skeleton does not explain yet). What it wrote:
+The command prints the documents and kinds it read, one line for each Sutra it drafts (the kind, the group of values it matches, the documents and
+samples, the Sutra's name), runs `sutra lint` and `sutra test`, packs the module and checks it. `--dry-run` prints the plan and writes nothing.
+`ticket` and `client` are free only on a server without the help-desk pack. What it writes:
 
 ```text
-packs/my-pack/
-  pack.yaml                 code and mnemonics (initials; --mnemonic kind=ABC to choose), columns, form, connectors, routes, ingest
-  sutras/ticket/            one Sutra per value of STATUS and ticket-default (.v1.sutra.yaml)
-  sutras/client/            client-default.v1.sutra.yaml
-  tests/<sutra>/            three samples each and expect.yaml
-  samples/                  catalog.jsonl, ticket.jsonl, client.jsonl (--catalog-samples, 25 a kind by default)
-  config/about.yaml         TODO glossary entries for every field the Sutras show
-  generated/                what pack new generated: the base `pack regenerate` merges your edits against (keep it with the pack)
-  README.md
+modules/my_pack/
+  module.yaml               the module: kinds, pack, pages, data needs, docs
+  packs/my_pack/
+    pack.yaml               code and mnemonics (initials; --mnemonic kind=ABC to choose), columns, form, ingest
+    contracts/              one contract per kind: every field seen, its types and presence
+    sutras/ticket/          one Sutra per value of STATUS and ticket-default (.v1.sutra.yaml)
+    sutras/client/          client-default.v1.sutra.yaml
+    tests/<sutra>/          the samples of each Sutra and expect.yaml
+    samples/                catalog.jsonl, ticket.jsonl, client.jsonl (--catalog-samples, 25 a kind by default)
+    config/about.yaml       TODO glossary entries for every field the Sutras show
+    generated/              the base `pack regenerate` merges your edits against (keep it with the pack)
+    README.md
+  data/needs.yaml           the kinds the site must bind
+  console/plugin.yaml       one page per function
+  docs/                     README, help.yaml, guide, tutorial
+dist/my_pack-1.0.0.dmod     the checked package (--deploy drops it into the server's modules folder)
 ```
 
-```bash
-DRISHTI_PACKS=my-pack java -jar lib/drishti-server-*-exec.jar     # alone: see below
-```
+Without `--no-binding` it also binds each kind in the site's `config/bindings.yaml` to a file connector
+(`config/connectors/<name>-files.yaml`), or to the one `--connector` names.
 
 **What each generated Sutra shows**, from the data's shape (the server's auto-designer; the same rules draft Build's auto-design):
 
@@ -2414,25 +2422,24 @@ by its values; a field blank in every sample is left out. The generated screens 
 amounts, key strip, title, keys), with `sutra lint` and `sutra test` passing; what a screen cannot match is what its data
 does not carry (a figure that is always null, a list that is always empty).
 
-- **The folder name is the pack name.** `--out` defaults to `modules/<module>/packs/<name>`; a folder with another name makes `sutra lint` refuse the pack
-  (`pack.yaml declares pack 'my-pack', expected 'mypack'`).
-- **Kinds must be free.** A kind a shipped pack owns (`economy`, `counterparty`, …) cannot be owned twice, so a pack that reuses one loads alone
-  (`DRISHTI_PACKS=my-pack`). For a pack that joins the shipped ones, name your kinds yourself (`--kind`) or extend the shipped pack and serve its kind from your
-  connector ([section 29.3](#293-inheritance)).
+- **`--name` is the module's id and the pack's name**: lower-case letters, digits and `_`, no hyphen. `--out` chooses the module folder (default
+  `modules/<name>`); `--force` replaces one that exists.
+- **Kinds must be free.** A kind a shipped module owns (`economy`, `counterparty`, …) cannot be owned twice; the plan lists such kinds and the run
+  stops unless you give `--kind-prefix` (or `--allow-shared-kinds` for a server without that module).
 - **`--key`, `--date`, `--match`** are dotted paths, one value for every kind or per kind (`--match ticket=STATUS,PRIORITY;client=TIER`).
   A match value is quoted by type in the generated `where` (`$.STATUS == 'Open'`, `$.SIZE == 3`, `$.LIVE == true`); a document lacking a match
   field forms a `$.F == null` group (`--skip-missing` leaves it out). `--min-docs`, `--priority` (default 10), `--fallback` (adds `<kind>-default`,
-  priority 1), `--name-prefix` and `--samples N` (deterministic; with `--date` spread across dates, newest first).
-- **`--date`** names the business-date field: it is kept out of the match; the pack gets a Delta (or File) connector, `routes` and an `ingest:` block;
-  the lake is partitioned by `business_date`. Documents without the date are reported and left out; kinds without `--date` are served from `samples/`.
-- **`--store files --files-root DIR`** writes the File layout (`DIR/<pack>/<date>/<kind>.jsonl`, served with `DRISHTI_FILES_ROOT=DIR`) instead of a lake.
-  `--force` overwrites an existing `--out`.
-- **New days later:** `drishti.py data ingest --from new/ticket.jsonl --pack config/packs/my-pack --lake lake/` adds the documents
-  (`--mode append`, the default for Delta and files; `overwrite-dates` replaces only the dates in the input, the only mode of `--store iceberg`; `replace` rewrites the table; `--dry-run` prints counts per kind and date); a running server
-  picks the new data up at its next refresh, or at once with the data-load signal. For large exports, `drishti.py lake build` streams the input with
-  flat memory ([CLI_REFERENCE.md](CLI_REFERENCE.md)).
+  priority 1), `--name-prefix` and `--samples N` (deterministic; with `--date` spread across dates, newest first). What is not given is inferred and printed with the reason.
+- **`--date`** names the business-date field: it is kept out of the match and recorded in the `ingest:` block.
+- **Where the data is read from.** The file connector reads the input folder itself when it is laid out `<domain>/<date>/<kind>.jsonl`;
+  otherwise the files store, which `--load` fills (`<files root>/<name>/<date>/<kind>.jsonl`, `--files-root DIR`).
+- **New days later:** `drishti.py data ingest --from new/ticket.jsonl --pack modules/my_pack/packs/my_pack --store files --root <files root>` adds
+  the documents (`--mode append`, the default for Delta and files; `overwrite-dates` replaces only the dates in the input, the only mode of
+  `--store iceberg`; `--dry-run` prints counts per kind and date); a running server picks the new data up at its next refresh, or at once with
+  the data-load signal. `--lake` writes a Delta lake instead. For large exports, `drishti.py lake build` streams the input with flat memory
+  ([CLI_REFERENCE.md](CLI_REFERENCE.md)).
 - **New data, new shapes:** `drishti.py pack regenerate` drafts Sutras, About text and tests from the new data and three-way merges them into the pack
-  against `generated/`, keeping your edits.
+  against `generated/`, keeping your edits. Pack the module again with `drishti.py module pack`.
 - **Version rule.** `version:` is **X.Y.Z** (optionally `-pre-release` and `+build`, such as `2.0.0-rc.1`); `pack bundle`, `pack make --version`,
   Create → New pack and the server's deploy check refuse anything else. For your own JSON Lines files the New pack page's default source is the **File
   connector** (set its `root`).

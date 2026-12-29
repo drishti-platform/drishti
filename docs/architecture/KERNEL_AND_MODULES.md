@@ -193,7 +193,7 @@ In `drishti-kernel-api` (the jar is on the class path of the kernel modules, `Ap
 `ViewAugmenter`
 (`kernel.view`), `Explainer`, `ExplainRequest`, `Explanation` (`kernel.explain`), `Principal` (`kernel.security`), `ShardedMeasure` and
 `ShardGather` (`kernel.shard`), `CapacityFigures`, `HealthFigures`, `OfficialResults`, and `DomainVocabulary` (`kernel.vocabulary`).
-The pivot types moved out in i10 W4a to `drishti-analytics-api` (`api.analytics`: `AggFunction`, `Kind`, `Batch`, `ModelQuery`, `ModelQueryPort`; `api.analytics.preview`: `PivotProvider`, `PivotSourceProvider`, `PivotView`, `AggregationPlan`, `Dim`, `Viewer` and the rest).
+The pivot types are in `drishti-analytics-api` (`api.analytics`: `AggFunction`, `Kind`, `Batch`, `ModelQuery`, `ModelQueryPort`; `api.analytics.preview`: `PivotProvider`, `PivotSourceProvider`, `PivotView`, `AggregationPlan`, `Dim`, `Viewer` and the rest).
 Still at their own homes, off this jar: `FunctionProvider` (its `EvalContext` carries the formats), `CacheGroup`/`CacheReport` (Caffeine and
 `MemoryBudget` in their shape), `ApprovalSource`, `FlightForm` (Arrow types); `SourcePlugin`, `StorageProvider` and `ProviderFactory` are kernel-only.
 

@@ -700,6 +700,9 @@ drishti:
           - POST /api/v1/genui/apps              # store a checked folder as the user's draft (proposing it is a person's step)
           - DELETE /api/v1/genui/apps/*/versions/*   # the user's own draft only
           - GET /api/v1/genui/promoted          # the promoted applications of the installed modules the token's user may open
+          - POST /api/v1/genui/streams          # framed streaming: a head, panels one by one, the end; the end stores the user's own board (checked again)
+          - POST /api/v1/genui/streams/*/panels
+          - POST /api/v1/genui/streams/*/end
       "[genui:drive]":
         description: "GenUI drive and test for outside agents: open a version the token's user may see as a driven session (its files, its scenarios, synthetic rows made from the data contracts' samples for the tables offered to the user, never a lake row), make its writes as dry runs of the checks only (never submitted), and request that an approved version be promoted into a module (a person exports it). Needs drishti.genui.enabled."
         allow:
@@ -876,6 +879,13 @@ drishti:
       confirm:
         ttl: ${DRISHTI_GENUI_SANDBOX_CONFIRM_TTL:60}  # seconds a code panel's confirmation of a change stays open, 15 to 300
       harness: ${DRISHTI_GENUI_SANDBOX_HARNESS:false}  # test builds only: frames carry the containment audit script; refused on a site whose profile is production
+    elements:                        # the Elements kinds the elements layer offers to the tools (search_elements, get_element) and the language card
+      manifests: ${DRISHTI_GENUI_ELEMENTS_MANIFESTS:}  # kind manifests (drishti_kinds.json files or their folders, comma list); empty: the elements layer offers nothing and the card leaves it out
+      offered: ${DRISHTI_GENUI_ELEMENTS_OFFERED:}  # the kinds this site offers (comma list of el.<name>); empty: every kind its manifest marks offered
+    streams:                         # framed streaming on the server (begin_ui, add_panel, end_ui on the Drishti backend; needs drishti.ai.enabled)
+      max-open: ${DRISHTI_GENUI_STREAMS_MAX_OPEN:2}  # open streams a user may hold on a node; the next begin answers 429 RGK-196
+      quiet-seconds: ${DRISHTI_GENUI_STREAMS_QUIET_SECONDS:30}  # a stream quiet this long ends (RCH-5043); at least 5
+      total-seconds: ${DRISHTI_GENUI_STREAMS_TOTAL_SECONDS:300}  # the longest a stream may take; at least 30
     apps:                            # applications (a folder of Sutras with app.lock, versions by content hash, draft -> proposed -> approved -> retired)
       max-pages: ${DRISHTI_GENUI_APPS_MAX_PAGES:12}  # pages an application may have (RGK-202)
       max-panels: ${DRISHTI_GENUI_APPS_MAX_PANELS:60}  # panels a page of an application may have (RGK-202)

@@ -65,6 +65,7 @@ Release date: 2026-12-29. Tag: `v2.9.11.i_13`.
 ## Known issues
 
 - The first answer of a one-million-position VaR date can take more than 15 seconds on a loaded machine; the figure is the same.
+- After Reset a report card can stay empty: it shows "the run was cancelled: replaced by a newer selection" (`DRS-9083`) instead of the newer answer. Reload the page or press Retry; the figures are not affected. Fixed in S14.
 
 ## Upgrade steps from i12
 

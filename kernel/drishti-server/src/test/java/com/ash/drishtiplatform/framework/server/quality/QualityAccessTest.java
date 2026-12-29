@@ -83,11 +83,13 @@ class QualityAccessTest {
     IssueService issues;
     QualityStore store;
     final List<String> told = new ArrayList<>();
+    int opened;
 
     @BeforeEach
     void open() throws Exception {
         HikariConfig c = new HikariConfig();
-        c.setJdbcUrl("jdbc:sqlite:" + dir.resolve("drishti.db"));
+        c.setJdbcUrl("jdbc:sqlite:" + dir.resolve("drishti-" + (++opened) + ".db"));       // a fresh database each time (a test opens twice)
+        told.clear();
         c.addDataSourceProperty("busy_timeout", "10000");
         c.setMaximumPoolSize(4);
         ds = new HikariDataSource(c);
@@ -218,7 +220,7 @@ class QualityAccessTest {
         String asOps = String.valueOf(api.results(OPS, "trade", D.toString(), null, null, null, 50));
         String asDesk = String.valueOf(api.results(DESK, "trade", D.toString(), null, null, null, 50));
         assertThat(asOps).contains("SECRET-1");
-        assertThat(asDesk).doesNotContain("SECRET").contains("some may be outside your access");
+        assertThat(asDesk).doesNotContain("SECRET").contains("no count is shown");
         for (Issue i : issues.list(DESK, null, "trade", false, 50)) {
             when(ent.limited(eq(DESK), eq("trade"))).thenReturn(true);
             assertThat(String.valueOf(issues.view(DESK, i))).doesNotContain("SECRET");
@@ -280,5 +282,180 @@ class QualityAccessTest {
         assertThat(q.state("trade", D)).isEqualTo(Quality.State.HELD);
         assertThat(q.latest("trade", D)).extracting(s -> s.result().rule()).containsExactly("engine:intake");
         assertThat(issues.list(OPS, null, "trade", false, 50)).extracting(Issue::rule).containsExactly("engine:intake");
+        assertThat(q.holds(OPS, "trade", D, true)).singleElement().satisfies(h -> assertThat(QualityService.hold(h).get("reason"))
+                .isEqualTo("the rule engine:intake failed"));                     // the finding's words ("3 of 100 rows") stay out
+        assertThat(told).allSatisfy(w -> assertThat(noDate(w)).doesNotContainPattern("[0-9]"));
+    }
+
+    // ---- G1 Q1-Q3: no count, figure or key moves for a limited reader when only what they may not see changes ----------------------
+
+    private static final Principal MASKER = new Principal("masker", List.of("masker"));
+    /** What changes from run to run whatever the data (ids, times, the load): left out before two answers are compared. */
+    private static final java.util.Set<String> VOLATILE = java.util.Set.of("runId", "at", "id", "lastRun", "openedAt", "updatedAt", "placedAt",
+            "runAt", "thread", "loadId", "releasedAt", "links");
+
+    /** Every way a reader learns of the kind and date, by way: results, issues, the mark, the holds and the state. */
+    private Map<String, String> seen(QualityService q, Principal p) {
+        QualityController api = new QualityController(q, ent);
+        Map<String, String> m = new java.util.LinkedHashMap<>();
+        m.put("results", String.valueOf(scrub(api.results(p, "trade", D.toString(), null, null, null, 50))));
+        m.put("issues", String.valueOf(scrub(issues.list(p, null, "trade", false, 50).stream()
+                .sorted(java.util.Comparator.comparing(Issue::rule)).map(i -> issues.view(p, i)).toList())));
+        m.put("mark", String.valueOf(scrub(q.marks("trade", D))));
+        m.put("holds", String.valueOf(scrub(api.holds(p, "trade", D.toString(), true))));
+        m.put("state", String.valueOf(scrub(api.state(p, "trade", D.toString()))));
+        return m;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Object scrub(Object o) {
+        if (o instanceof Map<?, ?> map) {
+            Map<String, Object> out = new java.util.TreeMap<>();
+            map.forEach((k, v) -> {
+                if (!VOLATILE.contains(String.valueOf(k))) {
+                    out.put(String.valueOf(k), scrub(v));
+                }
+            });
+            return out;
+        }
+        if (o instanceof List<?> l) {
+            return l.stream().map(QualityAccessTest::scrub).toList();
+        }
+        return o;
+    }
+
+    private static String noDate(String s) {
+        return s.replace(D.toString(), "");
+    }
+
+    /** Row-ruled reader DESK (limited on trade); masked reader MASKER (NOTIONAL masked, every row); OPS sees every row and column. */
+    private void readers() {
+        when(ent.rowRule(eq(DESK), eq("trade"))).thenReturn(Optional.of(mock(RowPredicate.class)));
+        when(ent.limited(eq(DESK), eq("trade"))).thenReturn(true);
+        when(ent.masked(eq(MASKER), eq("NOTIONAL"))).thenReturn(true);
+    }
+
+    /** Rows outside DESK's rule (desk C1): another duplicate pair, a row with no counterparty and a negative notional, of other desks. */
+    private void rowsMoreOutsideTheDesk() {
+        rowsBad();
+        rows.add("trade", Map.of("TRADE_ID", "OTHER-7", "CPTY", "C9", "NOTIONAL", 70.0))
+                .add("trade", Map.of("TRADE_ID", "OTHER-7", "CPTY", "C9", "NOTIONAL", 71.0))
+                .add("trade", Map.of("TRADE_ID", "OTHER-8", "NOTIONAL", -900.0));
+    }
+
+    /** The same rows and keys, only the masked column's figures changed (a third negative notional, other magnitudes). */
+    private void rowsOtherNotionals() {
+        rows.byKind.clear();
+        rows.add("trade", Map.of("TRADE_ID", "SECRET-1", "CPTY", "C1", "NOTIONAL", -1000.0))
+                .add("trade", Map.of("TRADE_ID", "SECRET-1", "CPTY", "C2", "NOTIONAL", 25.0))
+                .add("trade", Map.of("TRADE_ID", "SECRET-3", "NOTIONAL", -40000.0));
+    }
+
+    /** Two runs of the date, the second after {@code change}: what each reader saw before and after, by way. */
+    private Map<Principal, List<Map<String, String>>> twoRuns(Runnable change, long announcedAfter) throws Exception {
+        readers();
+        QualityService q = service(false);
+        q.runNow("trade", D, "L1", 3L, "loader");
+        Map<Principal, List<Map<String, String>>> out = new java.util.HashMap<>();
+        for (Principal p : List.of(OPS, DESK, MASKER)) {
+            out.put(p, new ArrayList<>(List.of(seen(q, p))));
+        }
+        change.run();
+        q.runNow("trade", D, "L1", announcedAfter, "loader");
+        for (Principal p : List.of(OPS, DESK, MASKER)) {
+            out.get(p).add(seen(q, p));
+        }
+        return out;
+    }
+
+    @Test
+    void resultsOfALimitedReaderDoNotMoveWithWhatTheyMayNotSee() throws Exception {
+        Map<Principal, List<Map<String, String>>> rowsMoved = twoRuns(this::rowsMoreOutsideTheDesk, 6L);
+        assertThat(rowsMoved.get(DESK).get(1).get("results")).isEqualTo(rowsMoved.get(DESK).get(0).get("results"))
+                .doesNotContainPattern("checked=[0-9]").doesNotContainPattern("failing=[0-9]").doesNotContain("SECRET").contains("countsHidden=true");
+        assertThat(rowsMoved.get(OPS).get(1).get("results")).isNotEqualTo(rowsMoved.get(OPS).get(0).get("results"))   // the test sees a move
+                .contains("SECRET-1").contains("countsHidden=false");
+        ds.close();
+        open();
+        Map<Principal, List<Map<String, String>>> figuresMoved = twoRuns(this::rowsOtherNotionals, 3L);
+        assertThat(figuresMoved.get(MASKER).get(1).get("results")).isEqualTo(figuresMoved.get(MASKER).get(0).get("results"))
+                .doesNotContain("1000").doesNotContain("40000").doesNotContain("-4.0");
+        assertThat(figuresMoved.get(OPS).get(1).get("results")).isNotEqualTo(figuresMoved.get(OPS).get(0).get("results"));
+    }
+
+    @Test
+    void issuesOfALimitedReaderDoNotMoveWithWhatTheyMayNotSee() throws Exception {
+        Map<Principal, List<Map<String, String>>> rowsMoved = twoRuns(this::rowsMoreOutsideTheDesk, 6L);
+        assertThat(rowsMoved.get(DESK).get(1).get("issues")).isEqualTo(rowsMoved.get(DESK).get(0).get("issues"))
+                .doesNotContainPattern("failing=[0-9]").doesNotContain("SECRET").contains("no count is shown");
+        assertThat(rowsMoved.get(OPS).get(1).get("issues")).isNotEqualTo(rowsMoved.get(OPS).get(0).get("issues")).contains("SECRET-1");
+        ds.close();
+        open();
+        Map<Principal, List<Map<String, String>>> figuresMoved = twoRuns(this::rowsOtherNotionals, 3L);
+        assertThat(figuresMoved.get(MASKER).get(1).get("issues")).isEqualTo(figuresMoved.get(MASKER).get(0).get("issues"));
+    }
+
+    @Test
+    void theMarkCarriesNoRowCountForAnyone() throws Exception {
+        Map<Principal, List<Map<String, String>>> rowsMoved = twoRuns(this::rowsMoreOutsideTheDesk, 6L);
+        for (Principal p : List.of(OPS, DESK, MASKER)) {                          // one mark per kind and date: the same for every reader
+            assertThat(rowsMoved.get(p).get(1).get("mark")).isEqualTo(rowsMoved.get(p).get(0).get("mark"))
+                    .isEqualTo(rowsMoved.get(OPS).get(0).get("mark")).doesNotContain("SECRET");
+        }
+        QualityService q = service(false);
+        @SuppressWarnings("unchecked")
+        Map<String, Object> words = (Map<String, Object>) q.marks("trade", D).get("columnWords");
+        assertThat(String.valueOf(words)).doesNotContainPattern("[0-9]");
+        ds.close();
+        open();
+        Map<Principal, List<Map<String, String>>> figuresMoved = twoRuns(this::rowsOtherNotionals, 3L);
+        assertThat(figuresMoved.get(MASKER).get(1).get("mark")).isEqualTo(figuresMoved.get(MASKER).get(0).get("mark"));
+    }
+
+    @Test
+    void holdsAndTheStateOfALimitedReaderDoNotMoveAndARulesHoldSaysItsNameOnly() throws Exception {
+        Map<Principal, List<Map<String, String>>> rowsMoved = twoRuns(this::rowsMoreOutsideTheDesk, 6L);
+        for (String way : List.of("holds", "state")) {
+            assertThat(rowsMoved.get(DESK).get(1).get(way)).isEqualTo(rowsMoved.get(DESK).get(0).get(way));
+        }
+        QualityService q = service(false);
+        QualityStore.Hold h = q.holds(OPS, "trade", D, true).get(0);
+        assertThat(QualityService.hold(h).get("reason")).isEqualTo("the rule " + h.rule() + " failed");
+        assertThat(h.reason()).isEqualTo("the rule " + h.rule() + " failed");    // stored so too, not only shown
+    }
+
+    @Test
+    void aHoldRuleOverAMaskedColumnPutsNoFigureInTheHold() throws Exception {
+        Files.writeString(dir.resolve("pack/contracts/trade.contract.yaml"), """
+                kind: trade
+                validation:
+                  - { rule: range, field: NOTIONAL, min: 0, on-fail: hold }
+                """);
+        rowsOtherNotionals();
+        readers();
+        QualityService q = service(false);
+        q.runNow("trade", D, "L1", 3L, "loader");
+        assertThat(q.state("trade", D)).isEqualTo(Quality.State.HELD);
+        QualityController api = new QualityController(q, ent);
+        for (Principal p : List.of(OPS, DESK, MASKER)) {
+            String said = noDate(String.valueOf(api.holds(p, "trade", D.toString(), true).get("holds")) + api.state(p, "trade", D.toString()).get("holds")
+                    + q.marks("trade", D).get("holds"));
+            assertThat(said).doesNotContain("1000").doesNotContain("40000").contains("the rule range:NOTIONAL failed");
+        }
+        assertThat(told).allSatisfy(w -> assertThat(noDate(w)).doesNotContainPattern("[0-9]"));
+        // a rule's hold stored with its result words (before this change) is shown by its rule's name only, in the API and in Approvals
+        store.place(new QualityStore.Hold("H-OLD-1", "banking", "trade", D.plusDays(1), "range:NOTIONAL", "R-1", "the rule range:NOTIONAL failed: total -41000.0",
+                "rule", 0L, QualityStore.Hold.HELD, null, null, null));
+        assertThat(q.holds(MASKER, "trade", D.plusDays(1), true)).singleElement()
+                .satisfies(x -> assertThat(String.valueOf(QualityService.hold(x))).doesNotContain("41000"));
+    }
+
+    @Test
+    void noticesCarryNoCountForAnyone() throws Exception {
+        twoRuns(this::rowsMoreOutsideTheDesk, 6L);
+        assertThat(told).isNotEmpty().allSatisfy(w -> assertThat(noDate(w)).doesNotContainPattern("[0-9]"));
+        ArgumentCaptor<com.ash.drishtiplatform.framework.identity.collab.Notice> sent = ArgumentCaptor.forClass(com.ash.drishtiplatform.framework.identity.collab.Notice.class);
+        verify(inbox, org.mockito.Mockito.atLeast(0)).add(sent.capture());
+        assertThat(sent.getAllValues()).allSatisfy(n -> assertThat(n.toString()).doesNotContain("SECRET").doesNotContain("failing"));
     }
 }

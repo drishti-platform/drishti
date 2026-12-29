@@ -251,8 +251,9 @@ public final class IssueService {
     }
 
     /**
-     * The issue as this reader may see it: its sample keys only when no row rule and no mask of theirs touches the kind (else none, and
-     * the count says some rows may be outside their access). Never a value of a row.
+     * The issue as this reader may see it: its failing count and sample keys only when no row rule and no mask of theirs touches the kind
+     * or the issue's columns (else no count and no key: the count is over every row of the kind and date, not only theirs). Never a value
+     * of a row.
      */
     public Map<String, Object> view(Principal p, Issue i) {
         boolean limited = entitlements.rowRule(p, i.kind()).isPresent() || entitlements.limited(p, i.kind());
@@ -279,8 +280,10 @@ public final class IssueService {
         m.put("openedAt", java.time.Instant.ofEpochMilli(i.openedAtMs()).toString());
         m.put("updatedAt", java.time.Instant.ofEpochMilli(i.updatedAtMs()).toString());
         m.put("lastRun", i.lastRun());
-        m.put("failing", i.failing());
-        m.put("failingWords", i.failing() + " row" + (i.failing() == 1 ? "" : "s") + " fail" + (i.failing() == 1 ? "s" : "") + (limited ? " (some may be outside your access)" : ""));
+        m.put("failing", keys ? i.failing() : null);
+        m.put("failingWords", keys ? i.failing() + " row" + (i.failing() == 1 ? "" : "s") + " fail" + (i.failing() == 1 ? "s" : "")
+                : masked ? "no count is shown: a column of the rule is masked for you" : "no count is shown: your access covers part of the rows");
+        m.put("countsHidden", !keys);
         m.put("sampleKeys", keys ? i.sampleKeys() : List.of());
         m.put("keysHidden", !keys && !i.sampleKeys().isEmpty());
         m.put("thread", Map.of("kind", i.kind(), "id", i.threadEntity()));

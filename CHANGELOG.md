@@ -71,7 +71,8 @@
   `data_issue` (created at start), and the capability module `drishti-cap-quality`. The contract check refuses a shipped `on-fail: hold`.
   A reader with a row rule or limit on the kind, or with a column of the rule masked, sees a result's or issue's state, rule and columns with
   `countsHidden: true`: no count, figure, limit or key (a run counts every row of the kind and date). The mark on every answer, the notices and a
-  rule's hold reason carry no count or figure for anyone: a rule's hold says the rule's name only.
+  rule's hold reason carry no count or figure for anyone: a rule's hold says the rule's name only. The loads list and a load leave out
+  a load's row counts for a row-ruled or limited reader; load notices go only to people who may open the kind whole.
 - **Data quality and Issues pages** (Watch → Data quality, Watch → Issues). The Data quality page of a kind and date: Check again, Place a hold,
   the hold banner with Release (a dialog with the reason and the four-eyes note; a sheet on a phone), the last ten business dates, one rules table with
   each rule's trend, the history. The Issues inbox: chips (open and acknowledged, mine, overdue, resolved, waived), one table overdue first, the chosen

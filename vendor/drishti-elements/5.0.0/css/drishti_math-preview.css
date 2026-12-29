@@ -1,0 +1,19 @@
+/*
+ * Drishti Elements
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY.
+ *
+ * This file is the proprietary property of Ashutosh Sinha.
+ * Copying, use, modification or distribution of this file, via any medium,
+ * is not permitted except with the express prior written permission of the
+ * copyright holder.
+ *
+ * See the LICENSE file in the root of this repository.
+ */
+/* The preview marker (drishti-math markPreview): the word "Preview" beside a figure the browser computed. Theme tokens only; the word carries
+   the meaning, the outline only draws attention, so forced colours and a screen reader keep it. */
+.drishti-preview-mark { display: inline-block; margin-inline-start: var(--d-sp-2); padding: 0 var(--d-sp-2); border: 1px dashed var(--d-border);
+  border-radius: var(--d-radius-pill); color: var(--d-ink); background: var(--d-surface-2); font-size: var(--d-fs-12); line-height: 1.5; vertical-align: middle; }

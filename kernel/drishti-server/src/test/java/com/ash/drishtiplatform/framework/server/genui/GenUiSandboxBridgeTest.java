@@ -140,11 +140,17 @@ class GenUiSandboxBridgeTest {
         }
     };
 
+    /** A compiler that accepts every folder (gate GB, X1: propose and approve need one; Rachana's rules are proven in Rachana). */
+    static final GenUiAppCheck.Language COMPILES = new GenUiAppCheck.Language() {
+        @Override public boolean available() { return true; }
+        @Override public List<GenUiAppFolder.Problem> check(Principal who, Map<String, String> files) { return List.of(); }
+    };
+
     GenUiAppCheck checker() {
         GenUiLayers layers = new GenUiLayers(List.of("sutra", "code"), () -> new GenUiLayers.Sandbox(true, null), () -> true);
         Map<String, Map<String, String>> pins = Map.of("var-limit.explain-breach", Map.of("module", "banking", "contract", "c1"),
                 "var-limit.request-increase", Map.of("module", "banking", "contract", "c2"));
-        return new GenUiAppCheck(p -> Set.of("limits"), p -> pins, Map::of, layers, GenUiAppCheck.Language.NONE, GenUiAppFolder.Limits.defaults());
+        return new GenUiAppCheck(p -> Set.of("limits"), p -> pins, Map::of, layers, COMPILES, GenUiAppFolder.Limits.defaults());
     }
 
     static String bundleName(String script) {
@@ -238,9 +244,37 @@ class GenUiSandboxBridgeTest {
             @Override public String version() { return "test-1"; }
         };
         Map<String, Principal> people = Map.of("ana", ANA, "cod", COD, "ria", RIA, "rae", RAE);
-        return new SandboxService(settings, SandboxFiles.load(files, settings.harness()), tokens, new CodePanels(apps), new BundleStore(db(), now::get),
+        return new SandboxService(settings, SandboxFiles.load(files, settings.harness()), tokens, new CodePanels(apps, GenUiSandboxBridgeTest::compiled), new BundleStore(db(), now::get),
                 new MountLedger(db()), data(), actions, apps, check, user -> standing.contains(user) ? Optional.ofNullable(people.get(user)) : Optional.empty(),
                 events::add, now::get);
+    }
+
+    /**
+     * The compile's stored forms as Rachana's one writer makes them (CodeDeclarations.stored), for this test's level-1.10 fixtures; the
+     * server takes them from GenUiAppCompiler (gate GB, X2), proven end to end with the Rachana build that holds level 1.12.
+     */
+    @SuppressWarnings("unchecked")
+    static Map<String, Map<String, Object>> compiled(Map<String, String> files, String pageFile) {
+        Object root = new org.yaml.snakeyaml.Yaml().load(files.get(pageFile));
+        if (!(root instanceof Map<?, ?> page) || !(page.get("panels") instanceof List<?> panels)) {
+            return null;
+        }
+        Map<String, Map<String, Object>> out = new LinkedHashMap<>();
+        for (Object o : panels) {
+            if (o instanceof Map<?, ?> p && "code".equals(p.get("kind"))) {
+                for (Object k : p.keySet()) {
+                    if (!com.ash.drishtiplatform.rachana.app.CodeDeclarations.KEYS.contains(String.valueOf(k)) && !Set.of("height", "title").contains(String.valueOf(k))) {
+                        return null;                                       // as the compile: a key outside the form, the page does not compile
+                    }
+                }
+                Map<String, Object> state = p.get("state") instanceof Map<?, ?> st ? (Map<String, Object>) st : Map.of();
+                out.put(String.valueOf(p.get("id")), com.ash.drishtiplatform.rachana.app.CodeDeclarations.stored(String.valueOf(p.get("id")),
+                        String.valueOf(p.get("bundle")), String.valueOf(p.get("why")), String.valueOf(p.get("alt")), (Map<String, ?>) p.get("reads"),
+                        (List<String>) state.get("in"), (List<String>) state.get("out"), (Map<String, ?>) p.get("emits"), (List<String>) p.get("actions"),
+                        (Map<String, ?>) p.get("on")));
+            }
+        }
+        return out;
     }
 
     static SandboxSettings settings() {
@@ -397,7 +431,7 @@ class GenUiSandboxBridgeTest {
         ObjectNode m = names();
         m.put("app", n);
         m.put("version", apps.approvedHash(n).substring(0, 32));
-        assertThat(code(() -> sandbox.mount(RIA, m, CONSOLE))).as("a key outside codePanel is refused, never ignored").isEqualTo("SBX-107");
+        assertThat(code(() -> sandbox.mount(RIA, m, CONSOLE))).as("a page the compile refuses offers no panel").isEqualTo("SBX-107");
         assertThat(code(() -> sandbox.mount(RIA, names(), CONSOLE))).isEqualTo("ok");
         ObjectNode shortVer = names();
         shortVer.put("version", version.substring(0, 12));

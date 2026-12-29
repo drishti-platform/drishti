@@ -55,6 +55,14 @@
   without `alt` and `onCanvas` (`RCH-2190`..`2196`, each with its line and column). The declaration hash the store records is Rachana's
   canonical form of the stored declaration, the bytes the compiler hashes for approval.
 
+- **The server compiles every application.** Rachana's `checkApp` runs at check and again at propose and at approval (the code panels'
+  rules `RCH-2180`..`2189`, the output taint); a version that uses the `elements` or `code` layer is never proposed or approved where it
+  does not compile. The bridge serves a code panel in the stored form the compile wrote. The code layer is refused while sign-in is off; a
+  sign-in secret shorter than 32 bytes with `code` in `drishti.genui.layers` stops the start. A code panel's windows are cut from one
+  staged table per version of the read (`drishti.genui.code.bridge.max-rows`, `BR-413` above it). While an application has no approved
+  version a draft may leave its base out and any draft may be proposed. A promoted application's name is checked before its folder is
+  read; a module ships at most 64.
+
 - **Screens ask for changes through declared actions.** A module declares action contracts in its manifest (`actions:`: id, title, record
   kind, the Sutra form with `save:` it goes through, the fields it takes, the roles it needs, the words a person confirms, its approvals). The
   server offers an action only to a person whose rights allow it (module, editing, edit power, kind, role, every field editable and unmasked),

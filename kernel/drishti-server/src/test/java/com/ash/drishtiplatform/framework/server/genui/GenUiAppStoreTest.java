@@ -105,8 +105,15 @@ class GenUiAppStoreTest {
         return new GenUiAppCheck(p -> p.user().equals("rae") ? Set.of() : Set.of("limit_use", "limits"),
                 p -> p.user().equals("rae") ? Map.of() : Map.of("limits.approve", Map.of("module", "banking", "contract", "c1"),
                         "limits.propose", Map.of("module", "banking", "contract", "c2")),
-                () -> Map.of("bi.report", "k1"), layers, GenUiAppCheck.Language.NONE, GenUiAppFolder.Limits.defaults());
+                () -> Map.of("bi.report", "k1"), layers, language, GenUiAppFolder.Limits.defaults());
     }
+
+    /** What the compiler says of a folder (gate GB, X1); a stub: Rachana's own rules are proven in Rachana. */
+    final List<GenUiAppFolder.Problem> compileSays = new ArrayList<>();
+    GenUiAppCheck.Language language = new GenUiAppCheck.Language() {
+        @Override public boolean available() { return true; }
+        @Override public List<GenUiAppFolder.Problem> check(Principal who, Map<String, String> files) { return List.copyOf(compileSays); }
+    };
 
     GenUiApps apps() {
         return new GenUiApps(db(), now::incrementAndGet, rights, checker());
@@ -393,6 +400,18 @@ class GenUiAppStoreTest {
         sandboxUp.set(false);
         assertThatThrownBy(() -> apps.approve(COD, n, v.hash(), "")).as("the sandbox went down after the proposal: judged again at the decision")
                 .isInstanceOf(GenUiException.class).hasMessageContaining("sandbox");
+        sandboxUp.set(true);
+        compileSays.add(new GenUiAppFolder.Problem("RCH-2188", "a tainted name reaches a code panel's state", "pages/" + n + "-list.sutra.yaml", "/panels/0"));
+        assertThatThrownBy(() -> apps.approve(COD, n, v.hash(), "")).as("X1: compiled again at the decision, and refused")
+                .isInstanceOf(GenUiException.class).hasMessageContaining("tainted")
+                .satisfies(e -> assertThat(((GenUiException) e).code()).isEqualTo("RCH-2188"));
+        compileSays.clear();
+        GenUiAppCheck.Language was = language;
+        language = GenUiAppCheck.Language.NONE;
+        assertThatThrownBy(() -> apps().approve(COD, n, v.hash(), "")).as("X1: no compiler, no approval of the code layer")
+                .isInstanceOf(GenUiException.class).hasMessageContaining("no compiler of applications");
+        language = was;
+        sandboxUp.set(false);
         signIn = false;
         assertThatThrownBy(() -> apps.approve(COD, n, v.hash(), "")).as("sign-in went off after the proposal: the code layer is refused at the decision")
                 .isInstanceOf(GenUiException.class).hasMessageContaining("needs sign-in");

@@ -305,7 +305,7 @@ public final class GenUiApps {
         if (cur.usesCode() && !rights.holds(who, CODE_AUTHOR)) {
             throw new GenUiException(403, "RGK-214", "this version uses the code layer: proposing it needs the permission " + CODE_AUTHOR);
         }
-        layersNow(cur);
+        layersNow(who, cur);
         long now = clock.getAsLong();
         return inTx(c -> {
             String approved = app(c, app).map(a -> a[1]).orElse(null);
@@ -338,7 +338,7 @@ public final class GenUiApps {
         if ((rights.signInOn() || cur.usesCode()) && (samePerson(cur.author(), who.user()) || samePerson(cur.proposedBy(), who.user()))) {
             throw new GenUiException(403, "DRS-4003", "four eyes: " + who.user() + " made or proposed this version and cannot approve it");
         }
-        layersNow(cur);
+        layersNow(who, cur);
         long now = clock.getAsLong();
         return inTx(c -> {
             String approved = app(c, app).map(a -> a[1]).orElse(null);
@@ -436,10 +436,19 @@ public final class GenUiApps {
         });
     }
 
-    private void layersNow(Version v) {
-        List<GenUiAppFolder.Problem> p = check.layerProblemsOf(inTx(c -> files(c, v.app(), v.hash())));
+    private void layersNow(Principal who, Version v) {
+        Map<String, String> stored = inTx(c -> files(c, v.app(), v.hash()));
+        List<GenUiAppFolder.Problem> p = check.layerProblemsOf(stored);
         if (!p.isEmpty()) {
             throw new GenUiException(422, "RGK-214", p.get(0).message() + " (" + p.get(0).file() + ")");
+        }
+        // X1: every version is compiled again at this step where the server compiles; elements and code only where it does
+        if (check.compiles() || v.capability().layers().contains(GenUiLayers.ELEMENTS) || v.usesCode()) {
+            List<GenUiAppFolder.Problem> c = check.compileProblemsOf(who, stored);
+            if (!c.isEmpty()) {
+                GenUiAppFolder.Problem first = c.get(0);
+                throw new GenUiException(422, first.code(), first.message() + (first.file().isEmpty() ? "" : " (" + first.file() + ")"));
+            }
         }
     }
 

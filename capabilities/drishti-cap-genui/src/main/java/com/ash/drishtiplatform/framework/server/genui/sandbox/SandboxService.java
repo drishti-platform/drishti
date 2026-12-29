@@ -288,8 +288,7 @@ public final class SandboxService implements GenUiLayers.SandboxHealth {
             }
         }
         m.put("actions", acts);
-        Object h = f.panel().get("height");
-        m.put("height", Math.max(60, Math.min(settings.heightMax(), h instanceof Integer i ? i : 240)));
+        m.put("height", Math.max(60, Math.min(settings.heightMax(), f.height() == null ? 240 : f.height())));
         return m;
     }
 

@@ -455,8 +455,11 @@ and each changed file with its line diff.
 | `DELETE /api/v1/genui/apps/{name}/versions/{version}` | the author (or their token) | delete a draft |
 
 Every step is one access-log event of kind `genui-app` naming the application, version, state, tables, actions and layers; never a file's
-text, never a row. The language of each page (expressions, routes, effects) is checked by the Rachana compiler of the application level; on
-a server without it the answer says `compiled: false` and the host's checks above are what ran.
+text, never a row. The whole application is compiled by Rachana (`checkApp`: every page as a page of its application, the code panels'
+declarations `RCH-2180`..`2189` and the output taint `RCH-2188`) at check and again at propose and at approval, as the person deciding. On a
+server without the compiler the answer says `compiled: false`, the host's checks above are what ran, and a version that uses the `elements`
+or `code` layer is not proposed or approved there. A code panel is served in the stored form the compile writes, hashed by Rachana's one
+writer; the server never rebuilds it from the text.
 
 ## 14. Promotion: an application in a module
 

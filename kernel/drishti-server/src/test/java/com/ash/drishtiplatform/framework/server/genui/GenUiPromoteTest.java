@@ -108,8 +108,14 @@ class GenUiPromoteTest {
         return new GenUiLayers(layerWords, () -> sandboxUp.get() ? new GenUiLayers.Sandbox(true, null) : new GenUiLayers.Sandbox(false, "the sandbox site answers 503"), () -> true);
     }
 
+    /** A compiler that accepts every folder (gate GB, X1: propose and approve need one; Rachana's rules are proven in Rachana). */
+    static final GenUiAppCheck.Language COMPILES = new GenUiAppCheck.Language() {
+        @Override public boolean available() { return true; }
+        @Override public List<GenUiAppFolder.Problem> check(Principal who, Map<String, String> files) { return List.of(); }
+    };
+
     GenUiAppCheck checker() {
-        return new GenUiAppCheck(p -> Set.of("limit_use", "limits"), p -> installedPins, () -> Map.of("bi.report", "k1"), layers(), GenUiAppCheck.Language.NONE,
+        return new GenUiAppCheck(p -> Set.of("limit_use", "limits"), p -> installedPins, () -> Map.of("bi.report", "k1"), layers(), COMPILES,
                 GenUiAppFolder.Limits.defaults());
     }
 

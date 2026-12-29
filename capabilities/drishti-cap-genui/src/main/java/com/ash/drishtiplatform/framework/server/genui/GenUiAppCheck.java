@@ -65,7 +65,8 @@ public final class GenUiAppCheck {
             m.put("problems", problems.stream().map(GenUiAppFolder.Problem::toMap).toList());
             m.put("compiled", compiled);
             if (!compiled) {
-                m.put("compiled_note", "the host's checks only: this server has no compiler of application levels yet");
+                m.put("compiled_note", "the host's checks only: this server has no compiler of applications; a version that uses the elements or code layer"
+                        + " is not proposed or approved here");
             }
             if (folder != null) {
                 m.put("capability", folder.capability().toMap());
@@ -182,6 +183,25 @@ public final class GenUiAppCheck {
             }
         });
         return out;
+    }
+
+    /** Whether this server compiles applications (a {@link Language} is installed). */
+    public boolean compiles() {
+        return language.available();
+    }
+
+    /**
+     * Why a stored version that uses the {@code elements} or {@code code} layer may not be proposed or approved now (gate GB, X1): this server
+     * has no compiler of applications, or the compile refuses it (judged again at each step, as the person deciding). Empty: it compiles.
+     */
+    public List<GenUiAppFolder.Problem> compileProblemsOf(Principal who, Map<String, String> files) {
+        if (!language.available()) {
+            return List.of(new GenUiAppFolder.Problem("RGK-214", "this server has no compiler of applications: a version that uses the elements or code layer"
+                    + " is proposed and approved only where it compiles", "", ""));
+        }
+        Map<String, String> plain = new TreeMap<>(files);
+        plain.remove(GenUiAppFolder.LOCK);
+        return language.check(who, plain);
     }
 
     /** The layers problems of stored files (an approval judges the layers again: a site may have switched one off since the proposal). */

@@ -433,6 +433,9 @@ arguments; its output, its `--junit` report and its exit code (0 ok, 1 problems,
 does, `expect.yaml`, `tests/<sutra>/` and CI are [below](#testing-sutras-expectyaml-the-tests-convention-and-ci).
 Options this program does not know are passed on to the Java tool unchanged.
 
+`sutra design` keeps samples in the pack it drafts; `--anonymise` replaces names, ids and amounts in them (the default for data without
+`--schema`), `--no-anonymise` keeps them as read. The data loaded is never changed. `pack make` takes the same pair.
+
 **Lint a pack** (the shipped help-desk example; it prints the Sutra's absolute path, shortened here). The pack the command line names is loaded with
 the packs `DRISHTI_PACKS` names (and the packs it extends), never with the packs an administrator added to the server in this folder
 (`<data dir>/packs/added.yaml`; set `DRISHTI_PACKS_OVERLAY` to use another list):
@@ -551,6 +554,9 @@ holds samples drawn from the group (with `--date FIELD`, across the dates of tha
 file's day). The `--out` folder is created when missing; it must not hold files of yours. A per-kind form names the field for each kind when
 one run reads several kinds: `--key economy=ECONOMY_ID,region=REGION_ID`. The generator is described in
 [BUILD_GUIDE.md](BUILD_GUIDE.md#11-what-a-sutra-is-and-when-one-applies); `--fallback` also writes a `<kind>-default` Sutra for documents no group matches.
+
+Other options of `sutra gen`: `--name-prefix P` (a prefix on every Sutra name), `-r`/`--recursive` (read `*.jsonl` in subfolders too),
+`--tests-dir DIR` (put the samples there instead of `<out>/tests`) and `--no-lint`.
 
 #### Many groups in many files: one command, one Sutra per group
 
@@ -827,6 +833,21 @@ pack written to data/build/economies
 sutra lint: exit 0
 sutra test: exit 0
 ```
+
+**More `pack new` options** (`pack regenerate` also takes `--pack-domain`, `--catalog-samples`, `--sample-part-mb`, `--sutra-edits`,
+`--name-prefix` and `--recursive`):
+
+| Option | Does |
+|---|---|
+| `--pack-domain D` | the domain the pack serves (`pack.yaml` `domain:`) |
+| `--name-prefix P`, `-r`/`--recursive` | a prefix on every Sutra name; read `*.jsonl` in subfolders too |
+| `--catalog-samples N`, `--sample-part-mb MB` | documents per kind kept in `samples/` (25); split a samples file above this size (50) |
+| `--sutra-edits FILE` | JSON `{sutra name: YAML}`: these texts replace the drafted Sutras before lint and test |
+| `--binding-plan FILE`, `--no-binding` | write the binding as a proposal for Admin → Data bindings, or write no binding and no connector file |
+| `--dist DIR` | where the `.dmod` is written (`dist/`) |
+| `--shared-table DOMAIN.TABLE`, `--own-table DOMAIN.TABLE`, `--lake-name NAME` | with `--source-for`: rows in a table several systems share, or the system's own table, and the lake read (`main`) |
+| `--map-edits FILE`, `--map-out FILE` | with `--source-for`: JSON fixes to the proposed field map; write the proposal too |
+| `--write-back`, `--inbox-match GLOB` | with `--source-for`: add the blotter's write-back to the live listener; the inbox rule's file-name pattern |
 
 **The dated store.** `--date FIELD` names each document's business-date field (in the examples below `BUSINESS_DATE` stands for yours). Where the documents go is `--store`:
 
@@ -1257,6 +1278,10 @@ The server jar's `module` command has four more verbs, the ones the Maven build 
 | `install DMODS --into MODULES [--only ID,ID]` | the packages of a folder into an install's modules folder, each through a `.part` file and one replace, an older version of the same module removed, then `first-party.yaml` of that folder |
 | `install-jar JAR --into LIB` | the server's exec jar into an install's `lib/` the same way, any other `drishti-server-*-exec.jar` there removed; `lib/ext` is never touched |
 
+**`module kit PATH`** runs the engine kit on a module's Python engines (`engines.python` in `module.yaml`): every case and the laws, one
+certificate an engine. `PATH` is a module folder or a `.dmod`. `--cases DIR` (default `tests/kit` of the folder; a `.dmod` holds none),
+`--id ENGINE` (one engine), `--out DIR` (default `target/kit`), `--jar` and `--java` as for the other Java commands.
+
 ### `module list`, `module add`, `module remove`, `module status` and `module run`: the module set, and one module alone
 
 A module is a file an operator puts into a module folder; the **module set** says which of those files are part of this installation.
@@ -1429,6 +1454,8 @@ total rows: 1680
 
 For Delta (`--store delta --lake DIR`, the default store) the console's interpreter has `deltalake` and `pyarrow` already.
 
+`data ingest` and `data profile` take `-r`/`--recursive` to read the subfolders of a folder too.
+
 ### `data ingest --watch`: a drop folder that feeds the lake
 
 Instead of `--from`, point `--watch` at a folder where files arrive (an export job, an SFTP drop). The watcher polls for
@@ -1508,7 +1535,7 @@ audit) are in [DATA_GUIDE.md](DATA_GUIDE.md#6-export-data-download-a-dataset).
 
 ```
 drishti.py data get [--json]                                    the datasets you may download: pack, format, dates held
-drishti.py data get DATASET [--date D] [--columns A,B,C] [--where "LINE"]... [-o FILE | -o -] [--count [--json]] [--wait]
+drishti.py data get DATASET [--date D] [--columns A,B,C] [--where "LINE"]... [-o|--output FILE | -o -] [--count [--json]] [--wait]
 ```
 
 - `--date` is `yyyy-MM-dd` (or `today` / `yesterday`), one the dataset holds; without it, its latest date.
@@ -2035,6 +2062,18 @@ quotes with a year of daily history (`--range`) and the companies' and topics' h
 connectors, politely (`--delay`); `--only quote|news` takes one of the two, `--dry-run` says what it would fetch. It needs internet;
 the snapshot it writes is real data from Yahoo Finance and Google News, for internal demos only.
 
+Further options:
+
+| Command | Options |
+|---|---|
+| `lake build` | `-r`/`--recursive` (subfolders too), `-q`/`--quiet` (the one log line only), `-v`/`--verbose` (progress on standard error); `lake scan` takes `--recursive` too |
+| `lake demo` | `--lake-name NAME` (the lake file that gives each table its layout, `demo`), `--connectors-dir DIR`, `--jobs N` (datasets at once), `--memory-mb MB` (the loaders' heaps together), `--exposure demo\|ten-thousand\|committed` (how the generated datasets are made), `-q` |
+| `lake demo-all` | `lake demo`, then your own system's files: `--endur-dir DIR` or `--source-dir DIR` (with `--system`), `--files-only`, `--keep-synthetic` (`--keep-synthetic-endur`), `--connectors-dir DIR` |
+| `lake check` | `--connectors-dir DIR` |
+| `testdata capture-market` | `-q`/`--quiet` |
+
+`lake publish --no-check-files` (next section) skips the check that every file is in the target.
+
 A nightly `lake build` from cron or a systemd timer, safe re-runs and what a scheduler does with each exit code are in
 [OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md).
 
@@ -2471,11 +2510,13 @@ python3 tools/drishti.py server packs off  curves       # PUT  /api/v1/admin/pac
 
 ### `server commands`, `server engines` and `server blas`: the administrator's switches
 
-`server commands list|off|on|history` are the administrator's switches of Functions (`FUNC`) from the terminal: commands, or with
+`server commands list|off|on|history` (`list --off`: only those switched off) are the administrator's switches of Functions (`FUNC`) from the terminal: commands, or with
 `--pack` whole packs, on or off for everyone, each change with `--reason`
 ([ADMIN_GUIDE.md (Functions)](ADMIN_GUIDE.md#20-functions-func-every-command-and-turning-one-on-or-off)). As the admin
 endpoints are never for a personal token, it runs as an administrator's signed token, or where sign-in is off with `--user`.
-`server engines list|show|on|off|history` (also `admin engines`) switches a compute engine on or off for this instance, and
+`server engines list|show|on|off|history` (also `admin engines`) switches a compute engine on or off for this instance (`on` and `off` need
+`--reason` and take `--node ID`; `on --with-needs` also turns on what the engine needs, `off --with-dependents` what needs it; `show
+--sources` lists the sources, `list --cluster` every node), and
 `server blas status|java|native` (also `admin blas`) runs the engines' linear algebra
 on the bundled OpenBLAS or on the pure-Java path, live
 
@@ -2785,6 +2826,7 @@ settings and the Admin page are [OPERATIONS_GUIDE.md section 7.7](OPERATIONS_GUI
 | Command | Does | Options |
 |---|---|---|
 | `hot status` | one row per entry (module, target, date, variant, state, tier, pinned, bytes, leases, readers, stamp) and each target's warm-up progress | `--module`, `--target`, `--date`, `--variant` |
+| `hot window` | a target's window, newest first: built, building, failed (why, retried when), waiting, on request | `--target` |
 | `hot load` | warm a date now (joins a build in flight), or at an instant | `--target` and `--date` (required), `--variant`, `--tier mapped\|resident` (default `mapped`), `--at 2026-12-31T22:00:00Z` (a UTC instant: schedule it) |
 | `hot pin`, `hot unpin` | keep a date (every variant) in a tier, outside the roll and the clean-up; release it | `--target`, `--date` (required); `pin`: `--tier resident\|mapped` (default `resident`) |
 | `hot delete` | delete hot files only, never the lake; a file being read is marked and goes when its last reader leaves | at least one of `--module`, `--target`, `--date`, `--variant`, or `--all` (without one the command exits 2) |
@@ -3152,6 +3194,8 @@ check it against every sample, save edits made in your editor, send it for revie
 screens do about review is in [RACHANA_REFERENCE.md](RACHANA_REFERENCE.md#322-saving-and-proposing); the endpoints are in
 [API_REFERENCE.md](API_REFERENCE.md).
 
+`design create --notes "TEXT"` keeps a note on the design.
+
 | Command | Does | Endpoint |
 |---|---|---|
 | `design list` | your designs | `GET /api/v1/builder/designs` |
@@ -3405,7 +3449,10 @@ $ python3 tools/drishti.py bi item tests <item id>
 ### `bi runs`, `bi mq --async`, `bi sql --async`: BI runs
 
 `drishti.py bi runs list|get|submit|estimate|wait|result|cancel|rerun|export|share|unshare|promote|keep|schedule|schedules|storage|suggestions` does what the BI
-Runs tab does (sharing, schedules, CSV and Excel export, and for a bi-admin the rollup suggestions), as the token's user (`tools/biruns.py`); `bi mq` and `bi sql` take `--async [--wait 2s] [--yes]`. Examples, exit codes and output: [LIVE_REPORTS_AND_BOARDS.md section 3.12](rupaka/LIVE_REPORTS_AND_BOARDS.md#312-on-the-command-line)
+Runs tab does (sharing, schedules, CSV and Excel export, and for a bi-admin the rollup suggestions), as the token's user (`tools/biruns.py`); `bi mq` and `bi sql` take `--async [--wait 2s] [--yes]`.
+
+`bi runs submit` and `estimate` take one question: `--mq FILE` (a model query), `--sql TEXT --model NAME`, or `--report ID --page P --visual V`
+(with `--state FILE` for its slicers and drill path); `submit` adds `--wait`, `--yes` and `--title`. Examples, exit codes and output: [LIVE_REPORTS_AND_BOARDS.md section 3.12](rupaka/LIVE_REPORTS_AND_BOARDS.md#312-on-the-command-line)
 and [section 12 of this guide](#12-bi-and-tables).
 
 ### `bi statement`
@@ -3506,6 +3553,9 @@ The pivot engine as the token's user sees it (`tools/pivotcli.py`; [PIVOT.md](ru
   [--price P --quantity Q]`: the steps, the residual and the difference.
 - `pivot whatif [view flags] [--exclude FIELD=V1,V2] [--scale FIELD=X@DIM=V] [--set FIELD=X@DIM=V] [--add-json ROWS.json]`: the cells
   that change, what-if minus original.
+- `pivot run`, `live`, `estimate`, `export`, `save`, `explain`, `whatif` and `mr` take `--option KEY=V` (repeatable), a provider option of the
+  source (for the VaR source: `scope`, `horizon`, `method`, `confidence`, `esConfidence`, `set`, `ccy`). `pivot mr ladder` takes `--grid NAME`;
+  `pivot mr whatif` takes `--copy TRADE` and `--factor F` (default -1: unwind).
 - `pivot mr headline|cell|versions|explain|ladder|heat|whatif`: the lens of a cube a domain application brings (`/api/v1/risk/mr`): the view's headline, a
   cell's figures and versions, its explanation, a ladder, a heat map and a what-if; the application's guide names the sources it serves.
 - `pivot rollups list` (the rollups, their rows, version and last refresh, and the advice); `pivot rollups define ID --source S --grain
@@ -3568,7 +3618,7 @@ The data contract of every command (`tools/contracts.py`, also run on its own as
 - `contract check` fails when a command has no contract, a contract is invalid or no longer matches its pack (identity, id pattern,
   links, the decisions in `tools/contracts.policy.yaml`) and its samples and test data (fields added or gone, a required field empty,
   a value outside an enum, a changed type). `--no-data` skips the data and takes a second.
-- `contract docs` writes `docs/contracts/packs/<pack>.md` and the index `docs/contracts/packs/README.md`; `--check` fails when they are stale.
+- `contract docs` writes `docs/contracts/packs/<pack>.md` and the index `docs/contracts/packs/README.md`; `--check` fails when they are stale; `--repo DIR` names the repository a module's paths are written from.
 - `contract bootstrap KIND` drafts a contract from the pack, its samples and test data, its `config/about.yaml` glossary and its Sutras,
   and prints it; `--write` saves it (`--force` replaces one that exists), `--all` drafts every command without one. What the draft infers
   rather than reads is listed under `review` for a person to confirm.

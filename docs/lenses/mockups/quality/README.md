@@ -29,12 +29,15 @@ Recommended: **1A** (it is the existing mark-pill set and popover with two more 
 faster than cards for six to two hundred rules; the dialog makes the reason and four-eyes step explicit), **3A** (a plain grid over
 the `data-issue` kind is a library Sutra, no bespoke list; the drawer keeps the inbox in view on a desktop).
 
+**Pick (lead for the owner, 2026-12-28): 1A, 2A, 3A.** In 3A on a desktop the drawer pushes the grid (the grid narrows) so the State column stays readable; it never covers it. Pills keep glyph + word, never colour alone. The B variants are not built.
+
 ## Build checklist (after the pick)
 
 - [ ] Server stamps `marks.quality` (state, warn, fail, held, runAt, issues) beside the stale stamp; pages infer nothing.
 - [ ] Elements drishti-linked: `held` (danger, "Held") and `quality` (warn, "N checks failed") first in `PILL_ORDER`; glyph + word, never colour alone; popover lists failed rules in words, the hold's reason and placer, links "Open issues", "See rows", "Data quality".
 - [ ] Grid header dot on columns a failed rule names (tooltip = the rule in words); no per-cell marks.
 - [ ] Card frames show the same pill.
+- [ ] Issues (3A): the detail drawer pushes the grid on a desktop; State column stays visible; full screen on a phone.
 - [ ] Data quality and Issues pages are library Sutra fragments over the `quality-result` and `data-issue` kinds; actions only through the quality and issues APIs; refusals in the server's words.
 - [ ] "See rows" opens the Data view under the reader's row rules and masks; counts say "some may be outside your access" for a row-ruled reader.
 - [ ] Dark and light themes, phone width, keyboard operable (popover takes focus, Esc closes), static asset names `drishti_*`.

@@ -29,7 +29,7 @@ About 25 minutes.
 ## Before you start
 
 - The server running with the demo lakes ([tutorial 1, steps 1 and 2](01-first-15-minutes.md#step-2--start-the-server-and-the-console-with-sign-in-on)), signed in as an administrator; a token with administrator rights for the command line (`DRISHTI_TOKEN`).
-- The banking module on, for the official VaR publish in step 5 (without it, steps 1 to 4 and 6 still work).
+- A domain module that publishes an official result from the trades, for step 5 (without one, steps 1 to 4 and 6 still work).
 
 ## What you will learn
 
@@ -102,9 +102,9 @@ python3 tools/drishti.py issues acknowledge ISS-1 --reason "looking at the feed"
 
 ## Step 5 · An official publish is refused
 
-Ask for the official VaR of the date (banking: **Risk → VaR → Official → Capture**, or `POST /api/v1/var/official/2026-10-06`). The
+Ask for the module's official result of the date (its capture action, or its `official` endpoint for `2026-10-06`). The
 record is captured; its `published` line says `not published: DRS-4091 trade 2026-10-06 is under a data hold (H-..., placed by the rule
-unique:TRADE_ID ...)`, and **Admin → Audit** has `var-official-publish-refused`.
+unique:TRADE_ID ...)`, and **Admin → Audit** records that the publish was refused.
 
 ## Step 6 · Release the hold
 
@@ -120,7 +120,7 @@ python3 tools/drishti.py quality release H-... --reason "duplicate confirmed har
 
 With `drishti.quality.release.four-eyes: true`, the release waits in **Approvals** for a second person.
 
-Capture the official VaR again: it is published.
+Capture the official result again: it is published.
 
 ## Next steps
 

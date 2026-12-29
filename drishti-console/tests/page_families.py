@@ -49,11 +49,11 @@ FAMILIES: dict[str, list[str]] = {
         "web/terminal/_layout.html", "web/terminal/_live_attrs.html", "web/terminal/_nodata.html", "web/terminal/_phone.html",
         "web/terminal/_records.html", "web/terminal/_share.html", "web/terminal/view.html",
     ],
-    "terminal-lists": [  # 16
+    "terminal-lists": [  # 18
         "web/terminal/_calc.html", "web/terminal/compare.html", "web/terminal/data.html", "web/terminal/datamap.html",
         "web/terminal/form.html", "web/terminal/form_index.html", "web/terminal/functions.html", "web/terminal/history.html",
         "web/modules/commands.html", "web/modules/mine.html", "web/terminal/home.html", "web/terminal/impact.html", "web/terminal/pack.html", "web/terminal/pivot.html",
-        "web/terminal/search.html", "web/terminal/sutra_view.html",
+        "web/terminal/search.html", "web/terminal/sutra_view.html", "web/issues.html", "web/quality.html",
     ],
     "state-pages": [  # 13
         "web/admin/forbidden.html", "web/rupaka/denied.html", "web/rupaka/soon.html", "web/confirm_post.html", "web/explain.html",

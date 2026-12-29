@@ -46,7 +46,7 @@ This page holds the rules every contract shares. A contract states only where it
 |---|---|
 | The data of every command (mnemonic) of every pack | One YAML file beside its pack, with a generated page under [packs/](packs/README.md) ([section 16](#16-contracts-of-every-command)) |
 | Groupings and analytics computed from other kinds (LEIG, LEIC, SIC, ECG, USEQ ratios, PXH analytics) | [Groupings and analytics, the contract at a glance](../guides/rupaka/GROUPINGS_AND_ANALYTICS.md#9-the-contract-at-a-glance) |
-| The computed risk measures (their inputs, computations and answers) | The guides of the modules that compute them, in Drishti Banking (the risk measure and exposure guides, Part II of each) |
+| The computed risk measures (their inputs, computations and answers) | The guides of the modules that compute them, in the domain application (the risk measure and exposure guides, Part II of each) |
 
 Sections 2 to 15 are the rules every computed measure's contract shares. A measure with no published contract keeps its stored kind, and
 nothing computes it.

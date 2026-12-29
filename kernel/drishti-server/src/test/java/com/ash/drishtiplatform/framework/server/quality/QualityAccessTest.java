@@ -130,7 +130,7 @@ class QualityAccessTest {
 
     private QualityService service(boolean fourEyes) {
         PackRegistry packs = mock(PackRegistry.class);
-        when(packs.packs()).thenReturn(List.of(new Pack("banking", "1", "Banking", "", dir.resolve("pack"), Map.of("kinds", List.of("trade")))));
+        when(packs.packs()).thenReturn(List.of(new Pack("sample", "1", "Sample", "", dir.resolve("pack"), Map.of("kinds", List.of("trade")))));
         QualityService q = new QualityService(store, rows, packs, new QualityOverrides(dir.resolve("quality")), issues, audit, ent,
                 new QualityService.Settings(true, 1, Duration.ofSeconds(30), 1_000_000, 200, 400, true, fourEyes, 1_000_000),
                 Clock.systemUTC());
@@ -247,7 +247,7 @@ class QualityAccessTest {
     @Test
     void noticesCarryNoKeyAndNoValue() throws Exception {
         Files.createDirectories(dir.resolve("quality/config"));
-        Files.writeString(dir.resolve("quality/config/banking.yaml"), "kinds:\n  trade:\n    owner: raj\n");
+        Files.writeString(dir.resolve("quality/config/sample.yaml"), "kinds:\n  trade:\n    owner: raj\n");
         QualityService q = service(false);
         q.runNow("trade", D, "L1", 3L, "loader");
         ArgumentCaptor<com.ash.drishtiplatform.framework.identity.collab.Notice> sent = ArgumentCaptor.forClass(com.ash.drishtiplatform.framework.identity.collab.Notice.class);
@@ -468,7 +468,7 @@ class QualityAccessTest {
         }
         assertThat(told).allSatisfy(w -> assertThat(noDate(w)).doesNotContainPattern("[0-9]"));
         // a rule's hold stored with its result words (before this change) is shown by its rule's name only, in the API and in Approvals
-        store.place(new QualityStore.Hold("H-OLD-1", "banking", "trade", D.plusDays(1), "range:NOTIONAL", "R-1", "the rule range:NOTIONAL failed: total -41000.0",
+        store.place(new QualityStore.Hold("H-OLD-1", "sample", "trade", D.plusDays(1), "range:NOTIONAL", "R-1", "the rule range:NOTIONAL failed: total -41000.0",
                 "rule", 0L, QualityStore.Hold.HELD, null, null, null));
         assertThat(q.holds(MASKER, "trade", D.plusDays(1), true)).singleElement()
                 .satisfies(x -> assertThat(String.valueOf(QualityService.hold(x))).doesNotContain("41000"));

@@ -226,7 +226,11 @@ class GenUiSandboxBridgeTest {
     }
 
     SandboxService service(SandboxSettings settings, Function<String, byte[]> files) {
-        CodeCheck check = new CodeCheck() {
+        return service(settings, files, null);
+    }
+
+    SandboxService service(SandboxSettings settings, Function<String, byte[]> files, CodeCheck installed) {
+        CodeCheck check = installed != null ? installed : new CodeCheck() {
             @Override public Result check(String scriptText, Map<String, Object> codePanel) {
                 return new Result(checkOk.get(), BundleStore.name(scriptText), checkOk.get() ? List.of() : List.of(new Problem("RCH-2191", 1, 1, "eval")));
             }
@@ -668,6 +672,36 @@ class GenUiSandboxBridgeTest {
         assertThatThrownBy(() -> sandbox.publish(RIA, script, declaration(bundleName(script)))).as("genui:code").isInstanceOf(GenUiException.class);
         assertThatThrownBy(() -> sandbox.publish(ANA, script + " ", declaration(bundleName(script)))).as("the declaration names another bundle")
                 .isInstanceOf(GenUiException.class);
+    }
+
+    /** The installed checker is Rachana's check_code: a good bundle is stored, a hostile one is refused with each problem's place. */
+    @Test
+    void theInstalledCheckerIsRachanasCheckCode() {
+        CodeCheck installed = new com.ash.drishtiplatform.framework.server.genui.codecheck.CodeCheckConfiguration().codeCheck(settings());
+        assertThat(installed).isInstanceOf(com.ash.drishtiplatform.framework.server.genui.codecheck.RachanaCodeCheck.class);
+        assertThat(installed.version()).startsWith("rachana-check-code/");
+        SandboxService real = service(settings(), elementsFiles()::get, installed);
+        String good = "(function () {\n  drishti.read(\"rows\").then((r) => drishti.render(drishti.h(\"span\", { class: \"dr-num\" }, String(r.total))));\n"
+                + "  drishti.ready();\n})();\n";
+        assertThat(real.publish(ANA, good, declaration(bundleName(good)))).containsEntry("ok", true);
+        String hostile = "(function () {\n  drishti.read(\"positions\");\n  fetch(\"https://example.org/\");\n})();\n";
+        Map<String, Object> out = real.publish(ANA, hostile, declaration(bundleName(hostile)));
+        assertThat(out).containsEntry("ok", false);
+        assertThat(out.get("problems").toString()).contains("RCH-2193").contains("RCH-2191").contains("line=2").contains("line=3");
+        String bom = "\uFEFF(function () { drishti.ready(); })();";
+        assertThatThrownBy(() -> real.publish(ANA, bom, declaration(bundleName(bom)))).isInstanceOf(GenUiException.class).hasMessageContaining("byte-order mark");
+    }
+
+    /** The store's declaration hash is Rachana's one canonical form, whatever order the keys and the order-free lists come in. */
+    @Test
+    void theDeclarationHashIsRachanasCanonicalForm() {
+        @SuppressWarnings("unchecked")
+        Map<String, Object> d = JSON.convertValue(declaration(bundleName(SCRIPT)), Map.class);
+        Map<String, Object> reordered = new TreeMap<>(java.util.Comparator.reverseOrder());
+        reordered.putAll(d);
+        reordered.put("actions", List.of("var-limit.request-increase", "var-limit.explain-breach"));
+        assertThat(CodePanels.hash(reordered)).isEqualTo(CodePanels.hash(d)).matches("[0-9a-f]{64}");
+        assertThat("sha256:" + CodePanels.hash(d)).isEqualTo(com.ash.drishtiplatform.rachana.code.CodeDeclaration.hash(d));
     }
 
     @Test

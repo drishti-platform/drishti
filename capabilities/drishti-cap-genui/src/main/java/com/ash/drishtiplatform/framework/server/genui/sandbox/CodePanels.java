@@ -18,10 +18,6 @@ package com.ash.drishtiplatform.framework.server.genui.sandbox;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.server.genui.GenUiAppFolder;
 import com.ash.drishtiplatform.framework.server.genui.GenUiApps;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -55,7 +51,6 @@ public final class CodePanels {
     static final Pattern ACTION = Pattern.compile("[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*){1,5}");
     static final Pattern BUNDLE = Pattern.compile("sha256:[0-9a-f]{64}");
     static final Pattern PREFIX = Pattern.compile("[0-9a-f]{16,64}");
-    private static final ObjectMapper CANON = new ObjectMapper().enable(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS);
 
     /**
      * A code panel found for the caller.
@@ -323,25 +318,12 @@ public final class CodePanels {
         return l.stream().allMatch(x -> x instanceof String s && ENTRY.matcher(s).matches());
     }
 
-    /** SHA-256 hex of the declaration's canonical JSON (keys sorted at every level). */
+    /**
+     * SHA-256 hex of the declaration's canonical JSON: Rachana's one canonical form of a stored declaration (level 1.12, 2.20.6), the same
+     * bytes the compiler hashes for approval, without the {@code sha256:} prefix.
+     */
     public static String hash(Map<String, Object> decl) {
-        try {
-            return BundleStore.hex(CANON.writeValueAsString(sorted(decl)).getBytes(StandardCharsets.UTF_8));
-        } catch (JsonProcessingException e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
-    private static Object sorted(Object o) {
-        if (o instanceof Map<?, ?> m) {
-            Map<String, Object> out = new java.util.TreeMap<>();
-            m.forEach((k, v) -> out.put(String.valueOf(k), sorted(v)));
-            return out;
-        }
-        if (o instanceof List<?> l) {
-            return l.stream().map(CodePanels::sorted).toList();
-        }
-        return o;
+        return com.ash.drishtiplatform.rachana.code.CodeDeclaration.hash(decl).substring("sha256:".length());
     }
 
     @SuppressWarnings("unchecked")

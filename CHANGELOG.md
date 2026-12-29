@@ -36,6 +36,12 @@
   `drishti_genui_bundle`, `drishti_genui_bundle_check`, `drishti_genui_sandbox_mount`; settings `drishti.genui.sandbox.token.ttl`,
   `confirm.ttl`, `harness`, `drishti.genui.code.browsers`, `bundle.max-bytes`, `limit.*`, `bridge.*-per-minute`.
 
+- **A bundle is stored only after Rachana's `check_code`.** The server's check of a code panel's bundle is Rachana's one implementation
+  (the tools run the same code): the script is parsed, never run, and refused for a barred or undeclared name, a way past the SDK, a
+  name it cannot see, a tag, attribute, style, class or event outside the render vocabulary the frames are served with, or a canvas
+  without `alt` and `onCanvas` (`RCH-2190`..`2196`, each with its line and column). The declaration hash the store records is Rachana's
+  canonical form of the stored declaration, the bytes the compiler hashes for approval.
+
 - **Screens ask for changes through declared actions.** A module declares action contracts in its manifest (`actions:`: id, title, record
   kind, the Sutra form with `save:` it goes through, the fields it takes, the roles it needs, the words a person confirms, its approvals). The
   server offers an action only to a person whose rights allow it (module, editing, edit power, kind, role, every field editable and unmasked),

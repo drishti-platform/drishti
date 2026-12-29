@@ -717,7 +717,11 @@ class GenUiSandboxBridgeTest {
         SandboxService real = service(settings(), elementsFiles()::get, installed);
         String good = "(function () {\n  drishti.read(\"rows\").then((r) => drishti.render(drishti.h(\"span\", { class: \"dr-num\" }, String(r.total))));\n"
                 + "  drishti.ready();\n})();\n";
-        assertThat(real.publish(ANA, good, declaration(bundleName(good)))).containsEntry("ok", true);
+        assertThat(real.publish(ANA, good, declaration(bundleName(good)))).containsEntry("ok", true).containsKey("facts");
+        @SuppressWarnings("unchecked")
+        Map<String, Object> goodDecl = JSON.convertValue(declaration(bundleName(good)), Map.class);
+        assertThat(new BundleStore(db(), now::get).facts(bundleName(good), CodePanels.hash(goodDecl))).as("A3: the facts are recorded with the pass")
+                .hasValueSatisfying(f -> assertThat(f).startsWith("{").contains("inputEvents"));
         String hostile = "(function () {\n  drishti.read(\"positions\");\n  fetch(\"https://example.org/\");\n})();\n";
         Map<String, Object> out = real.publish(ANA, hostile, declaration(bundleName(hostile)));
         assertThat(out).containsEntry("ok", false);

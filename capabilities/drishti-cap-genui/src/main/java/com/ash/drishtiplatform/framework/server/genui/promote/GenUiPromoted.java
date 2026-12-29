@@ -123,6 +123,18 @@ public final class GenUiPromoted {
         boolean holds(Principal who, String permission);
     }
 
+    /**
+     * The server's own word on a shipped code bundle (gate GB, promote condition 6): Rachana's {@code check_code} of the script against the
+     * stored form the compile writes for that panel, at load; never the folder's word. Null when it passes, else why not.
+     */
+    @FunctionalInterface
+    public interface BundleVerdict {
+        String why(Map<String, String> files, String pageFile, String panel, String bundle, String script);
+
+        /** No checker on this server: a shipped bundle is never taken on the folder's word. */
+        BundleVerdict NONE = (files, pageFile, panel, bundle, script) -> "this server has no code checker: a shipped bundle is not served on the folder's word";
+    }
+
     /** The judgement now: the applications served (by name) and those refused. */
     public record State(Map<String, App> apps, List<Refused> refused) {}
 
@@ -136,6 +148,7 @@ public final class GenUiPromoted {
     private final GenUiLayers layers;
     private final GenUiAppFolder.Limits limits;
     private final Access access;
+    private final BundleVerdict verdict;
     private volatile long readVersion = Long.MIN_VALUE;
     private volatile List<Read> read = List.of();
 
@@ -146,9 +159,11 @@ public final class GenUiPromoted {
      * @param layers    the layers this site offers now
      * @param limits    the site's limits of an application (as for a stored version)
      * @param access    who may open one
+     * @param verdict   the server's check of each shipped code bundle, at load
      */
     public GenUiPromoted(Installed installed, Supplier<Map<String, Map<String, String>>> pins, Supplier<Map<String, String>> hostKinds, GenUiLayers layers,
-            GenUiAppFolder.Limits limits, Access access) {
+            GenUiAppFolder.Limits limits, Access access, BundleVerdict verdict) {
+        this.verdict = verdict == null ? BundleVerdict.NONE : verdict;
         this.installed = installed;
         this.pins = pins;
         this.hostKinds = hostKinds;
@@ -285,7 +300,7 @@ public final class GenUiPromoted {
                                 out.add(new Read(s.module(), String.valueOf(name), Map.of(), null, Map.of(), Map.of(), null,
                                         List.of("'" + name + "' is not an application name (lower-case letters, digits and -, 2 to 64)")));
                             } else {
-                                out.add(readFolder(s.module(), name, s.dir().resolve(FOLDER).resolve(name), kinds, limits));
+                                out.add(checked(readFolder(s.module(), name, s.dir().resolve(FOLDER).resolve(name), kinds, limits)));
                             }
                         }
                     }
@@ -295,6 +310,28 @@ public final class GenUiPromoted {
             }
         }
         return read;
+    }
+
+    /** A folder that stands, with each shipped code bundle judged by this server's checker (at load, kept until the modules change). */
+    private Read checked(Read r) {
+        if (!r.problems().isEmpty() || r.folder() == null || r.folder().capability().code().isEmpty()) {
+            return r;
+        }
+        List<String> why = new ArrayList<>();
+        for (GenUiAppFolder.CodePanel c : r.folder().capability().code()) {
+            Matcher m = BUNDLE_NAME.matcher(c.bundle());
+            String script = m.matches() ? r.bundles().get(m.group(1)) : null;
+            String no;
+            try {
+                no = script == null ? "it ships no bundle " + c.bundle() : verdict.why(r.files(), c.file(), c.panel(), c.bundle(), script);
+            } catch (RuntimeException e) {
+                no = "the bundle could not be checked: " + e.getMessage();
+            }
+            if (no != null) {
+                why.add("code panel " + c.panel() + " (" + c.file() + "): " + no);
+            }
+        }
+        return why.isEmpty() ? r : new Read(r.module(), r.name(), r.files(), r.lock(), r.review(), r.bundles(), r.folder(), List.copyOf(why));
     }
 
     /** One application folder of a module, with every problem that does not depend on this moment (shape, lock, review, bundles). */

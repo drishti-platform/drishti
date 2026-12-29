@@ -240,6 +240,20 @@ public final class GenUiApps {
         return all;
     }
 
+    /**
+     * The files of a version as the person may read them: a page whose {@code requires} they lack is left out (gate GB, promote condition 2:
+     * the same on {@code apps/{app}}, {@code versions/{hash}}, the diff and a driven session).
+     */
+    public Map<String, String> filesFor(Principal who, Version v) {
+        Map<String, String> all = files(v);
+        for (GenUiAppFolder.Page p : v.capability().pages()) {
+            if (p.requires() != null && !rights.holds(who, p.requires())) {
+                all.remove(p.file());
+            }
+        }
+        return all;
+    }
+
     /** The lock of a version. */
     public String lock(Version v) {
         return inTx(c -> files(c, v.app(), v.hash())).getOrDefault(GenUiAppFolder.LOCK, "");
@@ -470,7 +484,7 @@ public final class GenUiApps {
         return com.ash.drishtiplatform.framework.server.governance.SutraGovernance.same(a, b);
     }
 
-    static boolean plausible(String app, String hash) {
+    public static boolean plausible(String app, String hash) {
         return app != null && GenUiAppFolder.NAME.matcher(app).matches() && (hash == null || hash.matches("[0-9a-f]{64}"));
     }
 

@@ -146,9 +146,17 @@ public class SandboxConfiguration {
         };
     }
 
-    /** {@code /actuator/health}'s {@code genuiSandbox}: the row {@code genui.sandbox}, in the same words as {@code status.reason}; never down for the server. */
+    /**
+     * {@code /actuator/health}'s {@code genuiSandbox}: the row {@code genui.sandbox}, in the same words as {@code status.reason}. Up only while
+     * nothing stops the sandbox and the last frame was not refused; otherwise UNKNOWN, which says so on the row and never takes the server down
+     * (UNKNOWN ranks below UP in the aggregate).
+     */
     @Bean
     HealthIndicator genuiSandboxHealthIndicator(SandboxService sandbox) {
-        return () -> Health.up().withDetail("genui.sandbox", sandbox.healthWords()).build();
+        return () -> health(sandbox.healthy(), sandbox.healthWords());
+    }
+
+    static Health health(boolean healthy, String words) {
+        return (healthy ? Health.up() : Health.unknown()).withDetail("genui.sandbox", words).build();
     }
 }

@@ -59,7 +59,13 @@ public final class GenUiAppFolder {
     private static final Set<String> SCREEN_KEYS = Set.of("panels", "controls", "data", "strip", "layout", "overlays", "page", "args", "let", "functions",
             "keys", "phone", "refresh", "on", "sutra");
     private static final Set<String> PANEL_LISTS = Set.of("panels", "overlays", "steps", "tabs");
-    private static final ObjectMapper LOCK_JSON = new ObjectMapper().enable(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS).enable(SerializationFeature.INDENT_OUTPUT);
+    /**
+     * The JSON writer of the lock and of a promoted folder's {@code review.json}: keys sorted, indented, and every line ended by {@code \n} on
+     * every platform (Jackson's default indenter ends lines with the system's separator, which would change a version's hash on Windows).
+     */
+    public static final com.fasterxml.jackson.databind.ObjectWriter LF_JSON = new ObjectMapper().enable(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS)
+            .writer(new com.fasterxml.jackson.core.util.DefaultPrettyPrinter().withObjectIndenter(new com.fasterxml.jackson.core.util.DefaultIndenter("  ", "\n")));
+    private static final com.fasterxml.jackson.databind.ObjectWriter LOCK_JSON = LF_JSON;
 
     /** The site's limits (design O13, as settings). */
     public record Limits(int pages, int panels, int files, int fileBytes, int codePanels) {

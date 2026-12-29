@@ -41,7 +41,7 @@ def sandbox_on(client, backend, monkeypatch):
 
     async def frame(token, facts):
         seen.append((token, dict(facts)))
-        if token == "used":
+        if token == "used.token":
             return 409, [("Content-Type", "text/plain; charset=utf-8"), ("Cache-Control", "no-store")], b"FRAME-409"
         return 200, FRAME_HEADERS, b"<!DOCTYPE html><html><body>frame</body></html>"
     monkeypatch.setattr(backend, "sandbox_frame", frame, raising=False)
@@ -70,7 +70,8 @@ def test_the_sandbox_host_serves_the_frame_exactly_and_adds_nothing(client, sand
 
 def test_the_sandbox_host_answers_nothing_else(client, sandbox_on):
     for path in ("/", "/login", "/static/js/drishti_calc-worker.js", "/api/genui/sandbox/status", "/frame/v1/", "/frame/v2/" + TOKEN, "/frame/" + TOKEN,
-                 "/frame/v1/a/b", "/api/v1/genui/sandbox/frame/" + TOKEN):
+                 "/frame/v1/a/b", "/api/v1/genui/sandbox/frame/" + TOKEN,
+                 "/frame/v1/nodot", "/frame/v1/a..b", "/frame/v1/..", "/frame/v1/.a", "/frame/v1/a.", "/frame/v1/a.b.c"):   # payload.signature only
         r = frame_get(client, path)
         assert r.status_code == 404 and r.text == "FRAME-404" and "set-cookie" not in r.headers, path
     for method in ("POST", "PUT", "DELETE", "HEAD", "OPTIONS"):
@@ -91,7 +92,7 @@ def test_a_frame_request_that_is_not_a_bare_cross_site_iframe_is_refused(client,
 
 
 def test_a_refusal_of_the_server_is_relayed_as_it_came(client, sandbox_on):
-    r = frame_get(client, "/frame/v1/used")
+    r = frame_get(client, "/frame/v1/used.token")
     assert r.status_code == 409 and r.text == "FRAME-409" and r.headers["content-type"].startswith("text/plain")
 
 

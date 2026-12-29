@@ -99,6 +99,8 @@ class GenUiPromoteTest {
             return switch (permission) {
                 case "limits.read" -> !p.user().equals("rae");
                 case "limits.admin" -> p.user().equals("ben");
+                case GenUiApps.CODE_AUTHOR -> p.user().equals("cal");
+                case GenUiApps.CODE_APPROVER -> p.roles().contains("code-approver");
                 default -> false;
             };
         }
@@ -136,7 +138,57 @@ class GenUiPromoteTest {
                 new GenUiPromoted.Access() {
                     @Override public boolean moduleOpen(Principal who, String module) { return modulesOpen.contains(module); }
                     @Override public boolean holds(Principal who, String permission) { return rights.holds(who, permission); }
-                });
+                }, bundleVerdict);
+    }
+
+    /** This server's word on a shipped bundle (gate GB, promote condition 6); NONE unless a test installs one. */
+    GenUiPromoted.BundleVerdict bundleVerdict = GenUiPromoted.BundleVerdict.NONE;
+
+    @Test
+    void aShippedBundleIsServedOnlyOnThisServersCheckNeverTheFoldersWord() throws Exception {
+        layerWords.add("code");
+        sandboxUp.set(true);
+        String script = "drishti.render(drishti.h('svg', {}));\n";
+        String bundle = com.ash.drishtiplatform.framework.server.genui.sandbox.BundleStore.name(script);
+        Principal cal = new Principal("cal", List.of("author"));
+        Principal cod = new Principal("cod", List.of("checker", "code-approver"));
+        String n = name();
+        GenUiApps apps = apps();
+        Map<String, String> sent = GenUiAppStoreTest.folder(n, GenUiAppStoreTest.CODE.replace("\"curve@5f1c\"", "\"" + bundle + "\""));
+        GenUiApps.Version v = apps.store(cal, checker().check(cal, sent, Map.of()), null, "");
+        apps.propose(cal, n, v.hash(), "");
+        apps.approve(cod, n, v.hash(), "ok");
+        Map<String, String> folder = new GenUiPromotion(apps, db(), now::incrementAndGet, b -> b.equals(bundle) ? java.util.Optional.of(script) : java.util.Optional.empty())
+                .export(cod, n, v.hash());
+        assertThat(folder).containsKey("bundles/" + bundle.substring("sha256:".length()) + ".js");
+        modulesOpen.add("coder");
+        install("coder", n, folder);                               // a module of its own: the other tests' folders are not judged here
+        shipped.removeIf(x -> !x.module().equals("coder"));
+        assertThat(promoted().now().refused()).as("no checker here: never served on the folder's word").singleElement()
+                .satisfies(r -> assertThat(r.reasons()).singleElement().satisfies(w -> assertThat(w).contains("no code checker")));
+        List<String> asked = new ArrayList<>();
+        bundleVerdict = (files, pageFile, panel, b, text) -> {
+            asked.add(pageFile + "#" + panel + "=" + b);
+            return text.equals(script) ? null : "check_code refuses it (RCH-2191)";
+        };
+        GenUiPromoted ok = promoted();
+        assertThat(ok.now().refused()).isEmpty();
+        assertThat(ok.app(n)).isPresent();
+        assertThat(asked).as("checked once at load, not at each judgement").hasSize(1).first().asString().endsWith("=" + bundle);
+        ok.now();
+        assertThat(asked).hasSize(1);
+        bundleVerdict = (files, pageFile, panel, b, text) -> "check_code refuses it (RCH-2191)";
+        assertThat(promoted().now().refused()).singleElement().satisfies(r -> assertThat(r.reasons()).anyMatch(w -> w.contains("RCH-2191")));
+    }
+
+    @Test
+    void theLockAndTheReviewEndEveryLineWithLineFeed() throws Exception {
+        Map<String, Object> m = new TreeMap<>(Map.of("b", Map.of("c", 1, "a", List.of(1, 2)), "a", "x"));
+        String lf = GenUiAppFolder.LF_JSON.writeValueAsString(m);
+        assertThat(lf).doesNotContain("\r").contains("\n");
+        String platform = new com.fasterxml.jackson.databind.ObjectMapper().enable(com.fasterxml.jackson.databind.SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS)
+                .enable(com.fasterxml.jackson.databind.SerializationFeature.INDENT_OUTPUT).writeValueAsString(m);
+        assertThat(lf).as("the same text as before, with \\n for the system's separator").isEqualTo(platform.replace(System.lineSeparator(), "\n"));
     }
 
     /** An approved version of a new application. */

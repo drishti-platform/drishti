@@ -20,8 +20,6 @@ import com.ash.drishtiplatform.framework.server.genui.GenUiAppFolder;
 import com.ash.drishtiplatform.framework.server.genui.GenUiApps;
 import com.ash.drishtiplatform.framework.server.genui.GenUiException;
 import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -61,8 +59,7 @@ public final class GenUiPromotion {
 
     private static final Pattern MODULE = Pattern.compile("[a-z][a-z0-9_-]{0,63}");
     private static final Pattern BUNDLE_NAME = Pattern.compile("sha256:([0-9a-f]{64})");
-    private static final ObjectMapper JSON = new ObjectMapper().enable(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS)
-            .enable(SerializationFeature.INDENT_OUTPUT);
+    private static final com.fasterxml.jackson.databind.ObjectWriter JSON = GenUiAppFolder.LF_JSON;
 
     /** The text of a code bundle by its name ({@code sha256:<hex>}): the bundle store of the sandbox, when this server has one. */
     public interface Bundles {

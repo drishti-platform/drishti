@@ -28,10 +28,18 @@ public interface CodeCheck {
     /** One problem: its code ({@code RCH-2190}..{@code 2199}), where it is and the words. */
     record Problem(String code, int line, int column, String message) {}
 
-    /** The verdict: ok, the bundle's name ({@code sha256:<hex>}) and the problems. */
-    record Result(boolean ok, String hash, List<Problem> problems) {
+    /**
+     * The verdict: ok, the bundle's name ({@code sha256:<hex>}), the problems, and the facts the check reports of the bundle ({@code inputEvents},
+     * {@code interactive}, {@code capture}, {@code canvas}, {@code measure}: names only), recorded with the pass (addendum A3).
+     */
+    record Result(boolean ok, String hash, List<Problem> problems, Map<String, Object> facts) {
         public Result {
             problems = List.copyOf(problems);
+            facts = facts == null ? Map.of() : java.util.Collections.unmodifiableMap(new java.util.TreeMap<>(facts));
+        }
+
+        public Result(boolean ok, String hash, List<Problem> problems) {
+            this(ok, hash, problems, Map.of());
         }
     }
 

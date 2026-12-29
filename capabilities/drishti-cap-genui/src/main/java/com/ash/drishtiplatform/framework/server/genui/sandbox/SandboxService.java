@@ -194,6 +194,11 @@ public final class SandboxService implements GenUiLayers.SandboxHealth {
     }
 
     /** The {@code health()} row's words: the reason, or "ok" (amber words in harness mode, red after a frame refused as not cross-site). */
+    /** Whether the health row is up: nothing stops the sandbox and the last frame was not refused (gate GB, bridge condition 6). */
+    public boolean healthy() {
+        return stop() == null && lastFrameRefusal == null;
+    }
+
     public String healthWords() {
         String[] stop = stop();
         if (stop != null) {
@@ -664,7 +669,8 @@ public final class SandboxService implements GenUiLayers.SandboxHealth {
         out.put("bundle", name);
         out.put("problems", r.problems().stream().map(p -> Map.of("code", p.code(), "line", p.line(), "column", p.column(), "message", p.message())).toList());
         if (r.ok() && name.equals(r.hash())) {
-            bundles.put(script, CodePanels.hash(decl), checker.version(), who.user());
+            bundles.put(script, CodePanels.hash(decl), checker.version(), who.user(), r.facts());
+            out.put("facts", r.facts());
         }
         record(who.user(), "genui.code.bundle", null, "bundle=" + name + " declaration=" + CodePanels.hash(decl) + " checker=" + checker.version() + " code="
                 + (Boolean.TRUE.equals(out.get("ok")) ? "ok" : r.problems().stream().map(CodeCheck.Problem::code).distinct().toList()));

@@ -719,7 +719,8 @@ CREATE TABLE IF NOT EXISTS drishti_genui_app_promotion (
 CREATE INDEX IF NOT EXISTS drishti_genui_app_promotion_app ON drishti_genui_app_promotion (app_name, version_hash);
 
 -- GenUI code bundles (L3 contract 1.0, section 6.3): one script per bundle, named by the SHA-256 of its bytes, immutable; each pass of
--- check_code for one declaration (the canonical JSON hash of the stored code panel) with the checker's version. Served only inside a frame.
+-- check_code for one declaration (the canonical JSON hash of the stored code panel) with the checker's version and the facts it reported
+-- (names only: inputEvents, interactive, capture, canvas, measure; addendum A3). Served only inside a frame.
 CREATE TABLE IF NOT EXISTS drishti_genui_bundle (
     bundle      VARCHAR(80)  NOT NULL PRIMARY KEY,
     body        TEXT         NOT NULL,
@@ -731,6 +732,7 @@ CREATE TABLE IF NOT EXISTS drishti_genui_bundle_check (
     declaration VARCHAR(64)  NOT NULL,
     checker     VARCHAR(64)  NOT NULL,
     checked_ms  BIGINT       NOT NULL,
+    facts       TEXT         NOT NULL DEFAULT '{}',
     PRIMARY KEY (bundle, declaration)
 );
 -- GenUI code panel mounts (L3 contract addendum A2): one row per frame token minted (its mount id, person and names, no value); the frame

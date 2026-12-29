@@ -46,4 +46,23 @@ class SandboxGuardsTest {
         assertThat(SandboxConfiguration.frameToken(true, "short", List.of("sutra", "elements"))).as("the code layer off: nothing served is signed").isNotNull();
         assertThat(SandboxConfiguration.frameToken(false, null, List.of("code"))).as("sign-in off: the code layer is refused anyway (X3)").isNotNull();
     }
+
+    @Test
+    void loopbackIsReadAsAnAddressNeverAName() {
+        for (String h : new String[] {"localhost", "127.0.0.1", "127.255.255.255", "127.1.2.3", "::1", "[::1]"}) {
+            assertThat(SandboxSettings.loopback(h)).as(h).isTrue();
+        }
+        for (String h : new String[] {"127.evil.com", "127.0.0.1.evil.com", "127.0.0.256", "127.0.0", "128.0.0.1", "localhost.evil.com", "0.0.0.0", "", "127..0.1"}) {
+            assertThat(SandboxSettings.loopback(h)).as(h).isFalse();
+        }
+        assertThat(SandboxSettings.loopback(null)).isFalse();
+    }
+
+    @Test
+    void theHealthRowIsUpOnlyWhileTheSandboxStands() {
+        assertThat(SandboxConfiguration.health(true, "ok").getStatus()).isEqualTo(org.springframework.boot.actuate.health.Status.UP);
+        org.springframework.boot.actuate.health.Health down = SandboxConfiguration.health(false, "last frame refused: not cross-site");
+        assertThat(down.getStatus()).as("not up, and never down for the server").isEqualTo(org.springframework.boot.actuate.health.Status.UNKNOWN);
+        assertThat(down.getDetails()).containsEntry("genui.sandbox", "last frame refused: not cross-site");
+    }
 }

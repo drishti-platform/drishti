@@ -41,7 +41,7 @@ log = logging.getLogger(__name__)
 TTL = 60.0
 #: seconds before a failed status question is asked again
 RETRY = 10.0
-FRAME = re.compile(r"^/frame/v1/([A-Za-z0-9_.-]{1,1024})$")
+FRAME = re.compile(r"^/frame/v1/((?=.{3,1024}$)[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$")   # the token's shape: payload.signature, base64url, no ".."
 #: the headers of a served frame (contract 4.4): only these are relayed
 RELAYED = ("content-type", "cache-control", "referrer-policy", "x-content-type-options", "cross-origin-opener-policy", "permissions-policy",
            "content-security-policy")

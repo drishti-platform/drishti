@@ -23,6 +23,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.HexFormat;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.LongSupplier;
 import javax.sql.DataSource;
@@ -62,6 +63,14 @@ public final class BundleStore {
 
     /** Records a bundle (if new) and its pass for one declaration (if new). Only the caller that holds a passing check calls this. */
     public void put(String text, String declarationHash, String checker, String author) {
+        put(text, declarationHash, checker, author, Map.of());
+    }
+
+    /**
+     * Records a bundle (if new) and its pass for one declaration (if new), with the facts {@code check_code} reported of it (addendum A3: the
+     * names the ladder and the review read, never a value), as canonical JSON.
+     */
+    public void put(String text, String declarationHash, String checker, String author, Map<String, Object> facts) {
         String name = name(text);
         long now = clock.getAsLong();
         try (Connection c = ds.getConnection()) {
@@ -77,11 +86,13 @@ public final class BundleStore {
                     }
                 }
                 if (!exists(c, "SELECT 1 FROM drishti_genui_bundle_check WHERE bundle = ? AND declaration = ?", name, declarationHash)) {
-                    try (PreparedStatement s = c.prepareStatement("INSERT INTO drishti_genui_bundle_check (bundle, declaration, checker, checked_ms) VALUES (?, ?, ?, ?)")) {
+                    try (PreparedStatement s = c.prepareStatement("INSERT INTO drishti_genui_bundle_check (bundle, declaration, checker, checked_ms, facts) VALUES (?, ?, ?, ?, ?)")) {
                         s.setString(1, name);
                         s.setString(2, declarationHash);
                         s.setString(3, checker);
                         s.setLong(4, now);
+                        s.setString(5, com.ash.drishtiplatform.rachana.app.CodeDeclarations.json(com.ash.drishtiplatform.rachana.app.CodeDeclarations.sortKeys(
+                                facts == null ? Map.of() : facts)));
                         s.executeUpdate();
                     }
                 }
@@ -105,6 +116,19 @@ public final class BundleStore {
                 }
                 String text = r.getString(1);
                 return name(text).equals(name) ? Optional.of(new Stored(name, text, r.getString(2), r.getLong(3))) : Optional.empty();
+            }
+        } catch (SQLException e) {
+            throw new IllegalStateException("the bundle store could not be reached: " + e.getMessage(), e);
+        }
+    }
+
+    /** The facts recorded with the pass of the bundle for that declaration (canonical JSON), when there is one. */
+    public Optional<String> facts(String name, String declarationHash) {
+        try (Connection c = ds.getConnection(); PreparedStatement s = c.prepareStatement("SELECT facts FROM drishti_genui_bundle_check WHERE bundle = ? AND declaration = ?")) {
+            s.setString(1, name);
+            s.setString(2, declarationHash);
+            try (ResultSet r = s.executeQuery()) {
+                return r.next() ? Optional.ofNullable(r.getString(1)) : Optional.empty();
             }
         } catch (SQLException e) {
             throw new IllegalStateException("the bundle store could not be reached: " + e.getMessage(), e);

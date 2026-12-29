@@ -302,7 +302,22 @@ public class GenUiConfiguration {
     @Bean
     @ConditionalOnProperty(name = "drishti.genui.enabled", havingValue = "true")
     com.ash.drishtiplatform.framework.server.genui.promote.GenUiPromoted genUiPromoted(com.ash.drishtiplatform.framework.server.genui.promote.GenUiPromoted.Installed installed,
-            GenUiActions actions, GenUiLayers layers, GenUiAppCheck check, GenUiVisibility visibility, Entitlements entitlements) {
+            GenUiActions actions, GenUiLayers layers, GenUiAppCheck check, GenUiVisibility visibility, Entitlements entitlements, GenUiAppCompiler compiler,
+            org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.genui.sandbox.CodeCheck> codeCheck) {
+        com.ash.drishtiplatform.framework.server.genui.promote.GenUiPromoted.BundleVerdict verdict = (files, pageFile, panel, bundle, script) -> {
+            com.ash.drishtiplatform.framework.server.genui.sandbox.CodeCheck cc = codeCheck.getIfAvailable();
+            if (cc == null) {
+                return com.ash.drishtiplatform.framework.server.genui.promote.GenUiPromoted.BundleVerdict.NONE.why(files, pageFile, panel, bundle, script);
+            }
+            java.util.Map<String, java.util.Map<String, Object>> stored = compiler.declarations(files, pageFile);
+            java.util.Map<String, Object> decl = stored == null ? null : stored.get(panel);
+            if (decl == null || !bundle.equals(decl.get("bundle"))) {
+                return "the page does not compile here, or its stored form names another bundle";
+            }
+            com.ash.drishtiplatform.framework.server.genui.sandbox.CodeCheck.Result r = cc.check(script, decl);
+            return r.ok() && bundle.equals(r.hash()) ? null
+                    : "check_code refuses it (" + String.join(",", r.problems().stream().map(com.ash.drishtiplatform.framework.server.genui.sandbox.CodeCheck.Problem::code).distinct().toList()) + ")";
+        };
         return new com.ash.drishtiplatform.framework.server.genui.promote.GenUiPromoted(installed, actions::installedPins, GenUiConfiguration::hostKindPins,
                 layers, check.limits(), new com.ash.drishtiplatform.framework.server.genui.promote.GenUiPromoted.Access() {
                     @Override
@@ -314,7 +329,7 @@ public class GenUiConfiguration {
                     public boolean holds(Principal who, String permission) {
                         return entitlements.holds(who, permission);
                     }
-                });
+                }, verdict);
     }
 
     /** Promotion requests and the export of an approved version as a module's folder; the sandbox's bundle store when this server has one. */

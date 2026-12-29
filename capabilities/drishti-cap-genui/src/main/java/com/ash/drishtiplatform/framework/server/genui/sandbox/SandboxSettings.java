@@ -151,9 +151,30 @@ public record SandboxSettings(List<String> layers, String origin, List<String> c
         return "http".equals(u.getScheme()) && loopback(u.getHost());
     }
 
+    /**
+     * Whether the host is a loopback address, read as an address and never resolved (gate GB, bridge condition 5): {@code localhost}, an IPv4
+     * literal {@code 127.a.b.c} of four numbers 0..255, or {@code ::1}; a name such as {@code 127.evil.com} is not.
+     */
     static boolean loopback(String host) {
-        return host != null && (host.equals("localhost") || host.startsWith("127.") || host.equals("[::1]") || host.equals("::1"));
+        if (host == null) {
+            return false;
+        }
+        if (host.equals("localhost") || host.equals("[::1]") || host.equals("::1")) {
+            return true;
+        }
+        java.util.regex.Matcher m = IPV4.matcher(host);
+        if (!m.matches() || !m.group(1).equals("127")) {
+            return false;
+        }
+        for (int i = 1; i <= 4; i++) {
+            if (Integer.parseInt(m.group(i)) > 255) {
+                return false;
+            }
+        }
+        return true;
     }
+
+    private static final java.util.regex.Pattern IPV4 = java.util.regex.Pattern.compile("(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})");
 
     /**
      * What stops the code layer before any request (contract 4.5), in a person's words, first problem first; empty when the settings stand.

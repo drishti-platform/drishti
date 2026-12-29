@@ -128,6 +128,9 @@ public class GenUiAppPagesController {
         List<Map<String, Object>> panels = new ArrayList<>();
         List<String> codes = new ArrayList<>();
         for (GenUiAppFolder.Page p : v.capability().pages()) {
+            if (p.requires() != null && !apps.holds(who, p.requires())) {
+                continue;                                          // a page the caller may not read, as everywhere (GB promote 2)
+            }
             List<GenUiAppFolder.CodePanel> here = v.capability().code().stream().filter(c -> c.file().equals(p.file())).toList();
             if (here.isEmpty()) {
                 continue;
@@ -185,11 +188,11 @@ public class GenUiAppPagesController {
         if (version != null && !version.isBlank()) {
             // as the store offers it: an approved one to whom may open it, a draft to its author, a proposal or a retired one to its author and the approvers
             GenUiApps.Version v = apps.get(who, app, version.strip()).orElseThrow(() -> GenUiException.notFound("version"));
-            return new Opened(apps.files(v), v.capability(), v.hash(), v.state());
+            return new Opened(apps.filesFor(who, v), v.capability(), v.hash(), v.state());
         }
         Optional<GenUiApps.Version> stored = apps.approved(who, app);
         if (stored.isPresent()) {
-            return new Opened(apps.files(stored.get()), stored.get().capability(), stored.get().hash(), GenUiApps.APPROVED);
+            return new Opened(apps.filesFor(who, stored.get()), stored.get().capability(), stored.get().hash(), GenUiApps.APPROVED);
         }
         if (apps.approvedHash(app) != null) {                   // the site has an approved version the caller may not open: never a module's instead
             throw GenUiException.notFound("application");

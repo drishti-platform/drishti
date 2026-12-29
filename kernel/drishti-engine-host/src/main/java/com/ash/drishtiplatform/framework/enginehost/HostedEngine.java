@@ -1786,7 +1786,7 @@ public final class HostedEngine implements AutoCloseable {
         return Snapshot.of(dims);
     }
 
-    /** Equal for two callers exactly when they read the same rows and see the same fields masked (a session per signature, 7.2 rule 3). */
+    /** Equal for two callers exactly when they read the same rows, see the same fields masked and hold the same grants (a session per signature, 7.2 rule 3). */
     private String signature(ViewerAccess viewer) {
         StringBuilder b = new StringBuilder();
         Descriptor d = descriptor();
@@ -1803,6 +1803,7 @@ public final class HostedEngine implements AutoCloseable {
             }
             b.append('}');
         });
+        b.append(NodeGrants.signature(file, viewer));                   // grants are part of the rule: no session, kept rows or answer crosses two (8.6 rule 8)
         return com.ash.drishtiplatform.tools.codec.Hashes.hex(com.ash.drishtiplatform.tools.codec.Hashes.of(com.ash.drishtiplatform.tools.codec.Hashes.SHA_256, b.toString())).substring(0, 32);
     }
 
@@ -1845,7 +1846,7 @@ public final class HostedEngine implements AutoCloseable {
                 }
             }
         }
-        return new Visibility(perViewer ? signature : "shared:" + signature(viewer), rows, masked);
+        return new Visibility(perViewer ? signature : "shared:" + signature(viewer), rows, masked, NodeGrants.of(file, viewer));
     }
 
     /** The key parts of a session this host opened: its snapshot, its inputs' stamps and its visibility ({@code all}: shared). */

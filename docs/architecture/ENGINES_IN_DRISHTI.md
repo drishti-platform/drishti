@@ -211,6 +211,13 @@ The host decides and enforces, on inputs and on outputs.
   a hierarchy a role may open, say), sets `admin` on its engines: people read the figures on the module's pages and routes, which apply those limits. The module's own asks in
   process are not affected, so the module checks its limits before it asks. Any other value refuses the engine's file, and the engine is
   blocked with the words.
+- `access.grants` hands an engine that reads them (capability `grants`) the caller's **node grants**: `{from: <settings key>, unlisted: none | all,
+  levels: [aggregate, positions]}`. The host reads the entries `<from>.<role>[<node>]: <level>` of the caller's roles (bound by name, the node id
+  kept whole by the brackets), takes their union (the wider level wins; any word other than the widest reads as the narrowest), gives a caller
+  none of whose roles has an entry no node (`none`, the default) or every node (`all`), and every node with security off and to the server itself.
+  The grants go into the request's visibility and its signature, so no session, kept rows or answer is shared between two grant sets. A
+  module reads the same grants with `Engines.grants(engine, principal)` (one home for the rule) and asks as the server itself
+  (`Engines.askAsServer`) only for what it shares between people and cuts for each before showing it, and for the official records.
 - `access.visibility: row-rules` turns the caller into a visibility with the server's one access model: Entitlements' row rules and
   masks.
 - **Isolation.** `per-viewer` is the default and always available: a session per visibility signature, every input read as the caller.

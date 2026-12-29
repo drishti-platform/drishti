@@ -56,6 +56,10 @@
 - **Engines report their intake as findings.** A module calls `kernel.quality().report(...)` (kernel API 1.2) and an engine answers
   `Answer.findings` (engine API 0.1.12); the engine host keeps them as results of the kind and date. Before an official publish a module calls
   `kernel.quality().requirePublishable(inputKinds, date)`. Drishti API 1.2.0.
+- **Engines are told which nodes a person may see.** An engine file may name where node grants live (`access.grants: {from, unlisted, levels}`); the
+  server then gives the engine each caller's grants, the union over the caller's roles, as part of the request's visibility and its signature, so no
+  answer or kept state is shared between two people with different grants. Modules read the same grants through the kernel (`Engines.grants`) and
+  ask as the server itself (`Engines.askAsServer`) only for the structure they share and the official records. The server reads the Drishti API 1.2.0.
 - **A module's start-up work can wait for the cluster too.** A builder of hot files hears when the node's warm-up starts (on a Drishti\*net member, once its members have
   settled), so work done once per cluster at start runs only on the member that builds the date ahead.
 - **Elements 4.2.1 is vendored** (`vendor/drishti-elements/4.2.1/`, replacing 4.2.0; the renderer folder is `static/render/4.2.1/`): a chart category the

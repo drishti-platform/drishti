@@ -18,6 +18,7 @@ package com.ash.drishtiplatform.framework.server.enginehost;
 import com.ash.drishtiplatform.framework.server.engines.EngineRegistry;
 import com.ash.drishtiplatform.framework.enginehost.EngineHost;
 import com.ash.drishtiplatform.framework.enginehost.HostedEngine;
+import com.ash.drishtiplatform.framework.enginehost.ViewerAccess;
 import com.ash.drishtiplatform.api.kernel.services.EngineAnswer;
 import com.ash.drishtiplatform.api.kernel.services.Engines;
 import com.ash.drishtiplatform.api.kernel.services.Kernel;
@@ -44,7 +45,10 @@ public class KernelEngines implements Engines {
     private final PackRegistry packs;
     private final EngineRegistry registry;
 
-    public KernelEngines(EngineHost host, Entitlements entitlements, PackRegistry packs, EngineRegistry registry) {
+    private final GrantEntries grantEntries;
+
+    public KernelEngines(EngineHost host, Entitlements entitlements, PackRegistry packs, EngineRegistry registry, GrantEntries grantEntries) {
+        this.grantEntries = grantEntries;
         this.host = host;
         this.entitlements = entitlements;
         this.packs = packs;
@@ -80,11 +84,27 @@ public class KernelEngines implements Engines {
     @Override
     public EngineAnswer ask(com.ash.drishtiplatform.api.kernel.security.Principal p, String engine, List<String> outputs, Map<String, Object> params,
             Map<String, String> snapshot, Map<String, String> rowRules) {
+        return answer(engine, outputs, params, snapshot, new PrincipalAccess(p, entitlements, packs, rowRules, grantEntries));
+    }
+
+    @Override
+    public EngineAnswer askAsServer(String module, String engine, List<String> outputs, Map<String, Object> params, Map<String, String> snapshot) {
+        return answer(engine, outputs, params, snapshot, ViewerAccess.system("system:" + module));
+    }
+
+    @Override
+    public Grants grants(String engine, com.ash.drishtiplatform.api.kernel.security.Principal p) {
+        HostedEngine h = host.engine(engine).orElse(null);
+        com.ash.drishtiplatform.api.engine.Visibility.Grants g = h == null ? null
+                : com.ash.drishtiplatform.framework.enginehost.NodeGrants.of(h.file(), new PrincipalAccess(p, entitlements, packs, Map.of(), grantEntries));
+        return g == null ? null : new Grants(g.all(), g.levels());
+    }
+
+    private EngineAnswer answer(String engine, List<String> outputs, Map<String, Object> params, Map<String, String> snapshot, ViewerAccess viewer) {
         try {
             HostedEngine h = host.require(engine);
             try (AutoCloseable counted = registry.known(engine) ? registry.enter(engine) : () -> { }) {
-                return new HostedAnswer(h.answer(new HostedEngine.Ask(outputs, params, snapshot, RequestClass.INTERACTIVE, false),
-                        new PrincipalAccess(p, entitlements, packs, rowRules)));
+                return new HostedAnswer(h.answer(new HostedEngine.Ask(outputs, params, snapshot, RequestClass.INTERACTIVE, false), viewer));
             }
         } catch (EngineException e) {
             if ("ENG-5025".equals(e.code())) {

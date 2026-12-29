@@ -46,6 +46,14 @@ public interface ViewerAccess {
     /** Whether the caller sees the field masked. */
     boolean masked(String field);
 
+    /**
+     * The caller's node grants on an engine whose file names where they live (engine specification 8.6 rule 8; {@link NodeGrants#union} for a
+     * person's roles). The default sees no node: a caller the host cannot place gets nothing by default.
+     */
+    default com.ash.drishtiplatform.api.engine.Visibility.Grants grants(com.ash.drishtiplatform.api.engine.host.EngineFile.GrantsFrom from) {
+        return com.ash.drishtiplatform.api.engine.Visibility.Grants.NONE;
+    }
+
     /** {@code access.opens}: true when the list is empty (everyone who may reach the server), or the caller is an administrator, holds a named role or opens a named pack. */
     static boolean opens(ViewerAccess viewer, java.util.List<String> opens) {
         if (opens == null || opens.isEmpty() || viewer.admin()) {
@@ -62,7 +70,7 @@ public interface ViewerAccess {
         return false;
     }
 
-    /** A system identity that sees every row (a schedule's {@code as: system}). */
+    /** A system identity that sees every row and every node (a schedule's {@code as: system}, a module's ask as the server itself). */
     static ViewerAccess system(String name) {
         return new ViewerAccess() {
             @Override public String actor() { return name; }
@@ -71,6 +79,9 @@ public interface ViewerAccess {
             @Override public boolean mayOpen(String kind) { return true; }
             @Override public RowRule rows(String kind) { return RowRule.ALL; }
             @Override public boolean masked(String field) { return false; }
+            @Override public com.ash.drishtiplatform.api.engine.Visibility.Grants grants(com.ash.drishtiplatform.api.engine.host.EngineFile.GrantsFrom from) {
+                return com.ash.drishtiplatform.api.engine.Visibility.Grants.ALL;
+            }
         };
     }
 }

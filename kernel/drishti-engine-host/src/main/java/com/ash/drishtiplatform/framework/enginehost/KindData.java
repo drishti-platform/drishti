@@ -84,7 +84,12 @@ public interface KindData {
      * every path the file holds (asked for or not: all of them are checked against the caller's masks), its rows, and what lets go of it. A vector column is the field {@code v:<path>}, its row lengths {@code l:<path>}, the ids {@code $id}.
      */
     record HostFile(java.nio.file.Path file, java.util.Set<String> numbers, java.util.Set<String> texts, java.util.Set<String> paths, long rows,
-            Runnable release) {}
+            LocalDate businessDate, Runnable release) {}
+
+    /** The field the kind's documents are dated by: on a one-date file every row has the file's business date in it. */
+    default String datedBy(String kind) {
+        return "business_date";
+    }
 
     /** One vector column with some text columns, row by row in a stable order; false when the kind keeps no such vector column. */
 

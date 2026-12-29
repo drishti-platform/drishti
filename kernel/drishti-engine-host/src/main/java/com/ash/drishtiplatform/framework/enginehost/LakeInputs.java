@@ -687,10 +687,13 @@ final class LakeInputs implements Inputs {
             Set<String> columnar = data.columnar(kind);
             List<String> paths = new ArrayList<>();
             List<String> vectors = new ArrayList<>();
+            Set<String> dated = new java.util.HashSet<>();             // supplied by the host, not asked of the file
             for (String c : columns) {
                 String path = bound.column(c);
                 if (c.equals(input.vector())) {
                     vectors.add(path);
+                } else if (path.equals(data.datedBy(kind))) {
+                    dated.add(c);
                 } else if (columnar.isEmpty() || columnar.contains(path)) {
                     paths.add(path);
                 } else if (!c.equals(idKey)) {
@@ -712,11 +715,18 @@ final class LakeInputs implements Inputs {
                 if (viewer != null && file.paths().stream().anyMatch(viewer::masked)) {
                     return Optional.empty();                           // the file is read whole: one masked field in it rules it out
                 }
+                if (!dated.isEmpty() && file.businessDate() == null) {
+                    return Optional.empty();
+                }
                 Map<String, String> fields = new LinkedHashMap<>();
+                Map<String, String> constants = new LinkedHashMap<>();
                 for (String c : columns) {
                     String path = bound.column(c);
                     if (c.equals(input.vector())) {
                         fields.put(c, "v:" + path);
+                    } else if (dated.contains(c)) {
+                        fields.put(c, "c:" + path);
+                        constants.put(c, file.businessDate().toString());
                     } else if (file.numbers().contains(path)) {
                         fields.put(c, "n:" + path);
                     } else if (file.texts().contains(path)) {
@@ -727,7 +737,7 @@ final class LakeInputs implements Inputs {
                 }
                 rowsIn.addAndGet(file.rows());
                 ok = true;
-                return Optional.of(MappedInput.held(file.file(), fields, file.release()));
+                return Optional.of(MappedInput.held(file.file(), fields, constants, file.release()));
             } finally {
                 if (!ok) {
                     file.release().run();

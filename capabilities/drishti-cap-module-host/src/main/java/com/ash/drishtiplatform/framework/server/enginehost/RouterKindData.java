@@ -252,7 +252,7 @@ final class RouterKindData implements KindData {
                 (b.columns().carrier(p) == com.ash.drishtiplatform.api.engine.ColumnSchema.Carrier.TEXT ? texts : numbers).add(p);
             }
             ok = true;
-            return Optional.of(new HostFile(b.file(), numbers, texts, b.filePaths(), b.rows(), b::close));
+            return Optional.of(new HostFile(b.file(), numbers, texts, b.filePaths(), b.rows(), b.businessDate(), b::close));
         } finally {
             if (!ok) {
                 b.close();

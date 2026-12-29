@@ -203,7 +203,8 @@ class HostPartsTest {
             @Override
             public java.util.Optional<KindData.HostFile> hostFile(String kind, List<String> paths, List<String> vectors, LocalDate date) {
                 return java.util.Optional.of(new KindData.HostFile(java.nio.file.Path.of("/hot/items.arrow"), Set.of("QTY", "AMOUNT"),
-                        Set.of("TT_GROUP", "OWNER"), Set.of("QTY", "AMOUNT", "TT_GROUP", "OWNER", "DESK", "PNL"), 3, () -> released.add(kind)));
+                        Set.of("TT_GROUP", "OWNER"), Set.of("QTY", "AMOUNT", "TT_GROUP", "OWNER", "DESK", "PNL"), 3, LocalDate.of(2026, 9, 28),
+                        () -> released.add(kind)));
             }
         };
         data.put("item", owned().sets.get("item"));
@@ -225,6 +226,45 @@ class HostPartsTest {
         }
         assertThat(inputs(ann, Map.of("items", Fixtures.eq("OWNER", "cy")), data).table("items").mapped(asked)).as("the site's where").isEmpty();
         assertThat(inputs(ann, Map.of(), owned()).table("items").mapped(asked)).as("no hot file").isEmpty();
+    }
+
+    /** The dated-by column is the host's own: a lease with a constant. Any other column the file does not keep means no lease. */
+    @Test
+    void theDatedByColumnIsSuppliedByTheHostAndAnotherColumnTheFileLacksIsNot() throws Exception {
+        List<String> asked = List.of("ID", "GROUP", "QTY", "OWNER");
+        for (String datedBy : List.of("OWNER", "business_date")) {
+            List<List<String>> wanted = new ArrayList<>();
+            Fixtures.Kinds data = new Fixtures.Kinds() {
+                @Override
+                public Set<String> columnar(String kind) {
+                    return Set.of("TT_GROUP", "QTY");                 // OWNER is not kept as a column
+                }
+
+                @Override
+                public String datedBy(String kind) {
+                    return datedBy;
+                }
+
+                @Override
+                public java.util.Optional<KindData.HostFile> hostFile(String kind, List<String> paths, List<String> vectors, LocalDate date) {
+                    wanted.add(paths);
+                    return java.util.Optional.of(new KindData.HostFile(java.nio.file.Path.of("/hot/items.arrow"), Set.of("QTY"), Set.of("TT_GROUP"),
+                            Set.of("QTY", "TT_GROUP"), 3, LocalDate.of(2026, 9, 28), () -> { }));
+                }
+            };
+            data.put("item", owned().sets.get("item"));
+            var got = inputs(Fixtures.viewer("ann", Map.of(), Set.of()), Map.of(), data).table("items").mapped(asked);
+            if (datedBy.equals("OWNER")) {
+                try (var file = got.orElseThrow()) {
+                    assertThat(file.fields()).containsExactly(Map.entry("ID", "$id"), Map.entry("GROUP", "t:TT_GROUP"), Map.entry("QTY", "n:QTY"),
+                            Map.entry("OWNER", "c:OWNER"));
+                    assertThat(file.constants()).containsExactly(Map.entry("OWNER", "2026-09-28"));
+                    assertThat(wanted.get(0)).doesNotContain("OWNER");
+                }
+            } else {
+                assertThat(got).as("OWNER is not kept and not the dated-by column").isEmpty();
+            }
+        }
     }
 
     @Test

@@ -1,0 +1,49 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# This file is the confidential and proprietary property of Ashutosh Sinha.
+# Unauthorised copying, use, modification, distribution or disclosure of this
+# file, via any medium, is strictly prohibited except with the express prior
+# written permission of the copyright holder.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+
+# Drishti Kalpana Studio (docs/guides/ADMIN_GUIDE.md section 13): generative UI with full governance. A question becomes a screen; a screen
+# worth keeping is saved, reviewed by a second person and promoted. GenUI is on (the settings are drishti.genui.*, DRISHTI_GENUI_ENABLED);
+# AI is optional: the GenUI endpoints need no model, and Ask starts only when a site also turns on drishti.ai.enabled. One data module ships
+# for the first hour. For your own data, copy this file, list your module in it and name the copy with --distribution=<path>.
+format: 1
+distribution: drishti.kalpana-studio
+version: 1.0.0
+kernel: ">=2.9.11 <2.10"
+
+brand:
+  product: Drishti Kalpana Studio
+  product_short: Kalpana
+  product_native: कल्पना
+  tagline: Ask a question, get a working screen.
+  owner: Ashutosh Sinha
+  copyright: Copyright © 2026 Ashutosh Sinha. All rights reserved. Proprietary and confidential.
+  notice: Unauthorised copying, use or distribution is prohibited.
+  logo: ""
+  favicon: ""
+  about: "Describe, check, draw: your rows never pass through the model."
+  support: { email: "", url: "" }
+
+theme: { tokens: light, mode: light, density: comfortable }
+
+modules:
+  - { id: reference_data }                 # the first hour's data: parties, books, desks; replace it with your own data module
+
+menus:
+  placeholder: "CPTY CP-NORTHBRIDGE …  then <GO>"
+
+features: { genui: on }                    # kernel.yaml: drishti.genui.enabled (the site's DRISHTI_GENUI_ENABLED still wins); ai is not named
+
+docs: { title: Drishti Kalpana Studio Help }
+demo: { ships: true, enabled: true }
+locale: { language: en }

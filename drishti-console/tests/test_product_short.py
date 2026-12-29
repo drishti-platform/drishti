@@ -36,7 +36,8 @@ def _short(argv, config=CONSOLE / "config"):
     return app, app.state.settings.get("ui.product_short")
 
 
-@pytest.mark.parametrize("name,short", [("all", "Drishti"), ("kernel", "Drishti"), ("finance", "Finance"), ("public-sector", "Public sector")])
+@pytest.mark.parametrize("name,short", [("all", "Drishti"), ("kernel", "Drishti"), ("finance", "Finance"), ("public-sector", "Public sector"),
+                                        ("kalpana-studio", "Kalpana")])
 def test_each_distributions_brand_sets_the_short_name(monkeypatch, name, short):
     monkeypatch.delenv(ENV, raising=False)
     app, got = _short([f"--distribution={name}"])

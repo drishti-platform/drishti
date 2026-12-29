@@ -17,6 +17,9 @@
 
 ## 2.9.11.i14 (unreleased)
 
+- **Drishti Kalpana Studio is a distribution** (`--distribution kalpana-studio`): GenUI on (`drishti.genui.enabled`, still overridden by
+  `DRISHTI_GENUI_ENABLED`), the reference_data module, AI left as it ships (off; Ask also needs `drishti.ai.enabled`). A distribution may now
+  name the feature `genui`.
 - **A worker engine is handed the host's whole hot file only when the caller sees every node.** Besides no row rule, no site `where` and no
   masked field, the caller's node grants on the engine must be absent or `all`; a caller limited by node grants alone gets a written copy of
   their own rows, as a caller with a row rule does.

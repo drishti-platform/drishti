@@ -55,6 +55,12 @@
   without `alt` and `onCanvas` (`RCH-2190`..`2196`, each with its line and column). The declaration hash the store records is Rachana's
   canonical form of the stored declaration, the bytes the compiler hashes for approval.
 
+- **Applications in the console.** *GenUI › Applications* lists the applications a person may see; each opens in a shell of its own
+  (its pages down the left, drawn from the server's compiled view, a "generated, not reviewed" banner until a second person approves), and a
+  proposed version is reviewed on one page: new rights first, custom code with its reason, script and static check (Approve waits for it),
+  the changes page by page and line by line, the decision. New server routes `GET /api/v1/genui/apps/{app}/pages/{page}/view[?version=]`
+  and `GET /api/v1/genui/apps/{app}/versions/{version}/code`.
+
 - **The server compiles every application.** Rachana's `checkApp` runs at check and again at propose and at approval (the code panels'
   rules `RCH-2180`..`2189`, the output taint); a version that uses the `elements` or `code` layer is never proposed or approved where it
   does not compile. The bridge serves a code panel in the stored form the compile wrote. The code layer is refused while sign-in is off; a

@@ -453,6 +453,16 @@ and each changed file with its line diff.
 | `GET /api/v1/genui/apps`, `/{name}`, `/{name}/versions`, `/{name}/versions/{version}`, `/{name}/diff` | person or token (`genui:use`) | list, the approved application, versions, one version, the diff |
 | `POST /api/v1/genui/apps/{name}/versions/{version}/propose`, `/approve`, `/reject`, `/withdraw`; `POST /api/v1/genui/apps/{name}/retire` | a person only | the lifecycle |
 | `DELETE /api/v1/genui/apps/{name}/versions/{version}` | the author (or their token) | delete a draft |
+| `GET /api/v1/genui/apps/{name}/pages/{page}/view[?version=]` | person or token (`genui:use`) | one page's compiled view, drawn as the caller (approved by default) |
+| `GET /api/v1/genui/apps/{name}/versions/{version}/code` | the author or an approver, in a session | each code panel, its script and `check_code`'s report |
+
+**In the console.** *GenUI › Applications* (`/genui/apps`) lists the applications the person may see. An application opens in a shell of
+its own (`/genui/apps/{name}`, a page at `/genui/apps/{name}/pages/{page}`, a version with `?version=`): its pages down the left, each drawn
+from the server's compiled view, with a "generated, not reviewed" banner until a second person approves. A proposed version is reviewed on
+one page (`/genui/apps/{name}/review/{version}`), read top to bottom: what it may now do that it could not before, custom code with its
+written reason, its script and the static check (Approve waits until every code panel passes), what changed page by page and line by line,
+the server's check, and the decision (approve, reject with words, withdraw for its author). Every answer and every decision is the server's,
+asked as the person; the console compiles, computes and mounts nothing, and no screen of it loads the code-panel host library.
 
 Every step is one access-log event of kind `genui-app` naming the application, version, state, tables, actions and layers; never a file's
 text, never a row. The whole application is compiled by Rachana (`checkApp`: every page as a page of its application, the code panels'

@@ -699,6 +699,14 @@ drishti:
           - GET /api/v1/genui/apps/*/diff
           - POST /api/v1/genui/apps              # store a checked folder as the user's draft (proposing it is a person's step)
           - DELETE /api/v1/genui/apps/*/versions/*   # the user's own draft only
+          - GET /api/v1/genui/promoted          # the promoted applications of the installed modules the token's user may open
+      "[genui:drive]":
+        description: "GenUI drive and test for outside agents: open a version the token's user may see as a driven session (its files, its scenarios, synthetic rows made from the data contracts' samples for the tables offered to the user, never a lake row), make its writes as dry runs of the checks only (never submitted), and request that an approved version be promoted into a module (a person exports it). Needs drishti.genui.enabled."
+        allow:
+          - GET /api/v1/genui/drive/*/versions/*
+          - POST /api/v1/genui/drive/*/versions/*/actions/*   # always a dry run of the checks: no front door, no submit, no record read
+          - POST /api/v1/genui/apps/*/versions/*/promotion    # a request (a proposal); the export is a person's
+          - GET /api/v1/genui/promotions
       "[ai:admin]":
         description: "Send a test call to a configured model (Admin -> AI). Needs the admin role."
         allow:
@@ -711,6 +719,8 @@ drishti:
       - POST /api/v1/genui/apps/*/versions/*/reject
       - POST /api/v1/genui/apps/*/versions/*/withdraw
       - POST /api/v1/genui/apps/*/retire
+      - POST /api/v1/genui/apps/*/versions/*/export     # promotion: a person who may approve takes the approved version into a module
+      - POST /api/v1/genui/promotions/*/decline
       - PUT /api/v1/homes/me             # the caller's own start Home: a person's choice in the console
       - POST /api/v1/homes/state         # the person's Home layout state (what they moved, hid or collapsed): personal state, saved from the console
       - POST /api/v1/homes/admin/snapshot   # Role Homes: take the snapshot now (an administrator in the console)

@@ -48,10 +48,12 @@ public class GenUiAppController {
 
     private final GenUiApps apps;
     private final GenUiAudit audit;
+    private final com.ash.drishtiplatform.framework.server.genui.promote.GenUiPromoted promoted;
 
-    public GenUiAppController(GenUiApps apps, GenUiAudit audit) {
+    public GenUiAppController(GenUiApps apps, GenUiAudit audit, com.ash.drishtiplatform.framework.server.genui.promote.GenUiPromoted promoted) {
         this.apps = apps;
         this.audit = audit;
+        this.promoted = promoted;
     }
 
     /** The check of a folder as the caller: {@code {ok, problems, compiled, capability, version?, lock?}}. Stores nothing. */
@@ -97,17 +99,38 @@ public class GenUiAppController {
             m.put("versions", versions.stream().map(v -> Map.of("version", v.hash(), "state", v.state(), "author", v.author())).toList());
             items.add(m);
         });
+        for (com.ash.drishtiplatform.framework.server.genui.promote.GenUiPromoted.App a : promoted.now().apps().values()) {
+            if (!all.containsKey(a.name()) && promoted.mayOpen(who, a)) {     // a promoted application the site has no version of
+                Map<String, Object> m = new LinkedHashMap<>();
+                m.put("app", a.name());
+                m.put("approved", a.version());
+                m.put("source", "module " + a.module());
+                m.put("versions", List.of(Map.of("version", a.version(), "state", GenUiApps.APPROVED, "author", String.valueOf(a.review().get("author")))));
+                items.add(m);
+            }
+        }
         audit.app(who, "genui.app.list", null, "apps=" + items.size(), false);
         return Map.of("apps", items, "count", items.size());
     }
 
     /**
      * The approved application as the reader may open it: its files (a page whose {@code requires} the reader lacks is left out), its lock and
-     * its capability. This is what a host runs, with AI on or off.
+     * its capability. This is what a host runs, with AI on or off. The site's own approved version comes first; when there is none, the promoted
+     * application of that name an installed module ships ({@code source: module <id>}).
      */
     @GetMapping("/{app}")
     public Map<String, Object> approved(@PathVariable String app, @RequestAttribute(Principal.ATTRIBUTE) Principal who) {
-        GenUiApps.Version v = apps.approved(who, app).orElseThrow(() -> GenUiException.notFound("application"));
+        java.util.Optional<GenUiApps.Version> stored = apps.approved(who, app);
+        if (stored.isEmpty()) {                                  // the site's own approved version first; else the one a module ships
+            com.ash.drishtiplatform.framework.server.genui.promote.GenUiPromoted.App a = promoted.open(who, app)
+                    .orElseThrow(() -> GenUiException.notFound("application"));
+            audit.app(who, "genui.app.read", a.name(), "version=" + a.version() + " source=module " + a.module(), false);
+            Map<String, Object> out = a.toMap();
+            out.put("lock", a.lock());
+            out.put("files", promoted.filesFor(who, a));
+            return out;
+        }
+        GenUiApps.Version v = stored.get();
         audit.app(who, "genui.app.read", v.app(), detail(v), false);
         Map<String, Object> out = answer(v, true);
         Map<String, String> files = new TreeMap<>(apps.files(v));

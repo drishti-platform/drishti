@@ -701,6 +701,23 @@ CREATE TABLE IF NOT EXISTS drishti_genui_app_file (
     body         TEXT         NOT NULL,
     PRIMARY KEY (app_name, version_hash, path)
 );
+-- Promotion requests (docs/guides/GENUI_GUIDE.md, promotion): an agent or a person asks that an approved version go into a module; a person
+-- who may approve exports it (state exported) or declines it (state declined) with words. Names and hashes only, never a file or a row.
+CREATE TABLE IF NOT EXISTS drishti_genui_app_promotion (
+    request_id   VARCHAR(36)  NOT NULL,
+    app_name     VARCHAR(64)  NOT NULL,
+    version_hash VARCHAR(64)  NOT NULL,
+    module_id    VARCHAR(64)  NOT NULL,
+    note         TEXT         NOT NULL,
+    state        VARCHAR(16)  NOT NULL,
+    requested_by VARCHAR(255) NOT NULL,
+    requested_ms BIGINT       NOT NULL,
+    decided_by   VARCHAR(255),
+    decided_ms   BIGINT,
+    decision     TEXT,
+    PRIMARY KEY (request_id)
+);
+CREATE INDEX IF NOT EXISTS drishti_genui_app_promotion_app ON drishti_genui_app_promotion (app_name, version_hash);
 
 -- Data quality (docs/guides/DATA_QUALITY.md): the result of each rule of each run, the data holds, and the one issue per kind, date and
 -- rule. Counts and at most 20 sample keys, never a row of data. Holds and issues are never deleted (released and closed ones are history);

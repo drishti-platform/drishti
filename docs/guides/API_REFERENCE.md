@@ -3094,6 +3094,27 @@ curl -s -X POST $B/genui/actions/var-limit.explain-breach/dry-run -H 'Content-Ty
   -d '{"entity":"VL-LL~LL-0003","input":{"explanation":"A late hedge; flat by noon"}}'
 ```
 
+#### Applications: promotion, drive and test
+
+An approved application (the application routes are in [GENUI_GUIDE.md section 13](GENUI_GUIDE.md#13-applications-a-folder-of-pages-versions-review))
+goes into a module by a request and an export, and is driven and tested over synthetic rows. Promotion:
+[GENUI_GUIDE.md section 14](GENUI_GUIDE.md#14-promotion-an-application-in-a-module); drive and test:
+[section 15](GENUI_GUIDE.md#15-drive-and-test-synthetic-rows-dry-runs-only).
+
+| Method | Path | Notes |
+|---|---|---|
+| `POST` | `/genui/apps/{app}/versions/{version}/promotion` | body `{module, note?}`: asks that the approved version go into the module. `{id, app, version, module, note, state: requested, requested_by, requested_at}`. A token needs `genui:drive`; nothing changes until a person exports |
+| `GET` | `/genui/promotions` | `{requests[], count}`: an approver sees every request, anyone else their own; each with `state` `requested`, `exported` or `declined` and who decided |
+| `POST` | `/genui/promotions/{id}/decline` | body `{comment}` (required): an approver declines an open request. **Never a token's call** |
+| `POST` | `/genui/apps/{app}/versions/{version}/export` | an approver (and `genui:code-approve` for a version with code panels) takes the **approved** version as the folder a module ships: `{app, version, folder: "apps/<app>/", files: {path: text}}` with the application's files, `app.lock`, `review.json` (who proposed and decided, when, the decision's words, the capability; never a row) and `bundles/<sha-256>.js` for code panels. Deterministic. Closes the version's open requests as `exported`. **Never a token's call** |
+| `GET` | `/genui/promoted` | `{apps[], count, refused[]?}`: the promoted applications of the installed modules the caller may open (`source: module <id>`), and for an approver the refused ones with their reasons. A token needs `genui:use` |
+| `GET` | `/genui/drive/{app}/versions/{version}` | a driven session of a version the caller may see (their draft, a proposal they review, the approved one or a promoted one): `{app, version, source, driven: true, dry_run: true, files, capability, scenarios[{file, name, steps, ok, problems}], data: {table: {table, synthetic: true, source, columns, rows}}, not_offered[]}`. The rows are made from the data contracts' samples, never read from a lake; a table not offered to the caller is named, never filled. A token needs `genui:drive` |
+| `POST` | `/genui/drive/{app}/versions/{version}/actions/{action}` | the action call body (as the dry run): the checks of the call against the contract and the form only, **never the front door and never a submit**: `{action, app, version, dry_run: true, driven: true, ok, problems[], fields[], confirm}`. Only for an action the application lists. A token needs `genui:drive` |
+
+`GET /genui/apps/{app}` answers the promoted application of that name when the site has no approved version of its own. Each call is one
+access-log event of kind `genui-app` (`genui.app.promotion-request`, `.promotion-decline`, `.export`, `.drive`) or `genui-action`
+(`genui.action.driven`), never a file's text, a row or a value.
+
 ## 42. Routes for the console (stability `console`)
 
 The console calls these server routes and no route this reference does not list. Their stability is `console`: they serve the console

@@ -1,0 +1,287 @@
+/*
+ * Project Drishti · Any data. Any domain. One grammar.
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY AND CONFIDENTIAL.
+ *
+ * This file is the confidential and proprietary property of Ashutosh Sinha.
+ * Unauthorised copying, use, modification, distribution or disclosure of this
+ * file, via any medium, is strictly prohibited except with the express prior
+ * written permission of the copyright holder.
+ *
+ * See the LICENSE file in the root of this repository for the full terms.
+ */
+package com.ash.drishtiplatform.framework.server.genui;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.ash.drishtiplatform.api.kernel.security.Principal;
+import com.ash.drishtiplatform.framework.server.genui.promote.GenUiPromoted;
+import com.ash.drishtiplatform.framework.server.genui.promote.GenUiPromotion;
+import com.zaxxer.hikari.HikariDataSource;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
+
+/**
+ * Promotion (S16-9): an approved version is exported as the folder a module ships (deterministic, the lock and a review record, no row); a
+ * request is a proposal and the export, by an approver only, closes it; the module's folder is read by the one artifact reader and served only
+ * while it still stands: the files are those reviewed, the review approved this version, every action and kind is pinned as installed, every
+ * layer usable; two modules with one name both have it refused; the reader's rights decide who opens it.
+ */
+@Tag("kernel")
+class GenUiPromoteTest {
+
+    @TempDir static Path dbDir;
+    @TempDir Path modules;
+    private static HikariDataSource pool;
+    private static int seq;
+
+    private final AtomicLong now = new AtomicLong(1_800_000_000_000L);
+    private final List<String> layerWords = new ArrayList<>(List.of("sutra"));
+    private final AtomicBoolean sandboxUp = new AtomicBoolean(false);
+    private final Map<String, Map<String, String>> installedPins = new TreeMap<>(Map.of("limits.propose", Map.of("module", "banking", "contract", "c2"),
+            "limits.approve", Map.of("module", "banking", "contract", "c1")));
+    private final List<GenUiPromoted.Shipped> shipped = new ArrayList<>();
+    private final AtomicLong snapshot = new AtomicLong(1);
+    private final Set<String> modulesOpen = new java.util.HashSet<>(Set.of("acme", "other"));
+
+    private static final Principal ANA = GenUiAppStoreTest.ANA;
+    private static final Principal BEN = GenUiAppStoreTest.BEN;
+    private static final Principal RAE = GenUiAppStoreTest.RAE;
+    private static final Principal REX = new Principal("rex", List.of("reader"));
+
+    private static synchronized HikariDataSource db() {
+        if (pool == null) {
+            pool = new HikariDataSource();
+            pool.setJdbcUrl("jdbc:sqlite:" + dbDir.resolve("identity.db"));
+            pool.setMaximumPoolSize(8);
+            pool.addDataSourceProperty("journal_mode", "WAL");
+            pool.addDataSourceProperty("busy_timeout", "10000");
+            pool.addDataSourceProperty("transaction_mode", "IMMEDIATE");
+            new ResourceDatabasePopulator(new ClassPathResource("db/schema-sqlite.sql")).execute(pool);
+        }
+        return pool;
+    }
+
+    @AfterAll
+    static void close() {
+        if (pool != null) {
+            pool.close();
+        }
+    }
+
+    static synchronized String name() {
+        return "promo-" + (++seq);
+    }
+
+    final GenUiApps.Rights rights = new GenUiApps.Rights() {
+        @Override public boolean signInOn() { return true; }
+        @Override public boolean mayAuthor(Principal p) { return p.roles().contains("author"); }
+        @Override public boolean mayApprove(Principal p) { return p.roles().contains("checker"); }
+        @Override public boolean holds(Principal p, String permission) {
+            return switch (permission) {
+                case "limits.read" -> !p.user().equals("rae");
+                case "limits.admin" -> p.user().equals("ben");
+                default -> false;
+            };
+        }
+    };
+
+    GenUiLayers layers() {
+        return new GenUiLayers(layerWords, () -> sandboxUp.get() ? new GenUiLayers.Sandbox(true, null) : new GenUiLayers.Sandbox(false, "the sandbox site answers 503"));
+    }
+
+    GenUiAppCheck checker() {
+        return new GenUiAppCheck(p -> Set.of("limit_use", "limits"), p -> installedPins, () -> Map.of("bi.report", "k1"), layers(), GenUiAppCheck.Language.NONE,
+                GenUiAppFolder.Limits.defaults());
+    }
+
+    GenUiApps apps() {
+        return new GenUiApps(db(), now::incrementAndGet, rights, checker());
+    }
+
+    GenUiPromotion promotion() {
+        return new GenUiPromotion(apps(), db(), now::incrementAndGet, GenUiPromotion.Bundles.NONE);
+    }
+
+    GenUiPromoted promoted() {
+        GenUiPromoted.Installed installed = new GenUiPromoted.Installed() {
+            @Override public List<GenUiPromoted.Shipped> modules() { return List.copyOf(shipped); }
+            @Override public long version() { return snapshot.get(); }
+        };
+        return new GenUiPromoted(installed, () -> installedPins, () -> Map.of("bi.report", "k1"), layers(), GenUiAppFolder.Limits.defaults(),
+                new GenUiPromoted.Access() {
+                    @Override public boolean moduleOpen(Principal who, String module) { return modulesOpen.contains(module); }
+                    @Override public boolean holds(Principal who, String permission) { return rights.holds(who, permission); }
+                });
+    }
+
+    /** An approved version of a new application. */
+    GenUiApps.Version approved(String n) {
+        GenUiApps apps = apps();
+        GenUiAppCheck.Result r = checker().check(ANA, GenUiAppStoreTest.folder(n, GenUiAppStoreTest.PLAIN), Map.of("model", "test"));
+        assertThat(r.problems()).isEmpty();
+        GenUiApps.Version v = apps.store(ANA, r, null, "first");
+        apps.propose(ANA, n, v.hash(), "please");
+        return apps.approve(BEN, n, v.hash(), "fine");
+    }
+
+    /** The export written into module {@code module}'s folder, as {@code drishti.py module app-add} writes it. */
+    Path install(String module, String n, Map<String, String> folder) throws Exception {
+        Path dir = modules.resolve(module);
+        for (Map.Entry<String, String> e : folder.entrySet()) {
+            Path f = dir.resolve("apps").resolve(n).resolve(e.getKey());
+            Files.createDirectories(f.getParent());
+            Files.writeString(f, e.getValue(), StandardCharsets.UTF_8);
+        }
+        shipped.removeIf(s -> s.module().equals(module));
+        List<String> names = new ArrayList<>();
+        try (var s = Files.list(dir.resolve("apps"))) {
+            s.forEach(p -> names.add(p.getFileName().toString()));
+        }
+        shipped.add(new GenUiPromoted.Shipped(module, dir, names));
+        snapshot.incrementAndGet();
+        return dir.resolve("apps").resolve(n);
+    }
+
+    @Test
+    void anApprovedVersionIsExportedAsAFolderWithItsLockAndReviewAndNoRow() {
+        String n = name();
+        GenUiApps.Version v = approved(n);
+        Map<String, String> folder = promotion().export(BEN, n, v.hash());
+        assertThat(folder).containsKeys(n + ".app.yaml", "pages/" + n + "-list.sutra.yaml", "tests/smoke.scenario.yaml", "app.lock", "review.json");
+        assertThat(folder.get("review.json")).contains("\"version\" : \"" + v.hash() + "\"").contains("\"decided_by\" : \"ben\"").contains("\"state\" : \"approved\"");
+        Map<String, String> files = new TreeMap<>(folder);
+        files.remove("app.lock");
+        files.remove("review.json");
+        assertThat(GenUiAppFolder.hash(files, folder.get("app.lock"))).as("the folder is the version").isEqualTo(v.hash());
+        assertThat(promotion().export(BEN, n, v.hash())).as("deterministic: the same version, the same folder").isEqualTo(folder);
+        assertThat(String.join("\n", folder.values())).doesNotContain("\"rows\"");
+    }
+
+    @Test
+    void onlyAnApproverExportsAndOnlyTheApprovedVersion() {
+        String n = name();
+        GenUiApps apps = apps();
+        GenUiApps.Version draft = apps.store(ANA, checker().check(ANA, GenUiAppStoreTest.folder(n, GenUiAppStoreTest.PLAIN), Map.of()), null, "");
+        assertThatThrownBy(() -> promotion().export(ANA, n, draft.hash())).hasMessageContaining("only the approved version");
+        apps.propose(ANA, n, draft.hash(), "");
+        assertThatThrownBy(() -> promotion().export(BEN, n, draft.hash())).as("proposed, not approved").hasMessageContaining("only the approved version");
+        apps.approve(BEN, n, draft.hash(), "ok");
+        assertThatThrownBy(() -> promotion().export(ANA, n, draft.hash())).as("the author is not an approver").hasMessageContaining("may not approve");
+        assertThatThrownBy(() -> promotion().export(RAE, n, draft.hash())).as("a version they cannot see is unknown").hasMessageContaining("not found");
+        assertThat(promotion().export(BEN, n, draft.hash())).containsKey("app.lock");
+    }
+
+    @Test
+    void aRequestIsAProposalThatTheExportCloses() {
+        String n = name();
+        GenUiApps.Version v = approved(n);
+        GenUiPromotion p = promotion();
+        assertThatThrownBy(() -> p.request(ANA, n, v.hash(), "", "")).as("names the module").hasMessageContaining("module");
+        GenUiPromotion.Request r = p.request(ANA, n, v.hash(), "acme", "the desk uses it daily");
+        assertThat(r.state()).isEqualTo(GenUiPromotion.REQUESTED);
+        assertThat(p.requests(ANA)).extracting(GenUiPromotion.Request::id).contains(r.id());
+        assertThat(p.requests(REX)).as("someone else's request is not theirs to see").extracting(GenUiPromotion.Request::id).doesNotContain(r.id());
+        assertThat(p.requests(BEN)).as("an approver sees every request").extracting(GenUiPromotion.Request::id).contains(r.id());
+        assertThatThrownBy(() -> p.decline(BEN, r.id(), " ")).hasMessageContaining("say why");
+        assertThatThrownBy(() -> p.decline(ANA, r.id(), "no")).hasMessageContaining("may not approve");
+        p.export(BEN, n, v.hash());
+        assertThat(p.requests(BEN)).filteredOn(q -> q.id().equals(r.id())).singleElement().satisfies(q -> {
+            assertThat(q.state()).isEqualTo(GenUiPromotion.EXPORTED);
+            assertThat(q.decidedBy()).isEqualTo("ben");
+        });
+        assertThatThrownBy(() -> p.decline(BEN, r.id(), "late")).hasMessageContaining("exported already");
+    }
+
+    @Test
+    void anInstalledFolderIsServedWhileItStandsAndOnlyToThoseItIsFor() throws Exception {
+        String n = name();
+        GenUiApps.Version v = approved(n);
+        install("acme", n, promotion().export(BEN, n, v.hash()));
+        GenUiPromoted p = promoted();
+        assertThat(p.now().refused()).isEmpty();
+        GenUiPromoted.App a = p.app(n).orElseThrow();
+        assertThat(a.version()).isEqualTo(v.hash());
+        assertThat(a.toMap()).containsEntry("source", "module acme").containsEntry("state", "approved");
+        assertThat(p.open(REX, n)).as("rex holds limits.read").isPresent();
+        assertThat(p.filesFor(REX, a)).as("a page whose requires rex lacks is left out").doesNotContainKey("pages/" + n + "-detail.sutra.yaml")
+                .containsKey("pages/" + n + "-list.sutra.yaml");
+        assertThat(p.open(RAE, n)).as("rae lacks limits.read").isEmpty();
+        modulesOpen.remove("acme");
+        assertThat(p.open(REX, n)).as("the module is not open to them").isEmpty();
+    }
+
+    @Test
+    void aChangedFileOrRecordIsRefusedWithTheReason() throws Exception {
+        String n = name();
+        GenUiApps.Version v = approved(n);
+        Path dir = install("acme", n, promotion().export(BEN, n, v.hash()));
+        Path page = dir.resolve("pages/" + n + "-list.sutra.yaml");
+        String text = Files.readString(page);
+        Files.writeString(page, text.replace("id: t", "id: u"));
+        snapshot.incrementAndGet();
+        assertThat(promoted().now().refused()).singleElement().satisfies(r -> assertThat(r.reasons()).anyMatch(s -> s.contains("is not the file that was reviewed")));
+        Files.writeString(page, text);
+        Files.writeString(dir.resolve("pages/extra.sutra.yaml"), "rachana: 1.10\nsutra: extra\nversion: 1\napp: " + n + "\npanels: []\n");
+        snapshot.incrementAndGet();
+        assertThat(promoted().now().refused()).singleElement().satisfies(r -> assertThat(String.join("; ", r.reasons())).isNotEmpty());
+        Files.delete(dir.resolve("pages/extra.sutra.yaml"));
+        Path review = dir.resolve("review.json");
+        Files.writeString(review, Files.readString(review).replace(v.hash(), "0".repeat(64)));
+        snapshot.incrementAndGet();
+        assertThat(promoted().now().refused()).singleElement().satisfies(r -> assertThat(r.reasons()).anyMatch(s -> s.contains("records the version")));
+        Files.delete(review);
+        snapshot.incrementAndGet();
+        assertThat(promoted().now().refused()).singleElement().satisfies(r -> assertThat(r.reasons()).anyMatch(s -> s.contains("no readable review.json")));
+    }
+
+    @Test
+    void aLockThatNoLongerMatchesTheInstalledContractsIsRefused() throws Exception {
+        String n = name();
+        GenUiApps.Version v = approved(n);
+        install("acme", n, promotion().export(BEN, n, v.hash()));
+        GenUiPromoted p = promoted();
+        installedPins.put("limits.propose", Map.of("module", "banking", "contract", "c2-changed"));
+        assertThat(p.now().refused()).singleElement().satisfies(r -> assertThat(r.reasons()).anyMatch(s -> s.contains("limits.propose changed since the review")));
+        installedPins.remove("limits.propose");
+        assertThat(p.now().refused()).singleElement().satisfies(r -> assertThat(r.reasons()).anyMatch(s -> s.contains("limits.propose is not installed here")));
+        installedPins.put("limits.propose", Map.of("module", "banking", "contract", "c2"));
+        assertThat(p.app(n)).as("judged at every call: the same contract again, served again").isPresent();
+    }
+
+    @Test
+    void twoModulesWithOneNameHaveItRefused() throws Exception {
+        String n = name();
+        GenUiApps.Version v = approved(n);
+        Map<String, String> folder = promotion().export(BEN, n, v.hash());
+        install("acme", n, folder);
+        install("other", n, folder);
+        GenUiPromoted.State s = promoted().now();
+        assertThat(s.apps()).doesNotContainKey(n);
+        assertThat(s.refused()).hasSize(2).allSatisfy(r -> assertThat(r.reasons().get(0)).contains("each ship an application named " + n));
+    }
+
+    @Test
+    void aFolderTheModuleNamesButDoesNotHoldIsRefused() {
+        shipped.add(new GenUiPromoted.Shipped("acme", modules.resolve("acme"), List.of("ghost-app")));
+        assertThat(promoted().now().refused()).singleElement().satisfies(r -> assertThat(r.reasons()).anyMatch(s -> s.contains("is not in the module")));
+    }
+}

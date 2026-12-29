@@ -91,4 +91,12 @@ class ModuleManifestLibrariesTest {
         assertThatThrownBy(() -> ModuleManifest.of(Map.of("id", "m", "actions", List.of(Map.of("id", "x"))), true, "src.yaml"))
                 .isInstanceOf(IllegalArgumentException.class).hasMessageStartingWith("src.yaml: actions[0]");
     }
+
+    @Test
+    void thePromotedApplicationsAreNamed() {
+        assertThat(ModuleManifest.of(Map.of("id", "m", "apps", List.of("limit-review", " breach-desk ", "limit-review")), true, "test").apps())
+                .containsExactly("limit-review", "breach-desk");
+        assertThat(ModuleManifest.of(Map.of("id", "m"), true, "test").apps()).isEmpty();
+        assertThat(ModuleManifest.CORE_MODULE.apps()).isEmpty();
+    }
 }

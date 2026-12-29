@@ -17,6 +17,19 @@
 
 ## 2.9.11.i15 (unreleased)
 
+- **An approved application can ship in a module.** An approver exports the approved version as a folder (its files, the lock, a review
+  record of who proposed and decided, never a row; code bundles by hash), `drishti.py module app-add` puts it into a module's `apps/<name>/`
+  and names it in `apps:` of `module.yaml`, and the one module packager packs it. Every installation then serves it with the AI layer off,
+  and refuses it with the reason when a file is not the reviewed one or an action, kind or layer it was reviewed against has changed; the
+  module still loads. An agent may request a promotion (scope `genui:drive`); the export is a person's. New routes `POST
+  /api/v1/genui/apps/{app}/versions/{version}/promotion`, `.../export`, `GET /api/v1/genui/promotions`, `POST
+  /api/v1/genui/promotions/{id}/decline`, `GET /api/v1/genui/promoted`.
+
+- **Applications are driven and tested over synthetic rows.** A driven session (scope `genui:drive`) opens a version with its scenarios,
+  read in the one scenario format, and rows made from the data contracts' samples for the tables offered to the caller, never from a lake;
+  every write is a dry run of the checks only, never submitted. New routes `GET /api/v1/genui/drive/{app}/versions/{version}` and `POST
+  /api/v1/genui/drive/{app}/versions/{version}/actions/{action}`.
+
 - **Generated applications are kept as reviewed, versioned folders.** An application (several pages, Rachana level 1.10) is stored as a
   folder of text: its application document, its pages, its scenarios and an `app.lock` the server writes (levels, file hashes, layers, the
   pins of its actions, kinds and code bundles, provenance). Every version is named by the hash of its content and never changes; it moves

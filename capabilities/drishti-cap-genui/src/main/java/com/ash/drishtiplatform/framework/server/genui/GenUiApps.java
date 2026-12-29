@@ -194,6 +194,16 @@ public final class GenUiApps {
         return v.capability().requires().stream().allMatch(r -> rights.holds(who, r));
     }
 
+    /** Whether the person may decide versions (an approver), as the lifecycle asks. */
+    public boolean mayDecide(Principal who) {
+        return rights.mayApprove(who);
+    }
+
+    /** Whether sign-in is on (four eyes compare people only then, except for the code layer). */
+    public boolean signInOn() {
+        return rights.signInOn();
+    }
+
     /** Whether the person holds the permission (a page's {@code requires}). */
     public boolean holds(Principal who, String permission) {
         return rights.holds(who, permission);

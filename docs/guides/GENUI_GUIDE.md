@@ -40,6 +40,8 @@ Rachana plugin for sajhamcpserver, its two backends) is in the
 11. [Troubleshooting](#11-troubleshooting)
 12. [Actions: the changes a screen may ask for](#12-actions-the-changes-a-screen-may-ask-for)
 13. [Applications: a folder of pages, versions, review](#13-applications-a-folder-of-pages-versions-review)
+14. [Promotion: an application in a module](#14-promotion-an-application-in-a-module)
+15. [Drive and test: synthetic rows, dry runs only](#15-drive-and-test-synthetic-rows-dry-runs-only)
 
 ## 1. What GenUI is, and what it is not
 
@@ -428,3 +430,71 @@ and each changed file with its line diff.
 Every step is one access-log event of kind `genui-app` naming the application, version, state, tables, actions and layers; never a file's
 text, never a row. The language of each page (expressions, routes, effects) is checked by the Rachana compiler of the application level; on
 a server without it the answer says `compiled: false` and the host's checks above are what ran.
+
+## 14. Promotion: an application in a module
+
+An approved application lives on the server that approved it. **Promotion** puts it into a module, so that every other installation gets it
+by the normal module release path, and runs it with the AI layer off.
+
+1. **Request** (optional). An agent with a token holding `genui:drive`, or a person, asks that the approved version go into a module:
+   `POST /api/v1/genui/apps/{app}/versions/{version}/promotion` with `{module, note}`. A request changes nothing; approvers see it in
+   `GET /api/v1/genui/promotions` and may decline it with words.
+2. **Export.** A person who may approve (and holds `genui:code-approve` when the application has code panels) takes the approved version as
+   a folder: `POST /api/v1/genui/apps/{app}/versions/{version}/export`. Only the approved version is exported, never a token's call. The
+   folder holds the application's files, its `app.lock`, a `review.json` (who proposed and who decided, when, the decision's words, the
+   capability; never a row) and, for each code panel, its bundle as `bundles/<sha-256>.js`. The same version always gives the same folder.
+   The version's open requests close as `exported`.
+3. **Into the module.** Save the answer as a file and run `python3 tools/drishti.py module app-add <file> --module <module folder>`: the
+   folder is written to `apps/<app>/` of the module (replaced whole) and `apps:` of its `module.yaml` names it
+   ([KERNEL_AND_MODULES.md section 3.3](../architecture/KERNEL_AND_MODULES.md#33-the-manifest-moduleyaml)).
+4. **Pack and release.** `python3 tools/drishti.py module pack <module folder>`: the one module packager. The module verifier refuses a
+   name in `apps:` whose folder lacks its document, `app.lock` or `review.json`, and a folder under `apps/` that `apps:` does not name.
+
+**At install.** Each application of a module that is on is read by the same reader as a stored version and served only while it still
+stands on this server:
+
+| Rule | Refused when |
+|---|---|
+| the folder | a file it may not hold (only the application's files, `app.lock`, `review.json`, `bundles/<sha-256>.js`), a link, a file over the limit, a shape problem of section 13 |
+| the files are the reviewed ones | a file not in the lock, a file whose hash differs from the lock, a file of the lock missing; the version is not the hash of files and lock; `review.json` does not record the approval of that version |
+| the installed contracts | an action it lists is not installed here, or its contract changed since the review (the lock pins the module and the contract's hash); a non-Core kind changed; a layer it uses is off or, for code, the sandbox is not healthy |
+| one name | two modules ship an application of the same name: neither is served |
+
+A refused application never refuses its module: the module loads, and `GET /api/v1/genui/promoted` shows an approver each refused application
+with its reasons. A changed contract is fixed by reviewing the application again on a server that has the new contract and promoting the new
+version. The actions, kinds and layers are judged at every call: a module switched off, or a sandbox that went down, refuses at once.
+
+**Who opens it.** A reader opens a promoted application when its module is on and theirs and they hold every permission in its `requires:`;
+a page with its own `requires:` is left out for a reader without it, as for a stored version. `GET /api/v1/genui/apps/{app}` answers the
+site's own approved version first, and the promoted one (`source: module <id>`) when the site has none. Nothing needs the AI layer.
+
+## 15. Drive and test: synthetic rows, dry runs only
+
+A **driven session** is how an agent, a test or a person runs an application without touching data: the server side of `drive_app` and
+`test_app`. A token needs the scope `genui:drive`.
+
+- `GET /api/v1/genui/drive/{app}/versions/{version}` opens a version the caller may see (their draft, a proposal they review, the approved
+  one, or a promoted one). The answer holds the files, the capability, each scenario read with its problems, and **synthetic rows** for each
+  table the application reads that is offered to the caller: made from the data contract's samples of the table's kind (each field's
+  `example`, then its `enum`; five rows, the same on every call; a key column made unique; a masked column empty), never read from a lake.
+  A table not offered to the caller is named in `not_offered` and never filled: a driven session never widens what the caller sees.
+- `POST /api/v1/genui/drive/{app}/versions/{version}/actions/{action}` is a write of the session: always a **dry run of the checks** of the call
+  against the action and its form (fields, types, limits, required, roles), never the write-back front door, never a submit, never a record
+  read. Only an action the application lists.
+
+**Scenarios** (`tests/<name>.scenario.yaml`) use one format, the one of the application tasks of the Rachana evaluation: `{scenario: <name>,
+steps: [..]}`, each step one map with one verb and, beside it or alone, an `expect`:
+
+| Verb | Example |
+|---|---|
+| `open` | `{ open: list }` (the first step) |
+| `follow`, `click` | `{ follow: { panel: items, row: 1 } }` (rows of the synthetic data, from 1) |
+| `edit` | `{ edit: { panel: grid, row: 2, field: limit, value: 5 } }` |
+| `set` | `{ set: { control: shock, value: 10 } }` |
+| `submit`, `next`, `complete` | `{ submit: { panel: respond, values: { cause: market-move } }, expect: { outcome: sent, dryRun: true } }` |
+| `action` | `{ action: Respond }` |
+| `leave`, `close` | `{ leave: true, expect: { draft: kept } }`, `{ close: help }` |
+| `as` | `{ as: a reader without limits.approve }` |
+| `expect` | assertions over the ViewModel: `page`, `panel`, `state`, `rows`, `cell`, `outcome` (`sent`, `refused`, `confirm`, `cancelled`), `dryRun` (always `true`), `args`, `overlay`, `navigation`, `open`, `step`, `draft`, `status`, `confirmation`, `scenario`, `file` |
+
+A scenario holds no rows (section 13 refuses `rows` and `data` in it); every problem names its step.

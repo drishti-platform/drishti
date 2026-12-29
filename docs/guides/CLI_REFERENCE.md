@@ -1239,6 +1239,7 @@ python3 tools/drishti.py module remove acme --reason "the desk closed"
 python3 tools/drishti.py module status                         # every module: its state on every node, the problems, the proposals waiting
 python3 tools/drishti.py module status acme --json
 python3 tools/drishti.py module run dist/greeter-1.0.0.dmod    # the kernel's thin jar with this module only, on a free port
+python3 tools/drishti.py module app-add limit-review.export.json --module modules/acme   # an approved GenUI application into a module folder
 ```
 
 | Command | What it does | Exit |
@@ -1246,6 +1247,7 @@ python3 tools/drishti.py module run dist/greeter-1.0.0.dmod    # the kernel's th
 | `module add ID\|FILE --reason "..."` | adds an available package (by its id, as `list --available` shows) or a `.dmod` on the machine the server runs on (by its absolute path; nothing is uploaded). `--entitle admins` (default) `\|everyone\|role,role` says who may use it at once; `--go-without NODE` (repeatable) is accepted and has no effect (a cluster refuses `add`) | 0 done or proposed, 1 the server said no, 2 usage |
 | `module remove ID --reason "..."` | removes a module; refused for the core and for a module another installed module requires (the words name them). Data, bindings and saved work stay | as above |
 | `module status [ID]` | the modules x nodes table (`loaded`, `staged`, `leaving`, `absent`, `stale`, ...), the problems, and the proposals waiting for a second administrator | 0, 1 |
+| `module app-add EXPORT --module FOLDER` | puts an approved GenUI application into a module folder: the export (the answer of `POST /api/v1/genui/apps/{app}/versions/{version}/export`, saved as a file) is written to `apps/<app>/` (replaced whole) and `apps:` of `module.yaml` names it; then `module pack` packs it ([GENUI_GUIDE.md section 14](GENUI_GUIDE.md#14-promotion-an-application-in-a-module)). No server is asked | 0 done, 1 refused (the reason is printed), 2 usage |
 | `module list --available` | packages the module set does not name: module, version, bytes, short hash, what it requires, file; a package that does not read is listed with why it cannot be added | 0, 1 |
 
 A reason is required for `add` and `remove` (exit 2, no call is made without one); it is kept in the audit log. On a **production**

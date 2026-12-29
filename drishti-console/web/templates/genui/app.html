@@ -1,0 +1,44 @@
+{#
+  Project Drishti · Any data. Any domain. One grammar.
+
+  Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+  All rights reserved.
+
+  PROPRIETARY AND CONFIDENTIAL.
+
+  This file is the confidential and proprietary property of Ashutosh Sinha.
+  Unauthorised copying, use, modification, distribution or disclosure of this
+  file, via any medium, is strictly prohibited except with the express prior
+  written permission of the copyright holder.
+
+  See the LICENSE file in the root of this repository for the full terms.
+#}
+{# The application shell (mock-up shell A): the application's pages down the left, one page painted by Drishti Elements from the server's ViewModel. #}
+{% extends "base.html" %}
+{% block title %}{{ (got.capability.title if got.capability else app) }} · {{ PRODUCT }}{% endblock %}
+{% block screen %}genui-app{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ BASE }}/static/css/drishti_generated.css?v={{ ASSET_V }}">{% include "genui/_painter_css.html" %}<link rel="stylesheet" href="{{ BASE }}/static/css/drishti_records.css?v={{ ASSET_V }}"><link rel="stylesheet" href="{{ BASE }}/static/css/drishti_genui-app.css?v={{ ASSET_V }}">{% endblock %}
+{% block content %}
+<section class="ga-app" data-genui-shell="{{ app }}" aria-label="Application">
+  <nav class="ga-nav" aria-label="Pages of the application">
+    <p class="ga-nav-h">{{ got.capability.title if got.capability else app }}{% if state in ("draft", "proposed") %} · new{% endif %}</p>
+    {% for p in pages %}<a class="ga-nav-i{% if page and p.id == page.id %} ga-on{% endif %}"{% if page and p.id == page.id %} aria-current="page"{% endif %} href="{{ BASE }}/genui/apps/{{ app }}/pages/{{ p.id }}{% if version %}?version={{ version }}{% endif %}">{{ p.title }}</a>{% endfor %}
+    <p class="ga-nav-h">Mine</p><a class="ga-nav-i" href="{{ BASE }}/genui/apps">Applications</a>
+  </nav>
+  <div class="ga-main">
+    {% if state in ("draft", "proposed") %}
+    <div class="ga-banner" data-genui-unreviewed><span><b>Generated; not reviewed.</b> {{ "Only you can see it." if state == "draft" else "Proposed; a second person decides." }}</span>
+      <span class="ga-acts">{% if review %}<a class="dg-btn dg-btn-primary" href="{{ BASE }}{{ review }}">{{ "Propose for review" if state == "draft" else "Open the review" }}</a>{% endif %}</span></div>
+    {% endif %}
+    <div data-genui-note aria-live="polite"></div>
+    {% if failure %}<p class="dg-failed" role="alert" data-genui-failed>This application could not be read: {{ failure.code }} {{ failure.detail }}</p>
+    {% elif not page %}<p class="dg-raw-note" data-genui-empty>This application has no page you may open.</p>
+    {% else %}
+    <h1 class="ga-title">{{ page.title }}</h1>
+    {% if view_failure %}<p class="dg-failed" role="alert" data-genui-failed>{{ view_failure.code }} {{ view_failure.detail }}</p>
+    {% else %}<div data-genui-page-host></div><div hidden data-genui-view="{{ view_json | forceescape }}"></div>{% endif %}
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ BASE }}/static/js/drishti_genui-app.js?v={{ ASSET_V }}" defer></script>{% endblock %}

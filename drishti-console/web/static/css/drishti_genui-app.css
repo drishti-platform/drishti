@@ -1,0 +1,55 @@
+/*
+ * Project Drishti · Any data. Any domain. One grammar.
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY AND CONFIDENTIAL.
+ *
+ * This file is the confidential and proprietary property of Ashutosh Sinha.
+ * Unauthorised copying, use, modification, distribution or disclosure of this
+ * file, via any medium, is strictly prohibited except with the express prior
+ * written permission of the copyright holder.
+ *
+ * See the LICENSE file in the root of this repository for the full terms.
+ */
+/* Applications: the shell (pages down the left, mock-up shell A) and the one-page review (mock-up review A). Tokens only. */
+.ga-app { display: grid; grid-template-columns: 14rem minmax(0, 1fr); gap: var(--d-sp-16); max-width: 1480px; margin: 0 auto; padding: var(--d-sp-16); }
+.ga-nav { display: flex; flex-direction: column; gap: var(--d-sp-2); border-right: 1px solid var(--d-border); padding-right: var(--d-sp-10); }
+.ga-nav-h { margin: var(--d-sp-10) 0 var(--d-sp-4); font-size: var(--d-fs-11); letter-spacing: 0.06em; text-transform: uppercase; color: var(--d-muted); }
+.ga-nav-i { padding: var(--d-sp-4) var(--d-sp-10); border-radius: var(--d-radius-4); color: var(--d-ink); text-decoration: none; font-size: var(--d-fs-12); }
+.ga-nav-i.ga-on { background: var(--d-accent-tint); color: var(--d-accent-strong); font-weight: 600; }
+.ga-main { min-width: 0; }
+.ga-title { font-size: var(--d-fs-16); margin: 0 0 var(--d-sp-10); }
+.ga-banner { display: flex; flex-wrap: wrap; align-items: center; gap: var(--d-sp-10); background: var(--d-accent-tint); border: 1px solid var(--d-accent); border-radius: var(--d-radius-4); padding: var(--d-sp-8) var(--d-sp-12); margin-bottom: var(--d-sp-10); font-size: var(--d-fs-12); }
+.ga-acts { display: flex; flex-wrap: wrap; gap: var(--d-sp-6); margin-left: auto; }
+.ga-review { max-width: 56rem; margin: 0 auto; padding: var(--d-sp-16); font-size: var(--d-fs-12); }
+.ga-rhead { display: flex; flex-wrap: wrap; align-items: center; gap: var(--d-sp-10); margin-bottom: var(--d-sp-10); }
+.ga-rhead h1 { font-size: var(--d-fs-16); margin: 0; }
+.ga-by { margin-left: auto; color: var(--d-muted); }
+.ga-state, .ga-step, .ga-ok, .ga-warn { border: 1px solid var(--d-border); border-radius: var(--d-radius-4); padding: var(--d-sp-1) var(--d-sp-6); font-size: var(--d-fs-11); font-weight: 400; }
+.ga-warn { border-color: var(--d-accent); color: var(--d-accent-strong); background: var(--d-accent-tint); }
+.ga-card { border: 1px solid var(--d-border); border-radius: var(--d-radius-4); background: var(--d-surface); margin-bottom: var(--d-sp-10); }
+.ga-card h2 { display: flex; flex-wrap: wrap; align-items: center; gap: var(--d-sp-10); margin: 0; padding: var(--d-sp-8) var(--d-sp-12); border-bottom: 1px solid var(--d-border); font-size: var(--d-fs-13); }
+.ga-body { padding: var(--d-sp-10) var(--d-sp-12); }
+.ga-chips { display: flex; flex-wrap: wrap; gap: var(--d-sp-6); }
+.ga-new, .ga-gone, .ga-same { border-left: var(--d-sp-4) solid var(--d-border); background: var(--d-surface-2); padding: var(--d-sp-6) var(--d-sp-10); margin: 0 0 var(--d-sp-6); }
+.ga-new { border-left-color: var(--d-accent-strong); background: var(--d-accent-tint); }
+.ga-small { color: var(--d-muted); font-size: var(--d-fs-11); }
+.ga-mono { font-family: var(--d-font-mono); overflow-wrap: anywhere; }
+.ga-panel h3 { font-size: var(--d-fs-13); }
+.ga-changed { background: var(--d-accent-tint); }
+.ga-scroll { overflow-x: auto; }
+.ga-diff { font-family: var(--d-font-mono); font-size: var(--d-fs-11); overflow-x: auto; white-space: pre; border: 1px solid var(--d-border); border-radius: var(--d-radius-4); padding: var(--d-sp-6); max-height: 30rem; }
+.ga-added { background: var(--d-accent-tint); font-weight: 600; }
+.ga-removed { color: var(--d-muted); text-decoration: line-through; }
+.ga-comment { width: 100%; margin: var(--d-sp-4) 0 var(--d-sp-10); background: var(--d-surface-2); color: var(--d-ink); border: 1px solid var(--d-border); border-radius: var(--d-radius-4); padding: var(--d-sp-6); }
+.ga-review .ga-acts { margin-left: 0; }
+.ga-ref { font-weight: 400; font-size: var(--d-fs-11); }
+@media (max-width: 639.98px) {
+  .ga-app { grid-template-columns: minmax(0, 1fr); padding: var(--d-sp-8); }
+  .ga-nav { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--d-border); padding: 0 0 var(--d-sp-6); white-space: nowrap; }
+  .ga-nav-h { display: none; }
+  .ga-review { padding: var(--d-sp-8); }
+  .ga-by, .ga-banner .ga-acts { margin-left: 0; width: 100%; }
+}

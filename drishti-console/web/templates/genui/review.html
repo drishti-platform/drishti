@@ -1,0 +1,92 @@
+{#
+  Project Drishti · Any data. Any domain. One grammar.
+
+  Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+  All rights reserved.
+
+  PROPRIETARY AND CONFIDENTIAL.
+
+  This file is the confidential and proprietary property of Ashutosh Sinha.
+  Unauthorised copying, use, modification, distribution or disclosure of this
+  file, via any medium, is strictly prohibited except with the express prior
+  written permission of the copyright holder.
+
+  See the LICENSE file in the root of this repository for the full terms.
+#}
+{# Review a proposed application version (mock-up review A): one page read top to bottom, what it may do first, the decision last. #}
+{% extends "base.html" %}
+{% block title %}Review · {{ app }} · {{ PRODUCT }}{% endblock %}
+{% block screen %}genui-review{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ BASE }}/static/css/drishti_generated.css?v={{ ASSET_V }}"><link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-inputs-forms/drishti_inputs-forms.css?v={{ ASSET_V }}"><link rel="stylesheet" href="{{ BASE }}/static/css/drishti_genui-app.css?v={{ ASSET_V }}">{% endblock %}
+{% block content %}
+{% macro diff_rows(rows) %}<div class="ga-diff">{% for r in rows %}
+  {% if r.op == "changed" %}<div class="ga-line ga-removed">- {{ r.left }}</div><div class="ga-line ga-added">+ {{ r.right }}</div>
+  {% elif r.op == "added" %}<div class="ga-line ga-added">+ {{ r.right }}</div>
+  {% elif r.op == "removed" %}<div class="ga-line ga-removed">- {{ r.left }}</div>
+  {% else %}<div class="ga-line">  {{ r.left }}</div>{% endif %}{% endfor %}</div>{% endmacro %}
+<section class="ga-review" data-genui-review="{{ app }}" aria-label="Review a proposed application">
+{% if not v %}<p class="dg-failed" role="alert" data-genui-failed>This version could not be read: {{ failure.code }} {{ failure.detail }}</p>
+{% else %}
+  <header class="ga-rhead"><h1>{{ title }}</h1><span class="dg-chip">Version {{ short }}</span>
+    <span class="ga-state" data-genui-state="{{ v.state }}">{{ {"draft": "Draft", "proposed": "Waiting for review", "approved": "Approved", "retired": "Retired"}[v.state] or v.state }}</span>
+    <span class="ga-by">{% if v.proposed_by %}Proposed by {{ v.proposed_by }}, {{ v.proposed_at }}{% else %}Made by {{ v.author }}{% endif %} · you are {{ me.display if me else "" }}</span></header>
+
+  <div class="ga-card"><h2>Summary</h2><div class="ga-body">
+    <p>{{ v.note or "No note was written." }}</p>
+    <p class="ga-chips"><span class="dg-chip">{{ v.capability.pages | length }} pages</span><span class="dg-chip">{{ v.capability.code | length }} custom-code panels</span>
+      {% if v.capability.requires %}<span class="dg-chip">For: {{ v.capability.requires | join(", ") }}</span>{% endif %}</p></div></div>
+
+  <div class="ga-card" data-genui-capability><h2>What it may do: changes first {% if changes.new %}<span class="ga-warn">{{ changes.new | length }} new permissions</span>{% endif %}</h2><div class="ga-body">
+    {% for s in changes.new %}<p class="ga-new"><b>NEW</b> This version newly asks to: {{ s }}.</p>{% endfor %}
+    {% for s in changes.gone %}<p class="ga-gone">No longer asks to: {{ s }}.</p>{% endfor %}
+    <p class="ga-same"><b>Unchanged:</b> {{ changes.same | join("; ") if changes.same else "nothing" }}.</p>
+    <p class="ga-small">The server decides every read and every change from the reader's own rights; a change is made only after a confirmation the console draws itself.</p></div></div>
+
+  {% if code %}
+  <div class="ga-card" data-genui-code><h2>Custom code</h2><div class="ga-body">
+    {% if report_missing %}<p class="dg-failed" role="alert" data-genui-no-report>This server does not return the code or its static check, so the custom code cannot be read here and this version cannot be approved from this page.</p>{% endif %}
+    {% for p in panels %}<section class="ga-panel" data-genui-panel="{{ p.panel }}">
+      <h3>{{ p.title }} <span class="dg-chip">{{ p.page }}</span> <span class="dg-chip">{{ p.state }}</span></h3>
+      <p><b>Why a part of this is custom code</b><br>&ldquo;{{ p.why }}&rdquo;</p>
+      <table class="dg-list"><tbody>{% for d in p.declaration %}<tr{% if d.changed %} class="ga-changed"{% endif %}><th>{{ d.name }}</th><td>{{ d.value }}{% if d.changed %} <span class="ga-small">was: {{ d.was }}</span>{% endif %}</td></tr>{% endfor %}
+        <tr><th>Bundle</th><td class="ga-mono">{{ p.bundle }}{% if p.old_bundle and p.old_bundle != p.bundle %} <span class="ga-small">was: {{ p.old_bundle }}</span>{% endif %}</td></tr></tbody></table>
+      {% if p.report %}{% if p.report.ok %}<p><span class="ga-ok">Safety check passed</span></p>
+        {% else %}<p><span class="ga-warn">Safety check failed</span></p><ul>{% for q in p.report.problems %}<li>{{ q.code }} line {{ q.line }}, column {{ q.column }}: {{ q.message }}</li>{% endfor %}</ul>{% endif %}{% endif %}
+      {% if p.script_diff %}<details open><summary>Code differences since version {{ compared }}</summary><div class="ga-diff">{% for l in p.script_diff %}<div class="ga-line ga-{{ l.op }}">{{ l.text }}</div>{% endfor %}</div></details>{% endif %}
+      {% if p.script is not none %}<details><summary>The whole script</summary><pre class="ga-diff">{{ p.script }}</pre></details>{% endif %}
+    </section>{% endfor %}</div></div>
+  {% endif %}
+
+  <div class="ga-card" data-genui-changed><h2>What changed <a class="ga-ref" href="{{ BASE }}/genui/apps/{{ app }}?version={{ v.version }}">Open preview</a></h2><div class="ga-body">
+    <div class="ga-scroll"><table class="dg-list"><thead><tr><th>Page</th><th>What changed{% if compared %} since version {{ compared }}{% endif %}</th></tr></thead><tbody>
+      {% for r in rows %}<tr><td>{{ r.page }}</td><td>{{ r.what }}</td></tr>{% endfor %}</tbody></table></div>
+    <details><summary>Advanced: full text differences</summary>
+      {% if added %}<p>Added files: {{ added | join(", ") }}</p>{% endif %}{% if removed %}<p>Removed files: {{ removed | join(", ") }}</p>{% endif %}
+      {% for t in texts %}<h3 class="ga-mono">{{ t.file }}</h3>{{ diff_rows(t.rows) }}{% endfor %}</details></div></div>
+
+  <div class="ga-card" data-genui-checks><h2>Checks</h2><div class="ga-body"><div class="ga-scroll"><table class="dg-list"><thead><tr><th>Check</th><th>Result</th></tr></thead><tbody>
+    <tr><td>Server check of this folder, run as you</td><td>{% if check.error %}<span class="ga-warn">{{ check.error }}</span>{% elif check.ok %}<span class="ga-ok">Passed</span>{% else %}<span class="ga-warn">{{ check.problems | length }} problems</span>{% endif %}</td></tr>
+    {% if not check.error %}<tr><td>Application compiler</td><td>{% if check.compiled %}<span class="ga-ok">Compiled</span>{% else %}<span class="ga-warn">{{ check.compiled_note or "not compiled" }}</span>{% endif %}</td></tr>{% endif %}
+    {% if code %}<tr><td>Safety check on the custom code</td><td>{% if report_missing %}<span class="ga-warn">not available</span>{% elif blocked %}<span class="ga-warn">failed</span>{% else %}<span class="ga-ok">Passed</span>{% endif %}</td></tr>{% endif %}
+    <tr><td>Scenarios in the folder</td><td>{{ scenarios }} (not run by this page)</td></tr></tbody></table></div>
+    {% if not check.error and check.problems %}<ul>{% for q in check.problems %}<li>{{ q.code }} {{ q.file }}: {{ q.message }}</li>{% endfor %}</ul>{% endif %}</div></div>
+
+  <div class="ga-card" data-genui-decision><h2>Decision</h2><div class="ga-body">
+    <p class="ga-steps"><span class="ga-step ga-done">✓ Proposer: {{ decide.proposer }}</span> → <span class="ga-step">◯ {{ "Code approver" if decide.code else "Approver" }}: {{ "another person" if decide.mine and decide.two else "you" }}</span></p>
+    <p class="ga-small">{% if decide.code %}Two people are always needed for generated code. {% elif decide.two %}A second person decides. {% else %}Sign-in is off, so one person may both make and approve a version without code. {% endif %}{% if decide.mine and decide.two %}<b data-genui-four-eyes>You made or proposed this version, so you cannot approve or reject it.</b> {% endif %}Approval covers this exact version only; any change needs a new review.</p>
+    {% if v.decision %}<p class="ga-small">Last decision by {{ v.decided_by }}: {{ v.decision }}</p>{% endif %}
+    {% if decide.may_approve or decide.may_reject or decide.may_propose %}
+      <label class="ga-small" for="ga-comment">{{ "Note for the reviewer (optional)" if decide.may_propose else "Comment to the proposer (required to reject)" }}</label>
+      <textarea id="ga-comment" class="ga-comment" maxlength="2000" rows="2"></textarea>{% endif %}
+    <div data-genui-note aria-live="polite"></div>
+    <div class="ga-acts" data-genui-base="{{ BASE }}/api/genui/apps/{{ app }}/versions/{{ v.version }}">
+      {% if decide.may_approve %}<button type="button" class="dg-btn dg-btn-primary" data-genui-act="approve"{% if blocked %} disabled{% endif %}>Approve version {{ short }}</button>{% endif %}
+      {% if decide.may_reject %}<button type="button" class="dg-btn ga-reject" data-genui-act="reject">Reject</button>{% endif %}
+      {% if decide.may_propose %}<button type="button" class="dg-btn dg-btn-primary" data-genui-act="propose">Propose for review</button>{% endif %}
+      {% if decide.may_withdraw %}<button type="button" class="dg-btn" data-genui-act="withdraw">Withdraw</button>{% endif %}
+      {% if decide.may_delete %}<button type="button" class="dg-btn" data-genui-act="delete">Delete draft</button>{% endif %}
+    </div></div></div>
+{% endif %}
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ BASE }}/static/js/drishti_genui-app.js?v={{ ASSET_V }}" defer></script>{% endblock %}

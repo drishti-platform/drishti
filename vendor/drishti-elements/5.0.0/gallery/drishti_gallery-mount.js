@@ -151,28 +151,49 @@
       destroy: () => { binding.release(); const k = el.component || el.grid || el.chart; if (k && typeof k.destroy === 'function') { k.destroy(); } el.remove(); }
     };
   }
+  /** The most sample rows a Playground page writes out (its code and its Data grid); the stage itself draws every row. */
+  const PAGE_ROWS = 500;
+
+  /**
+   * A server's stand-in written into a page: its own source when its dataset says it is self-contained (`selfContained: true`: it reads
+   * nothing outside itself), else null (the note beside it says what it stands for).
+   */
+  function standIn(f, spec) {
+    const src = Function.prototype.toString.call(f);
+    return spec && spec.selfContained && !/\[native code\]/.test(src) ? src : 'null';
+  }
+
+  /** True when JSON cannot carry a sample into a page: an object holding functions (a datasource, say) or an instance of a class (a columnar table). */
+  function holdsFunctions(v) {
+    if (!v || typeof v !== 'object' || Array.isArray(v)) { return false; }
+    const proto = Object.getPrototypeOf(v);
+    return (proto !== Object.prototype && proto !== null) || Object.keys(v).some((k) => typeof v[k] === 'function');
+  }
+
 
   /**
    * What the Playground page edits for an example: the HTML, and JavaScript that starts with the samples (the first rows as `rows`, which
-   * the page's Data grid edits) followed by the plain form's own lines. A sample that is a function (a server's stand-in) is null there.
+   * the page's Data grid edits) followed by the plain form's own lines. A sample that is a function (a server's stand-in) is written as its own source when its dataset is self-contained, else null.
    * @param {Object} desc
    * @param {Object} G
-   * @returns {{html: string, js: string, rows: ?Object[], uses: string[]}}
+   * @returns {?{html: string, js: string, rows: ?Object[], uses: string[]}} null when a sample cannot be written into a page (an object holding functions)
    */
   function pageSource(desc, G) {
     const w = GAL.code.write(desc, G), samples = GAL.code.samplesOf(desc, G);
+    if (samples.some((s) => holdsFunctions(G.make(s.name)))) { return null; }   // no editable page: the Examples tab draws it
     let rowsAs = null;
     const parts = samples.map((s) => {
       const v = G.make(s.name);
-      if (!rowsAs && Array.isArray(v) && v.length && typeof v[0] === 'object') { rowsAs = s.as; return '  ' + s.as + ': rows'; }
-      return '  ' + s.as + ': ' + (typeof v === 'function' ? 'null   // ' + s.words : JSON.stringify(v));
-    });
-    const rows = rowsAs ? G.make(samples.find((s) => s.as === rowsAs).name) : null;
+      if (!rowsAs && Array.isArray(v) && v.length && typeof v[0] === 'object') { rowsAs = s.as; return { line: '  ' + s.as + ': rows' }; }
+      return typeof v === 'function' ? { line: '  ' + s.as + ': ' + standIn(v, G.datasets && G.datasets[s.name]), note: s.words } : { line: '  ' + s.as + ': ' + JSON.stringify(v) };
+    }).map((p, i, all) => p.line + (i < all.length - 1 ? ',' : '') + (p.note ? '   // ' + p.note : ''));   // the comma before the note, never inside it
+    const all = rowsAs ? G.make(samples.find((s) => s.as === rowsAs).name) : null;
+    const rows = all ? all.slice(0, PAGE_ROWS) : null;      // the first rows only: a 20,000-row sample written out as code would freeze the page
     const lines = w.plain.split('\n'), open = lines.findIndex((l) => /^Drishti\.elements\.load\(/.test(l));
     const html = lines.slice(0, lines.indexOf('<script src="/elements/drishti-kernel/drishti_kernel.js"></script>')).join('\n');
     const body = lines.slice(open + 1, lines.lastIndexOf('});')).map((l) => l.replace(/^ {2}/, '')).join('\n');
     const js = ['// ---- data ----', 'const rows = ' + JSON.stringify(rows || [], null, 2) + ';', '// ---- end of data ----', '',
-      'const data = {', parts.join(',\n'), '};', '', body].join('\n');
+      'const data = {', parts.join('\n'), '};', '', body].join('\n');
     return { html: html, js: js, rows: rows, uses: librariesFor(libraryOf(desc, G)).concat(desc.component ? [] : ['drishti-kits']) };
   }
 

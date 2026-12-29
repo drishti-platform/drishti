@@ -210,7 +210,7 @@
         return { ready: ready, destroy: function () { if (made) { made.destroy(); } } };
       } }] });
 
-  demos.push({ id: 'what-if', library: 'drishti-inputs-filters', title: 'What-if controls', about: 'drishti_what-if.js', types: ['WhatIfOptions'],
+  demos.push({ id: 'what-if', library: 'drishti-inputs-filters', title: 'What-if controls', about: 'drishti_what-if.js', types: ['WhatIfOptions'], domEvents: ['change', 'result', 'error'],
     summary: 'A slider, a stepper or a range for an assumption: your server is asked once the value rests, an answer to an older value is dropped, and a failure shows a Retry.',
     examples: [['what-if-slider', 'A parallel shock by slider', 'slider', 25], ['what-if-stepper', 'By stepper', 'stepper', 25], ['what-if-range', 'A range', 'range', [-25, 25]]].map((x) => ({
       id: x[0], title: x[1], words: 'call asks your server; describe words the answer.', height: 200, component: 'drishti-inputs-filters#WhatIf',

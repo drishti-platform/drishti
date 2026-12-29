@@ -21,7 +21,7 @@
   const demos = (GAL.demos = GAL.demos || []);
   const dataset = (name, spec) => GAL.dataset && GAL.dataset(name, spec);
 
-  dataset('decomposition-load', { words: 'a stand-in for your server: it answers each split with its figures (your server\'s call)',
+  dataset('decomposition-load', { words: 'a stand-in for your server: it answers each split with its figures (your server\'s call)', selfContained: true,
     make: () => function (request) {
       const figures = { '': [29.6, { Rates: 13.4, Commodities: 8.9, Equities: 8.1, Credit: 7.6, FX: 7.2 }], Rates: [13.4, { Americas: 6.7, APAC: 6.2, EMEA: 6.0 }], Commodities: [8.9, { Americas: 5.0, APAC: 3.4, EMEA: 3.2 }] };
       const key = request.path.map((p) => p.value).join('/'), last = request.path[request.path.length - 1];

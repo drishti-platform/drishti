@@ -18,7 +18,7 @@
 ## 2.9.11.i14 (unreleased)
 
 - **Elements 5.0.0 is vendored** (`vendor/drishti-elements/5.0.0/`, replacing 4.2.1; the renderer folder is `static/render/5.0.0/`; the release
-  tree of commit c1f7a004, prepared, not tagged yet). The grid's compatibility adapter is gone from the tree (no console page loaded it); twenty-two grid
+  tree of commit 00b27953, prepared, not tagged yet). The grid's compatibility adapter is gone from the tree (no console page loaded it); twenty-two grid
   names are clearer, the earlier ones still work until 6.0.0 (no console page writes one); the tree adds the libraries `drishti-inputs-more`,
   `drishti-kits`, `drishti-locale-hi`, `drishti-math` and `drishti-math-finance`, minified bundles with source maps and `THIRD-PARTY-NOTICES.txt`.
   The filters library now draws its what-if slider and stepper with `drishti-inputs-more`, so every page that loads the filters bundle by hand

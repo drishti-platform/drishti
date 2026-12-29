@@ -143,11 +143,28 @@
    * @param {HTMLElement} panel
    * @returns {void}
    */
+  /** The libraries a page's code loads itself (Drishti.elements.load('x') or load([...])): the sandbox can fetch nothing, so they are inlined with the rest. */
+  function loadedBy(code) {
+    const out = [];
+    (code.match(/\.load\(\s*(\[[^\]]*\]|'[^']*'|"[^"]*")/g) || []).forEach((m) => (m.match(/drishti-[\w-]+/g) || []).forEach((n) => { if (out.indexOf(n) < 0) { out.push(n); } }));
+    return out;
+  }
+
+  /**
+   * A demo whose component reads files at run time has no editable page: the sandbox can fetch nothing. Maps read their shapes from the maps
+   * folder; the painter's chart panels load the chart engine when a panel first draws. Their Examples tab draws them.
+   * @param {Object} d the demo
+   * @returns {boolean}
+   */
+  GAL.pageless = function (d) {
+    return /^drishti_(map|geo|chart-regions)/.test(d.about || '') || /^drishti-(maps|chart-(panels|map[\w-]*))$/.test(d.library || '');
+  };
+
   GAL.renderPage = function (g, d, panel) {
     const doc = g.doc, h = g.h, values = g.values[d.id] || g.initial(d);
-    const src = g.described(d) ? GAL.mount.pageSource(g.descriptorOf(d, values), g.G) : GAL.pageSource(d, values, g.makeContext());
+    const src = GAL.pageless(d) ? null : g.described(d) ? GAL.mount.pageSource(g.descriptorOf(d, values), g.G) : GAL.pageSource(d, values, g.makeContext());
     if (!src) { panel.appendChild(h(doc, 'p', { cls: 'gx-note', text: 'This component has no editable page yet: see Examples.' })); return; }
-    const libs = [d.library].concat(src.uses || []);
+    const libs = [d.library].concat(src.uses || [], loadedBy(src.html + '\n' + src.js));
     const original = { html: src.html, js: src.js };
     let rows = src.rows ? src.rows.map((r) => Object.assign({}, r)) : null;
     const live = h(doc, 'div', { cls: 'gx-page-visual gx-stage', attrs: { 'data-page-live': d.id } });

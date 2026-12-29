@@ -158,8 +158,8 @@
     "showcase-showcase-blotter": "fccc9d7430a1de3f",
     "showcase-showcase-pivot": "08ae5095a831d2bd",
     "showcase-showcase-risk-dashboard": "f4d2c65bf56cb4c1",
-    "showcase-showcase-what-if": "b24cf0ac76044e48",
-    "showcase-what-if": "b92cdaea10c667c8",
+    "showcase-showcase-what-if": "c7b3bfc438d204b6",
+    "showcase-what-if": "f4ee4b3c02bfc613",
     "slider": "c6e7b9e9ec18b786",
     "small-multiples": "c22aa557097e7ff7",
     "spans": "ce30d81904eb90d6",
@@ -192,6 +192,6 @@
     "views-pages": "171638c231e16f90",
     "views-spec": "8566ea3a32b4bd9d",
     "views-tabletools": "19d1fad765907197",
-    "what-if": "a5f343d0e9a68a50",
+    "what-if": "2df9a923a371b245",
     "wizard": "d43c5274a3b4566f"};
 }(typeof window !== 'undefined' ? window : globalThis));

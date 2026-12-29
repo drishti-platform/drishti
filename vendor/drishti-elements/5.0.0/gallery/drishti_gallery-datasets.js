@@ -36,7 +36,7 @@
     if (!spec || typeof spec.make !== 'function' || !spec.words) { throw new Error('dataset ' + name + ' needs words and make'); }
     const as = spec.as || name.replace(/-([a-z0-9])/g, (m, c) => c.toUpperCase());
     Object.keys(registry).forEach((k) => { if (registry[k].as === as) { throw new Error('datasets ' + k + ' and ' + name + ' print as the same name, data.' + as); } });
-    registry[name] = { name: name, as: as, words: spec.words, make: spec.make };
+    registry[name] = { name: name, as: as, words: spec.words, make: spec.make, selfContained: !!spec.selfContained };   // selfContained: a stand-in a page may carry as its source
   };
 
   const grid = (E) => Object.assign({}, E.tables, E.grid_model, E.grid_window, E.grid_view, E.grid_live);

@@ -1005,8 +1005,8 @@
         "elements/drishti-linked/drishti_linked.css"
       ],
       "files": 14,
-      "bytes": 308779,
-      "digest": "sha384-AyGVOgqa7c6fBofisWTeuy4ehwG+box4Y4hEZKheQoHhdqgzV6d3jmvsAdn4mCi6"
+      "bytes": 308709,
+      "digest": "sha384-ZfQ6q1NrG0nWP/8vhHb/sc6wOPP8vp5qLjHHoo2m/GzD8U7EC2uz59sCAwPtxKc5"
     },
     "drishti-tree-compare": {
       "title": "Run compare: two span waterfalls aligned by a matching the host gives (or by id), on one shared axis and window, with change tones, a changes-only filter, previous and next change, the deltas of duration and figures, and the table of pairs (a part of the tree family, loaded when a page compares two runs)",
@@ -2399,8 +2399,8 @@
       "integrity": "sha384-UN+7apsXuOBd1LCUFxzknCaDjmDKEtEQtaHGIlDHeJ58S3Y3pwTqqgtxdopGlAz6"
     },
     "drishti-elements-5.0.0.tgz": {
-      "bytes": 8044044,
-      "integrity": "sha384-MBPSyGbyX65Fl3nSw61U8Gc7WVKhmDz3B8QB3VmWR7rxPe506g10VxtkGg0faJxF"
+      "bytes": 8043970,
+      "integrity": "sha384-GuI3FC5sIC/f4i215Kvb2mTdyAi5FEovhuZM6HfC3vRTHEY/PxPB0kaK2s63dsrl"
     },
     "drishti-elements.cdx.json": {
       "bytes": 110807,
@@ -5007,8 +5007,8 @@
       "integrity": "sha384-ePwa864RWUUyqmGYba4QzIGBU3EJYAEQlkag6CEl82+K1Z2mpMRXpYCFXXclZBLP"
     },
     "elements/drishti-linked/drishti-linked.d.ts": {
-      "bytes": 21030,
-      "integrity": "sha384-czH2iaThaiTf2rgdbYR6SxgS1lZpF2UJpkqSSBxw9xhw4Ys7Ld5UZesyglP6zGNJ"
+      "bytes": 20995,
+      "integrity": "sha384-jT0eZb15K0Z+s/S392K/Ke6Qb5XkuzRBbIcj1AyBtS31dHkupU73HBIaNFgyu9ub"
     },
     "elements/drishti-linked/drishti_linked.css": {
       "bytes": 5565,
@@ -5055,8 +5055,8 @@
       "integrity": "sha384-6SmUqFOffCgKb/nmixnUiqaCDXZD8rvZhiPfqkFmmXGcNC/YALXKU7LbXxT0Isz7"
     },
     "elements/drishti-linked/src/drishti_page-frame.js": {
-      "bytes": 16630,
-      "integrity": "sha384-v8mMfE3/efFU+XvYiZGrI3sBadtkwdJ8dI3vnTl7OW33TCB2tp7iyl/ZkBQPBqTu"
+      "bytes": 16595,
+      "integrity": "sha384-ZmDgeBUgwOklWTqKek4iXtLn9jBY1gk4ygPv/8d78KQp5leHbCJ5fJz3ezb3MHyJ"
     },
     "elements/drishti-linked/src/drishti_painter.js": {
       "bytes": 11177,
@@ -6223,8 +6223,8 @@
       "integrity": "sha384-Ay8v+30d5wfzTEdNADDuG0jmTOBfMoWhTtSy4k04XiU8ZmuEL8BGygqTqmpyy/kF"
     },
     "gallery/drishti_catalogue.js": {
-      "bytes": 1973913,
-      "integrity": "sha384-/4/JGeBIxwWGjDE0RDcsQwo5sgFD3vTBXUEYr/TpU4GuPdCswgVswjOGtI59yrtz"
+      "bytes": 1973878,
+      "integrity": "sha384-eMhwgrsBEQM9R1JfpvQ3zmUTqXMCY4cPdUKpETL7pI7zYTXpfqDS9U3uB2fsoxQ/"
     },
     "gallery/drishti_example-frame.css": {
       "bytes": 1031,
@@ -6259,12 +6259,12 @@
       "integrity": "sha384-l7kDVS4wLopj0QGOc6Hg5KbVrmZwFb954eh+2/SJ5hY7Nbhk0Y+2ZI1Ts+K89zRQ"
     },
     "gallery/drishti_gallery-datasets.js": {
-      "bytes": 7310,
-      "integrity": "sha384-bX1Jy7XwuqosH7NsPVD7Mlsbl2sUBIror6uOwqDWLNZlf7CtcDyGI2/FfdflYQnP"
+      "bytes": 7409,
+      "integrity": "sha384-k1G8RNDdNiNr0kGl2U5+acRwsgz8su3my+7stbV779HSKHUEaemDkvfRY3b/rOrt"
     },
     "gallery/drishti_gallery-demos-bi.js": {
-      "bytes": 3107,
-      "integrity": "sha384-wvvtQRNVdxM+fqpOjadlXueBMtbOOosf71CN/KLoIVZlFBzcmKjd9WS/nO1+4Jli"
+      "bytes": 3128,
+      "integrity": "sha384-LLjNn/xX1NlGwjixDWDtp1Ym/mCqchLWwvOOlrulrx4VQ9tZvgrTjRddoZEigaSI"
     },
     "gallery/drishti_gallery-demos-chart.js": {
       "bytes": 32408,
@@ -6359,8 +6359,8 @@
       "integrity": "sha384-sEKxUzyWxuiR/OcrxeUKkf7lGo7NXf3PeJ4XjvC2NdJEKTBXFXZIxmoJNhtDcLUo"
     },
     "gallery/drishti_gallery-demos-states.js": {
-      "bytes": 26115,
-      "integrity": "sha384-avDqyJwWncZjl47APfeDD60Bd7/k3CbXpRm74uZ3rQ7GVQwW6ZBDn+vYDsDMJq0H"
+      "bytes": 26157,
+      "integrity": "sha384-mIfwdLM9RHOw+SkhZdSDMtMyiT6Jx0F7rq+UswjPmQ7RYLcT2itgQLJmOQ4ixXNc"
     },
     "gallery/drishti_gallery-demos-tree.js": {
       "bytes": 17712,
@@ -6387,16 +6387,16 @@
       "integrity": "sha384-5DJ1mBQdX227mhdtyJPwL/rU5WhHRIY6vG5RLTqD1RUKJ7iJU1HAQI9HusFb8bFD"
     },
     "gallery/drishti_gallery-mount.js": {
-      "bytes": 10296,
-      "integrity": "sha384-+C66Iv4Zlq+++2Gz903AJ2HNHgR/JWkiVAVysB5eEaTSR1Jdsn42cnpHIDa781kL"
+      "bytes": 11922,
+      "integrity": "sha384-A/gCFrN9F1EmcaGtE7NH8r7y5EHhm4MyWv+BwERSOy6gsRKmrXv7S53qDYmYGSzt"
     },
     "gallery/drishti_gallery-page.js": {
-      "bytes": 15996,
-      "integrity": "sha384-xogLUsm/cUpeRjZEj9h/I6TOI+RZBWOJjGfbEpsv8p586/LWk8N1jEwbYJ7C7BnU"
+      "bytes": 16970,
+      "integrity": "sha384-t1fx2yGt454aAUGOUJvh3QqILMTrxqWJH4AnJ9MPEiyzzH9RATgyENbXm60DKgXk"
     },
     "gallery/drishti_gallery-thumbs.js": {
       "bytes": 7643,
-      "integrity": "sha384-ZHW8bUmxASOTzYkaCV3ogzRJq3cw9wBTPEn7JYWP/O7cF2OuWby2vhFjgUbwuyKK"
+      "integrity": "sha384-zAOWHcepLAr2YSpvMDAuKrppaVge1C3/3kwOoFWAVDxY5Pc30DE5iyo5zIU6NSif"
     },
     "gallery/drishti_gallery.css": {
       "bytes": 13514,
@@ -6520,7 +6520,7 @@
     },
     "gallery/thumbs/app-shell.jpg": {
       "bytes": 4267,
-      "integrity": "sha384-MAI9aYBSD8k3CTniDJTYLqdt9WWCDgTYOpRvxDniZ6oWxmR8AbhJB7C9tVkixjOn"
+      "integrity": "sha384-lOiwS5WvYb0oWD0haa9yeTEa915e8YoCF8AQlVZKe5U24DXaVXQeSt5gSOqSKYi1"
     },
     "gallery/thumbs/approval.jpg": {
       "bytes": 6470,
@@ -6547,24 +6547,24 @@
       "integrity": "sha384-OHMWExvbltwm764Z4SQZkCMRk/U+0qUC2RxOsPZmUM1kgEG+HiLfHvGCBnNE95Ee"
     },
     "gallery/thumbs/calendar.jpg": {
-      "bytes": 5336,
-      "integrity": "sha384-X+vzC6cdcLuiS8z5ehN161w20fIhSYFjsnzYczFp119y/bEo2eo+ZNeywjSC9G1y"
+      "bytes": 5335,
+      "integrity": "sha384-cic1nfMx9l5J5gB4QT55ywACUNVHmWA1QhhB6MFeB5R76eZXJn0/c8GpvRwwCApX"
     },
     "gallery/thumbs/chart-brush.jpg": {
-      "bytes": 7925,
-      "integrity": "sha384-0shAiYBNvPoxx/61s3nzt5Dn8YCIrX6oqp//bhAVI376ktRRyjZ7rWiB5y7Vqv5v"
+      "bytes": 7931,
+      "integrity": "sha384-DT4sYbSqmnHRHZFPsSsHCue6e8IdSkt2zzHU9n0LuO6mB/3ogDiWJ+LGmu8BnAZ6"
     },
     "gallery/thumbs/chart-frames.jpg": {
-      "bytes": 7693,
-      "integrity": "sha384-cTzS8YdCDlT1aY5lDrX5UVhF6snOJvnI9VofVk0nBZyD+Qi88FEGktMvc8qAj4C5"
+      "bytes": 7687,
+      "integrity": "sha384-cF76zAGVdZ3sHGlB8/GzNxCA7+eeoEJiV0JH4qwJfa11sSjvYGPrH37jwNcE8vhL"
     },
     "gallery/thumbs/chart-live.jpg": {
-      "bytes": 5073,
-      "integrity": "sha384-bHUa63Oi1f9qFReJfkSBwTnJaP85jC7Gz1LtCMTfhtg7SHxl3CufoSn9pf2IUDKV"
+      "bytes": 5072,
+      "integrity": "sha384-ih/D8EeKcpZoEs0UhSzhGszKCHaBwaZKJ5CQXrYeSTv9fChoxQ2HHhZoIeyJl/ra"
     },
     "gallery/thumbs/chart-lollipop.jpg": {
-      "bytes": 5149,
-      "integrity": "sha384-omEtUNPxiOKCOVlX8oNmCYCP1OCflFOtDQYY0RGmtYJZlUWzF3pmmXGvQp3auMUt"
+      "bytes": 5150,
+      "integrity": "sha384-cCUFSSbFHieBlDhZKs4H59XbQZxe36kDgbXe1R+biu0c9jPlzH9OSVFRrsIdCHKL"
     },
     "gallery/thumbs/chart-map-panel.jpg": {
       "bytes": 5651,
@@ -6575,8 +6575,8 @@
       "integrity": "sha384-Xc1oTis6MajDltQWDTXxU4QjOLNpqOPD9nvwb8ki9NnavpVBqsFN1sX1xz3xrz/H"
     },
     "gallery/thumbs/chart-matrix.jpg": {
-      "bytes": 3346,
-      "integrity": "sha384-ql7jnLt9pIOA5JWZ3Y8lhxAH8U7TzLT5kbV5YUVz9/uiv11CmuIVHyOqM9hSZDdz"
+      "bytes": 3324,
+      "integrity": "sha384-9r2Gl7JH2CHya02PUjR6ObFFE2A33AbU2zCpUpAZakJUCJ/gTP4cvBjNlqhYaAG1"
     },
     "gallery/thumbs/chart-panels.jpg": {
       "bytes": 5046,
@@ -6587,28 +6587,28 @@
       "integrity": "sha384-V2IrPHSbloO+8fP2uWrsb+Jm0yoReqyR9uA9AqWxZHDQl/tyCdA3DygXKamYfW1q"
     },
     "gallery/thumbs/chart-segments.jpg": {
-      "bytes": 10317,
-      "integrity": "sha384-X1Vdl6XMEpuJIXw2BKcITFFbb18k+DfNKEKrY5VDOldIX1166VyHOTgPXo+XATQg"
+      "bytes": 10321,
+      "integrity": "sha384-nEvuoeevqNZ8yUAGTfKkIz8//e/NHyptMEx//+SUs87b11E/pwtOotI1G50xdxn1"
     },
     "gallery/thumbs/chart-shares.jpg": {
-      "bytes": 5526,
-      "integrity": "sha384-xjmeCyARF68CYn1jAOCkiB5603sl+/+kNkX1tr+/0U0smZbuSWdZOo/2g53iA2Fi"
+      "bytes": 5523,
+      "integrity": "sha384-0CYOhoUY6FVpPVADteDOH+gWT2RzU6Fn67j1uVsP+MW0k4MeHurkhxMCRttstHuN"
     },
     "gallery/thumbs/chart-trace3d.jpg": {
-      "bytes": 3364,
-      "integrity": "sha384-qa9GqtYX1Ykx9YVnw0VOz+/n0h5CMXEUc9tHGtxDZeheKcWsmfWHVJ+IWtNKrBLd"
+      "bytes": 3375,
+      "integrity": "sha384-ms8rxAI6W3+8TyWYBknFKHB3mF4RaQ4Toe4mJ4hUL2HEG88ID6QkofUhK9cozcX1"
     },
     "gallery/thumbs/chart-tracks.jpg": {
-      "bytes": 8676,
-      "integrity": "sha384-gS059BcuiuP9C+dokcJrgRynXe2YvTzZiAezZ0F55Lw5wHArvsWLniaYZu/MmxRx"
+      "bytes": 8674,
+      "integrity": "sha384-ofK92AGmJReHEPKYnVRaIQ2OCUZX9ewenENsNrXuPM/t5e0DBzQqTrrSD/yOqllV"
     },
     "gallery/thumbs/chart-vega.jpg": {
-      "bytes": 3856,
-      "integrity": "sha384-RqKKPsOAUm//jkofpatErXsYVKRyzrgsSRjbI8yG7fcWaFqNCj30+byODOnayHOB"
+      "bytes": 3848,
+      "integrity": "sha384-h+owpLcvvwRzkUckKWCqZZHxFFUxCr0aJ50Ef2Pga30lMi4M7jks7gZtG3rLQroA"
     },
     "gallery/thumbs/chart.jpg": {
-      "bytes": 6329,
-      "integrity": "sha384-2ONycE0WfPHJ5sJtD4dlvvMsD2TSAzcxCYp191XE+zT5Smlmq7ar81odwM8aqXLB"
+      "bytes": 6326,
+      "integrity": "sha384-j70iYxpY4YZfQFgcEew4ynNHwYZeKNwKeH2Jp2klevFZzYtuKaXYn43Fk+U6mWyh"
     },
     "gallery/thumbs/code-diff.jpg": {
       "bytes": 4506,
@@ -6723,8 +6723,8 @@
       "integrity": "sha384-4wuOvoSbva6ZqbHpR15cU5HC9mRN2XZTA9gJCMD//CWSPD6DPcR7lvEHRwFvPk91"
     },
     "gallery/thumbs/events-ticker.jpg": {
-      "bytes": 6782,
-      "integrity": "sha384-OEaVfOzTeeh7oDWcRdXZWFvjsnGLF9hJW1Tt3xnABDyUDb+XsVsbqEFgZcClluqS"
+      "bytes": 6816,
+      "integrity": "sha384-wnFr/ymGYGQP2L3CrSFOX25NfI4SEZd3P2CiQrUtRvmN2AN0EmBwZttoNi9iSfs9"
     },
     "gallery/thumbs/events-why.jpg": {
       "bytes": 3256,
@@ -6791,8 +6791,8 @@
       "integrity": "sha384-PssQYKMqH3FAnxClykxKwH/Fx2ITwtBwx1lK0SqEDkkNc0dqSoDUgJUFFiv0vEvw"
     },
     "gallery/thumbs/graph-review.jpg": {
-      "bytes": 7225,
-      "integrity": "sha384-1j/qnU3lrSD3kBCJGbgE1MeyWOOIcGXLq264rLlw2hOn6DfPXmbsos6PnzwMpRrf"
+      "bytes": 7219,
+      "integrity": "sha384-VfPV0WqnBVQIS5Cd+vk9tkRusED8LPEQukTC5ILt8GQ70Sw9ANQhMmQJrTSp9Q3+"
     },
     "gallery/thumbs/graph-tables.jpg": {
       "bytes": 5004,
@@ -6811,8 +6811,8 @@
       "integrity": "sha384-4LAINUMVdC9lDqXe8OY8aTT7fLYhp0TLQgdIi3LxtRsb+ufBTaNmsjBe4CpabjdS"
     },
     "gallery/thumbs/grid-chrome.jpg": {
-      "bytes": 6267,
-      "integrity": "sha384-6wYIJWJKMgOhQ2qqaZwx8cjP2dkGZy/WlEhC2t37urv382zkdJHx+uICjyOaZ4tE"
+      "bytes": 6266,
+      "integrity": "sha384-PKv3zGiVfwqOGkp/BXOm2XJxLtNzGna7ZzLK/Z9PXYz9z+7aRr81Es7PD3rFtljG"
     },
     "gallery/thumbs/grid-clipboard.jpg": {
       "bytes": 8585,
@@ -6927,8 +6927,8 @@
       "integrity": "sha384-G+66Lq3ilHEytKj3FcmV1gBJWlUA+iBtczJkN52WNa+LNs2ioPSdBJ1NohkDcHkF"
     },
     "gallery/thumbs/linked.jpg": {
-      "bytes": 6611,
-      "integrity": "sha384-oncHp4QmdrdH8Tw7sHSUZDrgX3GW2vcOerea4LYkNoODTlonejSZil1cygvAM6Lo"
+      "bytes": 6599,
+      "integrity": "sha384-GS3wMdcDxYmy7G/o/ezrAi8SIzyXM3TorBoxtHI9EsxmMwOUmKY6pbdNRTcuRoFk"
     },
     "gallery/thumbs/live.jpg": {
       "bytes": 9041,
@@ -6987,8 +6987,8 @@
       "integrity": "sha384-vmE0dZ5DSGKZ7CrCjGmAKw1C7Phb1fYJI5v2FTax48hNn9yyfthg8HwvF/ZUCYkN"
     },
     "gallery/thumbs/rdp-source.jpg": {
-      "bytes": 4541,
-      "integrity": "sha384-K/Tn5igdxrth/HZyOViT+Y6qF1xu/IpNHYyrrxU/W00IG6z93uhUnTPFfoGmZi8F"
+      "bytes": 4217,
+      "integrity": "sha384-cP6GY+HTE4oq3SiuT0Qw4iwOUONVFqZrggL/tdPO5C3nfcWQg1aPTHjBqGWiR2K1"
     },
     "gallery/thumbs/resize-panels.jpg": {
       "bytes": 1787,
@@ -7023,8 +7023,8 @@
       "integrity": "sha384-lknDQGq5g7DM8Fpx6Ez5vOIzLUwQHaQblQaCw41CYSfiWwcfuBrDquC2+6VJjNtM"
     },
     "gallery/thumbs/server-tree.jpg": {
-      "bytes": 4998,
-      "integrity": "sha384-7BTVacVzQyZ6CEE5+VD7kNkR+ZJj3h1IRIBwczhufkQxeeYE2B9C06Q5/8k3r2Ve"
+      "bytes": 5341,
+      "integrity": "sha384-Yrm8nrrW8eTJSsV6H1HuPULIN23pxqVXdh35QLbvw+ze2F+l/ieqGY0pY6Rbs96j"
     },
     "gallery/thumbs/shell.jpg": {
       "bytes": 8228,
@@ -7063,8 +7063,8 @@
       "integrity": "sha384-XvTl3vURWlPegsYrk5oh8fegrTIEonORC0lEdLyzUWkNQJrqT3c3BSn/TMtesHvz"
     },
     "gallery/thumbs/showcase-showcase-what-if.jpg": {
-      "bytes": 6326,
-      "integrity": "sha384-3yZv9lnlFINDaAr1zl2BpCrrh5X6RTLwZTtBVP02/kobcrM2yHki7ijpjA9mS0Fg"
+      "bytes": 6325,
+      "integrity": "sha384-Oo/mwKbrKG6ES4HWyTKxxoJdmXSOkkMrlH0DCQpoMxOoJxj378W1wMF0lYylNuRt"
     },
     "gallery/thumbs/showcase-what-if.jpg": {
       "bytes": 6690,
@@ -7075,8 +7075,8 @@
       "integrity": "sha384-UHyA2gi93LjbDFJ7sBTkzDBUqhHkBO5hQqwiiTdrsyTMICpWW8n1jFyyhIwYswkU"
     },
     "gallery/thumbs/small-multiples.jpg": {
-      "bytes": 7709,
-      "integrity": "sha384-q2p2Lp7gXMZEViNh9X9vmmvZz3SE0z9xds/Ze8dX+PV4FFN04rmWRHTqinAJmJPq"
+      "bytes": 7122,
+      "integrity": "sha384-M+OIHy4+ipowisJcOgW/H3ZTeEhE7yeharFo9ViGlC+ifargcIFm87GKFSsA2d3Z"
     },
     "gallery/thumbs/spans-compare.jpg": {
       "bytes": 5333,
@@ -7095,8 +7095,8 @@
       "integrity": "sha384-TGi4Png8m8PNggswGlyj7afLv6VZEiJbknKxQw08Gn8FxrTuQfeQ/z2n3Wi677yz"
     },
     "gallery/thumbs/studio.jpg": {
-      "bytes": 6101,
-      "integrity": "sha384-PsNvbpn5pfhbgUnzDYdWCiwM8KC9FNTvp6OBMI9Ow+t1woLhxBRgnGqSH2V+ZOf1"
+      "bytes": 6096,
+      "integrity": "sha384-3ZQFX59utvbbDvntRG4dYVU+GSzh6JxFi6D3/IPCIMrMF8b98atPIuiYvEG4O2Au"
     },
     "gallery/thumbs/sunburst.jpg": {
       "bytes": 7696,
@@ -7156,7 +7156,7 @@
     },
     "gallery/thumbs/vega-lite.jpg": {
       "bytes": 4171,
-      "integrity": "sha384-cH4A0trHGVkoUCUlYT9Ny8XrrE0XMsA0crzSiEGIo+XKbeJWVzebi5k32geIbFhL"
+      "integrity": "sha384-XTNYeEurfdO/1Vm5vnpSmd/kRWSX8pz4aecA1vJ3cINIzNE7AsdPyP47yCBtasKg"
     },
     "gallery/thumbs/view-datasets.jpg": {
       "bytes": 5557,
@@ -7183,8 +7183,8 @@
       "integrity": "sha384-SdddffVEcCIc2EtJjRchHCarhE7eyuHvnoOqbS46gGHEEbtwavLbEteFj/d63mNU"
     },
     "gallery/thumbs/views-overlays.jpg": {
-      "bytes": 5468,
-      "integrity": "sha384-hCVWmtW9TKgdkNPVuUd7/hz3E2ZPaKsCmtc+QD70SND5iuDENubRfWoaFM63vvUr"
+      "bytes": 5466,
+      "integrity": "sha384-uFCVP7ILzWMCiLFGAo7jjFBKiC/lD/PyT+iYlcqkFBqVujGd7z9jaYt2I8Mu7XyI"
     },
     "gallery/thumbs/views-pages.jpg": {
       "bytes": 8637,

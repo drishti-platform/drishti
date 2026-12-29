@@ -142,7 +142,7 @@ export declare class FrameView {
   dispose(): void;
   [member: string]: any;
 }
-/** The proposed caps (C1 and the owner's decision of 2026-12-11): rows and bytes per entry, bytes per page. */
+/** The caps of a page's frame: rows and bytes per entry, bytes per page. */
 export declare const LIMITS: any;
 export declare function slotKey(name: any, query: any, asOf: any): void;
 /** The one coordinator of a page's linking. */

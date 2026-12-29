@@ -23,7 +23,7 @@ import { ColumnTable } from '../../drishti-data-core/src/drishti_index.js';
 import { marksOf, withMarks } from './drishti_marks.js';
 import { bitsOf, treeKey, pruneTree } from './drishti_contexts.js';
 
-/** The proposed caps (C1 and the owner's decision of 2026-12-11): rows and bytes per entry, bytes per page. */
+/** The caps of a page's frame: rows and bytes per entry, bytes per page. */
 export const LIMITS = { entryRows: 1000000, entryBytes: 64 * 1048576, pageBytes: 256 * 1048576 };
 
 const MAX_SLOTS_PER_ENTRY = 2;

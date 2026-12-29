@@ -26,6 +26,7 @@ import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.framework.engine.source.SourceRegistry;
 import com.ash.drishtiplatform.framework.engine.source.SourceRouter;
 import com.ash.drishtiplatform.framework.engine.source.SourcesProperties;
+import com.ash.drishtiplatform.framework.packs.ContractFiles;
 import com.ash.drishtiplatform.framework.packs.Pack;
 import com.ash.drishtiplatform.framework.packs.PackRegistry;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -33,7 +34,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import java.io.IOException;
 import java.io.OutputStream;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.LocalDate;
@@ -524,15 +524,7 @@ public class DataViewService {
 
     private static JsonNode contract(Path dir, String kind) {
         Path f = dir == null ? null : dir.resolve("contracts").resolve(kind + ".contract.yaml");
-        if (f == null || !Files.isRegularFile(f)) {
-            return YAML.createObjectNode();
-        }
-        try {
-            JsonNode n = YAML.readTree(java.nio.file.Files.readAllBytes(f));
-            return n == null ? YAML.createObjectNode() : n;
-        } catch (IOException e) {
-            return YAML.createObjectNode();
-        }
+        return ContractFiles.read(f).orElseGet(YAML::createObjectNode);       // one that does not parse is logged there, naming the file
     }
 
     private static String oneLine(String text) {

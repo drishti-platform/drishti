@@ -16,12 +16,11 @@
 package com.ash.drishtiplatform.framework.server.datamap;
 
 import com.ash.drishtiplatform.api.DataNode;
+import com.ash.drishtiplatform.framework.packs.ContractFiles;
 import com.ash.drishtiplatform.framework.packs.Pack;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
-import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -216,15 +215,7 @@ public final class DataMap {
 
     private static JsonNode contract(Path dir, String kind) {
         Path f = dir == null ? null : dir.resolve("contracts").resolve(kind + ".contract.yaml");
-        if (f == null || !Files.isRegularFile(f)) {
-            return YAML.createObjectNode();
-        }
-        try {
-            JsonNode n = YAML.readTree(java.nio.file.Files.readAllBytes(f));
-            return n == null ? YAML.createObjectNode() : n;
-        } catch (IOException e) {
-            return YAML.createObjectNode();
-        }
+        return ContractFiles.read(f).orElseGet(YAML::createObjectNode);       // one that does not parse is logged there, naming the file
     }
 
     private static String oneLine(String text) {

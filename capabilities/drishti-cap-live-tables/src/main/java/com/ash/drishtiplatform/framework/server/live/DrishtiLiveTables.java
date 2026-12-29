@@ -31,8 +31,6 @@ import com.ash.drishtiplatform.rachana.live.spi.SnapshotSource;
 import com.ash.drishtiplatform.rachana.model.Form;
 import com.ash.drishtiplatform.rachana.table.LiveTableSpec;
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -814,11 +812,7 @@ public class DrishtiLiveTables {
 
     /** The top-level fields of one contract file ({@code fields} and {@code nested}); empty when it cannot be read or names none. */
     static Optional<Set<String>> contractFields(Path file) {
-        try {
-            return contractFields(new ObjectMapper(new YAMLFactory()).readTree(java.nio.file.Files.readAllBytes(file)));
-        } catch (IOException e) {
-            return Optional.empty();
-        }
+        return com.ash.drishtiplatform.framework.packs.ContractFiles.read(file).flatMap(DrishtiLiveTables::contractFields);   // a parse error is logged there
     }
 
     private static Optional<Set<String>> contractFields(JsonNode n) {
@@ -853,11 +847,7 @@ public class DrishtiLiveTables {
             }
             Path f = p.dir().resolve("contracts").resolve(kind + ".contract.yaml");
             if (Files.isRegularFile(f)) {
-                try {
-                    return Optional.of(new ObjectMapper(new YAMLFactory()).readTree(java.nio.file.Files.readAllBytes(f)));
-                } catch (IOException e) {
-                    return Optional.empty();
-                }
+                return com.ash.drishtiplatform.framework.packs.ContractFiles.read(f);   // one that does not parse is logged there, naming the file
             }
         }
         return Optional.empty();

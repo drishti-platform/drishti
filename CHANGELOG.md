@@ -15,7 +15,7 @@
 -->
 # Changelog
 
-## 2.9.11.i13 (2026-12-29; tag `v2.9.11.i_13`)
+## Unreleased
 
 - **The pages no longer load the Elements grid's compatibility adapter.** No page used it; every page draws the same. The integration guide's section 14 now describes a grid page built on the grid's own options, and Help no longer lists the adapter's reference page.
 - **A guard keeps other companies' product names out.** `config/names-not-used.txt` lists them; the commit gate (`guard names-not-used`) fails on any of them in a tracked file or a file name. Vendored folders and released changelog sections are not read.
@@ -26,6 +26,16 @@
   `/help/capability-statement`; `/about/competitive` leads there) says what Drishti does well, what it lacks, what is planned and how to pitch it, and names no
   other company's product. The guard's list gains more BI product names.
 - **The BI guide describes Drishti on its own terms.** The comparison section is replaced by a list of what Drishti BI does and what is not built yet. The reference's formula map is now the **measures cookbook**, and the model editor's button reads **Convert a measure formula**; Other BI product names are added to the guard's list.
+- **The deployment guides name no application when they show how to build one beside its engine.** The section of the Windows and
+  deployment guides is "Building an application beside the engine it needs", with placeholders for the engine and the application.
+- **The production profile's engine pins are shown with placeholders.** The operations guide's steps write `<site>/engines/<engine id>.yaml`
+  and a licence's `products:` list from each engine's own `engine.yaml`, for any engine.
+- **A contract file that does not parse is named in the server log.** The data views, the data map, the bindings and the live tables read
+  each `*.contract.yaml` through one reader; when one is not valid YAML the server logs one warning naming the file and the parse error, and goes
+  on without it. A guard test (`tools/test_contracts_parse.py`) fails on such a file before it ships.
+
+## 2.9.11.i13 (2026-12-29; tag `v2.9.11.i_13`)
+
 - **A module's start-up work can wait for the cluster too.** A builder of hot files hears when the node's warm-up starts (on a Drishti\*net member, once its members have
   settled), so work done once per cluster at start runs only on the member that builds the date ahead.
 - **Elements 4.2.1 is vendored** (`vendor/drishti-elements/4.2.1/`, replacing 4.2.0; the renderer folder is `static/render/4.2.1/`): a chart category the

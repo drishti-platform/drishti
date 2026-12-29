@@ -1710,7 +1710,7 @@ public final class HostedEngine implements AutoCloseable {
         if (in == null) {
             String date = snapshot.dimensions().get("date");
             ViewerAccess v = key.signature() == null ? null : viewers.get(key.signature());
-            in = new LakeInputs(descriptor(), binding.inputs(), data, v, date == null ? null : LocalDate.parse(date), compiledWheres, rowsIn);
+            in = new LakeInputs(descriptor(), binding.inputs(), data, v, date == null ? null : LocalDate.parse(date), compiledWheres, rowsIn, v == null ? null : NodeGrants.of(file, v), settings.leaseSeveralDates());
         }
         SortedMap<String, String> now = in.currentStamps();
         if (LakeInputs.unversioned(now)) {
@@ -1897,7 +1897,7 @@ public final class HostedEngine implements AutoCloseable {
     private LakeInputs inputsFor(Sessions.Key key) {
         String date = key.snapshot().dimensions().get("date");
         ViewerAccess v = key.signature() == null ? null : viewers.get(key.signature());
-        LakeInputs in = new LakeInputs(descriptor(), binding.inputs(), data, v, date == null ? null : LocalDate.parse(date), compiledWheres, rowsIn);
+        LakeInputs in = new LakeInputs(descriptor(), binding.inputs(), data, v, date == null ? null : LocalDate.parse(date), compiledWheres, rowsIn, v == null ? null : NodeGrants.of(file, v), settings.leaseSeveralDates());
         in.stamps();                                                    // the versions it reads, fixed before it opens (5.2 rule 8): a later commit makes it stale
         in.onMoved(() -> {                                              // a read found a newer version than the stamp: stale now, not at the next look
             Sessions s = sessions;

@@ -54,10 +54,12 @@ import java.util.function.Function;
  * @param keptMaxBytes {@code drishti.engine-lib.kept-max-gb} in bytes: the most every engine's kept images take on disk together (0: half the
  *                     disk holding {@code keptRoot})
  * @param builds       {@code drishti.engine-lib.builds.*}: the builds of kept images that run at once across the engines
+ * @param leaseSeveralDates {@code drishti.engine-lib.lease-several-dates} (default false): an input read over several dates may be handed
+ *                     to a worker engine as the hot file of each date, all or none; off, such an input is written for the engine as before
  */
 public record EngineHostSettings(List<Path> libPaths, StartChecks.Trust trust, Path licenceFile, Path enginesDir, Path workRoot, Provided provided,
         String kitMajor, Duration poll, long answersBytes, long answersSpillBytes, long answersMappedBytes, String answersWords,
-        Path keptRoot, long keptMaxBytes, BuildQueue.Settings builds) {
+        Path keptRoot, long keptMaxBytes, BuildQueue.Settings builds, boolean leaseSeveralDates) {
 
     private static final String ANSWERS = "drishti.engine-lib.answers-mb";
     private static final String MAPPED = "drishti.engine-lib.answers-mapped-mb";
@@ -151,7 +153,7 @@ public record EngineHostSettings(List<Path> libPaths, StartChecks.Trust trust, P
                 Long.parseLong(value(settings, "drishti.engine-lib.answers-spill-kb", "8")) << 10,
                 mapped, words(answersSet, answers, heapBytes, mappedSet, mapped, freeBytes),
                 anchored(home, value(settings, "drishti.engine-lib.kept-dir", keptDefault(settings, dataDir))),
-                number(settings, "drishti.engine-lib.kept-max-gb", 0) << 30, builds(settings));
+                number(settings, "drishti.engine-lib.kept-max-gb", 0) << 30, builds(settings), flag(settings, "drishti.engine-lib.lease-several-dates"));
     }
 
     /** {@code <DRISHTI_CACHE_ROOT>/engine-images}, else {@code <data>/cache/engine-images}. */
@@ -164,6 +166,15 @@ public record EngineHostSettings(List<Path> libPaths, StartChecks.Trust trust, P
         String keys = "drishti.engine-lib.builds";
         return new BuildQueue.Settings((int) number(settings, keys + ".cores-per-build", 4), (int) number(settings, keys + ".max", 0),
                 (int) number(settings, keys + ".force", 0), Duration.ofSeconds(number(settings, keys + ".hold-seconds", 30)), keys);
+    }
+
+    /** A switch: {@code true} or {@code false}, off when not set. */
+    private static boolean flag(Function<String, String> settings, String key) {
+        String v = value(settings, key, "false").toLowerCase(Locale.ROOT);
+        if (!v.equals("true") && !v.equals("false")) {
+            throw new IllegalArgumentException(key + " is " + v + ": true or false");
+        }
+        return v.equals("true");
     }
 
     private static long number(Function<String, String> settings, String key, long dflt) {

@@ -17,6 +17,13 @@
 
 ## 2.9.11.i14 (unreleased)
 
+- **A worker engine is handed the host's whole hot file only when the caller sees every node.** Besides no row rule, no site `where` and no
+  masked field, the caller's node grants on the engine must be absent or `all`; a caller limited by node grants alone gets a written copy of
+  their own rows, as a caller with a row rule does.
+- **Leasing several dates is a setting, off as shipped.** `drishti.engine-lib.lease-several-dates` (default `false`): on, an input read over
+  several dates is handed over as each date's hot file, all dates or none; off, it is written for the engine.
+- **A role listed under the node grants never sees more than its entries.** A role with an entry that names no usable node now sees no node
+  (the server log says why, once per role); before, it was treated as unlisted, which `access.grants.unlisted: all` made every node.
 - **A module's menu entry and landing link open the module's own Home.** `/home/<id>` (a module's landing from the module menu or a
   landing-page link) shows that Home whatever the person's start Home is, and for an administrator whatever Home they view as; before, an
   administrator viewing as Risk manager saw the Risk manager Home instead of the module's cards. A Home that is not offered is refused, never
@@ -69,7 +76,7 @@
   `/api/v1/quality/...` and `/api/v1/issues...`, the commands `drishti.py quality ...` and `drishti.py issues ...`, the permissions `quality:run`,
   `quality:hold`, `quality:release` and `issues:manage`, the settings `drishti.quality.*`, the tables `quality_result`, `quality_hold` and
   `data_issue` (created at start), and the capability module `drishti-cap-quality`. The contract check refuses a shipped `on-fail: hold`.
-  A reader with a row rule or limit on the kind, or with a column of the rule masked, sees a result's or issue's state, rule and columns with
+  A reader with a row rule or limit on the kind, node grants short of every node on an engine that reads it, or with a column of the rule masked, sees a result's or issue's state, rule and columns with
   `countsHidden: true`: no count, figure, limit or key (a run counts every row of the kind and date). The mark on every answer, the notices and a
   rule's hold reason carry no count or figure for anyone: a rule's hold says the rule's name only. The loads list and a load leave out
   a load's row counts for a row-ruled or limited reader; load notices go only to people who may open the kind whole.

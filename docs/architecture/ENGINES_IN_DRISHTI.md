@@ -417,6 +417,11 @@ conformance checks on the copy. The author guide is the `GUIDE.md` in the module
 **Reading from outside the engine.** A script, a notebook or a module's command line (not an engine, which has no network) reads and writes the lake through the server with `drishti_lake.source`
 (`connect(...)` then `Lake.table(name)`: `dates`, `latest_date`, `stamp`, `fetch`, `columns`, `scan`, `documents`, `vectors`; `Lake.write`, `Lake.health`). Every read is made as the caller, so masks and row rules apply: over Arrow Flight (switched on with `drishti.engines.flight.enabled`, off as shipped), or, for a worker the host launched on this machine, from the mapped file of a hot date; it holds no cache of its own. An engine does not need Flight, because its inputs are handed over.
 
+**Leased hot files.** A worker engine's input is handed over as the host's own hot file of a date (read in place, not copied) only when the
+caller sees all of it: one kind, no row rule, no site `where`, no masked field the file holds, and every node of the engine's node grants
+(no grants named, or `all`). Any other caller gets a written copy of their own rows. An input read over several dates (`per: []`) is leased
+as one file a date, all dates or none, only when `drishti.engine-lib.lease-several-dates` is `true` (off as shipped; [CONFIGURATION.md](../admin/CONFIGURATION.md)).
+
 ## Refusal and failure words
 
 An engine's refusals and failures carry a code of the engine specification (section 11.2). The ones a person meets while operating the host:

@@ -240,7 +240,8 @@ netting sets with no trade on the date.
 
 - A person sees a kind's results, holds and issues only if they may open the kind. Otherwise the issue does not exist for them.
 - The counts, measured figure, limit, words and sample keys of a result, and the failing count and sample keys of an issue, are shown
-  only to a reader no row rule or limit touches on the kind and no mask touches on the rule's columns. Every other reader sees the state,
+  only to a reader no row rule or limit touches on the kind, whose node grants on an engine reading the kind (if it names any) are every
+  node, and no mask touches on the rule's columns. Every other reader sees the state,
   the rule's name and its columns, with `countsHidden: true` and words that say why: a run counts every row of the kind and date, not only
   theirs, and a figure over a masked column is that column's data.
 - The mark on every answer (the pills) is the same for every reader, so it carries no row count and no figure: the state, how many rules

@@ -113,6 +113,8 @@ class QualityAccessTest {
             }
             return null;
         }).when(ent).requireOpen(any(), anyString());
+        when(ent.limitedReader(any(), anyString())).thenCallRealMethod();      // the one rule of a limited reader, over the stubs below
+        org.mockito.Mockito.doCallRealMethod().when(ent).nodeLimits(any());
         audit = mock(AuditLog.class);
         inbox = mock(InboxService.class);
         Clock clock = Clock.fixed(Instant.parse("2026-12-24T20:00:00Z"), ZoneOffset.UTC);
@@ -381,6 +383,28 @@ class QualityAccessTest {
         assertThat(figuresMoved.get(MASKER).get(1).get("results")).isEqualTo(figuresMoved.get(MASKER).get(0).get("results"))
                 .doesNotContain("1000").doesNotContain("40000").doesNotContain("-4.0");
         assertThat(figuresMoved.get(OPS).get(1).get("results")).isNotEqualTo(figuresMoved.get(OPS).get(0).get("results"));
+    }
+
+    /**
+     * A reader with no row rule and no mask whose node grants on an engine reading the kind are short of every node is a limited reader too
+     * ({@code Entitlements.limitedReader}, the rule the hot-file lease uses): no count, figure or key, and nothing moves with the rows outside.
+     */
+    @Test
+    void aReaderLimitedByNodeGrantsAloneSeesNoCountAndNothingMoves() throws Exception {
+        Principal granted = new Principal("granted", List.of("desk-a"));
+        ent.nodeLimits((p, kind) -> "granted".equals(p.user()) && "trade".equals(kind));
+        readers();
+        QualityService q = service(false);
+        rowsBad();
+        q.runNow("trade", D, "L1", 3L, "loader");
+        Map<String, String> before = seen(q, granted);
+        rowsMoreOutsideTheDesk();
+        q.runNow("trade", D, "L1", 6L, "loader");
+        Map<String, String> after = seen(q, granted);
+        assertThat(after.get("results")).isEqualTo(before.get("results")).doesNotContainPattern("checked=[0-9]").doesNotContainPattern("failing=[0-9]")
+                .doesNotContain("SECRET").contains("countsHidden=true");
+        assertThat(after.get("issues")).isEqualTo(before.get("issues")).doesNotContainPattern("failing=[0-9]").doesNotContain("SECRET");
+        assertThat(seen(q, OPS).get("results")).as("a reader the grants do not limit").contains("countsHidden=false");
     }
 
     @Test

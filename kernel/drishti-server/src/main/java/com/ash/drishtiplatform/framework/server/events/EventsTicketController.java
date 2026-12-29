@@ -108,10 +108,11 @@ public class EventsTicketController {
      */
     @GetMapping("/api/v1/admin/events")
     public Map<String, Object> health(@RequestAttribute(name = Principal.ATTRIBUTE, required = false) Principal p) {
-        if (entitlements != null) {
-            entitlements.requireAdmin(p);
-        } else if (p == null) {
+        if (p == null) {
             throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.UNAUTHORIZED);
+        }
+        if (entitlements != null) {
+            entitlements.requireAdmin(p);       // DRS forbidden for anyone else
         }
         if (!enabled) {
             return Map.of("state", "off", "words", "this instance has not joined Drishti Events", "url", "");

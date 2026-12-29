@@ -76,9 +76,10 @@
     });
   }
 
+  /** The person's switches as the Events server says them; anything without both words is not a switch state and changes nothing. */
   function apply(s) {
-    if (!s || typeof s !== 'object') { return; }
-    st.share = !!s.share; st.receive = !!s.receive; st.locked = s.locked || {}; st.known = true;
+    if (!s || typeof s !== 'object' || typeof s.share !== 'boolean' || typeof s.receive !== 'boolean') { return; }
+    st.share = s.share; st.receive = s.receive; st.locked = s.locked && typeof s.locked === 'object' ? s.locked : {}; st.known = true;
     follow();
   }
 
@@ -97,6 +98,7 @@
       worker: false, namespace: 'drishti-console-events' });
     events.on('$events.state', function (m) {
       var s = m && m.data && m.data.state;
+      hosts.forEach(function (h) { h.setAttribute('data-events-link', s || ''); });   // the connection's own state word, for support and tests
       if (s === 'open') { st.conn = 'connected'; st.note = ''; retryMs = 15000; }
       else if (s === 'connecting' || s === 'idle') { st.conn = st.conn === 'connected' ? 'connecting' : st.conn; }
       else if (s === 'reconnecting' || s === 'offline' || s === 'refused') { st.conn = 'unreachable'; st.note = ''; }

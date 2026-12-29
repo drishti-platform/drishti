@@ -54,8 +54,9 @@ def _page(joined: bool) -> str:
     tail = '<script src="/static/js/drishti_events-switch.js"></script>' if joined else ""
     return ("<!DOCTYPE html><html lang=\"en\" data-theme=\"terminal\"><head><meta charset=\"utf-8\"><title>events</title>"
             f'<link rel="stylesheet" href="/static/vendor/bootstrap/css/bootstrap.min.css">'
-            f'<link rel="stylesheet" href="{elements_pin.URL}/css/drishti_tokens.css"><link rel="stylesheet" href="/static/css/drishti_events-switch.css">'
-            f'</head><body><header class="tbar"><div class="tbar-tools">{bar}</div></header>'
+            f'<link rel="stylesheet" href="{elements_pin.URL}/css/drishti_tokens.css">'
+            + ('<link rel="stylesheet" href="/static/css/drishti_events-switch.css">' if joined else "")
+            + f'</head><body><header class="tbar"><div class="tbar-tools">{bar}</div></header>'
             + "".join(f'<script src="{elements_pin.URL}/{b}"></script>' for b in LIBS)
             + '<script src="/static/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>' + tail + "</body></html>")
 
@@ -66,7 +67,7 @@ class FakeEvents:
     def __init__(self, share=True, receive=True, locked=None, reachable=True):
         self.state = {"share": share, "receive": receive, "locked": locked or {}}
         self.reachable = reachable
-        self.frames, self.puts, self.sockets, self.closed = [], [], [], 0
+        self.frames, self.puts, self.sockets, self.faults, self.gets = [], [], [], [], []
 
     async def route(self, r):
         url, method = r.request.url, r.request.method
@@ -82,6 +83,7 @@ class FakeEvents:
                 body = json.loads(r.request.post_data or "{}")
                 self.puts.append(body)
                 self.state.update({k: v for k, v in body.items() if k in ("share", "receive")})
+            self.gets.append(dict(self.state))
             return await r.fulfill(status=200, body=json.dumps(self.state), headers=cors)
         path = url[len(ORIGIN):].split("?")[0]
         if path == "/page.html" or path == "/off.html":
@@ -104,6 +106,12 @@ class FakeEvents:
         self.sockets.append(ws)
 
         def on_message(text):
+            try:
+                said(text)
+            except Exception as e:  # noqa: BLE001 - a stand-in's own mistake, shown in the failure report
+                self.faults.append(repr(e))
+
+        def said(text):
             for f in (lambda v: v if isinstance(v, list) else [v])(json.loads(text)):
                 self.frames.append(f)
                 if f.get("t") == "hello":
@@ -114,8 +122,7 @@ class FakeEvents:
                     if f.get("retained"):
                         ws.send(json.dumps(self.msg(retained=True)))
 
-        ws.on_message(on_message)
-        ws.on_close(lambda *a: setattr(self, "closed", self.closed + 1))
+        ws.on_message(on_message)      # no on_close: Playwright then closes the stand-in server side itself
 
     def msg(self, retained=False, seq=1):
         m = {"t": "msg", "id": f"sw-{seq}", "topic": "me.drishti-events.switch", "stream": "me", "data": dict(self.state), "time": 1,
@@ -136,9 +143,15 @@ def run(browsers, fake: FakeEvents, body, page="/page.html", width=1280):
     async def go():
         async with browsers.page(width, 800, route=fake.route) as pg:
             await pg.route_web_socket(f"ws://{EVENTS}/events", fake.socket)
+            said = []
+            pg.on("console", lambda m: said.append(f"{m.type}: {m.text}"))
             await pg.goto(ORIGIN + page)
             await settled(pg, animations=False)
-            await body(pg)
+            try:
+                await body(pg)
+            except BaseException:
+                print("DBG link", await pg.evaluate("[...document.querySelectorAll('[data-events-switch]')].map(h => h.getAttribute('data-events-link'))"), "faults", fake.faults, "gets", fake.gets, "frames", fake.frames, "sockets", len(fake.sockets), "console", said, "reqs", [u for u in pg.reqs if "vendor" not in u])
+                raise
             assert pg.errors == [], pg.errors
             assert await pg.evaluate("window.__csp") == []            # nothing inline: the strict CSP holds
     browsers.run(go(), timeout=120)

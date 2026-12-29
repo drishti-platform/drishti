@@ -25,10 +25,12 @@ import com.ash.drishtiplatform.events.client.EventsTickets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.ResponseEntity;
 
 /** Joining Drishti Events: off by default and inert; a signed-in person's ticket through the Events Java client; unreachable is a 503. */
+@Tag("kernel")
 class EventsTicketControllerTest {
 
     private static final Principal ALICE = new Principal("alice", List.of("trader"));

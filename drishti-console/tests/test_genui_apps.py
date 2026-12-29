@@ -36,7 +36,7 @@ PAGE_OLD = "rachana: 1.10\nsutra: breaches\napp: limit-breaches\npanels:\n  - { 
 
 
 def page_new(code=True):
-    text = PAGE_OLD.replace("title: Open breaches", "title: Open breaches, newest first")
+    text = PAGE_OLD.replace("title: Open breaches", "title: \"Open breaches, newest first\"")   # quoted: a comma ends a flow value
     if code:
         text += ("  - id: curve\n    kind: code\n    title: Curve what-if\n    why: People drag points on a curve before proposing it\n"
                  f"    bundle: \"{BUNDLE_NEW}\"\n    reads: {{ pts: curve }}\n    emits: {{ moved: {{ x: number }} }}\n    alt: A table of the curve\n")

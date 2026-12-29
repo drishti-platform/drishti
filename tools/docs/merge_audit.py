@@ -124,7 +124,7 @@ def main(argv: list[str]) -> int:
     import corpus  # noqa: E402
     lanes = {p: l for p, _c, l, _t, _x in [(r[0],) + r[1:] for r in corpus.build()[0]]}
     rows = [r for r in moved.load() if r.get("how") in ("merge", "rename", "move") and (not lane or lanes.get(r["from"]) == lane)]
-    # a home that left the framework with a domain application (i9e: the banking guides, plans and contracts live in its repository) is
+    # a home that left the framework with a domain application (i9e: its guides, plans and contracts live in its repository) is
     # audited where it lives now: its merges are not this tree's to prove
     left = [r for r in rows if r.get("to") and not (ROOT / r["to"]).exists()]
     rows = [r for r in rows if r not in left]

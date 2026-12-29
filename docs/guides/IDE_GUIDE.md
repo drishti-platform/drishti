@@ -889,7 +889,7 @@ platform from the unzipped release (`py -3.13 build_all.py --bundle . --skip-tes
 ## Known limitations and workarounds
 
 - **JDK 25 is the project SDK.** IntelliJ: File, Project Structure, Project SDK; VS Code: the Java home of the Java extension. An IDE left on an older JDK builds nothing.
-- **Maven settings and one repository.** Give Maven the framework's `sdk/settings.xml`, and one local repository shared by Risk, Rupaka and Banking, so that each finds the others it was built beside (see "Building Banking beside Risk" in the deployment guide).
+- **Maven settings and one repository.** Give Maven the framework's `sdk/settings.xml`, and one local repository shared by every engine, module and application repository you build, so that each finds the others it was built beside (each application's deployment guide names the order).
 - **A module's run configuration needs the framework folder by its full path:** the environment variable `DRISHTI_HOME` and the Maven option `-Ddrishti.home`, both absolute (a relative `..` misses the jar).
 
 ```bash

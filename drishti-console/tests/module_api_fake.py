@@ -86,7 +86,7 @@ class Calls:
         return self.sent[-1]
 
 
-#: a neutral module's console part with a declared API (the banking application's own is its tests): GET /scope and its contributions
+#: a neutral module's console part with a declared API (a domain application's own is its tests): GET /scope and its contributions
 REPORTS_PLUGIN = """format: 2
 title: Reports
 routes:

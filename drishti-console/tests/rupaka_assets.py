@@ -23,6 +23,7 @@ pages through the console also needs the console part installed: ``APP_TEST_RUPA
 Tests that are only about the product belong to the rupaka repository (``console-plugin/rupaka/tests``)."""
 from __future__ import annotations
 
+import fnmatch
 import os
 from pathlib import Path
 
@@ -42,6 +43,34 @@ def plugin_root() -> Path | None:
         if c is not None and (c / "plugin.yaml").is_file():
             return c
     return None
+
+
+def _ignored(repo: Path, path: Path) -> bool:
+    """True when the repository's .gitignore (its top file; the plain forms it uses: a name anywhere, a path from the top, a folder with /) leaves PATH out."""
+    f = repo / ".gitignore"
+    rel = path.relative_to(repo).parts
+    for line in (f.read_text(encoding="utf-8").splitlines() if f.is_file() else []):
+        pat = line.strip()
+        if not pat or pat.startswith(("#", "!")):
+            continue
+        folder, pat = pat.endswith("/"), pat.strip("/")
+        if "/" in pat:                                                        # from the top: the path itself or one of its folders
+            n = pat.count("/") + 1
+            if len(rel) >= n + (1 if folder else 0) and fnmatch.fnmatchcase("/".join(rel[:n]), pat):
+                return True
+        elif any(fnmatch.fnmatchcase(x, pat) for x in (rel[:-1] if folder else rel)):
+            return True
+    return False
+
+
+def part_files(sub: str, pattern: str) -> list[Path]:
+    """The rupaka console part's own files of one kind under ``sub`` (``static``, ``templates``), never what its repository ignores (the Studio bundle
+    ``static/studio/`` that ``tools/studio_assets.py`` builds); [] where the part is not found. Reads files only: a quick file check starts nothing."""
+    root = plugin_root()
+    if root is None or not (root / sub).is_dir():
+        return []
+    repo = next((d for d in (root, *root.parents) if (d / ".gitignore").is_file() and (d / "console-plugin").is_dir()), None)
+    return [p for p in sorted((root / sub).rglob(pattern)) if repo is None or not _ignored(repo, p)]
 
 
 def kit_root() -> Path | None:

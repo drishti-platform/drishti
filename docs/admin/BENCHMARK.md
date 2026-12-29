@@ -770,7 +770,7 @@ Lines of code at each release and now, **measured** from git by `python3 tools/c
 
 ## 11. A large VaR book: one million positions
 
-Measured 2026-12-20 on the one workstation of section 3, Java 25, a 16 GB heap, Banking with the market-risk engine as shipped and the launcher's own command, no setting changed, synthetic data:
+Measured 2026-12-20 on the one workstation of section 3, Java 25, a 16 GB heap, the domain application with its engine as shipped and the launcher's own command, no setting changed, synthetic data:
 one million positions, 250 of 509 scenarios, 27,024 nodes. The engine answered every question.
 
 | What | Result |

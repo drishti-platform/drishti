@@ -298,30 +298,30 @@ $env:DRISHTI_HOME = (Resolve-Path ..).Path
 mvn -s ..\sdk\settings.xml "-Ddrishti.home=$env:DRISHTI_HOME" verify
 ```
 
-### Building Banking beside Risk
+### Building an application beside the engine it needs
 
-Install Drishti Risk into your own Maven local repository (a named folder, `<maven-repo>`), then build Banking against that same repository. Rupaka's build reads the same folder through `DRISHTI_LOCAL_MAVEN_REPO`, Banking's through `--maven-repo`. Without Risk in it, Banking's build stops with "Could not find artifact com.ash.drishtiplatform.risk:risk-quant:jar:..."; a separate, empty Maven repository does not work either, because Risk built into it cannot use the SDK's bills of materials there ("drishti-api-bom ... present, but unavailable").
+Install the engine repository the application needs into your own Maven local repository (a named folder, `<maven-repo>`), then build the application against that same repository. Rupaka's build reads the same folder through `DRISHTI_LOCAL_MAVEN_REPO`, an application's through `--maven-repo`. Without the engine in it, the application's build stops with "Could not find artifact <engine group>:<engine artifact>:jar:..."; a separate, empty Maven repository does not work either, because the engine built into it cannot use the SDK's bills of materials there ("drishti-api-bom ... present, but unavailable"). The application's own guide names its engine repository and the options of its `tools/app.py`.
 
 ```bash
-(cd drishti-risk/java && ./mvnw clean install -DskipTests)
-cd drishti-banking
-python3 tools/app.py --framework <framework> --risk-home <risk> --maven-repo <maven-repo> check
-python3 tools/app.py --framework <framework> --risk-home <risk> --maven-repo <maven-repo> build
-python3 tools/app.py --framework <framework> --risk-home <risk> --maven-repo <maven-repo> pack
+(cd <engine repository>/java && ./mvnw clean install -DskipTests)
+cd <application repository>
+python3 tools/app.py --framework <framework> --<engine>-home <engine repository> --maven-repo <maven-repo> check
+python3 tools/app.py --framework <framework> --<engine>-home <engine repository> --maven-repo <maven-repo> build
+python3 tools/app.py --framework <framework> --<engine>-home <engine repository> --maven-repo <maven-repo> pack
 ```
 
 ```powershell
-Push-Location drishti-risk\java; .\mvnw.cmd clean install -DskipTests; Pop-Location
-Set-Location drishti-banking
+Push-Location <engine repository>\java; .\mvnw.cmd clean install -DskipTests; Pop-Location
+Set-Location <application repository>
 $repo = "$env:USERPROFILE\.m2\repository"
-py -3.13 tools\app.py --framework <framework> --risk-home <risk> --maven-repo $repo check
-py -3.13 tools\app.py --framework <framework> --risk-home <risk> --maven-repo $repo build
-py -3.13 tools\app.py --framework <framework> --risk-home <risk> --maven-repo $repo pack
+py -3.13 tools\app.py --framework <framework> --<engine>-home <engine repository> --maven-repo $repo check
+py -3.13 tools\app.py --framework <framework> --<engine>-home <engine repository> --maven-repo $repo build
+py -3.13 tools\app.py --framework <framework> --<engine>-home <engine repository> --maven-repo $repo pack
 ```
 
 ### A date's build has a time limit
 
-The first VaR of a large date is built inside the request, and a build may take at most 600 seconds (`DRISHTI_MARKET_RISK_REQUEST_SECONDS`). A build that reaches the limit is ended and nothing is kept, so the next ask starts it again. The nightly preparation keeps to the same limit. For very large dates raise it, then restart:
+The first risk answer of a large date is built inside the request, and a build may take at most 600 seconds (`DRISHTI_MARKET_RISK_REQUEST_SECONDS`). A build that reaches the limit is ended and nothing is kept, so the next ask starts it again. The nightly preparation keeps to the same limit. For very large dates raise it, then restart:
 
 ```bash
 export DRISHTI_MARKET_RISK_REQUEST_SECONDS=900
@@ -331,7 +331,7 @@ export DRISHTI_MARKET_RISK_REQUEST_SECONDS=900
 $env:DRISHTI_MARKET_RISK_REQUEST_SECONDS = "900"
 ```
 
-A page stops waiting for a VaR answer after one minute (two for some pages). Open the page again a little later.
+A page stops waiting for a risk answer after one minute (two for some pages). Open the page again a little later.
 
 ### Many people on live pages
 

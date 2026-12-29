@@ -36,7 +36,7 @@
     how: null, decorators: [], fields: [], scales: {}, mode: null, viewEntry: null, viewSnap: null, snapNext: false, firstView: null, customFns: []};
   var USER = root.getAttribute("data-user") || "";
   var MODES = ["views", "compact", "panes"];
-  // a per-cell figure's words in its value menu (the VaR source's measures: the engine's figure of the cell's own trades)
+  // a per-cell figure's words in its value menu (an engine source's measures: the engine's figure of the cell's own trades)
   var sw = function () { return window.Drishti.PivotSwitches || null; };
   // the grid's figure text by the answer's own fields; a source's measure of before units that counts trades reads as a count (the
   // providers' knowledge stays here and in their packs, never in drishti-grid)

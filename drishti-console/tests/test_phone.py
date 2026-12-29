@@ -182,7 +182,7 @@ def test_the_phone_display_can_be_turned_off(client, monkeypatch):
 
 # ---- beyond Sutra pages: a page with named parts (a module registers them, core/plugins.phone_pages; docs/guides/BUILD_GUIDE.md section 8) -----
 
-#: a module's page and its parts, as an application's plugin registers them (the banking application's VaR page is its own test)
+#: a module's page and its parts, as an application's plugin registers them (a domain application's own page is its own test)
 REPORT = {"report": {"tiles": ("must", "Headline figures"), "path": ("glance", "The path"), "contrib": ("more", "Contributions"),
                      "whatif": ("desk", "What-if")}}
 

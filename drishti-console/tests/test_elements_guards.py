@@ -92,7 +92,7 @@ def _sources():
                 out[str(p.relative_to(CONSOLE))] = p
     root = rupaka_assets.plugin_root()                               # the rupaka module's console part (its own repository since i10), however the console was configured
     for sub in (("static", "*.js"), ("templates", "*.html")) if root is not None else ():
-        for p in sorted((root / sub[0]).rglob(sub[1])):
+        for p in rupaka_assets.part_files(*sub):                     # its own files, never its ignored build output (the Studio bundle)
             out[f"plugins/rupaka/{p.relative_to(root)}"] = p
     return out
 

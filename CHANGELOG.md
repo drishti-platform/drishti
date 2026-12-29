@@ -67,7 +67,14 @@
   sign-in secret shorter than 32 bytes with `code` in `drishti.genui.layers` stops the start. A code panel's windows are cut from one
   staged table per version of the read (`drishti.genui.code.bridge.max-rows`, `BR-413` above it). While an application has no approved
   version a draft may leave its base out and any draft may be proposed. A promoted application's name is checked before its folder is
-  read; a module ships at most 64.
+  read; a module ships at most 64. `checkApp` reads each installed action as a write contract made in one place from its form: the record
+  key `id`, the action's fields, and `reason` (required where the form's `save:` requires one). A page's `requires` holds on every read of
+  an application (a version, the diff, a driven session, the view, the code report); a module's application is offered only where the site
+  has no approved version of that name; `app.lock` and `review.json` end each line with `\n`; a module's shipped bundle is served only after
+  this server's `check_code` passes it against the compile's stored form. Each pass of `check_code` is recorded with the facts it reports
+  (`drishti_genui_bundle_check.facts`). The frame token has one shape (`payload.signature`) at the server and the console; the sandbox's
+  loopback test reads an address, never a name; the `genui.sandbox` health row is UNKNOWN while the sandbox is stopped or refused its last
+  frame.
 
 - **Screens ask for changes through declared actions.** A module declares action contracts in its manifest (`actions:`: id, title, record
   kind, the Sutra form with `save:` it goes through, the fields it takes, the roles it needs, the words a person confirms, its approvals). The

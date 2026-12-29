@@ -368,6 +368,11 @@ decides where the change goes, the field types and roles, the masks, whether a r
 - **Four eyes stay.** An action that needs approval waits in the one Approvals queue, and the person who asked can never approve it.
 - **Audited without values.** Each list, dry run and submit is one access-log event (kind `genui-action`) naming the action, record and fields.
 
+**In an application.** The application compiler reads each offered action as a write contract made from its form: the input `id` (the
+record's key, required), each field the action takes with its form's type, required flag and bounds, and `reason` (required where the
+form's `save:` requires one, optional otherwise). A page's `host:` effect that gives another input, or leaves out a required one, is refused
+at check (`RCH-2154`).
+
 The routes are in [API_REFERENCE.md section 41](API_REFERENCE.md#41-genui-for-outside-agents-apiv1genui) (Actions). An action whose form is
 missing, saves to another kind, lacks one of its fields or says other approvals than its form is not offered, and the server log says why once.
 
@@ -499,6 +504,7 @@ stands on this server:
 | the files are the reviewed ones | a file not in the lock, a file whose hash differs from the lock, a file of the lock missing; the version is not the hash of files and lock; `review.json` does not record the approval of that version |
 | the installed contracts | an action it lists is not installed here, or its contract changed since the review (the lock pins the module and the contract's hash); a non-Core kind changed; a layer it uses is off or, for code, the sandbox is not healthy |
 | one name | two modules ship an application of the same name: neither is served |
+| the code | a shipped bundle is not passed by this server's `check_code` against the stored form its page compiles to here (the folder's own word is never taken) |
 
 A refused application never refuses its module: the module loads, and `GET /api/v1/genui/promoted` shows an approver each refused application
 with its reasons. A changed contract is fixed by reviewing the application again on a server that has the new contract and promoting the new
@@ -506,7 +512,8 @@ version. The actions, kinds and layers are judged at every call: a module switch
 
 **Who opens it.** A reader opens a promoted application when its module is on and theirs and they hold every permission in its `requires:`;
 a page with its own `requires:` is left out for a reader without it, as for a stored version. `GET /api/v1/genui/apps/{app}` answers the
-site's own approved version first, and the promoted one (`source: module <id>`) when the site has none. Nothing needs the AI layer.
+site's own approved version first, and the promoted one (`source: module <id>`) only when the site has no approved version of that name
+(whoever asks: a reader who may not open the site's version gets not found, never the module's). Nothing needs the AI layer.
 
 ## 15. Drive and test: synthetic rows, dry runs only
 

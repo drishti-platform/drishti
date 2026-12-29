@@ -136,9 +136,26 @@ def run_module_cli(a: argparse.Namespace, args: list[str], capture: bool = False
             raise CliError(f"cannot run {cmd[0]}: {e.strerror}; pass --java or set drishti.java.home in the settings file") from None
 
 
+def browser_python_problems(path) -> int:
+    """`module verify|check` on a module folder: the review rules of its browser Python functions (``browser.python`` of module.yaml;
+    drishti-console/core/browser_python.py, the console's own check) before the Java checks; 1 and each problem on stderr when one fails."""
+    folder = pathlib.Path(str(path))
+    if not (folder.is_dir() and (folder / "module.yaml").is_file()):
+        return 0
+    spec = importlib.util.spec_from_file_location("drishti_browser_python",
+                                                  pathlib.Path(__file__).resolve().parents[1] / "drishti-console" / "core" / "browser_python.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    bad = {n: why for n, why in mod.problems(folder).items() if why}
+    for why in bad.values():
+        for w in why:
+            print(f"browser.python: {w}", file=sys.stderr)
+    return 1 if bad else 0
+
+
 def cmd_module(a, extra) -> int:
     """`module pack|verify|check|inspect|kit|visual` run ModuleCli, the one packer and verifier inside the server jar in <home>/lib
-    (`python tools/drishti.py build jar` makes it)."""
+    (`python tools/drishti.py build jar` makes it). `verify` and `check` of a folder first apply the browser Python review rules."""
     if a.module_cmd == "pack":
         args = ["pack", absolute(a.path)]
         for j in a.jars:
@@ -150,6 +167,8 @@ def cmd_module(a, extra) -> int:
         if a.kernel_jar:
             args += ["--kernel-jar", absolute(a.kernel_jar)]
         return run_module_cli(a, args).returncode
+    if a.module_cmd in ("verify", "check") and browser_python_problems(a.path):
+        return 1
     verb = {"check": "verify"}.get(a.module_cmd, a.module_cmd)
     args = [verb, absolute(a.path)]
     if a.module_cmd == "check":

@@ -15,6 +15,16 @@
 -->
 # Changelog
 
+## 2.9.11.i15 (unreleased)
+
+- **Python in the browser for previews (Drishti Elements' `drishti-python`, preview), off as shipped.** A module declares reviewed browser
+  functions under `browser.python` of its `module.yaml` (one plain `.py` file each, its signature and packages); with
+  `elements.python.enabled` (`DRISHTI_ELEMENTS_PYTHON`) the console serves each accepted file at `/static/modules/<id>/<sha256>/<file>`
+  (immutable) and hands the page the table (`GET /api/elements/python`), and the runner's worker gets Calc's worker policy: it is the
+  second and last response that may compile WebAssembly; no page, BI page or sandbox frame does. It runs on Calc's runtime (`calc install`).
+  `drishti.py module verify|check` on a module folder applies the review rules first (imports, no `eval`/`exec`/`open`, no module state,
+  the signature, vectors); the server's console part carries the module's `browser/` folder. Every figure from the browser is a preview.
+
 ## 2.9.11.i14 (unreleased)
 
 - **A module's menu entry and landing link open the module's own Home.** `/home/<id>` (a module's landing from the module menu or a

@@ -103,6 +103,10 @@ PLAYGROUND_CSP = ("default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval';
 WORKER_CSP = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src {connect}"
 _HOST = re.compile(r"^[A-Za-z0-9.\-]+(:\d{1,5})?$|^\[[0-9A-Fa-f:.]+\](:\d{1,5})?$")
 WORKER = "/static/js/drishti_calc-worker.js"
+# The Python runner of Drishti Elements (drishti-python, preview; core/browser_python.py): the second and last response with the worker policy above,
+# the same policy as Calc's (one runtime, one pin, one policy shape). Off unless elements.python.enabled: then this address answers 404.
+PYTHON_WORKER = _elements_pin.URL + "/elements/drishti-python/drishti_python-worker.js"   # routes/browser_python_routes.py names the same path
+WASM_WORKERS = (WORKER, PYTHON_WORKER)     # every response that may compile WebAssembly; a guard test checks no other path gets the exception
 PYODIDE = "/pyodide/"
 # Wave B (ARCHITECTURE.md §28 P3): no BI page loads WebAssembly any more (Perspective and DuckDB-Wasm are gone); only Calc's worker above may compile it.
 EMBED = "/embed/"                           # embedded views for other web applications: off unless embed.enabled (routes/embed_v2_routes.py)
@@ -333,9 +337,11 @@ class AppEngines:
 
 class SecurityHeaders(BaseHTTPMiddleware):
     async def dispatch(self, request, call_next):
-        response = await call_next(request)
         path = request.url.path
-        policy = worker_csp(request.headers.get("host", ""), _base_path.of(request)) if path == WORKER else PLAYGROUND_CSP if path == PLAYGROUND_FRAME else CSP
+        if path == PYTHON_WORKER and not getattr(request.app.state, "python_enabled", False):
+            return PlainTextResponse("Not found", status_code=404, headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
+        response = await call_next(request)
+        policy = worker_csp(request.headers.get("host", ""), _base_path.of(request)) if path in WASM_WORKERS else PLAYGROUND_CSP if path == PLAYGROUND_FRAME else CSP
         response.headers.setdefault("Content-Security-Policy", policy)
         if path.startswith(PYODIDE) and response.status_code == 200:
             response.headers["Cache-Control"] = "public, max-age=31536000, immutable"   # the URL names the version
@@ -745,6 +751,12 @@ def create_app(settings: Settings) -> FastAPI:
         static.all_directories.append(d)
     app.state.static = static
 
+    from core import browser_python as _browser_python
+    from routes import browser_python_routes
+
+    app.state.python_enabled = _browser_python.enabled(settings)     # Python in the browser for previews (drishti-python): off as shipped
+    app.state.python_functions = _browser_python.Functions()
+    app.include_router(browser_python_routes.router)              # before the /static mount: /static/modules/<id>/<sha256>/<file> is its
     _elements_pin.mount(app, lambda directory: CompressedStatic(directory=directory, enabled=static.enabled, min_bytes=static.min_bytes, cache_dir=str(static.cache),
                                                                 brotli_quality=static.brotli_quality))   # Drishti Elements' home, at the address the pages use
     app.mount("/static", static, name="static")

@@ -160,6 +160,7 @@ public class PivotController implements PivotSessions {
         out.put("provenance", a.get("provenance"));
         // the data is behind its stale-after (the connector's own rule): the marks say since when
         com.ash.drishtiplatform.engines.analytics.scale.ScaleMarks.stampStale((Map<String, Object>) out.get("marks"), registry.staleSince(view.source()).orElse(null));
+        com.ash.drishtiplatform.framework.server.data.QualityStamp.stamp((Map<String, Object>) out.get("marks"), view.source());   // held or checks failed: the pills
         audited(p, "pivot.chart", view, "; kind=" + out.get("kind") + "; marks=" + out.get("marks"));
         return out;
     }

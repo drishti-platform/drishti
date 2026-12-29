@@ -440,6 +440,13 @@ public final class HostedEngine implements AutoCloseable {
         hostNotes = notes == null ? List::of : notes;
     }
 
+    /** Where an answer's data quality findings go (engine API 0.1.12; the server's data quality), set once by the host; nowhere by default. */
+    private volatile java.util.function.Consumer<List<com.ash.drishtiplatform.api.engine.Finding>> findings = f -> { };
+
+    public void findings(java.util.function.Consumer<List<com.ash.drishtiplatform.api.engine.Finding>> sink) {
+        findings = sink == null ? f -> { } : sink;
+    }
+
     /**
      * The engine's verdict with the host's additive reason lines (i9a, no SPI change): each snapshot being prepared as "preparing 2026-09-30"
      * (the first ask of it waits for the preparation, so the reason says why), then the host's notes. The state is never changed here.
@@ -1394,6 +1401,7 @@ public final class HostedEngine implements AutoCloseable {
                 answer = entry.answer();
             }
         }
+        boolean fromCache = answer != null;
         if (answer == null) {
             refuseNewOpen(key);                                         // the governor's level 3: no further date is opened while memory is short
         }
@@ -1428,7 +1436,7 @@ public final class HostedEngine implements AutoCloseable {
                     if (from != null) {                                 // a stale session answering: its newer version opens or failed to (7.2 rule 4)
                         List<String> notes = new ArrayList<>(a.notes());
                         notes.add(from.text(false));                    // the code, never the failure's own words: a module may keep what it shapes for others
-                        a = new Answer(a.status(), a.tables(), a.missing(), a.stamp(), notes);
+                        a = new Answer(a.status(), a.tables(), a.missing(), a.stamp(), notes, a.findings());
                     }
                     return new Flight(a, got == null ? null : got.kept());
                 });
@@ -1446,13 +1454,20 @@ public final class HostedEngine implements AutoCloseable {
                 running.releaseUnlessHanded();                          // served from the cache, or never reached the engine: the caller frees it
             }
         }
+        if (!fromCache && answer != null && !answer.findings().isEmpty()) {   // a computed answer's findings, once (an answer served from the cache told them when made)
+            try {
+                findings.accept(answer.findings());
+            } catch (RuntimeException e) {
+                LOG.warn("engine {}: its data quality findings could not be kept: {}", id, e.getMessage());
+            }
+        }
         Answer gated = OutputGate.apply(d, answer, viewer, binding);   // on every answer, kept or not
         if (ask.publish()) {
             List<String> notes = outputs.publish(id, file, snapshot, gated);
             if (!notes.isEmpty()) {
                 List<String> all = new ArrayList<>(gated.notes());
                 all.addAll(notes);
-                gated = new Answer(gated.status(), gated.tables(), gated.missing(), gated.stamp(), all);
+                gated = new Answer(gated.status(), gated.tables(), gated.missing(), gated.stamp(), all, gated.findings());
             }
         }
         if (audit != null) {

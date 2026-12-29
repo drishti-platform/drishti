@@ -31,7 +31,11 @@ POWERS = [("raw", "See every field unmasked (raw JSON, views, search)"), ("autho
 #: the module permissions a role may hold (KERNEL_AND_MODULES.md section 19.8): the server's RoleDefinition.PERMISSIONS, each with its words
 PERMISSIONS = [("var:system-baskets", "VaR system baskets: create, edit, retire and import them (VAR_GUIDE.md section 5.7)"),
                ("modules:install", "Modules: add and remove a module (ADMIN_GUIDE.md, Modules)"),
-               ("sources:upload", "Upload files into one's own upload space (DATA_GUIDE.md, Upload space)")]
+               ("sources:upload", "Upload files into one's own upload space (DATA_GUIDE.md, Upload space)"),
+               ("quality:run", "Data quality: check a kind's date again (DATA_QUALITY.md)"),
+               ("quality:hold", "Data quality: place a data hold on a kind's date (DATA_QUALITY.md)"),
+               ("quality:release", "Data quality: release a data hold, with a reason (DATA_QUALITY.md)"),
+               ("issues:manage", "Data issues: acknowledge, assign, resolve, waive and reopen them (DATA_QUALITY.md)")]
 
 
 def role(*, roots=(), **_) -> Markup:

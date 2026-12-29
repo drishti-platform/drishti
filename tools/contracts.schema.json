@@ -91,7 +91,18 @@
     "rule": {
       "type": "object", "required": ["rule"],
       "properties": {
-        "rule": {"enum": ["required", "unique", "enum", "pattern", "link", "range", "vector-length", "type"]}
+        "rule": {"enum": ["required", "unique", "enum", "pattern", "link", "range", "vector-length", "type", "row-count", "total"]},
+        "name": {"type": "string", "minLength": 1, "maxLength": 120, "description": "The rule's name in results, issues and the site's override (default <rule>:<field>)"},
+        "on-fail": {"enum": ["warn", "hold"], "description": "What a failure does: warn (an issue) or hold (an issue and a data hold that stops official publishes and scheduled sends). Default warn"},
+        "tolerance": {"type": ["number", "string"], "description": "Failures allowed before the rule fails: a share of rows (0.001), or an amount or a percent (\"0.5%\") for total"},
+        "against": {"enum": ["announced", "previous"], "description": "row-count: the load's announced rows or the earlier dates; total: previous"},
+        "dates": {"type": "integer", "minimum": 1, "maximum": 30},
+        "band": {"type": ["number", "string"]},
+        "min": {"type": "number"},
+        "max": {"type": "number"},
+        "by": {"type": "string"},
+        "other-field": {"type": "string"},
+        "other-by": {"type": "string"}
       },
       "allOf": [
         {"if": {"properties": {"rule": {"const": "required"}}}, "then": {"required": ["fields"]}},
@@ -100,7 +111,8 @@
         {"if": {"properties": {"rule": {"const": "pattern"}}}, "then": {"required": ["field", "pattern"]}},
         {"if": {"properties": {"rule": {"const": "link"}}}, "then": {"required": ["field", "kind"]}},
         {"if": {"properties": {"rule": {"const": "range"}}}, "then": {"required": ["field"]}},
-        {"if": {"properties": {"rule": {"const": "vector-length"}}}, "then": {"required": ["field"]}}
+        {"if": {"properties": {"rule": {"const": "vector-length"}}}, "then": {"required": ["field"]}},
+        {"if": {"properties": {"rule": {"const": "total"}}}, "then": {"required": ["field"]}}
       ]
     }
   }

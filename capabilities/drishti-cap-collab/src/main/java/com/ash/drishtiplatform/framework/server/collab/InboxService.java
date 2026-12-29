@@ -86,11 +86,12 @@ public final class InboxService {
 
     /** The row for this reader, now. */
     public Row render(Notice n, Principal reader) {
-        if (n.type().startsWith("load")) {
-            // a data-load notice: kind = the kind, entityId = the business date, panelId = the one-line summary, threadId = the pack; never a data value
+        if (n.type().startsWith("load") || n.type().startsWith("data-quality")) {
+            // a data-load or data-quality notice: kind = the kind, entityId = the business date, panelId = the one-line summary (rule names,
+            // states and counts), threadId = the pack; never a data value or a key. Whether the reader may open the kind is asked now.
             boolean may = entitlements.mayOpen(reader, n.kind());
             return new Row(n.seq(), n.at(), n.type(), n.actor(), n.actor(), n.kind(), may ? n.entityId() : null, null, null, may ? n.threadId() : null,
-                    null, n.readAt() != null, may, may ? n.panelId() : "(no access) a " + n.kind() + " data load", null);
+                    null, n.readAt() != null, may, may ? n.panelId() : "(no access) a " + n.kind() + (n.type().startsWith("load") ? " data load" : " data quality notice"), null);
         }
         if (n.type().equals("alert") || n.type().equals("notice")) {
             // an alert on a measure, a field or a board tile, or a notice about something of the reader's (an administrator deleted their VaR

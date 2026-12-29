@@ -85,6 +85,7 @@ codes and, where it helps scripts, `--json`.
 | `bi`, `tables` | `bi workspace`, `catalogue`, `expr`, `migrate`, `sql`, `model`, `mq`, `transform`, `item`, `dataset`, `runs`, `statement`; `tables` list, check, preview, lineage, offer, migrate | REST; the Java `tables` tool | [12](#12-bi-and-tables) |
 | `pivot` | the pivot engine | REST | [13](#13-the-pivot-engine-pivot) |
 | `compute`, `contract`, `feed` | reactive connectors; data contracts; the data feeds | REST; `tools/contracts.py`; `tools/loaders/common/` | [14](#14-compute-contract-and-feed) |
+| `quality`, `issues` | `quality` state, results, rules, run, hold, holds, release; `issues` list, show, open, acknowledge, resolve, waive, reopen, assign | REST `/api/v1/quality`, `/api/v1/issues` | [14](#quality-and-issues-data-quality-data-holds-and-data-issues) |
 | `docs` | `docs generate [--check]`, `docs shots` | `tools/docs/generate.py`; `tools/docs/screenshots.py` (Playwright) | [17](#docs-generate-every-generated-document); [17](#docs-shots-screenshots) |
 | `gate` | `gate static [--only JOB] [--logs DIR]` | `tools/drillkit/gate_static.py` | [17](#gate-static-the-drills-static-gate-in-a-lane) |
 | `settings` | `settings rename FILE [--write]` | `tools/bi_names/settings_rename.py` | [17](#settings-rename-a-settings-file-with-the-old-bi-names) |
@@ -3584,6 +3585,21 @@ python3 tools/drishti.py contract bootstrap my-kind --write && python3 tools/dri
 **The command catalog.** `python3 tools/command_catalog.py` writes [COMMAND_CATALOG.md](COMMAND_CATALOG.md): every command of the command
 line with what it does and an example, from the packs, their contracts and `tools/commands.builtin.yaml` (the command line's own words and
 forms). `--check` fails when it is stale; a console test runs the same check.
+
+### `quality` and `issues`: data quality, data holds and data issues
+
+The checks of a kind's contract, its data holds and the issues failed checks open (`tools/qualitycli.py`, [DATA_QUALITY.md](DATA_QUALITY.md)),
+as the caller's token (a token that acts needs the scope `quality:write`):
+- `quality state KIND DATE` prints the state of a kind on a date (passed, warned, failed, held, checking, not-checked) with its counts and
+  holds; the exit code is 1 when the date is held or failed, so a job can wait on it.
+- `quality results KIND DATE` prints the newest result of every rule; `quality rules KIND` prints the rules, the site's changes to them and
+  any problem compiling them.
+- `quality run KIND DATE` checks the date again (the permission `quality:run`).
+- `quality hold KIND DATE --reason WHY` places a data hold by hand (`quality:hold`); `quality holds [--kind KIND] [--all]` lists them;
+  `quality release ID --reason WHY` releases one (`quality:release`; with four-eyes on, it asks for approval in `approvals`).
+- `issues list [--state open|acknowledged|resolved|waived|live] [--kind KIND] [--mine]`, `issues show ID` and `issues open KIND DATE --title T
+  [--severity warn|hold]`; `issues acknowledge ID`, `issues resolve ID`, `issues waive ID` and `issues reopen ID` (each with `--reason WHY`) and `issues assign ID --to USER` act on one
+  (`issues:manage`; `waive --until DATE` ends the waiver on a date).
 
 ### Drishti Elements
 

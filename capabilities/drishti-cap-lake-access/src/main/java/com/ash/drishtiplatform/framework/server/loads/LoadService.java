@@ -96,6 +96,17 @@ public final class LoadService {
         this.refreshes = new RefreshCoalescer(props.refreshWindow());
     }
 
+    /**
+     * Data quality's step after a ready load (docs/guides/DATA_QUALITY.md, section 3): it queues the checks of the kind and date and answers
+     * at once with the step's words, or null when the kind has no rules; the announce call never waits for the checks.
+     */
+    private volatile java.util.function.Function<LoadRecord, String> quality;
+
+    /** Data quality registers its step here (it reads loads, so it cannot be given to the constructor). */
+    public void qualityOnLoad(java.util.function.Function<LoadRecord, String> queue) {
+        this.quality = queue;
+    }
+
     /** The alert engine registers its look after a load here (it reads loads, so it cannot be given to the constructor). */
     public void alertsOnLoad(java.util.function.ToIntBiFunction<String, LocalDate> look) {
         this.alerts = look;
@@ -197,6 +208,9 @@ public final class LoadService {
             verified = v.state();
             entities = v.count();
             sample = v.sample();
+            if (quality != null) {
+                steps.add(qualityStep(r, verified));
+            }
             if (!"verified".equals(verified)) {
                 // nothing to evaluate on a date the data is not on: the alert step says so rather than reading nothing
                 steps.add(new LoadRecord.Step("alerts", "skipped", "the data is not readable for " + date + ", so no rule was evaluated", 0));
@@ -242,6 +256,20 @@ public final class LoadService {
         }
         audit.record(by, "data-load-" + status, packName, kind + " " + date + (batch == null ? "" : " batch " + batch) + ", " + verified + ", " + fired + " alerts to look, " + told + " told");
         return new Outcome(done, false);
+    }
+
+    /** The quality step: the checks queued (they run after this call returns), skipped when the data is not readable or the kind has no rules. */
+    private LoadRecord.Step qualityStep(LoadRecord r, String verified) {
+        if (!"verified".equals(verified)) {
+            return new LoadRecord.Step("quality", "skipped", "the data is not readable, so no check was queued", 0);
+        }
+        try {
+            String said = quality.apply(r);
+            return said == null ? new LoadRecord.Step("quality", "skipped", "no data quality rules run for " + r.kind(), 0)
+                    : new LoadRecord.Step("quality", "ok", said, 0);
+        } catch (RuntimeException e) {
+            return new LoadRecord.Step("quality", "failed", message(e), 0);
+        }
     }
 
     /** The one-line notice: {@code trade for 2026-10-06 loaded: 48,213 rows, 12 rejected; 3 alerts to look}. */

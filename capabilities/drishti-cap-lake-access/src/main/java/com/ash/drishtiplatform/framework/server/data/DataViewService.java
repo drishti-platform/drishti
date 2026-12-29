@@ -263,6 +263,15 @@ public class DataViewService {
         return documents(ds, date, knownAt, sel, out, redactor, deadline, sink);
     }
 
+    /** The columns the kind's one source keeps as columns (empty when it keeps documents, or the kind has several sources): what a schema check compares with. */
+    public Set<String> sourceColumns(String kind) {
+        try {
+            return router.unionOf(kind).isEmpty() ? router.columnar(kind) : Set.of();
+        } catch (RuntimeException e) {
+            return Set.of();
+        }
+    }
+
     /** Refuses in words (DRS-1007) a read as known at {@code knownAt} when a source of the kind keeps no earlier versions. */
     public void requireKnownAt(Dataset ds, LocalDate date, java.time.Instant knownAt) {
         if (knownAt != null) {
@@ -522,7 +531,8 @@ public class DataViewService {
 
     // ---- contracts -----------------------------------------------------------------------------------------------------------------
 
-    private static JsonNode contract(Path dir, String kind) {
+    /** The data contract of {@code kind} in a pack folder ({@code contracts/<kind>.contract.yaml}), or an empty node: the one reader of contracts on the server. */
+    public static JsonNode contract(Path dir, String kind) {
         Path f = dir == null ? null : dir.resolve("contracts").resolve(kind + ".contract.yaml");
         if (f == null || !Files.isRegularFile(f)) {
             return YAML.createObjectNode();

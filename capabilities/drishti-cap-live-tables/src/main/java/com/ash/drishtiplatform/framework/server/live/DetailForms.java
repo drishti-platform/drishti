@@ -54,6 +54,7 @@ public class DetailForms {
                     @SuppressWarnings("unchecked")
                     Map<String, Object> marks = (Map<String, Object>) out.get("marks");
                     chartMarks.stampStale(marks, registry.staleSince(table).orElse(null));
+                    com.ash.drishtiplatform.framework.server.data.QualityStamp.stamp(marks, table);   // held or checks failed: the pills
                 }
                 return out;
             }

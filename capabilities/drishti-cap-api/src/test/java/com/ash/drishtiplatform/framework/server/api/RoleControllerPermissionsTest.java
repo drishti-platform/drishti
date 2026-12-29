@@ -71,7 +71,7 @@ class RoleControllerPermissionsTest {
     void theEditorIsOfferedTheRootsAsChoices() throws Exception {
         mvc.perform(get("/api/v1/admin/role-definitions/permissions").requestAttr(Principal.ATTRIBUTE, admin)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.families['sources:declare:'].length()").value(2)).andExpect(jsonPath("$.grantable").value(
-                        org.hamcrest.Matchers.hasItems("modules:install", "sources:upload", "sources:declare:files", "sources:declare:reports")));
+                        org.hamcrest.Matchers.hasItems("modules:install", "sources:upload", "quality:release", "issues:manage", "sources:declare:files", "sources:declare:reports")));
     }
 
     @Test

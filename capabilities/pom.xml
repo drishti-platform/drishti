@@ -24,6 +24,7 @@
     <module>drishti-cap-collab</module>
     <module>drishti-cap-links</module>
     <module>drishti-cap-lake-access</module>
+    <module>drishti-cap-quality</module>
     <module>drishti-cap-module-host</module>
     <module>drishti-cap-rachana-host</module>
     <module>drishti-cap-items</module>

@@ -572,6 +572,7 @@ def build_parser(h) -> argparse.ArgumentParser:
     load_module("computecli", "computecli.py").register(groups, srv, {"Api": Api, "CliError": CliError, "say_json": say_json})   # compute run|cancel|event (2.8.0)
     load_module("changecli", "changecli.py").register(groups, srv, {"Api": Api, "CliError": CliError, "say_json": say_json})     # change propose|submit|list..., edits status (2.8.0)
     load_module("approvalscli", "approvalscli.py").register(groups, srv, {"Api": Api, "CliError": CliError, "say_json": say_json})   # approvals list|show|approve|reject|withdraw|ask (2.9.11.e)
+    load_module("qualitycli", "qualitycli.py").register(groups, srv, {"Api": Api, "CliError": CliError, "say_json": say_json, "load_date": load_date})   # quality ..., issues ...
     play_ctx = {"Api": Api, "CliError": CliError, "say_json": say_json, "root": h.ROOT}
     for name, where, rel in module_cli_files(h):             # the command groups each INSTALLED module declares in its module.yaml (`cli:`), named by no one here
         load_module_cli(h, name, where, rel).register(groups, srv, play_ctx)

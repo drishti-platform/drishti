@@ -661,6 +661,14 @@ drishti:
           - POST /api/v1/admin/dataload/ready/read
           - POST /api/v1/admin/dataload/ready/push
           - POST /api/v1/admin/feeds/*/run      # a data feed's Run now (drishti.py feed run starts it locally; the server still requires an administrator)
+      "[quality:write]":
+        description: "Data quality: check a kind's date again, place or release a data hold, open and act on data issues. The server still checks the permissions quality:run, quality:hold, quality:release and issues:manage."
+        allow:
+          - POST /api/v1/quality/run            # check again (drishti.py quality run)
+          - POST /api/v1/quality/holds          # place a data hold (drishti.py quality hold)
+          - DELETE /api/v1/quality/holds/*      # release a data hold, or ask with four-eyes (drishti.py quality release)
+          - POST /api/v1/issues                 # open an issue by hand (drishti.py issues open)
+          - POST /api/v1/issues/*/*             # acknowledge, resolve, waive, reopen, assign (drishti.py issues ...)
       "[node:drain]":
         description: "Drain this server before it stops and take it back (the stop hooks and the rolling upgrade runner, CLUSTER_GUIDE.md section 10.1): forwarded work and VaR shards handed to other members, readiness out of service. Needs the admin role at call time."
         allow:
@@ -1274,6 +1282,29 @@ drishti:
     lookback-days: 3              # business days before today still checked for missing data
     default-notify-roles: [admin] # told when a pack names no roles or users
     smoke-max: 20                 # most sample entities a pack may ask to be opened
+  quality:
+    # Data quality (docs/guides/DATA_QUALITY.md): the contract rules run after each ready load, results, data holds and issues.
+    enabled: true                 # false: no checks run, no data hold is placed, official publishes are never stopped
+    dir: ${DRISHTI_QUALITY_DIR:${drishti.data.dir}/quality}   # the site's rule overrides, one file per pack (config/<pack>.yaml); the packs are never written
+    threads: 1                    # checks run at once on a node (each one pass over one kind and date)
+    run:
+      timeout: PT60S              # one run's time limit: a rule not finished by then is not-run, never a pass
+    link:
+      max-rows: 5000000           # most keys of the other kind a link rule reads; beyond it the rule is not-run
+    unique:
+      max-keys: 5000000           # most distinct keys a unique rule holds; beyond it the rule is not-run
+    rules:
+      max: 200                    # most rules run for one kind (the first ones; the rest are listed as a problem)
+    results:
+      keep-days: 400              # days of results kept (the trend); older ones are removed once an hour
+    hold:
+      enabled: true               # false: hold rules only warn; no data hold is placed (a hold stops official publishes; pages and builds never)
+    release:
+      four-eyes: false            # true: a hold release waits in Approvals for a second person with quality:release
+    issue:
+      due:
+        hold: 1                   # business days until an issue of a hold rule is due
+        warn: 5                   # business days until an issue of a warn rule is due
   under-construction:                # the under-construction registry (docs/admin/UNDER_CONSTRUCTION.md): what depends on unbuilt work and how it shows
     file: ${DRISHTI_UNDER_CONSTRUCTION_FILE:${drishti.config.dir}/under-construction.yaml}   # absent: under-construction.yaml beside the packs folder, else nothing registered; none: nothing
   packs:

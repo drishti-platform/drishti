@@ -1069,7 +1069,7 @@ sees password hashes.
 | `GET` | `/admin/roles` | admin | role names users may be given |
 | `GET` | `/admin/role-definitions` | admin | every role with what it allows: `{name, description, kinds[], raw, author, approve, admin, calc, layout, collaborate, compliance, bi[], permissions[], builtIn, updatedAt, updatedBy, users}` (`permissions`: the module permissions it holds, every one for an administrator) |
 | `GET` · `PUT` · `DELETE` | `/admin/role-definitions/{name}` | admin | read; create or replace a role you define (body: `description`, `kinds`, the powers above, and `bi`, a list of `bi`, `bi-author`, `bi-steward`, `bi-admin`: leave it out to keep the role's current ones; `422 DRS-9003` for an unknown power; `permissions`, a list of the module permissions (left out keeps the role's current ones, an unknown one is `400`); delete one you defined (`204`; built-in roles come from configuration and packs and are read-only). Audited. [ADMIN_GUIDE.md](ADMIN_GUIDE.md#3-roles) has the powers in words |
-| `GET` | `/admin/role-definitions/permissions` | admin | what a role may be given: `{fixed: [...], families: {"sources:declare:": [root names]}, grantable: [...]}` (`fixed` are `var:system-baskets`, `modules:install` and `sources:upload`; a family's choices are the source roots configured now); Admin, Roles draws one tick box per entry |
+| `GET` | `/admin/role-definitions/permissions` | admin | what a role may be given: `{fixed: [...], families: {"sources:declare:": [root names]}, grantable: [...]}` (`fixed` are `var:system-baskets`, `modules:install`, `sources:upload`, `quality:run`, `quality:hold`, `quality:release` and `issues:manage`; a family's choices are the source roots configured now); Admin, Roles draws one tick box per entry |
 | `GET` | `/admin/status` | admin | `{defaultAdminPasswordInUse, users, forceChangeOnCreate, installedPacks}` |
 
 A user record looks like:
@@ -3085,6 +3085,27 @@ sections 13 and 14.
 | `POST` | `/alerts/{action}` | `action` is `acknowledge`, `resolve`, `snooze` or `assign` (section 14) |
 | `POST` | `/approvals/{kind}/{id}/{action}` | `action` is `approve`, `reject` or `withdraw` (section 13) |
 
+## 43. Data quality and data issues: `/api/v1/quality`, `/api/v1/issues`
+
+The checks a kind's contract declares, the data holds that stop official publishes, and the issues a failed check opens
+([DATA_QUALITY.md](DATA_QUALITY.md)). Stability `preview`. Reading needs access to the kind; for a reader with limited, row-ruled or masked access
+the answers leave out the sample keys and the masked figures. Acting needs a permission: `quality:run`, `quality:hold`, `quality:release` or
+`issues:manage` (a token needs the scope `quality:write`). Errors: DRS-4091 to DRS-4094 (the table below).
+
+| Method | Path | Does |
+|---|---|---|
+| `GET` | `/quality/state?kind=&date=` | a kind's date: `{kind, date, state}` with `state` one of `passed`, `warned`, `failed`, `held`, `checking`, `not-checked`, and the counts and holds of the last run |
+| `GET` | `/quality/results?kind=` | the results of each rule: `date`, or `from` and `to`, narrow them; `rule` picks one rule; `limit` (default 500) |
+| `GET` | `/quality/rules?kind=` | the rules the contract declares and the ones its fields imply, each with its name, word, `on-fail` and the site's override |
+| `POST` | `/quality/run` | `{kind, date}`: checks the date again (queued); answers `{kind, date, queued, state}` |
+| `GET` | `/quality/holds` | the data holds: `kind` and `date` narrow them; `active=false` lists released ones too |
+| `POST` | `/quality/holds` | `{kind, date, reason}`: places a data hold by hand |
+| `DELETE` | `/quality/holds/{id}` | releases a data hold; the reason as `?reason=` or `{reason}`. With four-eyes on, asks for the release in Approvals (kind `data-hold`) |
+| `GET` | `/issues` | the data issues the caller may open: `state`, `kind`, `mine=true` narrow them; `limit` (default 200) |
+| `GET` | `/issues/{id}` | one issue with its history |
+| `POST` | `/issues` | `{pack, kind, date, rule?, title, severity?}`: opens an issue by hand |
+| `POST` | `/issues/{id}/{action}` | `acknowledge`, `assign` (`{user}`), `resolve`, `waive` (`{reason, until?}`) or `reopen` (`{reason}`) |
+
 ## Error code table
 
 The complete list (from `ErrorCode` in `drishti-api`). The first digit groups them: 1 sources and data,
@@ -3175,6 +3196,10 @@ and the fix for the codes that need more than the meaning.
 | DRS-4022 | 400 | history bad range | history queries: the range cannot be read: `TO` before `FROM`, a `FROM` in the future, an unreadable date or range. Use `30`, `30D`, `2W`, `3M`, `1Y`, `YTD`, `MTD`, `QTD` or `FROM yyyy-mm-dd [TO yyyy-mm-dd]` |
 | DRS-4023 | 404 | edition command hidden | the server's edition (or the person's lens, header `X-Drishti-Lens`) hides the command: typed (`POST /api/v1/command`), its entity page (`/api/v1/views/{kind}/{id}`) or search; it is also left out of FUNC (`/api/v1/functions`) and the type-ahead. Its kind stays readable by the engines. `FUNC` lists what you can use. The console's `/api/view` and the embed API v2 add `fix`, naming the lens or edition plainly ("You are inside the Drishti World lens, which does not include funds: leave the lens (Views → Leave) or choose an entity it shows"), and `/api/view` the person's `lens` |
 | DRS-4040 | — | — | the console: Admin → Connectors → template updates was asked an action it does not have (HTTP 404); only the actions on the page exist |
+| DRS-4091 | 409 | data hold publish refused | an official result of a date is not published while one of its input kinds is under a data hold, or is still being checked; the words name the hold and who can release it (DATA_QUALITY.md) |
+| DRS-4092 | 409 | data hold refused | a data hold cannot be placed or released as asked: no reason, already released, or with four-eyes on, the person who placed it asked to release it |
+| DRS-4093 | 409 | issue state refused | an issue cannot move to the state asked from the state it is in (open, acknowledged, resolved, waived) |
+| DRS-4094 | 409 | quality run refused | a check cannot run as asked: the kind has no rules, the kind or date is unknown, or the same kind and date is already being checked |
 | DRS-5001 | 400 | bad request | an invalid argument or body; a path not written plainly (`;`, a needless `%`-escape, a dot or empty segment); also "too many live streams on this server" |
 | DRS-5002 | 403 | forbidden | the caller lacks the role, the pack is not active for them, or the feature is off |
 | DRS-5003 | — | — | raised by the console only: it cannot reach the server, a live stream was refused, or a browser is over its live-subscription limit |

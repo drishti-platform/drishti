@@ -204,11 +204,21 @@ public class EngineHostConfiguration {
         return id -> engineHost.engine(id).filter(x -> x.descriptor() != null).map(x -> EngineHostController.card(engineHost, x));
     }
 
+    /** A finding's business date (ISO), or null: one with no date is about no day and is not kept. */
+    static java.time.LocalDate findingDate(String date) {
+        try {
+            return date == null || date.isBlank() ? null : java.time.LocalDate.parse(date.strip().substring(0, Math.min(10, date.strip().length())));
+        } catch (java.time.format.DateTimeParseException e) {
+            return null;
+        }
+    }
+
     @Bean(destroyMethod = "close")
     public EngineHost engineHost(ConfigurableEnvironment env, Supervisor workerSupervisor, SourceRouter router, PackRegistry packs, EngineCatalogue catalogue,
             ObjectProvider<AuditLog> audit, ObjectProvider<EngineRegistry> registry,
             ObjectProvider<com.ash.drishtiplatform.framework.server.caches.MemoryBudget> memory, com.ash.drishtiplatform.framework.common.support.WorkerCap workerCap,
-            ObjectProvider<com.ash.drishtiplatform.framework.server.disk.DiskBudget> disk, ObjectProvider<com.ash.drishtiplatform.framework.server.net.NetService> net) {
+            ObjectProvider<com.ash.drishtiplatform.framework.server.disk.DiskBudget> disk, ObjectProvider<com.ash.drishtiplatform.framework.server.net.NetService> net,
+            ObjectProvider<com.ash.drishtiplatform.api.kernel.quality.Quality> quality) {
         Path home = Roots.home();
         Path config = Path.of(env.getProperty(Roots.SITE, Roots.site()));     // the site folder: the engines' files and the licence (never the release)
         Path data = Path.of(env.getProperty("drishti.data.dir", Roots.data()));
@@ -252,6 +262,12 @@ public class EngineHostConfiguration {
         });
         host.keptRoom(keptRoom(disk));
         host.hostNotes(EngineHostConfiguration::linearAlgebraNotes);
+        host.findings(found -> quality.ifAvailable(q -> found.forEach(f -> {   // an engine's intake findings kept by data quality (DATA_QUALITY.md)
+            java.time.LocalDate day = findingDate(f.date());
+            if (day != null) {
+                q.report(new com.ash.drishtiplatform.api.kernel.quality.Finding(f.kind(), day, f.rule(), f.onFail(), f.checked(), f.failing(), f.words(), f.sampleKeys()));
+            }
+        })));
         host.workerCap(workerCap);
         host.requestAllocMb(env.getProperty("drishti.engine-lib.request-alloc-mb", Long.class, 0L));
         long tableFilesMb = env.getProperty("drishti.engine-lib.table-files-mb", Long.class, 256L);

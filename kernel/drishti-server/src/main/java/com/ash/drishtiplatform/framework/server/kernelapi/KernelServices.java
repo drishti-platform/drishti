@@ -63,12 +63,15 @@ public class KernelServices implements Kernel, com.ash.drishtiplatform.api.kerne
     private final KernelOperations operations;
     private final ObjectProvider<com.ash.drishtiplatform.api.kernel.services.Engines> engines;
     private final ObjectProvider<com.ash.drishtiplatform.framework.engine.source.SourceRegistry> sources;
+    private final ObjectProvider<com.ash.drishtiplatform.api.kernel.quality.Quality> quality;
 
     public KernelServices(com.ash.drishtiplatform.framework.engine.time.BusinessDates calendar, Entitlements entitlements,
             ObjectProvider<com.ash.drishtiplatform.framework.identity.UserService> users, KernelRecords records, KernelHistory history, KernelDates dates,
             KernelSettings settings, KernelLiveQueries live, KernelPivots pivots, KernelLenses lenses, KernelAccess access,
             KernelOperations operations, ObjectProvider<com.ash.drishtiplatform.api.kernel.services.Engines> engines,
-            ObjectProvider<com.ash.drishtiplatform.framework.engine.source.SourceRegistry> sources) {
+            ObjectProvider<com.ash.drishtiplatform.framework.engine.source.SourceRegistry> sources,
+            ObjectProvider<com.ash.drishtiplatform.api.kernel.quality.Quality> quality) {
+        this.quality = quality;
         this.calendar = calendar;
         this.entitlements = entitlements;
         this.users = users;
@@ -91,6 +94,12 @@ public class KernelServices implements Kernel, com.ash.drishtiplatform.api.kerne
             com.ash.drishtiplatform.framework.engine.source.SourceRegistry r = sources.getIfAvailable();
             return r == null ? java.util.Optional.empty() : r.staleSince(kind);
         };
+    }
+
+    @Override
+    public com.ash.drishtiplatform.api.kernel.quality.Quality quality() {
+        com.ash.drishtiplatform.api.kernel.quality.Quality q = quality.getIfAvailable();
+        return q == null ? com.ash.drishtiplatform.api.kernel.quality.Quality.NONE : q;
     }
 
     @Override

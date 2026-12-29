@@ -62,6 +62,7 @@ Connecting a source, loading files, news in memory, and data out to any client. 
 | 17 | [Data out: from a token to a pandas DataFrame](17-data-out-with-arrow-flight.md) | Arrow Flight on, a token with `data:read`, a kind in pandas, Admin → Data out | written |
 | 18 | [News held in memory only](18-news-held-in-memory.md) | `mem://news`, the replenish jobs and the warm-up, what the guard refuses, a refill, the cap and Health, back to the disk lake | written |
 | 32 | [A live table from an MCP stream](32-live-tables-from-an-mcp-stream.md) | the MCP client on, a feed bound in the server file, the live table that names it, the states of a feed, who calls and who may read, Health | written |
+| 33 | [Data quality: checks, a data hold and an issue](33-data-quality-checks-and-holds.md) | the rules of a kind, a rule made to hold in your override, a load checked, the date held and an official publish refused, the issue, the release | written |
 
 ### Build
 

@@ -18,7 +18,7 @@
 
 The brush of a linked panel: a range dragged on a line or area, a rectangle on a scatter, marks picked on bars, rows and points; touch and keys on every kind (loaded only by a page that says interact)
 
-Bundle `elements/drishti-linked-brush/drishti_linked_brush.js`, global `Drishti.elements.linked_brush`, declarations `elements/drishti-linked-brush/drishti-linked-brush.d.ts`; layer 4, stability [preview](../POLICY.md#stability-tiers), since 4.0.0, bundle 31,823 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-linked-brush/drishti_linked_brush.js`, global `Drishti.elements.linked_brush`, declarations `elements/drishti-linked-brush/drishti-linked-brush.d.ts`; layer 4, stability [preview](../POLICY.md#stability-tiers), since 4.0.0, bundle 31,867 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|

@@ -18,7 +18,7 @@
 
 Events in the page and across tabs: topics with wildcards, publish and subscribe, request and reply, streams as async iterators, typed topics and checked kinds, routes between the page and its tabs, the frame protocol, flow control into a grid, metrics, the trace and one clock for every timer
 
-Bundle `elements/drishti-events-core/drishti_events_core.js`, global `Drishti.elements.events_core`, declarations `elements/drishti-events-core/drishti-events-core.d.ts`; layer 2, stability [stable](../POLICY.md#stability-tiers), since 3.7.0, bundle 92,669 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-events-core/drishti_events_core.js`, global `Drishti.elements.events_core`, declarations `elements/drishti-events-core/drishti-events-core.d.ts`; layer 2, stability [stable](../POLICY.md#stability-tiers), since 3.7.0, bundle 92,706 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|
@@ -1223,7 +1223,7 @@ What a publish answers once it is delivered.
 | Name | Type | Meaning |
 |---|---|---|
 | `id` | `string` | the message's id |
-| `topic` | `string` |  |
+| `topic` | `string` | the topic published to |
 | `time` | `number` | when it was published |
 | `to` | `string[]` | the scopes it went to |
 | `acked` | `boolean` | a server acknowledged it (always true for the page and the tabs once sent) |
@@ -1262,7 +1262,7 @@ The options of a publish.
 | `[ack]` | `boolean` | wait for a server's acknowledgement (default true to a server) |
 | `[queue='memory']` | `('memory'\|'persist'\|boolean)` | while not connected: held in memory, kept on disk, or false: fail at once |
 | `[ttlMs]` | `number` | dropped from the queue when older |
-| `[signal]` | `AbortSignal` |  |
+| `[signal]` | `AbortSignal` | aborting it drops a message still waiting in the queue |
 
 ### `RequestOptions` : `Object`
 
@@ -1270,11 +1270,11 @@ The options of a request.
 
 | Name | Type | Meaning |
 |---|---|---|
-| `[timeoutMs=10000]` | `number` |  |
+| `[timeoutMs=10000]` | `number` | how long to wait for the answer |
 | `[signal]` | `AbortSignal` | aborting tells the server (cancel) |
 | `[to]` | `(string\|string[])` | the scope (default: the routes) |
-| `[kind]` | `string` |  |
-| `[meta]` | `Object&lt;string, string&gt;` |  |
+| `[kind]` | `string` | the name of the data's shape |
+| `[meta]` | `Object&lt;string, string&gt;` | headers |
 
 ### `EventsOptions` : `Object`
 
@@ -1325,10 +1325,10 @@ The clock every part of the library reads.
 | Name | Type | Meaning |
 |---|---|---|
 | `now` | `function(): number` | ms since 1970 |
-| `setTimeout` | `function(Function, number): *` |  |
-| `clearTimeout` | `function(*): void` |  |
+| `setTimeout` | `function(Function, number): *` | as the platform's setTimeout |
+| `clearTimeout` | `function(*): void` | cancels a timer of this clock |
 | `requestFrame` | `function(Function): *` | the next animation frame (a timer of 16 ms where the page has none) |
-| `cancelFrame` | `function(*): void` |  |
+| `cancelFrame` | `function(*): void` | cancels a frame asked for with requestFrame |
 | `random` | `function(): number` | a number in [0, 1) |
 | `hidden` | `function(): boolean` | whether the page is hidden (no animation frames come then) |
 
@@ -1338,13 +1338,13 @@ A clock a test moves by hand.
 
 | Name | Type | Meaning |
 |---|---|---|
-| `now` | `function(): number` |  |
-| `setTimeout` | `function(Function, number): number` |  |
-| `clearTimeout` | `function(*): void` |  |
-| `requestFrame` | `function(Function): number` |  |
-| `cancelFrame` | `function(*): void` |  |
+| `now` | `function(): number` | the test's time in ms |
+| `setTimeout` | `function(Function, number): number` | a timer on the test's time |
+| `clearTimeout` | `function(*): void` | cancels a timer |
+| `requestFrame` | `function(Function): number` | a frame that runs when frame() is called |
+| `cancelFrame` | `function(*): void` | cancels a frame |
 | `random` | `function(): number` | seeded |
-| `hidden` | `function(): boolean` |  |
+| `hidden` | `function(): boolean` | whether setHidden(true) was last called |
 | `tick` | `function(number): number` | moves time on by ms, running every timer that falls due (in time order, timers set on the way included); answers how many ran |
 | `frame` | `function(): number` | runs the animation frames asked for so far (time does not move); answers how many ran |
 | `runAll` | `function(number): number` | runs timers until none is left (at most `limit`, default 100,000, so a timer that sets itself again cannot hang a test); answers how many ran |

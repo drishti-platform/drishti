@@ -18,7 +18,7 @@
 
 The events inspector: the live topics, the flow and the trace of a drishti-events Events, on drishti-grid (loaded on demand)
 
-Bundle `elements/drishti-events-inspector/drishti_events_inspector.js`, global `Drishti.elements.events_inspector`, declarations `elements/drishti-events-inspector/drishti-events-inspector.d.ts`; layer 3, stability [stable](../POLICY.md#stability-tiers), since 3.7.0, bundle 17,915 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-events-inspector/drishti_events_inspector.js`, global `Drishti.elements.events_inspector`, declarations `elements/drishti-events-inspector/drishti-events-inspector.d.ts`; layer 3, stability [stable](../POLICY.md#stability-tiers), since 3.7.0, bundle 18,012 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|

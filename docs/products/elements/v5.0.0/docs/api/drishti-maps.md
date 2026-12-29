@@ -18,7 +18,7 @@
 
 Geography with no chart: the projections (Equal Earth, Albers, a fitted conic), the world's continents and sub-regions, the loader of the vendored Natural Earth shapes (the world and every country's first-level regions, read on demand) and the map helper a view's map panels draw with
 
-Bundle `elements/drishti-maps/drishti_maps.js`, global `Drishti.elements.maps`, declarations `elements/drishti-maps/drishti-maps.d.ts`; layer 4, stability [stable](../POLICY.md#stability-tiers), since 3.7.0, bundle 50,149 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-maps/drishti_maps.js`, global `Drishti.elements.maps`, declarations `elements/drishti-maps/drishti-maps.d.ts`; layer 4, stability [stable](../POLICY.md#stability-tiers), since 3.7.0, bundle 50,198 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|
@@ -320,9 +320,9 @@ Returns `Object`.
 | `[selected]` | `string[]` | the places a cross-filter keeps (the others dimmed) |
 | `[bubbles]` | `Array&lt;{code: string, lon: number, lat: number, value: number, name: string, text: string}&gt;` | a layer of circles sized by value, each at a place (code) or a longitude and latitude |
 | `[legend]` | `string` | the title of the colour scale; unit: appended to a figure |
-| `[unit]` | `string` |  |
+| `[unit]` | `string` | written after a figure in a hover text |
 | `[numText]` | `function(number): string` | a figure as text (default panelCompact) |
 | `[openText]` | `string` | the hover text of a place a click opens; closedText: of one it does not |
-| `[closedText]` | `string` |  |
+| `[closedText]` | `string` | the hover text of a place that a click does not open |
 | `[width]` | `number` | the drawing's width and height in pixels (fit the map to it; default 800 by 400) |
-| `[height]` | `number` |  |
+| `[height]` | `number` | the drawing's height in pixels (default 400) |

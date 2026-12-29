@@ -30,7 +30,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * Where the host sends an answer's tables besides the caller (ENGINE_INTEGRATION_DESIGN 5.3; EN-12: the engine has no sink). {@code live}: the
+ * Where the host sends an answer's tables besides the caller (ENGINES_IN_DRISHTI.md: the engine has no sink). {@code live}: the
  * output's rows kept by key, each new answer compared with the last and the differences given a version (a live table: grids update in place
  * by key and version). {@code store}: the rows written to a lake table through the {@link OutputStore} port.
  */

@@ -23,7 +23,7 @@ import java.util.List;
 
 /**
  * A hosted engine as the engine switches see it (Admin -> Engines, {@code drishti.py engine}, the API gate, the cluster's view): one
- * registry, two kinds of entry, as ENGINE_INTEGRATION_DESIGN 5.5 says. On is a start (a new instance when the last was shut down), off a
+ * registry, two kinds of entry, as ENGINES_IN_DRISHTI.md says. On is a start (a new instance when the last was shut down), off a
  * shutdown that closes the sessions and releases the instance's threads; the registry drains the requests in flight first. An engine that
  * may not run here (blocked, not configured) refuses to start with its words, so the registry shows it blocked with them.
  */

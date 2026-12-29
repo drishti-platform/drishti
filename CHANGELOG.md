@@ -629,7 +629,7 @@ The structure release; pins: Rachana 1.7.0, Elements 3.8.1, Lake 0.9.5, Tools 1.
   `--expect-es`; with no module the PASS line names the kernel steps). Moving a running single install: `UPGRADE_FROM_SINGLE_INSTALL.md` in the Banking repository.
   The demo accounts are two (`drishti-dev-analyst` and `drishti-dev-market`); `drishti.rachana.libraries.bundled-names` names the Rachana libraries an install
   bundles; the pinned Lake is **0.9.4** (the lake files list `lake.lakes.files`, `lake.business.today`, promoted nested columns in `lake check`; the Lake wheel is
-  checked at run time against `lib/lake-wheel.pin` and installed by the operator, never by the tools). What is carried to i9f: [docs/plans/I9F_CARRY_IN.md](docs/plans/I9F_CARRY_IN.md).
+  checked at run time against `lib/lake-wheel.pin` and installed by the operator, never by the tools). What is carried to i9f: `docs/plans/I9F_CARRY_IN.md`.
 
 - **The module API proxy finished (KERNEL_AND_MODULES.md 9.5), banking's pass-through handlers retired onto it**: `/m/<id>/api/<path>` forwards to
   the server's `/api/v1/<prefix>/<path>` as the person for exactly the endpoints a module declares under `api:` in its `console/plugin.yaml`

@@ -30,7 +30,7 @@ import java.util.Properties;
 import java.util.function.Function;
 
 /**
- * The host's site settings (ENGINE_INTEGRATION_DESIGN 5.1): where the engine JARs are, the trust level, the licence file, where the engine
+ * The host's site settings (ENGINES_IN_DRISHTI.md): where the engine JARs are, the trust level, the licence file, where the engine
  * files are, the instances' work folders, how often health and stats are polled and data versions looked at. Every path is absolute (the
  * server anchors a relative value to {@code drishti.home}, the explicit-paths rule).
  *

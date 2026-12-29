@@ -822,11 +822,30 @@ async def health(request: Request, partial: int = 0):
     except BackendError:
         connectors = set()
     from core import channel_relay, external_lib, tmpdir
+    events_health = await _events_health(request, me)
 
     return render(request, "admin/_health_body.html" if partial else "admin/health.html", h=data, module_notes=module_notes(data), connectors=connectors, console_tmp=tmpdir.info(), console_ext=external_lib.info(),
                   watch=request.app.state.backend_watch.snapshot(), relay=channel_relay.stats(request.app), server_facts=request.app.state.server_facts.health(),
                   console_cluster=(request.app.state.cluster.snapshot() if getattr(request.app.state, "cluster", None) is not None else None),
-                  console_distribution=_console_distribution(request.app))
+                  console_distribution=_console_distribution(request.app), events_health=events_health)
+
+
+async def _events_health(request: Request, me) -> dict:
+    """The Drishti Events line: off while the console has not joined (and then nothing is asked); joined, what the server's Events Java
+    client finds (connected, unreachable, or off when the server has not joined: then the Events button cannot get a ticket). A few
+    seconds at most: the Events server is never on Health's critical path."""
+    console = request.app.state.events
+    if not console.enabled:
+        return {"state": "off", "words": console.problem or "not joined (events.enabled is off)", "url": ""}
+    try:
+        server = await request.app.state.backend.admin("GET", "/events", me, timeout=4.0)
+    except BackendError as e:
+        server = {"state": "off", "words": "this server has no Events client"} if e.status == 404 else {"state": "unreachable", "words": f"{e.code}: {e.detail}"}
+    state = server.get("state") or "off"
+    words = server.get("words") or ""
+    if state == "off" and console.mode == "ticket":
+        words += "; the console signs people in with tickets, so its Events button cannot connect until the server joins (drishti.events.client.*)"
+    return {"state": state, "words": words, "url": console.url}
 
 
 def _console_distribution(app) -> dict:

@@ -144,6 +144,12 @@ def _business_date(ctx: dict) -> dict:
             "earliest": bd.get("earliest") or "", "holidays": list(bd.get("holidays") or [])}
 
 
+def _events(request, ctx: dict, mode: str) -> dict | None:
+    """The top bar's Events button (core/events_join.py): None unless the instance joined Drishti Events and someone is signed in."""
+    events = getattr(request.app.state, "events", None)
+    return events.page(ctx.get("me"), mode) if events is not None else None
+
+
 def build(request, ctx: dict) -> dict:
     """The shell model of this request; ``ctx`` is the page's template context (the person, the brand, the servers, the business date)."""
     mode = mode_of(request, ctx)
@@ -160,6 +166,7 @@ def build(request, ctx: dict) -> dict:
             "lens_links": menus.lens_links(request) if chrome else [],
             "switcher": menus.switcher(request) if chrome else {"current": "", "lenses": []}, "servers": _servers(ctx), "packs": _packs(ctx),
             "business_date": _business_date(ctx), "notices": _notices(request), "themes": [{"id": i, "label": lab} for i, lab in THEMES],
+            "events": _events(request, ctx, mode),
             "phone": {"menus": [{"label": m["label"], "icon": m["icon"], "active": m["active"]} for m in top],
                       "tabs": [{"id": t["id"], "label": t["label"], "icon": t["icon"], "href": t["href"]} for t in tabs],
                       "tools": ["find", "approvals", "bell", "packs", "theme", "live", "account"]}}
@@ -175,7 +182,7 @@ def of_context(ctx: dict) -> dict:
         return {"mode": "bare", "path": "", "brand": {}, "user": {}, "menus": [], "section_tabs": [], "rail": [], "section_label": "",
                 "footer": {"links": []},
                 "public_nav": [], "lens_links": [], "switcher": {"current": "", "lenses": []}, "servers": {"current": None, "list": []}, "packs": [], "business_date": {}, "notices": [],
-                "themes": [], "phone": {}}
+                "themes": [], "phone": {}, "events": None}
     kept = getattr(request.state, "shell_model", None)
     if kept is None:
         kept = build(request, dict(ctx))

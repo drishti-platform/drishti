@@ -1,0 +1,31 @@
+/*
+ * Project Drishti · Any data. Any domain. One grammar.
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY AND CONFIDENTIAL.
+ *
+ * This file is the confidential and proprietary property of Ashutosh Sinha.
+ * Unauthorised copying, use, modification, distribution or disclosure of this
+ * file, via any medium, is strictly prohibited except with the express prior
+ * written permission of the copyright holder.
+ *
+ * See the LICENSE file in the root of this repository for the full terms.
+/* The Events button in the top bar (templates/terminal/_events.html, js/drishti_events-switch.js): a dot and a word; the menu with SHARE and
+   RECEIVE. Loaded only when the instance joined Drishti Events. The dot's colour is never the only sign: the button's name says the state. */
+.drishti-events-btn { display: inline-flex; align-items: center; gap: var(--d-sp-4); }
+.drishti-events-dot { display: inline-block; width: 0.6rem; height: 0.6rem; border-radius: 50%; border: 1px solid var(--d-border); background: var(--d-faint); flex: none; }
+.drishti-events-dot[data-state="connected"] { background: var(--d-ok); border-color: var(--d-ok); }
+.drishti-events-dot[data-state="unreachable"] { background: var(--d-warn); border-color: var(--d-warn); }
+.drishti-events-dot[data-state="connecting"] { background: transparent; border-color: var(--d-muted); }
+.drishti-events-menu { min-width: 17rem; max-width: min(22rem, 92vw); padding: var(--d-sp-6_4); }
+.drishti-events-h { font-weight: 600; margin-bottom: var(--d-sp-4); }
+.drishti-events-status { margin: 0 0 var(--d-sp-6_4); color: var(--d-muted); }
+.drishti-events-row { display: flex; align-items: flex-start; gap: var(--d-sp-6_4); padding: var(--d-sp-4) 0; cursor: pointer; min-height: 44px; }
+.drishti-events-row input { margin-top: 0.2rem; flex: none; }
+.drishti-events-row span { display: flex; flex-direction: column; }
+.drishti-events-row small { color: var(--d-muted); }
+.drishti-events-row .drishti-events-lock { color: var(--d-warn); }
+.drishti-events-phone .drishti-events-btn { min-height: 44px; }
+@media (max-width: 640px) { .drishti-events-btn { min-height: 44px; } .drishti-events-label { font-size: var(--d-fs-12); } }

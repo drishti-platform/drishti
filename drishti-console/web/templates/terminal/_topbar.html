@@ -36,6 +36,7 @@
   <button type="button" class="tbp-btn tbp-cmdbtn" data-phone-sheet="cmd" aria-label="Command" aria-haspopup="dialog" aria-expanded="false" aria-controls="tbpCmd"><span class="mono" aria-hidden="true">&gt;</span></button>
   <a class="tbp-title" href="{{ BASE }}/" aria-label="{{ SH.brand.product }} home"><b>{% if here.item %}{{ here.menu }} &rsaquo; {{ here.item }}{% else %}{{ SH.brand.product }}{% endif %}</b><span>{% if live0 %}Live &middot; {{ bd0.current or '' }}{% else %}As of {{ bd0.asof }}{% endif %}</span></a>
   <a class="tbp-chip{% if live0 %} on{% endif %}" href="{{ BASE }}/asof?d={% if live0 %}{{ bd0.current or '' }}{% else %}live{% endif %}&amp;next={{ request.url.path | urlencode }}" data-phone-live aria-label="{{ 'Live updates on, tap to pause' if live0 else 'Live updates paused, tap to resume' }}"><i class="tbp-dot" aria-hidden="true"></i>{{ 'Live' if live0 else 'Paused' }}</a>
+  {% with phone = true %}{% include "terminal/_events.html" %}{% endwith %}
   <button type="button" class="tbp-btn" data-phone-sheet="more" aria-label="More: business date, theme, search, account" aria-haspopup="dialog" aria-expanded="false" aria-controls="tbpMore"><i class="bi bi-three-dots-vertical" aria-hidden="true"></i></button>
 </div>
 <div class="tbp-sheet" id="tbpNav" role="dialog" aria-modal="true" aria-label="Navigation" hidden>
@@ -171,6 +172,7 @@
     {% set stream = ("live" if live else "static") if live is defined else "none" %}{% set stream_text = (("Live" if live else "Static") ~ ((", built " ~ built_ms ~ " ms") if built_ms else "")) if live is defined else "" %}<button type="button" class="asof-live{% if live_on %} on{% endif %}" data-tbar-prio="6" data-asof-live data-live-status data-live-state="{{ stream }}" data-tip="{{ live_tip }}" aria-pressed="{{ 'true' if live_on else 'false' }}"
             aria-label="{{ live_tip }}" title="{{ live_tip }}{% if stream_text %} · {{ stream_text }}{% endif %}"
             data-live-href="{{ BASE }}/asof?d=live&amp;next={{ request.url.path | urlencode }}" data-pause-href="{{ BASE }}/asof?d={{ bd.current or '' }}&amp;next={{ request.url.path | urlencode }}"><span class="ring" aria-hidden="true"><span class="dot"></span></span><span class="visually-hidden" data-live-text>{{ stream_text }}</span></button>
+    {% with phone = false %}{% include "terminal/_events.html" %}{% endwith %}{# Drishti Events: only when the instance joined (core/events_join.py) #}
     <div class="dropdown">
       {% set who = SH.user.display %}
       <button class="tool user" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="{{ who }}">

@@ -228,11 +228,14 @@ class HostPartsTest {
         assertThat(inputs(ann, Map.of(), owned()).table("items").mapped(asked)).as("no hot file").isEmpty();
     }
 
-    /** The dated-by column is the host's own: a lease with a constant. Any other column the file does not keep means no lease. */
+    /**
+     * The column of the kind's dated-by field (here OWNER, not {@code business_date}) is the host's own: a lease with a constant. A column the
+     * file does not keep, of a kind dated by another field or by none, means no lease.
+     */
     @Test
     void theDatedByColumnIsSuppliedByTheHostAndAnotherColumnTheFileLacksIsNot() throws Exception {
         List<String> asked = List.of("ID", "GROUP", "QTY", "OWNER");
-        for (String datedBy : List.of("OWNER", "business_date")) {
+        for (String datedBy : java.util.Arrays.asList("OWNER", "AS_OF", null)) {
             List<List<String>> wanted = new ArrayList<>();
             Fixtures.Kinds data = new Fixtures.Kinds() {
                 @Override
@@ -254,7 +257,7 @@ class HostPartsTest {
             };
             data.put("item", owned().sets.get("item"));
             var got = inputs(Fixtures.viewer("ann", Map.of(), Set.of()), Map.of(), data).table("items").mapped(asked);
-            if (datedBy.equals("OWNER")) {
+            if ("OWNER".equals(datedBy)) {
                 try (var file = got.orElseThrow()) {
                     assertThat(file.fields()).containsExactly(Map.entry("ID", "$id"), Map.entry("GROUP", "t:TT_GROUP"), Map.entry("QTY", "n:QTY"),
                             Map.entry("OWNER", "c:OWNER"));
@@ -262,7 +265,7 @@ class HostPartsTest {
                     assertThat(wanted.get(0)).doesNotContain("OWNER");
                 }
             } else {
-                assertThat(got).as("OWNER is not kept and not the dated-by column").isEmpty();
+                assertThat(got).as("OWNER is not kept and the kind is dated by %s", datedBy).isEmpty();
             }
         }
     }

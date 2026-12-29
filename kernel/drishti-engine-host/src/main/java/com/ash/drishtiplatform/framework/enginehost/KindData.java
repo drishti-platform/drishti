@@ -86,9 +86,12 @@ public interface KindData {
     record HostFile(java.nio.file.Path file, java.util.Set<String> numbers, java.util.Set<String> texts, java.util.Set<String> paths, long rows,
             LocalDate businessDate, Runnable release) {}
 
-    /** The field the kind's documents are dated by: on a one-date file every row has the file's business date in it. */
+    /**
+     * The field the kind's data contract says its documents are dated by ({@code dated-by}), or null when the contract says none. On a
+     * one-date file every row holds the file's business date in that field, so the host may supply it.
+     */
     default String datedBy(String kind) {
-        return "business_date";
+        return null;
     }
 
     /** One vector column with some text columns, row by row in a stable order; false when the kind keeps no such vector column. */

@@ -21,11 +21,19 @@ import com.ash.drishtiplatform.api.VectorSink;
 import com.ash.drishtiplatform.framework.common.support.VectorReads;
 import com.ash.drishtiplatform.framework.engine.source.SourceRouter;
 import com.ash.drishtiplatform.framework.enginehost.KindData;
+import com.ash.drishtiplatform.framework.packs.PackRegistry;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Function;
 
 /**
  * The engines' read API over the server's router (EN-40): a kind or lake table read the normal way (its connectors, the read order, the
@@ -36,15 +44,49 @@ final class RouterKindData implements KindData {
 
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(RouterKindData.class);
 
+    private static final ObjectMapper YAML = new ObjectMapper(new YAMLFactory());
+
     private final SourceRouter router;
     private final Duration budget;
     private final VectorReads.Options reads;
 
-    /** {@code reads}: how many files of a date a vector read may decode at once and the decoded bytes it may hold waiting. */
+    private final Function<String, Path> contracts;
+
+    /** As below with no data contracts: no column is supplied by the host. */
     RouterKindData(SourceRouter router, Duration budget, VectorReads.Options reads) {
+        this(router, budget, reads, kind -> null);
+    }
+
+    /**
+     * {@code reads}: how many files of a date a vector read may decode at once and the decoded bytes it may hold waiting;
+     * {@code contracts}: a kind's data contract file, or null when the running packs have none.
+     */
+    RouterKindData(SourceRouter router, Duration budget, VectorReads.Options reads, Function<String, Path> contracts) {
+        this.contracts = contracts;
         this.router = router;
         this.budget = budget;
         this.reads = reads;
+    }
+
+    /** The contract of a kind among the running packs' ({@code contracts/<kind>.contract.yaml}), read when asked: packs come and go. */
+    static Function<String, Path> contractsOf(PackRegistry packs) {
+        return kind -> packs.packs().stream().filter(p -> p.kinds().contains(kind) && p.dir() != null)
+                .map(p -> p.dir().resolve("contracts").resolve(kind + ".contract.yaml")).filter(Files::isRegularFile).findFirst().orElse(null);
+    }
+
+    @Override
+    public String datedBy(String kind) {
+        Path file = contracts.apply(kind);
+        if (file == null) {
+            return null;
+        }
+        try {
+            JsonNode dated = YAML.readTree(Files.readAllBytes(file)).path("dated-by");
+            return dated.isTextual() && !dated.asText().isBlank() ? dated.asText() : null;
+        } catch (IOException e) {
+            LOG.warn("engine input: the contract of {} cannot be read: {}", kind, e.toString());
+            return null;
+        }
     }
 
     private static AsOf asOf(LocalDate date) {

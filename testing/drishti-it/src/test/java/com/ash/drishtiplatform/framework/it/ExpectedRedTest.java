@@ -33,7 +33,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * The tests written first and RED on purpose (the i9b tests-first lane): each carries the annotation of drishti-testkit that names its
- * blocker from the Fable review and the JUnit tag {@code i9b-red} that keeps it out of the build (run them with
+ * blocker from the review and the JUnit tag {@code i9b-red} that keeps it out of the build (run them with
  * {@code -Ddrishti.i9b.red=true}). {@code expected-red.txt} lists every file that has one, with its blockers: the list is what the blocker
  * lanes work down. A lane that fixes a blocker deletes the annotation and the line; this guard fails on an annotated file the list does not
  * know, on a listed file with no annotation (a fixed test still listed), on blockers that differ, on a blocker that is not an id of the

@@ -5749,7 +5749,7 @@ a `text` step. *Sharing:* `POST|DELETE /{id}/share`; the token is `base64url(own
 `/build/d/{id}?share=token` previews against the viewer's own JSON or a stored entity under the viewer's rights. Binding is for
 development servers, and read-only links carry no sample contents.
 
-**Permissions** (product owner's rule). Creating, editing, checking, previewing pasted or referenced samples, and
+**Permissions.** Creating, editing, checking, previewing pasted or referenced samples, and
 exporting your own Design are open to every signed-in user. Saving to the registry or to a bound file needs the author
 right and Studio saving switched on; proposing needs the author right; approving needs the approve right; loading a
 pack is for administrators. Previews of stored entities and `source:` links keep the kind rights and field masks.

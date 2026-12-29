@@ -576,7 +576,7 @@ no WebAssembly build, and running it in a browser would mean a large download an
 4. **The UX reaches it through the server**: `drishti.pricer` in Calc, a Valuation panel bound by Sutras, and a
    what-if drawer; later, overnight batches into the lake.
 
-Design: [QUANT_SERVICE.md (a plan)](../plans/QUANT_SERVICE.md).
+It is not built.
 
 ### Consequences
 - One more container to deploy; without it, pricing is reported as not configured and nothing else changes.
@@ -682,8 +682,8 @@ Design and as-built notes: [INTEGRATION_GUIDE.md](ARCHITECTURE.md#30-the-client-
 [ADR-021](DECISIONS.md) chose to render a view on the console and send HTML to `<drishti-view>`, because a
 JavaScript renderer would be "a second implementation of every panel kind and every accessibility detail, for ever". Since then the
 ViewModel has become a published contract with a JSON Schema ([VIEWMODEL.md](VIEWMODEL.md)), hosts want Drishti screens without
-the console's HTML (their own pages, phones, frameworks), GenUI needs a screen that arrives panel by panel, and the product owner made
-a client-side renderer a first item. The reason ADR-021 gave stands: two renderers would drift. Its conclusion does not
+the console's HTML (their own pages, phones, frameworks), GenUI needs a screen that arrives panel by panel, and a client-side renderer is a first
+item. The reason ADR-021 gave stands: two renderers would drift. Its conclusion does not
 follow from it: one renderer can live in the browser.
 
 ### Decision
@@ -831,11 +831,11 @@ Drishti is a domain-free kernel that hosts modules; these are the decisions that
 | Q17 | Where the SDK and modules are published | **an internal Maven repository** (the one the build already uses) for the SDK artefacts and `.dmod` files; a module repository with search and dependency download is not built |
 | Q19 | Placement by role or by node name as the recommended default (section 4.11.1) | **by role** (`role:risk-compute`): a new node with the role is staged automatically, replacing a machine changes no placement, and roles already drive Drishti\*net access; **node names allowed** for one-off placements (a single GPU box) and shown as such in Admin |
 | Q20 | Installing a module from scripts: the CLI only, or also a standalone script | **copying the file into the modules folder**: a file operation, no server needed; no second implementation (an install command is not built) |
-| Q21 | How is Drishti divided? | **Three building blocks** (owner, 2026-11-08): the **Drishti Kernel** (Data & BI Kernel: connectors, lakes, grammar, engines, registry, cluster, Python workers; hosts server parts), the **Drishti Console** (Data & BI Console: shell, Elements, BI and pivot screens, Admin; hosts console parts; in front of one or many kernels) and **Drishti modules**; glued by `drishti-module-runtime`, the distribution file, the SDK and placement (section 1.1) |
-| Q23 | What UI statics may exist | **Drishti Elements is the one controlled set** (owner, 2026-11-08): owned by the platform, served only by the console from its signed, versioned train with SRI and CSP; modules ship no copy of Elements, no vendored library and nothing from a CDN; an Elements API range per module, refused with a reason on a mismatch; conformance and load-time hash scans; changes through the platform team with an API diff gate (section 11) |
+| Q21 | How is Drishti divided? | **Three building blocks**: the **Drishti Kernel** (Data & BI Kernel: connectors, lakes, grammar, engines, registry, cluster, Python workers; hosts server parts), the **Drishti Console** (Data & BI Console: shell, Elements, BI and pivot screens, Admin; hosts console parts; in front of one or many kernels) and **Drishti modules**; glued by `drishti-module-runtime`, the distribution file, the SDK and placement (section 1.1) |
+| Q23 | What UI statics may exist | **Drishti Elements is the one controlled set**: owned by the platform, served only by the console from its signed, versioned train with SRI and CSP; modules ship no copy of Elements, no vendored library and nothing from a CDN; an Elements API range per module, refused with a reason on a mismatch; conformance and load-time hash scans; changes through the platform team with an API diff gate (section 11) |
 
 ### Consequences
-The console's move to Spring Boot is a plan, not a decision of this record: [CONSOLE_ON_SPRING_BOOT.md](../plans/CONSOLE_ON_SPRING_BOOT.md).
+The console's move to Spring Boot is a plan, not a decision of this record.
 
 ## ADR-030: The engines share one memory pool; each has a floor and a ceiling
 

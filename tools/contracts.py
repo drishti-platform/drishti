@@ -44,14 +44,11 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def _rel_to_contracts(path: str) -> str:
     """A replaced-by path as the README index (in docs/contracts) names it."""
-    return path.removeprefix("docs/contracts/").replace("docs/plans/contracts/", "../plans/contracts/")
+    return path.removeprefix("docs/contracts/")
 
 
 def contract_path(name: str) -> str:
-    """The repository path a name in tools/contracts.policy.yaml (relative to docs/contracts) points at: a built contract stays in
-    docs/contracts, one not built yet lives in docs/plans/contracts (NSET.md, TVAL.md ...); a name found in neither is read as built."""
-    if not (ROOT / "docs" / "contracts" / name).is_file() and (ROOT / "docs" / "plans" / "contracts" / name).is_file():
-        return "docs/plans/contracts/" + name
+    """The repository path a name in tools/contracts.policy.yaml (relative to docs/contracts) points at."""
     return "docs/contracts/" + name
 PACKS = ROOT / "config" / "packs"
 TESTDATA = ROOT / "data" / "testdata"

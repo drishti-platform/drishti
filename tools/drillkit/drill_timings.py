@@ -130,7 +130,7 @@ _streak = {"n": 0, "tripped": False}
 
 
 def setup_streak(report) -> bool:
-    """The drill's set-up rule (Fable's i9b design): DRILL_SETUP_ERRORS_MAX (3) set-up errors in a row abort the part: the controller
+    """The drill's set-up rule (the i9b drill design): DRILL_SETUP_ERRORS_MAX (3) set-up errors in a row abort the part: the controller
     writes the reason to DRILL_ABORT_FILE once and the drill stops the part by its process group. A test that reaches its call resets the
     count. Returns True when this report tripped it."""
     limit, path = int(os.environ.get("DRILL_SETUP_ERRORS_MAX") or 0), os.environ.get("DRILL_ABORT_FILE")

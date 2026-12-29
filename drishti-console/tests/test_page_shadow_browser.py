@@ -23,7 +23,7 @@ To measure and list the gaps (first run, and after a painter release):
 
     DRISHTI_TEST_SHADOW_RECORD=1 pytest drishti-console/tests/test_page_shadow_browser.py
 
-Each test is small and independent and marked ``spread``, as the panel parity suite's. The gap sets are read by the Fable pre-drill
+Each test is small and independent and marked ``spread``, as the panel parity suite's. The gap sets are read by the pre-drill
 review; the drill is refused while ``page_compare.open_gaps()`` holds a gap the owner has not accepted (test_page_shadow_ratchet.py)."""
 import asyncio
 import os

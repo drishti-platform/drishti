@@ -96,7 +96,7 @@ and the per-store documents; bulk intake is the parallel lake loader ([section 1
     - [4.17 Configuration reference](#417-configuration-reference)
     - [4.18 Build plan](#418-build-plan)
     - [4.19 Tests](#419-tests)
-    - [4.20 Open questions for the product owner](#420-open-questions-for-the-product-owner)
+    - [4.20 Open questions](#420-open-questions)
     - [4.21 Built: R1 to R4](#421-built-r1-to-r4)
 5. [The content store: user content every node reaches](#5-the-content-store-user-content-every-node-reaches)
     - [5.1 The problem](#51-the-problem)
@@ -879,7 +879,7 @@ kept. The path index remains available if a very large view ever needs it.
 
 Status: **built**; the implementation notes say where
 the build differs from the design. Written 2026-10-20 from the
-design agreed with the product owner. Related: [ARCHITECTURE.md section 5](ARCHITECTURE.md#5-walk-through-one-request) (a command becomes a screen),
+design. Related: [ARCHITECTURE.md section 5](ARCHITECTURE.md#5-walk-through-one-request) (a command becomes a screen),
 [CLUSTER_GUIDE.md](../guides/CLUSTER_GUIDE.md#1-several-servers-as-one-drishtinet) (forwarding), CLUSTER_GUIDE.md section 10 (slices and owners),
 [CLUSTER_GUIDE.md](../guides/CLUSTER_GUIDE.md#14-scale-strategy-for-one-server) (the history row of its table), [section 3](#3-lake-iceberg-apache-iceberg-on-iceberg-core-with-no-hadoop),
 [CASSANDRA_CONNECTOR.md](../../plugins/drishti-plugin-cassandra/README.md).
@@ -997,7 +997,7 @@ same `DRS-4022` (section 15.5); the console shows it on the terminal page too.
 ```
 
 The console's `/go` (`routes/terminal_routes.py`) redirects to **`/v/{kind}/{id}/history?days=30`** (or `?from=&to=`, plus `&diff=1`).
-`/v/{kind}/{id}?days=30` is accepted too and redirects there (303), so the short link the product owner wrote works. The route is
+`/v/{kind}/{id}?days=30` is accepted too and redirects there (303), so the short link works. The route is
 declared before `/v/{kind}/{id_:path}`, as `/about` and `/panels` are. A pick list carries `days` through `/s?q=…&days=30`.
 
 #### 4.4 Type-ahead, history and aliases
@@ -1710,7 +1710,7 @@ than 10,000 entities, deletes its folder at the end and exits 1 on a missed targ
 
 ### 22. Open questions
 
-All four were decided by the product owner on 2026-10-20, before the build started.
+All four are settled.
 
 1. **"As first reported."** Should a mode show each day as it was known at the end of that day (bitemporal, for audit), beside "latest"
    and "known at K"? It needs one time-travel layout per day on Delta and Iceberg: affordable for 30 days, not for 366.
@@ -1751,7 +1751,7 @@ Status: **built.** The engine is part of Drishti Lake ([github.com/drishti-platf
 
 ### 3.15 Two connectors: Drishti tables and external tables
 
-The product owner (2026-10-20): Drishti needs **a connector for Iceberg tables Drishti writes and one for Iceberg tables
+Drishti needs **a connector for Iceberg tables Drishti writes and one for Iceberg tables
 it does not write**. Both run on `lake-iceberg` (the `iceberg` connector also on the `library` engine; `iceberg-external` refuses it); they differ in what they expect of a table.
 
 | | `iceberg` (Drishti tables) | `iceberg-external` (anyone's tables) |
@@ -1797,7 +1797,7 @@ lake-iceberg whichever engine wrote it, on local disk and in S3 alike.
 
 ### Connector and data-source review (standards)
 
-Other connectors, reviewed against the rule that each format or protocol comes from its official library. Open items, most serious first. **L** needs the product owner's decision.
+Other connectors, reviewed against the rule that each format or protocol comes from its official library. Open items, most serious first. **L** needs a design decision.
 
 | # | Where | Finding | Size / recommendation |
 |---|---|---|---|
@@ -1825,7 +1825,7 @@ the screen), [DEVELOPER_GUIDE.md](../guides/DEVELOPER_GUIDE.md#10-connectors-cho
 
 ### 4.1 The ask, in one paragraph
 
-Today a connector brings data that already exists somewhere: a lake, a database, a queue, a web service. The product owner wants
+Today a connector brings data that already exists somewhere: a lake, a database, a queue, a web service. Reactive connectors are
 connectors that **compute** their answer: a sum over any group of series, a what-if figure for a record that is not saved, the effect of
 an amendment on a group's total. The computation runs **when someone asks**, and **again when something changes** (a saved edit, a
 message on Kafka, a schedule). Packs stay exactly as they are (kinds, routes, screens); the connector carries the execution and the
@@ -1834,7 +1834,7 @@ for the same business date, and each panel says on its own if its source failed.
 
 ### 4.2 Decisions this design rests on
 
-| # | Decision (product owner, 2026-10-24) | What it means here |
+| # | Decision | What it means here |
 |---|---|---|
 | 1 | **Packs stay as they are.** "Connector can be reactive, on demand, static, whatever it is." | No computation and no library is declared in a pack. A pack names kinds, routes each kind to a connector and draws screens. |
 | 2 | **A connector may be static, live, on-demand or reactive.** | One `mode:` per connector file ([section 4.3](#43-four-kinds-of-connector)). |
@@ -2103,7 +2103,7 @@ Kafka message, a resent change after a fail-over) is ignored. Recomputing is its
 
 ### 4.9 Isolation: two users never see each other's answers
 
-The product owner's question (2026-10-24): *if two users write back or ask at the same time, can their responses mix?* No. Five rules
+*If two users write back or ask at the same time, can their responses mix?* No. Five rules
 make sure of it.
 
 #### 4.9.1 The rules
@@ -2396,7 +2396,7 @@ The worker pools themselves are configured once per site, in the planned `config
 
 ### 4.19 Tests
 
-- **Isolation (the product owner's question):** two users with different entitlements request the same scope at the same instant; each
+- **Isolation:** two users with different entitlements request the same scope at the same instant; each
   receives only the result for their own signature, under their own request id; a third user with the first user's rights shares the
   first's cached result. Two users submit write-backs to one group within 100 ms; each receives only their own incremental impact;
   both see one shared result stamped with both watermarks. A request naming another user's sandbox is *not found*.
@@ -2410,7 +2410,7 @@ The worker pools themselves are configured once per site, in the planned `config
 - **Windows:** everything except the native QuantLib-Java worker runs on the Windows QA machine
   ([rupaka/README.md section 12](ARCHITECTURE.md#297-windows)).
 
-### 4.20 Open questions for the product owner
+### 4.20 Open questions
 
 1. **Default consistency.** Should every screen with a computed panel default to `consistency: snapshot` (one pin, *Update all*), or
    should `freshest` be the default and snapshot opt-in?
@@ -2867,10 +2867,7 @@ what is not shared.
 ## 7. Loading: the data inbox and the load rules (internal)
 
 The user-facing behaviour (the lake file, the inbox's folders and cycle, the `.ready` file, routing, business dates, modes, undo) is
-[DATA_LAKE_GUIDE.md](../guides/DATA_LAKE_GUIDE.md); this section keeps only how it is built and why. Requested by the product owner on
-2026-11-03 ("an automatic data loader: a `dataload/inbox` and `dataload/outbox` folder … every 10 minutes … ingest them using Java into
-Delta … a separate Maven module; it can work as a thread in the server"); the load rules decided 2026-11-04; the per-lake folders, the
-demo move and the `.ready` file's `lake:` decided 2026-11-07.
+[DATA_LAKE_GUIDE.md](../guides/DATA_LAKE_GUIDE.md); this section keeps only how it is built and why.
 
 ### 7.1 Reused, never rewritten
 

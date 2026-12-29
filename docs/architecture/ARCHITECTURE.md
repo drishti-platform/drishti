@@ -41,7 +41,7 @@ Entities and Sutras ship in the stock packs under `modules/*/packs/*/` (for exam
 
 ### 1.2 Non-goals (v1)
 - Capture or booking of records (Drishti is read-only).
-- Pricing or valuation on the server — values come from sources. A user may compute on a view in the browser with Calc ([USER_GUIDE.md](../guides/rupaka/CALC.md)); a server-side QuantLib service is proposed, not built ([QUANT_SERVICE.md (a plan)](../plans/QUANT_SERVICE.md)).
+- Pricing or valuation on the server — values come from sources. A user may compute on a view in the browser with Calc ([USER_GUIDE.md](../guides/rupaka/CALC.md)); there is no server-side QuantLib service.
 - A free-form page designer. Screens stay Sutras; the Build workbench and the Sutra Studio edit them with a preview, and the BI report designer lays out report pages ([ARCHITECTURE.md §28](#28-business-intelligence-on-the-table-layer)).
 
 ---
@@ -1113,7 +1113,7 @@ source, which owns the worker processes ([python/README.md of drishti-engines](h
 | Math, logic, text, lists, dates | `round`, `power`, `if`, `ifs`, `switch`, `let`, `left`, `split`, `regex_extract`, `sort`, `unique`, `map`, `reduce`, `edate`, `workday(d, n, calendar)`, `yearfrac(a, b, basis)`, `intck`, `intnx` | Rachana (no aggregation: `reduce` with `+` is refused in favour of `sum`) |
 | Finance on given flows, distributions | `npv`, `xnpv`, `irr`, `xirr`, `pmt`, `accrued`, `modified_duration`, `norm_dist`, `t_dist` | Rachana; `discount_factor` and `forward_rate` wait for a curve reader agreed with the quant engine |
 | MATLAB-style list analytics | `cumsum`, moving windows, `zscore`, `isoutlier`, `polyfit` | registered into Rachana, computed with the engine's `AggFunction`s |
-| Matrix functions | `mmult`, `solve`, `inverse`, `cov_matrix`, `eigen`, `pca(k)`, `cholesky` | planned, in the engine on [drishti-native](#25-drishti-native-native-maths-behind-abstractions-with-java-fallbacks)'s linear algebra ([HIGH_PERFORMANCE_NATIVE.md section 6](../plans/HIGH_PERFORMANCE_NATIVE.md#6-blas)); small matrices stay in plain Java |
+| Matrix functions | `mmult`, `solve`, `inverse`, `cov_matrix`, `eigen`, `pca(k)`, `cholesky` | planned, in the engine on [drishti-native](#25-drishti-native-native-maths-behind-abstractions-with-java-fallbacks)'s linear algebra; small matrices stay in plain Java |
 
 **The boundary.** Pricing from market data is the quant engine's job, and a figure of a module's own engine comes only from that
 engine through `measure(...)`: the catalogue never re-implements it. Python custom functions (NumPy in the
@@ -1199,16 +1199,14 @@ each edit; invalid YAML is marked at its line and the visual side keeps the last
 
 ## 25. drishti-native: native maths behind abstractions, with Java fallbacks
 
-*Product owner: "Key is we maintain abstractions and have fallbacks so we can run on any environment."* Every native integration of the
-server sits behind a Drishti interface with a pure-Java implementation that always works, so Drishti runs anywhere. It realises the seam
-of [HIGH_PERFORMANCE_NATIVE.md section 2.8](../plans/HIGH_PERFORMANCE_NATIVE.md#28-one-code-base-the-baseline-and-the-accelerated-path-side-by-side)
-on Java 25 (JNI through JavaCPP today) and keeps room for the further paths of that design (FFM, the Vector API) as further implementations of
-the same interfaces.
+The principle is to keep abstractions and fallbacks, so that Drishti runs on any environment. Every native integration of the
+server sits behind a Drishti interface with a pure-Java implementation that always works, so Drishti runs anywhere. The seam is used
+on Java 25 through JNI (JavaCPP), and a further path (FFM, the Vector API) would be one more implementation of the same interfaces.
 
 **What runs today.** Linear algebra: OpenBLAS (bundled through bytedeco for Linux and Windows x86-64) behind
 drishti-math's `ArrayBlas` seam (`math-core`, `math-native-openblas`: the Java kernels, `OpenBlasArrayBlas`, `GuardedArrayBlas`, the self-test and the breaker), with `drishti-compute`'s `compute.linalg.Blas` as the host side only (modes, status, Admin switch, cluster agreement) and the server's `server.nativelib`
 (`NativeLibraries`, `OpenBlasEngine`), with the Java kernels as the fallback, `drishti.native.blas.mode` (`auto` or `java`), Health
-DEGRADED and an alert when it falls back ([HIGH_PERFORMANCE_NATIVE.md section 6](../plans/HIGH_PERFORMANCE_NATIVE.md#6-blas)). The rest
+DEGRADED and an alert when it falls back. The rest
 of this section is the design of a module `drishti-native` that gathers every native capability into one home. **It is not built**: apart
 from the linear-algebra seam above, the interfaces it names do not exist.
 
@@ -2522,7 +2520,7 @@ general chat (every message hangs off a share or a data anchor), no social graph
 rich text, no external identities; Drishti keeps a tamper-evident record and exports it, the firm's archive is where it is retained (no WORM
 claim).
 
-Write-back follows the product owner's model: a dedicated edit queue whose worker applies updates **sequentially within a queue and
+Write-back uses one model: a dedicated edit queue whose worker applies updates **sequentially within a queue and
 concurrently across queues**, so at one moment only one edit applies to a given record. Its principles:
 
 1. Nothing is editable unless a Sutra's form says so (`save:`), field by field; masks win.

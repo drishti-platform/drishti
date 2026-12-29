@@ -12,7 +12,7 @@
 # written permission of the copyright holder.
 #
 # See the LICENSE file in the root of this repository for the full terms.
-"""The drill's parts, as data (Fable's i9b drill design; docs/architecture/TEST_HARNESS.md, "Parts and admission").
+"""The drill's parts, as data (the i9b drill design; docs/architecture/TEST_HARNESS.md, "Parts and admission").
 
 A part is a set of tests that needs the same servers: N no server, E-pristine the page walk and the snapshots (shipped content only),
 E the clients of S1 (the auth server), P the pairs of S1 and S2 (in-tree), V S2 restarted as var-all, O own servers in the three own slots,

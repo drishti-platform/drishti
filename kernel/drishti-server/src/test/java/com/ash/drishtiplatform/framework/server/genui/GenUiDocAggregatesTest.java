@@ -25,7 +25,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
- * Design D7, the gap Fable found: a fragment's doc {@code aggregates:} (Rachana 1.4.0 doc schema) says which figures the fragment adds up itself, and a fragment
+ * Design D7, the gap the review found: a fragment's doc {@code aggregates:} (Rachana 1.4.0 doc schema) says which figures the fragment adds up itself, and a fragment
  * that sums, averages or chooses a sum over a figure no contract calls additive is refused (RGK-114) as an expression's {@code sum(...)} is; counts, minima and
  * maxima pass.
  */

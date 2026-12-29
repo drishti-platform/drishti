@@ -80,7 +80,7 @@ files:
   - {path: 'docs/admin/UNDER_CONSTRUCTION.md', class: generate, lane: B, tool: 'tools/under_construction.py'}
   - {path: 'docs/architecture/ACCESS_MODEL.md', class: merge, lane: B}
   - {path: 'docs/architecture/ARCHITECTURE.md', class: keep, lane: B}
-  - {path: 'docs/architecture/COUNTERPARTY_ENGINES.md', class: move, lane: B}
+  - {path: 'docs/architecture/COUNTERPARTY_ENGINES.md', class: delete, lane: B}
   - {path: 'docs/architecture/DATA_ARCHITECTURE.md', class: keep, lane: B}
   - {path: 'docs/architecture/DECISIONS.md', class: keep, lane: B}
   - {path: 'docs/architecture/DISTRIBUTIONS.md', class: merge, lane: B}
@@ -88,11 +88,11 @@ files:
   - {path: 'docs/architecture/DOMAIN_MODULES.md', class: merge, lane: B}
   - {path: 'docs/architecture/ELEMENTS_IN_DRISHTI.md', class: merge, lane: B}
   - {path: 'docs/architecture/ENGINES_IN_DRISHTI.md', class: keep, lane: B}
-  - {path: 'docs/architecture/FIGMA_INTEGRATION.md', class: move, lane: B}
-  - {path: 'docs/architecture/FINANCIAL_CRIME.md', class: move, lane: B}
+  - {path: 'docs/architecture/FIGMA_INTEGRATION.md', class: delete, lane: B}
+  - {path: 'docs/architecture/FINANCIAL_CRIME.md', class: delete, lane: B}
   - {path: 'docs/architecture/FUNCTION_CATALOGUE.md', class: keep, lane: B}
-  - {path: 'docs/architecture/HIGH_PERFORMANCE_NATIVE.md', class: move, lane: B}
-  - {path: 'docs/architecture/IFRS9_ECL.md', class: move, lane: B}
+  - {path: 'docs/architecture/HIGH_PERFORMANCE_NATIVE.md', class: delete, lane: B}
+  - {path: 'docs/architecture/IFRS9_ECL.md', class: delete, lane: B}
   - {path: 'docs/architecture/KERNEL_AND_MODULES.md', class: keep, lane: B}
   - {path: 'docs/architecture/LENSES.md', class: keep, lane: B}
   - {path: 'docs/architecture/LIFECYCLE.md', class: keep, lane: B}
@@ -264,6 +264,7 @@ files:
   - {path: 'docs/guides/COMMAND_CATALOG.md', class: generate, lane: B, tool: 'tools/command_catalog.py'}
   - {path: 'docs/guides/DATA_GUIDE.md', class: keep, lane: A}
   - {path: 'docs/guides/DATA_LAKE_GUIDE.md', class: keep, lane: A}
+  - {path: 'docs/guides/DATA_QUALITY.md', class: keep, lane: A}
   - {path: 'docs/guides/DEVELOPER_GUIDE.md', class: keep, lane: A}
   - {path: 'docs/guides/EMBED_GUIDE.md', class: merge, lane: B}
   - {path: 'docs/guides/ENGINE_DEVELOPER_GUIDE.md', class: keep, lane: A}
@@ -337,6 +338,7 @@ files:
   - {path: 'docs/lenses/mockups/bi-depth/README.md', class: merge, lane: B}
   - {path: 'docs/lenses/mockups/hot-memory/README.md', class: merge, lane: B}
   - {path: 'docs/lenses/mockups/pivot-fields/README.md', class: merge, lane: B}
+  - {path: 'docs/lenses/mockups/quality/README.md', class: merge, lane: B}
   - {path: 'docs/lenses/mockups/ready-upload/README.md', class: merge, lane: B}
   - {path: 'docs/lenses/mockups/trading-blotter/README.md', class: merge, lane: B}
   - {path: 'docs/lenses/mockups/var-matured/README.md', class: merge, lane: B}
@@ -344,26 +346,26 @@ files:
   - {path: 'docs/loaders/external.md', class: generate, lane: A, tool: 'tools/docs/loader_docs.py'}
   - {path: 'docs/loaders/index.md', class: generate, lane: A, tool: 'tools/docs/loader_docs.py'}
   - {path: 'docs/loaders/news.md', class: generate, lane: A, tool: 'tools/docs/loader_docs.py'}
-  - {path: 'docs/plans/AI_MANAGEMENT.md', class: keep, lane: B}
-  - {path: 'docs/plans/CONSOLE_ON_SPRING_BOOT.md', class: keep, lane: B}
+  - {path: 'docs/plans/AI_MANAGEMENT.md', class: delete, lane: B}
+  - {path: 'docs/plans/CONSOLE_ON_SPRING_BOOT.md', class: delete, lane: B}
   - {path: 'docs/plans/CSV_LOADERS.md', class: delete, lane: B}
   - {path: 'docs/plans/ELEMENTS_SPLIT_RUNBOOK.md', class: delete, lane: B}
   - {path: 'docs/plans/ENGINE_INTEGRATION_DESIGN.md', class: delete, lane: B}
-  - {path: 'docs/plans/FIGMA_INTEGRATION.md', class: keep, lane: B}
-  - {path: 'docs/plans/FINANCIAL_CRIME.md', class: keep, lane: B}
+  - {path: 'docs/plans/FIGMA_INTEGRATION.md', class: delete, lane: B}
+  - {path: 'docs/plans/FINANCIAL_CRIME.md', class: delete, lane: B}
   - {path: 'docs/plans/G4_REHEARSAL.md', class: delete, lane: B}
   - {path: 'docs/plans/GAP_FORECAST.md', class: delete, lane: B}
   - {path: 'docs/plans/H2_INVENTORY.md', class: delete, lane: B}
-  - {path: 'docs/plans/HIGH_PERFORMANCE_NATIVE.md', class: keep, lane: B}
+  - {path: 'docs/plans/HIGH_PERFORMANCE_NATIVE.md', class: delete, lane: B}
   - {path: 'docs/plans/I7A_BUILD_PLAN.md', class: delete, lane: B}
   - {path: 'docs/plans/I7A_IMPACT.md', class: delete, lane: B}
   - {path: 'docs/plans/I7A_PREDRILL_REVIEW.md', class: delete, lane: B}
   - {path: 'docs/plans/I9D_DEV_PINS.md', class: delete, lane: B}
   - {path: 'docs/plans/I9F_CARRY_IN.md', class: delete, lane: B}
-  - {path: 'docs/plans/IFRS9_ECL.md', class: keep, lane: B}
+  - {path: 'docs/plans/IFRS9_ECL.md', class: delete, lane: B}
   - {path: 'docs/plans/LAUNCHER_REVIEW.md', class: delete, lane: B}
-  - {path: 'docs/plans/LENSES_PROPOSALS.md', class: keep, lane: B}
-  - {path: 'docs/plans/QUANT_SERVICE.md', class: keep, lane: B}
+  - {path: 'docs/plans/LENSES_PROPOSALS.md', class: delete, lane: B}
+  - {path: 'docs/plans/QUANT_SERVICE.md', class: delete, lane: B}
   - {path: 'docs/plans/R2_CUT_PLAN.md', class: delete, lane: B}
   - {path: 'docs/plans/RENDERER_PARITY_GAPS.md', class: delete, lane: B}
   - {path: 'docs/plans/SHADOW_GAPS.md', class: delete, lane: B}
@@ -488,6 +490,7 @@ files:
   - {path: 'docs/tutorials/30-frames-and-table-steps.md', class: keep, lane: A}
   - {path: 'docs/tutorials/31-kept-builds-and-the-build-queue.md', class: keep, lane: A}
   - {path: 'docs/tutorials/32-live-tables-from-an-mcp-stream.md', class: keep, lane: A}
+  - {path: 'docs/tutorials/33-data-quality-checks-and-holds.md', class: keep, lane: A}
   - {path: 'docs/tutorials/README.md', class: generate, lane: A, tool: 'tools/docs/help_map.py'}
   - {path: 'drishti-console/README.md', class: note, lane: C}
   - {path: 'drishti-console/web/guides/developer.md', class: merge, lane: A}

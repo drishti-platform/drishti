@@ -120,7 +120,7 @@ NORMALISE = {
     "joined-states": "a status or alert region is a row of inline parts (a graph's '6 nodes · 5 edges drawn', 'layout layered in N ms', 'frame N ms'): the Jinja side reads them joined, the painter's parts are separate text nodes, so words are compared without the spaces between parts",
     "drill-link": "the address of a drill-down row ('?dr.drill=0'): the console's no-script form of a row that opens its children; the painter opens the row by its twisty button",
     "axis-steps": "the tick labels of a chart's axis: how many fit follows the width of the box the chart is drawn in. A label the narrower drawing leaves out is no gap when both charts have the same marks and "
-                  "values and its labels are the wide one's at ONE constant step from the first, none missing (thinned_ticks); value labels, legends and titles are compared as ever (Fable 2026-12-19)",
+                  "values and its labels are the wide one's at ONE constant step from the first, none missing (thinned_ticks); value labels, legends and titles are compared as ever (review 2026-12-19)",
     "inactive-words": "an inactive cell: the console adds the words 'not active' for a screen reader, the painter says it with the tone",
 }
 

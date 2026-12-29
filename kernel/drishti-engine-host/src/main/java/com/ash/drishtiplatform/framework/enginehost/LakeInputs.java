@@ -25,6 +25,7 @@ import com.ash.drishtiplatform.api.engine.Filter;
 import com.ash.drishtiplatform.api.engine.GroupScan;
 import com.ash.drishtiplatform.api.engine.InputTable;
 import com.ash.drishtiplatform.api.engine.Inputs;
+import com.ash.drishtiplatform.api.engine.MappedInput;
 import com.ash.drishtiplatform.api.engine.Scan;
 import com.ash.drishtiplatform.api.engine.VectorScan;
 import com.ash.drishtiplatform.api.engine.VectorSink;
@@ -649,6 +650,85 @@ final class LakeInputs implements Inputs {
             String after = versions();
             if (!after.equals(version)) {
                 throw movedWhileReading(version, after);               // a commit during the read: these rows are of no one version
+            }
+        }
+
+        /**
+         * The hot date's own file, only when this caller may see all of it: one kind of one date, no row rule or site {@code where}, no
+         * asked field masked. It holds every row and field of the kind, so any doubt answers empty and the caller's rows are written for
+         * the engine instead.
+         */
+        @Override
+        public Optional<MappedInput> mapped(List<String> columns) throws EngineException {
+            if (input.open() || kinds.size() != 1 || bound.onOrBefore() || bound.field() != null) {
+                return Optional.empty();
+            }
+            String kind = kinds.get(0);
+            if (!rule(kind).all() || !where().all()) {
+                return Optional.empty();
+            }
+            for (String c : columns) {
+                if (!declared.contains(c) && !c.equals(input.vector())) {
+                    throw new EngineException("ENG-2003", Kind.REFUSED, c + " is not a declared column of " + name + "; it declares " + declared);
+                }
+                if (viewer != null && (viewer.masked(bound.column(c)) || viewer.masked(c))) {
+                    return Optional.empty();
+                }
+            }
+            LocalDate on = date;
+            java.util.NavigableSet<LocalDate> held = whole() ? data.dates(kind).orElse(null) : null;
+            if (held != null && !held.isEmpty()) {                     // per: [] reads every date: one file only when there is one date
+                if (held.size() > 1) {
+                    return Optional.empty();
+                }
+                on = held.first();
+            }
+            String idKey = input.key().size() == 1 ? input.key().get(0) : null;
+            Set<String> columnar = data.columnar(kind);
+            List<String> paths = new ArrayList<>();
+            List<String> vectors = new ArrayList<>();
+            for (String c : columns) {
+                String path = bound.column(c);
+                if (c.equals(input.vector())) {
+                    vectors.add(path);
+                } else if (columnar.isEmpty() || columnar.contains(path)) {
+                    paths.add(path);
+                } else if (!c.equals(idKey)) {
+                    return Optional.empty();
+                }
+            }
+            String before = versions();
+            Optional<KindData.HostFile> got = data.hostFile(kind, paths, vectors, on);
+            if (got.isEmpty()) {
+                return Optional.empty();
+            }
+            KindData.HostFile file = got.get();
+            boolean ok = false;
+            try {
+                if (!versions().equals(before)) {
+                    return Optional.empty();                           // a commit while it was taken: the written read sorts it out
+                }
+                verify(before);
+                Map<String, String> fields = new LinkedHashMap<>();
+                for (String c : columns) {
+                    String path = bound.column(c);
+                    if (c.equals(input.vector())) {
+                        fields.put(c, "v:" + path);
+                    } else if (file.numbers().contains(path)) {
+                        fields.put(c, "n:" + path);
+                    } else if (file.texts().contains(path)) {
+                        fields.put(c, "t:" + path);
+                    } else {
+                        fields.put(c, "$id");                          // the key is the entity's id
+                    }
+                }
+                rowsIn.addAndGet(file.rows());
+                ok = true;
+                return Optional.of(MappedInput.held(file.file(), fields, file.release()));
+            } finally {
+                if (!ok) {
+                    file.release().run();
+                }
             }
         }
 

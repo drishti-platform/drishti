@@ -70,6 +70,21 @@ public interface KindData {
         return java.util.Set.of();
     }
 
+    /**
+     * The host's own file of the kind on the date ({@code null}: the latest), for a worker that reads it in place: only a hot date has one.
+     * {@code paths} and {@code vectors} are columns the file must hold; {@link HostFile#release} lets go of it. Empty when there is none, or
+     * the file lacks one of the columns.
+     */
+    default Optional<HostFile> hostFile(String kind, java.util.List<String> paths, java.util.List<String> vectors, LocalDate date) {
+        return Optional.empty();
+    }
+
+    /**
+     * A file held for a reader: the columns among those asked that it holds as numbers ({@code n:<path>}) and as texts ({@code t:<path>}),
+     * its rows, and what lets go of it. A vector column is the field {@code v:<path>}, its row lengths {@code l:<path>}, the ids {@code $id}.
+     */
+    record HostFile(java.nio.file.Path file, java.util.Set<String> numbers, java.util.Set<String> texts, long rows, Runnable release) {}
+
     /** One vector column with some text columns, row by row in a stable order; false when the kind keeps no such vector column. */
 
     boolean vectors(String kind, String column, List<String> texts, LocalDate date, VectorSink sink) throws Exception;

@@ -192,6 +192,35 @@ class HostPartsTest {
         assertThat(one).as("no per: the snapshot date's rows").containsExactly("2026-09-28");
     }
 
+    /**
+     * The host's own file is handed over only to a caller who sees every row and every asked field of one kind on one date; with a row
+     * rule, a site {@code where}, a masked field, or no hot file there is none, and the engine gets a written copy of the caller's rows.
+     */
+    @Test
+    void theHostFileIsGivenOnlyToACallerWhoSeesAllOfIt() throws Exception {
+        List<String> released = new ArrayList<>();
+        Fixtures.Kinds data = new Fixtures.Kinds() {
+            @Override
+            public java.util.Optional<KindData.HostFile> hostFile(String kind, List<String> paths, List<String> vectors, LocalDate date) {
+                return java.util.Optional.of(new KindData.HostFile(java.nio.file.Path.of("/hot/items.arrow"), Set.of("QTY", "AMOUNT"),
+                        Set.of("TT_GROUP", "OWNER"), 3, () -> released.add(kind)));
+            }
+        };
+        data.put("item", owned().sets.get("item"));
+        List<String> asked = List.of("ID", "GROUP", "QTY", "AMOUNT", "OWNER");
+        ViewerAccess ann = Fixtures.viewer("ann", Map.of(), Set.of());
+        try (var file = inputs(ann, Map.of(), data).table("items").mapped(asked).orElseThrow()) {
+            assertThat(file.fields()).containsExactly(Map.entry("ID", "$id"), Map.entry("GROUP", "t:TT_GROUP"), Map.entry("QTY", "n:QTY"),
+                    Map.entry("AMOUNT", "n:AMOUNT"), Map.entry("OWNER", "t:OWNER"));
+        }
+        assertThat(released).as("closing the file lets go of it").containsExactly("item");
+        assertThat(inputs(Fixtures.viewer("bob", Map.of("item", Fixtures.eq("TT_GROUP", "A")), Set.of()), Map.of(), data).table("items").mapped(asked))
+                .as("a row rule").isEmpty();
+        assertThat(inputs(Fixtures.viewer("bob", Map.of(), Set.of("OWNER")), Map.of(), data).table("items").mapped(asked)).as("a masked field").isEmpty();
+        assertThat(inputs(ann, Map.of("items", Fixtures.eq("OWNER", "cy")), data).table("items").mapped(asked)).as("the site's where").isEmpty();
+        assertThat(inputs(ann, Map.of(), owned()).table("items").mapped(asked)).as("no hot file").isEmpty();
+    }
+
     @Test
     void rowRulesTheSitesWhereAndMasksAreAppliedBeforeDelivery() throws Exception {
         ViewerAccess bob = Fixtures.viewer("bob", Map.of("item", Fixtures.eq("TT_GROUP", "A")), Set.of("OWNER"));

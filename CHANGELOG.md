@@ -17,6 +17,8 @@
 
 ## Unreleased
 
+- **Python engines read hot data in place.** The server hands a module's engine the hot date's own file when the caller sees every row and field of
+  the data and the engine asks for it; callers with a row rule or a masked field get a written copy of their rows, as before.
 - **A module's start-up work can wait for the cluster too.** A builder of hot files hears when the node's warm-up starts (on a Drishti\*net member, once its members have
   settled), so work done once per cluster at start runs only on the member that builds the date ahead.
 - **Elements 4.2.1 is vendored** (`vendor/drishti-elements/4.2.1/`, replacing 4.2.0; the renderer folder is `static/render/4.2.1/`): a chart category the

@@ -91,4 +91,26 @@ class PrincipalAccessGrantsTest {
         assertThat(of(g, NONE, "desk-y").signature()).isNotEqualTo(of(g, NONE, "desk-y-sum").signature()).isNotEqualTo(Visibility.Grants.ALL.signature());
         assertThat(of(g, NONE, "desk-y", "desk-y").signature()).isEqualTo(of(g, NONE, "desk-y").signature());
     }
+
+    /** Security off: the entries limit nobody, exactly as without them (the module warns at start and on Admin → Health); on, the same entries limit. */
+    @Test
+    void securityOffWithEntriesIsEveryNodeAsWithoutThem() {
+        GrantEntries none = new GrantEntries(new MockEnvironment().withProperty("drishti.security.enabled", "false"));
+        assertThat(of(entries(false), NONE, "desk-y")).isEqualTo(of(none, NONE, "desk-y")).isEqualTo(Visibility.Grants.ALL);
+        assertThat(of(entries(true), NONE, "desk-y").all()).isFalse();
+    }
+
+    /** What Engines.grants answers and what the engine is given are one computation: NodeGrants over the engine file and the same caller. */
+    @Test
+    void theEnginesGrantsAreTheGrantsTheEngineReceives() {
+        EngineFile file = org.mockito.Mockito.mock(EngineFile.class);
+        EngineFile.Access access = org.mockito.Mockito.mock(EngineFile.Access.class);
+        org.mockito.Mockito.when(file.access()).thenReturn(access);
+        org.mockito.Mockito.when(access.grants()).thenReturn(NONE);
+        PrincipalAccess caller = new PrincipalAccess(new Principal("u", List.of("desk-y-sum")), mock(Entitlements.class), null, Map.of(), entries(true));
+        assertThat(com.ash.drishtiplatform.framework.enginehost.NodeGrants.of(file, caller)).isEqualTo(caller.grants(NONE))
+                .isEqualTo(of(entries(true), NONE, "desk-y-sum"));
+        org.mockito.Mockito.when(access.grants()).thenReturn(null);
+        assertThat(com.ash.drishtiplatform.framework.enginehost.NodeGrants.of(file, caller)).as("a file without grants gives none").isNull();
+    }
 }

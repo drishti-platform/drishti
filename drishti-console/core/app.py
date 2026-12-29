@@ -384,7 +384,7 @@ def create_app(settings: Settings) -> FastAPI:
     from routes import quality_routes
     from routes import data_out_routes
     from routes import elements_routes, render_routes
-    from routes import explain_routes, genui_routes
+    from routes import explain_routes, genui_app_routes, genui_routes
     from routes import admin_commands_routes, admin_engines_routes, artifact_routes, changes_routes, live_routes, compute_admin_routes, data_routes, datamap_routes, drafts_routes, functions_routes, history_routes, phone_routes, lake_maint_routes, lake_routes, net_routes
 
     def _warm_help(app) -> None:
@@ -834,6 +834,7 @@ def create_app(settings: Settings) -> FastAPI:
     from routes import module_word_routes
     app.include_router(module_word_routes.router)      # the word MODULE, My modules, a module's commands, /view/<kind> (i9f module model)
     app.include_router(genui_routes.router)            # the board page and My boards: only while the server's drishti.genui.enabled answers (API_REFERENCE.md section 41)
+    app.include_router(genui_app_routes.router)        # applications: their shell and review (GENUI_GUIDE applications), behind the same switch
     from routes import sandbox_routes
 
     app.include_router(sandbox_routes.router)          # GenUI code panels: the four calls of the sandbox host library, forwarded as the person (L3 contract 4.1)

@@ -1893,7 +1893,7 @@ public final class HostedEngine implements AutoCloseable {
         return k == null ? 0 : k.purge();
     }
 
-    /** The inputs of one session: its snapshot's date, its viewer (null: shared). */
+    /** One session's inputs: its date, its viewer. No signature (isolation shared, a declared call): every row, no grants, so the lease is allowed; each request's Visibility carries its caller's filters and node grants. */
     private LakeInputs inputsFor(Sessions.Key key) {
         String date = key.snapshot().dimensions().get("date");
         ViewerAccess v = key.signature() == null ? null : viewers.get(key.signature());

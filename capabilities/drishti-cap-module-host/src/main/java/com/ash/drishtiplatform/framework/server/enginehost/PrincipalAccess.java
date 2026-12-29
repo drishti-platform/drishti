@@ -43,7 +43,9 @@ final class PrincipalAccess implements ViewerAccess {
     private final Entitlements entitlements;
     private final PackRegistry packs;
     private final Map<String, RowRule> rules = new java.util.concurrent.ConcurrentHashMap<>();
-    /** Row rules a module supplies for this one ask, by kind (rule text): they narrow the role's own rule, never widen it. */
+    /** Where the caller's node grants are read from; null: they see no node. */
+    private final GrantEntries grantEntries;
+        /** Row rules a module supplies for this one ask, by kind (rule text): they narrow the role's own rule, never widen it. */
     private final Map<String, String> moduleRows;
 
     PrincipalAccess(Principal principal, Entitlements entitlements, PackRegistry packs) {
@@ -57,6 +59,12 @@ final class PrincipalAccess implements ViewerAccess {
      * @throws IllegalArgumentException when a rule is not a row predicate
      */
     PrincipalAccess(Principal principal, Entitlements entitlements, PackRegistry packs, Map<String, String> moduleRows) {
+        this(principal, entitlements, packs, moduleRows, null);
+    }
+
+    /** As above, with the settings the caller's node grants are read from ({@link #grants}; null: no node). */
+    PrincipalAccess(Principal principal, Entitlements entitlements, PackRegistry packs, Map<String, String> moduleRows, GrantEntries grantEntries) {
+        this.grantEntries = grantEntries;
         this.principal = principal;
         this.entitlements = entitlements;
         this.packs = packs;
@@ -143,6 +151,19 @@ final class PrincipalAccess implements ViewerAccess {
             Optional<Filter> fb = b.asFilter();
             return fa.isPresent() && fb.isPresent() ? Optional.of(new Filter.And(List.of(fa.get(), fb.get()))) : Optional.empty();
         }
+    }
+
+    /** The union of the caller's roles' entries under {@code from} (one rule: {@link NodeGrants#union}); every node with security off. */
+    @Override
+    public com.ash.drishtiplatform.api.engine.Visibility.Grants grants(com.ash.drishtiplatform.api.engine.host.EngineFile.GrantsFrom from) {
+        if (grantEntries == null) {
+            return com.ash.drishtiplatform.api.engine.Visibility.Grants.NONE;
+        }
+        if (!grantEntries.securityOn()) {
+            return com.ash.drishtiplatform.api.engine.Visibility.Grants.ALL;
+        }
+        Map<String, Map<String, String>> entries = grantEntries.entries(from.from());
+        return com.ash.drishtiplatform.framework.enginehost.NodeGrants.union(from, principal.roles(), entries::get);
     }
 
     @Override

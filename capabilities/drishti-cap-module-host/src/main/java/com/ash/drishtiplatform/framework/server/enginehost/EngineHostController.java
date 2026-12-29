@@ -70,7 +70,10 @@ public class EngineHostController {
     private final PackRegistry packs;
     private final EngineRegistry registry;
 
-    public EngineHostController(EngineHost host, Entitlements entitlements, PackRegistry packs, EngineRegistry registry) {
+    private final GrantEntries grantEntries;
+
+    public EngineHostController(EngineHost host, Entitlements entitlements, PackRegistry packs, EngineRegistry registry, GrantEntries grantEntries) {
+        this.grantEntries = grantEntries;
         this.host = host;
         this.entitlements = entitlements;
         this.packs = packs;
@@ -81,7 +84,7 @@ public class EngineHostController {
     public record OutputBody(List<String> outputs, Map<String, Object> params, Map<String, String> snapshot) {}
 
     private PrincipalAccess viewer(Principal p) {
-        return new PrincipalAccess(p, entitlements, packs);
+        return new PrincipalAccess(p, entitlements, packs, Map.of(), grantEntries);
     }
 
     @GetMapping("/api/v1/engines")

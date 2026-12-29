@@ -270,11 +270,11 @@ manifest names the pack, kind, connector, key and partitions of each dataset); t
 # the first day of the counterparties (core pack: table counterparty, connector reference-store, domain reference): the table and the
 # business date (2026-07-08) come from the file's name; mode replace, so running it again replaces that day
 python3 tools/drishti.py lake build --from data/testdata/core/counterparty/counterparty.2026-07-08.jsonl.gz \
-    --mode replace-date --lake data/delta/demo
+    --mode overwrite-dates --lake data/delta/demo
 
 # the same kind under another business date: --as-of wins over the name's
 python3 tools/drishti.py lake build --from data/testdata/core/counterparty/counterparty.2026-07-08.jsonl.gz \
-    --as-of 2026-09-22 --mode replace-date --lake data/delta/demo
+    --as-of 2026-09-22 --mode overwrite-dates --lake data/delta/demo
 ```
 
 A change file holds only that day's new and changed documents, so it is not a day's state on its own: later days are the snapshot with

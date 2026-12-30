@@ -472,10 +472,30 @@ def _screen_link(request, href: str) -> str:
 def framed_page(request, lib, g, page: dict, template: str = "help/guide.html", **more):
     """A guide in the inner-page frame: the rail, the breadcrumb, the release label, the screen it is about, previous and next, related."""
     head = "analyse" if g.category.startswith("module-") else ("glossary" if g.category == help_face.GLOSSARY else g.category)
-    model = page_model(request, lib, g.slug) or {}
+    model = _offered(request, lib, g, page_model(request, lib, g.slug) or {})
     pdf = model.get("pdf") or (f"/help/pdf/{g.slug}" if _pdf_of(request, g) is not None else "")
     return render(request, template, guide=g, page=page, model=model, pdf=pdf, open_screen=_screen_link(request, model.get("screen") or ""),
                   screen="help", **_frame(request, lib, head, g.slug), **more)
+
+
+def _offered(request, lib, g, model: dict) -> dict:
+    """The page model for a person who may open the page: previous, next and related only where the head is offered to them, and the
+    crumbs of a head that is not (Administer) named without a link, for its own page answers 404."""
+    if not model:
+        return model
+
+    def open_(entry) -> bool:
+        other = lib.guides.get((entry or {}).get("slug", ""))
+        return other is not None and head_open(request, lib, other)
+
+    out = {**model, "prev": model.get("prev") if open_(model.get("prev")) else None, "next": model.get("next") if open_(model.get("next")) else None,
+           "related": [r for r in model.get("related") or [] if open_(r)]}
+    if not head_open(request, lib, g):
+        sec = lib.section(g.category)
+        closed = f"/help/section/{g.category}"
+        out["breadcrumb"] = [{"name": sec["name"] if c["name"] == g.category else c["name"], "href": ""} if c["href"] == closed else c
+                             for c in model.get("breadcrumb") or []]
+    return out
 
 
 def _pdf_of(request, guide):

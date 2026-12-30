@@ -19,6 +19,7 @@ import re
 import yaml
 
 from conftest import help_pages
+from core.auth import Identity
 from core import elements_pin  # noqa: E402  (the vendored Drishti Elements)
 
 CONSOLE = Path(__file__).resolve().parent.parent
@@ -489,6 +490,24 @@ def test_every_split_document_is_on_its_pages_once_and_its_targets_resolve():
             if anchor and lib.guides[page].kind != "document" or anchor and "#" in where:
                 ids = lib.render(page)["html"]
                 assert f'id="{anchor}"' in ids, f"{table}.{key}: {target} -> {where}: the page has no such anchor"
+
+
+def test_administer_page_opens_by_link_for_a_plain_user_but_is_not_offered(client, monkeypatch):
+    """A section's roles: means not offered (no rail, list or search; its own page 404); a guide's roles: means secret (help.yaml)."""
+    async def plain(cookie, _backend):
+        return Identity("pat", "Pat", ("viewer",), None)
+    monkeypatch.setattr(client.app.state.auth, "current", plain)
+    for slug in ("deployment-qa", "configuration"):
+        r = client.get(f"/help/{slug}")
+        assert r.status_code == 200, slug
+        assert 'href="/help/section/administer"' not in r.text and "data-cfg-admin" not in r.text, slug
+        assert ">Administer</span>" in r.text, slug
+    assert client.get("/help/section/administer").status_code == 404
+    found = set(re.findall(r'<li><a href="/help/([\w-]+)', "".join(re.findall(r'<ol class="help-results">(.*?)</ol>',
+                                                                            client.get("/help/search", params={"q": "cluster"}).text, re.S))))
+    mine = {x["slug"] for s in _catalogue()["sections"] if s["id"] == "administer" for g in _pages({"sections": [s]}) for x in (g, *g.get("children", ()))}
+    assert found and not found & mine, found & mine
+    assert client.get("/help/capability-statement").status_code == 404
 
 
 # --- test tags (tools/test_tags.py) ---

@@ -26,7 +26,7 @@
 <div class="help-wrap help-guide hc-frame">
   {% if rail %}{{ rail_nav(rail, guide.slug) }}{% endif %}
   <div class="hc-main">
-    <nav class="crumbs help-crumbs" aria-label="Breadcrumb">{% if m.breadcrumb %}{% for c in m.breadcrumb %}<a href="{{ BASE }}{{ c.href }}">{{ c.name | product }}</a><span class="sep">/</span>{% endfor %}
+    <nav class="crumbs help-crumbs" aria-label="Breadcrumb">{% if m.breadcrumb %}{% for c in m.breadcrumb %}{% if c.href %}<a href="{{ BASE }}{{ c.href }}">{{ c.name | product }}</a>{% else %}<span>{{ c.name | product }}</span>{% endif %}<span class="sep">/</span>{% endfor %}
       {%- else %}<a href="{{ BASE }}/help">Help</a><span class="sep">/</span>{% if category %}<a href="{{ BASE }}/help/section/{{ category.id }}">{{ category.name }}</a><span class="sep">/</span>{% endif %}{% endif %}<span>{{ guide.title | product }}</span></nav>
     <article class="help-article">
       <header>

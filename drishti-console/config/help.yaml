@@ -12,6 +12,11 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
+# WHO SEES A PAGE: two rules, and no third mechanism.
+#   a section's roles: (config/sitemap.yaml help-sections:, e.g. Administer) = NOT OFFERED to others: not in the rail, on the home, in lists,
+#     search or paths, and /help/section/<id> answers 404; a link from another page still opens its guides;
+#   a guide's roles: (here, e.g. capability-statement) = SECRET: 404 at its own address, and not listed or searched.
+#
 # The help centre's pages (2.9.11.a, mock-up help-hub/A): the main page is a search box, the most used pages and a tile per section;
 # a tile opens the section's own page (/help/section/<id>) with its pages grouped, every guide beside its tutorial and a search of that
 # section only. Every page belongs to exactly one section (tests/test_help.py). The sections themselves (their order, name, icon, line,
@@ -22,7 +27,7 @@
 #   engine: the compute engine the page is about (config/engines.yaml): left out while the engine runs on no server (an administrator
 #           sees it greyed instead); Help is documentation, open to anyone who can open Help, whatever an engine's opens: (its catalogue entry) says;
 #   pair:   the tutorial drawn beside a guide on its row (the tutorial is a page of the same group);
-#   roles:  only people with one of these roles (or an administrator) see the page: hidden from the sections and search, 404 at its address.
+#   roles:  SECRET (see the rule above): only these roles (or an administrator) open the page at all; everyone else gets 404 at its address.
 #   domain: the domain module the page belongs to (core, external_data, news_and_events, reference_data, an application's module; config/docs-features.yaml agrees): while that
 #           module is off for the person the page is not listed, searched or served (a module's own Help file: its pages are its own);
 # A group's words: the command words shown beside its title.

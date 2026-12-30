@@ -116,7 +116,11 @@ def test_the_sandbox_site_answers_503_until_its_status_is_known():
     async def inner(scope, receive, send):
         seen.append(scope["path"])
 
-    app = SimpleNamespace(state=SimpleNamespace(sandbox_status={}))     # no answer yet
+    class Down:                                                         # a server that does not answer yet: the status stays unknown
+        async def sandbox_status(self, ident):
+            raise ConnectionError("not up")
+
+    app = SimpleNamespace(state=SimpleNamespace(sandbox_status={}, backend=Down(), auth=SimpleNamespace(service=lambda: None)))
     host = edge.SandboxHost(inner, owner=app)
     for path in A.WASM_WORKERS + (f"/static/modules/risk/{'0' * 64}/browser/var_preview.py", "/pyodide/314.0.7/pyodide.mjs"):
         out = []

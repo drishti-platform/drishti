@@ -89,6 +89,18 @@ class ArchiveCapsTest(unittest.TestCase):
             list(part.lines())
         self.assertCap(cm, "max-member-mb")
 
+    def test_a_feed_line_over_the_line_cap_is_stopped_and_a_tars_parts_share_its_counts(self):
+        f = self.dir / f"trade.{DAY}.jsonl"
+        f.write_bytes(b" " * (3 << 20))                                   # three MB and no newline
+        with self.caps(max_line_mb=1), self.assertRaises(archives.LimitError) as cm:
+            list(FF.Part(f, "trade", DAY).lines())
+        self.assertCap(cm, "max-line-mb")
+        tar = _tar(self.dir / "two.tar", {f"trade/{DAY}/a.jsonl": b'{"id":"A"}\n', f"trade/{DAY}/b.jsonl": b'{"id":"B"}\n'})
+        parts = FF.read_table(tar)[DAY]
+        self.assertEqual(len(parts), 2)
+        self.assertIs(parts[0].tally, parts[1].tally)
+        self.assertEqual([l for p in parts for l in p.lines()], ['{"id":"A"}', '{"id":"B"}'])
+
     def test_a_tar_with_too_many_entries_is_refused(self):
         tar = _tar(self.dir / "trade.tar", {f"trade/{DAY}/p{i}.jsonl": b'{"id":"T"}\n' for i in range(5)})
         with self.caps(max_members=3), self.assertRaises(archives.LimitError) as cm:

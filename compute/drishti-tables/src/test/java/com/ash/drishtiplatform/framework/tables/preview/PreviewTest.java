@@ -166,4 +166,28 @@ class PreviewTest {
         assertThat(((Number) r.rows().get(0).get(3)).doubleValue()).isEqualTo(1_250_000.0);
         assertThat(r.rows()).extracting(x -> x.get(4)).containsExactly("trading", null, null);
     }
+
+    @Test
+    void aSampleIsHeldToTheLoadersArchiveCaps() throws Exception {
+        byte[] wide = new byte[3 << 20];
+        java.util.Arrays.fill(wide, (byte) ' ');                                       // three MB and no newline
+        Path gz = dir.resolve("wide.jsonl.gz");
+        try (OutputStream o = new GZIPOutputStream(Files.newOutputStream(gz))) {
+            o.write(wide);
+        }
+        try {
+            System.setProperty("lake.archive.max-ratio", "2");
+            org.assertj.core.api.Assertions.assertThatThrownBy(() -> Preview.read(gz, 10))
+                    .isInstanceOf(java.io.IOException.class)
+                    .hasMessageContaining("lake.archive.max-ratio");
+            System.clearProperty("lake.archive.max-ratio");
+            System.setProperty("lake.archive.max-line-mb", "1");
+            org.assertj.core.api.Assertions.assertThatThrownBy(() -> Preview.read(gz, 10))
+                    .isInstanceOf(java.io.IOException.class)
+                    .hasMessageContaining("lake.archive.max-line-mb");
+        } finally {
+            System.clearProperty("lake.archive.max-ratio");
+            System.clearProperty("lake.archive.max-line-mb");
+        }
+    }
 }

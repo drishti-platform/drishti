@@ -37,7 +37,7 @@ import pathlib
 import re
 import sys
 import tarfile
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Iterable, Iterator
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -245,15 +245,16 @@ def pack_tar(path: pathlib.Path, table: str, days: dict[str, list[pathlib.Path]]
 # ---------------------------------------------------------------------------------------------------------------------------- reading
 class _MemberStream(io.RawIOBase):
     """A tar member's bytes, decompressed as they are read (gzip members too) and held to the archive caps (``archives.capped``:
-    lake.archive.max-mb, max-ratio, max-member-mb): the archive stays open until the stream is closed."""
+    lake.archive.max-mb, max-ratio, max-member-mb; ``tally`` the archive's counts, shared by its members); the tar read through
+    ``archives.open_tar`` (its headers bounded); the archive stays open until the stream is closed."""
 
-    def __init__(self, path: pathlib.Path, member: str):
-        self._tar = tarfile.open(path, "r:")
+    def __init__(self, path: pathlib.Path, member: str, tally=None):
+        tally = tally or archives.Tally(path.name, archives.Limits.defaults(), path.stat().st_size)
+        self._tar, _ = archives.open_tar(path, "tar", tally.limits, tally.size)
         raw = self._tar.extractfile(member)
         if raw is None:
             self._tar.close()
             raise ValueError(f"{path}!/{member}: not a file in the archive")
-        tally = archives.Tally(path.name, archives.Limits.defaults(), path.stat().st_size)
         self._fh = archives.capped(raw, archives.Member(path, member, "", 0, member), tally)
 
     def readable(self) -> bool:
@@ -276,17 +277,20 @@ class Part:
     table: str
     date: str
     member: str | None = None
+    tally: object = field(default=None, compare=False, repr=False)        # a tar's counts (archives.Tally), shared by its members
 
     @property
     def label(self) -> str:
         return f"{self.path.name}!/{self.member}" if self.member else self.path.name
 
     def open(self):
-        """The part's text, decompressed (a binary stream of JSON Lines)."""
+        """The part's text, decompressed (a binary stream of JSON Lines), each line held to lake.archive.max-line-mb."""
+        limits = self.tally.limits if self.tally else archives.Limits.defaults()
         if self.member is None:
             raw = open(self.path, "rb")                                     # a .gz held to the archive caps (archives.expanded)
-            return archives.expanded(raw, self.path.name, self.path.stat().st_size)
-        return io.BufferedReader(_MemberStream(self.path, self.member), 1 << 20)   # streamed: a member is never read into memory whole (owner 2026-12-01)
+            return archives.lines(archives.expanded(raw, self.path.name, self.path.stat().st_size, limits), self.label, limits)
+        member = io.BufferedReader(_MemberStream(self.path, self.member, self.tally), 1 << 20)  # streamed: never read into memory whole (owner 2026-12-01)
+        return archives.lines(member, self.label, limits)
 
     def lines(self) -> Iterator[str]:
         """The part's non-blank lines, newline off."""
@@ -310,7 +314,7 @@ def read_table(path: pathlib.Path, table: str | None = None) -> dict[str, list[P
             for t, members in plan.datasets.items():
                 if table is None or t == table.lower():
                     for m in members:
-                        out.setdefault(m.date.isoformat(), []).append(Part(f, t, m.date.isoformat(), m.name))
+                        out.setdefault(m.date.isoformat(), []).append(Part(f, t, m.date.isoformat(), m.name, m.tally))
         elif low.endswith((".jsonl", ".jsonl.gz", ".ndjson", ".ndjson.gz")):
             n = filedate.parse(f.name)
             if n.error:

@@ -24,6 +24,10 @@
   new `lake.archive.max-member-mb` (20480, the bytes one entry expands to). A cap passed refuses the input naming the cap and its setting.
   Settings: `tools/settings_schemas.yaml` (`LAKE_ARCHIVE_MAX_MEMBER_MB`) and the example `base.ini`; needs the Drishti Lake release that
   carries the caps (Java and the Python wheel).
+- **A cap on the length of one line: `lake.archive.max-line-mb` (default 256).** The feed files, the table preview's samples and Drishti
+  Lake's loaders stop with a typed error naming the cap when one line of an input passes it (`LAKE_ARCHIVE_MAX_LINE_MB`,
+  `source.archive.max-line-mb` in a load file). The table preview's `.gz` samples are held to the expansion caps too, and a feed tar's
+  members share the archive's counts.
 
 ## 2.9.11.i14 (2026-12-30; tag `v2.9.11.i_14`)
 

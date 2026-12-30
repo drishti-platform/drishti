@@ -567,6 +567,7 @@ env:
   - { name: LAKE_ARCHIVE_MAX_RATIO, by: tools, default: "200", sets: "the loaders' archives (source.archive.max-ratio)", meaning: "The most an archive may expand to, as a multiple of its own size (at least 1 MB is always allowed): the zip-bomb guard" }
   - { name: LAKE_ARCHIVE_MAX_MEMBERS, by: tools, default: "100000", sets: "the loaders' archives (source.archive.max-members)", meaning: "The most entries an archive may hold" }
   - { name: LAKE_ARCHIVE_MAX_MEMBER_MB, by: tools, default: "20480", sets: "the loaders' archives and compressed files (source.archive.max-member-mb)", meaning: "The most one entry of an archive (or a .gz or .zst file) may expand to, in MB: its declared size, and what it expands to as it is read" }
+  - { name: LAKE_ARCHIVE_MAX_LINE_MB, by: tools, default: "256", sets: "the loaders' inputs, plain, compressed or archived (source.archive.max-line-mb)", meaning: "The most one line of text (a row) may hold, in MB: a reader holds a line whole to parse it" }
   - { name: DRISHTI_LOADER_HEAP, by: tools, default: 4g, sets: "drishti.py data load (the store loaders)", meaning: "The heap of the Java store loaders (Iceberg, PostgreSQL, ...)" }
   - { name: DRISHTI_TOOLS_CACHE, by: tools, default: ~, sets: "tools", meaning: "Where tools keep downloads (the MinIO binary, ...)" }
   - { name: DRISHTI_MINIO_BIN, by: tools, default: ~, sets: "S3 simulator tests", meaning: "A MinIO server binary for the lake tools' S3 tests" }

@@ -53,7 +53,9 @@ def open_zip(z, name: str, size: int):
     """A downloaded zip (``zipfile.ZipFile``), its listing held to Drishti Lake's archive guards and caps (lake.archive.max-mb,
     max-ratio, max-members, max-member-mb: ``drishti_lake.archives.checked_zip``, the one definition); returns
     ``entry(name)``, which opens one of its entries held to the caps as it is read."""
-    sys.path.insert(0, str(ROOT / "tools" / "lake"))
+    lake_tools = str(ROOT / "tools" / "lake")
+    if lake_tools not in sys.path:
+        sys.path.insert(0, lake_tools)
     import lakewheel  # noqa: F401  (the drishti-lake wheel on the path)
     from drishti_lake import archives
     tally = archives.checked_zip(z, name, size)

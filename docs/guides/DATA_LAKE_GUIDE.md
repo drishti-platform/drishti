@@ -1652,7 +1652,7 @@ one table and one date, its JSON Lines files loose; a **tar** holds `<table>/<YY
 rule for the Java and the Python loader, owned by Drishti Lake (`drishti_lake.archives` in Python): which members are read, the guards
 (absolute or `..` names, links and devices, encrypted members, nested archives, member count, size, per-entry size and ratio caps) and the
 settings that set the caps (`lake.archive.max-mb` 102400, `max-ratio` 200, `max-members` 100000, `max-member-mb` 20480; a `.gz` or `.zst`
-file is held to them too) are in Lake's [LOADER.md, Archives](https://github.com/drishti-platform/drishti-lake/blob/main/docs/guides/LOADER.md#rules-that-apply-to-every-load)
+file is held to them too; and `max-line-mb` 256, the length of one line of any input) are in Lake's [LOADER.md, Archives](https://github.com/drishti-platform/drishti-lake/blob/main/docs/guides/LOADER.md#rules-that-apply-to-every-load)
 and [STORAGE.md](https://github.com/drishti-platform/drishti-lake/blob/main/docs/guides/STORAGE.md#options-of-the-runtime). A load whose archive breaks a rule is refused whole, naming every problem, before a row is written.
 
 ```bash

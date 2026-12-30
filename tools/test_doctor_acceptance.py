@@ -655,6 +655,13 @@ def test_a_computed_kind_is_skipped_a_stored_kind_not_searched_is_asked_of_data_
         assert "/api/v1/data/sample-capital" not in asked and "/api/v1/search" in asked
         assert not [n for n, (lvl, _) in said.items() if lvl == "fail"], said
 
+        _Platform.answers = {**good, "/api/v1/data/sample-vectors/count": {"rows": 3, "total": 3, "complete": False}}
+        assert run()["SMPV sample-vectors"] == ("ok", "3+ record(s) on 2026-12-04 (DATA)"), "the count budget ran out: at least that many"
+        _Platform.answers = {**good, "/api/v1/admin/connectors": {"connectors": [{**store, "kinds": ["sample-capital"]}]},
+                             "/api/v1/data": {"datasets": [{"kind": "sample-capital", "connector": "sample_py_store"}]}}
+        said = run()
+        assert said["SMPV sample-vectors"][0] == "fail" and "not among the server's connectors" in said["SMPV sample-vectors"][1], \
+            "a carrier the pack declares that the server does not list fails, never a computed skip"
         _Platform.answers = {**good, "/api/v1/data/sample-vectors/count": {"rows": 0, "total": 0, "complete": True}}
         assert run()["SMPV sample-vectors"][0] == "fail", "a stored kind with no record fails"
         _Platform.answers = {k: v for k, v in good.items() if k != "/api/v1/data/sample-vectors"}
@@ -682,6 +689,19 @@ def test_the_search_index_rule_is_the_servers():
     assert not doctor.indexed("b", {"layout.a.search": "true"}), "a layout that names some kind decides: b is left out"
     assert doctor.indexed("b", {"layout.b.type-ahead": "NAME"}) and doctor.indexed("b", {})
     assert not doctor.indexed("scenario-pv", {}), "a bulk kind is never indexed unless its layout says so"
+    assert doctor.indexed("scenario-pv", {"layout.scenario-pv.search": "true"}), "a bulk kind with search: true is indexed"
+    assert doctor.indexed("b", {"layout.b.type-ahead": " , "}), "a blank type-ahead does not decide: the default (indexed)"
+    assert not doctor.indexed("b", {"layout.b.type-ahead": " ", "layout.a.search": "true"}), "a blank type-ahead with a layout elsewhere: left out"
+
+
+def test_searched_falls_back_to_a_search_when_the_server_cannot_say():
+    off = {"layout.k.search": "false"}
+    states = {"s": {"plugin": "delta"}, "h": {"plugin": "http"}}
+    assert not doctor.searched("k", ["s"], states, lambda c: off), "a lake store whose layout leaves the kind out: DATA"
+    assert doctor.searched("k", ["s"], states, lambda c: None), "settings unreadable: a search"
+    assert doctor.searched("k", ["s"], {}, lambda c: off), "the connector list unreadable (no plugin known): a search"
+    assert doctor.searched("k", ["s", "h"], states, lambda c: off), "a carrier that is not a lake store: a search"
+    assert doctor.searched("k", [], states, lambda c: off)
 
 
 def test_a_store_only_lake_feeds_fill_is_skipped_when_they_are_off_and_never_ran(tmp_path):
@@ -723,6 +743,28 @@ def test_a_store_only_lake_feeds_fill_is_skipped_when_they_are_off_and_never_ran
         _Platform.answers = {k: v for k, v in good.items() if k != "/api/v1/admin/feeds"}
         said = run()
         assert said["connector centralbank-store"][0] == "fail" and said["CB central-bank"][0] == "fail", "the feed list unreadable: never a skip"
+        _Platform.answers = {k: v for k, v in good.items() if k != "/api/v1/admin/connectors/centralbank-store"}
+        assert run()["connector centralbank-store"][0] == "fail", "the store's settings unreadable: never a skip"
+        _Platform.answers = {**good, "/api/v1/admin/feeds": {"feeds": [{**feed, "running": True}, other]}}
+        assert run()["connector centralbank-store"][0] == "fail", "a feed running now: never a skip"
+        _Platform.answers = {**good, "/api/v1/admin/feeds": {"feeds": [{**feed, "lastRun": "2026-12-02T18:15:00Z", "lastStatus": "partial"}, other]}}
+        assert run()["connector centralbank-store"][0] == "fail", "a partial run leaves rows with no success: a failure"
+        sick = {**store, "state": "RUNNING", "health": "DEGRADED: central-bank: no such folder"}
+        _Platform.answers = {**good, "/api/v1/admin/connectors": {"connectors": [sick]}}
+        said = run()
+        assert said["connector centralbank-store"] == ("fail", "of the module economy (pack central-banks) is RUNNING, health DEGRADED: central-bank: no such folder"), \
+            "a RUNNING store (DEGRADED) is never skipped"
+
+        # the lake proven empty only by the server: the health line ("no such folder") or no table of the lake in GET /api/v1/admin/lakes/tables
+        other_down = {**store, "health": "DOWN: the lake format is refused"}
+        demo = {"tables": [{"lake": "worldlake", "name": "central-bank", "rows": 31}, {"lake": "demo", "name": "x", "error": "no table at /d/x"}]}
+        _Platform.answers = {**good, "/api/v1/admin/connectors": {"connectors": [other_down]}, "/api/v1/admin/lakes/tables": demo}
+        assert run()["connector centralbank-store"][0] == "fail", "filled by `lake demo` (no ledger entry), feeds off, the store FAILED otherwise: a failure"
+        empty = {"tables": [{"lake": "worldlake", "name": "central-bank", "error": "no delta table at /w/central-bank"}, {"lake": "demo", "name": "x", "rows": 5}]}
+        _Platform.answers = {**good, "/api/v1/admin/connectors": {"connectors": [other_down]}, "/api/v1/admin/lakes/tables": empty}
+        assert run()["connector centralbank-store"][0] == "skip", "no table of the lake exists: proven empty"
+        _Platform.answers = {**good, "/api/v1/admin/connectors": {"connectors": [other_down]}}
+        assert run()["connector centralbank-store"][0] == "fail", "no health proof and the tables unreadable: never a skip"
     finally:
         s.shutdown()
         s.server_close()

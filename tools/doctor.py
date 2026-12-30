@@ -524,6 +524,12 @@ def platform_checks(server: str, user: str, cmd, env=None, module_packs: dict | 
             c, d = get("/api/v1/admin/feeds?runs=0")
             feeds["list"] = d["feeds"] if c == 200 and isinstance(d, dict) and isinstance(d.get("feeds"), list) else None
         return feeds["list"]
+
+    def lake_tables() -> list | None:                                 # the lakes' tables, as the server reads them, asked once (None: unreadable)
+        if "tables" not in feeds:
+            c, d = get("/api/v1/admin/lakes/tables")
+            feeds["tables"] = d["tables"] if c == 200 and isinstance(d, dict) and isinstance(d.get("tables"), list) else None
+        return feeds["tables"]
     off: dict[str, str] = {}                                         # {connector: why it is skipped}
     connectors: dict[str, str] = {}
     for module, docs in manifests.items():
@@ -539,7 +545,7 @@ def platform_checks(server: str, user: str, cmd, env=None, module_packs: dict | 
             for c in dict.fromkeys([*(row.get("connectorsDown") or []), *(row.get("connectorsOff") or [])]):
                 st = states.get(str(c))
                 if is_store(str(c), doc, states):
-                    why = feed_only_off(str(c), st, settings(str(c)) if st else None, feed_list() if st else None)
+                    why = feed_only_off(str(c), st, settings(str(c)) if st else None, feed_list() if st else None, lake_tables() if st else None)
                 else:
                     why = off_reason(str(c), st, row.get("connectorsNotConfigured") or [])
                 if why:
@@ -564,13 +570,19 @@ def platform_checks(server: str, user: str, cmd, env=None, module_packs: dict | 
                 if isinstance(d, dict) and d.get("kind"):
                     words.setdefault(str(d["kind"]), str(word))
             carriers = kind_connectors(doc, states, served)
+            declared_carriers = kind_connectors(doc, {})               # the pack's own declaration
             for kind in doc.get("kinds") or []:
                 word = words.get(str(kind))
                 if not word:
                     continue
                 by = carriers.get(str(kind)) or []
-                if not by and states:                                # the server lists no connector for it: computed, never stored
-                    out.append(_a("skip", f"{word} {kind}", f"computed on demand: no stored record (no connector of the module {module} carries it)"))
+                if not by and states:                                # the server lists no connector for it
+                    declared = declared_carriers.get(str(kind)) or []
+                    if declared:                                     # the pack names a carrier the server does not list: a failure
+                        out.append(_a("fail", f"{word} {kind}", f"no record of the module {module}'s kind {kind}: its connector(s) "
+                                      + ", ".join(declared) + " are not among the server's connectors", status))
+                    else:                                            # computed, never stored
+                        out.append(_a("skip", f"{word} {kind}", f"computed on demand: no stored record (no connector of the module {module} carries it)"))
                     continue
                 if by and all(c in off for c in by):                 # nothing that runs carries the kind: no record is asked
                     out.append(_a("skip", f"{word} {kind}", "no record asked: its connector(s) " + ", ".join(f"{c} ({off[c]})" for c in by)
@@ -638,6 +650,7 @@ BULK_KINDS = frozenset({"pnl-vector", "scenario-pv", "exposure-path", "trade-val
 def indexed(kind: str, settings: dict) -> bool:
     """The server's SearchScope.indexed over a connector's effective (flattened) settings: ``layout.<kind>.search`` decides when present; a
     non-empty ``layout.<kind>.type-ahead`` indexes; otherwise indexed unless the layout names some kind or the kind is a bulk kind."""
+    # FileSourcePlugin also maps layout.<kind>.title to type-ahead; no shipped file uses it, and a mismatch can only cause a false red
     s = settings.get(f"layout.{kind}.search")
     if s is not None:
         return str(s).strip().lower() == "true"
@@ -661,11 +674,13 @@ def searched(kind: str, running: list[str], states: dict, settings) -> bool:
     return False
 
 
-def feed_only_off(name: str, state: dict | None, settings: dict | None, feeds: list | None) -> str:
-    """Why a store not running is skipped, or "" (a failure, the rule): every kind it carries (the server's list) is a dataset of a lake
-    feed whose ``lake`` is the store's ``settings.lake``, every such feed is off in the server's resolved feed list (GET /api/v1/admin/feeds:
-    ``enabled`` false) and none ever loaded (no ``lastSuccess``, no ``rows`` in its ledger). Unreadable settings or feed list: a failure."""
-    if not isinstance(state, dict) or not isinstance(settings, dict) or feeds is None:
+def feed_only_off(name: str, state: dict | None, settings: dict | None, feeds: list | None, tables: list | None = None) -> str:
+    """Why a store not running is skipped, or "" (a failure, the rule). All must hold: the store is not RUNNING (a DEGRADED store is never
+    skipped); every kind it carries (the server's list) is a dataset of a lake feed whose ``lake`` is the store's ``settings.lake``; every such
+    feed is off in the server's resolved feed list (GET /api/v1/admin/feeds: ``enabled`` false, not ``running``) and has no run in its ledger
+    (``lastRun``, ``lastSuccess``, ``rows`` null); and the server proves the lake empty (``lake_empty``: the demo snapshot and a partial run
+    leave rows with no ledger success). Unreadable state, settings, feed list or proof: a failure."""
+    if not isinstance(state, dict) or str(state.get("state") or "") == "RUNNING" or not isinstance(settings, dict) or feeds is None:
         return ""
     lake, kinds = str(settings.get("lake") or ""), [str(k) for k in state.get("kinds") or []]
     if not lake or not kinds:
@@ -676,12 +691,27 @@ def feed_only_off(name: str, state: dict | None, settings: dict | None, feeds: l
         if not fill:
             return ""                                                # a kind no feed fills: the store holds committed data
         for f in fill:
-            if f.get("enabled") is not False or f.get("running") or f.get("lastSuccess") or f.get("rows") is not None:
-                return ""                                            # an enabled feed, or a lake once filled
+            if f.get("enabled") is not False or f.get("running") or f.get("lastRun") or f.get("lastSuccess") or f.get("rows") is not None:
+                return ""                                            # an enabled feed, or one that ran
             ids.append(str(f.get("feed")))
+    if not lake_empty(lake, state, tables):
+        return ""
     return f"its lake {lake} is filled only by the feed(s) {', '.join(dict.fromkeys(ids))}, off in the settings: no data expected"
 
-    return out
+
+def lake_empty(lake: str, state: dict, tables: list | None) -> bool:
+    """The server's proof that the lake holds nothing: the store's health line says its folder is missing (LakeStatus "no such folder"), or
+    GET /api/v1/admin/lakes/tables (``tables``; None: unreadable) shows no table of the lake that exists (each says "no ... table at")."""
+    if "no such folder" in str(state.get("health") or ""):
+        return True
+    if tables is None:
+        return False
+    for t in tables:
+        if isinstance(t, dict) and str(t.get("lake") or "") == lake:
+            err = str(t.get("error") or "")
+            if not (err.startswith("no ") and " table at " in err):
+                return False
+    return True
 
 
 #: the plugins of a store (the one ``lake`` plugin and its names, PluginAliases; duckdb; iceberg-external): a module's own data, never skipped

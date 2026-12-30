@@ -462,13 +462,50 @@ def test_a_kernel_only_pass_says_the_application_check_was_skipped(stand, monkey
     monkeypatch.setattr(doctor, "loaded_modules", lambda op, srv: [])
     monkeypatch.setattr(doctor, "declared_checks", lambda modules, resolution=None: KERNEL_CHECKS)
     monkeypatch.setattr(resolved, "current", lambda: _installed_application())
-    res = doctor.acceptance(f"http://127.0.0.1:{s.cport}", PASSWORD, server=f"http://127.0.0.1:{s.sport}", settings=DEMO, keys={}, env={})
+    res = doctor.acceptance(f"http://127.0.0.1:{s.cport}", PASSWORD, server=f"http://127.0.0.1:{s.sport}", settings=DEMO, keys={}, env={}, doors=False)
     out = lines(res)
     assert doctor.exit_code(res) == 0, res
     assert out[0].startswith("application check skipped: DRISHTI_TOKEN_SECRET not set"), out
     assert out[-1].startswith("PASS (kernel only; application check skipped)"), out
     assert len(out) == 2, out
     assert not [x for x in s.seen if x[2].startswith("/m/")], "no module's answer is asked"
+
+
+class _Doors:
+    """A stand-in for tools/doors_check.py: the table it would answer."""
+
+    def __init__(self, rows):
+        self.rows, self.asked = rows, []
+
+    def role_of(self, env=None):
+        return ""
+
+    def run(self, console, server, role, secret, password, user, people=()):
+        self.asked.append((console, server, secret, people))
+        rows = self.rows
+        from types import SimpleNamespace
+        return SimpleNamespace(rows=rows, reds=lambda: [r for r in rows if not r["ok"]])
+
+
+def _door(ok, module="sa_cva_py", kind="viewas", why=""):
+    return {"person": "admin", "module": module, "kind": kind, "door": module, "address": "POST /api/home/state viewas " + module, "ok": ok, "why": why}
+
+
+def test_module_doors_is_a_kernel_step_and_any_red_fails_the_run():
+    """The kernel step "module doors": a door that does nothing when pressed fails the acceptance run, named with what to run; all open is one ok line."""
+    red = _Doors([_door(True, "market_data"), _door(False, why="HTTP 400: no Home sa_cva_py is offered to you")])
+    res = doctor.module_doors("http://c", "http://s", doctor.ACCEPT_USER, PASSWORD, {"DRISHTI_TOKEN_SECRET": "s3cret"}, runner=red)
+    assert doctor.exit_code(res) == 1
+    assert [r["name"] for r in res if r["level"] == "fail"] == ["door sa_cva_py viewas sa_cva_py"]
+    assert "no Home sa_cva_py is offered" in res[0]["detail"] and "drishti.py doors" in res[0]["fix"]
+    assert red.asked[0][3] == ("admin", "role", "none"), "with the token secret, the three people are asked"
+    green = _Doors([_door(True), _door(True, "market_data", "home")])
+    res = doctor.module_doors("http://c", "http://s", doctor.ACCEPT_USER, PASSWORD, {}, runner=green)
+    assert doctor.exit_code(res) == 0 and [r["level"] for r in res] == ["ok", "skip"], res
+    assert green.asked[0][3] == ("admin",), "without the secret only the administrator, and the skip says so"
+    many = _Doors([_door(False, f"m{i}") for i in range(doctor.DOORS_SHOWN + 3)])
+    res = doctor.module_doors("http://c", "http://s", doctor.ACCEPT_USER, PASSWORD, {"DRISHTI_TOKEN_SECRET": "s3cret"}, runner=many)
+    assert len(res) == doctor.DOORS_SHOWN + 1 and "3 more doors are red" in res[-1]["detail"]
 
 
 class _Platform(http.server.BaseHTTPRequestHandler):

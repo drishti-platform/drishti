@@ -1501,6 +1501,20 @@ rest of the shipped and example ids); an id the table does not hold is returned 
 A module loaded from a development folder (`drishti.modules.dev`) is marked *development (unverified)* in Health and in Admin → Modules.
 The health states of a module are [LIFECYCLE.md](LIFECYCLE.md).
 
+### 7.6 Doors: every way into a module opens
+
+A **door** is a way a person reaches a module: its landing (the switcher entry and `MODULE <id>`), its Home (`/home/<id>` and the View as
+row), its layouts, its lens (the lens's Home), the top-bar menu entries and Home cards that point into it, the commands its Home's panels
+run, its command words and its playgrounds (`PLAY`). Every door of every installed module, Java or Python, built-in or `.dmod`, must open
+for a person it is meant for, and say in the gate's words why not for anyone else; a door that does nothing is a defect of the release.
+
+- **One name rule.** A Home and a lens are named by `HomeIds` (letters, digits, `_` and `-`, starting with a letter): a role's name
+  (`risk-manager`) or a module's own, named like the module (`market_data`, `sa_cva_py`). A module id is `ModuleIds`. No other pattern judges
+  these names, in the server or the console (`core/ids.py` is the console's one mirror); the guard tests fail on any other.
+- **The check.** `python tools/drishti.py doors [--json FILE]` opens every door the running stack offers, as the administrator, an ordinary
+  role and a person with no role (short-lived check accounts it makes and removes; needs `DRISHTI_TOKEN_SECRET`), and exits 1 on any red.
+  It enumerates what the server answers: a module declares nothing for it. `doctor --acceptance` runs it as the kernel step "module doors".
+
 ## 8. The Module SDK and the developer path
 
 A module is **its own Maven project**, built and tested apart from the kernel, by anyone who has the SDK: a Drishti team, a

@@ -15,6 +15,20 @@
 -->
 # Changelog
 
+## Unreleased (S15)
+
+- **Every module's Home, View as button, layout and lens works whatever its name.** A Home and a lens are named by one rule, `HomeIds`
+  (beside `ModuleIds`): a role's name with `-` (`risk-manager`) or a module's own, named like the module with `_` (`market_data`,
+  `sa_cva_py`). The server's Home state (View as, layout, the stored state), the Home files, the lens files and a person's lens setting all use
+  it; the console mirrors it once (`core/ids.py`). A guard (`tools/test_home_id_rule.py`, `drishti-console/tests/test_home_id_rule_console.py`)
+  fails when any other pattern judges a Home, lens or module name.
+- **A refused Home action is said on the page.** View as, a layout or a panel action the server refuses shows the server's sentence in the
+  Home's notice row; it is never turned into nothing.
+- **`drishti.py doors`: every door of every installed module is opened.** Landings, `MODULE <id>`, Homes, View as, layouts, lenses, the
+  top-bar menus and cards, the commands a Home's panels run, every module's command words and `PLAY`, as the administrator, an ordinary role
+  and a person with no role (short-lived check accounts it makes and removes). Any red is exit 1. `doctor --acceptance` runs it as the kernel
+  step "module doors": a module whose button, menu entry, word or playground does nothing fails the acceptance run.
+
 ## 2.9.11.i14 (2026-12-30; tag `v2.9.11.i_14`)
 
 - **`doctor --acceptance` asks each kind as the server stores it.** A kind no connector carries (a result the module computes when asked) is skipped as `computed on demand: no stored record` only when its pack declares no connector for it either (a declared connector the server does not list is a warning); a kind its store's layout indexes for search (`search: true` or a type-ahead) is searched; any other stored kind is asked of DATA (`GET /api/v1/data/<kind>` and its count). Searchability and carriers come from the server (its connector list, each connector's effective `layout.<kind>.search`, the DATA list), not from pack files. A store that is running but degraded still fails and now says so with its health text (`is RUNNING, health DEGRADED: <reason>`) instead of "is not running". A store not running is skipped only when every kind it carries is filled by lake feeds on its lake that the server's feed list shows off with no run, and the server shows that lake empty (the store's health says `no such folder`, or no table of the lake exists); a running store is never skipped; a down or empty store fails in every other case. Acceptance fails when a pack did not load, an enabled connector or a store is not running, or a declared check fails. It also asks one record of each kind and reports a kind that returned none as a warning; a warning does not fail acceptance. Each warning is a `[WARN] <check>: <detail>` line, said before the PASS line (`PASS (<n> kind check(s) to review)`) and beside any failure; `--json` carries it as level `warn`. The operations guide says this, and that acceptance is run against the node holding the stores in a distributed placement.

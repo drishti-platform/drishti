@@ -347,7 +347,7 @@ def _a(level: str, name: str, detail: str, fix: str = "") -> dict:
 
 def acceptance(console: str, password: str | None = None, wait: int = 0, opener=None, server: str | None = None, settings: str | None = None,
                keys: dict | None = None, env=None, checks: list[dict] | None = None, expect: dict | None = None,
-               module_packs: dict | None = None) -> list[dict]:
+               module_packs: dict | None = None, doors: bool | None = None) -> list[dict]:
     """The end-to-end proof that a first run worked: the server answers its health, the console answers and reaches that server, the
     development administrator signs in to the console (ONLY under the demo profile; another profile needs DRISHTI_SEED_PASSWORD, and
     DRISHTI_SEED_USERNAME when not the development administrator), then every DECLARED check (:func:`declared_checks`: the release's and
@@ -356,7 +356,8 @@ def acceptance(console: str, password: str | None = None, wait: int = 0, opener=
     <command>`` per problem (exit 1). ``password``: what drishti.py found (the environment's, else the development one); used only as the
     rules above allow. ``checks``: the declared checks as read (a test's own; None = the resolver's). ``expect``: ``{"<check> <label>":
     value}`` overriding a declared figure (``--expect``). With the token secret set, :func:`platform_checks` follows (``module_packs``: a
-    test's own {module: pack.yaml files}; None = the resolver's). Every call is direct (no proxy)."""
+    test's own {module: pack.yaml files}; None = the resolver's). Then the kernel step "module doors" (:func:`module_doors`; ``doors=False`` leaves it out;
+    a test that hands its own ``checks`` asks for it with ``doors=True``). Every call is direct (no proxy)."""
     import time
     from urllib.parse import urlencode
     procs = _procs()
@@ -433,6 +434,7 @@ def acceptance(console: str, password: str | None = None, wait: int = 0, opener=
     if "/login" in landed and "password" in page.lower():
         return out + [_a("fail", "sign-in", f"{user} was refused", cmd("stop", "all") + "   then   " + start_line)]
     out.append(_a("ok", "sign-in", f"{user} signed in to the console"))
+    given = checks is not None
     if checks is None:
         try:
             seen = loaded_modules(op, srv)
@@ -451,6 +453,41 @@ def acceptance(console: str, password: str | None = None, wait: int = 0, opener=
         out += run_check(op, base, srv, c, cmd, restart, expect or {})
     if _sc().secret(env):                                            # the platform's own state, read as the administrator (the token secret signs it)
         out += platform_checks(srv, user, cmd, env, module_packs)
+    if doors or (doors is None and not given):                       # a test that hands its own checks asks for the doors by name
+        out += module_doors(base, srv, user, password, env)
+    return out
+
+
+#: how many door reds the acceptance run names one by one (the rest are counted; ``drishti.py doors --json`` writes them all)
+DOORS_SHOWN = 25
+
+
+def module_doors(console: str, server: str, user: str, password: str, env=None, runner=None) -> list[dict]:
+    """The kernel step "module doors": every door of every installed module opened, as the administrator and (with the token secret) as an ordinary
+    role and a person with no role (tools/doors_check.py; KERNEL_AND_MODULES.md, "Doors"). Any red fails the run: a module whose button, menu entry,
+    command word or playground does nothing is not accepted. It enumerates what the server answers; no module declares anything for it."""
+    env = os.environ if env is None else env
+    if runner is None:
+        p = str(pathlib.Path(__file__).resolve().parent)
+        if p not in sys.path:
+            sys.path.insert(0, p)
+        import doors_check
+        runner = doors_check
+    secret = _sc().secret(env)
+    t = runner.run(console, server, runner.role_of(env), secret, password, "" if user == ACCEPT_USER else user,
+                   people=("admin", "role", "none") if secret else ("admin",))
+    reds = t.reds()
+    out = [_a("fail", f"door {r['module']} {r['kind']} {r['door']}", f"{r['person']}: {r['address']}: {r['why']}"[:400],
+              "python tools/drishti.py doors --json doors.json   (the whole table), then fix the module's declaration or the page the door names")
+           for r in reds[:DOORS_SHOWN]]
+    if len(reds) > DOORS_SHOWN:
+        out.append(_a("fail", "module doors", f"{len(reds) - DOORS_SHOWN} more doors are red", "python tools/drishti.py doors --json doors.json"))
+    people = sorted({r["person"] for r in t.rows})
+    if not reds:
+        out.append(_a("ok", "module doors", f"{len(t.rows)} doors of {len({r['module'] for r in t.rows})} modules open for {', '.join(people)}"))
+    if not secret:
+        out.append(_a("skip", "module doors as other people", "DRISHTI_TOKEN_SECRET not set: only the administrator's doors were opened",
+                      "set DRISHTI_TOKEN_SECRET to the token secret the server runs with, then run again"))
     return out
 
 

@@ -18,7 +18,7 @@
 
 The module model's parts: the module switcher, My modules cards, the Admin tabs, drawer and node strip, the first-run setup and checklist, and the honest 'not available yet' state
 
-Bundle `elements/drishti-modules/drishti_modules.js`, global `Drishti.elements.modules`, declarations `elements/drishti-modules/drishti-modules.d.ts`; layer 1, stability [stable](../POLICY.md#stability-tiers), since 3.7.0, bundle 32,103 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-modules/drishti_modules.js`, global `Drishti.elements.modules`, declarations `elements/drishti-modules/drishti-modules.d.ts`; layer 1, stability [stable](../POLICY.md#stability-tiers), since 3.7.0, bundle 32,385 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|

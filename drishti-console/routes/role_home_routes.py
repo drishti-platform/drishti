@@ -43,12 +43,18 @@ MODULE_ID = re.compile(r"^[a-z0-9][a-z0-9_]{0,63}$")    # the kernel's ModuleIds
 
 
 def _lens_home(request: Request, named: str = "") -> dict:
-    """The Home the page names (``?home=<id>``: a module's landing, ``/home`` and the id), else the one the person's lens opens (``home.home`` of the
-    lens's file), passed on as the default start: the server uses it only for a person who has not chosen a start Home of their own, and only when
-    it is one offered to them."""
+    """What the server needs to pick the Home: ``home``, the Home the page names (``/home/:id``: a module's landing; ``?home=<id>`` on the page's
+    own actions), shown whatever the person's start Home or an administrator's "View as" is (and refused when it is not offered); ``lens``, the
+    Home the person's lens opens (``home.home`` of the lens's file), the default start for a person who has not chosen one of their own."""
     from routes.edition_routes import edition_of
-    name = (named or request.query_params.get("home") or "").strip() or edition_of(request).home_name
-    return {"params": {"home": name}} if name else {}
+    params = {}
+    name = (named or request.query_params.get("home") or "").strip()
+    if name:
+        params["home"] = name
+    lens = (edition_of(request).home_name or "").strip()
+    if lens:
+        params["lens"] = lens
+    return {"params": params} if params else {}
 
 
 def _failed(e: BackendError) -> JSONResponse:

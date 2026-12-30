@@ -39,15 +39,15 @@ moved:
   - {from: 'deploy/stack/README.md', to: 'docs/guides/CLUSTER_GUIDE.md', how: merge}
   - {from: 'docs/PRODUCTION_DEPLOYMENT.md', to: 'docs/guides/OPERATIONS_GUIDE.md', how: merge}
   - {from: 'docs/architecture/ACCESS_MODEL.md', to: 'docs/architecture/KERNEL_AND_MODULES.md', how: merge}
-  - {from: 'docs/architecture/COUNTERPARTY_ENGINES.md', to: 'docs/plans/COUNTERPARTY_ENGINES.md', how: move}
+  - {from: 'docs/architecture/COUNTERPARTY_ENGINES.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'docs/architecture/DISTRIBUTIONS.md', to: 'docs/architecture/KERNEL_AND_MODULES.md', how: merge}
   - {from: 'docs/architecture/DOCS_PLAN.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'docs/architecture/DOMAIN_MODULES.md', to: 'docs/architecture/KERNEL_AND_MODULES.md', how: merge}
   - {from: 'docs/architecture/ELEMENTS_IN_DRISHTI.md', to: 'docs/architecture/THIN_CONSOLE_DESIGN.md', how: merge}
-  - {from: 'docs/architecture/FIGMA_INTEGRATION.md', to: 'docs/plans/FIGMA_INTEGRATION.md', how: move}
-  - {from: 'docs/architecture/FINANCIAL_CRIME.md', to: 'docs/plans/FINANCIAL_CRIME.md', how: move}
-  - {from: 'docs/architecture/HIGH_PERFORMANCE_NATIVE.md', to: 'docs/plans/HIGH_PERFORMANCE_NATIVE.md', how: move}
-  - {from: 'docs/architecture/IFRS9_ECL.md', to: 'docs/plans/IFRS9_ECL.md', how: move}
+  - {from: 'docs/architecture/FIGMA_INTEGRATION.md', to: '', how: delete, note: 'deleted outright'}
+  - {from: 'docs/architecture/FINANCIAL_CRIME.md', to: '', how: delete, note: 'deleted outright'}
+  - {from: 'docs/architecture/HIGH_PERFORMANCE_NATIVE.md', to: '', how: delete, note: 'deleted outright'}
+  - {from: 'docs/architecture/IFRS9_ECL.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'docs/architecture/SHARED_SCREENS.md', to: 'docs/architecture/THIN_CONSOLE_DESIGN.md', how: merge}
   - {from: 'docs/architecture/adr/001-backend-is-a-spring-boot-application.md', to: 'docs/architecture/DECISIONS.md', how: merge}
   - {from: 'docs/architecture/adr/002-layout-is-sutra-plus-inference.md', to: 'docs/architecture/DECISIONS.md', how: merge}
@@ -115,27 +115,36 @@ moved:
   - {from: 'docs/lenses/mockups/bi-depth/README.md', to: 'docs/architecture/LENSES.md', how: merge}
   - {from: 'docs/lenses/mockups/hot-memory/README.md', to: 'docs/architecture/LENSES.md', how: merge}
   - {from: 'docs/lenses/mockups/pivot-fields/README.md', to: 'docs/architecture/LENSES.md', how: merge}
+  - {from: 'docs/lenses/mockups/quality/README.md', to: 'docs/architecture/LENSES.md', how: merge}
   - {from: 'docs/lenses/mockups/ready-upload/README.md', to: 'docs/architecture/LENSES.md', how: merge}
   - {from: 'docs/lenses/mockups/trading-blotter/README.md', to: 'docs/architecture/LENSES.md', how: merge}
   - {from: 'docs/lenses/mockups/var-matured/README.md', to: 'docs/architecture/LENSES.md', how: merge}
+  - {from: 'docs/plans/AI_MANAGEMENT.md', to: '', how: delete, note: 'deleted outright'}
+  - {from: 'docs/plans/CONSOLE_ON_SPRING_BOOT.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'docs/plans/CSV_LOADERS.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'docs/plans/ELEMENTS_SPLIT_RUNBOOK.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'docs/plans/ENGINE_INTEGRATION_DESIGN.md', to: '', how: delete, note: 'deleted outright'}
+  - {from: 'docs/plans/FIGMA_INTEGRATION.md', to: '', how: delete, note: 'deleted outright'}
+  - {from: 'docs/plans/FINANCIAL_CRIME.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'docs/plans/G4_REHEARSAL.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'docs/plans/GAP_FORECAST.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'docs/plans/H2_INVENTORY.md', to: '', how: delete, note: 'deleted outright'}
+  - {from: 'docs/plans/HIGH_PERFORMANCE_NATIVE.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'docs/plans/I7A_BUILD_PLAN.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'docs/plans/I7A_IMPACT.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'docs/plans/I7A_PREDRILL_REVIEW.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'docs/plans/I9D_DEV_PINS.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'docs/plans/I9F_CARRY_IN.md', to: '', how: delete, note: 'deleted outright'}
+  - {from: 'docs/plans/IFRS9_ECL.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'docs/plans/LAUNCHER_REVIEW.md', to: '', how: delete, note: 'deleted outright'}
+  - {from: 'docs/plans/LENSES_PROPOSALS.md', to: '', how: delete, note: 'deleted outright'}
+  - {from: 'docs/plans/QUANT_SERVICE.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'docs/plans/R2_CUT_PLAN.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'docs/plans/RENDERER_PARITY_GAPS.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'docs/plans/SHADOW_GAPS.md', to: '', how: delete, note: 'deleted outright'}
-  - {from: 'docs/strategy/BI_AND_POWER_BI.md', to: 'docs/guides/rupaka/README.md', how: merge}
-  - {from: 'docs/strategy/COMPETITIVE_ANALYSIS.md', to: 'docs/strategy/CAPABILITY_STATEMENT.md', how: rename}
-  - {from: 'docs/strategy/COMPETITIVE_LANDSCAPE.md', to: 'docs/strategy/CAPABILITY_STATEMENT.md', how: merge}
+  - {from: 'docs/strategy/BI_AND_POWER_BI.md', to: '', how: delete, note: 'removed: public documents describe the current design and name no other product'}
+  - {from: 'docs/strategy/COMPETITIVE_ANALYSIS.md', to: '', how: delete, note: 'removed: public documents describe the current design and name no other product'}
+  - {from: 'docs/strategy/COMPETITIVE_LANDSCAPE.md', to: '', how: delete, note: 'removed: public documents describe the current design and name no other product'}
   - {from: 'docs/tutorials/12-a-day-of-bank-data.md', to: 'docs/tutorials/16-load-your-own-data-into-a-new-lake.md', how: merge}
   - {from: 'docs/tutorials/21-run-it-in-production.md', to: 'docs/DEPLOYMENT_AND_QA_GUIDE.md', how: merge}
   - {from: 'drishti-console/web/guides/developer.md', to: 'docs/guides/API_REFERENCE.md', how: merge}
@@ -232,32 +241,32 @@ moved:
   - {from: 'modules/economy/packs/world-development/config/help.yaml', to: '', how: delete, note: 'the pack guide entry went with the guide (Help shows the generated README)'}
   - {from: 'modules/economy/packs/world-economy/config/help.yaml', to: '', how: delete, note: 'the pack guide entry went with the guide (Help shows the generated README)'}
   - {from: 'modules/market_data/packs/market_data/config/help.yaml', to: '', how: delete, note: 'the pack guide entry went with the guide (Help shows the generated README)'}
-  # lane C (i7m: the 12 not-built computed-measure contracts live under docs/plans/contracts/)
-  - {from: 'docs/contracts/CVA.md', to: 'docs/plans/contracts/CVA.md', how: move, note: 'planned, not built'}
-  - {from: 'docs/contracts/LIM.md', to: 'docs/plans/contracts/LIM.md', how: move, note: 'planned, not built'}
-  - {from: 'docs/contracts/COLL.md', to: 'docs/plans/contracts/COLL.md', how: move, note: 'planned, not built'}
-  - {from: 'docs/contracts/NSET.md', to: 'docs/plans/contracts/NSET.md', how: move, note: 'planned, not built'}
-  - {from: 'docs/contracts/GRP.md', to: 'docs/plans/contracts/GRP.md', how: move, note: 'planned, not built'}
-  - {from: 'docs/contracts/SACCR.md', to: 'docs/plans/contracts/SACCR.md', how: move, note: 'planned, not built'}
-  - {from: 'docs/contracts/WWR.md', to: 'docs/plans/contracts/WWR.md', how: move, note: 'planned, not built'}
-  - {from: 'docs/contracts/MC.md', to: 'docs/plans/contracts/MC.md', how: move, note: 'planned, not built'}
-  - {from: 'docs/contracts/PNL.md', to: 'docs/plans/contracts/PNL.md', how: move, note: 'planned, not built'}
-  - {from: 'docs/contracts/STR.md', to: 'docs/plans/contracts/STR.md', how: move, note: 'planned, not built'}
-  - {from: 'docs/contracts/TVAL.md', to: 'docs/plans/contracts/TVAL.md', how: move, note: 'planned, not built'}
-  - {from: 'docs/contracts/TRADING_GROUPINGS.md', to: 'docs/plans/contracts/TRADING_GROUPINGS.md', how: move, note: 'planned, not built'}
+  # lane C (i7m: the 12 not-built computed-measure contracts left the repository)
+  - {from: 'docs/contracts/CVA.md', to: '', how: delete, note: 'planned, not built'}
+  - {from: 'docs/contracts/LIM.md', to: '', how: delete, note: 'planned, not built'}
+  - {from: 'docs/contracts/COLL.md', to: '', how: delete, note: 'planned, not built'}
+  - {from: 'docs/contracts/NSET.md', to: '', how: delete, note: 'planned, not built'}
+  - {from: 'docs/contracts/GRP.md', to: '', how: delete, note: 'planned, not built'}
+  - {from: 'docs/contracts/SACCR.md', to: '', how: delete, note: 'planned, not built'}
+  - {from: 'docs/contracts/WWR.md', to: '', how: delete, note: 'planned, not built'}
+  - {from: 'docs/contracts/MC.md', to: '', how: delete, note: 'planned, not built'}
+  - {from: 'docs/contracts/PNL.md', to: '', how: delete, note: 'planned, not built'}
+  - {from: 'docs/contracts/STR.md', to: '', how: delete, note: 'planned, not built'}
+  - {from: 'docs/contracts/TVAL.md', to: '', how: delete, note: 'planned, not built'}
+  - {from: 'docs/contracts/TRADING_GROUPINGS.md', to: '', how: delete, note: 'planned, not built'}
   - {from: 'help:docs-contracts-saccr', to: 'help:docs-plans-contracts-saccr', how: move, note: 'Help slug'}
   - {from: 'help:docs-contracts-cva', to: 'help:docs-plans-contracts-cva', how: move, note: 'Help slug'}
   - {from: 'help:docs-contracts-wwr', to: 'help:docs-plans-contracts-wwr', how: move, note: 'Help slug'}
   - {from: 'help:docs-contracts-coll', to: 'help:docs-plans-contracts-coll', how: move, note: 'Help slug'}
   - {from: 'help:docs-contracts-mc', to: 'help:docs-plans-contracts-mc', how: move, note: 'Help slug'}
   - {from: 'help:docs-contracts-lim', to: 'help:docs-plans-contracts-lim', how: move, note: 'Help slug'}
-  # lane C (i7m: LENSES.md keeps "What it answers today" and the mechanism; the proposals moved to docs/plans/LENSES_PROPOSALS.md)
-  - {from: 'docs/architecture/LENSES.md#13-gaps-and-proposals', to: 'docs/plans/LENSES_PROPOSALS.md#13-gaps-and-proposals', how: redirect}
-  - {from: 'docs/architecture/LENSES.md#23-gaps-and-proposals', to: 'docs/plans/LENSES_PROPOSALS.md#23-gaps-and-proposals', how: redirect}
-  - {from: 'docs/architecture/LENSES.md#531-ro1-var-change-explanation', to: 'docs/plans/LENSES_PROPOSALS.md#531-ro1-var-change-explanation', how: redirect}
-  - {from: 'docs/architecture/LENSES.md#65-the-shared-cube-core-mr-and-ccr', to: 'docs/plans/LENSES_PROPOSALS.md#65-the-shared-cube-core-mr-and-ccr', how: redirect}
-  - {from: 'docs/architecture/LENSES.md#74-mock-ups-and-build-checklist', to: 'docs/plans/LENSES_PROPOSALS.md#74-mock-ups-and-build-checklist', how: redirect}
-  - {from: 'docs/architecture/LENSES.md#mock-ups', to: 'docs/plans/LENSES_PROPOSALS.md#mock-ups', how: redirect}
+  # lane C (i7m: LENSES.md keeps "What it answers today" and the mechanism; the proposals left the repository)
+  - {from: 'docs/architecture/LENSES.md#13-gaps-and-proposals', to: '', how: delete, note: 'planned, not built'}
+  - {from: 'docs/architecture/LENSES.md#23-gaps-and-proposals', to: '', how: delete, note: 'planned, not built'}
+  - {from: 'docs/architecture/LENSES.md#531-ro1-var-change-explanation', to: '', how: delete, note: 'planned, not built'}
+  - {from: 'docs/architecture/LENSES.md#65-the-shared-cube-core-mr-and-ccr', to: '', how: delete, note: 'planned, not built'}
+  - {from: 'docs/architecture/LENSES.md#74-mock-ups-and-build-checklist', to: '', how: delete, note: 'planned, not built'}
+  - {from: 'docs/architecture/LENSES.md#mock-ups', to: '', how: delete, note: 'planned, not built'}
   # lane C (i7m: appended parts numbered 19-22 of KERNEL_AND_MODULES and 8-9 of THIN_CONSOLE_DESIGN; the old anchor goes to the new one, written by a generator from the old and new headings)
   - {from: 'docs/architecture/KERNEL_AND_MODULES.md#the-access-model-licence-module-lens-function-permission', to: 'docs/architecture/KERNEL_AND_MODULES.md#19-the-access-model-licence-module-lens-function-permission', how: redirect, note: 'renumbered'}
   - {from: 'docs/architecture/KERNEL_AND_MODULES.md#1-four-layers-one-chain', to: 'docs/architecture/KERNEL_AND_MODULES.md#191-four-layers-one-chain', how: redirect, note: 'renumbered'}
@@ -368,7 +377,7 @@ moved:
   - {from: 'docs/architecture/DATA_ARCHITECTURE.md#17-configuration-reference', to: 'docs/architecture/DATA_ARCHITECTURE.md#417-configuration-reference', how: redirect, note: 'renumbered'}
   - {from: 'docs/architecture/DATA_ARCHITECTURE.md#18-build-plan', to: 'docs/architecture/DATA_ARCHITECTURE.md#418-build-plan', how: redirect, note: 'renumbered'}
   - {from: 'docs/architecture/DATA_ARCHITECTURE.md#19-tests-1', to: 'docs/architecture/DATA_ARCHITECTURE.md#419-tests', how: redirect, note: 'renumbered'}
-  - {from: 'docs/architecture/DATA_ARCHITECTURE.md#20-open-questions-for-the-product-owner', to: 'docs/architecture/DATA_ARCHITECTURE.md#420-open-questions-for-the-product-owner', how: redirect, note: 'renumbered'}
+  - {from: 'docs/architecture/DATA_ARCHITECTURE.md#20-open-questions-for-the-product-owner', to: 'docs/architecture/DATA_ARCHITECTURE.md#420-open-questions', how: redirect, note: 'renumbered'}
   - {from: 'docs/architecture/DATA_ARCHITECTURE.md#21-built-r1-to-r4', to: 'docs/architecture/DATA_ARCHITECTURE.md#421-built-r1-to-r4', how: redirect, note: 'renumbered'}
   - {from: 'docs/architecture/DATA_ARCHITECTURE.md#22-how-the-var-engine-plugs-in', to: 'docs/architecture/DATA_ARCHITECTURE.md#422-how-the-var-engine-plugs-in', how: redirect, note: 'renumbered'}
   - {from: 'docs/architecture/DATA_ARCHITECTURE.md#1-the-problem', to: 'docs/architecture/DATA_ARCHITECTURE.md#51-the-problem', how: redirect, note: 'renumbered'}
@@ -599,7 +608,7 @@ moved:
   - {from: 'docs/guides/DEVELOPER_GUIDE.md#116-when-something-goes-wrong-errors', to: 'docs/guides/INTEGRATION_GUIDE.md#36-when-something-goes-wrong-errors', how: redirect, note: 'merged into the integration guide'}
   - {from: 'docs/guides/DEVELOPER_GUIDE.md#117-answers-as-arrow-the-accept-header', to: 'docs/guides/INTEGRATION_GUIDE.md#37-answers-as-arrow-the-accept-header', how: redirect, note: 'merged into the integration guide'}
   - {from: 'docs/guides/DEVELOPER_GUIDE.md#118-scripting-recipes', to: 'docs/guides/INTEGRATION_GUIDE.md#38-scripting-recipes', how: redirect, note: 'merged into the integration guide'}
-  # lane A (i7n: LIVE_RESULTS_GUIDE into USER_GUIDE; AI_GUIDE sections 1-2 into ADMIN_GUIDE 27, 3-4 into docs/plans; APPROVALS_GUIDE 1-6 into USER_GUIDE Approvals, 7-13 into ADMIN_GUIDE 28; Calc into bi/NOTEBOOK_AND_PYTHON 10; Administration into ADMIN_GUIDE 29)
+  # lane A (i7n: LIVE_RESULTS_GUIDE into USER_GUIDE; AI_GUIDE sections 1-2 into ADMIN_GUIDE 27, 3-4 left the repository; APPROVALS_GUIDE 1-6 into USER_GUIDE Approvals, 7-13 into ADMIN_GUIDE 28; Calc into bi/NOTEBOOK_AND_PYTHON 10; Administration into ADMIN_GUIDE 29)
   - {from: 'docs/guides/LIVE_RESULTS_GUIDE.md#live-results-and-blotters', to: 'docs/guides/USER_GUIDE.md#live-results-and-blotters', how: redirect, note: 'section moved'}
   - {from: 'docs/guides/LIVE_RESULTS_GUIDE.md#1-one-engine-and-what-uses-it', to: 'docs/guides/USER_GUIDE.md#one-engine-and-what-uses-it', how: redirect, note: 'section moved'}
   - {from: 'docs/guides/LIVE_RESULTS_GUIDE.md#2-the-page', to: 'docs/guides/USER_GUIDE.md#the-page', how: redirect, note: 'section moved'}
@@ -618,11 +627,11 @@ moved:
   - {from: 'docs/guides/AI_GUIDE.md#1-interfaces', to: 'docs/guides/ADMIN_GUIDE.md#2721-interfaces', how: redirect, note: 'section moved'}
   - {from: 'docs/guides/AI_GUIDE.md#1-model-providers', to: 'docs/guides/ADMIN_GUIDE.md#271-model-providers', how: redirect, note: 'section moved'}
   - {from: 'docs/guides/AI_GUIDE.md#1-the-pieces-server-module-drishti-ai', to: 'docs/guides/ADMIN_GUIDE.md#2711-the-pieces-server-module-drishti-ai', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/AI_GUIDE.md#1-what-it-is-for', to: 'docs/plans/QUANT_SERVICE.md#1-what-it-is-for', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/AI_GUIDE.md#1-where-we-are', to: 'docs/plans/AI_MANAGEMENT.md#1-where-we-are', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/AI_GUIDE.md#1-what-it-is-for', to: '', how: delete, note: 'planned, not built'}
+  - {from: 'docs/guides/AI_GUIDE.md#1-where-we-are', to: '', how: delete, note: 'planned, not built'}
   - {from: 'docs/guides/AI_GUIDE.md#10-one-design-in-two-languages-the-sajhamcpserver-abstractions', to: 'docs/guides/ADMIN_GUIDE.md#27110-one-design-in-two-languages-the-sajhamcpserver-abstractions', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/AI_GUIDE.md#10-security', to: 'docs/plans/QUANT_SERVICE.md#10-security', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/AI_GUIDE.md#11-caching-and-performance', to: 'docs/plans/QUANT_SERVICE.md#11-caching-and-performance', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/AI_GUIDE.md#10-security', to: '', how: delete, note: 'planned, not built'}
+  - {from: 'docs/guides/AI_GUIDE.md#11-caching-and-performance', to: '', how: delete, note: 'planned, not built'}
   - {from: 'docs/guides/AI_GUIDE.md#11-more-providers-the-way-sajhamcpserver-has-them', to: 'docs/guides/ADMIN_GUIDE.md#27111-more-providers-the-way-sajhamcpserver-has-them', how: redirect, note: 'section moved'}
   - {from: 'docs/guides/AI_GUIDE.md#111-openai-compatible-presets', to: 'docs/guides/ADMIN_GUIDE.md#271111-openai-compatible-presets', how: redirect, note: 'section moved'}
   - {from: 'docs/guides/AI_GUIDE.md#1110-tests', to: 'docs/guides/ADMIN_GUIDE.md#2711110-tests', how: redirect, note: 'section moved'}
@@ -634,44 +643,44 @@ moved:
   - {from: 'docs/guides/AI_GUIDE.md#117-aws-bedrock', to: 'docs/guides/ADMIN_GUIDE.md#271117-aws-bedrock', how: redirect, note: 'section moved'}
   - {from: 'docs/guides/AI_GUIDE.md#118-keys-environment-variables-and-what-describe_config-shows', to: 'docs/guides/ADMIN_GUIDE.md#271118-keys-environment-variables-and-what-describe_config-shows', how: redirect, note: 'section moved'}
   - {from: 'docs/guides/AI_GUIDE.md#119-tls-the-same-block-as-the-connectors', to: 'docs/guides/ADMIN_GUIDE.md#271119-tls-the-same-block-as-the-connectors', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/AI_GUIDE.md#12-failure-and-operations', to: 'docs/plans/QUANT_SERVICE.md#12-failure-and-operations', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/AI_GUIDE.md#13-testing', to: 'docs/plans/QUANT_SERVICE.md#13-testing', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/AI_GUIDE.md#14-phases', to: 'docs/plans/QUANT_SERVICE.md#14-phases', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/AI_GUIDE.md#15-risks-and-open-questions', to: 'docs/plans/QUANT_SERVICE.md#15-risks-and-open-questions', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/AI_GUIDE.md#16-pricing-in-python-items-design-only', to: 'docs/plans/QUANT_SERVICE.md#16-pricing-in-python-items-design-only', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/AI_GUIDE.md#17-reconciled-with-the-compute-workers', to: 'docs/plans/QUANT_SERVICE.md#17-reconciled-with-the-compute-workers', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/AI_GUIDE.md#2-principles', to: 'docs/plans/AI_MANAGEMENT.md#2-principles', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/AI_GUIDE.md#12-failure-and-operations', to: '', how: delete, note: 'planned, not built'}
+  - {from: 'docs/guides/AI_GUIDE.md#13-testing', to: '', how: delete, note: 'planned, not built'}
+  - {from: 'docs/guides/AI_GUIDE.md#14-phases', to: '', how: delete, note: 'planned, not built'}
+  - {from: 'docs/guides/AI_GUIDE.md#15-risks-and-open-questions', to: '', how: delete, note: 'planned, not built'}
+  - {from: 'docs/guides/AI_GUIDE.md#16-pricing-in-python-items-design-only', to: '', how: delete, note: 'planned, not built'}
+  - {from: 'docs/guides/AI_GUIDE.md#17-reconciled-with-the-compute-workers', to: '', how: delete, note: 'planned, not built'}
+  - {from: 'docs/guides/AI_GUIDE.md#2-principles', to: '', how: delete, note: 'planned, not built'}
   - {from: 'docs/guides/AI_GUIDE.md#2-provider-files', to: 'docs/guides/ADMIN_GUIDE.md#2712-provider-files', how: redirect, note: 'section moved'}
   - {from: 'docs/guides/AI_GUIDE.md#2-server-files', to: 'docs/guides/ADMIN_GUIDE.md#2722-server-files', how: redirect, note: 'section moved'}
   - {from: 'docs/guides/AI_GUIDE.md#2-the-mcp-client-other-servers-tools-behind-drishtis-policy', to: 'docs/guides/ADMIN_GUIDE.md#272-the-mcp-client-other-servers-tools-behind-drishtis-policy', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/AI_GUIDE.md#2-the-shape', to: 'docs/plans/QUANT_SERVICE.md#2-the-shape', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/AI_GUIDE.md#2-the-shape', to: '', how: delete, note: 'planned, not built'}
   - {from: 'docs/guides/AI_GUIDE.md#3-add-a-provider-in-30-minutes', to: 'docs/guides/ADMIN_GUIDE.md#2713-add-a-provider-in-30-minutes', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/AI_GUIDE.md#3-admin--ai-rebuilt-administrators-aiadmin', to: 'docs/plans/AI_MANAGEMENT.md#3-admin--ai-rebuilt-administrators-aiadmin', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/AI_GUIDE.md#3-ai-management-design-not-built', to: 'docs/plans/AI_MANAGEMENT.md', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/AI_GUIDE.md#3-admin--ai-rebuilt-administrators-aiadmin', to: '', how: delete, note: 'planned, not built'}
+  - {from: 'docs/guides/AI_GUIDE.md#3-ai-management-design-not-built', to: '', how: delete, note: 'planned, not built'}
   - {from: 'docs/guides/AI_GUIDE.md#3-policy-drishtimcp', to: 'docs/guides/ADMIN_GUIDE.md#2723-policy-drishtimcp', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/AI_GUIDE.md#3-why-a-separate-service', to: 'docs/plans/QUANT_SERVICE.md#3-why-a-separate-service', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/AI_GUIDE.md#3-why-a-separate-service', to: '', how: delete, note: 'planned, not built'}
   - {from: 'docs/guides/AI_GUIDE.md#4-policy', to: 'docs/guides/ADMIN_GUIDE.md#2714-policy', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/AI_GUIDE.md#4-review--ai-drafts-authors-and-approvers', to: 'docs/plans/AI_MANAGEMENT.md#4-review--ai-drafts-authors-and-approvers', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/AI_GUIDE.md#4-server-side-pricing-the-quant-service-proposed', to: 'docs/plans/QUANT_SERVICE.md', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/AI_GUIDE.md#4-review--ai-drafts-authors-and-approvers', to: '', how: delete, note: 'planned, not built'}
+  - {from: 'docs/guides/AI_GUIDE.md#4-server-side-pricing-the-quant-service-proposed', to: '', how: delete, note: 'planned, not built'}
   - {from: 'docs/guides/AI_GUIDE.md#4-the-mock-server', to: 'docs/guides/ADMIN_GUIDE.md#2724-the-mock-server', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/AI_GUIDE.md#4-what-the-drishti-server-does', to: 'docs/plans/QUANT_SERVICE.md#4-what-the-drishti-server-does', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/AI_GUIDE.md#4-what-the-drishti-server-does', to: '', how: delete, note: 'planned, not built'}
   - {from: 'docs/guides/AI_GUIDE.md#5-connecting-to-sajha-the-users-mcp-server', to: 'docs/guides/ADMIN_GUIDE.md#2725-connecting-to-sajha-the-users-mcp-server', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/AI_GUIDE.md#5-for-everyone-my-ai-new-in-the-user-menu', to: 'docs/plans/AI_MANAGEMENT.md#5-for-everyone-my-ai-new-in-the-user-menu', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/AI_GUIDE.md#5-for-everyone-my-ai-new-in-the-user-menu', to: '', how: delete, note: 'planned, not built'}
   - {from: 'docs/guides/AI_GUIDE.md#5-rest', to: 'docs/guides/ADMIN_GUIDE.md#2715-rest', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/AI_GUIDE.md#5-what-the-quant-service-does', to: 'docs/plans/QUANT_SERVICE.md#5-what-the-quant-service-does', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/AI_GUIDE.md#6-apis-new-aiadmin-unless-noted', to: 'docs/plans/AI_MANAGEMENT.md#6-apis-new-aiadmin-unless-noted', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/AI_GUIDE.md#6-packs-declare-how-products-are-priced', to: 'docs/plans/QUANT_SERVICE.md#6-packs-declare-how-products-are-priced', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/AI_GUIDE.md#5-what-the-quant-service-does', to: '', how: delete, note: 'planned, not built'}
+  - {from: 'docs/guides/AI_GUIDE.md#6-apis-new-aiadmin-unless-noted', to: '', how: delete, note: 'planned, not built'}
+  - {from: 'docs/guides/AI_GUIDE.md#6-packs-declare-how-products-are-priced', to: '', how: delete, note: 'planned, not built'}
   - {from: 'docs/guides/AI_GUIDE.md#6-tests', to: 'docs/guides/ADMIN_GUIDE.md#2726-tests', how: redirect, note: 'section moved'}
   - {from: 'docs/guides/AI_GUIDE.md#6-the-mock-provider', to: 'docs/guides/ADMIN_GUIDE.md#2716-the-mock-provider', how: redirect, note: 'section moved'}
   - {from: 'docs/guides/AI_GUIDE.md#7-ask-on-the-ai-layer', to: 'docs/guides/ADMIN_GUIDE.md#2717-ask-on-the-ai-layer', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/AI_GUIDE.md#7-build-plan-console-lane-with-its-server-endpoints', to: 'docs/plans/AI_MANAGEMENT.md#7-build-plan-console-lane-with-its-server-endpoints', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/AI_GUIDE.md#7-market-data-for-a-business-date', to: 'docs/plans/QUANT_SERVICE.md#7-market-data-for-a-business-date', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/AI_GUIDE.md#7-build-plan-console-lane-with-its-server-endpoints', to: '', how: delete, note: 'planned, not built'}
+  - {from: 'docs/guides/AI_GUIDE.md#7-market-data-for-a-business-date', to: '', how: delete, note: 'planned, not built'}
   - {from: 'docs/guides/AI_GUIDE.md#7-the-tool-base-class', to: 'docs/guides/ADMIN_GUIDE.md#2727-the-tool-base-class', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/AI_GUIDE.md#8-how-it-reaches-the-screen', to: 'docs/plans/QUANT_SERVICE.md#8-how-it-reaches-the-screen', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/AI_GUIDE.md#8-tests', to: 'docs/plans/AI_MANAGEMENT.md#8-tests', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/AI_GUIDE.md#8-how-it-reaches-the-screen', to: '', how: delete, note: 'planned, not built'}
+  - {from: 'docs/guides/AI_GUIDE.md#8-tests', to: '', how: delete, note: 'planned, not built'}
   - {from: 'docs/guides/AI_GUIDE.md#8-the-console', to: 'docs/guides/ADMIN_GUIDE.md#2718-the-console', how: redirect, note: 'section moved'}
   - {from: 'docs/guides/AI_GUIDE.md#9-tests', to: 'docs/guides/ADMIN_GUIDE.md#2719-tests', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/AI_GUIDE.md#9-the-api', to: 'docs/plans/QUANT_SERVICE.md#9-the-api', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/AI_GUIDE.md#9-the-api', to: '', how: delete, note: 'planned, not built'}
   - {from: 'docs/guides/AI_GUIDE.md#a-provider-that-cannot-be-set-up-is-retried', to: 'docs/guides/ADMIN_GUIDE.md#27122-a-provider-that-cannot-be-set-up-is-retried', how: redirect, note: 'section moved'}
   - {from: 'docs/guides/AI_GUIDE.md#bi-uses-stage-2-of-rūpaka', to: 'docs/guides/ADMIN_GUIDE.md#27171-bi-uses-stage-2-of-rūpaka', how: redirect, note: 'section moved'}
   - {from: 'docs/guides/AI_GUIDE.md#outbound-proxy', to: 'docs/guides/ADMIN_GUIDE.md#27121-outbound-proxy', how: redirect, note: 'section moved'}
@@ -996,3 +1005,4 @@ moved:
   - {from: 'docs/guides/DATA_LAKE_GUIDE.md#14-delta-protocol-compliance', to: 'docs/guides/stores/delta.md#9-features-and-limits', how: redirect, note: 'one guide per store (i12 S-d)'}
   - {from: 'docs/guides/DATA_LAKE_GUIDE.md#15-iceberg-spec-compliance', to: 'docs/guides/stores/iceberg.md#9-features-and-limits', how: redirect, note: 'one guide per store (i12 S-d)'}
   - {from: 'docs/guides/STORAGE.md', to: 'docs/guides/stores/README.md', how: redirect, note: 'the stores landing page is the stores folder guide (i12 S-d, docs gate)'}
+  - {from: 'help:docs-tutorials-28-the-phone-top-bar', to: 'help:user-guide#the-phone-top-bar', how: merge, note: 'Help slug'}

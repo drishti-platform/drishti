@@ -78,14 +78,52 @@ final class LakeSearch {
         return p.index.search(kind, text, limit);
     }
 
+    /**
+     * A listing of the kind as of a business date. The multi-day index answers when it is on; otherwise the search index (the newest date's
+     * ids) answers when the date reads the newest partition. A date that reads an older partition of a snapshot table lists that partition's
+     * ids (the ids a fetch on that date finds: a table whose ids carry their date, SACVA-20261204-TOTAL, shares none with the newest day), and
+     * a date no partition answers (before the first, or past the look-back) lists nothing.
+     */
     public List<EntityHit> search(String kind, String text, int limit, AsOf asOf) {
+        LocalDate date = asOf == null ? null : asOf.businessDate();
         if (p.dated.enabled()) {
-            var hits = p.dated.search(kind, text, limit, asOf == null ? null : asOf.businessDate());
+            var hits = p.dated.search(kind, text, limit, date);
             if (hits.isPresent()) {
                 return hits.get();
             }
         }
+        if (date != null && kind != null && !"effective".equals(p.modes.get(kind))) {
+            Optional<TableSnapshot> l = p.lakeTables.layout(kind, asOf.knownAt());
+            if (l.isPresent() && !l.get().dates().isEmpty()) {
+                List<LocalDate> answering = p.lakeTables.candidates(kind, l.get(), date);
+                if (answering.isEmpty()) {
+                    return List.of();
+                }
+                if (!answering.get(0).equals(l.get().dates().last())) {
+                    return matching(indexed(kind) ? idHits(kind, l.get(), answering.get(0)) : List.of(), text, limit);
+                }
+            }
+        }
         return p.index.search(kind, text, limit);
+    }
+
+    /** Hits whose id starts with {@code text}, then those whose id or title holds it, each in id order, at most {@code limit}; all when blank. */
+    static List<EntityHit> matching(List<EntityHit> hits, String text, int limit) {
+        String q = text == null ? "" : text.trim().toLowerCase(java.util.Locale.ROOT);
+        java.util.Comparator<EntityHit> byId = java.util.Comparator.comparing(h -> h.ref().id());
+        List<EntityHit> prefix = new ArrayList<>(), within = new ArrayList<>();
+        for (EntityHit h : hits) {
+            String id = h.ref().id().toLowerCase(java.util.Locale.ROOT);
+            if (id.startsWith(q)) {
+                prefix.add(h);
+            } else if (id.contains(q) || (h.title() != null && h.title().toLowerCase(java.util.Locale.ROOT).contains(q))) {
+                within.add(h);
+            }
+        }
+        prefix.sort(byId);
+        within.sort(byId);
+        prefix.addAll(within);
+        return prefix.subList(0, Math.min(Math.max(0, limit), prefix.size()));
     }
 
     /** A day's ids from the id column alone, for the multi-day type-ahead. */

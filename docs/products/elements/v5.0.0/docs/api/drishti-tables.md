@@ -18,7 +18,7 @@
 
 Document tables: a page's own tables sorted, filtered, selected and paged without a grid (docTable, docPivot, enhanceDocTables, consoleTables, rowSelection), and the plain renderer that serves tests and print
 
-Bundle `elements/drishti-tables/drishti_tables.js`, global `Drishti.elements.tables`, declarations `elements/drishti-tables/drishti-tables.d.ts`; layer 3, stability [stable](../POLICY.md#stability-tiers), since 3.7.0, bundle 49,881 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-tables/drishti_tables.js`, global `Drishti.elements.tables`, declarations `elements/drishti-tables/drishti-tables.d.ts`; layer 3, stability [stable](../POLICY.md#stability-tiers), since 3.7.0, bundle 50,151 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|

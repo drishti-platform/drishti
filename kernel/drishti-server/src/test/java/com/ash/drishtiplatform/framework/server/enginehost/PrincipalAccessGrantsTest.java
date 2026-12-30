@@ -113,4 +113,31 @@ class PrincipalAccessGrantsTest {
         org.mockito.Mockito.when(access.grants()).thenReturn(null);
         assertThat(com.ash.drishtiplatform.framework.enginehost.NodeGrants.of(file, caller)).as("a file without grants gives none").isNull();
     }
+
+    /**
+     * KernelEngines.nodeLimited, the node-grant part of Entitlements.limitedReader (data quality, issues): limited where an engine binding the kind
+     * gives the caller grants short of every node; not where its grants are every node, nor on a kind no engine binds.
+     */
+    @Test
+    void aCallerIsNodeLimitedOnlyWhereAnEngineBindingTheKindLimitsThem() {
+        EngineFile file = org.mockito.Mockito.mock(EngineFile.class);
+        EngineFile.Access access = org.mockito.Mockito.mock(EngineFile.Access.class);
+        org.mockito.Mockito.when(file.access()).thenReturn(access);
+        org.mockito.Mockito.when(access.grants()).thenReturn(NONE);
+        com.ash.drishtiplatform.framework.enginehost.InputBinder.Bound vectors = org.mockito.Mockito.mock(com.ash.drishtiplatform.framework.enginehost.InputBinder.Bound.class);
+        org.mockito.Mockito.when(vectors.kinds()).thenReturn(List.of("value-vector"));
+        com.ash.drishtiplatform.framework.enginehost.HostedEngine engine = org.mockito.Mockito.mock(com.ash.drishtiplatform.framework.enginehost.HostedEngine.class);
+        org.mockito.Mockito.when(engine.file()).thenReturn(file);
+        org.mockito.Mockito.when(engine.binding()).thenReturn(new com.ash.drishtiplatform.framework.enginehost.InputBinder.Binding(Map.of("value-vector", vectors), List.of()));
+        com.ash.drishtiplatform.framework.enginehost.EngineHost host = org.mockito.Mockito.mock(com.ash.drishtiplatform.framework.enginehost.EngineHost.class);
+        org.mockito.Mockito.when(host.engines()).thenReturn(List.of(engine));
+        KernelEngines engines = new KernelEngines(host, mock(Entitlements.class), null, null, entries(true));
+        assertThat(engines.nodeLimited(new Principal("u", List.of("desk-y")), "value-vector")).as("grants short of every node").isTrue();
+        assertThat(engines.nodeLimited(new Principal("u", List.of("desk-y")), "trade")).as("a kind no engine binds").isFalse();
+        org.mockito.Mockito.when(access.grants()).thenReturn(ALL);
+        assertThat(engines.nodeLimited(new Principal("u", List.of("risk")), "value-vector")).as("an unlisted role where unlisted roles see all").isFalse();
+        assertThat(engines.nodeLimited(new Principal("u", List.of("desk-y")), "value-vector")).as("a listed role stays limited").isTrue();
+        org.mockito.Mockito.when(access.grants()).thenReturn(null);
+        assertThat(engines.nodeLimited(new Principal("u", List.of("desk-y")), "value-vector")).as("a file without grants limits nobody").isFalse();
+    }
 }

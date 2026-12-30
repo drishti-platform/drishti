@@ -50,7 +50,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
- * Item 17, the connector edit without a connector file (the i9b Fable review section 5, owner O3 and O7; the rule of 2026-11-14: the server
+ * Item 17, the connector edit without a connector file (the i9b review section 5, owner O3 and O7; the rule of 2026-11-14: the server
  * never writes connector files). Every test is green since lane CONN-OVERRIDE (B5) stores an Admin edit as a row of
  * {@code drishti_override} (scope {@code connector}) with its texts in {@code drishti_override_log}:
  * <ul>

@@ -18,7 +18,7 @@
 
 The grid's words: the table of every fixed label the grid says (keyed by its English text), a pseudo-locale that marks what is not translated or does not fit, and sample French and Arabic locales; a lazy part
 
-Bundle `elements/drishti-grid-words/drishti_grid_words.js`, global `Drishti.elements.grid_words`, declarations `elements/drishti-grid-words/drishti-grid-words.d.ts`; layer 1, stability [stable](../POLICY.md#stability-tiers), since 4.0.0, bundle 10,574 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-grid-words/drishti_grid_words.js`, global `Drishti.elements.grid_words`, declarations `elements/drishti-grid-words/drishti-grid-words.d.ts`; layer 1, stability [stable](../POLICY.md#stability-tiers), since 4.0.0, bundle 20,654 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|

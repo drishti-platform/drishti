@@ -33,11 +33,13 @@ _LICENCE = re.compile(r"\A/\*.*?\*/\s*", re.S)
 
 
 def shadow_css(text: str) -> str:
-    """A console sheet for a shadow root: the page-level selectors (:root, html, body) become the host element, and the
+    """A console sheet for a shadow root: the page-level selectors (:root, a repeated :root, html, body) become the host element, and the
     icon font's @font-face goes (the element adds it with FontFace)."""
     text = re.sub(r"@font-face\s*\{[^}]*\}", "", text)
     text = re.sub(r":root\[data-theme=\"([^\"]+)\"\]", r':host([data-theme="\1"])', text)
     text = re.sub(r":root:not\(\[data-theme\]\)", ":host(:not([data-theme]))", text)
+    # a repeated :root (`:root:root:root`, the high-contrast tokens outranking every theme) becomes both host forms, as weighty as a theme's own
+    text = re.sub(r"(?<![\w-]):root(?::root)+(?=\s*\{)", ":host([data-theme]), :host(:not([data-theme]))", text)
     text = re.sub(r"html\[data-theme\]", ":host([data-theme])", text)
     text = re.sub(r"(?<![\w-]):root\b", ":host", text)
     text = re.sub(r"(?m)^(\s*)html,\s*body\b", r"\1:host", text)

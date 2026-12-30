@@ -3,7 +3,7 @@
   "engineRepo": "https://github.com/drishti-platform/drishti-api.git",
   "engineRef": "43ee60dc0a500b13e9945456bd1da7bd958a1377",
   "engineModule": "engine-sample",
-  "hostApi": "0.1.11",
+  "hostApi": "0.1.12",
   "jarApi": "0.1.1",
   "product": "drishti-engine-samples",
   "engine": "wmean",

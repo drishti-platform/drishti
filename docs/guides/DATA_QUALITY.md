@@ -58,7 +58,7 @@ also carry `name` (default `<word>:<field>`), `on-fail` (`warn`, the default, or
 | `required` | Each field named is filled (counted per field: one result per field) | `fields` |
 | `unique` | The key is seen once (with `per`: once per that column) | `key`, `per` |
 | `enum` | The value is one of the list | `field`, `values` |
-| `pattern` | The value matches the regular expression | `field`, `pattern` |
+| `pattern` | The regular expression is found in the value; its anchors decide how much it covers (`^CP-` a prefix, `^[A-Z]{2}$` the whole value) | `field`, `pattern` |
 | `range` | The value is a number from `min` to `max` | `field`, `min`, `max` |
 | `type` | The value is of the type (`integer`, `amount`, `date`, `boolean`) | `field`, `type` |
 | `link` | The value names a row of the other kind (by its key) on the date | `field`, `kind` |
@@ -68,16 +68,21 @@ also carry `name` (default `<word>:<field>`), `on-fail` (`warn`, the default, or
 
 An empty value is the `required` rule's to count: `enum`, `pattern`, `range`, `type` and `link` pass it.
 
+The `counterparty` kind of the `core` pack (`modules/reference_data/packs/core/contracts/counterparty.contract.yaml`) ships the first
+four rules below; the rest show the other words on its fields:
+
 ```yaml
 validation:
-  - { rule: required, fields: [TRADE_ID, COUNTERPARTY_ID, NOTIONAL] }
-  - { rule: unique, key: [TRADE_ID], per: business_date }
-  - { rule: enum, field: CURRENCY, values: [USD, EUR, GBP, CAD, JPY] }
-  - { rule: range, field: NOTIONAL, min: 0 }
-  - { rule: link, field: COUNTERPARTY_ID, kind: counterparty }
+  - { rule: required, fields: [COUNTERPARTY_ID, NAME, RATING, COUNTRY] }
+  - { rule: unique, key: [COUNTERPARTY_ID], per: business_date }
+  - { rule: pattern, field: COUNTERPARTY_ID, pattern: "^CP-" }
+  - { rule: link, field: ECONOMY, kind: economy }
+  - { rule: pattern, field: COUNTRY, pattern: "^[A-Z]{2}$" }
+  - { rule: enum, field: TYPE, values: [Bank, Corporate, Hedge fund, Insurer, Exchange, Pension fund, Sovereign fund, Asset manager,
+                                        Municipality, Internal, Clearing broker, Custodian] }
+  - { rule: type, field: NET_MTM, type: amount }
   - { rule: row-count, against: announced, tolerance: 0.001 }
   - { rule: row-count, name: volume, against: previous, dates: 5, band: 20% }
-  - { rule: total, field: NOTIONAL, by: CURRENCY, kind: position, other-field: AMOUNT, tolerance: "0.5%" }
 ```
 
 ### 2.2 Rules the fields imply
@@ -93,20 +98,20 @@ A tolerance is a share of the rows checked (`0.001`: one row in a thousand may f
 
 ### 2.3 The site's override
 
-A site changes the shipped rules in one file per pack, `<data>/quality/config/<pack>.yaml` (`drishti.quality.dir`). The pack's own
+A site changes the shipped rules in one file per pack, `<data>/quality/config/<pack>.yaml` (`core.yaml` for `counterparty`) (`drishti.quality.dir`). The pack's own
 files are never written. Per kind: who an issue goes to, and per rule `on-fail`, `tolerance` or `enabled: false`.
 
 ```yaml
 kinds:
-  trade:
-    owner: raj
+  counterparty:
+    owner: drishti-dev-admin
     rules:
-      unique:TRADE_ID: { on-fail: hold }
-      row-count:announced: { on-fail: hold, tolerance: 0.001 }
-      required:TRANSIT: { enabled: false }
+      unique:COUNTERPARTY_ID: { on-fail: hold }
+      link:ECONOMY: { on-fail: hold }
+      required:RATING: { enabled: false }
 ```
 
-The file is read again when it changes. A rule name the contract does not have is listed as a problem (`drishti.py quality rules trade`),
+The file is read again when it changes. A rule name the contract does not have is listed as a problem (`drishti.py quality rules counterparty`),
 never an error. A shipped contract that says `on-fail: hold` fails the contract check: a pack only warns.
 
 ## 3. When the checks run
@@ -114,7 +119,7 @@ never an error. A shipped contract that says `on-fail: hold` fails the contract 
 - **After each ready load.** The load's steps gain a step `quality` after `verify`: the checks of the kind and date are queued and
   the announce call answers at once. A newer load of the same kind and date replaces a queued run. The state is `checking` until the
   run ends.
-- **On ask.** "Check again" on the Data quality page, `drishti.py quality run trade 2026-12-24`, or `POST /api/v1/quality/run`
+- **On ask.** "Check again" on the Data quality page, `drishti.py quality run counterparty 2026-12-24`, or `POST /api/v1/quality/run`
   (the permission `quality:run`).
 - **From an engine.** An engine's findings are kept as results of the kind and date (section 8).
 - **From the load expectations.** A load that is late, missing or failed opens an issue (rule `load:expected`); the load landing
@@ -166,7 +171,7 @@ overdue issue is told once a day. Each issue has a discussion thread, the same a
 **Data quality page** (Watch → Data quality, `/quality?kind=<kind>&date=<date>`). The kind and date, **Check again** and **Place a
 hold…**; a red banner for each data hold with **Release…**; the last ten business dates, each with its glyph (✓ pass, ⚠ warn, ✗ fail,
 ⊘ not run); one table of the rules (kind, on fail, result, failing, limit and the last ten dates), where a row opens the rule in words and
-its sample of failing keys (left out when part of the kind is outside your access); and the history of the date (checks, holds placed and
+its sample of failing keys (left out, with the counts, when a row rule of yours or a masked column touches the rule); and the history of the date (checks, holds placed and
 released). Release asks for a reason in a dialog (a sheet at the bottom on a phone); with four-eyes on it says the release goes to
 Approvals. With no kind named, the page lists the data holds in place on the kinds you may open.
 
@@ -179,20 +184,20 @@ write to the people on the issue. Esc closes the drawer. A refusal is shown in t
 **Command line** ([CLI_REFERENCE.md](CLI_REFERENCE.md)):
 
 ```text
-drishti.py quality state trade 2026-12-24        # exit 1 when held or failed
-drishti.py quality results trade 2026-12-24
-drishti.py quality rules trade
-drishti.py quality run trade 2026-12-24
-drishti.py quality holds [--kind trade] [--all]
-drishti.py quality hold trade 2026-12-24 --reason "the feed looks short"
-drishti.py quality release H-MJ3K2-1 --reason "checked with the desk"
-drishti.py issues list [--state open] [--kind trade] [--mine]
+drishti.py quality state counterparty 2026-12-24        # exit 1 when held or failed
+drishti.py quality results counterparty 2026-12-24
+drishti.py quality rules counterparty
+drishti.py quality run counterparty 2026-12-24
+drishti.py quality holds [--kind counterparty] [--all]
+drishti.py quality hold counterparty 2026-12-24 --reason "the feed looks short"
+drishti.py quality release H-MJ3K2-1 --reason "checked with the data owner"
+drishti.py issues list [--state open] [--kind counterparty] [--mine]
 drishti.py issues show ISS-42
 drishti.py issues acknowledge|resolve|waive|reopen ISS-42 --reason "..."  [--until 2027-01-15]
-drishti.py issues assign ISS-42 --to raj
+drishti.py issues assign ISS-42 --to drishti-dev-admin
 ```
 
-**API** ([API_REFERENCE.md](API_REFERENCE.md)):
+**API**: the routes below, each described in the [API reference](API_REFERENCE.md):
 
 | Route | What |
 |---|---|
@@ -233,21 +238,36 @@ rows were left out, the issue resolved when none are.
 - **Before an official publish** a module calls `kernel.quality().requirePublishable(inputKinds, date)`; it throws `Kernel.Refused`
   (`DRS-4091`) while an input is held or still being checked.
 
-Banking's VaR reports the morning run's unusable rows (rule `var-intake`, on the P&L vector kind); the SA-CCR engine reports the
-netting sets with no trade on the date.
+For example, an engine of a domain module reports the morning run's unusable input rows under its own rule on the kind it reads, or the
+groups it was asked for that have no rows on the date.
 
 ## 9. Access
 
 - A person sees a kind's results, holds and issues only if they may open the kind. Otherwise the issue does not exist for them.
-- The sample keys of a result or issue are shown only to a reader no row rule, limit or mask touches on the kind; others see the count
-  with "some may be outside your access".
-- A rule over a column masked for the reader shows its failing count only, never its measured figure or limit.
-- Notices (the inbox) carry ids, the rule and counts: never a key or a value.
+- The counts, measured figure, limit, words and sample keys of a result, and the failing count and sample keys of an issue, are shown
+  only to a reader no row rule or limit touches on the kind, whose node grants on an engine reading the kind (if it names any) are every
+  node, and no mask touches on the rule's columns. Every other reader sees the state,
+  the rule's name and its columns, with `countsHidden: true` and words that say why: a run counts every row of the kind and date, not only
+  theirs, and a figure over a masked column is that column's data.
+- The mark on every answer (the pills) is the same for every reader, so it carries no row count and no figure: the state, how many rules
+  are in each state, the holds, and the columns of failed rules with the rule's name.
+- A hold placed by a rule or an engine finding gives as its reason the rule's name only ("the rule unique:COUNTERPARTY_ID failed"), never the
+  rule's result words. A person's hold keeps the person's reason.
+- An engine's finding names no column (the engine reports rows it refused, not a column's rule), so the mask test does not apply to it:
+  its words and sample keys are shown whole to a reader no row rule or limit touches, and hidden from a row-ruled or limited reader like
+  any result. An engine writes its finding's words with counts and names only, never a value of a row.
+- Notices (the inbox) carry ids, the kind, the date and the rule: never a count, a key or a value.
+- A load's row counts (rows, rejected, entities, the steps' words and the counts of its summary) are counts of every row of the kind and
+  date: the loads list and a load leave them out for a reader with a row rule or limit on the kind, and load notices go only to people who
+  may open the kind whole.
 
 ## 10. Known limitations
 
-- Fields inside a record or list (`LEGS[].NOTIONAL`) are not checked by the quality engine: the rule is `not-run`, and the reader of
+- Fields inside a record or list (`NETTING_SETS[].AGREEMENT`) are not checked by the quality engine: the rule is `not-run`, and the reader of
   the kind checks them.
+- `unique` counts the rows as stored. Copies of one key on one date within a single load are kept once by the loader (the latest wins,
+  [CLI_REFERENCE.md](CLI_REFERENCE.md) section 7.3) and counted in the load's summary as `duplicates`, not by `unique`; `unique` counts
+  a key stored more than once, for example by loads in `append` mode.
 - Data quality notices go to the inbox only; they are not emailed.
 - A data hold stops official publishes only; scheduled sends and subscriptions are not held.
 - Results and issues are not yet readable as data kinds (pivot, BI); use the API or the pages.

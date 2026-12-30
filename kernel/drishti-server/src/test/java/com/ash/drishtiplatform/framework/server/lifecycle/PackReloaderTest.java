@@ -349,6 +349,24 @@ class PackReloaderTest {
     }
 
     @Test
+    void aPackThatLoadsOnItsRetryStartsItsConnectorsAndSoDoesANewPack() throws Exception {
+        write("beta", "Beta", List.of(), List.of("widget"), "WGT", true, false);
+        write("gamma", "Gamma", List.of(), List.of("widget"), "GAM", true, false);               // clashes with beta over the kind
+        until("one loaded and one refused", () -> registry.problems().size() == 1 && names().size() == 2);
+        String refused = registry.problems().keySet().iterator().next();
+        String loaded = refused.equals("beta") ? "gamma" : "beta";
+        until("the loaded pack's connector to run from its template", () -> sources.applied(loaded + "-feed").isPresent());
+        assertThat(sources.applied(refused + "-feed")).as("a refused pack's connector does not run").isEmpty();
+        remove(loaded);                                                                          // the refused pack recovers in place, on its retry
+        until("the refused pack to load", () -> pack(refused) != null && pack(loaded) == null);
+        until("its connector to start with it, no restart and no file", () -> sources.applied(refused + "-feed").isPresent()
+                && sources.connectorStatuses().containsKey(refused + "-feed"));
+        assertThat(connectors.summary(refused + "-feed").get("state")).isNotEqualTo("NOT_LOADED");
+        until("the removed pack's connector to stop", () -> sources.applied(loaded + "-feed").isEmpty());
+        assertThat(connectors.files().exists(refused + "-feed")).as("the server writes no connector file").isFalse();
+    }
+
+    @Test
     void retryNowTriesAtOnceAndIsAudited() throws Exception {
         write("beta", "Beta", List.of(), List.of("widget"), "WGT", false, false);
         write("gamma", "Gamma", List.of(), List.of("widget"), "GAM", false, false);

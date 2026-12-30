@@ -81,7 +81,7 @@ public final class QualityApprovals implements ApprovalSource {
         return new Detail(item(p, h), ApprovalSource.fieldDiff(List.of(ApprovalSource.row("state", "held", "released"))),
                 List.of("official results of " + h.kind() + " " + h.date() + " may be published again"),
                 List.of("a person with the " + QualityService.RELEASE + " permission who neither placed the hold nor asked for its release decides"),
-                Map.of("placedBy", h.placedBy(), "reason", h.reason(), "rule", h.rule() == null ? "" : h.rule()));
+                Map.of("placedBy", h.placedBy(), "reason", QualityService.shownReason(h), "rule", h.rule() == null ? "" : h.rule()));
     }
 
     @Override

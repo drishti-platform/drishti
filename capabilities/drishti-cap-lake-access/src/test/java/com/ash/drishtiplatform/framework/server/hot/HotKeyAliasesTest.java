@@ -27,7 +27,7 @@ import java.util.Set;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
-/** The one alias table (Fable ruling 4): disjoint from the retired set, one row each, and the mapping rules. */
+/** The one alias table (review ruling 4): disjoint from the retired set, one row each, and the mapping rules. */
 @Tag("kernel")
 class HotKeyAliasesTest {
 

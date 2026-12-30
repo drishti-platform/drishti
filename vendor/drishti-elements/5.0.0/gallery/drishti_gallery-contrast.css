@@ -1,0 +1,28 @@
+/*
+ * Drishti Elements
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY.
+ *
+ * This file is the proprietary property of Ashutosh Sinha.
+ * Copying, use, modification or distribution of this file, via any medium,
+ * is not permitted except with the express prior written permission of the
+ * copyright holder.
+ *
+ * See the LICENSE file in the root of this repository.
+ */
+/* High contrast for the gallery and its example frames (the address ?theme=contrast, or the gallery's theme menu): the tokens every component
+   reads, set to black, white and two strong marks, on top of the Simple dark theme; focus rings thick. Under the system's forced colours the
+   browser's own colours win, as the components' sheets already allow. */
+:root[data-gx-contrast="high"] {
+  --d-bg: #000; --d-bg-2: #000; --d-surface: #000; --d-surface-2: #0a0a0a; --d-border: #fff; --d-ink: #fff; --d-muted: #f0f0f0; --d-faint: #e0e0e0;
+  --d-accent: #ffd400; --d-accent-strong: #ffe14d; --d-accent-tint: rgba(255, 212, 0, .25); --d-on-accent: #000;
+  --d-fill: #ffd400; --d-fill-strong: #ffe14d; --d-on-fill: #000;
+  --d-link: #6cf; --d-pos: #6cf; --d-neg: #ff9e3d; --d-ok: #3f3; --d-warn: #ffd400; --d-bad: #ff6b6b;
+  --d-highlight: rgba(255, 255, 255, .18); --d-emph-bg: rgba(255, 212, 0, .35); --d-glow: #ffd400; --d-shadow: none;
+  --d-nav: #000; --d-nav-from: #000; --d-nav-via: #000; --d-nav-to: #000;
+  color-scheme: dark;
+}
+:root[data-gx-contrast="high"] :focus-visible { outline: 3px solid #ffd400 !important; outline-offset: 2px; }

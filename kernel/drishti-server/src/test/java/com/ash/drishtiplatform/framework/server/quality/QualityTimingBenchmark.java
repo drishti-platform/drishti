@@ -32,6 +32,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 
@@ -43,6 +44,7 @@ import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
  * come from memory, so the lake read of a real date (LakeRowReader) is on top of these figures. One warm-up pass, then five timed passes;
  * the median, the slowest and the heap after a collection are printed and appended to {@code target/quality-timing.tsv}.
  */
+@Tag("kernel")
 @EnabledIfSystemProperty(named = "drishti.bench.quality", matches = "true")
 class QualityTimingBenchmark {
 

@@ -15,11 +15,9 @@
 -->
 # The function catalogue: every Drishti function, once
 
-*Product owner, 2026-11-03: "let us implement these functions, wherever possible using native and BLAS if it makes sense, then we
-should have a document with examples". This is the catalogue to review **before** the functions are built: every function Drishti has
+*This is the catalogue of every function Drishti has
 or will have, under its **one** name, with what it means, an example on the demo data's names, its Excel and SAS equivalents, where it
-runs and its status. The design is [ONE_GRAMMAR.md](ARCHITECTURE.md#23-one-grammar-one-engine) (section 7); when the functions are built this becomes the user's
-guide, each example then shown with its real result on the demo lake. Every function registered today, generated from the registries
+runs and its status. The design is [ONE_GRAMMAR.md](ARCHITECTURE.md#23-one-grammar-one-engine) (section 7). Every function registered today, generated from the registries
 and checked against this page's names, is [FUNCTIONS.md](../guides/FUNCTIONS.md) (Help → Functions).*
 
 **How to read the tables.**
@@ -37,7 +35,7 @@ are decimals where the data is (money is never turned into binary floating point
 currencies is refused unless converted (`convert`). A masked value makes the result masked. Every aggregate declares its mergeable form
 or that it is holistic, so pivot totals and the cluster stay right.
 
-- **Null rule** (product owner, 2026-11-03): a missing value is not equal to anything that is present, so `null != 'X'` is **true** and
+- **Null rule**: a missing value is not equal to anything that is present, so `null != 'X'` is **true** and
   `null == 'X'` is false; a function of a missing value is missing (`left($.STRATEGY, 2) != 'X'` is true when there is no strategy).
   Tests answer true or false, never empty: `is_blank` is the one true for an empty value; the text tests (`contains`, `starts_with` …)
   are false for one.
@@ -272,7 +270,7 @@ grand total and Others without a figure (an open member's total is that member, 
 | `fx(ccy, to, at = d)` | an FX rate from the installation's FX source (Q15); its Java and SQL forms come with the table layer (part B) | `fx('EUR', 'USD')` | none | R | T1 (Rachana parses and checks it; DEL until part B) |
 | `convert(agg, to = 'USD', at = 'as-of')` | an aggregate of many currencies in one (the currency guard lifted) | `convert(sum(trades.NOTIONAL), to = 'USD')` | none | E | built (engine: the one compiler's plan; the rates with the table layer) |
 | `related(alias.COLUMN)`, `related(table.COLUMN, on = key)` | a column of the row a reference points at (one many-to-one hop, Q29) | `related(counterparties.RATING)` | `XLOOKUP` / a `MERGE` | E | T1 (Rachana parses and checks it; resolved by the table layer's joins in part B; DEL until then) |
-| `related_rows('alias')` | a row rule: the rows sharing a key with the rows of another table of the model the reader sees (BI_DESIGN 8.5, the owner's decision of 2026-11-07) | `related_rows('trades')` | none | E | a row rule, written by BI's engine (`EXISTS` over the other table with its rules; a table read alone lets no row through) |
+| `related_rows('alias')` | a row rule: the rows sharing a key with the rows of another table of the model the reader sees (BI_DESIGN 8.5) | `related_rows('trades')` | none | E | a row rule, written by BI's engine (`EXISTS` over the other table with its rules; a table read alone lets no row through) |
 | `measure(name, [scope], [options])` | a model's measure in a model; a compute engine's measure for one scope, exactly from its engine (never summed) | `measure('VAR', 'DESK:DESK-COMM')` | none | M | built (engine, answered by the server's pivot engine for the person; model measures by the one compiler) |
 | `cell(view, field, member, ...)` | a cell of a saved pivot view, as the view computes it for the person | `cell('owner/desk-pnl', 'DESK', 'DESK-COMM', 'month', '2026-09')` | `GETPIVOTDATA` | E | built (engine, answered by the server's pivot engine) |
 
@@ -381,8 +379,7 @@ smoothing (`FORECAST.ETS`), histogram bins as a dimension. Each decided one by o
 
 ## 12. Excel, SAS and MATLAB/Octave coverage
 
-*Product owner, 2026-11-03: "let us add functions, whatever makes sense": an analyst coming from Excel, SAS or MATLAB should rarely miss a
-function.* Every family of Excel's function list, SAS's DATA-step functions and PROC MEANS/UNIVARIATE/FREQ statistics, and MATLAB's
+*An analyst coming from Excel, SAS or MATLAB should rarely miss a function.* Every family of Excel's function list, SAS's DATA-step functions and PROC MEANS/UNIVARIATE/FREQ statistics, and MATLAB's
 (Octave's) everyday data functions, marked: **covered** (by which Drishti function, under its one name: the other names are documentation,
 never aliases), **added** (sections 1 to 9), or **not** (why). Counts are of Excel functions, SAS functions and
 statistics, and MATLAB functions as the families list them.

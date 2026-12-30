@@ -18,7 +18,7 @@
 
 The rules editor of a designer's Format pane: the conditional formatting a format schema holds under x-control rules and conditional, as a card per rule (a rule on a measure, a colour scale, icons, a colour per value) with Add a rule, move, remove, a preview and the words of what is wrong, and the 2.1 short form as rows; the value in and out is the JSON the key already holds (loaded only by a Format pane that draws such a key)
 
-Bundle `elements/drishti-designer-rules/drishti_designer_rules.js`, global `Drishti.elements.designer_rules`, declarations `elements/drishti-designer-rules/drishti-designer-rules.d.ts`; layer 1, stability [preview](../POLICY.md#stability-tiers), since 4.0.0, bundle 33,299 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-designer-rules/drishti_designer_rules.js`, global `Drishti.elements.designer_rules`, declarations `elements/drishti-designer-rules/drishti-designer-rules.d.ts`; layer 1, stability [preview](../POLICY.md#stability-tiers), since 4.0.0, bundle 33,588 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|
@@ -270,9 +270,9 @@ Returns `RulesEditor`.
 | `[modelMeasures]` | `string[]` | the measures a rule may be judged on ("when this measure"); default: measures |
 | `[label]` | `string` | the heading |
 | `[hint]` | `string` | a line under the heading |
-| `[readOnly]` | `boolean` |  |
+| `[readOnly]` | `boolean` | show the rules and refuse edits |
 | `[bad]` | `string` | the colour a new rule starts with for bad |
 | `[good]` | `string` | the colour a new colour scale ends with |
 | `[stateKey]` | `string` | names the editor for the host that draws the pane again after a change: the card that was open stays open |
 | `[onChange]` | `function(Array): void` | called with the whole list after each change (an empty list when the last rule goes) |
-| `[document]` | `Document` |  |
+| `[document]` | `Document` | the page the editor is built in (default the window's) |

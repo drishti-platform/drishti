@@ -18,7 +18,7 @@
 
 The grid's look: Grid and &lt;drishti-grid&gt; in three layouts and three densities, the menus and the status bar, the wells UI, cell editors and cell drawings, Explain, the rule builder and saved views
 
-Bundle `elements/drishti-grid-view/drishti_grid_view.js`, global `Drishti.elements.grid_view`, declarations `elements/drishti-grid-view/drishti-grid-view.d.ts`; layer 5, stability [stable](../POLICY.md#stability-tiers), since 3.7.0, bundle 255,990 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-grid-view/drishti_grid_view.js`, global `Drishti.elements.grid_view`, declarations `elements/drishti-grid-view/drishti-grid-view.d.ts`; layer 5, stability [stable](../POLICY.md#stability-tiers), since 3.7.0, bundle 259,357 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|
@@ -932,13 +932,14 @@ The wells being edited: the live ones, or the draft while updates are deferred (
 
 Returns `WellsModel`.
 
-#### `GridBase.wellsChanged(what)`
+#### `GridBase.wellsChanged(what, vars)`
 
 The wells changed: the pivot is on when there is a value; the chrome is drawn again; the change is said.
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `what` | `?string` | the change in words |
+| `what` | `?string` | the change in words, an entry of the grid's word table; with vars its places are written as {name} |
+| `vars` | `Object&lt;string, *&gt;=` | the values for the places of what |
 
 Returns `void`.
 
@@ -1166,13 +1167,14 @@ Closes Explain.
 
 Returns `void`.
 
-#### `Grid.say(text)`
+#### `Grid.say(text, vars)`
 
-Says something at the grid's foot (a live region).
+Says something at the grid's foot (a live region), in the page's language.
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `text` | `string` |  |
+| `text` | `string` | the sentence, an entry of the grid's word table; with vars its places are written as {name} |
+| `vars` | `Object&lt;string, *&gt;=` | the values for the places of text |
 
 Returns `void`.
 
@@ -1589,7 +1591,7 @@ Everything GridModel takes (columns, rows or datasource, serverPivot, explain, c
 | Name | Type | Meaning |
 |---|---|---|
 | `[layout='wells']` | `('wells'\|'panel'\|'terminal')` | the arrangement (VaR screens: terminal) |
-| `[density='compact']` | `('comfortable'\|'compact'\|'terminal')` |  |
+| `[density='compact']` | `('comfortable'\|'compact'\|'terminal')` | row height and spacing: comfortable, compact or terminal |
 | `[title]` | `string` | the toolbar's title |
 | `[subtitle]` | `string` | words after it (the source, the date) |
 | `[label]` | `string` | the grid's name for a screen reader (default: the title) |
@@ -1625,7 +1627,7 @@ Everything GridModel takes (columns, rows or datasource, serverPivot, explain, c
 | `[groupWell]` | `boolean` | a bar above the grid with a chip per row group: a heading dropped on it groups the rows by that column, a chip's button takes it off |
 | `[sidePanel]` | `(boolean\|{panes: Array, open: string})` | a panel along the grid's right edge with panes: Columns (show, hide and pin each column, search, Autosize all, Size to fit), Filters (each active filter in words, cleared one by one) and the host's own (`panes: ['columns', 'filters', {id, label, render(el, ctx)}]`; `open` names the one open at the start); the part drishti-grid-chrome is loaded on first use |
 | `[statusItems]` | `Array&lt;string\|Object&gt;` | what the status line under the grid shows, in order: 'rows', 'selected', 'filtered', or an item of the host's own, `{id, align: 'left'\|'right', text(ctx)}` (ctx: the grid and its model) |
-| `[menuItems]` | `{column: Array, cell: Array}` | the host's own items of the column menu and the cell menu: `{label, icon, key, run(ctx), disabled(ctx), items: [...]}`; an item with `items` opens a submenu |
+| `[menuItems]` | `{column: Array, cell: Array}` | the host's own items of the column menu and the cell menu: `{label, icon, key, run(ctx), disabled(ctx), visible(ctx), why, items: [...]}` (disabled and visible: a value or a function of the menu's context; an item whose visible answers false is left out); an item with `items` opens a submenu |
 | `[cellNotes]` | `(boolean\|Object)` | notes on cells (true, or the notes `{rowId: {colId: text}}`): a corner mark, the note as the cell's tooltip, "Add or edit a note" in the cell menu; setNote, getNotes |
 | `[pinRows]` | `boolean` | "Pin the row to the top" and "Pin the row to the bottom" in the cell menu (the row's data joins pinnedTopRows or pinnedBottomRows), "Unpin the row" on a pinned row; pinRow(rowId, 'top'\|'bottom'\|null) does the same by code |
 | `[overlay]` | `(string\|Object)` | a message over the rows: 'loading', 'error' or 'custom' with `{text, render(el)}`; setOverlay(kind, o) changes it, setOverlay(null) takes it away |

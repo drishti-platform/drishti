@@ -1,0 +1,58 @@
+/*
+ * Drishti Elements
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY.
+ *
+ * This file is the proprietary property of Ashutosh Sinha.
+ * Copying, use, modification or distribution of this file, via any medium,
+ * is not permitted except with the express prior written permission of the
+ * copyright holder.
+ *
+ * See the LICENSE file in the root of this repository.
+ */
+/* The gallery's landing page: the hero, the showcases, the filters and a card per demo with its thumbnail; one column on a phone; logical
+   properties so right to left mirrors it. Tokens only (every theme, high contrast included). */
+.gx[data-mode="home"] .gx-body { grid-template-columns: minmax(0, 1fr); }
+.gx[data-mode="home"] .gx-nav, .gx[data-mode="home"] .gx-side { display: none; }
+.gx[data-mode="home"] .gx-main { padding: 0 clamp(12px, 4vw, 48px) 48px; max-width: 1440px; margin-inline: auto; width: 100%; box-sizing: border-box; }
+.gx-home-hero { padding: clamp(24px, 6vw, 64px) 0 24px; border-bottom: 1px solid var(--d-border); margin-bottom: 20px; }
+.gx-home-kicker { margin: 0 0 6px; color: var(--d-accent); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; font-size: 12px; }
+.gx-home-title { margin: 0 0 10px; font-size: clamp(28px, 4.2vw, 44px); line-height: 1.1; color: var(--d-ink); }
+.gx-home-lead { margin: 0 0 18px; max-width: 70ch; color: var(--d-muted); font-size: 15px; }
+.gx-home-search { width: min(640px, 100%); box-sizing: border-box; font: inherit; font-size: 15px; padding: 10px 14px; color: var(--d-ink); background: var(--d-bg-2);
+  border: 1px solid var(--d-border); border-radius: var(--d-radius-control); }
+.gx-home-cta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.gx-home-shows h2, .gx-home-group h2 { font-size: 17px; margin: 22px 0 6px; color: var(--d-ink); }
+.gx-home-showlist, .gx-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); }
+.gx-home-show, .gx-card-link { display: flex; flex-direction: column; height: 100%; text-decoration: none; color: inherit; background: var(--d-surface);
+  border: 1px solid var(--d-border); border-radius: var(--d-radius-10); overflow: hidden; transition: border-color .12s, transform .12s; }
+.gx-home-show:hover, .gx-card-link:hover, .gx-home-show:focus-visible, .gx-card-link:focus-visible { border-color: var(--d-accent); transform: translateY(-1px); }
+.gx-home-thumb, .gx-card-thumb { display: block; width: 100%; aspect-ratio: 16 / 10; height: auto; object-fit: cover; object-position: top left; background: var(--d-bg-2);
+  border-bottom: 1px solid var(--d-border); }
+.gx-card-mark, .gx-home-mark { display: grid; place-items: center; font-size: 42px; color: var(--d-accent); aspect-ratio: 16 / 10; }
+.gx-home-show b { padding: 10px 12px 2px; }
+.gx-home-sum { padding: 0 12px 12px; color: var(--d-muted); }
+.gx-card-body { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px 12px; }
+.gx-card-title { font-weight: 600; color: var(--d-ink); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.gx-card-sum { color: var(--d-muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.gx-card-meta { color: var(--d-faint); font-size: 12px; margin-top: auto; }
+.gx-chip-new { font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: var(--d-radius-pill); color: var(--d-on-accent); background: var(--d-accent); }
+.gx-home-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; position: sticky; top: 44px; z-index: 5; background: var(--d-bg); padding: 10px 0; }
+.gx-home-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.gx-chip { font: inherit; font-size: 12px; padding: 4px 10px; border-radius: var(--d-radius-pill); border: 1px solid var(--d-border); background: var(--d-bg-2); color: var(--d-muted); cursor: pointer; }
+.gx-chip[aria-pressed="true"] { background: var(--d-accent-tint); border-color: var(--d-accent); color: var(--d-accent); }
+.gx-home-lib { font: inherit; padding: 4px 8px; color: var(--d-ink); background: var(--d-bg-2); border: 1px solid var(--d-border); border-radius: var(--d-radius-6); }
+.gx-home-new { display: inline-flex; align-items: center; gap: 6px; color: var(--d-muted); }
+.gx-home-count { margin: 4px 0 0; }
+[dir="rtl"] .gx-nav { border-right: 0; border-left: 1px solid var(--d-border); }
+[dir="rtl"] .gx-side { border-left: 0; border-right: 1px solid var(--d-border); }
+[dir="rtl"] .gx-nav-item { text-align: right; }
+@media (max-width: 720px) {
+  .gx-top .gx-top-title, .gx-top .gx-train { display: none; }
+  .gx-home-filters { position: static; }
+}
+@media (prefers-reduced-motion: reduce) { .gx-home-show, .gx-card-link { transition: none; } .gx-home-show:hover, .gx-card-link:hover { transform: none; } }
+.gx-pagelinks { margin: 4px 0 0; font-size: 12px; } .gx-pagelinks a { color: var(--d-link); }

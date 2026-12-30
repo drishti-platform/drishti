@@ -18,7 +18,7 @@
 
 Events with a server: the connection (WebSocket or Server-Sent Events), reconnect with backoff and heartbeat, the outbox, the sequence, the status words and badge, the shared hub (a SharedWorker, else the leader tab) and connect()
 
-Bundle `elements/drishti-events-link/drishti_events_link.js`, global `Drishti.elements.events_link`, declarations `elements/drishti-events-link/drishti-events-link.d.ts`; layer 3, stability [stable](../POLICY.md#stability-tiers), since 3.7.0, bundle 106,924 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-events-link/drishti_events_link.js`, global `Drishti.elements.events_link`, declarations `elements/drishti-events-link/drishti-events-link.d.ts`; layer 3, stability [stable](../POLICY.md#stability-tiers), since 3.7.0, bundle 107,217 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|
@@ -704,7 +704,7 @@ The options of connect (with those of an Events: routes, clock, limits, signal, 
 | `[headers]` | `(Object&lt;string, string&gt;\|function(): Object&lt;string, string&gt;)` | fetch: more headers |
 | `[credentials='same-origin']` | `string` | fetch and EventSource ('include': cross-site cookies) |
 | `[heartbeatMs]` | `number` | silence allowed before the connection is taken as dead (1.5 times this); default the server's figure from welcome, else 45,000; EventSource cannot see comment lines, so its watch is on only when this is given |
-| `[backoff]` | `{baseMs: number, maxMs: number, factor: number, jitter: boolean}` |  |
+| `[backoff]` | `{baseMs: number, maxMs: number, factor: number, jitter: boolean}` | how long to wait before each new attempt |
 | `[subprotocol='events.v1']` | `string` | the WebSocket sub-protocol's name |
 | `[outbox]` | `import('./drishti_outbox.js').OutboxOptions` | the offline queue (persist, bounds, overflow, store) |
 | `[namespace]` | `string` | differs per application and signed-in person: the queue's database and the tabs' channel carry it |
@@ -726,10 +726,10 @@ Where persisted publishes rest: IndexedDB, or a stand-in with the same calls.
 | Name | Type | Meaning |
 |---|---|---|
 | `kind` | `string` | 'indexeddb' or 'memory' |
-| `put` | `function(Object): Promise&lt;void&gt;` |  |
-| `delete` | `function(string): Promise&lt;void&gt;` |  |
-| `all` | `function(): Promise&lt;Object[]&gt;` |  |
-| `clear` | `function(): Promise&lt;void&gt;` |  |
+| `put` | `function(Object): Promise&lt;void&gt;` | saves one queued message |
+| `delete` | `function(string): Promise&lt;void&gt;` | removes one by its key |
+| `all` | `function(): Promise&lt;Object[]&gt;` | everything still queued |
+| `clear` | `function(): Promise&lt;void&gt;` | empties the queue |
 
 ### `OutboxOptions` : `Object`
 
@@ -782,7 +782,7 @@ What a transport is given (the connection makes it for each attempt).
 | Name | Type | Meaning |
 |---|---|---|
 | `url` | `string` | the address (for SSE in protocol 1, the events address: /stream and /send are under it) |
-| `protocol` | `(1\|'raw')` |  |
+| `protocol` | `(1\|'raw')` | 1 for the Events protocol, 'raw' for a server's own JSON |
 | `env` | `{WebSocket: Function, EventSource: Function, fetch: Function}` | the browser's classes (stand-ins in tests) |
 | `headers` | `Object&lt;string, string&gt;` | fetch: the request's headers (the token's included) |
 | `credentials` | `string` | fetch: 'same-origin' by default |
@@ -792,7 +792,7 @@ What a transport is given (the connection makes it for each attempt).
 | `subs` | `Object[]` | SSE (protocol 1): the sub frames of the subscriptions held |
 | `events` | `string[]` | raw SSE: the event names that carry messages |
 | `session` | `function(): ?string` | the session the server named (for /send) |
-| `onOpen` | `function(): void` |  |
+| `onOpen` | `function(): void` | called once the transport is connected |
 | `onText` | `function(string, {event: string, id: ?string}): void` | a transport message |
 | `onComment` | `function(): void` | an SSE comment line (a heartbeat) |
 | `onRetry` | `function(number): void` | SSE's retry: field |
@@ -806,6 +806,6 @@ A transport: sends frames, closes.
 | Name | Type | Meaning |
 |---|---|---|
 | `kind` | `string` | 'websocket', 'sse' or 'fetch' |
-| `send` | `function(Object[]): Promise&lt;void&gt;` |  |
-| `close` | `function(number): void` |  |
+| `send` | `function(Object[]): Promise&lt;void&gt;` | sends frames |
+| `close` | `function(number): void` | closes with a code |
 | `bufferedAmount` | `function(): number` | bytes the transport has not sent yet |

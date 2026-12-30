@@ -37,8 +37,7 @@
   pack's name, so it stands beside another pack's field of the same name, scoped or not. A record follows the definition of the pack that owns
   its kind, else the definition for every kind, else the value is plain data. Two definitions for every kind that name different kinds are still
   refused, and the message says to give the field `scope: pack`. Packs that set no scope behave as before.
-- **GenUI applications: one Elements source, layers judged at every draw.** One Elements source: the kind manifest named by
-- **A local model can draft an L1 application, one page at a time, off unless its numbers pass (S16-10).** The server plans the application from a
+- **A local model can draft an L1 application, one page at a time, off unless its numbers pass.** The server plans the application from a
   recipe (`genui/local-app-recipes.yaml`: overview, list and breakdown, monitor, propose and approve, compare; a site's file through
   `drishti.genui.local-app.recipes`), the caller's tables the request names and the caller's actions by name; the model writes each page as the
   direct profile writes an answer, held to that page's own answer schema (Rachana `AnswerSchema`; a fragment's `action` parameter held to the page's
@@ -52,7 +51,7 @@
   rule counts `built_tasks` (declines apart), the evaluation scores a declined, uncompiled or short draft as a failure, and the rule's answer names
   the file, never a server path. Ask's direct profile and the pages share one composer (`GenUiAskDirect.compose`). Tests: `GenUiLocalAppTest`,
   `GenUiShipRuleTest` (fake model), `tools/test_genui_local_eval.py` (fake server).
-- **GenUI applications, review S15 R1 (section 2 and the server half of 3.6).** One Elements source: the kind manifest named by
+- **GenUI applications: one Elements source, layers judged at every draw.** One Elements source: the kind manifest named by
   `drishti.genui.elements.manifest`, held to `drishti.genui.elements.offered`, read once by Rachana's reader; the compiler and the tools' card
   read the same object, so a kind not offered does not compile (`RCH-2021`). The bridge keeps a page's compiled form under the compile's stamp
   (modules, contracts, manifest) and never keeps a null; the page view judges the layers at every draw (`RGK-214`); a nesting that overflows the
@@ -73,7 +72,7 @@
   `POST /api/v1/genui/streams`, `/streams/{id}/panels`, `/streams/{id}/end`. Every frame is compiled as the caller, the agent gets the
   problems only, and the end stores the caller's board (`drishti.genui.streams.max-open`, `.quiet-seconds`, `.total-seconds`).
   A scenario's `expect: { rows: ... }` is an assertion and is no longer refused as held data.
-  Review S15 R1 (3.9 to 3.11, 3.6): the card and the compiler read one Elements source; a stream's ops are numbered (a reader never skips
+  The card and the compiler read one Elements source; a stream's ops are numbered (a reader never skips
   or repeats one; `from` says what was dropped), bounded per stream (2000 ops, 4 MiB) and per node (32 MiB), a finished stream stays
   readable a minute, a frame that throws is `RCH-2001`, and the open count is taken with the place; `GET /genui/streams/{id}/ops` is never
   a token's (a `GET` in `token-never` is now refused) and the card and elements routes are `genui:use`'s; the card says the caller's
@@ -154,7 +153,7 @@
   the signature, vectors); the server's console part carries the module's `browser/` folder. Every figure from the browser is a preview.
   The review also refuses reaching the interpreter through an allowed module (`sys`, `os`, `modules`, `meta_path`, `jsproxies`,
   `attrgetter`, `methodcaller` as a name, an attribute or an imported name) and a list, set or dict at module level (state, not a
-  constant), and (review S15 R2) any attribute or imported name starting with `_`, the attributes of frames, tracebacks, generators and
+  constant), and any attribute or imported name starting with `_`, the attributes of frames, tracebacks, generators and
   coroutines (`gi_frame`, `f_builtins`, `tb_frame`, ...), `match` statements (a class pattern reads attributes), `import *`, an alias to a
   refused name, and `inspect`, `types`, `gc`, `pickle`, `ctypes`/`ctypeslib`, `get_type_hints` and like names re-exported by allowed modules;
   a malformed declaration or module is left out alone, never the other functions. Every address of the table (the function

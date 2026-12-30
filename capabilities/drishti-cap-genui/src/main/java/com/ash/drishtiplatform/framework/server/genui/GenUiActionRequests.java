@@ -42,7 +42,8 @@ public final class GenUiActionRequests {
 
     /** One request as the queue holds it. */
     public record Request(String id, String action, String handler, String module, String entity, Map<String, Object> input, String reason, String by,
-            Instant at, String state, int needed, List<ChangeRequests.Approval> approvals, String decidedBy, Instant decidedAt, String stateReason) {
+            Instant at, String state, int needed, List<ChangeRequests.Approval> approvals, String decidedBy, Instant decidedAt, String stateReason,
+            List<String> subjects) {
 
         /** Whether it still waits. */
         public boolean waiting() {
@@ -56,14 +57,23 @@ public final class GenUiActionRequests {
         this.store = store;
     }
 
-    /** Keeps a request that waits for {@code needed} approvals; answers its id. */
+    /** Keeps a request about one subject (its entity); answers its id. */
     public String add(String action, String handler, String module, String entity, Map<String, Object> input, String reason, String by, int needed) {
+        return add(action, handler, module, entity, entity == null || entity.isBlank() ? List.of() : List.of(entity), input, reason, by, needed);
+    }
+
+    /**
+     * Keeps a request that waits for {@code needed} approvals, with everyone it changes ({@code subjects}: kept with it, so one waiting request
+     * per user holds for a batch too, and none of them approves it); answers its id.
+     */
+    public String add(String action, String handler, String module, String entity, List<String> subjects, Map<String, Object> input, String reason,
+            String by, int needed) {
         byte[] raw = new byte[8];
         RANDOM.nextBytes(raw);
         String id = "a-" + HexFormat.of().formatHex(raw);
         String subject = entity == null || entity.isBlank() ? "-" : entity;
         Change c = new Change(id, Change.keyOf(KIND, subject), KIND, subject, null, List.of(), null, action, null, handler, input, reason, by,
-                Instant.now(), needed, Map.of("module", module, "action", action), false);
+                Instant.now(), needed, Map.of("module", module, "action", action, "subjects", String.join(",", subjects)), false);
         store.add(c, needed);
         return id;
     }
@@ -102,10 +112,19 @@ public final class GenUiActionRequests {
         return store.decide(id, state, by, reason, Instant.now());
     }
 
+    /** The subjects kept with a request (user names carry no comma); its entity for a request kept before subjects were. */
+    private static List<String> subjects(Change c) {
+        String kept = c.origin("subjects");
+        if (kept == null) {
+            return "-".equals(c.entity()) ? List.of() : List.of(c.entity());
+        }
+        return kept.isBlank() ? List.of() : List.of(kept.split(","));
+    }
+
     private static Request of(ChangeRequests.Request r) {
         Change c = r.change();
         Map<String, Object> input = new LinkedHashMap<>(c.params());
         return new Request(c.id(), c.target(), c.command(), c.origin("module"), "-".equals(c.entity()) ? null : c.entity(), input, c.reason(), r.by(),
-                r.submittedAt(), r.state(), r.needed(), r.approvals(), r.decidedBy(), r.decidedAt(), r.reason());
+                r.submittedAt(), r.state(), r.needed(), r.approvals(), r.decidedBy(), r.decidedAt(), r.reason(), subjects(c));
     }
 }

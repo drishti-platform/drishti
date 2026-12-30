@@ -319,6 +319,65 @@ public final class UserService {
         return next;
     }
 
+    /** The most users one {@link #setRolesMany} changes. */
+    public static final int MAX_BATCH = 200;
+
+    /**
+     * Sets the roles of several users at once, all or nothing: every user must exist and every role be known, no name twice, at most
+     * {@link #MAX_BATCH}, and an enabled administrator must remain after the whole batch. Then one atomic write of the store
+     * ({@link UserStore#putAll}) and one audit event per user. Holds the admin lock and each user's lock (in name order) throughout.
+     *
+     * @param roles the new set of roles of each user, by user name
+     * @return the users as written, in the order given
+     */
+    public List<User> setRolesMany(String actor, java.util.Map<String, Set<String>> roles) {
+        if (roles.isEmpty() || roles.size() > MAX_BATCH) {
+            throw new DrishtiException(ErrorCode.INVALID_USER, "a batch changes 1 to " + MAX_BATCH + " users (found " + roles.size() + ")");
+        }
+        java.util.Map<String, Set<String>> byName = new java.util.LinkedHashMap<>();
+        roles.forEach((name, set) -> {
+            if (byName.put(norm(name), set == null ? Set.of() : Set.copyOf(set)) != null) {
+                throw new DrishtiException(ErrorCode.INVALID_USER, "'" + norm(name) + "' is named twice in the batch");
+            }
+        });
+        adminLock.lock();
+        List<ReentrantLock> held = new java.util.ArrayList<>();
+        try {
+            for (String name : new java.util.TreeSet<>(byName.keySet())) {
+                ReentrantLock l = userLocks.computeIfAbsent(name, n -> new ReentrantLock());
+                l.lock();
+                held.add(l);
+            }
+            return setRolesMany0(actor, byName);
+        } finally {
+            for (int i = held.size() - 1; i >= 0; i--) {
+                held.get(i).unlock();
+            }
+            adminLock.unlock();
+        }
+    }
+
+    private List<User> setRolesMany0(String actor, java.util.Map<String, Set<String>> byName) {
+        Instant now = Instant.now();
+        java.util.Map<String, User> after = new java.util.LinkedHashMap<>();
+        for (java.util.Map.Entry<String, Set<String>> e : byName.entrySet()) {
+            User u = require(e.getKey());
+            validate(new Profile(null, null, null, e.getValue(), null, null));
+            after.put(u.username(), u.with(u.displayName(), u.email(), u.desk(), e.getValue(), u.enabled(), now));
+        }
+        boolean adminBefore = store.all().stream().anyMatch(u -> u.enabled() && u.roles().contains(ADMIN));
+        boolean adminAfter = store.all().stream().map(u -> after.getOrDefault(u.username(), u)).anyMatch(u -> u.enabled() && u.roles().contains(ADMIN));
+        if (adminBefore && !adminAfter) {
+            throw new DrishtiException(ErrorCode.LAST_ADMIN, "the batch would leave no enabled admin");
+        }
+        List<User> written = List.copyOf(after.values());
+        store.putAll(written);
+        for (User u : written) {
+            audit.record(actor, "user-updated", u.username(), "roles " + u.roles() + ", enabled " + u.enabled() + " (batch of " + written.size() + ")");
+        }
+        return written;
+    }
+
     public User setEnabled(String actor, String username, boolean enabled) {
         return asAdmin(norm(username), () -> setEnabled0(actor, username, enabled));
     }

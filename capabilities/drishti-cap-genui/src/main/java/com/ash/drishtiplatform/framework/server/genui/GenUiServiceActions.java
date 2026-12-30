@@ -400,13 +400,14 @@ final class GenUiServiceActions {
             verdict = "refused";
         } else if (a.mode().equals("write") && approval > 0) {
             String entity = h.handler().entity(c.input());
-            String busy = waitingFor(h, h.handler().subjects(c.input()));
+            List<String> subjects = h.handler().subjects(c.input());
+            String busy = waitingFor(h, subjects);
             if (busy != null) {
                 code = "ACT-409";
                 c.problems().add(new FormAnswer.FormProblem(null, "a request for " + busy + " is already waiting for approval", "error"));
                 verdict = "refused";
             } else {
-                String id = requests.add(a.id(), a.handler(), h.declared().module(), entity, c.input().plain(), c.reason(), p.user(), approval);
+                String id = requests.add(a.id(), a.handler(), h.declared().module(), entity, subjects, c.input().plain(), c.reason(), p.user(), approval);
                 Map<String, Object> e = effect(a, "awaiting");
                 e.put("request", id);
                 effects.add(e);
@@ -465,16 +466,20 @@ final class GenUiServiceActions {
     }
 
     /**
-     * A subject of this request already named by a waiting request of the same module's actions (one access change at a time per user), or null.
-     * Read from the requests' subjects as kept ({@code entity}).
+     * A subject of this request already named by a waiting request of the same module's actions (one access change at a time per user, a
+     * batch's every user included), or null. Read from the subjects kept with each request.
      */
     private String waitingFor(Handled h, List<String> subjects) {
         if (subjects.isEmpty()) {
             return null;
         }
         for (GenUiActionRequests.Request w : requests.list(ChangeRequests.AWAITING, null, null, 1_000)) {
-            if (h.declared().module().equals(w.module()) && w.entity() != null && subjects.contains(w.entity())) {
-                return w.entity();
+            if (h.declared().module().equals(w.module())) {
+                for (String s : w.subjects()) {
+                    if (subjects.contains(s)) {
+                        return s;
+                    }
+                }
             }
         }
         return null;
@@ -536,7 +541,7 @@ final class GenUiServiceActions {
 
     /** Everyone a kept request changes, by its handler (its subject at least). */
     private List<String> subjects(Handled h, GenUiActionRequests.Request r) {
-        List<String> out = new ArrayList<>();
+        List<String> out = new ArrayList<>(r.subjects());
         if (r.entity() != null) {
             out.add(r.entity());
         }

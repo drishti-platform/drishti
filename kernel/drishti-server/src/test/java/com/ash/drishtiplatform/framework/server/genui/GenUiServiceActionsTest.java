@@ -111,6 +111,12 @@ class GenUiServiceActionsTest {
         }
 
         @Override
+        public List<String> subjects(Input in) {
+            List<Map<String, Object>> rs = in.records("changes");
+            return rs == null ? ActionHandler.super.subjects(in) : rs.stream().map(r -> String.valueOf(r.get("username"))).toList();
+        }
+
+        @Override
         public int approval(int declared) {
             return approval < 0 ? declared : approval;
         }
@@ -399,5 +405,21 @@ class GenUiServiceActionsTest {
         assertThat(r.state()).isEqualTo(ChangeRequests.APPROVED);
         assertThat(r.stateReason()).startsWith("approved, not applied: the user changed meanwhile");
         assertThat(String.valueOf(events)).contains("refused at apply");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void aBatchKeepsEveryUserAsASubject() {
+        Map<String, Object> batch = in("changes", List.of(in("username", "bea", "roles", List.of("viewer")), in("username", "eve", "roles", List.of("viewer"))));
+        Map<String, Object> sent = run(ADA, "kernel.users.set-roles-many", batch);
+        String id = (String) ((List<Map<String, Object>>) sent.get("changes")).get(0).get("request");
+        assertThat(requests.get(id).orElseThrow().subjects()).containsExactly("bea", "eve");
+        assertThatThrownBy(() -> actions.decideRequest(BEA, id, "approve", "me", false)).as("a user in the batch cannot approve it")
+                .satisfies(t -> assertThat(code(t)).isEqualTo("ACT-412"));
+        Map<String, Object> single = run(DOT, "kernel.users.set-roles", in("username", "eve", "roles", List.of("analyst")));
+        assertThat(single.get("code")).as("one waiting access request per user, the batch's users included").isEqualTo("ACT-409");
+        assertThat(many.applied).isEmpty();
+        assertThat(actions.decideRequest(DOT, id, "approve", "ok", false).state()).isEqualTo(ChangeRequests.APPROVED);
+        assertThat(many.applied).hasSize(1);
     }
 }

@@ -28,7 +28,8 @@
   module's `reads:` is refused at load (only the kernel publishes reads in this release).
 - **User administration as published contracts.** The kernel publishes `kernel.users` (with `stale`: no sign-in for 90 days or never, or
   disabled while holding access; `reviewedAt` from the audit trail), `kernel.roles`, `kernel.role-requests` and the actions
-  `kernel.users.create` (no roles, no packs), `update-profile`, `set-roles` and `set-packs` (a second administrator approves; a one-administrator
+  `kernel.users.create` (no roles, no packs), `update-profile`, `set-roles`, `set-roles-many` (up to 200 users in one atomic write of the user
+  store, all or nothing) and `set-packs` (a second administrator approves; a one-administrator
   site may set `drishti.identity.access-change.approval: none`), `set-enabled`, `reset-password`, `delete` and `confirm-access` (an audit event).
   They change accounts through the same service as the admin routes, which are unchanged. No console screen changes.
 

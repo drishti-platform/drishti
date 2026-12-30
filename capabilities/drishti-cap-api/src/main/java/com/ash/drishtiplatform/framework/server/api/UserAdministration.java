@@ -23,7 +23,10 @@ import com.ash.drishtiplatform.framework.identity.UserService;
 import com.ash.drishtiplatform.framework.identity.collab.InboxStore;
 import com.ash.drishtiplatform.framework.identity.design.DesignService;
 import com.ash.drishtiplatform.framework.server.security.PackAccess;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 import org.springframework.stereotype.Component;
 
 /**
@@ -75,6 +78,18 @@ public class UserAdministration {
             sessions.endAll(u.username(), actor, "disabled");
         }
         return u;
+    }
+
+    /**
+     * Sets the roles of several users in one atomic write, all or nothing ({@link UserService#setRolesMany}); the follow-ups run once per user
+     * only after the write: their packs count as changed from the next request. Nobody is signed out (enabled does not change).
+     */
+    public List<User> setRolesMany(String actor, Map<String, Set<String>> roles) {
+        List<User> written = users.setRolesMany(actor, roles);
+        for (User u : written) {
+            packAccess.forget(u.username());
+        }
+        return written;
     }
 
     /** Enables or disables sign-in; disabling signs the user out everywhere (enabling again needs a new sign-in). */

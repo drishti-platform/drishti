@@ -3175,6 +3175,7 @@ The kernel's contracts (all `requires: [admin]`):
 | `kernel.users.update-profile` | write, no approval | `username, displayName?, email?, desk?` |
 | `kernel.users.set-roles` | write, **one approval** | `username, roles`; not your own `admin`; never the last enabled administrator |
 | `kernel.users.set-packs` | write, **one approval** | `username, packs` (installed packs; grants and removals alike) |
+| `kernel.users.set-roles-many` | write, **one approval** | `changes` (1 to 200 records `{username, roles}`): one confirmation and one approval; one atomic write of the user store, all or nothing. Every user named is a subject: none of them approves it, and none may be named by another waiting request. Not offered to code panels |
 | `kernel.users.set-enabled` | write, no approval | `username, enabled`; not yourself; never the last enabled administrator; disabling signs the user out |
 | `kernel.users.reset-password` | write, no approval | `username, password (secret)`; signs the user out everywhere |
 | `kernel.users.delete` | write, no approval | `username`; not yourself; never the last enabled administrator |

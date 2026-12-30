@@ -15,7 +15,7 @@
 -->
 # Changelog
 
-## 2.9.11.i14 (unreleased)
+## 2.9.11.i14 (2026-12-29; tag `v2.9.11.i_14`)
 
 - **A quality `pattern` rule searches the value.** The pattern's own anchors decide how much of the value it covers: `^CP-` checks a
   prefix, `^[A-Z]{2}$` the whole value, an unanchored pattern any part, as a contract's JSON Schema `pattern` and the contract tools

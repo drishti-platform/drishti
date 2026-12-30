@@ -923,12 +923,14 @@ drishti:
       shots: ${DRISHTI_GENUI_LOCAL_APP_SHOTS:2}  # examples shown before each page, made from the offered fragments' own examples
       seed: ${DRISHTI_GENUI_LOCAL_APP_SEED:-1}  # the sampling seed sent with each answer; -1: none sent
       tables: ${DRISHTI_GENUI_LOCAL_APP_TABLES:3}  # the caller's tables a plan reads at most (the ones the request names first); 1 to 5
+      deadline-seconds: ${DRISHTI_GENUI_LOCAL_APP_DEADLINE_SECONDS:300}  # seconds one request may take in all; past it no further model call is made and the pages left get the plain table; 10 to 1800
+      concurrent: ${DRISHTI_GENUI_LOCAL_APP_CONCURRENT:2}  # requests one node makes at once (each also one per user); the next is refused in words; 1 to 16
       ship:                          # the bars of the ship rule (memory: compile within three tries on the held-out tasks)
         on-percent: ${DRISHTI_GENUI_LOCAL_APP_SHIP_ON_PERCENT:80}  # percent of held-out tasks that compile within three tries for on (with the speed and hosted bars)
         experimental-percent: ${DRISHTI_GENUI_LOCAL_APP_SHIP_EXPERIMENTAL_PERCENT:60}  # percent for experimental (every draft says so); under it the local model is not offered
         p50-seconds: ${DRISHTI_GENUI_LOCAL_APP_SHIP_P50_SECONDS:10}  # the GPU median seconds per page for on
         hosted-gap: ${DRISHTI_GENUI_LOCAL_APP_SHIP_HOSTED_GAP:10}  # points the local model may be under a hosted model measured on the same tasks (no hosted number: the clause is pending and does not block)
-        min-tasks: ${DRISHTI_GENUI_LOCAL_APP_SHIP_MIN_TASKS:100}  # the fewest held-out tasks a run must have
+        min-tasks: ${DRISHTI_GENUI_LOCAL_APP_SHIP_MIN_TASKS:100}  # the fewest held-out tasks that should build a run must have (built_tasks; tasks whose right answer is a decline are not counted)
   links:                             # where a record of a kind opens, for every outside reader (a GenUI board, an agent, the console): published at GET /api/v1/rdp/links, never written in code
     entity: ${DRISHTI_LINKS_ENTITY:}  # the address template of a record: only {base}, {kind} and {id}, beginning with {base}; empty: {base}/v/{kind}/{id}. Changing it moves every entity link of every board at its next paint
     base: ${DRISHTI_LINKS_BASE:}  # the console's public address as other machines reach it (a real address: localhost, 127.0.0.1 and 0.0.0.0 are refused at start); empty: this machine's primary IPv4 address on drishti.links.console-port

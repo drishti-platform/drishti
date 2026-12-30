@@ -125,7 +125,11 @@ def score(task: dict, draft: dict) -> dict:
     row = {"id": task["id"], "want": want, "outcome": outcome, "pages": len(pages),
            "seconds": [float(p.get("seconds", 0)) for p in pages]}
     if want == "built":
-        written = outcome == "built" and bool(pages) and all(p.get("outcome") == "written" for p in pages)
+        # every planned page is scored: a page the plan names and the draft lacks, a plain-table page, a decline or a draft that does not compile
+        # is a failure of the task, never left out (review S15 R1 7.8)
+        planned = plan.get("pages") if isinstance(plan.get("pages"), list) else None
+        whole = planned is None or len(pages) >= len(planned)
+        written = outcome == "built" and bool(pages) and whole and all(p.get("outcome") == "written" for p in pages)
         row["compile_first"] = written and all(int(p.get("tries", 0)) == 1 for p in pages)
         row["compile_within_3"] = written and all(int(p.get("tries", 0)) <= 3 for p in pages)
         tables = set(plan.get("tables") or [])
@@ -158,7 +162,7 @@ def summarise(rows: list[dict], model: str, split: str | None, device: str, host
     return {
         "model": model,
         "split": split or "all",
-        "tasks": len(rows),
+        "tasks": len(rows),            # every task scored; the ship rule counts built_tasks (a right decline is not a built task)
         "built_tasks": len(built),
         "compile_first": pct(sum(r["compile_first"] for r in built), len(built)),
         "compile_within_3": pct(sum(r["compile_within_3"] for r in built), len(built)),

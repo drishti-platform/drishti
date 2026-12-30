@@ -79,6 +79,9 @@ class GenUiLocalAppTest {
     private final Deque<String> answers = new ArrayDeque<>();
     private final AtomicInteger opened = new AtomicInteger();
     private final AtomicLong clock = new AtomicLong();
+    /** The whole draft's compile (a fake: the problems it is told to give); null as most tests: no compiler wired. */
+    private GenUiLocalApp.Compile compile;
+    private final List<Map<String, String>> compiled = new ArrayList<>();
 
     /** The fake model: the scripted answers in order, each call recorded; time moves 1.5 s per answer. */
     private GenUiLocalApp.Writer writer() {
@@ -113,7 +116,7 @@ class GenUiLocalAppTest {
                 who -> {
                     opened.incrementAndGet();
                     return writer();
-                }, clock::get);
+                }, clock::get, compile);
     }
 
     private static GenUiLocalApp.Settings on() {
@@ -315,5 +318,72 @@ class GenUiLocalAppTest {
         GenUiLocalApp.Draft d = failing.build(ann(), REQUEST, null);
         assertThat(d.outcome()).isEqualTo("refused");
         assertThat(d.message()).contains("did not answer in time");
+    }
+
+    // ---- review S15 R1 7.7 and 7.8 ---------------------------------------------------------------------------------------------------
+
+    @Test
+    void builtOnlyWhenTheWholeDraftCompilesOnTheServer() throws Exception {
+        compile = (who, files) -> {
+            compiled.add(Map.copyOf(files));
+            return files.values().stream().anyMatch(t -> t.contains("GOOD breakdown")) ? List.of("RCH-2203 pages/x.sutra.yaml: an unknown action") : List.of();
+        };
+        answers.add(panels("GOOD list"));
+        answers.add(panels("GOOD breakdown"));
+        GenUiLocalApp.Draft d = app(on(), passed(), LEVEL, List.of()).build(ann(), REQUEST, null);
+        assertThat(d.outcome()).isEqualTo("not-compiled");
+        assertThat(d.message()).contains("RCH-2203").contains("does not compile");
+        assertThat(d.app()).as("no application is answered for a draft that does not compile").isNull();
+        Map<String, String> files = compiled.get(0);
+        assertThat(files).containsKey(d.plan().app() + ".app.yaml").containsKey("pages/" + d.plan().app() + "-list.sutra.yaml")
+                .containsKey("pages/" + d.plan().app() + "-breakdown.sutra.yaml");
+        answers.add(panels("GOOD list"));
+        answers.add(panels("GOOD other"));
+        assertThat(app(on(), passed(), LEVEL, List.of()).build(ann(), REQUEST, null).outcome()).isEqualTo("built");
+    }
+
+    @Test
+    void aRequestStopsCallingTheModelAtItsDeadline() throws Exception {
+        answers.add(panels("BAD"));
+        answers.add(panels("BAD"));
+        answers.add(panels("BAD"));
+        GenUiLocalApp.Settings tight = new GenUiLocalApp.Settings(true, "", 2, 12, 24, 5, 1, 7, 3, 10, 2);
+        app(tight, passed(), LEVEL, List.of());                          // writes the card
+        clock.set(0);
+        GenUiLocalApp.Writer slow = writer();
+        GenUiLocalApp.Draft d = new GenUiLocalApp(tight, GenUiLocalAppPlan.Recipes.load(""), GenUiAskDirect.Card.load(dir.resolve("card.md").toString()), passed(), LEVEL,
+                DATA, (who, q, sh, l) -> List.of(TABLE_FRAGMENT), (who, ap, pg) -> pg.contains("core/data-table@1") ? Map.of("ok", true) : Map.of("ok", false, "problems", List.of()), null,
+                new GenUiAudit(e -> { }, e -> { }, java.time.Instant::now), who -> (m, sc, seed) -> {
+                    clock.addAndGet(6_000_000_000L);                         // each answer takes 6 s; the request has 10 s
+                    return slow.write(m, sc, seed);
+                }, clock::get).build(ann(), REQUEST, null);
+        assertThat(d.outcome()).isEqualTo("built");
+        assertThat(asked).as("two answers reach the 10 s deadline; no third call").hasSize(2);
+        assertThat(d.pages()).allMatch(p -> p.outcome().equals("fallback"));
+        assertThat(d.message()).contains("deadline-seconds");
+        assertThat(new GenUiLocalApp.Settings(true, "", 2, 12, 24, 5, 1, 7, 3).deadlineSeconds()).isEqualTo(300);
+        assertThat(new GenUiLocalApp.Settings(true, "", 2, 12, 24, 5, 1, 7, 3, 1, 99).concurrent()).as("clamped").isEqualTo(16);
+    }
+
+    @Test
+    void aNodeMakesAtMostItsConcurrentRequests() throws Exception {
+        Files.writeString(dir.resolve("card.md"), "card DECLINED: ASK:");
+        GenUiLocalApp.Settings one = new GenUiLocalApp.Settings(true, "", 0, 12, 24, 5, 1, 7, 3, 300, 1);
+        java.util.concurrent.atomic.AtomicReference<GenUiLocalApp> self = new java.util.concurrent.atomic.AtomicReference<>();
+        java.util.concurrent.atomic.AtomicReference<GenUiLocalApp.Draft> second = new java.util.concurrent.atomic.AtomicReference<>();
+        String good = panels("GOOD");
+        GenUiLocalApp a = new GenUiLocalApp(one, GenUiLocalAppPlan.Recipes.load(""), GenUiAskDirect.Card.load(dir.resolve("card.md").toString()), passed(), LEVEL, DATA,
+                (who, q, sh, l) -> List.of(TABLE_FRAGMENT), (who, ap, pg) -> Map.of("ok", true), null, new GenUiAudit(e -> { }, e -> { }, java.time.Instant::now),
+                who -> (m, sc, seed) -> {
+                    if (second.get() == null) {                                // while ann's request runs, ben asks on the same node
+                        second.set(self.get().build(new Principal("ben", List.of("analyst")), REQUEST, null));
+                    }
+                    return new GenUiLocalApp.Reply(good, "local/fake-model", 1, 1, 0);
+                }, clock::get);
+        self.set(a);
+        assertThat(a.build(ann(), REQUEST, null).outcome()).isEqualTo("built");
+        assertThat(second.get().outcome()).isEqualTo("refused");
+        assertThat(second.get().message()).contains("drishti.genui.local-app.concurrent");
+        assertThat(a.build(new Principal("ben", List.of("analyst")), REQUEST, null).outcome()).as("the slot is free again").isEqualTo("built");
     }
 }

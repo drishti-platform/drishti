@@ -141,3 +141,17 @@ def test_task_files_are_held_to_their_shape(tmp_path):
 def test_one_of_server_and_replay(tmp_path):
     with pytest.raises(SystemExit):
         ev.run(["--tasks", str(_tasks(tmp_path))])
+
+
+def test_every_planned_page_is_scored_a_missing_one_fails_the_task():
+    """Review S15 R1 7.8: a page the plan names and the draft lacks, a draft that does not compile, or a decline is a failure, never left out."""
+    task = {"id": "t", "request": "r", "expect": {"ending": "built"}}
+    plan = {"recipe": "overview", "tables": ["limit_use"], "pages": [{"id": "a"}, {"id": "b"}, {"id": "c"}]}
+    two = [{"id": "a", "outcome": "written", "tries": 1, "seconds": 1.0}, {"id": "b", "outcome": "written", "tries": 1, "seconds": 1.0}]
+    assert ev.score(task, {"outcome": "built", "plan": plan, "pages": two})["compile_within_3"] is False
+    three = two + [{"id": "c", "outcome": "written", "tries": 2, "seconds": 1.0}]
+    assert ev.score(task, {"outcome": "built", "plan": plan, "pages": three})["compile_within_3"] is True
+    assert ev.score(task, {"outcome": "not-compiled", "plan": plan, "pages": three})["compile_within_3"] is False
+    assert ev.score(task, {"outcome": "declined", "pages": []})["compile_within_3"] is False
+    rows = [ev.score(task, {"outcome": "declined", "pages": []}), ev.score(task, {"outcome": "built", "plan": plan, "pages": three})]
+    assert ev.summarise(rows, "m", "heldout", "gpu", None)["compile_within_3"] == 50.0      # the decline counts in the whole

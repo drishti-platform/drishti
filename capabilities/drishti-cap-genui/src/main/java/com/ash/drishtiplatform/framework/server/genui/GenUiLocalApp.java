@@ -78,6 +78,15 @@ public final class GenUiLocalApp {
         List<String> of(Principal who);
     }
 
+    /**
+     * The server's compile of the whole draft as {@code who} (review S15 R1 7.7: Rachana's {@code checkApp} over the application document and
+     * every page, with the installed modules' action contracts; {@link GenUiAppCompiler}): the problems in words, empty when it compiles.
+     */
+    @FunctionalInterface
+    public interface Compile {
+        List<String> problems(Principal who, Map<String, String> files);
+    }
+
     /** Opens the model for {@code who} (feature genui of the AI policy); throws {@link LlmException} when none resolves. */
     @FunctionalInterface
     public interface Opener {
@@ -86,10 +95,22 @@ public final class GenUiLocalApp {
 
     /**
      * The settings ({@code drishti.genui.local-app.*}): the master switch (false), the model ({@code ""}: the AI layer's default), repairs per page (0..2), pages
-     * per application (1..12), model answers per application (1..24), fragments offered per page, k-shot examples, the seed (-1: none) and tables per plan.
+     * per application (1..12), model answers per application (1..24), fragments offered per page, k-shot examples, the seed (-1: none), tables per plan,
+     * the seconds one request may take in all (10..1800; past it no further model call is made and the pages left are plain tables) and the requests a
+     * node makes at once (1..16; the next is refused in words).
      */
-    public record Settings(boolean enabled, String model, int repairs, int pages, int rounds, int fragments, int shots, int seed, int tables) {
+    public record Settings(boolean enabled, String model, int repairs, int pages, int rounds, int fragments, int shots, int seed, int tables, int deadlineSeconds,
+            int concurrent) {
+        public static final int DEADLINE_SECONDS = 300;
+        public static final int CONCURRENT = 2;
+
+        public Settings(boolean enabled, String model, int repairs, int pages, int rounds, int fragments, int shots, int seed, int tables) {
+            this(enabled, model, repairs, pages, rounds, fragments, shots, seed, tables, DEADLINE_SECONDS, CONCURRENT);
+        }
+
         public Settings {
+            deadlineSeconds = Math.max(10, Math.min(1800, deadlineSeconds));
+            concurrent = Math.max(1, Math.min(16, concurrent));
             model = model == null ? "" : model.strip();
             repairs = Math.max(0, Math.min(2, repairs));
             pages = Math.max(1, Math.min(GenUiLocalAppPlan.PAGES_MAX, pages));
@@ -122,8 +143,9 @@ public final class GenUiLocalApp {
     /**
      * What a request came to.
      *
-     * @param outcome {@code built} (an application document and at least one page), {@code declined}, {@code ask}, {@code refused} (the policy or the model said no) or
-     *                {@code switched-off}
+     * @param outcome {@code built} (an application document and at least one page, and the whole draft compiles on this server), {@code not-compiled} (the
+     *                draft was written but the server's compile refuses it: the message names the problems), {@code declined}, {@code ask}, {@code refused} (the
+     *                policy or the model said no, or the node is busy) or {@code switched-off}
      */
     public record Draft(String outcome, String message, boolean experimental, GenUiLocalAppPlan.Plan plan, String app, List<PageDraft> pages, int rounds, String model,
             String card) {
@@ -163,9 +185,18 @@ public final class GenUiLocalApp {
     private final Opener opener;
     private final LongSupplier nanos;
     private final Set<String> inFlight = ConcurrentHashMap.newKeySet();
+    private final java.util.concurrent.atomic.AtomicInteger running = new java.util.concurrent.atomic.AtomicInteger();
+    private final Compile compile;
 
     public GenUiLocalApp(Settings settings, GenUiLocalAppPlan.Recipes recipes, GenUiAskDirect.Card card, GenUiShipRule.Verdict verdict, String level, GenUiData data,
             Fragments fragments, Check check, Actions actions, GenUiAudit audit, Opener opener, LongSupplier nanos) {
+        this(settings, recipes, card, verdict, level, data, fragments, check, actions, audit, opener, nanos, null);
+    }
+
+    /** @param compile the whole draft's compile ({@link Compile}); null only where no compiler is wired (tests of the page loop) */
+    public GenUiLocalApp(Settings settings, GenUiLocalAppPlan.Recipes recipes, GenUiAskDirect.Card card, GenUiShipRule.Verdict verdict, String level, GenUiData data,
+            Fragments fragments, Check check, Actions actions, GenUiAudit audit, Opener opener, LongSupplier nanos, Compile compile) {
+        this.compile = compile;
         this.settings = settings;
         this.recipes = recipes;
         this.card = card;
@@ -221,6 +252,8 @@ public final class GenUiLocalApp {
         int completionTokens;
         double cost;
         String model = "";
+        long deadline = Long.MAX_VALUE;
+        boolean late;
     }
 
     /** Makes a draft application for {@code who} from {@code request}, with the recipe {@code recipe} ({@code null} or blank: chosen by the request's words). One request per user at a time on a node. */
@@ -230,14 +263,20 @@ public final class GenUiLocalApp {
             return done(who, new Run(), null, "refused", "one request at a time: your previous request is still being made; wait for it, then ask again.", null, List.of());
         }
         try {
+            if (running.incrementAndGet() > settings.concurrent()) {
+                return done(who, new Run(), null, "refused", "this server is making as many local-model applications as it allows at once"
+                        + " (drishti.genui.local-app.concurrent); ask again shortly.", null, List.of());
+            }
             return run(who, request, recipe);
         } finally {
+            running.decrementAndGet();
             inFlight.remove(key);
         }
     }
 
     private Draft run(Principal who, String request, String wanted) {
         Run run = new Run();
+        run.deadline = nanos.getAsLong() + settings.deadlineSeconds() * 1_000_000_000L;
         String off = off();
         if (off != null) {
             return done(who, run, null, "switched-off", "Local-model applications are switched off on this server: " + off + ".", null, List.of());
@@ -282,8 +321,22 @@ public final class GenUiLocalApp {
             return done(who, run, plan, "declined", NOT_THERE, null, List.of());
         }
         String app = GenUiLocalAppPlan.appDocument(plan, level, made);
+        if (compile != null) {
+            Map<String, String> files = new LinkedHashMap<>();
+            files.put(plan.app() + ".app.yaml", app);
+            for (PageDraft d : pages) {
+                files.put("pages/" + d.sutra() + ".sutra.yaml", d.text());
+            }
+            List<String> problems = compile.problems(who, files);
+            if (!problems.isEmpty()) {                                    // never "built" for a draft the server's compile refuses
+                return done(who, run, plan, "not-compiled", "The draft does not compile as an application on this server: "
+                        + String.join("; ", problems.subList(0, Math.min(3, problems.size()))) + (problems.size() > 3 ? " (and " + (problems.size() - 3) + " more)" : "")
+                        + ".", null, pages);
+            }
+        }
         long fallbacks = pages.stream().filter(p -> "fallback".equals(p.outcome())).count();
         String message = "Made " + pages.size() + (pages.size() == 1 ? " page" : " pages") + (fallbacks == 0 ? "" : ", " + fallbacks + " shown as a plain table")
+                + (run.late ? " (the request reached its time, drishti.genui.local-app.deadline-seconds: the pages left are plain tables)" : "")
                 + (verdict.experimental() ? ". Experimental: " + verdict.reason() : "") + ".";
         return done(who, run, plan, "built", message, app, pages);
     }
@@ -311,6 +364,10 @@ public final class GenUiLocalApp {
     /** One page: the offer, one answer held to the page's schema per call, the check, at most {@code repairs} more answers. */
     private PageResult page(Principal who, Run run, Writer writer, GenUiLocalAppPlan.Plan plan, GenUiLocalAppPlan.Page page, String planned) {
         PageResult out = new PageResult();
+        if (nanos.getAsLong() >= run.deadline) {
+            run.late = true;
+            return out;                                                   // past the request's time: no model call, the floor
+        }
         Map<String, GenUiFit.Table> shapes = new LinkedHashMap<>();
         Map<String, Object> schemaTables = new LinkedHashMap<>();
         for (GenUiData.Table t : plan.tables()) {
@@ -330,6 +387,10 @@ public final class GenUiLocalApp {
         messages.add(ChatMessage.user(plan.request() + "\nWrite the page '" + page.title() + "': " + page.purpose() + "\n" + GenUiAskDirect.tablesText(plan.tables())));
         Integer seed = settings.seed() < 0 ? null : settings.seed();
         while (out.tries < 1 + settings.repairs() && run.rounds < settings.rounds()) {
+            if (nanos.getAsLong() >= run.deadline) {
+                run.late = true;
+                break;
+            }
             run.rounds++;
             out.tries++;
             Reply reply = writer.write(messages, schema, seed);

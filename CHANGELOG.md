@@ -26,7 +26,10 @@
   and the ship rule (`GenUiShipRule`: the result file of a held-out run for this very model; on at 80 % compile within three tries with a GPU median
   of 10 s a page and within 10 points of a hosted run, experimental from 60 %, off below; the hosted clause pending without a hosted run; `measure`
   for a measuring server). `tools/genui_local_eval.py` runs the held-out tasks through the server against the operator's external model server
-  and writes the numbers. Ask's direct profile and the pages share one composer (`GenUiAskDirect.compose`). Tests: `GenUiLocalAppTest`,
+  and writes the numbers. The whole draft is compiled (`GenUiAppCompiler`, the installed modules' action contracts from `GenUiActions`) and is
+  `built` only when it compiles (else `not-compiled`); a request is capped by `rounds`, `deadline-seconds` (300) and `concurrent` (2 a node); the
+  rule counts `built_tasks` (declines apart), the evaluation scores a declined, uncompiled or short draft as a failure, and the rule's answer names
+  the file, never a server path. Ask's direct profile and the pages share one composer (`GenUiAskDirect.compose`). Tests: `GenUiLocalAppTest`,
   `GenUiShipRuleTest` (fake model), `tools/test_genui_local_eval.py` (fake server).
 - **GenUI applications, review S15 R1 (section 2 and the server half of 3.6).** One Elements source: the kind manifest named by
   `drishti.genui.elements.manifest`, held to `drishti.genui.elements.offered`, read once by Rachana's reader; the compiler and the tools' card

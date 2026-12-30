@@ -84,24 +84,35 @@ final class GenUiShipRule {
             return new Verdict(MEASURE, "a measuring run of the ship rule: offered for the run only, never on a server people use", Map.of());
         }
         Map<String, Object> run;
+        String label = label(path);
         try {
             Object o = JSON.readValue(Files.readString(Path.of(path.strip())), Object.class);
             if (!(o instanceof Map<?, ?>)) {
-                return Verdict.off("the ship-rule file " + path.strip() + " is not a JSON object");
+                return Verdict.off("the ship-rule file " + label + " is not a JSON object");
             }
             @SuppressWarnings("unchecked")
             Map<String, Object> m = (Map<String, Object>) o;
             run = m;
         } catch (IOException | RuntimeException e) {
-            return Verdict.off("the ship-rule file could not be read from " + path.strip() + ": " + e.getMessage());
+            return Verdict.off("the ship-rule file " + label + " could not be read (" + e.getClass().getSimpleName() + ")");
         }
         return judge(run, model, bars);
+    }
+
+    /** The file's name only: an answer of the server never shows a path of the server (review S15 R1 7.8). */
+    static String label(String path) {
+        try {
+            Path f = Path.of(path.strip()).getFileName();
+            return f == null ? "(unnamed)" : f.toString();
+        } catch (RuntimeException e) {
+            return "(unnamed)";
+        }
     }
 
     /** The verdict of one run's numbers (the file's object). */
     static Verdict judge(Map<String, Object> run, String model, Bars bars) {
         Map<String, Object> numbers = new LinkedHashMap<>();
-        for (String k : new String[] {"model", "split", "tasks", "compile_within_3", "compile_first", "p50_seconds", "device", "hosted_compile_within_3", "run_at"}) {
+        for (String k : new String[] {"model", "split", "tasks", "built_tasks", "ending_tasks", "compile_within_3", "compile_first", "p50_seconds", "device", "hosted_compile_within_3", "run_at"}) {
             if (run.get(k) != null) {
                 numbers.put(k, run.get(k));
             }
@@ -113,9 +124,11 @@ final class GenUiShipRule {
         if (model == null || model.isBlank() || !measured.equalsIgnoreCase(model.strip())) {
             return new Verdict("off", "the numbers were measured on the model '" + measured + "'; this server's local model is '" + (model == null ? "" : model.strip()) + "'", numbers);
         }
-        Double tasks = num(run.get("tasks"));
+        // the tasks that should build count (review S15 R1 7.8): a task whose right answer is a decline is not a task of compile_within_3
+        Double tasks = num(run.get("built_tasks"));
         if (tasks == null || tasks < bars.minTasks()) {
-            return new Verdict("off", "the run has " + (tasks == null ? "no" : String.valueOf(tasks.intValue())) + " held-out tasks; the rule needs " + bars.minTasks(), numbers);
+            return new Verdict("off", "the run has " + (tasks == null ? "no" : String.valueOf(tasks.intValue())) + " held-out tasks that should build (built_tasks; declines"
+                    + " are not counted); the rule needs " + bars.minTasks(), numbers);
         }
         Double c3 = num(run.get("compile_within_3"));
         if (c3 == null) {

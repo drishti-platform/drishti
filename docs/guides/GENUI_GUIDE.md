@@ -150,7 +150,12 @@ is left out when the caller has none). The model then writes **one page at a tim
 fragments the catalogue's search finds for that page's purpose, one JSON answer held to the page's own schema (the offered fragment ids, the
 plan's columns, and only that page's actions for a fragment's `action` parameter), the server's check, at most two repairs
 (`drishti.genui.local-app.repairs`), then the plain table for that page. `DECLINED:` or `ASK:` on the first page ends the request in words; on a
-later page only that page becomes the plain table. The server writes the application document (`<name>.app.yaml`, level 1.10) itself.
+later page only that page becomes the plain table. The server writes the application document (`<name>.app.yaml`, level 1.10) itself, then
+compiles the **whole draft** (the application document and every page) with the installed modules' action contracts, as the application store
+does: the answer is `built` only when it compiles, otherwise `not-compiled` with the problems in words (an action name no contract has fails
+here). One request may take at most `drishti.genui.local-app.rounds` model answers (24) and `drishti.genui.local-app.deadline-seconds` in all
+(300; past it no further call is made and the pages left are the plain table), and a node makes at most `drishti.genui.local-app.concurrent`
+requests at once (2; one per user).
 `POST /api/v1/genui/local-app` answers the draft (plan, application document, each page's Sutra, tries and seconds); keeping and proposing it
 are the application store's. The prompt card is the direct profile's (`drishti.genui.ask.direct.card`); a site's recipes file
 (`drishti.genui.local-app.recipes`) replaces the built-in recipes.
@@ -160,7 +165,9 @@ It is **off** unless every one of these holds: `drishti.genui.local-app.enabled`
 `python tools/genui_local_eval.py`). The rule: compile within three tries on at least 80 % of the held-out tasks, a GPU median of at most 10
 seconds a page, and within 10 points of a hosted model measured on the same tasks (with no hosted run that clause is pending and does not
 block): **on**. From 60 % with a bar missed: **experimental**, and every draft says so. Under 60 %, another model's numbers, fewer than 100
-held-out tasks, or no file: **off**. Each bar is a setting (`drishti.genui.local-app.ship.*`). The numbers are taken on a measuring server,
+held-out tasks that should build (`built_tasks`: tasks whose right answer is a decline are scored for their endings, not counted here), or no
+file: **off**. The evaluation scores every task: a draft that declines, does not compile, or lacks a page its plan names counts as a failure,
+never as skipped. Each bar is a setting (`drishti.genui.local-app.ship.*`). The numbers are taken on a measuring server,
 whose `ship-rule` is the word `measure` (offered for the run only, never on a server people use); the model runs on the operator's own model
 server, which Drishti never installs or starts:
 

@@ -73,25 +73,16 @@ public class IdentityController {
 
     private final UserService users;
     private final Entitlements entitlements;
-    private final com.ash.drishtiplatform.framework.identity.PreferenceStore preferences;
+    private final UserAdministration administration;
     private final com.ash.drishtiplatform.framework.server.security.PackAccess packAccess;
-    private final com.ash.drishtiplatform.framework.identity.ApiTokenStore apiTokens;
-    private final com.ash.drishtiplatform.framework.identity.SessionStore sessions;
-    private final com.ash.drishtiplatform.framework.identity.design.DesignService designs;
-    private final com.ash.drishtiplatform.framework.identity.collab.InboxStore inbox;
 
-    public IdentityController(UserService users, Entitlements entitlements, com.ash.drishtiplatform.framework.identity.PreferenceStore preferences,
-            com.ash.drishtiplatform.framework.server.security.PackAccess packAccess, com.ash.drishtiplatform.framework.identity.ApiTokenStore apiTokens,
-            com.ash.drishtiplatform.framework.identity.SessionStore sessions, com.ash.drishtiplatform.framework.identity.design.DesignService designs,
-            com.ash.drishtiplatform.framework.identity.collab.InboxStore inbox) {
-        this.inbox = inbox;
-        this.designs = designs;
-        this.apiTokens = apiTokens;
-        this.sessions = sessions;
-        this.packAccess = packAccess;
+    /** Account changes go through {@code administration} (the one path with every follow-up); reads go to {@code users}. */
+    public IdentityController(UserService users, Entitlements entitlements, UserAdministration administration,
+            com.ash.drishtiplatform.framework.server.security.PackAccess packAccess) {
         this.users = users;
         this.entitlements = entitlements;
-        this.preferences = preferences;
+        this.administration = administration;
+        this.packAccess = packAccess;
     }
 
     private static UserView view(User u) {
@@ -139,9 +130,8 @@ public class IdentityController {
     @ResponseStatus(HttpStatus.CREATED)
     public UserView create(@RequestBody NewUser n, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
         entitlements.requireAdmin(p);
-        packAccess.validate(n.packs());
-        return view(users.create(p.user(), n.username(), new UserService.Profile(n.displayName(), n.email(), n.desk(),
-                n.roles() == null ? Set.of() : n.roles(), n.enabled(), n.packs()), n.password(), n.mustChangePassword() == null ? users.forceChangeOnCreate() : n.mustChangePassword()));
+        return view(administration.create(p.user(), n.username(), new UserService.Profile(n.displayName(), n.email(), n.desk(),
+                n.roles() == null ? Set.of() : n.roles(), n.enabled(), n.packs()), n.password(), n.mustChangePassword()));
     }
 
     @GetMapping("/admin/users/{username}")
@@ -154,44 +144,26 @@ public class IdentityController {
     public UserView update(@PathVariable String username, @RequestBody UserService.Profile profile,
             @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
         entitlements.requireAdmin(p);
-        packAccess.validate(profile.packs());
-        User u = users.update(p.user(), username, profile);
-        packAccess.forget(username);                             // the user's packs as changed, from the next request
-        if (!u.enabled()) {
-            sessions.endAll(u.username(), p.user(), "disabled");
-        }
-        return view(u);
+        return view(administration.update(p.user(), username, profile));
     }
 
     @PostMapping("/admin/users/{username}/enabled")
     public UserView enable(@PathVariable String username, @RequestBody EnabledChange req, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
         entitlements.requireAdmin(p);
-        User u = users.setEnabled(p.user(), username, req.enabled());
-        if (!u.enabled()) {
-            sessions.endAll(u.username(), p.user(), "disabled");   // signed out everywhere; enabling again needs a new sign-in
-        }
-        return view(u);
+        return view(administration.setEnabled(p.user(), username, req.enabled()));
     }
 
     @PostMapping("/admin/users/{username}/password")
     public UserView reset(@PathVariable String username, @RequestBody PasswordReset req, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
         entitlements.requireAdmin(p);
-        User u = users.resetPassword(p.user(), username, req.password());
-        sessions.endAll(u.username(), p.user(), "password reset");
-        return view(u);
+        return view(administration.resetPassword(p.user(), username, req.password()));
     }
 
     @DeleteMapping("/admin/users/{username}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable String username, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
         entitlements.requireAdmin(p);
-        users.delete(p.user(), username);
-        packAccess.forget(username);
-        preferences.forget(username);
-        designs.forget(username);       // the user's Build designs and their samples go with the account
-        inbox.forget(username);         // and their inbox (shares they sent stay: they are the record)
-        apiTokens.forget(username);
-        sessions.endAll(username.trim().toLowerCase(java.util.Locale.ROOT), p.user(), "deleted");
+        administration.delete(p.user(), username);
     }
 
     @GetMapping("/admin/audit")

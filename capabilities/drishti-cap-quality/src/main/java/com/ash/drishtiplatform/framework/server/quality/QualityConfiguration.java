@@ -66,7 +66,7 @@ public class QualityConfiguration {
         QualityService.Settings s = new QualityService.Settings(enabled, threads, timeout, linkMaxRows, maxRules, keepDays, holdEnabled, fourEyes, uniqueMaxKeys);
         QualityService q = new QualityService(store, new LakeRowReader(data), packs, overrides, issues, audit, entitlements, s, Clock.systemUTC());
         q.businessDays(d -> dates.calendar().next(d));
-        com.ash.drishtiplatform.framework.server.data.QualityStamp.install(q::marks);   // the pills on every answer of a held or failed date
+        q.stampMarks();                                       // the pills on every answer of a held or failed date (taken out at close)
         loads.qualityOnLoad(r -> q.queue(r.kind(), r.businessDate(), r.id(), r.rows(), r.receivedBy()));
         q.notices((job, words) -> packs.packs().stream().filter(p -> p.name().equals(job.pack())).findFirst().ifPresent(p -> {
             LoadsConfig cfg = loads.configs().effective(p);

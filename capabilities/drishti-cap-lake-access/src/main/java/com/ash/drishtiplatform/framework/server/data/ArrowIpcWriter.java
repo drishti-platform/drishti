@@ -127,24 +127,13 @@ public final class ArrowIpcWriter {
          * carry its {@code Content-Length} or audit its exact bytes before the first byte goes out, as a desktop grant does).
          */
         public long streamBytes() {
-            long[] n = {0};
-            OutputStream count = new OutputStream() {
-                @Override
-                public void write(int b) {
-                    n[0]++;
-                }
-
-                @Override
-                public void write(byte[] b, int off, int len) {
-                    n[0] += len;
-                }
-            };
+            CountingSink count = new CountingSink();
             try {
                 writeTo(count);
             } catch (IOException e) {
                 throw new UncheckedIOException(e);
             }
-            return n[0];
+            return count.count();
         }
 
         /** The whole stream in memory: for a consumer in this process (a worker's frame, a test), never for an HTTP answer. */
@@ -190,11 +179,119 @@ public final class ArrowIpcWriter {
         return new Stream(columns, rows, metadata, dictionaries, booleans).bytes();
     }
 
-    /** The one writer: schema, dictionaries, batches of at most {@link #BATCH_ROWS} rows, end of stream. */
+    // -- the one encode core (Fable GF1, s16-review.md): field factory, dictionary builder, run, counting sink; every Arrow stream of the
+    // -- server goes through run(): the heap front end (Stream) here, the desktop grants' off-heap accumulator (S16 BA-1) later
+
+    /** Fills the root with the next batch: the rows it put there (at most {@link #BATCH_ROWS}), or -1 when there are no more. */
+    @FunctionalInterface
+    public interface BatchFiller {
+        /**
+         * @param root  the one root of the stream: its vectors keep their buffers from batch to batch
+         * @param batch 0 for the first batch, then 1, 2...: on 0 allocate ({@link #allocate}), after it reset ({@link #reuse})
+         */
+        int fill(VectorSchemaRoot root, int batch) throws IOException;
+    }
+
+    /** A column's field: text, int64, float64 or boolean; text as 32-bit dictionary codes when {@code dictionaryId >= 0}; a fixed-size list of float64 when {@code listSize > 0}. */
+    public static Field field(String name, Kind kind, boolean bool, long dictionaryId, int listSize) {
+        if (bool) {
+            return new Field(name, FieldType.nullable(ArrowType.Bool.INSTANCE), null);
+        }
+        if (listSize > 0) {
+            Field item = new Field("item", FieldType.notNullable(new ArrowType.FloatingPoint(FloatingPointPrecision.DOUBLE)), null);
+            return new Field(name, FieldType.nullable(new ArrowType.FixedSizeList(listSize)), List.of(item));
+        }
+        if (kind == Kind.TEXT && dictionaryId >= 0) {
+            // the root holds the indices (Arrow Java's in-memory form); the writer puts the values' type in the message
+            DictionaryEncoding enc = new DictionaryEncoding(dictionaryId, false, new ArrowType.Int(32, true));
+            return new Field(name, new FieldType(true, enc.getIndexType(), enc), null);
+        }
+        return new Field(name, FieldType.nullable(type(kind)), null);
+    }
+
+    /**
+     * A dictionary of {@code field} (made by {@link #field} with a dictionary id) holding {@code values} in order (the code of a value is its
+     * position): built from this answer's cells only (3.4), never a table's or a cache's. Its vector is the caller's to close.
+     */
+    public static Dictionary dictionary(Field field, java.util.Collection<String> values, BufferAllocator alloc) {
+        VarCharVector v = new VarCharVector(new Field(field.getName(), FieldType.nullable(ArrowType.Utf8.INSTANCE), null), alloc);
+        try {
+            v.allocateNew(values.size());
+            int i = 0;
+            for (String x : values) {
+                v.setSafe(i++, x.getBytes(StandardCharsets.UTF_8));
+            }
+            v.setValueCount(values.size());
+            return new Dictionary(v, field.getDictionary());
+        } catch (RuntimeException e) {
+            v.close();
+            throw e;
+        }
+    }
+
+    /** First batch: a vector's buffers for {@code rows} rows, zeroed. */
+    public static void allocate(FieldVector v, int rows) {
+        v.setInitialCapacity(Math.max(rows, 1));
+        v.allocateNew();
+    }
+
+    /** Every batch after the first: the same buffers, zeroed, so a null slot holds no earlier value. */
+    public static void reuse(FieldVector v) {
+        v.reset();
+    }
+
+    /**
+     * The one stream writer: schema ({@code fields} and {@code metadata}), the dictionaries of {@code provider} once before the first batch,
+     * then the batches {@code filler} puts in one root (at least one, empty when there are no rows), end of stream; {@code out} is flushed
+     * after each batch and never closed. The root comes from {@code alloc} and is closed here; {@code alloc} and the dictionaries stay the
+     * caller's. A caller that goes away half way: the bytes after the failure are dropped so every buffer is given back, then it is rethrown.
+     */
+    public static void run(OutputStream target, List<Field> fields, Map<String, String> metadata, DictionaryProvider provider, BufferAllocator alloc,
+            BatchFiller filler) throws IOException {
+        Guarded out = new Guarded(target);
+        try (VectorSchemaRoot root = VectorSchemaRoot.create(new Schema(fields, metadata == null || metadata.isEmpty() ? null : metadata), alloc);
+                ArrowStreamWriter writer = new ArrowStreamWriter(root, provider, java.nio.channels.Channels.newChannel(out))) {
+            writer.start();
+            for (int batch = 0; ; batch++) {
+                int n = filler.fill(root, batch);
+                if (n < 0) {
+                    break;
+                }
+                if (n > BATCH_ROWS) {
+                    throw new IllegalStateException("a batch holds at most " + BATCH_ROWS + " rows, not " + n);
+                }
+                root.setRowCount(n);
+                writer.writeBatch();
+                out.flush();
+            }
+            writer.end();
+        }
+        out.rethrow();
+    }
+
+    /** The one counting sink: counts the bytes written to it and keeps none (an exact length before sending). */
+    public static final class CountingSink extends OutputStream {
+        private long count;
+
+        @Override
+        public void write(int b) {
+            count++;
+        }
+
+        @Override
+        public void write(byte[] b, int off, int len) {
+            count += len;
+        }
+
+        public long count() {
+            return count;
+        }
+    }
+
+    /** The heap front end on the core: the columns' cells, in slices of {@link #BATCH_ROWS}, from a capped child of {@link ArrowMemory}. */
     static void writeTo(OutputStream target, Stream s) throws IOException {
         List<Column> columns = s.columns();
         int rows = s.rows();
-        Guarded out = new Guarded(target);
         List<FieldVector> dictVectors = new ArrayList<>();
         BufferAllocator alloc = ArrowMemory.child("arrow-answer", MAX_BYTES);
         try {
@@ -203,64 +300,48 @@ public final class ArrowIpcWriter {
             List<Map<Object, Integer>> indexes = new ArrayList<>(columns.size());
             for (int c = 0; c < columns.size(); c++) {
                 Column col = columns.get(c);
-                if (s.booleans().contains(c)) {
-                    fields.add(new Field(col.name(), FieldType.nullable(ArrowType.Bool.INSTANCE), null));
-                    indexes.add(null);
-                } else if (col.kind() == Kind.TEXT && s.dictionaries().contains(c)) {
-                    Map<Object, Integer> index = new LinkedHashMap<>();       // this answer's cells only (3.4): never a table's or a cache's
+                boolean bool = s.booleans().contains(c);
+                boolean dict = !bool && col.kind() == Kind.TEXT && col.listSize() == 0 && s.dictionaries().contains(c);
+                if (col.listSize() > 0) {
+                    checkVectors(col, rows);
+                }
+                Field f = field(col.name(), col.kind(), bool, dict ? c : -1, bool ? 0 : col.listSize());
+                fields.add(f);
+                if (dict) {
+                    Map<Object, Integer> index = new LinkedHashMap<>();
                     for (int r = 0; r < rows; r++) {
                         Object v = col.values()[r];
                         if (v != null) {
                             index.computeIfAbsent(v, k -> index.size());
                         }
                     }
-                    DictionaryEncoding enc = new DictionaryEncoding(c, false, new ArrowType.Int(32, true));
-                    VarCharVector values = new VarCharVector(new Field(col.name(), FieldType.nullable(ArrowType.Utf8.INSTANCE), null), alloc);
-                    dictVectors.add(values);
-                    values.allocateNew(index.size());
-                    int i = 0;
-                    for (Object v : index.keySet()) {
-                        values.setSafe(i++, ((String) v).getBytes(StandardCharsets.UTF_8));
-                    }
-                    values.setValueCount(index.size());
-                    provider.put(new Dictionary(values, enc));
-                    // the root holds the indices (Arrow Java's in-memory form); the writer puts the values' type in the message
-                    fields.add(new Field(col.name(), new FieldType(true, enc.getIndexType(), enc), null));
+                    List<String> values = new ArrayList<>(index.size());
+                    index.keySet().forEach(k -> values.add((String) k));
+                    Dictionary d = dictionary(f, values, alloc);
+                    dictVectors.add(d.getVector());
+                    provider.put(d);
                     indexes.add(index);
-                } else if (col.listSize() > 0) {
-                    checkVectors(col, rows);
-                    Field item = new Field("item", FieldType.notNullable(new ArrowType.FloatingPoint(FloatingPointPrecision.DOUBLE)), null);
-                    fields.add(new Field(col.name(), FieldType.nullable(new ArrowType.FixedSizeList(col.listSize())), List.of(item)));
-                    indexes.add(null);
                 } else {
-                    fields.add(new Field(col.name(), FieldType.nullable(type(col.kind())), null));
                     indexes.add(null);
                 }
             }
-            try (VectorSchemaRoot root = VectorSchemaRoot.create(new Schema(fields, s.metadata().isEmpty() ? null : s.metadata()), alloc);
-                    ArrowStreamWriter writer = new ArrowStreamWriter(root, provider, java.nio.channels.Channels.newChannel(out))) {
-                writer.start();
-                int from = 0;
-                do {
-                    int n = Math.min(BATCH_ROWS, rows - from);
-                    for (int c = 0; c < columns.size(); c++) {
-                        FieldVector v = root.getVector(c);
-                        if (from == 0) {
-                            v.setInitialCapacity(Math.max(n, 1));
-                            v.allocateNew();
-                        } else {
-                            v.reset();                                      // the same buffers, zeroed: a null slot holds no earlier value
-                        }
-                        fill(v, columns.get(c), from, n, s.booleans().contains(c), indexes.get(c));
+            run(target, fields, s.metadata(), provider, alloc, (root, batch) -> {
+                int from = batch * BATCH_ROWS;
+                if (batch > 0 && from >= rows) {
+                    return -1;
+                }
+                int n = Math.min(BATCH_ROWS, rows - from);
+                for (int c = 0; c < columns.size(); c++) {
+                    FieldVector v = root.getVector(c);
+                    if (batch == 0) {
+                        allocate(v, n);
+                    } else {
+                        reuse(v);
                     }
-                    root.setRowCount(n);
-                    writer.writeBatch();
-                    out.flush();
-                    from += n;
-                } while (from < rows);
-                writer.end();
-            }
-            out.rethrow();
+                    fill(v, columns.get(c), from, n, s.booleans().contains(c), indexes.get(c));
+                }
+                return n;
+            });
         } finally {
             dictVectors.forEach(FieldVector::close);
             alloc.close();

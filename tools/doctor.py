@@ -579,8 +579,8 @@ def platform_checks(server: str, user: str, cmd, env=None, module_packs: dict | 
                 if not by and states:                                # the server lists no connector for it
                     declared = declared_carriers.get(str(kind)) or []
                     if declared:                                     # the pack names a carrier the server does not list: a failure
-                        out.append(_a("fail", f"{word} {kind}", f"no record of the module {module}'s kind {kind}: its connector(s) "
-                                      + ", ".join(declared) + " are not among the server's connectors", status))
+                        out.append(_kind(_a("fail", f"{word} {kind}", f"no record of the module {module}'s kind {kind}: its connector(s) "
+                                      + ", ".join(declared) + " are not among the server's connectors", status)))
                     else:                                            # computed, never stored
                         out.append(_a("skip", f"{word} {kind}", f"computed on demand: no stored record (no connector of the module {module} carries it)"))
                     continue
@@ -589,10 +589,16 @@ def platform_checks(server: str, user: str, cmd, env=None, module_packs: dict | 
                                   + f" of the module {module}"))
                     continue
                 if searched(str(kind), [c for c in by if c not in off], states, settings):
-                    out.append(search_check(get, word, str(kind), module, status))
+                    out.append(_kind(search_check(get, word, str(kind), module, status)))
                 else:
-                    out.append(data_check(get, word, str(kind), module, status))
+                    out.append(_kind(data_check(get, word, str(kind), module, status)))
     return out
+
+
+def _kind(result: dict) -> dict:
+    """A kind record asked and none returned is a warning, never a failure: the packs, connectors and stores behind it are checked on
+    their own (and those stay failures)."""
+    return {**result, "level": "warn"} if result["level"] == "fail" else result
 
 
 def search_check(get, word: str, kind: str, module: str, status: str) -> dict:
@@ -883,8 +889,12 @@ def run_check(op, console: str, server: str, check: dict, cmd, restart: str, exp
 
 
 def render_acceptance(results: list[dict], say=print) -> None:
-    """One PASS line, or one ``[FAIL] <what>: <why>. Fix: <command>`` line per problem; nothing else."""
+    """One ``[WARN] <what>: <why>`` line per warning (a kind that returned no record), then one PASS line, or one ``[FAIL] <what>: <why>.
+    Fix: <command>`` line per problem; nothing else. A warning never fails the run (:func:`exit_code`)."""
     bad = [r for r in results if r["level"] == "fail"]
+    warns = [r for r in results if r["level"] == "warn"]
+    for r in warns:
+        say(f"[WARN] {r['name']}: {r['detail']}")
     if bad:
         procs = _procs()
         for r in bad:
@@ -897,5 +907,7 @@ def render_acceptance(results: list[dict], say=print) -> None:
     who = next((d.split(" signed in")[0] for n, d in got.items() if n == "sign-in"), ACCEPT_USER)
     declared = [f"{r['name']} {r['detail']}" for r in results if r["name"] not in _KERNEL_STEPS and r["level"] == "ok"]
     head = "PASS (kernel only; application check skipped)" if any(r["name"] == "application check" for r in skips) else "PASS"   # an off connector is no gap
+    if warns:
+        head = f"PASS ({len(warns)} kind check(s) to review)"
     say(f"{head}  Drishti acceptance: {' and '.join(declared) or 'the kernel steps'}; "
         f"{got.get('server', '')}, console {got.get('console', '')}, signed in as {who}")

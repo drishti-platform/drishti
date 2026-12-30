@@ -530,7 +530,7 @@ def test_a_connector_off_in_the_settings_or_not_configured_is_skipped_and_one_th
         _Platform.answers = {**good, "/api/v1/admin/connectors": failed}
         said = run()
         assert said["connector sample-feed"] == ("fail", "of the module sample_py (pack sample_py) is not running"), "enabled and failed: a failure"
-        assert said["SMPX sample-prices"][0] == "fail", "its kind is asked, and has no record"
+        assert said["SMPX sample-prices"][0] == "warn", "its kind is asked, and has no record: a warning"
         never = {**listed, "connectors": [{**c, "state": "NOT_LOADED", "enabled": True} if c["name"] == "sample-feed" else c for c in listed["connectors"]]}
         _Platform.answers = {**good, "/api/v1/admin/connectors": never}
         assert run()["connector sample-feed"][0] == "fail", "enabled and never started: a failure"
@@ -539,14 +539,14 @@ def test_a_connector_off_in_the_settings_or_not_configured_is_skipped_and_one_th
         store = {**listed, "connectors": [{**c, "state": "FAILED"} if c["name"] == "sample_py_store" else c for c in listed["connectors"]]}
         _Platform.answers = {**good, "/api/v1/admin/health": down, "/api/v1/admin/connectors": store, "/api/v1/search?q=SMPL": {"rows": []}}
         said = run()
-        assert said["connector sample_py_store"][0] == "fail" and said["SMPL sample-capital"][0] == "fail", "a local store that fails, fails"
+        assert said["connector sample_py_store"][0] == "fail" and said["SMPL sample-capital"][0] == "warn", "a local store that fails, fails"
 
         idle = {**listed, "connectors": [{**c, "state": "IDLE", "enabled": True} if c["name"] == "sample_py_store" else c for c in listed["connectors"]]}
         _Platform.answers = {**good, "/api/v1/admin/health": {**health, "packs": [{**health["packs"][0], "connectorsOff": [*health["packs"][0]["connectorsOff"], "sample_py_store"]}]},
                              "/api/v1/admin/connectors": idle, "/api/v1/search?q=SMPL": {"rows": []}}
         said = run()
         assert said["connector sample_py_store"][0] == "fail", "a store left without its root, lake or format is IDLE: never skipped"
-        assert said["SMPL sample-capital"][0] == "fail", "the kind a store carries is asked"
+        assert said["SMPL sample-capital"][0] == "warn", "the kind a store carries is asked"
 
         lake_off = {"connectors": [{**c, "state": "DISABLED", "enabled": False} for c in listed["connectors"]]}   # DRISHTI_LAKE_ENABLED=false: every store off
         _Platform.answers = {**good, "/api/v1/admin/health": {**health, "packs": [{**health["packs"][0], "connectorsOff": refs}]},
@@ -554,7 +554,7 @@ def test_a_connector_off_in_the_settings_or_not_configured_is_skipped_and_one_th
         res = doctor.platform_checks(f"http://127.0.0.1:{s.server_port}", "drishti-dev-admin", lambda *a: "drishti.py " + " ".join(a),
                                      env={"DRISHTI_TOKEN_SECRET": "t" * 40}, module_packs={"sample_py": [pack]})
         said = {r["name"]: (r["level"], r["detail"]) for r in res}
-        assert said["connector sample_py_store"][0] == "fail" and said["SMPL sample-capital"][0] == "fail", "a store off in the settings is no PASS"
+        assert said["connector sample_py_store"][0] == "fail" and said["SMPL sample-capital"][0] == "warn", "a store off in the settings is no PASS"
         assert said["connector sample-feed"][0] == "skip" and said["SMPX sample-prices"][0] == "skip", "a feed off in the settings still is a skip"
         out = []
         doctor.render_acceptance(res, out.append)
@@ -585,7 +585,7 @@ def test_off_reason_reads_the_state_and_the_switch():
         assert doctor.off_reason("a", st, []) == "", st
 
 
-def test_the_platform_checks_fail_on_a_pack_a_connector_an_alert_or_a_kind_with_no_record(tmp_path):
+def test_the_platform_checks_fail_on_a_pack_a_connector_or_an_alert_and_warn_on_a_kind_with_no_record(tmp_path):
     pack = tmp_path / "pack.yaml"
     pack.write_text("pack: sample_py\nkinds: [sample-capital, sample-exposures]\nmnemonics:\n  SMPL: {kind: sample-capital}\n  SMPEX: {kind: sample-exposures}\n", encoding="utf-8")
     good = {"/api/v1/admin/health": {"packsNotLoaded": {}, "packs": [{"name": "sample_py", "connectors": ["sample_py_store"], "connectorsDown": [], "connectorsOff": []}]},
@@ -604,8 +604,10 @@ def test_the_platform_checks_fail_on_a_pack_a_connector_an_alert_or_a_kind_with_
                                         "packs": [{"name": "sample_py", "connectors": ["sample_py_store"], "connectorsDown": [], "connectorsOff": ["sample_py_store"]}]},
                "/api/v1/alerts": [{"rule": "source-down", "severity": "critical", "subject": "sample_py_store"}, {"rule": "source-down", "severity": "critical", "subject": "elsewhere"}]}
         _Platform.answers = bad
-        failed = {r["name"]: r["detail"] for r in run() if r["level"] == "fail"}
-        assert set(failed) == {"pack other", "connector sample_py_store", "alert source-down sample_py_store", "SMPEX sample-exposures"}, failed
+        res = run()
+        failed = {r["name"]: r["detail"] for r in res if r["level"] == "fail"}
+        assert set(failed) == {"pack other", "connector sample_py_store", "alert source-down sample_py_store"}, failed
+        assert [r["name"] for r in res if r["level"] == "warn"] == ["SMPEX sample-exposures"], "a kind with no record: a warning"
         assert "did not load" in failed["pack other"] and "not running" in failed["connector sample_py_store"]
         _Platform.answers = {**good, "/api/v1/search?q=SMPL": {"rows": [], "noData": {"latestDate": "2026-12-04", "businessDate": "2026-12-18"}},
                              "/api/v1/search?q=SMPL&asOf=2026-12-04": {"rows": [{"id": "SMPL-1"}]}}
@@ -660,12 +662,12 @@ def test_a_computed_kind_is_skipped_a_stored_kind_not_searched_is_asked_of_data_
         _Platform.answers = {**good, "/api/v1/admin/connectors": {"connectors": [{**store, "kinds": ["sample-capital"]}]},
                              "/api/v1/data": {"datasets": [{"kind": "sample-capital", "connector": "sample_py_store"}]}}
         said = run()
-        assert said["SMPV sample-vectors"][0] == "fail" and "not among the server's connectors" in said["SMPV sample-vectors"][1], \
-            "a carrier the pack declares that the server does not list fails, never a computed skip"
+        assert said["SMPV sample-vectors"][0] == "warn" and "not among the server's connectors" in said["SMPV sample-vectors"][1], \
+            "a carrier the pack declares that the server does not list is a warning, never a computed skip"
         _Platform.answers = {**good, "/api/v1/data/sample-vectors/count": {"rows": 0, "total": 0, "complete": True}}
-        assert run()["SMPV sample-vectors"][0] == "fail", "a stored kind with no record fails"
+        assert run()["SMPV sample-vectors"][0] == "warn", "a stored kind with no record is a warning"
         _Platform.answers = {k: v for k, v in good.items() if k != "/api/v1/data/sample-vectors"}
-        assert run()["SMPV sample-vectors"][0] == "fail", "DATA does not list it (DRS-1002): a failure"
+        assert run()["SMPV sample-vectors"][0] == "warn", "DATA does not list it (DRS-1002): a warning"
 
         down = {**health, "packs": [{**health["packs"][0], "connectorsDown": ["sample_py_store"]}]}
         dead = {**store, "state": "FAILED", "health": "DOWN: cannot reach the lake demo"}
@@ -673,7 +675,7 @@ def test_a_computed_kind_is_skipped_a_stored_kind_not_searched_is_asked_of_data_
                              "/api/v1/data/sample-vectors/count": {"total": 0}, "/api/v1/search?q=SMPL": {"rows": []}}
         said = run()
         assert said["connector sample_py_store"] == ("fail", "of the module sample_py (pack sample_py) is not running (FAILED, health DOWN: cannot reach the lake demo)"), said
-        assert said["SMPL sample-capital"][0] == "fail" and said["SMPV sample-vectors"][0] == "fail", "a down store fails in every branch"
+        assert said["SMPL sample-capital"][0] == "warn" and said["SMPV sample-vectors"][0] == "warn", "its kinds are warnings; the store fails"
 
         sick = {**store, "health": "DEGRADED: 2 tables unreadable"}
         _Platform.answers = {**good, "/api/v1/admin/health": down, "/api/v1/admin/connectors": {"connectors": [sick]}}
@@ -743,7 +745,7 @@ def test_a_store_only_lake_feeds_fill_is_skipped_when_they_are_off_and_never_ran
         assert run()["connector centralbank-store"][0] == "fail", "a feed of another lake does not fill this store"
         _Platform.answers = {k: v for k, v in good.items() if k != "/api/v1/admin/feeds"}
         said = run()
-        assert said["connector centralbank-store"][0] == "fail" and said["CB central-bank"][0] == "fail", "the feed list unreadable: never a skip"
+        assert said["connector centralbank-store"][0] == "fail" and said["CB central-bank"][0] == "warn", "the feed list unreadable: never a skip"
         _Platform.answers = {k: v for k, v in good.items() if k != "/api/v1/admin/connectors/centralbank-store"}
         assert run()["connector centralbank-store"][0] == "fail", "the store's settings unreadable: never a skip"
         _Platform.answers = {**good, "/api/v1/admin/feeds": {"feeds": [{**feed, "running": True}, other]}}
@@ -777,3 +779,28 @@ def test_a_lake_the_table_list_does_not_name_is_not_proven_empty():
     assert doctor.lake_empty("worldlake", {"health": "DOWN"}, tables) is False
     assert doctor.lake_empty("worldlake", {"health": "DOWN"}, tables + [{"lake": "worldlake", "error": "no delta table at /y"}]) is True
     assert doctor.lake_empty("worldlake", {"health": "DOWN: no such folder"}, []) is True
+
+
+def test_a_kind_warning_with_a_store_down_still_fails_and_says_both():
+    """A kind with no record is a warning; a store down is a failure: exit 1, the WARN line and the FAIL line both said, no PASS."""
+    res = [doctor._a("ok", "server", "http://h:1 is UP"), doctor._a("warn", "SMPL sample-capital", "no record of the module sample_py's kind sample-capital"),
+           doctor._a("fail", "connector sample_py_store", "of the module sample_py (pack sample_py) is not running", "drishti.py status")]
+    out: list[str] = []
+    doctor.render_acceptance(res, out.append)
+    assert doctor.exit_code(res) == 1
+    assert "[WARN] SMPL sample-capital: no record of the module sample_py's kind sample-capital" in out, out
+    assert any("connector sample_py_store" in x and "FAIL" in x for x in out), out
+    assert not [x for x in out if x.startswith("PASS")], out
+
+
+def test_a_warning_only_run_passes_with_the_warn_lines_and_the_count():
+    """Warnings alone: exit 0, one ``[WARN]`` line each before the PASS line, whose head counts them; --json carries the level."""
+    res = [doctor._a("ok", "server", "http://h:1 is UP"), doctor._a("ok", "console", "http://h:2 answers"),
+           doctor._a("ok", "sign-in", "drishti-dev-admin signed in to the console"),
+           doctor._a("warn", "SMPL sample-capital", "no record (search)"), doctor._a("warn", "SMPV sample-vectors", "no record (DATA)")]
+    out: list[str] = []
+    doctor.render_acceptance(res, out.append)
+    assert doctor.exit_code(res) == 0
+    assert out[:2] == ["[WARN] SMPL sample-capital: no record (search)", "[WARN] SMPV sample-vectors: no record (DATA)"], out
+    assert out[-1].startswith("PASS (2 kind check(s) to review)  Drishti acceptance"), out
+    assert [r["level"] for r in json.loads(json.dumps({"checks": res}))["checks"]].count("warn") == 2

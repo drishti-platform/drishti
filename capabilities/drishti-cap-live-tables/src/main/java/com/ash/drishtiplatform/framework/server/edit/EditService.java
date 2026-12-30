@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.edit;
 
+import com.ash.drishtiplatform.api.DataNode;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.framework.identity.AuditLog;
@@ -35,6 +36,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
@@ -70,6 +72,7 @@ public final class EditService {
     }
 
     private final EditRecords records;
+    private Function<Change, DataNode> now;
     private final EditLog log;
     private final ChangeRequests requests;
     private final EditableFields fields;
@@ -94,6 +97,11 @@ public final class EditService {
         this.audit = audit;
         this.settings = settings;
         this.today = today;
+    }
+
+    /** The record a change is about, as it is now: what the form's rules of a change named field by field are checked on. */
+    void records(Function<Change, DataNode> now) {
+        this.now = now;
     }
 
     public void appender(Appender a) {
@@ -188,6 +196,9 @@ public final class EditService {
         List<Change> out = body.hasNonNull("draft") ? fromDraft(p, body) : List.of(explicit(p, body));
         for (Change c : out) {
             check(p, c);
+            if (!body.hasNonNull("draft")) {
+                formRules(c);                // a draft's values were checked while it was turned into changes
+            }
         }
         return out;
     }
@@ -355,6 +366,19 @@ public final class EditService {
 
     private static String stampedWords(String field) {
         return field + " is set by the server when a change is approved (save.stamp): a change never carries it";
+    }
+
+    /** The form's rules on the record with the change applied: refused now, not after somebody has approved it. */
+    private void formRules(Change c) {
+        if (now == null) {
+            return;
+        }
+        List<EditableFields.Rule> rules = c.items().stream()
+                .map(i -> fields.find(c.kind(), EditPaths.field(i.path()), c.origin("sutra"), c.origin("panel")).orElseThrow()).toList();
+        String invalid = EditHandler.invalid(c, rules, now.apply(c), today.get());
+        if (invalid != null) {
+            throw new DrishtiException(ErrorCode.FORM_INVALID, invalid);
+        }
     }
 
     /** The submit-time checks (they run again at apply time). */

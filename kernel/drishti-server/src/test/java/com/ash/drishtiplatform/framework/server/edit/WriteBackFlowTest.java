@@ -273,6 +273,19 @@ class WriteBackFlowTest {
     }
 
     @Test
+    void aChangeNamedFieldByFieldThatBreaksTheFormsRulesIsRefusedAtSubmit() throws Exception {
+        String tia = as("tia", "planner");
+        JsonNode row = tasksForm(tia).path("rows").get(0);
+        Map<String, Object> over = Map.of("kind", "task", "entity", row.path("key").asText(), "reason", "x", "sutra", "project-desk", "panel", "trades",
+                "items", List.of(Map.of("field", "ESTIMATE", "from", row.path("values").path("estimate").decimalValue(), "to", 40_000),
+                        Map.of("field", "COMMENT", "to", "")));
+        var refused = mvc.perform(post("/api/v1/changes").header("Authorization", tia).contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(over))).andReturn().getResponse();
+        assertThat(refused.getStatus()).isBetween(400, 499);
+        assertThat(refused.getContentAsString(StandardCharsets.UTF_8)).contains("above the project ceiling");
+    }
+
+    @Test
     void withoutTheEditPowerOrAReasonOrOnAReadOnlyFieldNothingIsSubmitted() throws Exception {
         Map<String, Object> change = Map.of("kind", "task", "entity", "T-1", "reason", "x", "items", List.of(Map.of("field", "ESTIMATE", "from", 1, "to", 2)));
         assertThat(call("POST", "/api/v1/changes", rae(), change, 403).path("detail").asText()).contains("edit power");

@@ -114,6 +114,14 @@ public final class BusinessDates {
         return fixed != null ? fixed : LocalDate.now(clock.withZone(zone));
     }
 
+    /**
+     * The newest business date {@link #resolve} accepts as a picked date: business today (the fixed one, else the clock's), rolled back
+     * to a business day. Anything that offers a date to pick (a search's "newest date with data") offers at most this one.
+     */
+    public LocalDate newestAccepted() {
+        return calendar.onOrBefore(today());
+    }
+
     public LocalDate earliest() {
         return calendar.onOrBefore(current().minus(props.history()));
     }

@@ -57,6 +57,7 @@ public final class NodeReadiness implements HealthIndicator {
                 case "joining" -> r.joining();
                 case "engines" -> r.engines();
                 case "shards" -> r.shards();
+                case "connectors" -> r.connectors();
                 default -> true;
             };
             if (!on) {

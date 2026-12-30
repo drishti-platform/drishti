@@ -189,8 +189,10 @@ class SourceRegistryRetryTest {
         var file = new SourcesProperties.ConnectorSettings("baskets", true, List.of("system-basket"), Map.of());
         try (SourceRegistry r = registry(Map.of("var-baskets", file))) {
             assertThat(r.connectorStatuses().get("var-baskets").state()).isEqualTo(SourceRegistry.WAITING);
+            assertThat(r.connectorsStarting()).as("readiness waits for it").containsExactly("var-baskets");
             r.modulesLoaded();                                                                  // no module brought the type
             assertThat(r.connectorStatuses().get("var-baskets").state()).isEqualTo("FAILED");
+            assertThat(r.connectorsStarting()).as("a failed connector is the retry board's, not starting").isEmpty();
             assertThat(r.connectorStatuses().get("var-baskets").problem()).contains("no plugin named 'baskets'");
         }
     }

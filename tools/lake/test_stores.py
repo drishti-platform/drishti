@@ -84,6 +84,50 @@ def test_demo_all_loads_your_files_in_the_lake_format(tmp_path, capsys, monkeypa
     assert "--format iceberg" not in out and "--lake-root " + str(tmp_path / "data" / "delta" / "demo") in out
 
 
+def test_demo_all_hands_the_settings_files_down_to_every_child_command(tmp_path, capsys, monkeypatch):
+    """``drishti.py --settings X lake demo-all``: lake demo and every lake build read X (never the default ~/drishti-envs/dev.ini)."""
+    import javacmd
+    monkeypatch.delenv("LAKE_FORMAT", raising=False)
+    monkeypatch.setattr(BDL, "system_pack", lambda system: tmp_path / "pack" / system)
+    ini = tmp_path / "envs" / "stack.ini"
+    was = javacmd.settings()
+    javacmd.set_settings(str(ini), {"drishti.data.dir": str(tmp_path / "data")})
+    try:
+        src = tmp_path / "src"
+        src.mkdir()
+        (src / "trade_calypso.2026-10-16.jsonl").write_text("{}\n", encoding="utf-8")
+        out = _demo_all(tmp_path, capsys, "--source-dir", str(src), "--system", "calypso")[1]
+        children = [x for x in out.splitlines() if x.startswith("  $ ")]
+        assert len(children) == 2 and all(f"--settings {ini}" in c for c in children), children
+        assert " lake demo " in children[0] and " lake build " in children[1]
+        javacmd.set_settings(None)
+        out = _demo_all(tmp_path, capsys)[1]
+        assert "--settings" not in next(x for x in out.splitlines() if x.startswith("  $ "))
+    finally:
+        javacmd.set_settings(was[0] or None, was[1])
+
+
+def test_as_of_today_is_the_fixed_business_today_when_one_is_set(monkeypatch):
+    """``lake demo --as-of today`` (and demo-all's default) ends on DRISHTI_BUSINESS_TODAY, else the settings' drishti.business-date.today,
+    as the server reads them; neither set: the clock's."""
+    import datetime
+    import demo
+    assert demo.fixed_today({"DRISHTI_BUSINESS_TODAY": "2026-12-24"}, {}) == datetime.date(2026, 12, 24)
+    assert demo.fixed_today({}, {"drishti.business-date.today": "2026-11-06"}) == datetime.date(2026, 11, 6)
+    assert demo.fixed_today({"DRISHTI_BUSINESS_TODAY": "2026-12-24"}, {"drishti.business-date.today": "2026-11-06"}) == datetime.date(2026, 12, 24)
+    assert demo.fixed_today({"DRISHTI_BUSINESS_TODAY": " "}, {}) is None
+    with pytest.raises(SystemExit, match="yyyy-MM-dd"):
+        demo.fixed_today({"DRISHTI_BUSINESS_TODAY": "24 Dec"}, {})
+
+    class M:
+        dates = ["2026-09-28", "2026-09-29", "2026-09-30"]
+    b = demo.DemoLake.__new__(demo.DemoLake)
+    b.manifest = M()
+    monkeypatch.setenv("DRISHTI_BUSINESS_TODAY", "2026-12-26")         # a Saturday: the lake ends on the Thursday before (Friday 12-25 is a holiday)
+    assert b.target_dates("today") == ["2026-12-22", "2026-12-23", "2026-12-24"]
+    assert b.target_dates("2026-12-23")[-1] == "2026-12-23"
+
+
 @pytest.mark.parametrize("bad", ["calypso=iceberg", "risk=iceberg", "endur=delta", "all=parquet", "calypso", "=delta"])
 def test_demo_all_refuses_every_store_but_all(tmp_path, capsys, bad):
     """The per-system and per-domain forms of the older way are gone: the format is the lake's, stated once."""

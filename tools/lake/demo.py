@@ -121,6 +121,24 @@ def demo_data_dir(a, lake: pathlib.Path) -> pathlib.Path:
     return (ROOT / "data").resolve()
 
 
+
+def fixed_today(env=None, keys=None):
+    """The server's fixed business today, when one is set: DRISHTI_BUSINESS_TODAY, else ``drishti.business-date.today`` of the settings
+    files this command was given (the server reads the same two, application.yaml), as a date; None when neither is set. ``--as-of
+    today`` ends the lake on it, so the demo lake and the server agree on today."""
+    env = os.environ if env is None else env
+    if keys is None:
+        sys.path.insert(0, str(ROOT / "tools"))
+        import javacmd
+        keys = javacmd.settings()[1]
+    text = (env.get("DRISHTI_BUSINESS_TODAY") or keys.get("drishti.business-date.today") or "").strip()
+    if not text:
+        return None
+    try:
+        return date.fromisoformat(text)
+    except ValueError:
+        raise SystemExit(f"[FAIL] DRISHTI_BUSINESS_TODAY / drishti.business-date.today is {text!r}: use yyyy-MM-dd") from None
+
 class Manifest:
     def __init__(self, testdata: pathlib.Path):
         import yaml
@@ -132,6 +150,53 @@ class Manifest:
         self.dates: list[str] = m["business-dates"]
         self.datasets: list[dict] = m["datasets"]
         self.doc = m
+        self.added: list[pathlib.Path] = []
+
+    #: a dataset written the same on every business date of the lake, whatever the test data's own dates
+    UNDATED = ("snapshot", "samples")
+
+    def add(self, testdata: pathlib.Path) -> None:
+        """Merges another test data folder's datasets (an application module's ``testdata/``) into this one, so several modules' test data
+        load together in one build (``lake demo --add-testdata``). Each added dataset is read from its own folder (``_root``); a snapshot
+        is written on every date of the lake as the base's are, and a dated dataset needs the base's own business dates (it is moved with
+        them). The same pack, kind and connector given twice is refused: one dataset fills a table once."""
+        other = Manifest(testdata)
+        seen = {(d.get("pack"), d.get("kind"), d.get("connector"), d.get("lake")) for d in self.datasets}
+        for d in other.datasets:
+            if not any(k in d for k in self.UNDATED) and other.dates != self.dates:
+                raise SystemExit(f"lake demo --add-testdata {testdata}: the dated dataset {d.get('folder')} has the business dates "
+                                 f"{other.dates[0]} .. {other.dates[-1]} ({len(other.dates)}), and the base test data {self.dir} has "
+                                 f"{self.dates[0]} .. {self.dates[-1]} ({len(self.dates)}): a dated dataset is merged only with the same dates")
+            key = (d.get("pack"), d.get("kind"), d.get("connector"), d.get("lake"))
+            if key in seen:
+                raise SystemExit(f"lake demo --add-testdata {testdata}: {d.get('folder')} fills pack {key[0]} kind {key[1]} "
+                                 f"(connector {key[2]}), which the test data already given fills")
+            seen.add(key)
+            self.datasets.append({**d, "_root": str(testdata)})
+        self.added.append(testdata)
+
+    def root(self, ds: dict) -> pathlib.Path:
+        """The test data folder a dataset is read from: its own (an added folder's), else the base's."""
+        return pathlib.Path(ds["_root"]) if ds.get("_root") else self.dir
+
+
+def added_testdata(value: str) -> pathlib.Path:
+    """An ``--add-testdata`` value: a folder holding a testdata.yaml, else the id of an installed module whose folder holds
+    ``testdata/testdata.yaml`` (the one resolver finds the module, as the server does)."""
+    p = pathlib.Path(value).expanduser()
+    if (p / "testdata.yaml").is_file():
+        return p.resolve()
+    if (p / "testdata" / "testdata.yaml").is_file():
+        return (p / "testdata").resolve()
+    modules = R.current().modules
+    m = modules.get(value)
+    if m is None:
+        raise SystemExit(f"lake demo --add-testdata {value}: no testdata.yaml in a folder of that name, and no installed module {value} "
+                         f"(installed: {', '.join(sorted(modules)) or 'none'})")
+    for base in (m.folder, m.home):
+        if base is not None and (pathlib.Path(base) / "testdata" / "testdata.yaml").is_file():
+            return (pathlib.Path(base) / "testdata").resolve()
+    raise SystemExit(f"lake demo --add-testdata {value}: the module {value} ({m.folder or m.home}) ships no testdata/testdata.yaml")
 
 
 #: the example packs whose samples the saved test data holds (the reactive-panels demo)
@@ -141,12 +206,16 @@ EXAMPLE_PACKS = ("compute-demo",)
 class Packs:
     """The seven packs' manifests: where each connector's tables live (domain, table name) and its template."""
 
-    def __init__(self, packs_dir: pathlib.Path):
+    def __init__(self, packs_dir: pathlib.Path, modules: list[pathlib.Path] | None = None):
         import yaml
         self.dir = packs_dir
         sys.path.insert(0, str(ROOT / "tools"))
         import packlake                               # a lake-form template read with the pack's lake: entries
         folders = dict(pack_dirs(packs_dir))
+        for module in modules or []:                  # the module of an added test data folder (<module>/testdata beside <module>/packs)
+            if (module / "packs").is_dir():           # its packs folder read as a site of its own, by the one resolver
+                for name, folder in pack_dirs(module / "packs").items():
+                    folders.setdefault(name, folder)
         if (os.environ.get("DRISHTI_MODULES_HOME") or "").strip():
             # a modules folder named on purpose (a settings file, the launch roots): its installed modules' packs too, as the server
             # resolves them (an application's modules, packed elsewhere, are not in this checkout)
@@ -243,8 +312,11 @@ class DemoLake:
         self.lake = pathlib.Path(a.lake or lakeconfig.root(self.lake_name)).resolve()   # unset: where the lake file says
         self.data = demo_data_dir(a, self.lake)
         self.staging = self.data / "build" / "lake-demo"
-        self.packs = Packs(pathlib.Path(a.packs))
         self.manifest = Manifest(self.testdata)
+        for extra in getattr(a, "add_testdata", None) or []:       # several modules' test data in one build (merged, never replacing)
+            self.manifest.add(added_testdata(extra))
+        self.packs = Packs(pathlib.Path(a.packs), [t.parent for t in self.manifest.added])
+        self.join_module_lakes()
         self.extras = local_extras(self.manifest.doc, self.testdata, a.with_real.split(",")) if a.with_real else {}
         self.tables: list[str] = []
         self.written: list[tuple[str, str, str]] = []    # (pack, kind, table) of every table written
@@ -269,6 +341,24 @@ class DemoLake:
         # the bank's own names (config/demo/names.yaml, --names): rewritten as the documents are staged, never in data/testdata
         self.names = demonames.DemoNames.load(getattr(a, "names", None))
 
+    def join_module_lakes(self) -> None:
+        """An added module that is not installed here brings lake files the lake folder does not hold (its own lakes): this build reads a copy of the lake folder with them beside it (``<data>/build/lake-demo-lakes``, LAKE_LAKES_DIR
+        for this build and the loaders it starts), never writing the site's folder. A module that is installed brings its files itself."""
+        files = [f for t in self.manifest.added for f in sorted((t.parent / "lakes").glob("*.yaml"))]
+        known = {pathlib.Path(f).name for f in lakeconfig.module_lake_files()}
+        site = lakeconfig.lakes_dir()
+        files = [f for f in files if f.name not in known and not (site / f.name).is_file()]
+        if not files:
+            return
+        joined = self.data / "build" / "lake-demo-lakes"
+        shutil.rmtree(joined, ignore_errors=True)
+        if site.is_dir():
+            shutil.copytree(site, joined)
+        joined.mkdir(parents=True, exist_ok=True)
+        for f in files:
+            shutil.copy2(f, joined / f.name)
+        os.environ["LAKE_LAKES_DIR"] = str(joined)
+
     def target_dates(self, as_of: str) -> list[str]:
         """The business dates the lake is written for: the test data's own (``data``), or the same number of USNY business days
         ending on ``today`` (the server's current business date, so the demo opens on data) or on a given date."""
@@ -280,7 +370,7 @@ class DemoLake:
         from samplegen.dates import Calendar
         from samplegen.lake import business_days
         cal = Calendar.of("USNY")
-        end = datetime.now(ZoneInfo("America/New_York")).date() if as_of == "today" else date.fromisoformat(as_of)
+        end = (fixed_today() or datetime.now(ZoneInfo("America/New_York")).date()) if as_of == "today" else date.fromisoformat(as_of)
         return [d.isoformat() for d in business_days(end, len(self.manifest.dates), cal)]
 
     def redate(self, line: str) -> str:
@@ -367,6 +457,9 @@ class DemoLake:
         notes = self.connector_files()
         self.server_note = self.tell_server()
         self.report(elapsed, notes)
+        shutil.rmtree(self.data / "build" / "lake-demo-lakes", ignore_errors=True)     # the joined lake folder of added modules, if any
+        with contextlib.suppress(OSError):
+            (self.data / "build").rmdir()
         return worst
 
     # ---- engine, concurrency ---------------------------------------------------------------------------------------------------------
@@ -428,7 +521,13 @@ class DemoLake:
         if not name or name == self.lake_name:
             return self.lake_name, self.lake
         if self.lake == self.resolve(DEFAULT_ROOT):
-            return name, pathlib.Path(lakeconfig.root(name)).resolve()
+            try:
+                return name, pathlib.Path(lakeconfig.root(name)).resolve()
+            except lakeconfig.LakeConfigError:
+                if not self.manifest.added:
+                    raise
+                # an added module's lake (its lakes/<name>.yaml is the module's, not installed here): the documented default, as its file says
+                return name, pathlib.Path(lakeconfig.default_root(name)).resolve()
         return name, (self.lake.parent / name).resolve()
 
     def store_of(self, domain: str, table: str, lake_root: pathlib.Path) -> tuple[str, pathlib.Path, list[str]]:
@@ -449,7 +548,7 @@ class DemoLake:
         return f"{ds['lake']}/{domain}/{table}" if ds.get("lake") else f"{domain}/{table}"
 
     def size_of(self, ds: dict) -> int:
-        folder = self.testdata / (ds.get("folder") or "")
+        folder = self.manifest.root(ds) / (ds.get("folder") or "")
         try:
             return sum(f.stat().st_size for f in folder.rglob("*") if f.is_file()) if ds.get("folder") else 0
         except OSError:
@@ -639,7 +738,7 @@ class DemoLake:
         import feedfiles
         if "snapshot" in ds:                                  # a captured snapshot (real, dated): the same documents every day
             state = {}
-            got = feedfiles.read_table(self.testdata / ds["folder"])
+            got = feedfiles.read_table(self.manifest.root(ds) / ds["folder"])
             for part in got[max(got)] if got else []:          # the newest snapshot's files (a large one a tar of parts: the funds' holdings)
                 for line in part.lines():
                     state[_key(json.loads(line), ds["key"])] = line
@@ -657,7 +756,7 @@ class DemoLake:
             for _ in self.manifest.dates:
                 yield state
             return
-        folder, key = self.testdata / ds["folder"], ds["key"]
+        folder, key = self.manifest.root(ds) / ds["folder"], ds["key"]
         state: dict[str, str] = {}
         extra = self.extras.get(ds["folder"], {})
         parts = feedfiles.read_table(folder)                  # <table>.<YYYY-MM-DD>.jsonl.gz: the first day's snapshot, then each day's changes
@@ -711,12 +810,12 @@ class DemoLake:
         nothing downloaded, never committed), ``fn(testdata, out, test data dates, the lake's last date, mode)``."""
         spec = ds.get("generated")
         if self.a.exposure not in ("demo", "ten-thousand") or not spec:
-            return self.testdata / ds["folder"]
+            return self.manifest.root(ds) / ds["folder"]
         import hashlib
         out = self.staging / f"generated-{hashlib.sha256(str(spec.get('by')).encode()).hexdigest()[:8]}-{self.a.exposure}"
         if not (out / ds["folder"]).is_dir() or not any((out / ds["folder"]).iterdir()):
             started = time.monotonic()
-            said = load_generator(spec, self.testdata, f"{ds['folder']} generated")(self.testdata, out, self.manifest.dates, self.dates[-1],
+            said = load_generator(spec, self.manifest.root(ds), f"{ds['folder']} generated")(self.manifest.root(ds), out, self.manifest.dates, self.dates[-1],
                                                                                      self.a.exposure)
             if not self.a.quiet:
                 print(f"  {ds['folder']} generated ({self.a.exposure}): {said or 'written'} in {time.monotonic() - started:.0f} s")
@@ -992,6 +1091,9 @@ class DemoLake:
 
 def add_arguments(p: argparse.ArgumentParser) -> argparse.ArgumentParser:
     p.add_argument("--testdata", default=str(ROOT / "data" / "testdata"), help="the committed test data (default data/testdata)")
+    p.add_argument("--add-testdata", action="append", metavar="FOLDER|MODULE", help="more test data built together with --testdata, never "
+                   "replacing it: a folder holding a testdata.yaml, or an installed module's id (its testdata/); repeat for several modules "
+                   "(lake demo --add-testdata <module> builds the framework's test data and the module's own lakes)")
     p.add_argument("--lake-name", default="demo", help="the lake file (config/lakes/<name>.yaml) that gives every demo table its layout (default demo)")
     p.add_argument("--lake", help="the folder to build the lake into (default: the root of --lake-name's lake file, config/lakes/demo.yaml: "
                    "<data>/delta/demo, what the packs read)")

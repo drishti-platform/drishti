@@ -32,6 +32,8 @@ import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+import com.ash.drishtiplatform.tools.concurrent.RetryPolicy;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -82,5 +84,55 @@ class SourceRegistryCloseTest {
         r.close();
         assertThat(INTERRUPTED).as("the work in flight was not interrupted").isFalse();
         assertThat(FINISHED).as("close waited for it").isTrue();
+    }
+
+    /** A connector that cannot start until the test says so; once the test arms it, a start blocks until it is released. */
+    static final AtomicBoolean ARMED = new AtomicBoolean();
+    static final AtomicInteger STARTS_WHILE_ARMED = new AtomicInteger();
+    static final CountDownLatch IN_RETRY = new CountDownLatch(1);
+    static final CountDownLatch RELEASE = new CountDownLatch(1);
+
+    public static final class Failing implements SourcePlugin {
+        @Override
+        public PluginManifest manifest() {
+            return new PluginManifest("failing", "t", Set.of("note"), SourceCapabilities.FETCH_ONLY);
+        }
+
+        @Override
+        public void start(SourceContext c) {
+            if (ARMED.get()) {
+                STARTS_WHILE_ARMED.incrementAndGet();
+                IN_RETRY.countDown();
+                try {
+                    RELEASE.await(10, TimeUnit.SECONDS);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }
+            throw new IllegalStateException("connection refused");
+        }
+
+        @Override
+        public Optional<EntityDocument> fetch(EntityRef ref) {
+            return Optional.empty();
+        }
+    }
+
+    @Test
+    void closeDuringARetryPassStartsNoFurtherConnector() throws Exception {
+        var s = new SourcesProperties.ConnectorSettings("failing", true, List.of("note"), Map.of());
+        SourcesProperties props = new SourcesProperties(Map.of(), null, Map.of("failing", new SourcesProperties.PluginSettings(false, Map.of())),
+                Duration.ofSeconds(1), null, Map.of("a", s, "b", s, "c", s), null, "off", null, Duration.ofSeconds(2));
+        RetryPolicy fast = new RetryPolicy(true, Duration.ofMillis(100), 1.0, Duration.ofMillis(100), 0, 3);
+        SourceRegistry r = new SourceRegistry(List.of(new Failing()), props, new JsonCodec(), fast);
+        ARMED.set(true);                                              // the three are due together on the next pass; its first start blocks
+        assertThat(IN_RETRY.await(10, TimeUnit.SECONDS)).as("a retry pass is under way").isTrue();
+        Thread closer = new Thread(r::close);
+        closer.start();
+        Thread.sleep(300);                                            // close() has begun and waits for the pass
+        RELEASE.countDown();
+        closer.join(10_000);
+        assertThat(closer.isAlive()).isFalse();
+        assertThat(STARTS_WHILE_ARMED.get()).as("the pass stopped at close: no connector was started after it").isEqualTo(1);
     }
 }

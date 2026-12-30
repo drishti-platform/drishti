@@ -155,6 +155,46 @@ public class HealthController {
         this.moduleFigures = java.util.List.copyOf(figures);
     }
 
+    /** This node's readiness (its gates: joining, engines, shards, connectors starting); none in a test that makes the controller itself. */
+    private com.ash.drishtiplatform.framework.server.node.NodeReadiness readiness;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void readiness(com.ash.drishtiplatform.framework.server.node.NodeReadiness readiness) {
+        this.readiness = readiness;
+    }
+
+    /** Spring's own readiness state (accepting traffic once started); none in a test that makes the controller itself. */
+    private org.springframework.boot.availability.ApplicationAvailability availability;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void availability(org.springframework.boot.availability.ApplicationAvailability availability) {
+        this.availability = availability;
+    }
+
+    /**
+     * Whether this server is ready, as {@code /actuator/health/readiness} says (Spring's state and this node's gates), and what it waits for:
+     * {@code doctor --wait} polls {@code ready} so its checks never start before the connectors have.
+     */
+    Map<String, Object> ready() {
+        Map<String, Object> out = new LinkedHashMap<>();
+        boolean spring = availability == null
+                || availability.getReadinessState() == org.springframework.boot.availability.ReadinessState.ACCEPTING_TRAFFIC;
+        Map<String, List<String>> waiting = readiness == null ? Map.of() : readiness.waiting();
+        boolean node = readiness == null || readiness.status() == org.springframework.boot.actuate.health.Status.UP;
+        out.put("ready", spring && node);
+        List<String> why = new ArrayList<>();
+        if (!spring) {
+            why.add("server: still starting");
+        }
+        waiting.values().forEach(why::addAll);
+        if (spring && !node && waiting.isEmpty()) {
+            why.add("node: drained (out of service)");
+        }
+        out.put("readyWaitingFor", why);
+        out.put("connectorsStarting", registry.connectorsStarting());
+        return out;
+    }
+
     /** The access registry, for the modules row; none in a test that makes the controller itself. */
     private com.ash.drishtiplatform.framework.registry.AccessRegistry access;
 
@@ -278,6 +318,7 @@ public class HealthController {
                 : down > 0 || degraded > 0 || stale > 0 || !failures.isEmpty() || packProblems > 0 || !packs.problems().isEmpty() || !dataLate.isEmpty() || hotReload.startsWith("STOPPED") || !connectors.fileProblems().isEmpty() || partsNotWell > 0 ? "DEGRADED"
                 : UP;     // stale: behind its stale-after; degraded: a connector that cannot read some of its data
         out.put("status", overall);
+        out.putAll(ready());                                             // ready, readyWaitingFor, connectorsStarting (doctor --wait polls ready)
         out.put("components", components.stream().map(com.ash.drishtiplatform.framework.server.lifecycle.LifecycleService.Component::toMap).toList());
         out.put("summary", Map.of("sources", sources.size(), "sourcesDown", down, "sourcesDegraded", degraded, "failedToStart", failures.size(),
                 "packs", packRows.size(), "packsWithProblems", packProblems));

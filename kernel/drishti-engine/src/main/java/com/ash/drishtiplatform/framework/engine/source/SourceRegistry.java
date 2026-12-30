@@ -389,6 +389,9 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
         try {
             if (retry.policy().enabled()) {
                 for (String name : retry.due()) {
+                    if (closing) {
+                        return;                                       // close() began during this pass: the rest of the pass is not started
+                    }
                     retryOne(name, false);
                 }
                 if (sweeps.incrementAndGet() % Math.max(1, retry.policy().initial().toSeconds()) == 0) {
@@ -417,10 +420,13 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
             }
             int attempt = retry.status(name).map(com.ash.drishtiplatform.tools.concurrent.RetryTracker.Status::attempt).orElse(1);
             retry.failed(name, "connection lost: " + com.ash.drishtiplatform.api.lifecycle.HealthView.line(h), false);
-            if ((now || attempt % 3 == 0) && applied.containsKey(name)) {   // still down after a few looks, or a try asked now: start it afresh (it stays listed until it answers)
+            if ((now || attempt % 3 == 0) && applied.containsKey(name) && !closing) {   // still down after a few looks, or a try asked now: start it afresh (it stays listed until it answers)
                 applyLocked(name, applied.get(name));
             }
             return;
+        }
+        if (closing) {
+            return;                                                   // a stop-then-start now would restart a connector the shutdown just closed
         }
         if (applied.containsKey(name)) {
             applyLocked(name, applied.get(name));
@@ -1098,7 +1104,7 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
                 return;
             }
             long drain = props.connectorsDrain().toMillis();
-            if (drain > 0) {
+            if (drain > 0 && !closing) {                              // at shutdown no new read arrives: nothing to drain for
                 try {
                     Thread.sleep(drain);
                 } catch (InterruptedException e) {
@@ -1400,12 +1406,33 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
         locks.forEach((name, lock) -> {
             if (lock.isLocked() && !lock.isHeldByCurrentThread() && plugins.get(name) == null) {
                 SourcesProperties.ConnectorSettings c = applied.get(name);
-                if (name.equals(routed) || (c != null && c.kinds().contains(kind))) {
+                // a connector whose file names no kinds (a samples connector: it serves what its folders hold) may hold any kind
+                if (name.equals(routed) || (c != null && (c.kinds().isEmpty() || c.kinds().contains(kind)))) {
                     out.add(name);
                 }
             }
         });
         return out;
+    }
+
+    /**
+     * The connectors still starting, by name (sorted): those that wait for a module's class ({@link #WAITING}) and those being started or
+     * restarted right now (out of routing for their drain and start). A read of their kinds now could find no source, so readiness waits
+     * for them (bounded) and Health lists them as {@code connectorsStarting}. A failed connector is not starting: the retry board has it.
+     */
+    public List<String> connectorsStarting() {
+        java.util.TreeSet<String> out = new java.util.TreeSet<>();
+        statuses.forEach((name, s) -> {
+            if (WAITING.equals(s.state())) {
+                out.add(name);
+            }
+        });
+        locks.forEach((name, lock) -> {
+            if (lock.isLocked() && plugins.get(name) == null && (applied.containsKey(name) || plainInstances.containsKey(name))) {
+                out.add(name);
+            }
+        });
+        return List.copyOf(out);
     }
 
     /** Waits, at most {@code wait} in all, until none of the named connectors is being started or restarted. */

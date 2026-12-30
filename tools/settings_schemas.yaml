@@ -517,7 +517,7 @@ env:
   - { name: DRISHTI_NEWS_URL, by: tools, default: "the public news service", sets: "options.news base-url of the news-and-markets feed", meaning: "Where the headlines source asks (a mirror)" }
   - { name: DRISHTI_YFINANCE_URL, by: tools, default: "the public quote service", sets: "options.quotes base-url of the news-and-markets and yahoo-prices feeds", meaning: "Where the quotes source asks (a mirror)" }
   - { name: DRISHTI_US_EQUITIES_PRICES_ENABLED, by: packs, default: "false", sets: "us-equities-price-store enabled", meaning: "The us-equities pack's store over the prices its feed loaded (internal use only)" }
-  - { name: DRISHTI_US_EQUITIES_BENCHMARK, by: packs, default: "^GSPC", sets: "us-equities benchmark", meaning: "The index an equity's beta is measured against" }
+  - { name: DRISHTI_US_EQUITIES_BENCHMARK, by: packs, default: "SPY", sets: "us-equities benchmark", meaning: "The index an equity's beta is measured against" }
   # the example connector files (config/connectors.examples/<store>/) and the store loader read these
   - { name: DRISHTI_PG_URL, by: packs, default: "jdbc:postgresql://localhost:5432/drishti", sets: "postgres lake file", meaning: "The postgres lake file's database (config/lakes.examples/postgres/postgres.yaml; tables <domain>__<table> in its schema)" }
   - { name: DRISHTI_PG_SCHEMA, by: packs, default: lake_drishti, sets: "postgres lake file", meaning: "The schema that holds the lake" }

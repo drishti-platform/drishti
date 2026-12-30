@@ -12,7 +12,7 @@
 # written permission of the copyright holder.
 #
 # See the LICENSE file in the root of this repository for the full terms.
-"""The drill's parts, as data (Fable's i9b drill design; docs/architecture/TEST_HARNESS.md, "Parts and admission").
+"""The drill's parts, as data (the i9b drill design; docs/architecture/TEST_HARNESS.md, "Parts and admission").
 
 A part is a set of tests that needs the same servers: N no server, E-pristine the page walk and the snapshots (shipped content only),
 E the clients of S1 (the auth server), P the pairs of S1 and S2 (in-tree), V S2 restarted as var-all, O own servers in the three own slots,
@@ -65,8 +65,8 @@ GATE_CONSOLE = ("test_docs_*.py", "test_help.py", "test_help_links.py", "test_he
 #: the Java rule classes outside testing/drishti-it the gate's build runs (tools/drill.sh gate_java)
 GATE_JAVA = ("TokenScopeGuardTest", "ArrowAnswersTest", "TestPathsGuardTest", "LakePathsGuardTest", "LaunchRootsTest")
 ANYWHERE = "drishti-console/tests/test_release_from_other_folder.py"
-#: outside tools/: the compute worker SDK's tests and the AWS connectors' tool scripts (their own uv environments; N-tools runs them)
-TOOLS_EXTRA = ("compute/drishti-compute/src/test/python", "deploy/aws/s3-tables", "deploy/aws/delta-s3")
+#: outside tools/: the AWS connectors' tool scripts (their own uv environments; N-tools runs them)
+TOOLS_EXTRA = ("deploy/aws/s3-tables", "deploy/aws/delta-s3")
 OWN_CONSOLE = "drishti-console/tests/own-browser-servers.txt"
 OWN_TOOLS = "tools/test_own_tool_servers.py"
 OWN_JAVA = "testing/drishti-it/src/test/resources/own-test-servers.txt"

@@ -23,7 +23,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 
 /**
- * The ONE table of the old tiered-memory settings the hot memory replaces (Fable ruling 4): each old key and environment name, whether it still
+ * The ONE table of the old tiered-memory settings the hot memory replaces (review ruling 4): each old key and environment name, whether it still
  * MAPs to a {@code drishti.hot.*} key or is IGNOREd (logged with its replacement), and the release that removes it. Nothing else names an old key.
  * {@link #apply} wraps the settings resolver so {@link HotConfig#from} sees the new keys only: a new key beats an old one (logged); two old keys
  * into one: {@code max-disk-gb} is the sum of the positive values. A {@code 0} on an old

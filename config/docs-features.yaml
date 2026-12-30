@@ -24,7 +24,7 @@
 
 features:
   # Start and analyse (core)
-  - { id: F1, name: Find anything, domain: core, lenses: all, guide: guides/USER_GUIDE.md, budget: 1200, tutorial: tutorials/01-first-15-minutes.md, tutorial-parts: [tutorials/02-look-up-anything.md, tutorials/03-query-by-form.md, tutorials/04-share-and-collaborate.md, tutorials/05-an-entity-over-time.md, tutorials/26-your-home.md, tutorials/28-the-phone-top-bar.md], tutorial-budget: 1400 }
+  - { id: F1, name: Find anything, domain: core, lenses: all, guide: guides/USER_GUIDE.md, budget: 1200, tutorial: tutorials/01-first-15-minutes.md, tutorial-parts: [tutorials/02-look-up-anything.md, tutorials/03-query-by-form.md, tutorials/04-share-and-collaborate.md, tutorials/05-an-entity-over-time.md, tutorials/26-your-home.md], tutorial-budget: 1400 }
   - { id: F2, name: "Business intelligence: pivot, tables, reports, Notebook, groupings", domain: core, lenses: all, guide: guides/rupaka/README.md, budget: 13000, tutorial: none }
   - { id: F5, name: AI assistant, domain: core, lenses: all, guide: guides/ADMIN_GUIDE.md, budget: 700, tutorial: tutorials/10-ai-assistant.md, tutorial-budget: 400 }
   - { id: F6, name: Corrections and approvals, domain: core, lenses: all, guide: guides/ADMIN_GUIDE.md, budget: 600, tutorial: none }
@@ -40,6 +40,7 @@ features:
   - { id: B5, name: Embed, domain: core, lenses: all, guide: guides/INTEGRATION_GUIDE.md, budget: 800, tutorial: tutorials/20-embed-drishti.md, tutorial-budget: 300 }
   - { id: B7, name: "Live results and blotters", domain: core, lenses: all, guide: guides/USER_GUIDE.md, budget: 400, tutorial: tutorials/32-live-tables-from-an-mcp-stream.md, tutorial-budget: 250 }
   - { id: B6b, name: Write an engine, domain: core, lenses: all, guide: guides/ENGINE_DEVELOPER_GUIDE.md, budget: 300, tutorial: tutorials/30-frames-and-table-steps.md, tutorial-budget: 200 }
+  - { id: B9, name: Data quality, domain: core, lenses: all, guide: guides/DATA_QUALITY.md, budget: 300, tutorial: tutorials/33-data-quality-checks-and-holds.md, tutorial-budget: 200 }
   - { id: B8, name: "Views as pages: Sutras at language level 1.4", domain: core, lenses: all, guide: guides/VIEWS_GUIDE.md, budget: 300, tutorial: none }
   - { id: B6, name: Extend, domain: core, lenses: all, guide: guides/DEVELOPER_GUIDE.md, budget: 1200, tutorial: after 2.9.11.i }
   # Operate (core, administrators)

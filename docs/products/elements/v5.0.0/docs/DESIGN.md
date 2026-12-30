@@ -15,7 +15,7 @@
 -->
 # Design
 
-How Drishti Elements is built and the rules it keeps. How to use it is [USING.md](USING.md); every option and call is in the generated
+How Drishti Elements is built and the rules it keeps. How to use it is [Installing and using](topics/installing.md); every option and call is in the generated
 [reference](API.md); the libraries and their sizes are in [LIBRARIES.md](LIBRARIES.md); every component is live in the gallery.
 
 ## 1. One implementation of each thing
@@ -39,7 +39,7 @@ set) are libraries that load when a page asks for them.
 | Family | What it holds |
 |---|---|
 | Foundation | the **kernel** (base path, element maker, events, theme tokens, dialogs and toasts, the Trusted Types policy for every HTML sink, the loader and the registry; it imports nothing), `values` (formats, parsing, the filter model, aggregation, restricted values, states, the as-of value), `visual` (tone and ramp colours, sparkline, Explain's drawing, the figure tile, the bullet bar), `keys`, `resize`, `app` (the shell, command line and palette, dock, as-of control, API client, route state, tour) and `icons` |
-| Inputs | `inputs-core` (the everyday controls and `Select`), `-dates`, `-forms`, `-filters`, `-code` (the code editor over the vendored CodeMirror), `-approval` |
+| Inputs | `inputs-core` (the everyday controls and `Select`), `-dates`, `-forms`, `-filters`, `-code` (the code editor over the vendored CodeMirror), `-approval`, `-more` (number input, slider, masked text, tags input, accordion, wizard) |
 | Tables and grid | `tables` (a page's own tables without a grid), `grid-model` (the engine: columns, row models, pivot, selection, export; draws nothing, runs in Node and in a worker), `grid-view` (the look), `grid-columnar` and `grid-window` (row models for very large sets; the option `rowModel` picks the store, columnar by default for rows in the page, see USING "Where a grid's rows live"), `grid-live` (live sets) |
 | Chart and maps | `chart-core`, `-kinds`, `-panels` (the painter's charts), `-vega`, `-report`, `maps` (projections, regions, the shape loader) and `chart-maps` |
 | Tree, graph | `tree-core`, `-grid`, `-spans`, `-sequence`, `-decomposition`; `graph-core`, `graph-table` |
@@ -66,7 +66,7 @@ its `stability`. There is **no version field**: one Elements version covers ever
 manifests (a hand edit is a stale file); the build, the distribution, the pack, the declarations, the reference and the budget test read through one reader
 (`tools/elements/manifest.py`).
 
-**The old names.** The nine old library names were generated packs of the libraries that replaced them. They were removed in 4.0.0: a page names the fine libraries. [USING.md](USING.md#moving-to-the-fine-libraries) shows the scan that finds what to change.
+**The old names.** The nine old library names were generated packs of the libraries that replaced them. They were removed in 4.0.0: a page names the fine libraries. [Installing and using](topics/installing.md#moving-to-the-fine-libraries) shows the scan that finds what to change.
 
 **Loading.** A page names the kernel's bundle; `load('<library>')` adds every script of the closure at once (fetched together, run in dependency order) and the
 sheets once each. A host of ES modules asks for module mode (`configure({ mode: 'module', styles: 'none' })`): `load` is then `import()` of the library's entry.
@@ -120,14 +120,15 @@ level (`.root()`) the rows whose parent column is blank; the source is passed in
 ## 3. The rules every library keeps
 
 - **No framework required.** Each component is a **web component** (`<drishti-grid>`, `<drishti-chart>`, ...) and a **plain JavaScript class** with the
-  same options (`new Grid(el, options)`); React, Angular and Vue use them as they use any custom element.
+  same options (`new Grid(el, options)`); React, Vue, Angular and Svelte use them as they use any custom element, and the kits of `drishti-kits` make them
+  typed components there ([KITS.md](KITS.md)) without importing or shipping any framework.
 - **Plain ES modules, no build step**, readable as served; one entry per library, its style sheet, a `.d.ts` and a bundle. The bundle is written by
   `python3 tools/elements/build.py` (offline, no npm): a classic script that registers the library on `window.Drishti.elements` and is a CommonJS module
   under Node. A stale bundle fails the checks.
 - **Vendored, never a CDN.** Engines (ECharts, CodeMirror, Arrow JS) and map shapes live under `vendor/` with their licences, listed in
   `vendor/VENDOR.md`.
 - **Files under 2,000 lines**; object-oriented, configuration-driven, one namespace on `window` (`Drishti.elements`).
-- **The theme is CSS custom properties** from drishti-kernel's tokens ([the Theming section of USING.md](USING.md#theming)); light and dark, three **densities** (comfortable,
+- **The theme is CSS custom properties** from drishti-kernel's tokens ([Theming](topics/theming.md)); light and dark, three **densities** (comfortable,
   compact, terminal) shared by every component. Colours come from tokens only.
 - **Accessibility is part of the component**: roles, names, keyboard, focus, announcements, contrast (WCAG 2.2 AA); every drawing has a table or text
   alternative; `prefers-reduced-motion` is honoured.
@@ -216,6 +217,23 @@ test, a missing field name or a field that is not in the form is listed at the t
 hidden. A field whose value is restricted is drawn as the one restricted chip (`maskChip`, with its words), never an input; it is left out of `getValue()`, of
 `changes()` and of validation, and `change()` refuses it.
 
+**Form association** (drishti-inputs-core's element class, every inputs library). The value inputs are form-associated elements:
+`<drishti-number>`, `<drishti-slider>`, `<drishti-masked>`, `<drishti-tags>`, `<drishti-select>`, `<drishti-multiselect>`, `<drishti-combobox>`,
+`<drishti-switch>`, `<drishti-tree-picker>`, `<drishti-date>`, `<drishti-date-range>`, `<drishti-time>` and `<drishti-datetime>` (not the file
+drop, the code editor, the form or the filter bar, which are not one value). A surrounding `<form>` submits each under its `name`, a reset
+puts back the value the element started with (and clears a refusal), a disabled fieldset turns it off (the component's `setDisabled`, or its
+native controls), and `checkValidity()` is answered by the component. One rule says what is submitted: a component's own `formValue()`
+(the number as plain digits, a slider's range as `low,high`, the masked text or its characters alone, one entry per tag), else `formEntry`
+of its value (a list is one entry per item, a picked option its value, a date range `from/to`, a switch that is on `on`, nothing is not
+submitted). Validity is the component's `validity()`, else its own refusal in words (a holiday typed in a date picker), else required and
+empty. All of it is kept in step on every change.
+
+**More controls** (drishti-inputs-more). Each follows its WAI-ARIA pattern: spin button, slider and multi-thumb slider, text box with a described shape, a list of tags
+with remove buttons and a combobox for suggestions, accordion, and a wizard whose steps are an ordered list with `aria-current="step"`. Their
+rules (a number on its step without binary drift, a mask over typed text with the caret kept, tags by the rules, a wizard's open steps) live
+in `drishti_more-model.js` and are tested without a page. A number typed is read by `parseNumberText` and written by `formatNumber`
+(drishti-values), the one home of both.
+
 **Inert content and the past view** (drishti-views-core). The inert renderer (`<drishti-inert>`, `inertContent`, `markupNodes(doc, text, {inert:
 true})`) is the one drawing for words from an untrusted source: nodes only, a link as words and a target in text, an image a placeholder,
 hidden characters as visible tokens, a length cap; nothing it draws can run or load. A view that follows an as-of bus has the historical
@@ -231,15 +249,15 @@ state beside the frozen one: marked, read only when the value says so, a write r
 | `'panel'` | Build (the wells as lists, pivot mode, subtotal and grand-total switches, deferred update) and Fields (search, hierarchies, folders), closing to a rail | building and changing pivots all day |
 | `'terminal'` | a command line, compact wells, a dense grid, Explain in a split pane below, function keys at the foot | the keyboard |
 
-**Server-side rows II (drishti-grid-server, E07).** The `server-blocks` row model extends `ServerRowModel`: every block is a frame (an Arrow answer as it came, a JSON answer as one made from its rows) drawn through its row views; a level the source says is small (`fullBelow`, default 2,000 rows) is read whole and sorted here, a leaf level read unfiltered is also filtered here, and any other level is asked again; select-all is "all except these ids" so unloaded rows count; `applyTransaction` changes loaded blocks only; `members(colId)` is asked of the source (`rdpSource.members`, the Data Protocol's `distinct`). `serverSideSource` is the binding to Drishti's `/api/v1/pivot/blocks` (JSON or Arrow).
+**Server-side rows II (drishti-grid-server).** The `server-blocks` row model extends `ServerRowModel`: every block is a frame (an Arrow answer as it came, a JSON answer as one made from its rows) drawn through its row views; a level the source says is small (`fullBelow`, default 2,000 rows) is read whole and sorted here, a leaf level read unfiltered is also filtered here, and any other level is asked again; select-all is "all except these ids" so unloaded rows count; `applyTransaction` changes loaded blocks only; `members(colId)` is asked of the source (`rdpSource.members`, the Data Protocol's `distinct`). `serverSideSource` is the binding to Drishti's `/api/v1/pivot/blocks` (JSON or Arrow).
 
 **Lazy parts of the grid.** A feature that not every page uses is a library of its own: the grid asks for it through the registry (`need('grid.formula', 'formula')`), the manifest says which library provides the point, and a page that never touches the feature never loads it. A part is a new library when it is big or optional (charts, detail, formula, words), and a part of an existing one when it shares its code (PDF and print live in `drishti-grid-export` beside the workbook, and both read the one table `toTable()` gives and one pagination). The grid works while a part loads: a calculated column is drawn blank until `drishti-grid-formula` has attached its getters, then the grid draws again.
 
-**Arithmetic, never valuation.** A formula (E39) is parsed and evaluated by a small parser of its own (no `eval`, no `Function`): it can reach only the columns of its row, another row by its id and a column's values over the rows that pass the filters. An error is a value (`#DIV/0!`, `#NAME?`, `#CYCLE!`), so one bad cell never stops a grid drawing. A column function refuses a server's non-additive figure, as the status bar does. The grid prices nothing.
+**Arithmetic, never valuation.** A formula is parsed and evaluated by a small parser of its own (no `eval`, no `Function`): it can reach only the columns of its row, another row by its id and a column's values over the rows that pass the filters. An error is a value (`#DIV/0!`, `#NAME?`, `#CYCLE!`), so one bad cell never stops a grid drawing. A column function refuses a server's non-additive figure, as the status bar does. The grid prices nothing.
 
 **One table, three outputs.** CSV, Excel, PDF and print all read `toTable()`: the columns and rows as shown, with the group and total rows marked bold and the level of each. A PDF is written by the grid (PDF 1.4, the standard fonts): there is no library and no server.
 
-**Words and direction.** Labels are said through the kernel's words hook, keyed by their English text (gettext style), so no label needs an id invented for it and English is the fallback; a guard test keeps the word table equal to the labels in the sources. A right-to-left grid swaps the side a pinned column sticks to and the side a handle sits on, counts `scrollLeft` from the right, and lets the browser's `direction` flow the cells; the rest is the grid's own CSS under `.dg-rtl`.
+**Words and direction.** Labels are said through the kernel's words hook, keyed by their English text (gettext style), so no label needs an id invented for it and English is the fallback; a guard test keeps the word table equal to the labels in the sources. A sentence built from values (a count, a sort or filter announcement, an error) is one entry with places (`tg('Saved {n} changes', { n })`), never English pieces joined around a value; a guard test refuses a joined one. A right-to-left grid swaps the side a pinned column sticks to and the side a handle sits on, counts `scrollLeft` from the right, and lets the browser's `direction` flow the cells; the rest is the grid's own CSS under `.dg-rtl`.
 
 **Features.** Virtual rows and columns (millions of rows); server-side rows in windows with prefetch and cancellation; column pinning, reorder, resize,
 autosize, groups, header menus; multi-column sort, Excel-style filters and a quick filter; tree data and grouping; cell ranges with a status bar (count,
@@ -567,7 +585,7 @@ and when nothing failed: "Delivered at 10:42:07.118 to 2 listeners, 14 ms after 
 
 ### Browsers
 
-Written for the current and previous major versions of Chrome, Edge, Firefox and Safari, desktop and mobile. Tested on Chromium; Firefox and Safari are tested from 5.1.
+Which browsers Elements is written for and tested on is stated once, in [POLICY.md](POLICY.md#browsers).
 
 | Needs | Without it |
 |---|---|
@@ -718,7 +736,7 @@ gallery's made-up sample data is the only place instruments and countries are na
 
 The painter (S1): `linkedPainter` is handed to a view as `options.linked`; the view calls `panel(frame, panel)` for each panel it draws and `gone(id)` when it leaves. `MarkPills` draws a panel's marks (`pillsOf` gives the pills; `drishti_linked.css` styles them with tokens, so every theme reads); the coordinator's `onMarks` feeds it from each answer.
 
-Data quality (S14): an answer's `marks.quality` = {state, warn, fail, notRun, held, runAt, holds: [{id, reason, placedBy, placedAt, rule}], issues, links: {issues, page}, columns, columnWords} is read as given (`qualityOf`). Two pills come first in the order: **Held** (tone danger) when `held` is true, else **N checks failed** (tone warn, N = fail + warn) when the state is warned or failed; each is a glyph and a word, never colour alone. Their popover (a bottom sheet on a phone) lists each hold's reason with who placed it and when, the counts in words and the links Open issues and Data quality (a web or page address only). `qualityDots(view, quality)` of drishti-grid-headings puts a dot on the headings of `columns`, named and titled by `columnWords[col]`. Every word goes through the words hook: `linked.quality.held`, `linked.quality.oneFailed`, `linked.quality.nFailed` ({n}), `linked.quality.counts` ({fail}, {warn}, {notRun}), `linked.quality.placed` ({who}, {when}), `linked.quality.someone`, `linked.quality.unknownTime`, `linked.quality.noReason`, `linked.quality.openIssues`, `linked.quality.page`, `grid.quality.column`.
+Data quality: an answer's `marks.quality` = {state, warn, fail, notRun, held, runAt, holds: [{id, reason, placedBy, placedAt, rule}], issues, links: {issues, page}, columns, columnWords} is read as given (`qualityOf`). Two pills come first in the order: **Held** (tone danger) when `held` is true, else **N checks failed** (tone warn, N = fail + warn) when the state is warned or failed; each is a glyph and a word, never colour alone. Their popover (a bottom sheet on a phone) lists each hold's reason with who placed it and when, the counts in words and the links Open issues and Data quality (a web or page address only). `qualityDots(view, quality)` of drishti-grid-headings puts a dot on the headings of `columns`, named and titled by `columnWords[col]`. Every word goes through the words hook: `linked.quality.held`, `linked.quality.oneFailed`, `linked.quality.nFailed` ({n}), `linked.quality.counts` ({fail}, {warn}, {notRun}), `linked.quality.placed` ({who}, {when}), `linked.quality.someone`, `linked.quality.unknownTime`, `linked.quality.noReason`, `linked.quality.openIssues`, `linked.quality.page`, `grid.quality.column`.
 
 The brush and the chip strip (S2): `specOf(panel, interact)` reads what a panel can pick from its ViewModel data as given (a `range` of steps, a `rect` over two fields, or `items`); `BrushModel` holds the cursor and the selection and turns the keys into a context (`rangeContext`, `pickContext` or a box filter); `PanelBrush` draws it (an overlay over a chart drawing, the body of an element kind as the focus host; mouse, touch with a long press for a range, handles after a touch); `PanelState` is a panel's badge, its "re-asking…" state and "No rows match"; `ChipStrip` is the one fixed row of chips with undo and redo (the coordinator keeps the history). The mode of a chip is the Sutra's (`as`, `to`): the reader has no switch. The server's answer may carry `count` (rows left) and `highlighted` (labels of the panel's own marks); the page never adds a figure.
 
@@ -747,7 +765,7 @@ holds a minified form of every bundle and part with its source map (`build.py`'s
 
 - **The reference** ([API.md](API.md): the index, and a page per library under `api/`) and [LIBRARIES.md](LIBRARIES.md) are generated from the typed JSDoc and the manifests by
   `python3 tools/docs/elements_api.py`; a public symbol without a typed comment fails the check, and so does a stale file or a page no library owns. The same parse writes
-  the gallery's catalogue, the library table of the README, and the old-to-new name table of USING.md. Each library's `.d.ts` is generated from the same JSDoc.
+  the gallery's catalogue, the library table of the README, and the old-to-new name table of topics/installing.md. Each library's `.d.ts` is generated from the same JSDoc.
 - **The gallery** (`gallery/drishti_gallery.html`) shows every component live with its options, its events and the code to use it, in a playground and a
   documentation mode. It is static: it runs from the file system and needs no server; its stand-in data is made up. It ships in the release tree.
 - **The checks** (the gate): `python3 tools/elements/build.py --check`, `python3 tools/docs/elements_api.py --check`, `python3 tools/license_headers.py`,

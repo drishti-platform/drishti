@@ -300,7 +300,7 @@ Also exported: `validate(viewModel, { strict })` answering `{ok, issues}` (an is
 **The element.** `<elements-view>` reads the attributes `src`, `density`, `header`, `panels`, `locale`, `validate`, `label`, `live`, `complete` and
 `controls`; `.viewModel` and `.options` are its properties, `.handle` the handle once painted, and it raises `elements-view:painted`.
 
-## The card of a mark and the star of bookmarks (Rachana 1.6 keys, E5-3)
+## The card of a mark and the star of bookmarks (Rachana 1.6 keys)
 
 A host that reads a Sutra with the analytic profile carries three things the ViewModel does not: a panel's `tooltip` page, its `drill-to` page and the document's `bookmarks`. The painter draws them for the host (the overlays part, loaded the first time):
 

@@ -47,7 +47,8 @@ DEMO = ("demo.html", "demo.js", "demo.css")      # the playground: served with t
 # About sheet (the host's About this page): all of them adopted by the screen's shadow root, so a host page loads no stylesheet
 SHEETS = ("css/drishti_tokens.css", "css/drishti_resize.css", "css/drishti_chips.css", "css/drishti_states.css", "elements/drishti-inputs-core/drishti_inputs-core.css",
           "elements/drishti-inputs-dates/drishti_inputs-dates.css", "elements/drishti-inputs-core/drishti_inputs-core-pickers.css",
-          "elements/drishti-inputs-forms/drishti_inputs-forms.css", "elements/drishti-inputs-filters/drishti_inputs-filters.css",
+          "elements/drishti-inputs-forms/drishti_inputs-forms.css", "elements/drishti-inputs-more/drishti_inputs-more.css",
+          "elements/drishti-inputs-filters/drishti_inputs-filters.css",
           "elements/drishti-inputs-code/drishti_inputs-code.css", "elements/drishti-inputs-core/drishti_inputs-core-select.css",
           "elements/drishti-inputs-forms/drishti_inputs-forms-fields.css", "elements/drishti-inputs-dates/drishti_inputs-dates-time.css",
           "elements/drishti-inputs-forms/drishti_inputs-forms-live.css", "elements/drishti-inputs-core/drishti_inputs-core-controls.css",

@@ -53,7 +53,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * The disk budget of the hot folder (Fable ruling 3, test 1 of the old VarTierDiskCap suite): four files of 100 KB, one of them a currency variant,
+ * The disk budget of the hot folder (review ruling 3, test 1 of the old VarTierDiskCap suite): four files of 100 KB, one of them a currency variant,
  * a 250 KB cap, the least recently used first, and the rules around it: a leased, pinned or in-window file is never evicted by the cap, the
  * free-space floor evicts below the cap, every deletion is one audit line, a delete outside the hot folder is refused, and the defaults
  * (50 GB; {@code 0} is no byte cap but the floor still works; {@code 0} on an old key is not set).

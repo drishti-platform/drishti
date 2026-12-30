@@ -826,7 +826,7 @@ Each switch has one job and one home:
 
 | Layer | Its one job | Where | Who changes it |
 |---|---|---|---|
-| **Distribution** | what exists: the modules (their packs, commands, menus, Help, engines), the brand, the feature presets | `config/distributions/drishti.<name>.yaml` (`features:` presets through `kernel.yaml`), chosen at start ([section 24](#24-white-label-distributions)) | the product owner or licensee; a restart |
+| **Distribution** | what exists: the modules (their packs, commands, menus, Help, engines), the brand, the feature presets | `config/distributions/drishti.<name>.yaml` (`features:` presets through `kernel.yaml`), chosen at start ([section 24](#24-white-label-distributions)) | the publisher or licensee; a restart |
 | **Module switch** | whether a module the distribution has is on at this site | Admin → Modules (the switch ledger, for the whole cluster), `DRISHTI_MODULES_<MODULE>_ENABLED`, the default in `config/modules/<module>.yaml` ([section 22](#22-modules-on-or-off)) | an administrator |
 | **Engine switch** | whether a compute engine (the pivot engine, the query engine, the indicators engine ...) runs on this server | `config/engines/<id>.yaml`, Admin → Engines ([section 21](#21-compute-engines-on-or-off)) | an administrator, per server |
 
@@ -973,7 +973,7 @@ every other curve of its type has), **discount factors and forwards** and **vol 
 **Drishti World** (`world`, external_data module) is the public-data packs in one product: economies and regions (world-economy), news and quotes
 (news-and-markets), official news (official-news: `PRESS`, `PREL`; gdelt-events: `GDELT`), legal entities (gleif), US companies and filings (us-equities) and funds and ETFs (funds). The public-data lakes must be built
 (`lake demo` builds them; [WORLD_DATA_GUIDE.md](WORLD_DATA_GUIDE.md) says how each source is refreshed). The IMF figures and Yahoo prices in these
-packs are internal use only; showing Drishti World outside the organisation needs the product owner's decision first. While the external_data module is
+packs are internal use only; showing Drishti World outside the organisation needs a decision first. While the external_data module is
 off, World is not offered.
 
 | Area | Put first | Left to the other menus (still there) |
@@ -1805,8 +1805,7 @@ provider, seventeen vendor types beside `openai`, `anthropic`, `server` and `moc
 resources and prompts behind Drishti's policy; off until `drishti.mcp.enabled=true`). The pages that use the layer are
 [*Ask about this page*](USER_GUIDE.md#about-this-page) and BI's AI hooks
 ([GOVERNANCE_AND_AI.md](rupaka/GOVERNANCE_AND_AI.md#1-ai-in-bi-report-from-words-ask-the-data-explain-this-number)); the settings are in
-[CONFIGURATION.md](../admin/CONFIGURATION.md). The designs of AI management and of server-side pricing, which are not built, are in
-[AI_MANAGEMENT.md](../plans/AI_MANAGEMENT.md) and [QUANT_SERVICE.md](../plans/QUANT_SERVICE.md).
+[CONFIGURATION.md](../admin/CONFIGURATION.md).
 
 ### 27.1 Model providers
 

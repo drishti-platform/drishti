@@ -49,7 +49,7 @@ SKIP_DIRS = {".venv", "node_modules", "target", "data", ".git", ".claude", "buil
 SOURCE_FOLDERS = ("core", "routes", "plugins")
 RULES = ("R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8")
 
-#: Exceptions that stay for good: (glob of repository-relative paths, reason). Fable reads this list at every pre-drill review.
+#: Exceptions that stay for good: (glob of repository-relative paths, reason). This list is read at every pre-drill review.
 PERMANENT: tuple[tuple[str, str], ...] = (
     ("tools/launch/**", "launcher: starts the console where it lives"),
     ("tools/ide_launch.py", "launcher: the IDE run configurations"),

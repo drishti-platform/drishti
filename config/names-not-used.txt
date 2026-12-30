@@ -31,8 +31,14 @@ MicroStrategy
 Spotfire
 Sisense
 DAX
+# AI model names (a document, comment or test names the step, not the tool). Model ids in provider settings are read past.
+Fable
+Opus
+Sonnet
+Haiku
 allow: tools/docs/merge_log_N_I9E.txt   # the record of a finished documentation merge (old headings, unchanged)
 allow-line: BI_AND_POWER_BI   # an old document path, kept so old links still lead somewhere
 allow-line: bi-and-power-bi   # an old Help address, kept so old links still lead somewhere
 allow-line: odbc-excel-power-bi-tableau   # an old heading address, kept so old links still lead somewhere
 allow-line: server.bi.dax   # the package name of an earlier release, in the record of renames (tools/bi_names/bi-renames.yaml) that refuses old settings
+allow-line: claude-   # a provider's model id in a settings example or a test double

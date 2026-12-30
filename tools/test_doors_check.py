@@ -159,6 +159,30 @@ def test_without_the_token_secret_the_real_administrators_home_state_is_never_ch
     assert any(r["state"].startswith("skipped: no token secret") for r in t.rows)
 
 
+def test_without_the_token_secret_the_lists_the_server_refuses_are_red_and_said():
+    class NoSecret:
+        console, server, landed, csrf = "http://c", "http://s", "", ""
+
+        def api(self, path, body=None, method=None):
+            return 401, {"detail": "no token"}
+
+        def page(self, p):
+            return 200, "http://c" + p, '<div data-role-home="administrator"></div>'
+
+        def post(self, path, body=None, form=None):
+            raise AssertionError("nothing is changed")
+
+        def call(self, url, data=None, headers=None, method=None, timeout=120):
+            raise AssertionError("nothing is changed")
+    o, t = NoSecret(), d.Table()
+    d.check_person(o, d.Who("admin", True, mutate=False), t, [], {})
+    d.server_doors(o, d.Who("admin", True, mutate=False), t, [])
+    reds = [r for r in t.reds() if r["kind"] == "list"]
+    assert [r["door"] for r in reds] == ["modules", "Homes", "doors table"], reds
+    assert all("token secret is missing" in r["why"] and r["http"] == 401 for r in reds)
+    assert d.render(t).splitlines()[-1].startswith("FAIL doors"), "nothing checked is never a pass"
+
+
 def test_every_word_a_homes_measures_list_names_is_a_word_its_module_or_the_kernel_has():
     """The Economist's list names the external_data module's FCST, MACRO and LABR (not the retired WEO, FRED, ECO); every Home's list, each word
     a mnemonic of a pack of its module (or a module it builds on) or one of the kernel's page words."""

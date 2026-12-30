@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""The Help rows of the doors check (tools/doors_check.py; plans/s15-help-doors-rows.md): every Help page, anchor, F1 target, HELP <WORD>,
+"""The Help rows of the doors check (tools/doors_check.py): every Help page, anchor, F1 target, HELP <WORD>,
 tool and download a person is offered (``GET /help/api/targets`` as that person) opens; a module's Help that is not the person's answers 404;
 the Administer guides open by direct link for an ordinary person while their section stays hidden; and, asked for (``--hot <module>``), a
 module switched off takes its Help with it and brings it back when switched on. Stdlib only, like the check."""
@@ -24,7 +24,7 @@ import time
 import urllib.parse
 
 #: the Administer guides a plain person opens by direct link (a guide's roles: are a secret, not a gate); their section and the capability
-#: statement are not offered to them (404). From the Help design (plans/s15-help-doors-rows.md, 2026-12-30).
+#: statement are not offered to them (404).
 ADMINISTER = ("deployment-qa", "configuration", "configuration-how", "configuration-server", "configuration-connector-settings",
               "configuration-settings", "configuration-engines", "configuration-connectors", "configuration-packs", "configuration-variables",
               "admin", "table-catalogue", "data-guide", "docs-tutorials-15-connect-your-data", "stores-guide", "stores-aerospike", "stores-delta",

@@ -15,7 +15,7 @@
 -->
 # Changelog
 
-## Unreleased (S15)
+## 2.9.11.i15 (unreleased)
 
 - **Every module's Home, View as button, layout and lens works whatever its name.** A Home and a lens are named by one rule, `HomeIds`
   (beside `ModuleIds`): a role's name with `-` (`risk-manager`) or a module's own, named like the module with `_` (`market_data`,

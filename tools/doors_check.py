@@ -491,7 +491,10 @@ def run(console: str, server: str, role: str = "", secret: str = "", password: s
     finally:
         if not keep:
             for name in made:
-                admin.api("/api/v1/admin/users/" + name, method="DELETE")
+                c, _ = admin.api("/api/v1/admin/users/" + name, method="DELETE")
+                if c not in (200, 204, 404):            # a check account left behind (one of them is an administrator) is a red row
+                    t.add("admin", "core", "cleanup", name, "DELETE /api/v1/admin/users/" + name, False, c,
+                          f"HTTP {c}: the check account {name} was not deleted; delete it by hand")
     return t
 
 
@@ -535,7 +538,7 @@ def main(argv=None) -> int:
     ap.add_argument("--json", help="write the whole doors table here")
     ap.add_argument("--keep", action="store_true", help="keep the check accounts (debugging)")
     ap.add_argument("--hot", default="", help="help-module-hot: switch this module off and on again and check its Help leaves and comes back "
-                    "(changes the stack while it runs: a lane or clean-room stack, never a live one)")
+                    "(changes the stack while it runs: a test or clean-room stack, never a live one)")
     a = ap.parse_args(argv)
     sys.path.insert(0, str(HERE / "launch"))
     pw = (os.environ.get("DRISHTI_SEED_PASSWORD") or "").strip()

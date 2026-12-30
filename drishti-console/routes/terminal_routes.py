@@ -236,6 +236,8 @@ def play_redirect(request: Request, typed: str):
     words = typed.split()
     if len(words) == 1:
         return None if request.app.state.module_parts.word(PLAY_WORD) is not None else RedirectResponse("/playgrounds", status_code=303)
+    if len(words) != 2:
+        return None                     # PLAY <MEASURE> <scope>: the module's own PLAY keeps its scope
     hit = next((g for g in playgrounds(request) if g["measure"] == words[1].upper()), None)
     return RedirectResponse(hit["address"], status_code=303) if hit else None
 

@@ -96,3 +96,54 @@ import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]
+
+
+def _fake_stack(monkeypatch, delete_status):
+    deleted = []
+
+    class FakeOpener:
+        def __init__(self, console, server, user, roles=(), secret=""):
+            self.user = user
+
+        def sign_in(self, password):
+            return None
+
+        def page(self, path):
+            return 200, "http://c" + path, ""
+
+        def api(self, path, body=None, method=None):
+            if method == "DELETE":
+                deleted.append(path.rsplit("/", 1)[1])
+                return delete_status, None
+            return 200, {}
+
+    def boom(*a, **k):
+        raise RuntimeError("a check person's pass failed")
+
+    monkeypatch.setattr(d, "Opener", FakeOpener)
+    monkeypatch.setattr(d, "lens_specs", lambda o: {})
+    monkeypatch.setattr(d, "site_role", lambda o, wanted: "viewer")
+    monkeypatch.setattr(d, "make_person", lambda admin, user, roles: "pw")
+    monkeypatch.setattr(d, "page_lenses", lambda page: [])
+    monkeypatch.setattr(d, "check_person", boom)
+    return deleted
+
+
+def test_every_check_account_is_deleted_even_when_a_pass_fails(monkeypatch):
+    import pytest
+    deleted = _fake_stack(monkeypatch, 204)
+    with pytest.raises(RuntimeError):
+        d.run("http://c", "http://s", secret="s", password="p")
+    assert deleted == [d.CHECK_PREFIX + "admin"]
+
+
+def test_a_check_account_that_is_not_deleted_is_a_red_row(monkeypatch):
+    _fake_stack(monkeypatch, 500)
+    monkeypatch.setattr(d, "check_person", lambda *a, **k: None)
+    monkeypatch.setattr(d, "playgrounds", lambda *a, **k: None)
+    monkeypatch.setattr(d, "help_pass", lambda *a, **k: None)
+    monkeypatch.setattr(d, "mine", lambda o: {"modules": []})
+    t = d.run("http://c", "http://s", secret="s", password="p")
+    red = [r for r in t.reds() if r["kind"] == "cleanup"]
+    assert {r["door"] for r in red} == {d.CHECK_PREFIX + n for n in ("admin", "role", "none")}
+    assert all(r["http"] == 500 for r in red)

@@ -31,10 +31,10 @@
   {% if knowledge %}<p class="text-muted-d" data-what-search>“{{ q }}” is not a term of the glossary. {{ hits | length }} Glossary page{{ '' if hits | length == 1 else 's' }} mention{{ 's' if hits | length == 1 else '' }} it; <a href="{{ BASE }}/help/search?q={{ q | urlencode }}">search all of help</a>.</p>
   {% elif section %}<p class="text-muted-d" data-section-search>{{ hits | length }} page{{ '' if hits | length == 1 else 's' }} of {{ section.name }} mention “{{ q }}”; <a href="{{ BASE }}/help/search?q={{ q | urlencode }}">search all of help</a>.</p>
   {% else %}<p class="text-muted-d">{{ hits | length }} page{{ '' if hits | length == 1 else 's' }} mention “{{ q }}”.</p>{% endif %}
-  {% if request.state.help_partial %}<p class="text-muted-d" role="status" data-help-partial>Help is still being prepared after the start: some pages were not searched yet. Search again in a minute.</p>{% endif %}
   {% for grp in groups %}<section class="sec-group"><h2 class="sec-gh">{{ grp.title }}</h2>
   <ol class="help-results">
-    {% for h in grp.hits %}<li><a href="{{ BASE }}/help/{{ h.guide.slug }}{% if h.anchor %}#{{ h.anchor }}{% endif %}"><b>{{ h.guide.title }}</b>{% if h.heading %} · {{ h.heading }}{% endif %} <span class="badge-kind">{{ h.guide.kind }}</span></a>
+    {% for h in grp.hits %}<li><a href="{{ BASE }}/help/{{ h.guide.slug }}"><b>{{ h.guide.title }}</b> <span class="badge-kind">{{ h.guide.kind }}</span></a>
+      {% if h.heading and h.anchor %}<span class="text-muted-d" data-help-under>found under <a href="{{ BASE }}/help/{{ h.guide.slug }}#{{ h.anchor }}">{{ h.heading }}</a></span>{% endif %}
       <p>…{{ h.snippet }}…</p></li>{% endfor %}
   </ol></section>{% endfor %}
   </div>

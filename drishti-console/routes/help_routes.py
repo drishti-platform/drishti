@@ -29,10 +29,7 @@ from core import help_face, menus, under_construction
 from core.backend import BackendError, drs_message
 from core.search import help_pages
 from core.edition import by_module
-try:                                            # the page model is the intake lane's (core/help_meta.py); until it lands, the stand-in
-    from core.help_meta import page_model, release_label, tutorials_for
-except ImportError:  # pragma: no cover - removed with core/help_stub.py
-    from core.help_stub import page_model, release_label, tutorials_for
+from core.help_meta import page_model, release_label, tutorials_for
 from routes.common import ident, library, render
 
 router = APIRouter(include_in_schema=False)

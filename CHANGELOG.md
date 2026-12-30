@@ -15,12 +15,19 @@
 -->
 # Changelog
 
-## Unreleased
+## 2.9.11.i15 (unreleased)
 
 - **A new Help centre front.** `/help` starts with search, "I want to…", your modules and the heads to browse; every page sits in one frame
   (a rail of nine heads and the Glossary, breadcrumb, release label, "on this page", previous and next, related, "Open this screen"); a
   Tutorials head with a path per kind of work and the tracks; F1 shows the screen's help beside the work (F1 again opens the guide). The
   sections are regrouped (old section addresses redirect); Administer is offered to administrators.
+- **Help search, `HELP <WORD>` and the product documents.** Search reads a built index (made once per library, never "still being
+  indexed"): hits at heading level ("found under <heading>"), grouped as commands, glossary terms, pages and tutorials, only what the
+  person may open; Administer pages are not searched or listed for others, though a direct link still opens. `HELP` opens Help,
+  `HELP KEYS` the generated Keys and commands page, `HELP <WORD>` the page of that command. Every screen has an F1 entry (checked).
+  A generated Troubleshooting page gathers every guide's symptoms. The documents of Rachana, Elements, Modules, the engine API, Lake,
+  Tools, Math and the overview decks are copied and listed by their own generated listings under their heads (old addresses kept);
+  `config/help.yaml` no longer lists product pages by hand.
 
 ## 2.9.11.i14 (2026-12-30; tag `v2.9.11.i_14`)
 

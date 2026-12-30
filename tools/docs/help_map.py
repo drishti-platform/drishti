@@ -40,7 +40,7 @@ def categories() -> list[dict]:
     pages = {s["id"]: s for s in [*data["sections"], *modules.help_pages()]}
     out = []
     for h in menus.help_sections(CONSOLE):
-        if h["id"] not in pages or h.get("roles"):
+        if h["id"] not in pages:                          # Administer (roles: admin) is part of the map, as the test reads it
             continue
         sec = {**pages[h["id"]], **h}
         guides = [g for grp in sec.get("groups") or [] for g in grp.get("guides") or [] if not g.get("roles")]

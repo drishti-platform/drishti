@@ -20,6 +20,8 @@ centre cannot open, a guide that does not render, or an anchor the target page d
 import html
 import re
 
+import pytest
+
 _HREF = re.compile(r'<a\b[^>]*\bhref="([^"]*)"[^>]*>')
 _UNAVAILABLE = re.compile(r'data-unavailable="([^"]*)"')
 _ID = re.compile(r'\bid="([^"]+)"')
@@ -46,6 +48,7 @@ def _crawl(client):
     return pages, dead
 
 
+@pytest.mark.slow_test(seconds=400, reason="crawls every Help page reachable from /help: with every repository's documents about 700 pages (measured ~90 s alone)")
 def test_every_link_in_the_help_centre_opens_a_guide_and_every_anchor_exists(client):
     pages, dead = _crawl(client)
     assert not dead, f"{len(dead)} in-help links go nowhere:\n" + "\n".join(sorted(dead))

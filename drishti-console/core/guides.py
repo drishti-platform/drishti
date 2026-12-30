@@ -58,7 +58,7 @@ _LINK = re.compile(r'<a href="([^"]*)"([^>]*)>(.*?)</a>', re.S)
 _EXTERNAL = re.compile(r"^(?:[a-z][a-z0-9+.-]*:|/|#)", re.I)
 # A link to a product document of the pinned release on GitHub: product repository, tag, path, anchor. The console shows the copy that ships
 # in docs/products/<product>/<tag>/<path> (tools/docs/product_docs.py) when it has that exact tag and path, so Help works offline.
-_PRODUCT_LINK = re.compile(r"^https://github\.com/drishti-platform/(drishti-(?:rachana|elements))/blob/([^/#?]+)/([^#?]+\.md)(#.*)?$")
+_PRODUCT_LINK = re.compile(r"^https://github\.com/drishti-platform/(drishti-[a-z-]+)/blob/([^/#?]+)/([^#?]+\.md)(#.*)?$")
 _FRONT = re.compile(r"\A(?:\s*<!--.*?-->)*\s*(---\n.*?\n---\n)", re.S)
 
 
@@ -234,6 +234,13 @@ class Library:
             sections = help_sections(console_dir)
         from core import modules
         pages = {str(sec.get("id")): sec for sec in [*(data.get("sections") or []), *modules.help_pages()]}
+        from core import help_meta                         # the other repositories' documents (docs/products/*/help.yaml): extra groups of their head
+        listed = [g for sec in pages.values() for grp in sec.get("groups") or [] for g in grp.get("guides") or []]
+        extra = help_meta.product_sections(docs_dir, [str(h["id"]) for h in sections], {str(g.get("slug")) for g in listed},
+                                           {str(g.get("doc")) for g in listed if g.get("doc")})
+        for sid, groups in extra.items():
+            pages[sid] = {**pages.get(sid, {}), "groups": [*(pages.get(sid, {}).get("groups") or []), *groups]}
+        self.extra = {str(g["slug"]): {k: g[k] for k in ("track", "product") if g.get(k)} for groups in extra.values() for grp in groups for g in grp["guides"]}
         self.categories = []
         self.guides: dict[str, Guide] = {}
         self.documents = {str(k): str(v) for k, v in (data.get("documents") or {}).items()}
@@ -548,9 +555,26 @@ class Library:
         m = _PRODUCT_LINK.match(href)
         if not m:
             return None
-        copy = (self.docs_dir / "products" / m.group(1).removeprefix("drishti-") / m.group(2) / m.group(3)).resolve()
+        from core.help_meta import listings
+        product = next((str(x.get("product")) for x in listings(self.docs_dir) if x.get("repo") == m.group(1)), m.group(1).removeprefix("drishti-"))
+        copy = (self.docs_dir / "products" / product / m.group(2) / m.group(3)).resolve()
         slug = self.by_file.get(copy)
         return f"/help/{slug}{m.group(4) or ''}" if slug else None
+
+    def _near_anchor(self, path: Path, anchor: str) -> str:
+        """``#name`` written for a heading the generator titled ``name : Type`` (anchor ``name--type``): the one heading anchor that starts
+        with ``name-`` when the document has no ``name`` itself; any other anchor as written."""
+        if not anchor or not path.suffix == ".md" or not path.is_file():
+            return anchor
+        try:
+            heads, lines, ids = self._anchors(path)
+        except (OSError, UnicodeDecodeError):
+            return anchor
+        want = anchor[1:]
+        if want in ids or any(want in _EXPLICIT.findall(ln) for ln in lines if "<a " in ln):
+            return anchor
+        near = [i for i in ids if i.startswith(want + "-")]
+        return f"#{near[0]}" if len(near) == 1 else anchor
 
     def _split_api_page(self, path: Path, anchor: str) -> str | None:
         """A pinned product's ``docs/API.md#<library>``: since Elements 3.8.0 the API reference is an index and each library has its own page
@@ -573,7 +597,9 @@ class Library:
             rel = (source.parent / target).resolve().relative_to(root)
         except ValueError:
             return None
-        return f"https://github.com/drishti-platform/drishti-{product}/blob/{tag}/{rel.as_posix()}"
+        from core.help_meta import listings
+        repo = next((str(x.get("repo")) for x in listings(self.docs_dir) if x.get("product") == product), f"drishti-{product}")
+        return f"https://github.com/drishti-platform/{repo}/blob/{tag}/{rel.as_posix()}"
 
     def _link(self, source: Path, m: re.Match) -> str:
         """A link between documents opens inside the help centre (an example's note opens on the Examples page); a
@@ -602,6 +628,7 @@ class Library:
         if split:
             return f'<a href="/help/{html.escape(split)}"{m.group(2)}>{m.group(3)}</a>'
         if slug:
+            anchor = self._near_anchor(path, anchor)
             where = self.address(slug + anchor)      # a link into a document that is one page per section: the page that holds the anchor
             return f'<a href="/help/{html.escape(where)}"{m.group(2)}>{m.group(3)}</a>'
         ex = self.guides.get("examples")

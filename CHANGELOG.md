@@ -18,7 +18,8 @@
 ## 2.9.11.i14 (unreleased)
 
 - **The console sends its dynamic answers compressed.** JSON, HTML, plain text, NDJSON and Arrow answers of 1024 bytes or more go out gzip-encoded to a
-  caller that accepts gzip, streamed answers chunk by chunk; event streams, attachments, Range answers and already encoded answers are left alone. New
+  caller that accepts gzip, streamed answers chunk by chunk; event streams, attachments, Range answers and already encoded answers are left alone, as are answers that carry a token, ticket, secret or signed
+  address (`no-transform`). The console's scripts no longer send an `X-CSRF-Token` header that nothing read. New
   console settings `console.compress.dynamic` (default `true`) and `console.compress.min_bytes`. The server compresses Arrow streams as it does JSON.
 - **A worker engine is handed the host's whole hot file only when the caller sees every node.** Besides no row rule, no site `where` and no
   masked field, the caller's node grants on the engine must be absent or `all`; a caller limited by node grants alone gets a written copy of

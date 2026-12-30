@@ -23,6 +23,7 @@ from fastapi import APIRouter, Query, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 
 from core import channel_relay, controls, live_rate, servers
+from core.compress_dynamic import SECRET_HEADERS
 from core.csrf import json_body
 from core.backend import BackendError
 from core.channel import ChannelSession
@@ -60,8 +61,9 @@ async def create_token(request: Request):
         scopes = body.get("scopes") or []
         if not isinstance(scopes, list):
             return JSONResponse({"code": "DRS-5001", "detail": "scopes is a list of scope names"}, status_code=400)
-        return await request.app.state.backend.create_token(body.get("name", ""), int(days) if days else None, ident(request),
+        made = await request.app.state.backend.create_token(body.get("name", ""), int(days) if days else None, ident(request),
                                                             [str(s) for s in scopes])
+        return JSONResponse(made, headers=SECRET_HEADERS)
     except (BackendError, ValueError) as e:
         if isinstance(e, ValueError):
             return JSONResponse({"code": "DRS-5001", "detail": "days is a number"}, status_code=400)

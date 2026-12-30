@@ -26,7 +26,6 @@
   var status = root.querySelector('[data-genui-status]');
   var out = root.querySelector('[data-genui-outcome]');
   if (!question || !status || !out) { return; }
-  function csrf() { var m = document.querySelector('meta[name="csrf-token"]'); return m ? m.getAttribute('content') : ''; }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) { e.className = cls; } if (text) { e.textContent = text; } return e; }
   var HEADS = { declined: 'No view for this question', ask: 'One question back', refused: 'Not allowed', 'switched-off': 'Ask is switched off' };
   function show(outcome, message) {
@@ -48,7 +47,7 @@
   function run() {
   root.setAttribute('data-genui-state', 'asking');
   status.textContent = 'Composing a view from the data you may read; the server checks it before you see it\u2026';
-  fetch(drishti_url('/api/genui/ask'), { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf() },
+  fetch(drishti_url('/api/genui/ask'), { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ question: question }) })
     .then(function (r) { return r.json().catch(function () { return {}; }).then(function (b) { return { ok: r.ok, body: b }; }); })
     .then(function (r) {

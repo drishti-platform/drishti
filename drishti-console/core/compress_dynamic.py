@@ -28,6 +28,9 @@ from starlette.datastructures import Headers, MutableHeaders
 TYPES = frozenset({"application/json", "text/html", "text/plain", "application/x-ndjson", "application/ndjson", "application/jsonl",
                    "application/vnd.apache.arrow.stream"})
 STATIC = ("/static/", "/pyodide/")          # served compressed by their own mounts, or as they are when static.compress is off
+#: the headers of an answer that carries a token, ticket, client secret or signed address: never stored, and never compressed (a secret in a
+#: compressed body beside text a caller chose can be measured out of its length)
+SECRET_HEADERS = {"Cache-Control": "no-store, no-transform"}
 LEVEL = 6
 OFF_LOOP = 64 * 1024                        # a chunk this large is compressed on a worker thread, not on the event loop
 GZIP_WINDOW = 16 + zlib.MAX_WBITS           # zlib writes the gzip header and trailer

@@ -1845,7 +1845,8 @@ shipped, read-only files. The BI powers are granted on roles, see below.
 **Console, compressed answers.** The answers the console makes as they are asked for (JSON, HTML, plain text, NDJSON and Arrow streams) go out
 gzip-encoded to a caller that accepts gzip: `console.compress.dynamic` (default `true`) and `console.compress.min_bytes` (`1024`; an answer whose length is
 known and smaller goes as it is). A streamed answer is compressed chunk by chunk, each chunk flushed. Event streams, answers already encoded,
-attachments, Range answers and `204`/`304` are never touched; answers of these types carry `Vary: Accept-Encoding`. Switch it off where a proxy in front
+attachments, Range answers, `204`/`304` and answers that carry a secret (`Cache-Control: no-transform`) are never touched; answers of these
+types carry `Vary: Accept-Encoding`. Switch it off where a proxy in front
 of the console compresses.
 
 ### `drishti.analytics.query` — the dataset query engine (phase 2)

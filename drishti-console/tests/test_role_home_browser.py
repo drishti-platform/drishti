@@ -68,8 +68,7 @@ HOME_DATA = "JSON.parse(document.getElementById('role-home-data').getAttribute('
 
 def _view_as(pg, home):
     """The administrator's View as, through the page's own endpoint (the answer awaited)."""
-    return pg.evaluate("""home => fetch('/api/home/state', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json',
-        'X-CSRF-Token': (document.querySelector('meta[name="csrf-token"]') || {}).content || ''},
+    return pg.evaluate("""home => fetch('/api/home/state', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({action: 'viewas', panel: home, keys: []})}).then(r => r.status)""", home)
 
 

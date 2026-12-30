@@ -1910,6 +1910,10 @@ health checks need no change.
   (`403 DRS-5002`), and JSON not sent as `application/json` (`415`). It compares with the `Host` header, so keep `proxy_set_header Host $host;`; if
   your proxy changes the host, list the public origin in `auth.allowed_origins` (`[https://drishti.example.org]`) in
   `drishti-console/config/application.local.yaml`.
+- **Compressed pages and secrets.** The console gzips its pages and answers, except those that carry a token, ticket, client secret or signed
+  address: they are sent `Cache-Control: no-store, no-transform`, and `no-transform` is never compressed. A proxy in front must honour
+  it too. The console puts no CSRF token in its pages (it checks `Origin`). If one is ever added, it is masked per response (the token XOR a fresh
+  random pad, sent with the pad), or the page that carries it is sent `no-transform`.
 - **Content security policy** is strict and set by the console (`script-src 'self'`, no inline scripts or styles): do not add or loosen one at the
   proxy. Every asset is vendored, so the console works with no internet access.
 - **Single sign-on** behind a proxy: set `DRISHTI_OIDC_REDIRECT_URI=https://drishti.example.org/auth/oidc/callback` and register exactly that URL

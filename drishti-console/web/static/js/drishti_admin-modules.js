@@ -31,7 +31,6 @@
   var drawer = null;
 
   function say(text) { if (said) { said.textContent = text; } }
-  function csrf() { var m = document.querySelector('meta[name="csrf-token"]'); return m ? m.getAttribute('content') : ''; }
   function drishti_url(p) { var f = globalThis.drishti_url; return typeof f === 'function' && f !== drishti_url ? f(p) : p; }
 
   function show(id) {                              /* without the library: the detail in place, as before */
@@ -51,7 +50,7 @@
 
   function switchModule(id, on, reason) {
     return fetch(drishti_url('/admin/api/modules/switch'), {
-      method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf() },
+      method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ module: id, enabled: on, reason: reason })
     }).then(function (r) { return r.json().then(function (b) { if (!r.ok) { throw new Error(b.detail || ('The server refused (' + r.status + ')')); } return b; }); })
       .then(function (b) {

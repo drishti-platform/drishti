@@ -44,6 +44,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 
 from core.backend import BackendError
+from core.compress_dynamic import SECRET_HEADERS
 from core.csrf import BodyError, json_body
 from core.oidc import OidcError
 from routes import embed_v2_routes as v2
@@ -54,7 +55,7 @@ PATH = "/embed/v2/sign-in"
 CODE_TTL = 120                                    # seconds a same-tab return's code may be redeemed
 STATE = re.compile(r"[0-9a-f]{16,64}")
 MODES = ("popup", "tab", "redirect")
-NO_STORE = {"Cache-Control": "no-store", "Pragma": "no-cache"}
+NO_STORE = {**SECRET_HEADERS, "Pragma": "no-cache"}
 
 
 def _cfg(request: Request) -> dict:

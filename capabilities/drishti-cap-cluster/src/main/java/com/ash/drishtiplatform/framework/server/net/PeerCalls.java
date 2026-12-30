@@ -20,6 +20,7 @@ import com.ash.drishtiplatform.framework.net.security.NetHeaders;
 import com.ash.drishtiplatform.framework.net.security.OnBehalfOf;
 import com.ash.drishtiplatform.framework.net.transport.PeerHttp;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -37,14 +38,49 @@ import java.util.function.Supplier;
  */
 public final class PeerCalls {
 
-    /** What one member answered: its id, the HTTP status (0: not reached) and the body or the error. */
-    public record Answer(String node, int status, String body) {
+    /**
+     * What one member answered: its id, the HTTP status (0: not reached), the body's bytes exactly as they came, and their content type and
+     * content encoding (null when the member sent none). A forwarded answer is written back from these unchanged (data-transport design
+     * TR15-3): an Arrow stream or a compressed body is never read as text.
+     */
+    public record Answer(String node, int status, byte[] bytes, String contentType, String contentEncoding) {
+
+        /** An answer in words (a refusal, an error, a test's stand-in): UTF-8 text. */
+        public Answer(String node, int status, String body) {
+            this(node, status, body.getBytes(StandardCharsets.UTF_8), "text/plain;charset=UTF-8", null);
+        }
+
+        /** A member's whole answer as it came. */
+        public static Answer of(String node, PeerHttp.Answer a) {
+            return new Answer(node, a.status(), a.body() == null ? new byte[0] : a.body(), a.header("Content-Type"), a.header("Content-Encoding"));
+        }
+
+        /** The body as text, for answers in words (JSON, a refusal); never for forwarding. */
+        public String body() {
+            return new String(bytes, StandardCharsets.UTF_8);
+        }
+
         public Map<String, Object> toMap() {
+            String body = body();
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("node", node);
             m.put("status", status);
             m.put("answer", body.length() > 500 ? body.substring(0, 500) + "…" : body);
             return m;
+        }
+
+        /** Writes the answer back to a caller unchanged: status, content type, content encoding and the bytes. */
+        public void writeTo(jakarta.servlet.http.HttpServletResponse res) throws java.io.IOException {
+            res.setStatus(status);
+            if (contentType != null) {
+                res.setContentType(contentType);
+            }
+            if (contentEncoding != null) {
+                res.setHeader("Content-Encoding", contentEncoding);
+            }
+            res.setContentLength(bytes.length);
+            res.getOutputStream().write(bytes);
+            res.getOutputStream().flush();
         }
     }
 
@@ -77,7 +113,7 @@ public final class PeerCalls {
         List<CompletableFuture<Answer>> calls = new ArrayList<>();
         for (String node : nodes) {
             CompletableFuture<Answer> f = new CompletableFuture<>();
-            Thread.ofVirtual().name("drishti-peer-call-" + node).start(() -> f.complete(one(n, node, method, pathAndQuery, body, p, timeout)));
+            Thread.ofVirtual().name("drishti-peer-call-" + node).start(() -> f.complete(one(n, node, method, pathAndQuery, body, p, timeout, JSON, JSON)));
             calls.add(f);
         }
         List<Answer> out = new ArrayList<>();
@@ -93,8 +129,18 @@ public final class PeerCalls {
 
     /** {@code method pathAndQuery} with {@code body} to one member for {@code p} (the pivot engine's partial states, a share of a view). */
     public Answer call(String node, String method, String pathAndQuery, byte[] body, Principal p, Duration timeout) {
-        return one(net.get(), node, method, pathAndQuery, body, p, timeout);
+        return one(net.get(), node, method, pathAndQuery, body, p, timeout, JSON, JSON);
     }
+
+    /**
+     * As {@link #call}, for a request forwarded whole: the body is labelled {@code contentType} and the answer asked as {@code accept}, the
+     * caller's own headers (null: JSON), so the member answers what the caller asked for (an Arrow stream for {@code Accept: arrow}).
+     */
+    public Answer forward(String node, String method, String pathAndQuery, byte[] body, String contentType, String accept, Principal p, Duration timeout) {
+        return one(net.get(), node, method, pathAndQuery, body, p, timeout, contentType == null ? JSON : contentType, accept == null ? JSON : accept);
+    }
+
+    private static final String JSON = "application/json";
 
     /** This member's id (blank when not a member). */
     public String self() {
@@ -102,7 +148,8 @@ public final class PeerCalls {
         return n == null ? "" : n.nodeId();
     }
 
-    private static Answer one(NetService n, String node, String method, String pathAndQuery, byte[] body, Principal p, Duration timeout) {
+    private static Answer one(NetService n, String node, String method, String pathAndQuery, byte[] body, Principal p, Duration timeout,
+            String contentType, String accept) {
         try {
             String url = n.node().flatMap(x -> x.table().known(node)).map(k -> k.member().url()).orElseThrow();
             String request = NetCaller.current().map(NetCaller.Caller::requestId).orElseGet(() -> UUID.randomUUID().toString().substring(0, 13));
@@ -110,10 +157,9 @@ public final class PeerCalls {
             h.put(NetHeaders.HOP, "1");
             h.put(NetHeaders.REQUEST, request);
             h.put(NetHeaders.ON_BEHALF_OF, OnBehalfOf.mint(n.key(), p.user(), p.roles(), p.embedApp(), n.nodeId(), request, node));
-            h.put("Content-Type", "application/json");
-            h.put("Accept", "application/json");
-            PeerHttp.Answer a = n.http().send(url, method, pathAndQuery, h, body, timeout);
-            return new Answer(node, a.status(), a.text());
+            h.put("Content-Type", contentType);
+            h.put("Accept", accept);
+            return Answer.of(node, n.http().send(url, method, pathAndQuery, h, body, timeout));
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             return new Answer(node, 0, "interrupted");

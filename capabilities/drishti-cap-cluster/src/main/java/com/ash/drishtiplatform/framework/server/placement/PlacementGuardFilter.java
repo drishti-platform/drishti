@@ -26,7 +26,6 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Optional;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -34,7 +33,8 @@ import org.springframework.web.filter.OncePerRequestFilter;
 /**
  * The heavy-work guard (KERNEL_AND_MODULES.md section 4.11.3): a request for a module's part ({@code /api/v1/<prefix>/...}, the part by
  * its declared paths) runs on this node only when the part is placed here (a one-runner part: when this node owns it). Otherwise it is
- * forwarded, once, to a placed node that is up (the owner of a one-runner part), for the same person, and its answer passed back; with
+ * forwarded, once, to a placed node that is up (the owner of a one-runner part), for the same person, asked with the caller's own
+ * {@code Accept} and body type, and its answer passed back byte for byte with its content type and encoding (an Arrow stream stays one); with
  * no placed node up it is refused with {@code 503 DRS-1032}: unavailable, never run on an unplaced node. A request a peer forwarded that
  * this node is not placed for is refused the same way (one hop). Every answer says where the part ran ({@code X-Drishti-Placement}).
  * Today's in-process modules are placed on every node and pass untouched.
@@ -122,15 +122,12 @@ public final class PlacementGuardFilter extends OncePerRequestFilter {
             return;
         }
         String path = req.getRequestURI() + (req.getQueryString() == null ? "" : "?" + req.getQueryString());
-        PeerCalls.Answer a = peers.call(r.node(), req.getMethod(), path, body, p, Duration.ofSeconds(60));
+        PeerCalls.Answer a = peers.forward(r.node(), req.getMethod(), path, body, req.getContentType(), req.getHeader("Accept"), p, Duration.ofSeconds(60));
         if (a.status() == 0) {
             NetCallFilter.problem(res, 503, "DRS-1032", unanswered(m.module(), part, r.node()));
             return;
         }
-        res.setStatus(a.status());
         res.setHeader(HEADER, r.node());
-        res.setContentType("application/json");
-        res.getOutputStream().write(a.body().getBytes(StandardCharsets.UTF_8));
-        res.getOutputStream().flush();
+        a.writeTo(res);                                               // byte for byte, its own content type and encoding (TR15-3)
     }
 }

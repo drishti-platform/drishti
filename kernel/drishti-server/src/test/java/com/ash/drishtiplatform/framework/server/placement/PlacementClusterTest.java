@@ -19,6 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ash.drishtiplatform.framework.module.runtime.placement.ModuleParts;
 import com.ash.drishtiplatform.framework.module.runtime.placement.PartClass;
+import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
 import com.ash.drishtiplatform.framework.server.net.NetNodes;
 import com.ash.drishtiplatform.framework.server.net.NetService;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -64,6 +65,29 @@ class PlacementClusterTest {
             ran.incrementAndGet();
             return Map.of("ranOn", net.nodeId(), "x", x);
         }
+
+        /** A table answer as an Arrow stream (binary: not UTF-8), the same bytes on every node; answered only to {@code Accept: arrow}. */
+        @GetMapping(value = "/api/v1/sample/compute/table/{n}", produces = ArrowIpcWriter.ARROW)
+        public byte[] table(@PathVariable int n) {
+            return arrowTable(n);
+        }
+    }
+
+    static byte[] arrowTable(int n) {
+        Object[] desk = new Object[n];
+        Object[] pnl = new Object[n];
+        for (int i = 0; i < n; i++) {
+            desk[i] = i % 3 == 0 ? null : "DESK-" + (i % 7);
+            pnl[i] = i % 5 == 0 ? null : -1.0e9 + i * 0.37;
+        }
+        return ArrowIpcWriter.write(List.of(new ArrowIpcWriter.Column("desk", ArrowIpcWriter.Kind.TEXT, desk),
+                new ArrowIpcWriter.Column("pnl", ArrowIpcWriter.Kind.FLOAT64, pnl)), n);
+    }
+
+    /** A GET read as bytes (an Arrow answer), as a browser asks for it. */
+    static HttpResponse<byte[]> bytes(String node, String path, String accept) throws Exception {
+        return java.net.http.HttpClient.newHttpClient().send(java.net.http.HttpRequest.newBuilder(java.net.URI.create(cluster.node(node).url() + path))
+                .header("X-Drishti-User", "reader").header("Accept", accept).GET().build(), HttpResponse.BodyHandlers.ofByteArray());
     }
 
     static final ModuleParts SAMPLE = ModuleParts.of("sample", "1.0.0", "sample", List.of(
@@ -167,6 +191,18 @@ class PlacementClusterTest {
             }
         }
         assertThat(cluster.node("b").bean(SampleCompute.class).ran.get()).isEqualTo(15);
+
+        // TR15-3: an Arrow answer forwarded through a and c is byte for byte the answer b gives directly, with its content type
+        HttpResponse<byte[]> direct = bytes("b", "/api/v1/sample/compute/table/70000", ArrowIpcWriter.ARROW);
+        assertThat(direct.statusCode()).isEqualTo(200);
+        assertThat(direct.body()).isEqualTo(arrowTable(70_000));
+        for (String via : List.of("a", "c")) {
+            HttpResponse<byte[]> f = bytes(via, "/api/v1/sample/compute/table/70000", ArrowIpcWriter.ARROW);
+            assertThat(f.statusCode()).as(via).isEqualTo(200);
+            assertThat(f.headers().firstValue("Content-Type")).as(via).hasValueSatisfying(t -> assertThat(t).startsWith(ArrowIpcWriter.ARROW));
+            assertThat(f.headers().firstValue(PlacementGuardFilter.HEADER)).contains(id("b"));
+            assertThat(f.body()).as(via + ": forwarded bytes equal the direct answer").isEqualTo(direct.body());
+        }
         assertThat(cluster.node("a").bean(SampleCompute.class).ran.get()).isZero();
         assertThat(cluster.node("c").bean(SampleCompute.class).ran.get()).isZero();
 

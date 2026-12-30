@@ -177,6 +177,18 @@ class ForwardedAnswerBytesTest {
         assertThat(sent.get()).containsEntry("Accept", ARROW);
     }
 
+    @Test
+    void aPeerCallKeepsTheAnswersBytesAndTheirKind() {
+        byte[] direct = arrowAnswer();
+        PeerCalls.Answer a = PeerCalls.Answer.of("node-b", peerAnswer(direct, ARROW, "gzip"));
+        assertThat(a.bytes()).isEqualTo(direct);
+        assertThat(a.contentType()).isEqualTo(ARROW);
+        assertThat(a.contentEncoding()).isEqualTo("gzip");
+        PeerCalls.Answer text = new PeerCalls.Answer("node-c", 0, "no answer: refused");
+        assertThat(text.body()).isEqualTo("no answer: refused");
+        assertThat(text.toMap()).containsEntry("answer", "no answer: refused").containsEntry("status", 0);
+    }
+
     static byte[] gzip(byte[] in) throws java.io.IOException {
         java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
         try (java.util.zip.GZIPOutputStream z = new java.util.zip.GZIPOutputStream(out)) {

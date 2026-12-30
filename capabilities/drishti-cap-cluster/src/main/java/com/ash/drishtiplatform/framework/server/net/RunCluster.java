@@ -90,21 +90,34 @@ public final class RunCluster {
     }
 
     private Map<String, String> headers(String node, Principal p, String accept) {
+        return headers(node, p, "application/json", accept);
+    }
+
+    private Map<String, String> headers(String node, Principal p, String contentType, String accept) {
         String request = NetCaller.current().map(NetCaller.Caller::requestId).orElseGet(() -> UUID.randomUUID().toString().substring(0, 13));
         Map<String, String> h = new LinkedHashMap<>();
         h.put(NetHeaders.HOP, "1");
         h.put(NetHeaders.REQUEST, request);
         h.put(NetHeaders.ON_BEHALF_OF, OnBehalfOf.mint(net.key(), p.user(), p.roles(), p.embedApp(), self(), request, node));
-        h.put("Content-Type", "application/json");
-        h.put("Accept", accept);
+        h.put("Content-Type", contentType == null ? "application/json" : contentType);
+        h.put("Accept", accept == null ? "application/json" : accept);
         return h;
     }
 
     /** One call to {@code node} for {@code p}, read whole; IOException when the node cannot be reached. */
     public PeerHttp.Answer call(String node, String method, String pathAndQuery, byte[] body, Principal p, Duration timeout) throws IOException {
+        return call(node, method, pathAndQuery, body, null, null, p, timeout);
+    }
+
+    /**
+     * As above for a request forwarded whole: the body labelled {@code contentType} and the answer asked as {@code accept}, the caller's own
+     * headers (null: JSON), so the run's node answers what the caller asked for (an Arrow result for {@code Accept: arrow}).
+     */
+    public PeerHttp.Answer call(String node, String method, String pathAndQuery, byte[] body, String contentType, String accept, Principal p,
+            Duration timeout) throws IOException {
         String base = url(node).orElseThrow(() -> new IOException("node " + node + " is not a known member"));
         try {
-            return net.http().send(base, method, pathAndQuery, headers(node, p, "application/json"), body, timeout);
+            return net.http().send(base, method, pathAndQuery, headers(node, p, contentType, accept), body, timeout);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new IOException("interrupted while calling " + node, e);

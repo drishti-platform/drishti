@@ -643,13 +643,11 @@ def down_words(state: dict | None) -> str:
 
 #: the plugins whose kinds are indexed for search by the connector's layout (the server's SearchScope: the lake plugin and its names, the file store)
 SCOPED_PLUGINS = frozenset({"lake", "delta", "iceberg", "postgres", "aerospike", "files", "memory"})
-#: the server's SearchScope.BULK_KINDS: never indexed unless their layout says ``search: true``
-BULK_KINDS = frozenset({"pnl-vector", "scenario-pv", "exposure-path", "trade-valuation", "frtb-sensitivity", "position-sensitivity"})
-
-
-def indexed(kind: str, settings: dict) -> bool:
-    """The server's SearchScope.indexed over a connector's effective (flattened) settings: ``layout.<kind>.search`` decides when present; a
-    non-empty ``layout.<kind>.type-ahead`` indexes; otherwise indexed unless the layout names some kind or the kind is a bulk kind."""
+def indexed(kind: str, settings: dict) -> bool | None:
+    """The server's SearchScope.indexed over a connector's effective (flattened) settings, as far as the settings decide it:
+    ``layout.<kind>.search`` decides when present; a non-empty ``layout.<kind>.type-ahead`` indexes; a layout that names some other kind
+    leaves this one out. When the layout decides nothing, the server's answer also depends on its own list of bulk kinds, which the
+    doctor does not copy: None (the kind is then asked of DATA, which answers for every stored kind)."""
     # FileSourcePlugin also maps layout.<kind>.title to type-ahead; no shipped file uses it, and a mismatch can only cause a false red
     s = settings.get(f"layout.{kind}.search")
     if s is not None:
@@ -658,7 +656,7 @@ def indexed(kind: str, settings: dict) -> bool:
     if ta(settings.get(f"layout.{kind}.type-ahead")):
         return True
     decides = any(k.startswith("layout.") and (k.endswith(".search") or (k.endswith(".type-ahead") and ta(v))) for k, v in settings.items())
-    return not decides and kind not in BULK_KINDS
+    return False if decides else None
 
 
 def searched(kind: str, running: list[str], states: dict, settings) -> bool:
@@ -669,7 +667,7 @@ def searched(kind: str, running: list[str], states: dict, settings) -> bool:
     for c in running:
         plugin = str((states.get(c) or {}).get("plugin") or "")
         st = settings(c) if plugin in SCOPED_PLUGINS else None
-        if st is None or indexed(kind, st):
+        if st is None or indexed(kind, st) is True:
             return True
     return False
 

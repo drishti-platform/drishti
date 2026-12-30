@@ -687,10 +687,11 @@ def test_a_computed_kind_is_skipped_a_stored_kind_not_searched_is_asked_of_data_
 def test_the_search_index_rule_is_the_servers():
     assert doctor.indexed("a", {"layout.a.search": "TRUE"}) and not doctor.indexed("a", {"layout.a.search": "false"})
     assert not doctor.indexed("b", {"layout.a.search": "true"}), "a layout that names some kind decides: b is left out"
-    assert doctor.indexed("b", {"layout.b.type-ahead": "NAME"}) and doctor.indexed("b", {})
-    assert not doctor.indexed("scenario-pv", {}), "a bulk kind is never indexed unless its layout says so"
-    assert doctor.indexed("scenario-pv", {"layout.scenario-pv.search": "true"}), "a bulk kind with search: true is indexed"
-    assert doctor.indexed("b", {"layout.b.type-ahead": " , "}), "a blank type-ahead does not decide: the default (indexed)"
+    assert doctor.indexed("b", {"layout.b.type-ahead": "NAME"})
+    assert doctor.indexed("b", {}) is None, "a layout that decides nothing leaves it to the server's own list: undecided"
+    assert doctor.indexed("bulk", {"layout.bulk.search": "true"}) is True, "search: true indexes any kind"
+    assert doctor.indexed("b", {"layout.b.type-ahead": " , "}) is None, "a blank type-ahead does not decide"
+    assert not doctor.searched("b", ["s"], {"s": {"plugin": "lake"}}, lambda c: {}), "an undecided kind of a lake store is asked of DATA"
     assert not doctor.indexed("b", {"layout.b.type-ahead": " ", "layout.a.search": "true"}), "a blank type-ahead with a layout elsewhere: left out"
 
 

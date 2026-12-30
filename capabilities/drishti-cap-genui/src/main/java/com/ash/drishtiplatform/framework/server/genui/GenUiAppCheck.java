@@ -36,6 +36,18 @@ import java.util.function.Supplier;
 public final class GenUiAppCheck {
 
     /** The Rachana compiler's whole-application check ({@code checkApp}), where this server has the level. */
+    /**
+     * The ladder of a code panel ({@code RGK-212}, LEVEL-1.12 2.20.9): Rachana's {@code check_code} report's {@code ladder} for the panel's
+     * stored bundle against its stored declaration, or null when the bundle interacts, is not stored here, does not pass the check, or no
+     * checker is installed (what is not known is never refused). Read from the report, never decided a second time.
+     */
+    @FunctionalInterface
+    public interface Ladder {
+        String of(Map<String, String> files, String pageFile, String panel, String bundle);
+
+        Ladder NONE = (files, pageFile, panel, bundle) -> null;
+    }
+
     public interface Language {
         /** Whether the compiler of applications is present (false: the host's checks only, and the answer says so). */
         boolean available();
@@ -92,12 +104,19 @@ public final class GenUiAppCheck {
     private final Language language;
     private final GenUiAppFolder.Limits limits;
     private final GenUiElementsSource elements;
+    private volatile Ladder ladder = Ladder.NONE;
 
     /**
      * @param tables    the names of the tables offered to a person
      * @param actions   the actions offered to a person, pinned ({@link GenUiActions#pins})
      * @param hostKinds the host kinds this server knows → the hash of each manifest
      */
+    /** Installs the ladder of code panels (the server's configuration, once the bundle store and the checker are there); null: none. */
+    public GenUiAppCheck ladder(Ladder l) {
+        this.ladder = l == null ? Ladder.NONE : l;
+        return this;
+    }
+
     public GenUiAppCheck(Function<Principal, Set<String>> tables, Function<Principal, Map<String, Map<String, String>>> actions,
             Supplier<Map<String, String>> hostKinds, GenUiLayers layers, Language language, GenUiAppFolder.Limits limits) {
         this(tables, actions, hostKinds, layers, language, limits, null);
@@ -155,6 +174,9 @@ public final class GenUiAppCheck {
         if (compiler && problems.isEmpty()) {
             problems.addAll(language.check(who, f.files()));
             compiled = true;
+        }
+        if (problems.isEmpty()) {
+            problems.addAll(ladderProblems(f));
         }
         if (!problems.isEmpty()) {
             return new Result(false, problems, f, null, null, compiled, compiler);
@@ -216,6 +238,26 @@ public final class GenUiAppCheck {
                 out.add(new GenUiAppFolder.Problem("RGK-202", n + " code panels; at most " + limits.codePanels() + " a page (drishti.genui.code.panels-per-page)", file, ""));
             }
         });
+        return out;
+    }
+
+    /**
+     * {@code RGK-212} on each code panel whose stored bundle draws without interaction ({@link Ladder}: the words of Rachana's report). Only
+     * once every other check passed, since the stored declaration comes from the compile.
+     */
+    List<GenUiAppFolder.Problem> ladderProblems(GenUiAppFolder.Folder f) {
+        List<GenUiAppFolder.Problem> out = new ArrayList<>();
+        for (GenUiAppFolder.CodePanel c : f.capability().code()) {
+            String words;
+            try {
+                words = ladder.of(f.files(), c.file(), c.panel(), c.bundle());
+            } catch (RuntimeException e) {
+                words = null;                                       // the ladder is a nudge: a failure to decide it is never a refusal
+            }
+            if (words != null) {
+                out.add(new GenUiAppFolder.Problem("RGK-212", "code panel '" + c.panel() + "': " + words, c.file(), ""));
+            }
+        }
         return out;
     }
 

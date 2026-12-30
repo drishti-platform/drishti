@@ -237,12 +237,44 @@ public class GenUiConfiguration {
     @ConditionalOnProperty(name = "drishti.genui.enabled", havingValue = "true")
     GenUiAppCheck genUiAppCheck(GenUiData data, GenUiActions actions, GenUiLayers layers, GenUiElementsSource elements,
             org.springframework.beans.factory.ObjectProvider<GenUiAppCheck.Language> language,
+            org.springframework.beans.factory.ObjectProvider<GenUiAppCompiler> compiler,
+            org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.genui.sandbox.CodeCheck> codeCheck,
+            org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.genui.sandbox.BundleStore> bundles,
             @Value("${drishti.genui.apps.max-pages:12}") int pages, @Value("${drishti.genui.apps.max-panels:60}") int panels,
             @Value("${drishti.genui.apps.max-files:64}") int files, @Value("${drishti.genui.code.panels-per-page:3}") int codePanels) {
         java.util.function.Supplier<java.util.Map<String, String>> kinds = GenUiConfiguration::hostKindPins;
         return new GenUiAppCheck(who -> GenUiAppCheck.names(data.tables(who)), actions::pins, kinds, layers, language.getIfAvailable(() -> GenUiAppCheck.Language.NONE),
                 new GenUiAppFolder.Limits(Math.max(1, pages), Math.max(1, panels), Math.max(2, files), GenUiCheck.MAX_BYTES, Math.min(3, Math.max(1, codePanels))),
-                elements);
+                elements).ladder(ladder((f, page) -> {
+                    GenUiAppCompiler c = compiler.getIfAvailable();
+                    return c == null ? null : c.declarations(f, page);
+                }, codeCheck::getIfAvailable, bundles::getIfAvailable));
+    }
+
+    /**
+     * RGK-212 from check_code's report (Rachana rint 119c0e01: the report's {@code ladder}): the panel's stored declaration from the compile,
+     * its stored bundle, and the ladder of a passing check of the two. Looked up at each call, so a checker or a store installed later counts.
+     */
+    static GenUiAppCheck.Ladder ladder(
+            java.util.function.BiFunction<java.util.Map<String, String>, String, java.util.Map<String, java.util.Map<String, Object>>> declarations,
+            java.util.function.Supplier<com.ash.drishtiplatform.framework.server.genui.sandbox.CodeCheck> codeCheck,
+            java.util.function.Supplier<com.ash.drishtiplatform.framework.server.genui.sandbox.BundleStore> bundles) {
+        return (files, pageFile, panel, bundle) -> {
+            com.ash.drishtiplatform.framework.server.genui.sandbox.CodeCheck cc = codeCheck.get();
+            com.ash.drishtiplatform.framework.server.genui.sandbox.BundleStore store = bundles.get();
+            if (cc == null || store == null) {
+                return null;
+            }
+            java.util.Map<String, java.util.Map<String, Object>> stored = declarations.apply(files, pageFile);
+            java.util.Map<String, Object> decl = stored == null ? null : stored.get(panel);
+            if (decl == null || !bundle.equals(decl.get("bundle"))) {
+                return null;
+            }
+            return store.get(bundle).map(s -> {
+                com.ash.drishtiplatform.framework.server.genui.sandbox.CodeCheck.Result r = cc.check(s.text(), decl);
+                return r.ok() && bundle.equals(r.hash()) ? r.ladder() : null;
+            }).orElse(null);
+        };
     }
 
     /** The application store: versions by content hash, the lifecycle with four eyes, in the identity database. */

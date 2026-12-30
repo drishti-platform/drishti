@@ -24,7 +24,8 @@
   compiler is `RCH-2001`, and a page's `version` is a whole number only; staged tables hold a row budget per node
   (`drishti.genui.code.bridge.max-staged-rows`, default 100000; `max-rows` default 20000) and two first reads stage once; `compiled` is true only
   when the compile ran; one's own draft sent again with a newer base takes that base; application pages hold `RGK-130`, `RGK-134`, `RGK-135`
-  (page routes allowed), `RGK-211` and the ladder `RGK-210`. In the console, application names and version hashes are matched before any call
+  (page routes allowed), `RGK-211`, the ladder `RGK-210`, and `RGK-212` for a code panel whose stored bundle draws without interaction (read
+  from `check_code`'s report, whose facts, declaration hash and ladder the server's checker now keeps). In the console, application names and version hashes are matched before any call
   to the server, and the sandbox host filter answers `503` until the sandbox status is known.
 
 - **An approved application can ship in a module.** An approver exports the approved version as a folder (its files, the lock, a review

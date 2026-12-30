@@ -730,6 +730,37 @@ class GenUiSandboxBridgeTest {
         assertThatThrownBy(() -> real.publish(ANA, bom, declaration(bundleName(bom)))).isInstanceOf(GenUiException.class).hasMessageContaining("byte-order mark");
     }
 
+    /**
+     * RGK-212 (review S15 R1, rint 119c0e01): the application check reads the ladder from Rachana's check_code report of the panel's stored
+     * bundle; a bundle that draws without interaction is refused, one that hears an input event passes, one not stored is never judged.
+     */
+    @Test
+    void theLadderIsReadFromCheckCodesReport() {
+        CodeCheck installed = new com.ash.drishtiplatform.framework.server.genui.codecheck.CodeCheckConfiguration().codeCheck(settings());
+        SandboxService real = service(settings(), elementsFiles()::get, installed);
+        String still = "(function () {\n  drishti.read(\"rows\").then((r) => drishti.render(drishti.h(\"span\", {}, String(r.total))));\n  drishti.ready();\n})();\n";
+        String live = "(function () {\n  drishti.render(drishti.h(\"button\", { on: { click: () => drishti.emit(\"pick\", { name: \"a\" }) } }, \"pick\"));\n"
+                + "  drishti.ready();\n})();\n";
+        assertThat(real.publish(ANA, still, declaration(bundleName(still)))).containsEntry("ok", true);
+        assertThat(real.publish(ANA, live, declaration(bundleName(live)))).containsEntry("ok", true);
+        @SuppressWarnings("unchecked")
+        Map<String, Object> stillDecl = JSON.convertValue(declaration(bundleName(still)), Map.class);
+        CodeCheck.Result report = installed.check(still, stillDecl);
+        assertThat(report.ladder()).as("the adapter keeps the report's ladder and facts").isNotNull();
+        assertThat(report.facts()).containsKeys("inputEvents", "capture", "canvas", "measure", "interactive");
+        assertThat(report.declaration()).startsWith("sha256:");
+        GenUiAppCheck check = checker().ladder(GenUiConfiguration.ladder(GenUiSandboxBridgeTest::compiled, () -> installed, () -> new BundleStore(db(), now::get)));
+
+        GenUiAppCheck.Result refused = check.check(ANA, folder(name(), codePanel(bundleName(still))), Map.of());
+        assertThat(refused.ok()).isFalse();
+        assertThat(refused.problems()).singleElement().satisfies(p -> {
+            assertThat(p.code()).isEqualTo("RGK-212");
+            assertThat(p.message()).isEqualTo("code panel 'curve': " + report.ladder());
+        });
+        assertThat(check.check(ANA, folder(name(), codePanel(bundleName(live))), Map.of()).problems()).as("it hears a click").isEmpty();
+        assertThat(check.check(ANA, folder(name(), codePanel(bundleName("(function(){})();"))), Map.of()).problems()).as("not stored: not judged").isEmpty();
+    }
+
     /** The store's declaration hash is Rachana's one canonical form, whatever order the keys and the order-free lists come in. */
     @Test
     void theDeclarationHashIsRachanasCanonicalForm() {

@@ -41,7 +41,8 @@ LOG = logging.getLogger("drishti.console.edition")
 LENS_HEADER = "X-Drishti-Lens"                       # the server's EditionContext.HEADER: the person's lens, on every backend call
 _lens: contextvars.ContextVar[str | None] = contextvars.ContextVar("drishti_lens", default=None)
 
-WORDS = ("BI", "RUPAKA", "FORM", "FUNC", "WHAT", "DATAMAP", "DATA", "EXPORT", "PIVOT", "MODULE")
+WORDS = ("BI", "RUPAKA", "FORM", "FUNC", "WHAT", "DATAMAP", "DATA", "EXPORT", "PIVOT", "MODULE",
+         "HEALTH", "LOADS", "FEEDS", "ALERTS", "APPROVALS", "MODULES")   # the last six: kernel pages (routes/terminal_routes.py PAGE_WORDS)
 #: A command word and the switch it shares: EXPORT (Export data) is switched by an edition's DATA, its older name, kept as an alias.
 WORD_SWITCH = {"EXPORT": "DATA"}
 

@@ -1,0 +1,39 @@
+{#
+  Project Drishti · Any data. Any domain. One grammar.
+
+  Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+  All rights reserved.
+
+  PROPRIETARY AND CONFIDENTIAL.
+
+  This file is the confidential and proprietary property of Ashutosh Sinha.
+  Unauthorised copying, use, modification, distribution or disclosure of this
+  file, via any medium, is strictly prohibited except with the express prior
+  written permission of the copyright holder.
+
+  See the LICENSE file in the root of this repository for the full terms.
+#}
+{% extends "base.html" %}
+{% block title %}Playgrounds · {{ PRODUCT }}{% endblock %}
+{% block body_class %}terminal{% endblock %}
+{% block nav %}{% include "terminal/_topbar.html" %}{% endblock %}
+{% block content %}
+{# PLAY with nothing to open, or PLAY <MEASURE> no module has (routes/terminal_routes.py play_redirect): the playgrounds this person may open. #}
+<div class="ib" data-playgrounds>
+  <h1 class="ib-h2">Playgrounds</h1>
+  {% if missing %}<p class="adm-warn" role="alert" data-play-missing>No playground of {{ missing }} is open to you here. Type <span class="mono">PLAY &lt;measure&gt;</span> with one of these:</p>{% endif %}
+  {% if playgrounds %}
+  <table class="tbl" data-play-list>
+    <thead><tr><th>Measure</th><th>Playground</th><th>Type</th></tr></thead>
+    <tbody>
+    {% for g in playgrounds %}
+      <tr data-measure="{{ g.measure }}"><td class="mono">{{ g.measure }}</td><td><a href="{{ BASE }}{{ g.address }}">{{ g.title }}</a></td>
+        <td class="mono">PLAY {{ g.measure }}{% if g.word and g.word != 'PLAY' %} · {{ g.word }}{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p data-play-none>No module open to you here has a playground.</p>
+  {% endif %}
+</div>
+{% endblock %}

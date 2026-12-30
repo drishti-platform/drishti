@@ -63,7 +63,24 @@ async def _body(request: Request):
 
 
 def _missing(request: Request):
+    """404 for a table nothing names; a table the person's own menu names (a module's menu entry, so its name is no secret) but they may not
+    read is said in the gate's words instead: 403, "not available to you: ask your administrator"."""
+    named = _menu_label(request, request.url.path)
+    if named:
+        return render(request, "module_unavailable.html", route={"status": 403, "title": named}, path=request.url.path, me=ident(request), status_code=403)
     return render(request, "module_unavailable.html", route={"status": 404}, path=request.url.path, me=ident(request), status_code=404)
+
+
+def _menu_label(request: Request, path: str) -> str:
+    """The label of a menu entry of a module drawn for this request that links ``path`` (core/menus.py), else empty."""
+    from core import menus
+    parts = getattr(request.app.state, "module_parts", None)
+    for p in parts.snapshot.parts.values() if parts is not None else []:
+        if p.menus and menus.hosted_shown(request, p.id):
+            for m in p.menus:
+                if parts.href(m) == path:
+                    return str(m.get("label") or path)
+    return ""
 
 
 @router.get("/live/{name}")

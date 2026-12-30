@@ -82,6 +82,26 @@ public final class ModuleWiring {
         return this;
     }
 
+    private volatile Supplier<ModuleNoticesDoor> notices = () -> null;
+
+    /**
+     * The kernel's notice service a started module raises its declared notices through: each module's context gets a bean of
+     * {@link com.ash.drishtiplatform.api.kernel.preview.Notices} bound to it, asked for the service at each raise (refused, {@code ACT-503}, while
+     * there is none).
+     */
+    public ModuleWiring notices(Supplier<ModuleNoticesDoor> door) {
+        this.notices = door == null ? () -> null : door;
+        return this;
+    }
+
+    /** The {@code Notices} of one module: the door asked at each raise, so a service that comes up after the module is still reached. */
+    com.ash.drishtiplatform.api.kernel.preview.Notices noticesOf(String module) {
+        return (kind, to, fields) -> {
+            ModuleNoticesDoor d = notices.get();
+            return (d == null ? com.ash.drishtiplatform.api.kernel.preview.Notices.NONE : d.forModule(module)).raise(kind, to, fields);
+        };
+    }
+
     private volatile Supplier<com.ash.drishtiplatform.framework.server.bindings.BindingService> bindings = () -> null;
 
     /** The data gate a loaded module's declared needs join (its manifest's {@code data: {needs: …}}), withdrawn when it stops. */
@@ -178,6 +198,7 @@ public final class ModuleWiring {
      */
     public void preparing(com.ash.drishtiplatform.framework.module.runtime.ModuleCandidate c, org.springframework.context.support.GenericApplicationContext ctx) {
         ctx.getBeanFactory().registerSingleton("drishtiModuleExecutors", bridge.executors(c.id()));   // its named, bounded threads (kernel API 0.7)
+        ctx.getBeanFactory().registerSingleton("drishtiModuleNotices", noticesOf(c.id()));          // its own notices, bound to its id (D1-12)
         ClassLoader loader = ctx.getClassLoader();
         if (env == null || !(loader instanceof com.ash.drishtiplatform.framework.module.runtime.ModuleClassLoader ml)) {
             return;

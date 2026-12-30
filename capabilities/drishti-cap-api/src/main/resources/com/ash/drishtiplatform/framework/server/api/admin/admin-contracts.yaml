@@ -1,0 +1,257 @@
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved.
+# The kernel's published administration contracts beyond users (KV-D1 section 6; KG-2 fix 16, full scope): personal API tokens, modules and packs,
+# caches and memory, health and the cluster's members, the audit trail and sign-in sessions. Read by AdminContracts (module core, tables kernel.*),
+# in the shape of a module's actions: and reads:. Each read answers what its admin route answers to the same person, and each action makes its
+# change through the route's own service method, so both doors leave the same state, the same follow-ups and the same audit lines (D1-16).
+reads:
+  - name: tokens
+    title: Personal API tokens
+    about: The reader's own tokens; an administrator's every token. Never a token's text.
+    key: id
+    requires: []
+    provider: kernel.tokens
+    search: [name, user]
+    columns:
+      id: {type: text, words: "the token's id (not its text)"}
+      user: {type: text}
+      name: {type: text}
+      scopes: {type: list, words: "what it may write besides reading"}
+      createdAt: {type: timestamp}
+      expiresAt: {type: timestamp, words: "empty: no expiry (read-only tokens)"}
+      lastUsedAt: {type: timestamp}
+      revokedAt: {type: timestamp}
+      active: {type: boolean}
+      mine: {type: boolean, words: "the reader's own token"}
+  - name: modules
+    title: Modules
+    about: One row per module this server knows, with its switch (the cluster's switch ledger) and whether it runs.
+    key: id
+    requires: [admin]
+    provider: kernel.modules
+    search: [id, title, domain]
+    columns:
+      id: {type: text}
+      title: {type: text}
+      domain: {type: text}
+      installed: {type: boolean}
+      licensed: {type: boolean}
+      enabled: {type: boolean, words: "switched on"}
+      "on": {type: boolean, words: "running here now"}
+      reason: {type: text, words: "why it is off, in words"}
+      core: {type: boolean, words: "the core, always on"}
+  - name: packs
+    title: Packs
+    about: One row per pack, loaded or found on disk, with its switch and any problem.
+    key: name
+    requires: [admin]
+    provider: kernel.packs
+    search: [name, title]
+    columns:
+      name: {type: text}
+      title: {type: text}
+      version: {type: text}
+      enabled: {type: boolean}
+      loaded: {type: boolean}
+      origin: {type: text, words: "site, module or kernel"}
+      problem: {type: text}
+      kinds: {type: list}
+  - name: caches
+    title: Caches
+    about: One row per cache on this server, its size against its limit, its age and hit rate.
+    key: name
+    requires: [admin]
+    provider: kernel.caches
+    search: [name]
+    columns:
+      name: {type: text}
+      owner: {type: text, words: "what keeps it"}
+      where: {type: text, words: "heap, mapped or disk"}
+      sizeBytes: {type: integer}
+      limitBytes: {type: integer}
+      entries: {type: integer}
+      hits: {type: integer}
+      misses: {type: integer}
+      lastPurge: {type: text, words: "when, by whom, and the date purged"}
+  - name: memory
+    title: Memory
+    about: This server's memory in figures, as Admin, Caches shows them (the heap, the caches measured on it, mapped files).
+    key: name
+    requires: [admin]
+    provider: kernel.memory
+    columns:
+      name: {type: text, words: "the figure"}
+      bytes: {type: integer}
+  - name: health
+    title: Health
+    about: One row per connector, pack, engine and module of this server, worst first, and the server's own verdict.
+    key: key
+    requires: [admin]
+    provider: kernel.health
+    live: true
+    search: [name, type]
+    columns:
+      key: {type: text, words: "the type and the name"}
+      type: {type: text, words: "server, connector, pack, engine or module"}
+      name: {type: text}
+      status: {type: text, words: "UP, DEGRADED, SUSPENDED or DOWN"}
+      words: {type: text, words: "why, when not UP"}
+  - name: members
+    title: Cluster members
+    about: One row per member of this server's cluster (this server alone when it runs no cluster).
+    key: nodeId
+    requires: [admin]
+    provider: kernel.members
+    live: true
+    columns:
+      nodeId: {type: text}
+      self: {type: boolean, words: "this server"}
+      url: {type: text}
+      state: {type: text, words: "alive, suspect, dead or left"}
+      version: {type: text}
+      drained: {type: boolean, words: "takes no forwarded work"}
+      since: {type: timestamp}
+      lastHeard: {type: timestamp}
+      latencyMs: {type: number}
+  - name: audit
+    title: Audit trail
+    about: Who did what, to whom and when, newest first (the newest 1000 events, or those about one subject).
+    key: key
+    requires: [admin]
+    provider: kernel.audit
+    search: [actor, action, subject]
+    columns:
+      key: {type: text, words: "the event"}
+      at: {type: timestamp}
+      actor: {type: text}
+      action: {type: text}
+      subject: {type: text}
+      detail: {type: text, words: "never a password or a token's text"}
+  - name: sessions
+    title: Sign-in sessions
+    about: One row per console session that stands on this server; never a session's id.
+    key: key
+    requires: [admin]
+    provider: kernel.sessions
+    live: true
+    search: [user]
+    columns:
+      key: {type: text, words: "a short reference, not the session's id"}
+      user: {type: text}
+      createdAt: {type: timestamp}
+      expiresAt: {type: timestamp}
+      self: {type: boolean, words: "a session of the reader"}
+actions:
+  - id: kernel.tokens.issue
+    title: Make a personal API token
+    about: A token for yourself. Its text is shown to you once, by your page's host, and never again; nothing keeps it.
+    handler: kernel.tokens.issue
+    input:
+      name: {type: text, required: true, max-length: 100}
+      days: {type: integer, min: 1, max: 3650, doc: "empty: no expiry (read-only tokens only)"}
+      scopes: {type: list, max: 20, doc: "write scopes an administrator defined; empty: read only"}
+    requires: []
+    confirm: "Make a personal API token for yourself"
+    approval: none
+    audit: token-issue
+  - id: kernel.tokens.revoke
+    title: Revoke a personal API token
+    handler: kernel.tokens.revoke
+    input:
+      id: {type: text, required: true, max-length: 64}
+    requires: []
+    confirm: "Revoke this token: a tool that uses it is refused from now on"
+    approval: none
+    audit: token-revoke
+  - id: kernel.modules.set-enabled
+    title: Switch a module on or off
+    about: The switch is an entry of the cluster's switch ledger, taken to every node.
+    handler: kernel.modules.set-enabled
+    input:
+      module: {type: text, required: true, max-length: 64}
+      enabled: {type: boolean, required: true}
+      reason: {type: text, required: true, max-length: 500}
+    requires: [admin]
+    confirm: "Switch this module on or off on every node"
+    approval: one
+    audit: module-switch
+  - id: kernel.modules.set-access
+    title: Grant or deny a module to a role
+    about: A grant also grants what the module requires; a deny wins over the person's other roles (an administrator is exempt).
+    handler: kernel.modules.set-access
+    input:
+      module: {type: text, required: true, max-length: 64}
+      role: {type: text, required: true, max-length: 64, doc: "a role, or * for everyone"}
+      granted: {type: boolean, required: true}
+      reason: {type: text, required: true, max-length: 500}
+    requires: [admin]
+    confirm: "Change who is entitled to this module"
+    approval: one
+    audit: module-access
+  - id: kernel.packs.set-enabled
+    title: Switch a pack on or off
+    handler: kernel.packs.set-enabled
+    input:
+      pack: {type: text, required: true, max-length: 100}
+      enabled: {type: boolean, required: true}
+    requires: [admin]
+    confirm: "Switch this pack on or off"
+    approval: one
+    audit: pack-switch
+  - id: kernel.caches.clear
+    title: Purge a cache
+    about: One cache by name, or every cache (all); with a date, only that business date. This server, or every member.
+    handler: kernel.caches.clear
+    input:
+      cache: {type: text, required: true, max-length: 100, doc: "a cache's name, or all"}
+      date: {type: date}
+      everywhere: {type: boolean, doc: "true: every live member of the cluster purges it too"}
+    requires: [admin]
+    confirm: "Purge this cache; it fills again as it is read"
+    approval: none
+    audit: cache-purge
+  - id: kernel.caches.warm
+    title: Warm hot memory
+    about: Builds a hot target's book for a business date now, as a module that asks for it would.
+    mode: job
+    handler: kernel.caches.warm
+    changes: false
+    timeout: 1h
+    input:
+      target: {type: text, required: true, max-length: 100}
+      date: {type: date, required: true}
+      variant: {type: text, max-length: 32, doc: "empty: the default"}
+    requires: [admin]
+    confirm: "Warm this hot target for this date"
+    audit: cache-warm
+    output: {target: text, date: date}
+    resources: heavy
+  - id: kernel.members.remove
+    title: Take a member out of the cluster's table
+    about: For a member gone for good; a member that is alive joins again by gossip.
+    handler: kernel.members.remove
+    input:
+      node: {type: text, required: true, max-length: 128}
+    requires: [admin]
+    confirm: "Take this member out of the cluster's member table"
+    approval: two
+    audit: member-remove
+  - id: kernel.members.set-drained
+    title: Drain or undrain this server
+    about: A drained server takes no forwarded work until it is undrained; this server only (the one that answers).
+    handler: kernel.members.set-drained
+    input:
+      drained: {type: boolean, required: true}
+    requires: [admin]
+    confirm: "Change whether this server takes forwarded work"
+    approval: one
+    audit: member-drain
+  - id: kernel.sessions.end
+    title: Sign a user out everywhere
+    about: Ends every console session of the user, on every node; they sign in again to continue.
+    handler: kernel.sessions.end
+    input:
+      username: {type: text, required: true, max-length: 64}
+    requires: [admin]
+    confirm: "Sign this user out of every session"
+    approval: none
+    audit: sessions-end

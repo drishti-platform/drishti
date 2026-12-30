@@ -460,7 +460,9 @@ final class GenUiServiceActions {
     /**
      * The run a person confirmed: steps 1 to 4 again, the token used once, then the approval policy (a request that waits) or the handler.
      * Answers {@code {action, code?, answer: FormAnswer, changes[]}}: {@code sent} with one effect ({@code {do: action, action, state: done |
-     * awaiting, request?}}), or {@code refused} with the problems and nothing run.
+     * awaiting, request?}}), or {@code refused} with the problems and nothing run. A write whose handler made a value the person sees once (a new
+     * API token's text, {@code ActionHandler.Outcome.shownOnce}) carries it as {@code once}, beside the answer and never inside it; the audit says
+     * only that something was shown once.
      */
     Map<String, Object> submit(Principal p, Handled h, JsonNode body) {
         ActionContract a = h.contract();
@@ -471,6 +473,7 @@ final class GenUiServiceActions {
         List<Map<String, Object>> effects = new ArrayList<>();
         String code = null;
         String jobId = null;
+        String once = null;
         if (c.ok() && confirmed(a)) {
             if (c.token() == null || c.token().isBlank()) {
                 audit.actionWritten(p, "genui.action.submit", a.id(), detail(h, c, "refused ACT-428"));
@@ -528,6 +531,7 @@ final class GenUiServiceActions {
                     e.put("output", o.output());
                 }
                 effects.add(e);
+                once = a.mode().equals("write") ? o.once() : null;    // shown once to the person: never in the changes, the answer or the audit
                 verdict = "done" + policy(h);
             } else {
                 o.problems().forEach(pr -> c.problems().add(new FormAnswer.FormProblem(pr.field(), pr.message(), "error")));
@@ -547,7 +551,10 @@ final class GenUiServiceActions {
         }
         out.put("answer", plain(answer));
         out.put("changes", effects);
-        audit.actionWritten(p, "genui.action.submit", a.id(), detail(h, c, verdict));
+        if (once != null) {
+            out.put("once", once);
+        }
+        audit.actionWritten(p, "genui.action.submit", a.id(), detail(h, c, verdict + (once == null ? "" : " shown-once")));
         return out;
     }
 

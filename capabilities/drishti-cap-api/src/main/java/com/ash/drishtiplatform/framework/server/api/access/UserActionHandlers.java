@@ -179,7 +179,7 @@ public class UserActionHandlers {
 
         @Override
         public String summary(Principal who, Input in) {
-            String name = in.text("displayName");
+            String name = in.text("display-name");
             boolean enabled = !Boolean.FALSE.equals(in.bool("enabled"));
             return "Create the user " + entity(in) + (name == null || name.isBlank() ? "" : " (" + name.strip() + ")") + ", "
                     + (enabled ? "enabled" : "disabled") + ", with no roles and no packs";
@@ -188,8 +188,8 @@ public class UserActionHandlers {
         @Override
         public Outcome apply(Principal who, Input in, Run run) {
             try {
-                User u = administration.create(who.user(), in.text("username"), new UserService.Profile(in.text("displayName"), in.text("email"),
-                        in.text("desk"), Set.of(), in.bool("enabled"), Set.of()), in.text("password"), in.bool("mustChangePassword"));
+                User u = administration.create(who.user(), in.text("username"), new UserService.Profile(in.text("display-name"), in.text("email"),
+                        in.text("desk"), Set.of(), in.bool("enabled"), Set.of()), in.text("password"), in.bool("must-change-password"));
                 return Outcome.done("Created " + u.username() + ", with no roles and no packs");
             } catch (DrishtiException e) {
                 return refused(e);
@@ -211,7 +211,7 @@ public class UserActionHandlers {
         @Override
         void rules(Principal who, Input in, List<Problem> out) {
             existing(in, out);
-            if (!in.has("displayName") && !in.has("email") && !in.has("desk")) {
+            if (!in.has("display-name") && !in.has("email") && !in.has("desk")) {
                 out.add(Problem.of(null, "the request changes nothing (displayName, email or desk)"));
             }
         }
@@ -219,9 +219,9 @@ public class UserActionHandlers {
         @Override
         public String summary(Principal who, Input in) {
             List<String> what = new ArrayList<>();
-            for (String k : List.of("displayName", "email", "desk")) {
+            for (String k : List.of("display-name", "email", "desk")) {
                 if (in.has(k)) {
-                    what.add(k.equals("displayName") ? "name" : k);
+                    what.add(k.equals("display-name") ? "name" : k);
                 }
             }
             return "Change the " + String.join(", ", what) + " of " + entity(in);
@@ -230,7 +230,7 @@ public class UserActionHandlers {
         @Override
         public Outcome apply(Principal who, Input in, Run run) {
             try {
-                administration.update(who.user(), entity(in), new UserService.Profile(in.text("displayName"), in.text("email"), in.text("desk"), null,
+                administration.update(who.user(), entity(in), new UserService.Profile(in.text("display-name"), in.text("email"), in.text("desk"), null,
                         null, null));
                 return Outcome.done("Changed the profile of " + entity(in));
             } catch (DrishtiException e) {

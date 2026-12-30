@@ -92,6 +92,14 @@ public class ApiTokenController {
     @PostMapping("/api/v1/me/tokens")
     @ResponseStatus(HttpStatus.CREATED)
     public ApiTokenStore.Created create(@RequestBody NewToken req, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
+        return tokens.create(p.user(), req.name(), req.days(), writeScopes(req, p));
+    }
+
+    /**
+     * Every rule of a new token, before it is made (the route and the action {@code kernel.tokens.issue} both ask it): the account enabled, each
+     * scope known, a token with a write scope expiring within the site's longest life. Answers the write scopes; refuses in words.
+     */
+    public List<String> writeScopes(NewToken req, Principal p) {
         // a disabled user makes no tokens, whatever a token still in flight says (QA 2026-10-01 SEC-01)
         if (users.find(p.user()).filter(u -> !u.enabled()).isPresent()) {
             throw new DrishtiException(ErrorCode.FORBIDDEN, "the account '" + p.user() + "' is disabled");
@@ -107,7 +115,7 @@ public class ApiTokenController {
         if (!write.isEmpty() && (req.days() == null || req.days() > props.tokenWriteMaxDays())) {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, "a token with a write scope must expire within " + props.tokenWriteMaxDays() + " days");
         }
-        return tokens.create(p.user(), req.name(), req.days(), write);
+        return write;
     }
 
     @DeleteMapping("/api/v1/me/tokens/{id}")

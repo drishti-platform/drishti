@@ -87,6 +87,7 @@ public class ModuleHostConfiguration {
                 .bindings(() -> ctx.getBeanProvider(com.ash.drishtiplatform.framework.server.bindings.BindingService.class).getIfAvailable())
                 .spis(() -> ctx.getBeanProvider(ModuleSpi.class).orderedStream().toList())
                 .kernel(() -> ctx.getBeanProvider(com.ash.drishtiplatform.api.kernel.services.Kernel.class).getIfAvailable())
+                .notices(() -> ctx.getBeanProvider(com.ash.drishtiplatform.framework.server.modules.host.ModuleNoticesDoor.class).getIfAvailable())
                 .packs(() -> ctx.getBeanProvider(com.ash.drishtiplatform.framework.server.lifecycle.PackReloader.class).getIfAvailable())
                 .feeds(() -> ctx.getBeanProvider(com.ash.drishtiplatform.framework.server.feeds.ModuleFeedRefresh.class).getIfAvailable())
                 .sutras(() -> ctx.getBeanProvider(com.ash.drishtiplatform.framework.rachana.SutraRegistry.class).getIfAvailable())

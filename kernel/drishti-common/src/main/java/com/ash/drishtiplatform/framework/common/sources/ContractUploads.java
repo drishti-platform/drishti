@@ -124,6 +124,7 @@ public final class ContractUploads {
     private final UploadSpace space;
     private final Clock clock;
     private final Quota quota;
+    private final ArchiveLimits archives;
     private final Scanner scanner;
     private final String scannerId;
 
@@ -134,6 +135,15 @@ public final class ContractUploads {
      * @param scannerId the scanner's name for the audit (null without one)
      */
     public ContractUploads(UploadSpace space, Clock clock, Quota quota, Scanner scanner, String scannerId) {
+        this(space, clock, quota, scanner, scannerId, ArchiveLimits.defaults());
+    }
+
+    /**
+     * @param archives what an uploaded archive may expand to (the loaders' caps, {@code lake.archive.*}): a {@code .zip}, {@code .xlsx} or
+     *                 {@code .gz} over one is refused before a handle exists (KG-2 fix 8)
+     */
+    public ContractUploads(UploadSpace space, Clock clock, Quota quota, Scanner scanner, String scannerId, ArchiveLimits archives) {
+        this.archives = archives == null ? ArchiveLimits.defaults() : archives;
         this.space = space;
         this.clock = clock;
         this.quota = quota;
@@ -155,7 +165,8 @@ public final class ContractUploads {
     /**
      * Stores one file sent to {@code spec} by {@code user}: refused before a byte is read when a scan is required and no scanner is installed,
      * when the cleaned name has no accepted ending, or when the person's live handles are at the quota; then streamed (refused past the smaller of
-     * the contract's and the site's size, or past the person's live bytes), sniffed by the ending's sniffer, hashed, scanned, and only then given a
+     * the contract's and the site's size, or past the person's live bytes), sniffed by the ending's sniffer, hashed, an archive held to the loaders' caps
+     * ({@link ArchiveLimits}), scanned, and only then given a
      * handle. Refused bytes are deleted at once.
      *
      * @param siteMaxBytes the site ceiling ({@code drishti.sources.max-file-mb}; 0: none)
@@ -206,6 +217,12 @@ public final class ContractUploads {
                 throw new Refused("ACT-415", "the file is empty");
             }
             String hash = HexFormat.of().formatHex(sha.digest());
+            if (ArchiveLimits.checks(ending)) {
+                ArchiveLimits.Finding f = archives.problem(part, ending);
+                if (f != null) {
+                    throw new Refused(f.tooLarge() ? "ACT-413" : "ACT-415", (f.tooLarge() ? "the file is refused: " : "this file is not accepted: ") + f.words());
+                }
+            }
             if (scanner != null) {
                 String why = scan(part, media[0], scanLimit);
                 if (why != null) {

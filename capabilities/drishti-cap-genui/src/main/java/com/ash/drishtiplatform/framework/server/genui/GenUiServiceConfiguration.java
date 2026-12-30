@@ -157,7 +157,9 @@ public class GenUiServiceConfiguration {
             var v = scan.scan(file, media, limit);
             return v != null && v.clean() ? null : v == null || v.words().isBlank() ? "the scanner refused the file" : v.words();
         };
-        return new com.ash.drishtiplatform.framework.common.sources.ContractUploads(s, java.time.Clock.systemUTC(), quota, scanner, scan == null ? null : scan.id());
+        // an archive is held to the loaders' own caps (lake.archive.*: one set of settings for the door and the loaders, KG-2 fix 8)
+        return new com.ash.drishtiplatform.framework.common.sources.ContractUploads(s, java.time.Clock.systemUTC(), quota, scanner, scan == null ? null : scan.id(),
+                com.ash.drishtiplatform.framework.common.sources.ArchiveLimits.of(env::getProperty));
     }
 
     @Bean

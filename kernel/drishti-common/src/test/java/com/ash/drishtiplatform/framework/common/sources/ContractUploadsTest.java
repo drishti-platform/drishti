@@ -148,7 +148,16 @@ class ContractUploadsTest {
                 .hasMessageContaining("not accepted").hasMessageContaining("jsonl text");
         assertThatThrownBy(() -> a.store("ana", LOADS, "trades.gz", jsonl(50), 0, Duration.ofSeconds(5))).hasMessageContaining("gz");
         assertThatThrownBy(() -> a.store("ana", LOADS, "run.exe", jsonl(50), 0, Duration.ofSeconds(5))).hasMessageContaining("does not end in .jsonl, .gz, .zip");
-        assertThat(a.store("ana", LOADS, "archive.zip", new ByteArrayInputStream(zip), 0, Duration.ofSeconds(5)).mediaType()).isEqualTo("application/zip");
+        assertThatThrownBy(() -> a.store("ana", LOADS, "archive.zip", new ByteArrayInputStream(zip), 0, Duration.ofSeconds(5)))
+                .as("a zip that cannot be read is refused, as the loaders would").hasMessageContaining("cannot be read as a zip");
+        java.io.ByteArrayOutputStream whole = new java.io.ByteArrayOutputStream();
+        try (java.util.zip.ZipOutputStream z = new java.util.zip.ZipOutputStream(whole)) {
+            z.putNextEntry(new java.util.zip.ZipEntry("trades.jsonl"));
+            z.write("{\"a\":1}\n".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            z.closeEntry();
+        }
+        assertThat(a.store("ana", LOADS, "archive.zip", new ByteArrayInputStream(whole.toByteArray()), 0, Duration.ofSeconds(5)).mediaType())
+                .isEqualTo("application/zip");
         try (Stream<Path> s = Files.walk(base)) {
             assertThat(s.filter(p -> p.getFileName().toString().startsWith(".part-")).count()).as("refused bytes deleted at once").isZero();
         }

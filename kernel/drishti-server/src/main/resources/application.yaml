@@ -734,6 +734,9 @@ drishti:
       - GET /api/v1/genui/streams/*/ops    # a stream's ops carry the panels' datasets: the owner's board page in the console reads them, never an agent's answer
       - POST /api/v1/genui/boards/*/save   # Save as Sutra: a person proposes in the console (an agent's board becomes a Sutra only by a person's decision)
       - POST /api/v1/genui/actions/*       # an action's submit: a person confirms the host's summary (an agent gets the dry run only)
+      - POST /api/v1/genui/actions/*/confirm   # a service action's confirmation: the server's words and a single-use token, for a person
+      - GET /api/v1/genui/reads            # published reads (users, roles, waiting access changes): a person's, never a token's
+      - GET /api/v1/genui/reads/*
       - POST /api/v1/genui/apps/*/versions/*/propose    # sharing an application: a person proposes it (an agent prepares the draft)
       - POST /api/v1/genui/apps/*/versions/*/approve    # four eyes: a second person decides
       - POST /api/v1/genui/apps/*/versions/*/reject
@@ -1262,6 +1265,10 @@ drishti:
     force-password-change-on-create: ${DRISHTI_FORCE_PW_CHANGE_ON_CREATE:false}
     # after an administrator resets a password, the user must change it at the next sign-in
     force-password-change-on-reset: ${DRISHTI_FORCE_PW_CHANGE_ON_RESET:false}
+    # A change of a user's roles or packs through the published actions needs a second administrator (one); a site with a single
+    # administrator may say none (logged at start-up and in each change's audit event). The admin routes are not affected.
+    access-change:
+      approval: ${DRISHTI_ACCESS_CHANGE_APPROVAL:one}
     # On first start with no users, create a development admin. Change its password at once;
     # the console warns until you do. Turn off (DRISHTI_SEED_ADMIN=false) for production.
     seed-admin: ${DRISHTI_SEED_ADMIN:${drishti.defaults.open:true}}

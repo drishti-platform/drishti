@@ -69,6 +69,7 @@ _SEARCH = re.compile(r"(?is)^\s*\S+\s+(where|order\s+by|limit)\s+.+")
 FORM_WORD = "FORM"        # a reserved command word: query by form (routes/form_routes.py)
 FUNC_WORD = "FUNC"        # a reserved command word: the command directory, Functions (routes/functions_routes.py)
 WHAT_WORD = "WHAT"        # a reserved command word: the Knowledge pages and their glossary (routes/help_routes.py, docs/knowledge/README.md)
+HELP_WORD = "HELP"        # a reserved command word: Help; HELP <WORD> that command's page, HELP KEYS the keys and commands (core/help_words.py)
 DATAMAP_WORD = "DATAMAP"  # a reserved command word: the data map, the packs' kinds and joins (routes/datamap_routes.py)
 ADMIN_WORD = "ADMIN"       # a reserved command word: the Admin pages by command (a lens whose bar draws no Admin menu: Drishti Trading)
 EXPORT_WORDS = ("EXPORT", "DATA")   # reserved command words: Export data, every dataset and a day's download (routes/data_routes.py); DATA is the older alias
@@ -167,6 +168,9 @@ async def run_go(request: Request, q: str, confirmed: bool):
     if words and words[0].upper() == WHAT_WORD:                    # reserved too: WHAT the Knowledge home; WHAT <term> its glossary entry, else a search
         rest = " ".join(words[1:])
         return RedirectResponse("/what" + (f"?q={quote(rest)}" if rest else ""), status_code=303)
+    if words and words[0].upper() == HELP_WORD:                    # reserved too: HELP opens Help; HELP <WORD> the page of that command (core/help_words.py)
+        rest = " ".join(words[1:])
+        return RedirectResponse(f"/help/word/{quote(rest)}" if rest else "/help", status_code=303)
     if words and words[0].upper() == DATAMAP_WORD:                 # reserved too: DATAMAP the data map; DATAMAP <domain|kind> it focused
         rest = " ".join(words[1:])
         return RedirectResponse("/datamap" + (f"?q={quote(rest)}" if rest else ""), status_code=303)

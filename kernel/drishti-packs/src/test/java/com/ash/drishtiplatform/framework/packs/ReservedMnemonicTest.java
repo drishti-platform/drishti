@@ -25,7 +25,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** A pack may not define a mnemonic that is a reserved command word (BI, RUPAKA, FORM, FUNC, WHAT, DATAMAP, DATA), whatever the case. */
+/** A pack may not define a mnemonic that is a reserved command word (BI, RUPAKA, FORM, FUNC, WHAT, DATAMAP, DATA, EXPORT, ADMIN, MODULE, HELP), whatever the case. */
 @Tag("kernel")
 class ReservedMnemonicTest {
 
@@ -39,7 +39,7 @@ class ReservedMnemonicTest {
 
     @Test
     void reservedWordsAreRefusedInAnyCase() throws Exception {
-        for (String word : List.of("BI", "bi", "RUPAKA", "rupaka", "Rupaka", "FORM", "form", "FUNC", "func", "Func", "WHAT", "what", "What", "DATAMAP", "datamap", "DataMap", "DATA", "data", "Data", "EXPORT", "export", "Export", "ADMIN", "admin")) {
+        for (String word : List.of("BI", "bi", "RUPAKA", "rupaka", "Rupaka", "FORM", "form", "FUNC", "func", "Func", "WHAT", "what", "What", "DATAMAP", "datamap", "DataMap", "DATA", "data", "Data", "EXPORT", "export", "Export", "ADMIN", "admin", "HELP", "help", "Help")) {
             Pack p = pack(word);
             assertThatThrownBy(() -> new PackLoader().properties(List.of(p))).isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("reserved command word").hasMessageContaining(word);

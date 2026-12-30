@@ -1,0 +1,21 @@
+{#
+  Project Drishti · Any data. Any domain. One grammar.
+
+  Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+  All rights reserved.
+
+  PROPRIETARY AND CONFIDENTIAL.
+
+  This file is the confidential and proprietary property of Ashutosh Sinha.
+  Unauthorised copying, use, modification, distribution or disclosure of this
+  file, via any medium, is strictly prohibited except with the express prior
+  written permission of the copyright holder.
+
+  See the LICENSE file in the root of this repository for the full terms.
+#}
+{# The F1 panel's content (routes/help_routes.py help_peek): the guide's section about the screen, and "Open in Help". #}
+<div class="hc-peek-doc help-article" data-help-peek-doc>
+  <p class="hc-peek-kind"><span class="badge-kind">{{ guide.kind }}</span> {{ guide.title | product }}</p>
+  {{ body | based | safe }}
+  <p><a class="btn btn-sm btn-outline-primary" data-help-peek-open href="{{ BASE }}/help/{{ href }}">Open in Help <i class="bi bi-chevron-right" aria-hidden="true"></i></a></p>
+</div>

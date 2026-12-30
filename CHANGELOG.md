@@ -15,6 +15,20 @@
 -->
 # Changelog
 
+## 2.9.11.i15 (unreleased)
+
+- **A new Help centre front.** `/help` starts with search, "I want to…", your modules and the heads to browse; every page sits in one frame
+  (a rail of nine heads and the Glossary, breadcrumb, release label, "on this page", previous and next, related, "Open this screen"); a
+  Tutorials head with a path per kind of work and the tracks; F1 shows the screen's help beside the work (F1 again opens the guide). The
+  sections are regrouped (old section addresses redirect); Administer is offered to administrators.
+- **Help search, `HELP <WORD>` and the product documents.** Search reads a built index (made once per library, never "still being
+  indexed"): hits at heading level ("found under <heading>"), grouped as commands, glossary terms, pages and tutorials, only what the
+  person may open; Administer pages are not searched or listed for others, though a direct link still opens. `HELP` opens Help,
+  `HELP KEYS` the generated Keys and commands page, `HELP <WORD>` the page of that command. Every screen has an F1 entry (checked).
+  A generated Troubleshooting page gathers every guide's symptoms. The documents of Rachana, Elements, Modules, the engine API, Lake,
+  Tools, Math and the overview decks are copied and listed by their own generated listings under their heads (old addresses kept);
+  `config/help.yaml` no longer lists product pages by hand.
+
 ## 2.9.11.i14 (2026-12-30; tag `v2.9.11.i_14`)
 
 - **`doctor --acceptance` asks each kind as the server stores it.** A kind no connector carries (a result the module computes when asked) is skipped as `computed on demand: no stored record` only when its pack declares no connector for it either (a declared connector the server does not list is a warning); a kind its store's layout indexes for search (`search: true` or a type-ahead) is searched; any other stored kind is asked of DATA (`GET /api/v1/data/<kind>` and its count). Searchability and carriers come from the server (its connector list, each connector's effective `layout.<kind>.search`, the DATA list), not from pack files. A store that is running but degraded still fails and now says so with its health text (`is RUNNING, health DEGRADED: <reason>`) instead of "is not running". A store not running is skipped only when every kind it carries is filled by lake feeds on its lake that the server's feed list shows off with no run, and the server shows that lake empty (the store's health says `no such folder`, or no table of the lake exists); a running store is never skipped; a down or empty store fails in every other case. Acceptance fails when a pack did not load, an enabled connector or a store is not running, or a declared check fails. It also asks one record of each kind and reports a kind that returned none as a warning; a warning does not fail acceptance. Each warning is a `[WARN] <check>: <detail>` line, said before the PASS line (`PASS (<n> kind check(s) to review)`) and beside any failure; `--json` carries it as level `warn`. The operations guide says this, and that acceptance is run against the node holding the stores in a distributed placement.

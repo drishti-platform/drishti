@@ -13,29 +13,44 @@
 
   See the LICENSE file in the root of this repository for the full terms.
 #}
+{# A Help page: the rail, the page (breadcrumb, kind and release, the screen it is about, previous and next) and
+   "on this page" with the related pages. `model`: the page model (core/help_meta.py); a page rendered without one (a generated page) draws
+   the article alone. #}
 {% extends "base.html" %}
+{% from "help/_rail.html" import rail_nav %}
 {% block title %}{{ guide.title }} · Help · {{ PRODUCT }}{% endblock %}
 {% block body_class %}terminal help-page{% endblock %}
 {% block nav %}{% include "help/_nav.html" %}{% endblock %}
 {% block content %}
-<div class="help-wrap help-guide">
-  <nav class="crumbs help-crumbs" aria-label="Breadcrumb"><a href="{{ BASE }}/help">Help</a><span class="sep">/</span>
-    <a href="{{ BASE }}/help/section/{{ category.id }}">{{ category.name }}</a><span class="sep">/</span><span>{{ guide.title }}</span></nav>
-  <div class="help-layout">
-    <aside class="help-toc" aria-label="On this page">
-      <div data-resize="panel" data-resize-key="help.toc" data-resize-var="--help-side" data-resize-min="180" data-resize-max="640" aria-label="Resize the contents list"></div>
-      <form class="help-search small" action="{{ BASE }}/help/search" method="get" role="search"><i class="bi bi-search" aria-hidden="true"></i>
-        <label class="visually-hidden" for="hs">Search help</label><input id="hs" name="q" type="search" placeholder="Search help"></form>
-      {% if page.toc %}<h2>On this page</h2><ol>{% for t in page.toc %}<li><a href="#{{ t.id }}">{{ t.name }}</a>
-        {% if t.children %}<ol>{% for c in t.children %}<li><a href="#{{ c.id }}">{{ c.name }}</a></li>{% endfor %}</ol>{% endif %}</li>{% endfor %}</ol>{% endif %}
-      <h2>In {{ category.name }}</h2><ul>{% for g in category.guides %}<li{% if g.slug == guide.slug %} aria-current="page"{% endif %}><a href="{{ BASE }}/help/{{ g.slug }}">{{ g.title }}</a></li>{% endfor %}</ul>
-    </aside>
+{% set m = model or {} %}
+<div class="help-wrap help-guide hc-frame">
+  {% if rail %}{{ rail_nav(rail, guide.slug) }}{% endif %}
+  <div class="hc-main">
+    <nav class="crumbs help-crumbs" aria-label="Breadcrumb">{% if m.breadcrumb %}{% for c in m.breadcrumb %}{% if c.href %}<a href="{{ BASE }}{{ c.href }}">{{ c.name | product }}</a>{% else %}<span>{{ c.name | product }}</span>{% endif %}<span class="sep">/</span>{% endfor %}
+      {%- else %}<a href="{{ BASE }}/help">Help</a><span class="sep">/</span>{% if category %}<a href="{{ BASE }}/help/section/{{ category.id }}">{{ category.name }}</a><span class="sep">/</span>{% endif %}{% endif %}<span>{{ guide.title | product }}</span></nav>
     <article class="help-article">
-      <header><span class="badge-kind">{{ guide.kind }}</span><h1>{{ guide.title | product }}</h1><p class="lead">{{ guide.summary | product }}</p></header>
+      <header>
+        <div class="hc-badges"><span class="badge-kind">{{ guide.kind }}</span>{% if release %} <span class="hc-ver" data-help-release>{{ release }}</span>{% endif %}</div>
+        <h1>{{ guide.title | product }}</h1>
+        {% if guide.summary %}<p class="lead">{{ guide.summary | product }}</p>{% endif %}
+        {% set t = m.tutorial %}
+        {% if t and (t.minutes or t.level or t.missing) %}<p class="hc-facts">{% if t.minutes %}<span>{{ t.minutes }} min</span>{% endif %}{% if t.level %}<span>{{ t.level }}</span>{% endif %}
+          {% for x in t.missing or [] %}<a class="hc-need" href="{{ BASE }}{{ x.fix_href }}">needs {{ x.id }}: {{ x.what }} not ready</a>{% endfor %}</p>{% endif %}
+        {% if open_screen or pdf %}<p class="hc-actions">{% if open_screen %}<a class="btn btn-sm btn-outline-primary" data-help-open href="{{ BASE }}{{ open_screen }}">Open this screen <i class="bi bi-chevron-right" aria-hidden="true"></i></a>{% endif %}
+          {% if pdf %}<a class="btn btn-sm btn-outline-secondary" data-help-pdf href="{{ BASE }}{{ pdf }}"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> Download PDF</a>{% endif %}</p>{% endif %}
+      </header>
       {{ page.html | based | safe }}
-      <footer class="help-foot">Found something out of date? The source is <span class="mono">{{ guide.path.name }}</span>; the in-app help renders the repository's documents, so fixing the file fixes this page.</footer>
     </article>
+    {% if m.prev or m.next %}<nav class="hc-pn" aria-label="Previous and next page">
+      <span>{% if m.prev %}<a rel="prev" href="{{ BASE }}/help/{{ m.prev.slug }}"><i class="bi bi-chevron-left" aria-hidden="true"></i> {{ m.prev.title | product }}</a>{% endif %}</span>
+      <span>{% if m.next %}<a rel="next" href="{{ BASE }}/help/{{ m.next.slug }}">{{ m.next.title | product }} <i class="bi bi-chevron-right" aria-hidden="true"></i></a>{% endif %}</span></nav>{% endif %}
   </div>
+  <aside class="help-toc hc-side" aria-label="On this page">
+    <div data-resize="panel" data-resize-key="help.toc" data-resize-var="--help-side" data-resize-min="180" data-resize-max="560" aria-label="Resize the contents list"></div>
+    {% if page.toc %}<h2>On this page</h2><ol data-help-toc>{% for t in page.toc %}<li><a href="#{{ t.id }}">{{ t.name }}</a>
+      {% if t.children %}<ol>{% for c in t.children %}<li><a href="#{{ c.id }}">{{ c.name }}</a></li>{% endfor %}</ol>{% endif %}</li>{% endfor %}</ol>{% endif %}
+    {% if m.related %}<h2>Related</h2><ul data-help-related>{% for r in m.related %}<li><a href="{{ BASE }}/help/{{ r.slug }}">{{ r.title | product }}</a></li>{% endfor %}</ul>{% endif %}
+  </aside>
 </div>
 {% endblock %}
 {% block scripts %}<script src="{{ BASE }}/static/js/drishti_command.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}/static/js/drishti_help.js?v={{ ASSET_V }}"></script>{% endblock %}

@@ -13,43 +13,65 @@
 
   See the LICENSE file in the root of this repository for the full terms.
 #}
-{# The help centre's front door: one search box over all of Help, the most used pages, and a tile per
-   section (config/help.yaml sections:) with its one line and how many pages this person can open in it; a tile opens the section's own
-   page (help/section.html). Old addresses /help#cat-<id> lead to their section (static/js/drishti_help.js, data-help-sections). #}
+{# The Help home: one search box over all of Help, the tasks, the person's modules, the heads to
+   browse, where to start, what is new and the keys. Old addresses /help#cat-<id> lead to their section (static/js/drishti_help.js). #}
 {% extends "base.html" %}
 {% block title %}{{ HELP_TITLE or "Help" }}{% endblock %}
 {% block body_class %}terminal help-page{% endblock %}
 {% block nav %}{% include "help/_nav.html" %}{% endblock %}
 {% block content %}
-<div class="help-wrap help-hub" data-help-hub data-help-sections="{{ section_names | tojson | forceescape }}">
+<div class="help-wrap help-hub hc-home" data-help-hub data-help-sections="{{ section_names | tojson | forceescape }}">
   <header class="hub-head">
-    <h1>{{ HELP_TITLE or "Help" }}</h1>
-    <p class="hub-sub">{{ count }} page{{ '' if count == 1 else 's' }}{% if engines_hidden %} · the pages of engines not running here are left out{% endif %}
-      · press <kbd>F1</kbd> anywhere for help on the screen you are on</p>
+    <h1>How can we help? <span class="hc-ver" data-help-release>Help for {{ "this release" if release == "This release" else release }} · works offline</span></h1>
+    <p class="hub-sub">Search every guide, tutorial, command and term you may open. On any screen, press <kbd>F1</kbd> for help about that screen.</p>
   </header>
-  <form class="help-search hub-search" action="{{ BASE }}/help/search" method="get" role="search">
+  <form class="help-search hub-search hc-ask" action="{{ BASE }}/help/search" method="get" role="search">
     <i class="bi bi-search" aria-hidden="true"></i>
     <label class="visually-hidden" for="help-q">Search help</label>
-    <input id="help-q" name="q" type="search" autocomplete="off" data-help-q placeholder="Search all {{ count }} pages of help…">
-    <kbd class="hub-key" aria-hidden="true">F1</kbd>
+    <input id="help-q" name="q" type="search" autocomplete="off" data-help-q placeholder="Search help, or type a command word…">
+    <kbd class="hub-key" aria-hidden="true">/</kbd>
   </form>
-  {% if most %}
-  <section class="hub-most" aria-labelledby="hub-most-h">
-    <h2 id="hub-most-h" class="hub-h">Most used</h2>
+  <div class="hc-often">
+    <span class="hc-often-t">Often asked:</span>
     <div class="hub-chips" data-help-most>
       {% for m in most %}<a class="hub-chip" href="{{ BASE }}/help/{{ m.slug }}"><span class="hub-chip-ic"><i class="bi bi-{{ m.icon }}" aria-hidden="true"></i></span>{{ m.label | product }}</a>{% endfor %}
     </div>
-  </section>
-  {% endif %}
-  <div class="hub-tiles" data-help-tiles>
-    {% for s in sections %}
-    <a class="hub-tile" href="{{ BASE }}/help/section/{{ s.id }}" data-section="{{ s.id }}">
-      <span class="hub-tile-ic"><i class="bi bi-{{ s.icon }}" aria-hidden="true"></i></span>
-      <span class="hub-tile-t">{{ s.name }}</span>
-      <span class="hub-tile-d">{{ s.blurb | product }}</span>
-      <span class="hub-tile-f"><span class="hub-tile-n" data-count>{{ s.guides | length }} page{{ '' if s.guides | length == 1 else 's' }}</span><span class="hub-open">Open <i class="bi bi-chevron-right" aria-hidden="true"></i></span></span>
-    </a>
-    {% endfor %}
+    <div class="hub-chips" data-help-asked>{% for a in asked %}<a class="hub-chip hc-q" href="{{ BASE }}/help/search?q={{ a.q | urlencode }}">{{ a.label }}</a>{% endfor %}</div>
+  </div>
+  <div class="hc-cols">
+    <div class="hc-col-main">
+      <h2 class="hub-h">I want to…</h2>
+      <ul class="hc-tasks" data-help-tasks>{% for t in tasks %}<li><a href="{{ BASE }}{{ t.href }}">{{ t.label | product }}</a><small>{{ t.note | product }}</small></li>{% endfor %}</ul>
+      {% if modules %}<h2 class="hub-h">Your modules</h2>
+      <div class="hc-mods" data-help-modules>{% for m in modules %}<section class="hc-card">
+        <h3><a href="{{ BASE }}{{ m.href }}">{{ m.name }}</a></h3>
+        <p>{% if m.guide %}<a href="{{ BASE }}/help/{{ m.guide.slug }}">Guide</a>{% endif %}{% if m.tutorial %} <a href="{{ BASE }}/help/{{ m.tutorial.slug }}">Tutorial</a>{% endif %}
+          {% for w in m.words %}<code class="mono">{{ w }}</code>{% endfor %}</p></section>{% endfor %}</div>{% endif %}
+      <h2 class="hub-h">Browse everything</h2>
+      <div class="hub-tiles" data-help-tiles>
+        {% for h in heads %}<a class="hub-tile" href="{{ BASE }}{{ h.href }}" data-section="{{ h.id }}">
+          <span class="hub-tile-ic"><i class="bi bi-{{ h.icon }}" aria-hidden="true"></i></span><span class="hub-tile-t">{{ h.name }}</span><span class="hub-tile-d">{{ h.blurb | product }}</span></a>{% endfor %}
+        {% if glossary %}<a class="hub-tile" href="{{ BASE }}/help/section/knowledge" data-section="knowledge">
+          <span class="hub-tile-ic"><i class="bi bi-lightbulb" aria-hidden="true"></i></span><span class="hub-tile-t">Glossary</span><span class="hub-tile-d">What the words in your data mean</span></a>{% endif %}
+        {% for t in tools if t.id != "glossary" %}<a class="hub-tile" href="{{ BASE }}{{ t.href }}" data-tool="{{ t.id }}">
+          <span class="hub-tile-ic"><i class="bi bi-{{ t.icon }}" aria-hidden="true"></i></span><span class="hub-tile-t">{{ t.name }}</span></a>{% endfor %}
+      </div>
+    </div>
+    <aside class="hc-col-side">
+      {% if start %}<h2 class="hub-h">Start here</h2>
+      <a class="hc-card hc-hot" href="{{ BASE }}/help/{{ start.slug }}"><h3>{{ start.title | product }}</h3>
+        <p>{% if start.tutorial and start.tutorial.minutes %}{{ start.tutorial.minutes }} min · {% endif %}{{ start.summary | product }}</p></a>{% endif %}
+      {% if news %}<h2 class="hub-h">What's new in this release</h2>
+      <ul class="hc-plain" data-help-news>{% for n in news %}<li>{{ n | product }}</li>{% endfor %}<li><a href="{{ BASE }}/help/release-notes">All release notes <i class="bi bi-chevron-right" aria-hidden="true"></i></a></li></ul>{% endif %}
+      <h2 class="hub-h">Keys and commands</h2>
+      <ul class="hc-plain">
+        <li><kbd>F1</kbd> help on this screen</li>
+        <li><kbd>Alt K</kbd> search everything</li>
+        <li><code class="mono">WHAT &lt;term&gt;</code> a term in plain words</li>
+        <li><code class="mono">FUNC</code> every command</li>
+        {% if tools | selectattr("id", "equalto", "keys") | list %}<li><a href="{{ BASE }}/help/keys">All keys and commands <i class="bi bi-chevron-right" aria-hidden="true"></i></a></li>{% endif %}
+      </ul>
+    </aside>
   </div>
   <p class="hub-links"><a href="{{ BASE }}/about"><i class="bi bi-info-circle" aria-hidden="true"></i> About {{ PRODUCT }}</a>
     {% if capability %}<a href="{{ BASE }}/help/capability-statement"><i class="bi bi-clipboard-check" aria-hidden="true"></i> Capability statement</a>{% endif %}</p>

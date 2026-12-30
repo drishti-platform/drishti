@@ -24,11 +24,10 @@ import java.util.stream.Collectors;
 /**
  * {@code drishti.offline.*} ({@code DRISHTI_OFFLINE}): a server that must never reach the internet, such as a demonstration machine with
  * no network. While it is on, no connector of an internet plugin starts (the plugins in {@code drishti.offline.plugins}, by default the
- * news, yfinance and feed plugins, whose data comes from public web services), whatever its file says: the connector is reported as
+ * feed plugin, whose data comes from public web services), whatever its file says: the connector is reported as
  * {@code OFFLINE} ("off (offline mode)" in Admin, Connectors), never tries the network, never times out and never turns health red. Its
- * kinds are then served by the other connectors that hold them, such as a Delta store built from a captured snapshot (the
- * news-and-markets pack's {@code news-store}). The same holds with offline mode off for such a connector whose file switches it off (its
- * shipped state, such as {@code DRISHTI_NEWS_ENABLED} unset): Admin, Connectors says "off (served from the snapshot)" when another
+ * kinds are then served by the other connectors that hold them, such as a Delta store built from a captured snapshot. The same holds
+ * with offline mode off for such a connector whose file switches it off: Admin, Connectors says "off (served from the snapshot)" when another
  * running connector serves its kinds ({@link SourceRegistry#standIns}).
  *
  * @param enabled whether offline mode is on
@@ -40,7 +39,7 @@ public record OfflineMode(boolean enabled, Set<String> plugins) {
     public static final String STATE = "OFFLINE";
 
     /** The plugins that reach the internet unless {@code drishti.offline.plugins} names others. */
-    public static final String DEFAULT_PLUGINS = "news,yfinance,feed";
+    public static final String DEFAULT_PLUGINS = "feed";
 
     /** Offline mode off: every connector starts as its file says. */
     public static final OfflineMode OFF = new OfflineMode(false, Set.of());

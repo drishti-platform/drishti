@@ -62,7 +62,7 @@ fields:
 - name: ALIASES
   type: text list
   presence: required
-  description: 'Other names of the topic the news connector accepts in a headline (its relevance step).'
+  description: 'Other names of the topic the headlines source accepts in a headline (its relevance step).'
 - name: ALIAS_TEXT
   type: text
   presence: required

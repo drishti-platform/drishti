@@ -34,7 +34,7 @@ on a disk.
 
 `news-store.yaml` reads the news-and-markets pack's four kinds (`news`, `quote`, `news-topic`, `listed-company`) from the memory store
 `news`, each table at `mem://news/<kind>`. The server writes them: the in-memory lake's replenish jobs read a feed (a URL answering JSON
-Lines, a file, a connector's documents, or the news connector entity by entity) and commit each run as one Delta version.
+Lines, a file, a connector's documents, or a connector that answers entity by entity) and commit each run as one Delta version.
 
 ## Switching the news to memory
 

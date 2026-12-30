@@ -578,7 +578,7 @@ class Draft:
             return {"frequency": "on change", "due": f"recomputed from its source kind (connector refresh {every})" if every else "on change"}
         if self.reactive_spec() is not None:
             return {"frequency": "on change", "due": "computed on request and on its triggers"}
-        if plugin in ("news", "yfinance", "feed", "rest"):
+        if plugin in ("feed", "rest"):
             self.review.append(f"read live through the {plugin} connector when it is on: confirm the cadence (intraday, on demand).")
             return {"frequency": "intraday", "due": "on demand, when the connector is on"}
         if dated != "snapshot":

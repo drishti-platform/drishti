@@ -14,12 +14,13 @@
 
 # config/feeds/yahoo-prices.yaml: daily prices of the US equities companies from Yahoo Finance. INTERNAL USE ONLY: Yahoo's terms forbid
 # redistributing its prices, so this feed is off as shipped and nothing it pulls is ever committed (docs/guides/WORLD_DATA_GUIDE.md).
-#   python3 tools/drishti.py feed run yahoo-prices --set server=http://localhost:18480
-# The prices are read through a running server's us-equities-prices connector (DRISHTI_US_EQUITIES_PRICES_ENABLED=true).
+#   python3 tools/drishti.py feed run yahoo-prices
+# The prices are worked out by tools/loaders/news/quotes.py with the settings in options.quotes below, and read by the pack's
+# us-equities-price-store (off as shipped) from the capitalmarket lake.
 feed: yahoo-prices
 title: Yahoo Finance daily prices of the US equities companies (internal use only)
 description: >-
-  The daily price history of every us-equities company, read through Drishti's own us-equities-prices connector so the documents have
+  The daily price history of every us-equities company, worked out by Drishti's own quotes source so the documents have
   exactly the pack's shape. For internal use only.
 class: us_equities.YahooPricesFeed     # tools/loaders/external/us_equities.py
 source:
@@ -37,10 +38,21 @@ licence:
   redistribution: internal-only
   internal-only: true
   notes: Yahoo's terms forbid redistributing its prices; the owner approved internal use inside the bank only (2026-10-29)
-keys:
-  token: {env: "${DRISHTI_TOKEN}", required: false}     # the server's API token when its security is on
 datasets:
   price-history: {pack: us-equities, kind: price-history, description: "a company's daily prices"}
 options:
-  server: http://localhost:18480       # the server whose us-equities-prices connector is on
   args: []
+  # the settings of the quotes source (tools/loaders/news/quotes.py; every one is described in tools/loaders/news/README.md).
+  # ${NAME:default} reads the environment variable NAME when it is set: DRISHTI_YFINANCE_URL names a mirror.
+  quotes:
+    base-url: ${DRISHTI_YFINANCE_URL:https://query1.finance.yahoo.com/v8/finance/chart}
+    id-prefix: PX-
+    kind: price-history
+    source-name: us-equities prices (internal use only)
+    range: 1y
+    interval: 1d
+    timeout-seconds: 10
+    cache-ttl-seconds: 300
+    cache-max-symbols: 200
+    user-agent: Drishti us-equities prices (internal use only)
+    benchmark: ${DRISHTI_US_EQUITIES_BENCHMARK:SPY}     # beta and correlation are measured against it (PXH analytics)

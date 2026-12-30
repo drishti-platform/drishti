@@ -13,10 +13,12 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 """The named lakes besides the demo lake (newslake, worldlake, regulators, capitalmarket, referencelake) ship as definitions:
-nothing shipped points at them (the product owner, 2026-11-07: "do not point anything to any of these lakes except the demo lake"), with two
-exceptions by design: the data feeds (config/feeds/*.yaml) name the lake they load (the owner placed them, GLEIF in referencelake), and the
-public-sector module's packs read worldlake and newslake, which their daily feeds fill (docs/guides/WORLD_DATA_GUIDE.md). So those two
-lake files hold exactly those packs' tables, only those packs' connectors (and the feeds) name them, and the other lakes ship empty."""
+nothing shipped points at them (the product owner, 2026-11-07: "do not point anything to any of these lakes except the demo lake"), with three
+exceptions by design: the data feeds (config/feeds/*.yaml) name the lake they load (the owner placed them, GLEIF in referencelake); the
+public-sector module's packs read worldlake and newslake, which their daily feeds fill (docs/guides/WORLD_DATA_GUIDE.md); and two packs
+keep one store each over what their own feed loads, beside their demo-lake store (FEED_STORES: quotes and headlines in newslake, prices
+in capitalmarket). So those lake files hold exactly those connectors' tables, only they (and the feeds) name them, and the other lakes
+ship empty."""
 import pathlib
 import re
 import sys
@@ -29,16 +31,19 @@ if str(ROOT / "tools") not in sys.path:
     sys.path.insert(0, str(ROOT / "tools"))
 from resolved import pack_dir  # noqa: E402  (where a pack is: the Java resolver's answer, tools/resolved.py)
 NAMED = ("newslake", "worldlake", "regulators", "capitalmarket", "referencelake")
-EMPTY = ("regulators", "capitalmarket", "referencelake")
+EMPTY = ("regulators", "referencelake")
 WORD = re.compile(r"\b(" + "|".join(NAMED) + r")\b")
 # the public-sector packs and the lake each one's connector reads (config/packs/<pack>/pack.yaml)
 PUBLIC_SECTOR = {"world-development": "worldlake", "central-banks": "worldlake", "national-statistics": "worldlake", "oecd": "worldlake",
                  "official-news": "newslake", "gdelt-events": "newslake"}
+# the packs with one store over what their own feed loads (the pack: its connector, the lake, the feed), beside their demo-lake store
+FEED_STORES = {"news-and-markets": ("news-feed-store", "newslake", "news-and-markets"),
+               "us-equities": ("us-equities-price-store", "capitalmarket", "yahoo-prices")}
 
 
 def _connectors_lake_tables(lake: str) -> set[str]:
     out = set()
-    for pack, where in PUBLIC_SECTOR.items():
+    for pack in (*PUBLIC_SECTOR, *FEED_STORES):
         m = yaml.safe_load((pack_dir(pack) / "pack.yaml").read_text(encoding="utf-8"))
         for c in (m.get("connectors") or {}).values():
             s = c.get("settings") or {}
@@ -56,8 +61,8 @@ def test_the_empty_lakes_ship_as_definitions_with_no_tables():
             assert not doc.get("tables"), f
 
 
-def test_worldlake_and_newslake_hold_exactly_the_public_sector_tables():
-    for lake in ("worldlake", "newslake"):
+def test_the_read_lakes_hold_exactly_their_connectors_tables():
+    for lake in ("worldlake", "newslake", "capitalmarket"):
         doc = yaml.safe_load(module_layout.resource_file("lakes", f"{lake}.yaml", ROOT).read_text(encoding="utf-8"))
         assert set(doc.get("tables") or {}) == _connectors_lake_tables(lake), lake
         for table, entry in doc["tables"].items():
@@ -77,11 +82,23 @@ def test_each_public_sector_pack_reads_its_lake_and_its_feed_loads_it():
         assert {d["kind"] for d in feed["datasets"].values()} == set(m["kinds"]), pack
 
 
+def test_a_feed_store_reads_the_lake_its_feed_loads_and_only_that_store_leaves_the_demo_lake():
+    for pack, (store, lake, feed) in FEED_STORES.items():
+        m = yaml.safe_load((pack_dir(pack) / "pack.yaml").read_text(encoding="utf-8"))
+        lakes = {name: (c.get("settings") or {}).get("lake") for name, c in m["connectors"].items() if (c.get("settings") or {}).get("lake")}
+        assert lakes.pop(store) == lake and set(lakes.values()) == {"demo"}, pack
+        spec = yaml.safe_load((ROOT / "config" / "feeds" / f"{feed}.yaml").read_text(encoding="utf-8"))
+        assert spec["lake"] == lake, feed
+        kinds = set(m["connectors"][store]["kinds"])
+        assert kinds <= {d["kind"] for d in spec["datasets"].values()}, f"{store} serves a kind its feed {feed} does not load"
+        assert all(m["routes"][k] == store for k in kinds), f"{pack}: what the feed loaded is asked first"
+
+
 def test_nothing_else_shipped_points_at_them():
     places = [*ROOT.glob("config/connectors/*.yaml"), *ROOT.glob("config/engines/*.yaml"), ROOT / "config" / "dataload.yaml",
               *ROOT.glob("config/packs/**/*.yaml"), *ROOT.glob("modules/**/packs/**/*.yaml"), *ROOT.glob("kernel/drishti-server/src/main/resources/**/*.yaml"),
               *ROOT.glob("deploy/stack/*.yaml")]
-    allowed = {pack_dir(p) for p in PUBLIC_SECTOR}         # the public-sector packs' own files
+    allowed = {pack_dir(p) for p in (*PUBLIC_SECTOR, *FEED_STORES)}    # the public-sector packs' own files, and the two feed stores'
     hits = []
     for f in places:
         if not f.is_file() or any(f.is_relative_to(a) for a in allowed):

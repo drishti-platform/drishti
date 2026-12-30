@@ -42,17 +42,14 @@ depends-on:
   packs: []
   connectors:
   - us-equities-groupings
-  - us-equities-prices
+  - us-equities-price-store
   - us-equities-store
   plugins:
   - derived
   - lake
-  - yfinance
   settings:
   - DRISHTI_LAKE_ENABLED
-  - DRISHTI_US_EQUITIES_BENCHMARK
   - DRISHTI_US_EQUITIES_PRICES_ENABLED
-  - DRISHTI_YFINANCE_URL
 sources:
 - name: SEC EDGAR (submissions, company facts XBRL)
   licence: Public domain (US government work)
@@ -70,10 +67,10 @@ sources:
   licence: Public directory, attribution
   internal-only: false
   used-for: the listing market
-- name: Yahoo Finance (us-equities-prices connector, yfinance plugin)
+- name: Yahoo Finance (the yahoo-prices feed)
   licence: Terms forbid redistribution; nothing committed
   internal-only: true
-  used-for: price-history, read live only when the connector is on
+  used-for: price-history, loaded only when a person runs the feed
 refresh: tools/drishti.py feed run us-equities
 generated-by: tools/packgen/us_equities/make.py
 ---
@@ -88,8 +85,8 @@ with the SEC (three lists kept by Drishti: `IDX BANKS-US`, `IDX BANKS-CA`, `IDX 
 annual financials from their XBRL filings (a 10-K, or a foreign bank's 20-F or 40-F in the currency it reports in, `CURRENCY`), their
 LEI, their SIC sector and the indexes and lists they belong to. Banks with no SEC filings (National Bank of Canada, Standard Chartered,
 Nationwide) are not here; the `gleif` pack covers them. No index weights or
-levels, no GICS and no prices are shipped: `price-history` is read live by the `us-equities-prices` connector, off by default and for
-internal use only.
+levels, no GICS and no prices are shipped: `price-history` holds what the `yahoo-prices` feed loaded, off by default and for
+internal use only; a ticker it has not loaded is not held.
 
 The documents are committed as standard test data, one snapshot per kind under `data/testdata/us-equities/<kind>/`;
 `tools/drishti.py lake demo` builds them into the demo lake and the pack's Delta connector `us-equities-store` serves them, so the pack
@@ -151,7 +148,7 @@ Fields, from 3 sample documents:
 | `FILING_IDS` | list of strings |  | link to `filing` |
 | `LATEST_FILING` | date | `2026-11-27` | Date of the latest filing |
 | `SIC_SECTOR` | string | `3571` | link to `sic-sector` |
-| `PRICE_HISTORY` | string | `PX-AAPL` | Id of its price-history document (read live, internal only) |
+| `PRICE_HISTORY` | string | `PX-AAPL` | Id of its price-history document (loaded by the yahoo-prices feed, internal only) |
 | `PROVENANCE` | object |  | Source, retrieval date, licence and URL |
 | `ECONOMY` | string | `ECON-USA` | link to `economy` |
 | `MARKET_WATCH` | string | `CO-AAPL` | link to `listed-company` (in 33%) |
@@ -305,11 +302,11 @@ Links: `COMPANY` → `us-company`.
 
 ### `price-history`
 
-**Price history (live, internal use only)** · mnemonic `PXH` · read through connector `us-equities-prices`.
+**Price history (internal use only)** · mnemonic `PXH` · read through connector `us-equities-price-store`.
 
 **Id:** pattern `^PX-`.
 
-No samples ship: documents are read live from its connector `us-equities-prices` (plugin `yfinance`). The fields its screens show:
+No samples ship: documents are read live from its connector `us-equities-price-store` (plugin `lake`). The fields its screens show:
 
 | Field | Shown as |
 |---|---|
@@ -344,7 +341,7 @@ No samples ship: documents are read live from its connector `us-equities-prices`
 | `EDGAR` | `filing-feed` | EDGAR filings browser |
 | `FILING` | `filing` | SEC filing |
 | `FACT` | `financial-fact` | Financial fact |
-| `PXH` | `price-history` | Price history (live, internal use only) |
+| `PXH` | `price-history` | Price history (internal use only) |
 | `USEQS` | — | The pack's overview: its kinds, how many each holds, an example of each |
 
 Examples:
@@ -369,7 +366,7 @@ Screens (Sutras):
 | `filing` | `filing` | One SEC filing: its company, form, dates, 8-K items and its links on EDGAR (metadata only; the document stays on sec.gov). |
 | `financial-fact` | `financial-fact` | One financial concept of one company (revenue, net income, assets...) over up to ten fiscal years, from its 10-K XBRL filings. |
 | `index-membership` | `index-membership` | An equity index's members (Dow 30, Nasdaq-100, S&P 500) as its tracking ETF reports holding them; a click opens the member's summary beside. |
-| `price-history` | `price-history` | A company's quote, a year of daily prices and their analytics (returns, volatility, beta), read live by the us-equities-prices connector: off as shipped, internal use only. |
+| `price-history` | `price-history` | A company's quote, a year of daily prices and their analytics (returns, volatility, beta), loaded by the yahoo-prices feed: off as shipped, internal use only. |
 | `sic-directory` | `sic-sector` | Every SIC code of the covered companies, by revenue, and revenue by SIC division. |
 | `sic-sector` | `sic-sector` | A sector by its SIC code, computed from the companies when asked: its companies ranked by revenue; a click opens a company's summary beside. |
 | `us-company` | `us-company` | A US listed company: key facts, ten years of annual financials, recent SEC filings and index memberships, from public data. |
@@ -385,11 +382,11 @@ on sec.gov.
 | Wikidata | CC0 | no | index membership, headquarters, founding, websites |
 | GLEIF LEI records | CC0 | no | each company's LEI |
 | Nasdaq Trader symbol directory | Public directory, attribution | no | the listing market |
-| Yahoo Finance (us-equities-prices connector, yfinance plugin) | Terms forbid redistribution; nothing committed | yes | price-history, read live only when the connector is on |
+| Yahoo Finance (the yahoo-prices feed) | Terms forbid redistribution; nothing committed | yes | price-history, loaded only when a person runs the feed |
 
 Every kind's links to its data contract and its example and where its data comes from (an external source and the data feed that pulls it, a generator of synthetic data, or a Drishti engine) are below: *Data contracts* and *Data retrieval*.
 
-External data: SEC EDGAR (submissions, company facts XBRL); Wikidata; GLEIF LEI records; Nasdaq Trader symbol directory; Yahoo Finance (us-equities-prices connector, yfinance plugin) (**internal only**). Each source's URL, licence and data feed are on the External data help page, [docs/guides/WORLD_DATA_GUIDE.md](../../../../docs/guides/WORLD_DATA_GUIDE.md).
+External data: SEC EDGAR (submissions, company facts XBRL); Wikidata; GLEIF LEI records; Nasdaq Trader symbol directory; Yahoo Finance (the yahoo-prices feed) (**internal only**). Each source's URL, licence and data feed are on the External data help page, [docs/guides/WORLD_DATA_GUIDE.md](../../../../docs/guides/WORLD_DATA_GUIDE.md).
 
 ## Enabling and dependencies
 
@@ -400,10 +397,10 @@ The connectors it brings (written once to `config/connectors/<name>.yaml`, then 
 | Connector | Plugin | Kinds | Enabled |
 |---|---|---|---|
 | `us-equities-store` | `lake` | `us-company`, `index-membership`, `filing-feed`, `filing`, `financial-fact` | `${DRISHTI_LAKE_ENABLED:true}` |
-| `us-equities-prices` | `yfinance` | `price-history` | `${DRISHTI_US_EQUITIES_PRICES_ENABLED:false}` |
+| `us-equities-price-store` | `lake` | `price-history` | `${DRISHTI_US_EQUITIES_PRICES_ENABLED:false}` |
 | `us-equities-groupings` | `derived` | `sic-sector` | `${DRISHTI_LAKE_ENABLED:true}` |
 
-Settings (environment variables) its connectors read: `DRISHTI_LAKE_ENABLED`, `DRISHTI_US_EQUITIES_BENCHMARK`, `DRISHTI_US_EQUITIES_PRICES_ENABLED`, `DRISHTI_YFINANCE_URL`.
+Settings (environment variables) its connectors read: `DRISHTI_LAKE_ENABLED`, `DRISHTI_US_EQUITIES_PRICES_ENABLED`.
 
 ## Refreshing the data
 
@@ -425,7 +422,7 @@ Every kind of the pack has a data contract: a YAML file beside the pack (`module
 | `EDGAR` | `filing-feed` | fundamental | `FEED` | One row per edgar filings browser, keyed by FEED. | [EDGAR: EDGAR filings browser](../../../../docs/contracts/packs/us-equities.md#edgar-edgar-filings-browser-filing-feed) (`contracts/filing-feed.contract.yaml`) | [example](../../../../docs/contracts/packs/us-equities.md#example-us-equities-filing-feed) |
 | `FILING` | `filing` | fundamental | `ACCESSION` | One row per sec filing, keyed by ACCESSION. | [FILING: SEC filing](../../../../docs/contracts/packs/us-equities.md#filing-sec-filing-filing) (`contracts/filing.contract.yaml`) | [example](../../../../docs/contracts/packs/us-equities.md#example-us-equities-filing) |
 | `FACT` | `financial-fact` | fundamental | `FACT_ID` | One row per financial fact, keyed by FACT_ID. | [FACT: Financial fact](../../../../docs/contracts/packs/us-equities.md#fact-financial-fact-financial-fact) (`contracts/financial-fact.contract.yaml`) | [example](../../../../docs/contracts/packs/us-equities.md#example-us-equities-financial-fact) |
-| `PXH` | `price-history` | fundamental | — | One row per price history (live, internal use only), keyed by a key to be confirmed. | [PXH: Price history (live, internal use only)](../../../../docs/contracts/packs/us-equities.md#pxh-price-history-live-internal-use-only-price-history) (`contracts/price-history.contract.yaml`) | — (no test data) |
+| `PXH` | `price-history` | fundamental | — | One row per price history (internal use only), keyed by a key to be confirmed. | [PXH: Price history (internal use only)](../../../../docs/contracts/packs/us-equities.md#pxh-price-history-internal-use-only-price-history) (`contracts/price-history.contract.yaml`) | — (no test data) |
 
 *Class*: **fundamental** data is delivered by a source system and stored; **input** is stored data an engine reads; **computed** is worked out by Drishti when asked and never stored by a source; **drishti-owned** is kept by Drishti itself.
 
@@ -441,7 +438,7 @@ Where each kind's data comes from, how it reaches the lake and how to check it. 
 | `EDGAR` | `filing-feed` | external: SEC EDGAR: tickers, submissions, XBRL company facts (public domain (US Government work); EDGAR fair access policy) — refreshed by `drishti.py feed run us-equities` | `data/testdata/us-equities/filing-feed/` → `lake demo` → connector `us-equities-store` |
 | `FILING` | `filing` | external: SEC EDGAR: tickers, submissions, XBRL company facts (public domain (US Government work); EDGAR fair access policy) — refreshed by `drishti.py feed run us-equities` | `data/testdata/us-equities/filing/` → `lake demo` → connector `us-equities-store` |
 | `FACT` | `financial-fact` | external: SEC EDGAR: tickers, submissions, XBRL company facts (public domain (US Government work); EDGAR fair access policy) — refreshed by `drishti.py feed run us-equities` | `data/testdata/us-equities/financial-fact/` → `lake demo` → connector `us-equities-store` |
-| `PXH` | `price-history` | external: Yahoo Finance daily prices (the us-equities-prices connector) (Yahoo terms: personal use, no redistribution; **internal only**) — refreshed by `drishti.py feed run us-equities` | read live by connector `us-equities-prices` (plugin `None`) when it is switched on; nothing is committed |
+| `PXH` | `price-history` | external: Yahoo Finance daily prices (the yahoo-prices feed) (Yahoo terms: personal use, no redistribution; **internal only**) — refreshed by `drishti.py feed run us-equities` | read live by connector `us-equities-price-store` (plugin `None`) when it is switched on; nothing is committed |
 
 ### External sources
 
@@ -451,9 +448,9 @@ Where each kind's data comes from, how it reaches the lake and how to check it. 
 | Wikidata: index membership and company facts | https://query.wikidata.org/sparql | CC0 1.0 | no | `python3 tools/drishti.py feed run us-equities -- wikidata` |
 | Nasdaq Trader symbol directory | https://www.nasdaqtrader.com/dynamic/SymDir/ | public symbol directory files | no | `python3 tools/drishti.py feed run us-equities -- nasdaq` |
 | GLEIF LEI records (each company's LEI) | https://api.gleif.org/api/v1 | CC0 1.0 | no | `python3 tools/drishti.py feed run us-equities -- gleif` |
-| Yahoo Finance daily prices (the us-equities-prices connector) | https://finance.yahoo.com | Yahoo terms: personal use, no redistribution | **yes** | `python3 tools/drishti.py feed run us-equities -- prices` |
+| Yahoo Finance daily prices (the yahoo-prices feed) | https://finance.yahoo.com | Yahoo terms: personal use, no redistribution | **yes** | `python3 tools/drishti.py feed run us-equities -- prices` |
 
-**Internal only:** Yahoo Finance daily prices (the us-equities-prices connector). The terms restrict reuse or forbid redistribution: the data is for internal demonstrations only, never written into a committed folder without `--internal-ok`, and must be raised with the owner before any client or external use.
+**Internal only:** Yahoo Finance daily prices (the yahoo-prices feed). The terms restrict reuse or forbid redistribution: the data is for internal demonstrations only, never written into a committed folder without `--internal-ok`, and must be raised with the owner before any client or external use.
 
 Run these from the Drishti folder (the repository root, or the install folder of a release).
 
@@ -472,7 +469,7 @@ The same with the Python you run Drishti with: `python3 tools/drishti.py feed ru
 
 - **The lake.** `python3 tools/drishti.py lake demo` reads `data/testdata/testdata.yaml` and writes every dataset (test data, the committed public-data snapshots) into `<data>/delta/<domain>/<kind>/`, where the pack's Delta connector serves it; a computed kind needs nothing loaded. `lake build` loads your own large JSON exports the same way ([Command line](../../../../docs/guides/CLI_REFERENCE.md)).
 - **Checking.** `python3 tools/contracts.py check` compares every contract with the pack and its data; each generator's `--check` (above) fails when the committed files differ from what it would write; in the console, `<MNEMONIC> <GO>` lists a kind and the pack's code opens its overview with the count of each kind.
-- **Offline.** Everything committed works without a network: the test data and the public-data snapshots are in the repository and `lake demo` reads only them. A data feed runs offline from its download cache (`--offline`); a connector that reaches the internet (news, yfinance, the public-data feeds) is off as shipped and never starts on a machine configured offline (`drishti.offline.plugins`).
+- **Offline.** Everything committed works without a network: the test data and the public-data snapshots are in the repository and `lake demo` reads only them. A data feed runs offline from its download cache (`--offline`); a connector that reaches the internet (the public-data feeds) is off as shipped and never starts on a machine configured offline (`drishti.offline.plugins`).
 
 ## See also
 

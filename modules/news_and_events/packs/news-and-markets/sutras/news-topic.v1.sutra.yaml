@@ -16,15 +16,15 @@ rachana: 1.9
 sutra: news-topic
 version: 1
 libraries: [core@1]
-description: "A topic and the news about it: headlines (newest first) with their publishers and links, a count by source, and how the headlines were chosen. The headlines are computed on demand by the news connector."
+description: "A topic and the news about it: headlines (newest first) with their publishers and links, a count by source, and how the headlines were chosen. The headlines are loaded by the news-and-markets feed."
 doc:
   summary: "A news topic: its headlines newest first, a count by source, how they were chosen and everything the feed returned."
   description: >-
     One page per topic (a central bank, an economy, a theme): the headlines about it newest first with their publishers and
     links, the count of headlines by source, how the headlines were chosen (each relevance step, what it kept and dropped),
     everything the feed returned for the name with no relevance filter, a note on where the headlines come from, how the view
-    was built and its links (F7 opens the news page). The headlines are computed on demand by the news connector, or served
-    from the demo lake's snapshot while it is off. The strip gives the topic, its category, other names and edition.
+    was built and its links (F7 opens the news page). The headlines are loaded by the news-and-markets feed, or served
+    from the demo lake's snapshot until it has run. The strip gives the topic, its category, other names and edition.
   params: {}
   emits: []
   expects: []
@@ -103,7 +103,7 @@ panels:
         - { label: Link, bind: "@.LINK" }
   - use: explainer-note@1
     with: { title: "About these headlines", area: right,
-            text: "Sample pack. Headlines are fetched when this page opens, by the news connector, from Google News; turning it on (Admin, Connectors: news) sends the name of this topic to Google. While the connector is off (its shipped state) or the server runs in offline mode (DRISHTI_OFFLINE=true), the demo lake serves a captured snapshot of the same headlines (the news page, F7, says when it was captured), and without a lake the tables above stay empty." }
+            text: "Sample pack. Headlines come from Google News, loaded into the lake by the news-and-markets feed, which a person runs (feed run news-and-markets); the server itself never calls out. Running it sends the names of the topics to Google. Until the feed has run, the demo lake serves a captured snapshot of the same headlines (the news page, F7, says when it was captured), and without a lake the tables above stay empty. A topic outside the feed's list is not held until it is added to the feed's scope." }
   - { use: data-provenance@1 }
   - { use: linked-entities@1 }
 keys: { F7: "link($.NEWS_ID, 'news')", F9: raw }

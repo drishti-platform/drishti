@@ -1389,7 +1389,7 @@ What each layout allows.
 | **aerospike** (an Aerospike lake) | a record per row, in the table's set; the commit log lists the segments of a version | the lake read API: `days()` from the version's segments, the ids from the directory records, rows by key | the table version |
 | **redis** (`RedisLayout`) | a compressed document per entity per date, **each entity's days**, a day's current generation | `days()` from the entity's days, then one pipelined `MGET` for the dates; it holds the recent days only, so the router asks Delta for the rest (section 9.3) | 1 |
 | **file** (`FileSourcePlugin`, `JsonlDay`: `<root>/<yyyy-MM-dd>/<kind>.jsonl` indexed with byte offsets) | a dated folder per day | `days()` = dated folders in range whose day index holds the id (indexes are cached by `index-cache-mb`); a positioned read per day | `null` (generation = file time) |
-| **s3** (`S3SourcePlugin`), **rest**, **feeds**, **news**, **kafka**, **rabbitmq**, **activemq**, **yfinance**, **demo** | current data or a stream | the default; most are undated (`capabilities().dated()` false), so the kind has no daily history unless the pack declares an embedded `series:` (yfinance's documents carry recent prices) | none |
+| **s3** (`S3SourcePlugin`), **rest**, **feeds**, **kafka**, **rabbitmq**, **activemq**, **demo** | current data or a stream | the default; most are undated (`capabilities().dated()` false), so the kind has no daily history unless the pack declares an embedded `series:` (a quote document carries recent prices) | none |
 
 A connector that cannot do better simply does not override `history`. The contract test (section 19.2) holds every one of them to the
 same answers.
@@ -1807,7 +1807,6 @@ Other connectors, reviewed against the rule that each format or protocol comes f
 | 4 | `jdbc` `QueryMode.plain` | `TIMESTAMP WITHOUT TIME ZONE` depends on the JVM zone | small: `getObject(i, LocalDateTime.class)` |
 | 5 | `jdbc` `QueryMode`, `JdbcWrites` | Two hand-written named-parameter parsers miss comments and `$$` bodies | small: one tokenizer with tests |
 | 6 | `file` `CsvReader`, `feeds` `Feeds` | Hand-written CSV parsers (embedded newlines, `""` escapes, leading zeros) | small: Apache Commons CSV, or remove the file CSV path (already deprecated) |
-| 7 | `news` `RssParser` | Regex HTML stripping; RFC 822 zones such as `EST` yield a null date | small: jsoup and a zone-tolerant parser |
 | 8 | `rest` `RestSourcePlugin` | 3xx and 204 reach the JSON parser | small: treat as errors or follow |
 | 9 | `duckdb`, `file` `JsonlDay` | JSON needle not encoded: ids with quotes or backslashes miss | small: Jackson-encoded needle |
 | 11 | `feeds` `Feeds` | ECB CNY relabelled CNH; par yield published as `zeroRate`; unencoded URL parameters | small: per item |
@@ -1850,7 +1849,7 @@ for the same business date, and each panel says on its own if its source failed.
 |---|---|---|---|---|---|
 | **static** | read stored records | in the store, written by a loader | yes, from the store's dated partitions | only when a new load is published (the data version moves) | `delta`, `iceberg`, `jdbc`, `duckdb`, `cassandra`, `file` |
 | **live** | read the latest value and subscribe to its changes | in a stream or a cache fed by one | through a lake behind it, if any | yes, every message | `kafka`, `rabbitmq`, `activemq`, `redis` in subscribe mode |
-| **on-demand** | call a service; the id is the question | nowhere: the answer is fetched or worked out per call, then cached | only if the service can answer for a date | no | `news`, `yfinance`, `rest` |
+| **on-demand** | call a service; the id is the question | nowhere: the answer is fetched or worked out per call, then cached | only if the service can answer for a date | no | `rest` |
 | **reactive** (new) | **run a computation** parameterised by the request, over data read from other connectors | the result is computed, stamped and cached; nothing is stored unless the connector says so | yes: the computation is run on the inputs **as of** the picked date | **yes: the result is recomputed and pushed when a declared trigger fires** | planned: `sum-engine` |
 
 - The first three exist today and do not change. Writing `mode:` in their connector files is optional (the plugin's manifest already

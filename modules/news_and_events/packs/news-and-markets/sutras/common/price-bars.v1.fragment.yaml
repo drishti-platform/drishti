@@ -23,7 +23,7 @@ doc:
   summary: "Every bar of a price history as a table: date, open, high, low, close and volume."
   description: >-
     A price history one row a bar, in the order of the list: its date, open, high, low and close as prices and its
-    volume as a whole number. It reads the yfinance connector's HISTORY rows (DATE, OPEN, HIGH, LOW, CLOSE, VOLUME).
+    volume as a whole number. It reads the quote's HISTORY rows (DATE, OPEN, HIGH, LOW, CLOSE, VOLUME).
     Use it under a closing price line, for the reader who wants the numbers.
   params:
     id: { type: id, default: bars, meaning: "The panel id, unique on the screen" }

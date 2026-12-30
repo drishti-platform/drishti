@@ -71,10 +71,10 @@ where a date is several files (the funds' holdings). `tools/lake/feedfiles.py` w
 4. **Start** the server and the console (`python3 tools/drishti.py start server`, then the console; see [the Deployment and QA guide](../../docs/DEPLOYMENT_AND_QA_GUIDE.md)). The server reads the demo lake, `data/delta/demo`, by default (`DRISHTI_DELTA_ROOT` moves it). Start it with the samples off
    (`DRISHTI_DEMO_ENABLED=false`) so every page reads the lakes; with the samples on, a sample answers before the lake for an id both hold.
 
-   Set **offline mode** (`DRISHTI_OFFLINE=true`) on a machine without internet: the server never reaches it, the news and
-   yfinance connectors stay **off (offline mode)** in Admin → Connectors, and the news-and-markets pack's quotes and headlines come
-   from the committed snapshot ([below](#the-market-snapshot-news-and-markets-offline)). On a machine with internet, set it to `false`
-   (and enable the live connectors) to see live quotes and headlines instead.
+   Set **offline mode** (`DRISHTI_OFFLINE=true`) on a machine without internet: the server never reaches it and the public-data
+   feed connectors stay **off (offline mode)** in Admin → Connectors. The news-and-markets pack's quotes and headlines come
+   from the committed snapshot either way ([below](#the-market-snapshot-news-and-markets-offline)): the server never fetches them.
+   For newer ones, run the feed on a machine with internet (`python3 tools/drishti.py feed run news-and-markets`).
 
    The lakes are daily snapshots: they do not tick, so on these servers a live visual's chip says **Listening** (following, nothing has
    changed) rather than **Live**.
@@ -154,9 +154,9 @@ rules (mode replace).
 
 ## The market snapshot (news-and-markets, offline)
 
-The news-and-markets pack computes its quotes (Yahoo Finance, the `yfinance` connector) and headlines (Google News, the `news`
-connector) when a page opens: with no internet they would be empty. So the repository keeps a **real snapshot**, captured through
-those same connectors, which the pack serves from the demo lake when the live connectors are off or the server runs in offline mode:
+The news-and-markets pack's quotes (Yahoo Finance) and headlines (Google News) are loaded by its feed, which a person runs
+(`tools/loaders/news/quotes.py` and `headlines.py`); the server never fetches them. So that the pack shows data before any feed run,
+and with no internet, the repository keeps a **real snapshot**, captured by the same two sources, which the pack serves from the demo lake:
 
 | File | Documents | What |
 |---|---|---|
@@ -172,12 +172,12 @@ those same connectors, which the pack serves from the demo lake when the live co
   unofficial and its terms restrict use. Before showing the demo outside the organisation, raise this again.
 - **In the lake.** `lake demo` writes both into `news/quote` and `news/news` (the same snapshot on each of the sixty days, never
   re-dated); the pack's `news-store` connector serves them beside the topics and companies.
-- **Offline mode.** `DRISHTI_OFFLINE=true` keeps the `news`, `yfinance`
-  and `feed` connectors from starting, whatever their files say: nothing tries the network, and Admin → Connectors shows them
+- **Offline mode.** `DRISHTI_OFFLINE=true` keeps the public-data `feed` connectors from starting, whatever their files say:
+  nothing tries the network, and Admin → Connectors shows them
   **off (offline mode)** with `news-store` RUNNING ([CONFIGURATION](../../docs/admin/CONFIGURATION.md#drishtioffline--offline-mode-no-internet)).
   The company page (`/v/listed-company/CO-AAPL`: quote, closing-price chart, headlines), the topic pages (`/v/news-topic/TOPIC-FED`),
-  `QUOTE QUOTE-MSFT`, `NEWS NEWS-Federal_Reserve` and search look as they do live. A name or ticker outside the snapshot (`NEWS-Anything`)
-  is *not found* offline.
+  `QUOTE QUOTE-MSFT`, `NEWS NEWS-Federal_Reserve` and search read the snapshot. A name or ticker outside it (`NEWS-Anything`)
+  is **not held**: add it to the feed's scope (`feed run news-and-markets -- --scope NEWS-Anything`) and it is held after that run.
 - **world-economy** has its own snapshot under `world-economy/<kind>/` (real World Bank, IMF, Factbook and UNDP figures, written by
   `drishti.py feed run world-economy --snapshot --internal-ok`), built into `macro/` and `civic/`; it has no live connector.
 
@@ -188,12 +188,11 @@ python3 tools/drishti.py testdata capture-market            # about four minutes
 python3 tools/drishti.py testdata capture-market --dry-run  # what it would fetch: 20 quotes, 71 news ids
 ```
 
-It starts a scratch server from the jar (its own port, 18977 by default, and folders under `<data>/build/capture-market`, removed at
-the end) with only this pack, the two live connectors on (quote history `--range 1y`) and the lake off, then fetches each document
-through the server's raw endpoint, two seconds apart (`--delay`, never less), trying again after 5, 10, 20 and 40 s on a 429 or a
-server error. `--server URL` uses a server you run instead. It replaces the older snapshot, updates `testdata.yaml` and prints the
+It works each document out with the pack's two Python sources (`tools/loaders/news/quotes.py` and `headlines.py`; no server, no
+jar), with the settings of the pack's connector templates and the quote history over `--range 1y`, two seconds apart (`--delay`,
+never less), trying again after 5, 10, 20 and 40 s on a 429 or a server error, and says each source's health at the end. It replaces the older snapshot, updates `testdata.yaml` and prints the
 sizes; then run `lake demo` and commit `data/testdata`. Exit 0 all captured, 2 some ids missing (the rest written), 1 nothing.
-Guarded by `tools/testdata/test_capture_market.py` (a stub server, never the internet) and `test_testdata.py`.
+Guarded by `tools/testdata/test_capture_market.py` and `tools/loaders/news/tests` (local stand-ins, never the internet) and `test_testdata.py`.
 
 <a id="public-data-us-equities-and-gleif"></a>
 
@@ -222,8 +221,8 @@ and the docs (`tools/testdata/test_public_data_pattern.py` guards that nothing i
 <!-- BEGIN public-data table (tools/testdata/publicsnap.py) -->
 | Pack | Kind | Files | Rows | Source | Date | Refresh |
 |---|---|---|---|---|---|---|
-| `news-and-markets` | `quote` | `news-and-markets/quote/quote.2026-11-27.jsonl.gz` | 20 | Yahoo Finance (yfinance connector) | 2026-11-27 | `python3 tools/drishti.py testdata capture-market (quote, news); python3 modules/news_and_events/packs/news-and-markets/tools/make_samples.py (lists)` |
-| `news-and-markets` | `news` | `news-and-markets/news/news.2026-11-27.jsonl.gz` | 71 | Google News (news connector) | 2026-11-27 | `python3 tools/drishti.py testdata capture-market (quote, news); python3 modules/news_and_events/packs/news-and-markets/tools/make_samples.py (lists)` |
+| `news-and-markets` | `quote` | `news-and-markets/quote/quote.2026-11-27.jsonl.gz` | 20 | Yahoo Finance (quotes.py) | 2026-11-27 | `python3 tools/drishti.py testdata capture-market (quote, news); python3 modules/news_and_events/packs/news-and-markets/tools/make_samples.py (lists)` |
+| `news-and-markets` | `news` | `news-and-markets/news/news.2026-11-27.jsonl.gz` | 71 | Google News (headlines.py) | 2026-11-27 | `python3 tools/drishti.py testdata capture-market (quote, news); python3 modules/news_and_events/packs/news-and-markets/tools/make_samples.py (lists)` |
 | `us-equities` | `us-company` | `us-equities/us-company/us-company.2026-11-27.jsonl.gz` | 2,508 | SEC EDGAR, Nasdaq Trader, GLEIF and Wikidata (drishti.py feed run us-equities) | 2026-11-27 | `python3 tools/drishti.py feed run us-equities --snapshot` |
 | `us-equities` | `index-membership` | `us-equities/index-membership/index-membership.2026-11-27.jsonl.gz` | 7 | SEC EDGAR, Nasdaq Trader, GLEIF and Wikidata (drishti.py feed run us-equities) | 2026-11-27 | `python3 tools/drishti.py feed run us-equities --snapshot` |
 | `us-equities` | `filing-feed` | `us-equities/filing-feed/filing-feed.2026-11-27.jsonl.gz` | 6 | SEC EDGAR, Nasdaq Trader, GLEIF and Wikidata (drishti.py feed run us-equities) | 2026-11-27 | `python3 tools/drishti.py feed run us-equities --snapshot` |

@@ -17,14 +17,14 @@
 rachana: 1.7
 fragment: snapshot-note
 version: 1
-description: "A note, only on a snapshot, that the data is served offline from the demo lake, not live."
+description: "A note, only on a snapshot, that the data is the demo lake's committed snapshot, not a feed run."
 params: { id: snapshot, title: Snapshot, area: '' }
 doc:
-  summary: "A note, only on a snapshot, that the data is served offline from the demo lake, not live."
+  summary: "A note, only on a snapshot, that the data is the demo lake's committed snapshot, not a feed run."
   description: >-
     Shown only when the record carries SNAPSHOT (the demo lake's captured quotes and headlines): the snapshot's label
-    and that it is served offline from the demo lake (news-store), because the live connector is off or the server runs
-    offline. Use it on any page the news or yfinance connector answers.
+    and that it is served from the demo lake's committed snapshot (news-store), not from a run of the news-and-markets feed.
+    Use it on any page of the news and quote kinds.
   params:
     id: { type: id, default: snapshot, meaning: "The panel id, unique on the screen" }
     title: { type: text, default: Snapshot, meaning: "The title over the note" }
@@ -40,4 +40,4 @@ panels:
     title: "%{title}"
     area: %{area}
     when: "nonblank($.SNAPSHOT)"
-    text: "${$.SNAPSHOT}. Served offline from the demo lake (news-store), not live: the live connector is off or the server runs in offline mode (DRISHTI_OFFLINE=true)."
+    text: "${$.SNAPSHOT}. Served from the demo lake's committed snapshot (news-store), not from a feed run: run the news-and-markets feed for newer data."

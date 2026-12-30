@@ -21,8 +21,8 @@ version: '1.0'
 class: fundamental
 status: active
 title: Listed company
-description: 'A listed company: its live quote and price history (yfinance connector) and its news headlines (news connector), both computed on
-  demand.'
+description: 'A listed company: its quote and price history (Yahoo Finance) and its news headlines (Google News), both loaded by the news-and-markets
+  feed.'
 source: reference
 grain: One row per listed company, keyed by COMPANY_ID.
 key:
@@ -57,7 +57,7 @@ fields:
 - name: ALIASES
   type: text list
   presence: required
-  description: 'Other names of the company the news connector accepts in a headline (its relevance step); ALIAS_TEXT is the same list as text.'
+  description: 'Other names of the company the headlines source accepts in a headline (its relevance step); ALIAS_TEXT is the same list as text.'
 - name: ALIAS_TEXT
   type: text
   presence: required

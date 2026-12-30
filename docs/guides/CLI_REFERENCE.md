@@ -71,7 +71,7 @@ codes and, where it helps scripts, `--json`.
 | `pack` | `make`, `new`, `regenerate`, `diff`, `catalogue`, `i18n`, `check`, `about-check`, `bundle`, `verify`, `deploy`, `rollback`, `publish`, `keygen`, `install` | `tools/packgen/pack_from_jsonl.py`, the Java tool, `tools/packreg/packreg.py`; REST for `install` | [5](#5-pack-make-new-regenerate-diff-catalogue-i18n-check-about-check-bundle-verify-deploy-rollback-publish-keygen-install) |
 | `data` | `profile`, `ingest`, `load`, `landed`, `loads`, `get` | `tools/ingest_jsonl.py`, `tools/storeload.py`; REST for `landed`, `loads`, `get` | [6](#6-data-profile-ingest-and-load) |
 | `dataload` | `status`, `run`, `retry`, `ready`, `undo` (the data inbox) | REST | [6](#dataload-the-data-inbox) |
-| `testdata` | `capture-market` | a scratch server and the market connectors | [6](#testdata-capture-market-the-market-snapshot-for-offline-demos) |
+| `testdata` | `capture-market` | internet (no server) | [6](#testdata-capture-market-the-market-snapshot-for-offline-demos) |
 | `lake` | `build`, `scan`, `status`, `publish`, `demo`, `show`, `check`, `maintain`, `undo`, `memory` | `tools/lake/`; the server jar's writer and parallel loader | [7](#7-lake-a-large-json-export-into-a-delta-lake) |
 | `server`, `admin` | `server health`, `caches`, `packs`, `commands`, `smoke`, `engines`, `blas`; `admin capacity` (also `admin engines`, `admin blas`) | REST `/api/v1/admin/...` (an administrator) | [8](#8-server-health-and-packs) |
 | `hot` | `status`, `load`, `pin`, `unpin`, `delete`, `schedules`, `health` | REST `/api/v1/admin/hot` (an administrator, audited) | [8](#hot-the-hot-memory) |
@@ -1513,8 +1513,8 @@ Exit `0`, `1` when the server refuses (an internal-only dataset where it is refu
 ### `testdata capture-market`: the market snapshot for offline demos
 
 On a machine with internet, captures the news-and-markets pack's real quotes (the twenty companies, a year of daily bars) and
-headlines (the companies and the fifteen topics) through Drishti's own `yfinance` and `news` connectors, on a scratch server it starts
-from the built jar (`--server URL` uses yours), two seconds apart with backoff on 429, into
+headlines (the companies and the fifteen topics) with the pack's two Python sources (`tools/loaders/news/quotes.py` and
+`headlines.py`; no server), two seconds apart with backoff on 429, into
 `data/testdata/news-and-markets/{quote,news}/<kind>.<date>.jsonl.gz` (`quote.2026-10-18.jsonl.gz`); `lake demo` then builds them into the tables `news-store`
 serves offline (`DRISHTI_OFFLINE=true`). `--dry-run` lists the 91 ids without fetching. Everything else:
 [data/testdata/README.md](../../data/testdata/README.md#the-market-snapshot-news-and-markets-offline).
@@ -2000,9 +2000,9 @@ summary says how many signals the server took, how many it **refused** (an HTTP 
 many it **did not answer** within 30 s (busy, not a refusal), and how long the signals took beside the build. Everything about the data and the five-step quick start is in [data/testdata/README.md](../../data/testdata/README.md).
 
 `drishti.py testdata capture-market` refreshes the committed market snapshot that `lake demo` builds for offline demos
-(`data/testdata/news-and-markets/{quote,news}`): it starts a scratch server (or uses `--server`) and fetches the twenty companies'
-quotes with a year of daily history (`--range`) and the companies' and topics' headlines through Drishti's own yfinance and news
-connectors, politely (`--delay`); `--only quote|news` takes one of the two, `--dry-run` says what it would fetch. It needs internet;
+(`data/testdata/news-and-markets/{quote,news}`): it fetches the twenty companies'
+quotes with a year of daily history (`--range`) and the companies' and topics' headlines with the pack's Python sources,
+politely (`--delay`); `--only quote|news` takes one of the two, `--dry-run` says what it would fetch. It needs internet;
 the snapshot it writes is real data from Yahoo Finance and Google News, for internal demos only.
 
 Further options:
@@ -2819,16 +2819,15 @@ $ python3 tools/drishti.py connector list
   fred-feed          file    feed      rate-fixing                                                  disabled        market_data
   macro-store        file    delta     economy,macro-indicator,economic-forecast +4                 running         world-economy
   market-store       file    delta     ir-curve,repo-curve,fx-spot +17                              running         market_data
-  news               file    news      news                                                         disabled        news-and-markets
-  news-store         file    delta     news-topic,listed-company                                    running         news-and-markets
+  news-feed-store    file    delta     news,quote                                                   disabled        news-and-markets
+  news-store         file    delta     news-topic,listed-company,news,quote                         running         news-and-markets
   nyfed-sofr-feed    file    feed      rate-fixing                                                  disabled        market_data
   reference-store    file    delta     counterparty,counterparty-group,issuer +7                    running         core
   us-treasury-feed   file    feed      ir-curve                                                     disabled        market_data
-  yfinance           file    yfinance  quote                                                        disabled        news-and-markets
   ...
 ```
 
-(A few rows of a stock install after `lake demo`; the feeds, `news` and `yfinance` ship disabled.) The `origin` is `file` (a file in the folder), `pack` (a
+(A few rows of a stock install after `lake demo`; the feeds and `news-feed-store` ship disabled.) The `origin` is `file` (a file in the folder), `pack` (a
 pack's template that has no file yet) or `application` (the deprecated `drishti.sources.connectors` of the server's own configuration, then flagged
 `deprecated` under the table).
 

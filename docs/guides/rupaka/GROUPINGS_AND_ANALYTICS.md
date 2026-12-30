@@ -38,7 +38,7 @@ These pages are **computed from the fundamental data when they are opened**, nev
 | `SIC` (`sic-sector`) | a SIC sector: its companies, revenue, net income | every us-equities company | `us-equities-groupings` |
 | `ECG` (`country-group`) | a World Bank region, income group or the world | every economy | `macro-groupings` |
 | `USEQ` ratios (`us-company`), `FACT` changes, `IDX` totals | net margin, revenue growth, a fact's change on the year, an index's members' revenue and divisions | the company's financial facts, the index's members | the page itself |
-| `PXH` analytics (`price-history`) | returns, volatility, drawdown, beta | the price history just read | the price connector (`yfinance`) |
+| `PXH` analytics (`price-history`) | returns, volatility, drawdown, beta | the price history just read | the yahoo-prices feed (`tools/loaders/news/quotes.py`) |
 
 The rule is the one the implementation plan
 sets for every computed measure: **fundamental data is kept as it is; whatever can be derived from it is computed when asked and never
@@ -239,7 +239,7 @@ its inputs. The machine-readable contracts are `modules/<module>/packs/<pack>/co
 | `sic-sector` | SIC | `us-equities-groupings` (derived) | `SIC`: a four-digit code, or `ALL` | `us-company` | as above |
 | `country-group` | ECG | `macro-groupings` (derived) | `GROUP_ID`: `ECG-<World Bank code>` | [`economy`](../../contracts/packs/world-economy.md#example-world-economy-economy) | as above |
 | USEQ ratios | USEQ | none: the `us-company` page | `TICKER` | `us-company` | the company record's |
-| PXH analytics | PXH | `us-equities-prices` (yfinance) | `PX-<ticker>` | the price history read live | the request (live only) |
+| PXH analytics | PXH | `us-equities-price-store` (what the yahoo-prices feed loaded) | `PX-<ticker>` | the price history the feed read | the feed's run |
 | FACT changes, IDX totals | FACT, IDX | none: the pages | `FACT_ID`, `INDEX` | `financial-fact`, `index-membership` | the record's |
 
 Every derived page also carries `id` (the key), `derivedFrom` (the kind it groups), `memberCount` and the member ids (`MEMBER_LEIS`,
@@ -365,7 +365,7 @@ ratios are not on the record any more. The same way:
 
 ### 15. The PXH analytics
 
-Computed by the price connector (the `yfinance` plugin, `PriceAnalytics`) from the daily closes it has just read, in the field `ANALYTICS`:
+Computed by the yahoo-prices feed (`tools/loaders/news/quotes.py`, `analytics`) from the daily closes it has just read, in the field `ANALYTICS`:
 
 | Field | Formula |
 |---|---|
@@ -456,10 +456,11 @@ The code: `kernel/drishti-engine/.../source/derived/DerivedKind.java` (grouping,
 
 ### 18. The price analytics
 
-PXH's prices are read live, never stored; the analytics are worked out in the same step, by the `yfinance` plugin
-(`plugins/drishti-connectors/.../PriceAnalytics.java`), from the history it has just parsed, and the benchmark's history read
-through the same cache. The connector `us-equities-prices` is **off as shipped** and **internal use only**: switching it on sends each
-ticker opened to Yahoo Finance, and the prices and everything computed from them may not be redistributed.
+PXH's prices are loaded by the yahoo-prices feed, never committed; the analytics are worked out in the same step, by the feed's
+quotes source (`tools/loaders/news/quotes.py`), from the history it has just parsed, and the benchmark's history read
+through the same cache. The feed and the store that reads its lake, `us-equities-price-store`, are **off as shipped** and **internal
+use only**: running the feed sends each company's ticker to Yahoo Finance, and the prices and everything computed from them may not be
+redistributed. A ticker the feed has not loaded is not held.
 
 ### 19. Where the inputs come from
 
@@ -468,7 +469,7 @@ ticker opened to Yahoo Finance, and the prices and everything computed from them
 | LEIG, LEIC | `lei-entity`: `LEI_GROUP`, `DIRECT_PARENT`, `LEI_COUNTRY`, `RENEWAL_LATE`, `REGISTRATION_STATUS`, `GLEIF_GROUP_SIZE`, ... | GLEIF golden copy level 1 and 2, LEI API, mapping files (CC0) | `drishti.py feed run gleif` (`gleif.sh`, `publicdata-gleif.ps1`) → `tools/packgen/gleif/make.py` |
 | SIC, USEQ ratios | `us-company`: `SIC`, `SIC_DESCRIPTION`, `CURRENCY`, `REVENUE`, `NET_INCOME`, `FISCAL_YEAR`, `FINANCIALS[]` | SEC EDGAR submissions and XBRL company facts (public domain) | `drishti.py feed run us-equities` (`us-equities.sh`) → `tools/packgen/us_equities/make.py` |
 | ECG | `economy`: `REGION_GROUP`, `INCOME_GROUP`, `GDP_USD_BN`, `POPULATION_M`, `GROWTH`, `INFLATION`, `YEAR`, `GDP_PATH` | World Bank WDI (CC BY 4.0), IMF WEO (internal demonstrations only), CIA Factbook | `drishti.py feed run world-economy` (`world-economy.sh`) → `tools/realdata/realdata.py` → `tools/packgen/world/make.py` |
-| PXH analytics | the price history read live | Yahoo Finance's public chart endpoint (internal use only) | none: live, off as shipped |
+| PXH analytics | the price history the feed read | Yahoo Finance's public chart endpoint (internal use only) | `drishti.py feed run yahoo-prices` (off as shipped) |
 | FACT changes, IDX totals | `financial-fact` `HISTORY[]`, `index-membership` `ROWS[]` | SEC EDGAR, Wikidata | `drishti.py feed run us-equities` |
 
 The refresh scripts **write no computed figure**: the gleif generator writes no `lei-group` or `lei-country` snapshot and an
@@ -513,7 +514,7 @@ Each dataset: what it is for, whether it is required and where its sample lives,
 | [`economy`](#224-economy-the-economies) | each economy's region, income group, GDP and population | for ECG | no sample in the demo data | [13](#13-country-group) |
 | [`financial-fact`](#225-financial-fact-the-reported-facts) | a reported figure's `HISTORY[]` | for FACT changes | `us-equities/financial-fact/financial-fact.*.jsonl.gz` | — |
 | [`index-membership`](#226-index-membership-the-index-members) | an index's members, `ROWS[]` | for IDX totals | `us-equities/index-membership/index-membership.*.jsonl.gz` | — |
-| [`price-history`](#227-price-history-live-price-history) | a ticker's prices, read live | for PXH (off as shipped) | no sample in the demo data | [15](#15-the-pxh-analytics) |
+| [`price-history`](#227-price-history-price-history) | a ticker's prices, loaded by the yahoo-prices feed | for PXH (off as shipped) | no sample in the demo data | [15](#15-the-pxh-analytics) |
 
 These are the inputs; every grouping and analytic is computed from them when asked ([section 19](#19-where-the-inputs-come-from)).
 
@@ -554,12 +555,12 @@ An index's members (`ROWS[]`): the IDX page's totals.
 - **Data contract:** [`index-membership`](../../contracts/packs/us-equities.md#idx-index-members-index-membership) (IDX), key `INDEX`; 5 fields, 5 required; the file [`index-membership.contract.yaml`](../../../modules/external_data/packs/us-equities/contracts/index-membership.contract.yaml).
 - **Example:** [a real record of the test data](../../contracts/packs/us-equities.md#example-us-equities-index-membership) (files `data/testdata/us-equities/index-membership/index-membership.*.jsonl.gz`).
 
-### 22.7 `price-history`: live price history
+### 22.7 `price-history`: price history
 
-A ticker's daily prices, read live when PXH opens: the returns, volatility and beta of the PXH analytics.
+A ticker's daily prices, loaded by the yahoo-prices feed: the returns, volatility and beta of the PXH analytics.
 
-- **Data contract:** [`price-history`](../../contracts/packs/us-equities.md#pxh-price-history-live-internal-use-only-price-history) (PXH), key none; 13 fields, 0 required; the file [`price-history.contract.yaml`](../../../modules/external_data/packs/us-equities/contracts/price-history.contract.yaml).
-- **Example:** none in the demo data; read live from Yahoo Finance's public chart endpoint (internal use only), off as shipped.
+- **Data contract:** [`price-history`](../../contracts/packs/us-equities.md#pxh-price-history-internal-use-only-price-history) (PXH), key none; 13 fields, 0 required; the file [`price-history.contract.yaml`](../../../modules/external_data/packs/us-equities/contracts/price-history.contract.yaml).
+- **Example:** none in the demo data; loaded by the yahoo-prices feed from Yahoo Finance's public chart endpoint (internal use only), off as shipped.
 <!-- guide-data:end -->
 
 ## Tutorial: Groupings and analytics, computed
@@ -585,7 +586,7 @@ About 25 minutes.
 
 The GLEIF, SEC and World Bank figures are published data (CC0, public domain, CC BY 4.0). 
 
-**Where this data comes from.** The inputs are external data: the `us-equities` pack from SEC EDGAR, Wikidata, the Nasdaq Trader directory and GLEIF (`drishti.py feed run us-equities`), the `gleif` pack from GLEIF's golden copy, LEI API and mapping files (`drishti.py feed run gleif`), the `world-economy` pack from the World Bank (`drishti.py feed run world-economy`), all openly licensed; price history (`PXH`, step 7) is read live from Yahoo Finance, **internal only** and off as shipped. The groupings and analytics themselves are computed by Drishti. Each source, its licence and how to refresh it: [External data](../WORLD_DATA_GUIDE.md).
+**Where this data comes from.** The inputs are external data: the `us-equities` pack from SEC EDGAR, Wikidata, the Nasdaq Trader directory and GLEIF (`drishti.py feed run us-equities`), the `gleif` pack from GLEIF's golden copy, LEI API and mapping files (`drishti.py feed run gleif`), the `world-economy` pack from the World Bank (`drishti.py feed run world-economy`), all openly licensed; price history (`PXH`, step 7) is loaded from Yahoo Finance by the yahoo-prices feed, **internal only** and off as shipped. The groupings and analytics themselves are computed by Drishti. Each source, its licence and how to refresh it: [External data](../WORLD_DATA_GUIDE.md).
 
 ### What you will learn
 
@@ -900,22 +901,27 @@ python3 tools/drishti.py view get price-history/PX-AAPL
 
 ```text
 $ drishti.py view get price-history/PX-AAPL
-drishti: the server said 404 DRS-1001: DRS-1001 no source holds price-history/PX-AAPL (asked file; us-equities-prices, which kind 'price-history' is routed to, is disabled)
+drishti: the server said 404 DRS-1001: DRS-1001 no source holds price-history/PX-AAPL (asked file; us-equities-price-store, which kind 'price-history' is routed to, is disabled)
 ```
 
-**In YAML.** The prices and their analytics come from one live connector, off until a site turns it on (`modules/external_data/packs/us-equities/pack.yaml`):
+**In YAML.** The prices and their analytics are loaded by the yahoo-prices feed (`config/feeds/yahoo-prices.yaml`, `options.quotes`:
+`benchmark: ${DRISHTI_US_EQUITIES_BENCHMARK:SPY}`, which beta and correlation are measured against) and read by one store, off until a
+site turns it on (`modules/external_data/packs/us-equities/pack.yaml`):
 
 ```yaml
-  us-equities-prices:
-    plugin: yfinance
+  us-equities-price-store:
+    plugin: lake
     enabled: ${DRISHTI_US_EQUITIES_PRICES_ENABLED:false}
+    kinds: [price-history]
     settings:
-      benchmark: ${DRISHTI_US_EQUITIES_BENCHMARK:SPY}     # beta and correlation are measured against it
+      lake: capitalmarket
+      lake-tables: us-equities.price-history
 ```
 
-You should see that the page has no data: the connector is off as shipped. Free price feeds forbid redistribution, so the prices, and the
-returns, volatility, drawdown and beta computed from them as they are read, are for internal demonstrations only. A site that turns it on
-(`DRISHTI_US_EQUITIES_PRICES_ENABLED=true`, and its machine can reach Yahoo) sees the **Analytics** panel beside the quote.
+You should see that the page has no data: the store is off as shipped. Free price feeds forbid redistribution, so the prices, and the
+returns, volatility, drawdown and beta computed from them as they are read, are for internal demonstrations only. A site that runs the
+feed on a machine that can reach Yahoo (`python3 tools/drishti.py feed run yahoo-prices`) and turns the store on
+(`DRISHTI_US_EQUITIES_PRICES_ENABLED=true`) sees the **Analytics** panel beside the quote, for the tickers the feed loaded.
 
 Further: [guide sections 7, 15 and 18](#15-the-pxh-analytics).
 

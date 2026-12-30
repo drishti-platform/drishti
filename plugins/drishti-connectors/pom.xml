@@ -28,8 +28,8 @@
   <name>drishti-connectors</name>
   <description>The built-in connectors (2.9.11.i4: the light connector plugins in one module, no client library and no native code;
     one package each, README in docs/connectors/types/&lt;type&gt;/): file (JSON Lines, CSV and Parquet files in dated folders), rest (any
-    HTTP JSON API), demo (generated sample data that moves), feed (public data feeds: NY Fed SOFR, ECB €STR and FX, US Treasury, FRED),
-    news (headlines from public RSS feeds) and yfinance (Yahoo Finance quotes, internal use only). The connectors with drivers or
+    HTTP JSON API), demo (generated sample data that moves) and feed (public data feeds: NY Fed SOFR, ECB €STR and FX, US Treasury,
+    FRED). The connectors with drivers or
     native libraries stay plugins of their own (plugins/drishti-plugin-*)</description>
   <dependencies>
     <dependency><groupId>com.ash.drishtiplatform.tools</groupId><artifactId>tools-csv</artifactId></dependency>

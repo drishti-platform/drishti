@@ -22,9 +22,9 @@ One section per command of the pack: the shape of its data, how it is stored and
 | Command | Kind | Class | Status | Fields | To review |
 |---|---|---|---|---|---|
 | [TOPIC](#topic-news-topic-news-topic) | `news-topic` | fundamental | active | 9 | 6 |
-| [NEWS](#news-headlines-news) | `news` | fundamental | active | 14 | 3 |
+| [NEWS](#news-headlines-news) | `news` | fundamental | active | 14 | 2 |
 | [CO](#co-listed-company-listed-company) | `listed-company` | fundamental | active | 12 | 6 |
-| [QUOTE](#quote-quote-and-price-history-quote) | `quote` | fundamental | active | 27 | 5 |
+| [QUOTE](#quote-quote-and-price-history-quote) | `quote` | fundamental | active | 27 | 4 |
 
 ## TOPIC: News topic (`news-topic`)
 
@@ -51,7 +51,7 @@ A topic and the news about it: headlines (newest first) with their publishers an
 | `TOPIC_ID` | id | required |  | The record's id (the business key) | `TOPIC-FED` (pattern `^TOPIC-`) |  |
 | `NAME` | text | required |  | The topic's name as searched (Federal Reserve, Bank of Japan). | `Federal Reserve` |  |
 | `CATEGORY` | text | required |  | What the topic is: Central bank, Theme, Country or Company. | `Central bank`, `Company`, `Country`, `Theme` |  |
-| `ALIASES` | text list | required |  | Other names of the topic the news connector accepts in a headline (its relevance step). |  |  |
+| `ALIASES` | text list | required |  | Other names of the topic the headlines source accepts in a headline (its relevance step). |  |  |
 | `ALIAS_TEXT` | text | required |  | Other names the headlines may use for the topic, comma-separated ("Fed, FOMC, Powell"). | `Fed, FOMC, Powell` |  |
 | `EDITION` | text | required |  | The Google News edition searched (en-US, de-DE, ja-JP), or default for the connector's own. | `default` |  |
 | `NEWS_ID` | id | required |  | The topic's headlines with the relevance filter on: a NEWS_ID of the news kind (NEWS-<name>). | `NEWS-Federal_Reserve` (pattern `^NEWS-`) | `news` |
@@ -103,19 +103,19 @@ A real record, the most complete of the first rows (the one with the most non-em
 
 ## NEWS: Headlines (`news`)
 
-The headlines for one name, as the news connector computed them: newest first, filtered for relevance, duplicates removed.
+The headlines for one name, as the news-and-markets feed loaded them: newest first, filtered for relevance, duplicates removed.
 
 |  |  |
 |---|---|
 | Contract | [news.contract.yaml](../../../modules/news_and_events/packs/news-and-markets/contracts/news.contract.yaml) · version 1.0 |
 | Class | fundamental |
 | Status | active |
-| Source | public data: Google News (news connector) |
+| Source | public data: Google News, pulled by the news-and-markets feed (config/feeds/news-and-markets.yaml, tools/loaders/news/) |
 | Grain | One row per headlines, keyed by NEWS_ID. |
 | Key | `NEWS_ID` |
 | Id pattern | `^NEWS-` |
 | Dated by | `snapshot` |
-| Cadence | intraday (due: on demand, when the connector is on) |
+| Cadence | daily (due: when a person runs the news-and-markets feed (off as shipped); until then the committed snapshot) |
 | Binding hint | any source the site binds; the site binds it (`config/bindings.yaml`, Admin → Data bindings) |
 | Test data | data/testdata/news-and-markets/news |
 
@@ -128,7 +128,7 @@ The headlines for one name, as the news connector computed them: newest first, f
 | `ALIASES` | text list | required |  | Other names of the entity; a headline must name the entity or one of these to pass the relevance step. |  |  |
 | `EDITION` | text | required |  | The Google News edition the headlines come from: language and country (en-US, de-DE, ja-JP). | `de-DE`, `en-US`, `ja-JP` |  |
 | `RELEVANCE_FILTER` | text | required |  | on when headlines not about ENTITY were dropped (the pipeline's relevance step), off for the ~all record. | `off`, `on` |  |
-| `COUNT` | integer | required |  | How many headlines ITEMS holds: at most the news connector's max-items setting (15 in the snapshot). | `15` |  |
+| `COUNT` | integer | required |  | How many headlines ITEMS holds: at most the feed's max-items setting (15 in the snapshot). | `15` |  |
 | `FETCHED_AT` | text | required |  | When the headlines were fetched, as text: date and time in UTC, and in the snapshot "(snapshot captured <date>)". | `2026-10-18 03:25 UTC (snapshot captured 2026-10-18)` |  |
 | `ITEMS` | record list | required |  | The headlines, newest first, one element each: PUBLISHED, SOURCE (the publisher), TITLE and LINK. |  |  |
 | `BY_SOURCE` | record list | required |  | How many of the headlines each publisher wrote, one element per publisher: SOURCE and COUNT. |  |  |
@@ -191,10 +191,9 @@ The headlines for one name, as the news connector computed them: newest first, f
 
 - Several source systems: the connector news and news-store each serve this kind from a table of their own with the same layout; the storage above is the first one's.
 
-**To review (3)**
+**To review (2)**
 
 - required inferred from 100% coverage in 71 documents (0 samples and 71 test-data documents (data/testdata/news-and-markets/news/news.2026-10-18.jsonl.gz)): confirm each required field is mandatory upstream, and each optional one may be empty.
-- read live through the news connector when it is on: confirm the cadence (intraday, on demand).
 - enum values inferred from the data, not from a glossary: EDITION, RELEVANCE_FILTER, FETCHED_AT, PIPELINE[].STEP, PROVENANCE.FETCHED: confirm they are closed lists.
 
 <a id="example-news-and-markets-news"></a>
@@ -274,7 +273,7 @@ A real record, the most complete of the first rows (the one with the most non-em
 
 ## CO: Listed company (`listed-company`)
 
-A listed company: its live quote and price history (yfinance connector) and its news headlines (news connector), both computed on demand.
+A listed company: its quote and price history (Yahoo Finance) and its news headlines (Google News), both loaded by the news-and-markets feed.
 
 |  |  |
 |---|---|
@@ -297,7 +296,7 @@ A listed company: its live quote and price history (yfinance connector) and its 
 | `COMPANY_ID` | id | required |  | The record's id (the business key) | `CO-AAPL` (pattern `^CO-`) |  |
 | `TICKER` | text | required |  | The company's stock exchange ticker (AAPL); the quote's and the headlines' symbol. | `AAPL` |  |
 | `NAME` | text | required |  | The company's name as listed (Apple Inc.). | `Apple Inc.` |  |
-| `ALIASES` | text list | required |  | Other names of the company the news connector accepts in a headline (its relevance step); ALIAS_TEXT is the same list as text. |  |  |
+| `ALIASES` | text list | required |  | Other names of the company the headlines source accepts in a headline (its relevance step); ALIAS_TEXT is the same list as text. |  |  |
 | `ALIAS_TEXT` | text | required |  | Other names the headlines may use for the company, comma-separated ("Apple Inc, AAPL, iPhone"); the news search's aliases. | `Apple Inc, AAPL, iPhone` |  |
 | `EXCHANGE` | text | required |  | The exchange the company is listed on (Nasdaq, NYSE). | `NYSE`, `Nasdaq` |  |
 | `SECTOR` | text | required |  | The company's sector (Technology, Financials …), a label of the pack. | `Technology` |  |
@@ -357,19 +356,19 @@ A real record, the most complete of the first rows (the one with the most non-em
 
 ## QUOTE: Quote and price history (`quote`)
 
-A quote and recent price history for a ticker, as the yfinance connector computed them.
+A quote and recent price history for a ticker, as the news-and-markets feed loaded them.
 
 |  |  |
 |---|---|
 | Contract | [quote.contract.yaml](../../../modules/news_and_events/packs/news-and-markets/contracts/quote.contract.yaml) · version 1.0 |
 | Class | fundamental |
 | Status | active |
-| Source | public data: Yahoo Finance (yfinance connector) |
+| Source | public data: Yahoo Finance, pulled by the news-and-markets feed (config/feeds/news-and-markets.yaml, tools/loaders/news/) |
 | Grain | One row per quote and price history, keyed by QUOTE_ID. |
 | Key | `QUOTE_ID` |
 | Id pattern | `^QUOTE-` |
 | Dated by | `snapshot` |
-| Cadence | intraday (due: on demand, when the connector is on) |
+| Cadence | daily (due: when a person runs the news-and-markets feed (off as shipped); until then the committed snapshot) |
 | Binding hint | any source the site binds; the site binds it (`config/bindings.yaml`, Admin → Data bindings) |
 | Test data | data/testdata/news-and-markets/quote |
 
@@ -403,7 +402,7 @@ A quote and recent price history for a ticker, as the yfinance connector compute
 | `PROVENANCE` | record | required |  | Where the quote comes from, one object: FEED (Yahoo Finance's public chart endpoint), FETCHED (ISO-8601 UTC), CACHED_FOR, TERMS and SNAPSHOT. |  |  |
 | `SNAPSHOT` | text | required |  | Says the document is a committed snapshot: when it was captured and from where (tools/testdata/capture_market.py). | `Snapshot captured 2026-10-18 03:24 UTC from Yahoo Finance` |  |
 | `SNAPSHOT_CAPTURED_AT` | timestamp | required |  | When the snapshot was captured, ISO-8601 UTC. | `2026-10-18T03:24:33Z` |  |
-| `ANALYTICS` | record | required |  | The figures computed from HISTORY's closes when the snapshot was captured (the yfinance plugin's PriceAnalytics): one object. |  |  |
+| `ANALYTICS` | record | required |  | The figures computed from HISTORY's closes when the snapshot was captured (tools/loaders/news/quotes.py): one object. |  |  |
 
 **Nested `HISTORY[]`**
 
@@ -453,12 +452,11 @@ A quote and recent price history for a ticker, as the yfinance connector compute
 
 **Notes**
 
-- Several source systems: the connector yfinance and news-store each serve this kind from a table of their own with the same layout; the storage above is the first one's.
+- Several source systems: the connectors news-feed-store and news-store each serve this kind from a table of their own with the same layout; the storage above is the first one's.
 
-**To review (5)**
+**To review (4)**
 
 - required inferred from 100% coverage in 20 documents (0 samples and 20 test-data documents (data/testdata/news-and-markets/quote/quote.2026-10-18.jsonl.gz)): confirm each required field is mandatory upstream, and each optional one may be empty.
-- read live through the yfinance connector when it is on: confirm the cadence (intraday, on demand).
 - enum values inferred from the data, not from a glossary: EXCHANGE: confirm they are closed lists.
 - number types decided by the field's name: PRICE amount, CHANGE_PCT rate: confirm amount, rate or integer.
 - no unit stated for the amounts PRICE, PREVIOUS_CLOSE, CHANGE, DAY_LOW, DAY_HIGH, FIFTY_TWO_WEEK_LOW, FIFTY_TWO_WEEK_HIGH, VOLUME, HISTORY[].OPEN, HISTORY[].HIGH, HISTORY[].LOW, HISTORY[].CLOSE and 1 more (docs/contracts/README.md section 7: USD unless stated): confirm the currency.

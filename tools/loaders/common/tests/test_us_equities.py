@@ -159,9 +159,24 @@ def test_dry_run_changes_nothing(cache, data_dir):
     assert not data_dir.exists()
 
 
+def test_prices_come_from_the_python_source_without_a_server(cache, data_dir, monkeypatch):
+    sys.path.insert(0, str(B.ROOT / "tools" / "loaders" / "news" / "tests"))
+    import fakeweb
+    fake = fakeweb.FakeWeb()
+    monkeypatch.setenv("DRISHTI_YFINANCE_URL", fake.quote_url)
+    monkeypatch.delenv("DRISHTI_US_EQUITIES_BENCHMARK", raising=False)
+    try:
+        assert UE.refresh(ns(cache, sources=["prices"], scope="ACME"), log=lambda *_: None) == 0
+    finally:
+        fake.close()
+    f = next((data_dir / "datafeeds" / "sources" / "us-equities" / "prices" / "price-history").glob("price-history.*.jsonl.gz"))
+    with gzip.open(f, "rt") as fh:
+        docs = [json.loads(x) for x in fh]
+    assert [(d["QUOTE_ID"], d["PRICE"], d["HISTORY_RANGE"], d["ANALYTICS"]["BENCHMARK"]) for d in docs] == [("PX-ACME", 191.5, "1y", "SPY")]
+    assert fake.calls["ACME"] == 1 and fake.calls["SPY"] == 1 and docs[0]["SNAPSHOT"] is True
+
+
 def test_prices_are_internal_only(cache, data_dir):
-    with pytest.raises(B.Refusal, match="--server"):
-        UE.refresh(ns(cache, sources=["prices"], scope="AAPL"), log=lambda *_: None)
     with pytest.raises(B.Refusal, match="may not be redistributed"):
         UE.refresh(ns(cache, sources=["prices"], out=str(B.ROOT / "data" / "testdata" / "us-equities"), server="http://x"), log=lambda *_: None)
     got = []

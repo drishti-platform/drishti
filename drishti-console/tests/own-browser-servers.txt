@@ -20,7 +20,7 @@ test_dist_browser.py own (group own-mail, one server with test_wave_d): the SMTP
 test_editors_browser.py own: it counts, lists, copies, saves and deletes objects of the WHOLE tables root (two tables and one model are its fixture; the profile's config/tables holds the shipped banking tables) and checks their impact: a root of its own (DRISHTI_TABLES_ROOT)
 test_embed_frameworks_browser.py own: a LiveStack with embedding, the public and console URLs fixed at start, an embed app and a host process (no other file shares that set-up)
 test_engines_browser.py own: its own engines folder (DRISHTI_ENGINES_DIR), switched live
-test_news_browser.py own: news feeds fixed at start (news_stack)
+test_news_browser.py own: a server with no lake, then the shared lake offline (news_stack)
 test_pack_designer_browser.py own: deploys packs into its server's config (work=, sign-in); a deployed pack is a pack every file would see
 test_public_sector_browser.py own: the public-sector feeds run on recorded fixtures into a scratch worldlake and newslake (decided own)
 test_reactive_panels_browser.py not yet converted (group 5 decide): DRISHTI_LAKE_ENABLED=false

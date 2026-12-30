@@ -342,7 +342,7 @@ def retrieval_section(pack: str, items: list[dict]) -> list[str]:
             "a kind and the pack's code opens its overview with the count of each kind.",
             "- **Offline.** Everything committed works without a network: the test data and the public-data snapshots are in "
             "the repository and `lake demo` reads only them. A data feed runs offline from its download cache (`--offline`); a "
-            "connector that reaches the internet (news, yfinance, the public-data feeds) is off as shipped and never starts on a machine "
+            "connector that reaches the internet (the public-data feeds) is off as shipped and never starts on a machine "
             "configured offline (`drishti.offline.plugins`).", ""]
     return out
 

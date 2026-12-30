@@ -13,15 +13,15 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""Writes the reference data of the two sample packs built on the on-demand connectors, from the lists below:
+"""Writes the reference data of the news-and-markets sample pack, from the lists below:
 
   samples/news-topic.jsonl              the topics (companies, countries, central banks, themes), one a line
   samples/listed-company.jsonl          about twenty well-known listed companies
   samples/catalog.jsonl                 their ids, titles and subtitles, one a line
   data/testdata/news-and-markets/{news-topic,listed-company}/   the same documents as the pack's committed data (the lake's source)
 
-and the aliases block of the news connector template in pack.yaml (between the BEGIN and END markers), so the connector
-knows every other name of every entity it is asked about. Run: python3 modules/news_and_events/packs/news-and-markets/tools/make_samples.py
+and the aliases block of the news source's settings in config/feeds/news-and-markets.yaml (options.news, between the BEGIN and END
+markers), so the source knows every other name of every entity it is asked about. Run: python3 modules/news_and_events/packs/news-and-markets/tools/make_samples.py
 The data is static reference data written by hand: no market data, no news. Attribute names are UPPER_SNAKE (TOPIC_ID, NEWS_ID)."""
 import pathlib
 import re
@@ -122,14 +122,14 @@ def main():
 
     lines = []
     for _, _, query, aliases, *_ in COMPANIES:
-        lines.append(f"      aliases.{query.replace(' ', '_')}: {', '.join(aliases)}")
+        lines.append(f"    aliases.{query.replace(' ', '_')}: {', '.join(aliases)}")
     for _, name, _, aliases, *_ in TOPICS:
-        lines.append(f"      aliases.{name.replace(' ', '_')}: {', '.join(aliases)}")
-    pack = HERE / "pack.yaml"
-    text = pack.read_text(encoding="utf-8")
-    block = "      # BEGIN aliases (written by tools/make_samples.py)\n" + "\n".join(lines) + "\n      # END aliases"
-    text = re.sub(r"      # BEGIN aliases.*?# END aliases", lambda _: block, text, flags=re.S)
-    pack.write_text(text, encoding="utf-8")
+        lines.append(f"    aliases.{name.replace(' ', '_')}: {', '.join(aliases)}")
+    feed = HERE.parents[3] / "config" / "feeds" / "news-and-markets.yaml"
+    text = feed.read_text(encoding="utf-8")
+    block = "    # BEGIN aliases (written by the pack's tools/make_samples.py)\n" + "\n".join(lines) + "\n    # END aliases"
+    text = re.sub(r"    # BEGIN aliases.*?# END aliases", lambda _: block, text, flags=re.S)
+    feed.write_text(text, encoding="utf-8")
 
 
 if __name__ == "__main__":

@@ -3002,7 +3002,7 @@ Every box on a Drishti screen is a **panel**, and every panel is one of twenty-t
 - **Examples.** Each kind's YAML below is a panel of a working example in [examples/](examples/README.md): the [all-panels showcase](examples/README.md#all-panels-showcase) has all twenty-two, [metric](examples/README.md#metric) has the tiles. Open any of them in the workbench (Build, New, Examples) and press the `?` in a panel's heading to come back here: it opens the section of its kind (`/help/rachana-reference#kv`).
 
 
-A cell whose text is a web address (`https://...` or `http://...`, no spaces) is drawn as a link that opens in a new tab (`rel="noopener noreferrer nofollow"`), cut with an ellipsis, with the whole address as its title; the headlines of the news connector use it.
+A cell whose text is a web address (`https://...` or `http://...`, no spaces) is drawn as a link that opens in a new tab (`rel="noopener noreferrer nofollow"`), cut with an ellipsis, with the whole address as its title; the headlines of the news-and-markets pack use it.
 
 ### Choosing a kind
 

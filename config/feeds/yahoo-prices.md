@@ -9,7 +9,7 @@
 
 Yahoo Finance daily prices of the US equities companies (internal use only).
 
-The daily price history of every us-equities company, read through Drishti's own us-equities-prices connector so the documents have exactly the pack's shape. For internal use only.
+The daily price history of every us-equities company, worked out by Drishti's own quotes source so the documents have exactly the pack's shape. For internal use only.
 
 | | |
 |---|---|
@@ -19,7 +19,6 @@ The daily price history of every us-equities company, read through Drishti's own
 | Lake | `capitalmarket` (load route `java`) |
 | Schedule | weekdays at 22:30 (local time); **off** as shipped (`enabled: false`) |
 | Pull | `us_equities.YahooPricesFeed` (tools/loaders/external/us_equities.py); 2 s between requests, 3 retries |
-| Keys | `token` from `${DRISHTI_TOKEN}` (optional) |
 
 ## Run it
 
@@ -35,7 +34,7 @@ Daily: `python3 tools/drishti.py feed schedule --cron` (or `--systemd`, `--windo
 
 ### price-history
 
-Pack `us-equities`, kind `price-history` (Price history (live, internal use only)), table `price-history`; files `data/datafeeds/yahoo-prices/<date>/price-history.<date>.jsonl.gz`, each row under the run's business date.
+Pack `us-equities`, kind `price-history` (Price history (internal use only)), table `price-history`; files `data/datafeeds/yahoo-prices/<date>/price-history.<date>.jsonl.gz`, each row under the run's business date.
 
 A company's daily prices.
 

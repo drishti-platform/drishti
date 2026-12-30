@@ -947,8 +947,8 @@ python3 -m pytest tools/loaders/common/tests/test_live.py --live -k gleif       
 | world-economy | `imf` | IMF World Economic Outlook, DataMapper, `https://www.imf.org/external/datamapper/api/v1` | IMF terms: reuse with attribution, commercial reuse needs the IMF's permission | IMF data: **internal only** |
 | world-economy | `undp` | UNDP Human Development Index, `https://hdr.undp.org/data-center/documentation-and-downloads` | CC BY 3.0 IGO | committable, with attribution |
 | world-economy | `factbook` | CIA World Factbook, the factbook.json mirror at a pinned commit, `https://github.com/factbook/factbook.json` | public domain (mirror CC0 1.0) | committable |
-| news-and-markets | `quote` | Yahoo Finance quotes and daily history, through the yfinance connector, `https://finance.yahoo.com` | Yahoo terms: no redistribution | Yahoo prices: **internal only** |
-| news-and-markets | `news` | Google News RSS headlines, through the news connector, `https://news.google.com/rss` | headlines belong to their publishers | Google News: **internal only** |
+| news-and-markets | `quote` | Yahoo Finance quotes and daily history (`quotes.py`), `https://finance.yahoo.com` | Yahoo terms: no redistribution | Yahoo prices: **internal only** |
+| news-and-markets | `news` | Google News RSS headlines (`headlines.py`), `https://news.google.com/rss` | headlines belong to their publishers | Google News: **internal only** |
 | market_data | `ecb-fx` | ECB euro reference FX rates, `https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist.zip` | ECB: free reuse with the source acknowledged | committable, with attribution |
 | market_data | `us-treasury` | US Treasury daily par yield curve, `https://home.treasury.gov/resource-center/data-chart-center/interest-rates` | public domain (US Government work) | committable |
 | market_data | `sofr` | SOFR, Federal Reserve Bank of New York, `https://markets.newyorkfed.org/api/rates/secured/sofr` | NY Fed terms of use: reuse with attribution | committable, with attribution |
@@ -958,7 +958,7 @@ python3 -m pytest tools/loaders/common/tests/test_live.py --live -k gleif       
 | us-equities | `nasdaq` | Nasdaq Trader symbol directory, `https://www.nasdaqtrader.com/dynamic/SymDir/` | public symbol directory files | committable |
 | us-equities | `sec` | SEC EDGAR: tickers, submissions, XBRL company facts, `https://data.sec.gov` | public domain (US Government work); EDGAR fair access policy | committable |
 | us-equities | `gleif` | GLEIF LEI records, `https://api.gleif.org/api/v1` | CC0 1.0 | committable |
-| us-equities | `prices` | Yahoo Finance daily prices, through the us-equities-prices connector | Yahoo terms: no redistribution | Yahoo prices: **internal only** |
+| us-equities | `prices` | Yahoo Finance daily prices (`quotes.py`, the yahoo-prices feed) | Yahoo terms: no redistribution | Yahoo prices: **internal only** |
 | gleif | `golden` | GLEIF golden copy, level 2: relationship records and reporting exceptions, `https://goldencopy.gleif.org` | CC0 1.0 (attribution appreciated) | committable |
 | gleif | `api` | GLEIF LEI API: LEI records, legal forms, countries, LEI issuers, `https://api.gleif.org/api/v1` | CC0 1.0 | committable |
 | gleif | `mapping` | GLEIF mapping files: BIC, ISIN, MIC, OpenCorporates to LEI, `https://mapping.gleif.org` | CC0 1.0 | committable |
@@ -1018,8 +1018,8 @@ kind's data contract with the data, and in the console `USEQ <GO>`, `LEI <GO>`, 
 
 **Offline.** Everything committed works without a network: the demo machine never fetches. A feed on a machine without internet
 uses the download cache only (`--offline`; copy the cache folder from a machine that has one). The live connectors that reach the
-internet (news, yfinance, us-equities-prices, the public-data feed connectors) are off as shipped and never start on a machine
-configured offline (`drishti.offline.plugins`).
+internet (the public-data feed connectors) are off as shipped and never start on a machine
+configured offline (`drishti.offline.plugins`). Quotes, headlines and prices are never fetched by the server: their feeds load them.
 
 ### 19.15 The sources, pack by pack
 
@@ -1356,8 +1356,8 @@ The pictures are made by `tools/docs/shots/realdata.py` (`python3 tools/docs/scr
 **Sources:** `quote` and `news`, both **internal only** (section 19.11). The topics and listed companies are hand-written reference data (`modules/news_and_events/packs/news-and-markets/tools/make_samples.py`), committed as `data/testdata/news-and-markets/{news-topic,listed-company}` and built into the lake by `drishti.py lake demo`.
 
 `drishti.py feed run news-and-markets` wraps `tools/testdata/capture_market.py` (also `drishti.py testdata capture-market`): the
-documents come through Drishti's own live connectors, so they have exactly the shape the Sutras read. It starts a scratch server
-from the built jar (`mvn -q -DskipTests package` first), or uses `--server URL`. Both sources are internal only.
+documents are worked out by the pack's two Python sources (`tools/loaders/news/quotes.py` and `headlines.py`), so they have exactly
+the shape the Sutras read; no server is started. Both sources are internal only.
 
 ```bash
 python3 tools/drishti.py feed status news-and-markets                  # also shows the committed snapshot
@@ -1376,7 +1376,9 @@ python3 tools/drishti.py lake demo                                   # then rebu
   replaces the snapshot.
 
 **Check it:** `QUOTE QUOTE-AAPL <GO>` shows the captured quote with its snapshot stamp. **Offline:** the committed snapshot is what the
-demo serves; the live `news` and `yfinance` connectors are off as shipped.
+demo serves; the server never fetches a quote or a headline. A name or ticker outside the feed's list is **not held** until you add it
+to the feed's scope (`feed run news-and-markets -- --scope TSLA,NEWS-Bitcoin`); turn on `news-feed-store`
+(`DRISHTI_NEWS_FEED_ENABLED=true`) to read what the feed loaded before the snapshot.
 
 #### market_data
 
@@ -1461,9 +1463,10 @@ python3 tools/drishti.py feed run us-equities --snapshot -- prices --server http
   `scoped/<hash>` inside the cache, seeded from the plain cache less what the scope changes (submissions for `FILINGS`, facts for
   `YEARS` and `CONCEPT`, the Wikidata members for `INDEX`). `--into-pack` writes a widened build over the committed pack, on
   purpose only; without it `--out modules/external_data/packs/us-equities` with a scope is refused.
-- **Prices are internal only.** The pack ships no prices; the `prices` source reads `price-history/PX-<ticker>` through the
-  pack's `us-equities-prices` connector of a running server where you switched it on (`DRISHTI_US_EQUITIES_PRICES_ENABLED=true`,
-  `--server`, `--token-file`, `--delay` at least 2 s, `--limit N`). It is the feed `yahoo-prices` (internal only, off as shipped) and writes
+- **Prices are internal only.** The pack ships no prices; the `prices` source works out `price-history/PX-<ticker>` itself
+  (`tools/loaders/news/quotes.py`, with the settings in `config/feeds/yahoo-prices.yaml`, `options.quotes`; `--delay` at least 2 s,
+  `--limit N`). It is the feed `yahoo-prices` (internal only, off as shipped), loads the `capitalmarket` lake, which the pack's
+  `us-equities-price-store` reads once you turn it on (`DRISHTI_US_EQUITIES_PRICES_ENABLED=true`), and writes
   `<data>/datafeeds/sources/us-equities/prices/price-history/price-history.<date>.jsonl.gz`, each document stamped as a snapshot; into a
   committed folder only with `--internal-ok`. Each ticker is cached under `prices/` in the cache, so `--offline` rebuilds it.
 
@@ -1803,7 +1806,7 @@ date 2026-11-06 with a narrower selection, `selection.yaml`):
 | Test | Checks |
 |---|---|
 | `tools/loaders/common/tests/test_publicsector.py` | each feed's documents against their contracts (fields, types, keys, patterns); the files, manifest and the inbox's `.ready`; the second run of the day finds nothing new; the runner and its ledger; no FRED key: the Bank of Canada still loads; one publisher down never fails the others; every source's licence; internal-only releases; the parsers (RSS 2.0, RSS 1.0, Atom, debug text before the XML, SDMX-JSON, GDELT's columns); the samples and READMEs current |
-| `tools/test_empty_lakes.py` | `worldlake` and `newslake` hold exactly these packs' tables, only these packs read them, the other named lakes ship empty |
+| `tools/test_empty_lakes.py` | `worldlake` and `newslake` hold exactly the tables their connectors read (these packs', and the quotes and headlines of news-and-markets), only they read them, `regulators` and `referencelake` ship empty |
 | `drishti-console/tests/test_public_sector_browser.py` | the feeds' recorded output loaded into a scratch worldlake and newslake, a real server and console: each screen drawn with its map, chart, table and links |
 | `tools/test_readmes.py`, `tools/test_pack_guides.py`, `tools/contracts.py check` | the READMEs, the pack guides and the contracts against the packs and their data |
 
@@ -1931,9 +1934,8 @@ The same page on a phone (`FUND VTI`):
 ![FUND VTI on a phone](../tutorials/img/t28/09-phone.jpg)
 
 A parent relationship is a record of its own; an ownership group and a country are computed when opened. The news and quote pages
-answer from the committed snapshot while the live connectors are off (Admin → Connectors shows `news` and `yfinance` *off (served from
-the snapshot)*); turning them on (`DRISHTI_NEWS_ENABLED=true`, `DRISHTI_YFINANCE_ENABLED=true`) sends each name and ticker you open to
-Google and Yahoo. Each pack's section below has its kinds, its sources and how to refresh it.
+answer from the committed snapshot until the news-and-markets feed has run; running it sends the names and tickers of its list to
+Google and Yahoo, and the server itself never calls out. Each pack's section below has its kinds, its sources and how to refresh it.
 
 ### 21.6 Run the feeds every day
 
@@ -2246,9 +2248,10 @@ tracking ETF holds stay in the pack, in no index.
 ### Prices: internal use only
 
 !!! warning "Internal use only"
-    Free price feeds forbid redistribution. The pack ships **no price data**: `price-history` is read live by the `us-equities-prices`
-    connector (Yahoo Finance's public chart endpoint, the yfinance plugin), **off as shipped**. Switch it on only for internal
-    demonstrations (`DRISHTI_US_EQUITIES_PRICES_ENABLED=true`, or Admin, Connectors); every ticker you open is then sent to Yahoo. Raise
+    Free price feeds forbid redistribution. The pack ships **no price data**: `price-history` is loaded by the `yahoo-prices` feed (Yahoo Finance's public
+    chart endpoint) and read by the `us-equities-price-store` connector, both **off as shipped**. Run the feed and switch the store on only
+    for internal demonstrations (`DRISHTI_US_EQUITIES_PRICES_ENABLED=true`, or Admin, Connectors); the feed sends each company's ticker
+    to Yahoo, and a ticker it has not loaded is not held. Raise
     it before any client or external use, as for the IMF data of the world-economy pack.
 
 ### Refreshing the data
@@ -2351,21 +2354,22 @@ links to its own headlines (`newsId`), so `CPTY CP-NORTHBRIDGE` shows a *Headlin
 
 ### News
 
-A sample pack: fifteen topics (central banks, countries, companies and themes), and for each the news about it, **computed when you open the page**
-by the [news connector](../connectors/types/news/README.md) from Google News. The topic list is static reference data in `data/testdata/news-and-markets/news-topic`
-(written by `tools/make_samples.py`, built into the lake by `lake demo`); the headlines are live.
+A sample pack: fifteen topics (central banks, countries, companies and themes), and for each the news about it, **loaded by the news-and-markets feed**
+([how to run it](loads/load-news-and-markets.md)) from Google News. The topic list is static reference data in `data/testdata/news-and-markets/news-topic`
+(written by `tools/make_samples.py`, built into the lake by `lake demo`); the headlines are the feed's, or the committed snapshot until it has run.
 
-!!! warning "Off until you turn it on, and names leave your network when you do"
-    The connector is disabled as shipped. Turn it on with `DRISHTI_NEWS_ENABLED=true` (or Admin, Connectors, `news`). From then on the name of every topic
-    you open is sent to `news.google.com`. Pages that read the headlines also need `drishti.graph.link-budget` above its 40 ms default
-    (for example `2s`), otherwise the first view of a topic shows its headline panels as pending and the next one (within ten minutes) shows them.
+!!! warning "The server never calls out; names leave your network only when a person runs the feed"
+    Running the feed (`python3 tools/drishti.py feed run news-and-markets`) sends the name of every topic and company of its list to
+    `news.google.com`. A name outside the list is **not held** until you add it to the feed's scope (`-- --scope NEWS-Bitcoin`). What
+    the feed loaded is read by `news-feed-store` once you turn it on (`DRISHTI_NEWS_FEED_ENABLED=true`); until then the committed
+    snapshot answers.
 
 #### Kinds
 
 | Mnemonic | Opens | Identifiers |
 |---|---|---|
 | `TOPIC` | a topic: its page shows the headlines | `TOPIC-FED`, `TOPIC-ECB`, `TOPIC-BOE`, `TOPIC-BOJ`, `TOPIC-INFLATION`, `TOPIC-RATES`, `TOPIC-OIL`, `TOPIC-BITCOIN`, `TOPIC-AI`, `TOPIC-CLIMATE`, `TOPIC-INDIA`, `TOPIC-GERMANY`, `TOPIC-BRAZIL`, `TOPIC-DEUTSCHE-BANK`, `TOPIC-TOYOTA` |
-| `NEWS` | the headlines for any name, not only the topics | `NEWS-<name with underscores>`, for example `NEWS-Bitcoin` |
+| `NEWS` | the headlines for a name the feed holds (the topics, the companies and its scope) | `NEWS-<name with underscores>`, for example `NEWS-Bitcoin` |
 
 #### Finding things
 
@@ -2375,24 +2379,23 @@ by the [news connector](../connectors/types/news/README.md) from Google News. Th
 | `TOPIC fed <GO>` | A pick list by name or alias: *Fed*, *FOMC* and *Powell* all find the Federal Reserve. |
 | `TOPIC category=Country <GO>` | Lists the country topics. |
 | `FORM news-and-markets <GO>` | The search form: id, name, other names, category, edition. |
-| `NEWS NEWS-Bitcoin <GO>` | The headlines for any name; underscores stand for spaces. |
+| `NEWS NEWS-Bitcoin <GO>` | The headlines for a name the feed holds; underscores stand for spaces. |
 
 #### What you will see
 
 A topic page has the headlines newest first (published, source, headline, and the article's address as a link that opens in a new tab), a bar per
 source, **how the headlines were chosen** (the relevance, duplicates and limit steps and how many each dropped), and **everything the feed returned**
 for the name with no relevance filter, so the two can be compared. A topic with an edition (`TOPIC-DEUTSCHE-BANK`: `de-DE`, `TOPIC-TOYOTA`: `ja-JP`)
-reads that country's Google News. Where a topic has other names, the relevance filter counts them (the connector template carries them as
-`aliases.*`, written from the same list as the samples).
+reads that country's Google News. Where a topic has other names, the relevance filter counts them (the feed file carries them as
+`aliases.*` under `options.news`, written from the same list as the samples).
 
-While the connector is off the headline panels are empty and say `waiting for NEWS-...`; the page's own note says how to turn it on.
+With no lake the headline panels are empty and say `waiting for NEWS-...`; the page's own note says where the headlines come from.
 
 #### Changing it
 
 - **Topics:** edit the list in `tools/make_samples.py` and run `python3 modules/news_and_events/packs/news-and-markets/tools/make_samples.py`; it rewrites `samples/` and the
-  alias block of the connector template in `pack.yaml`. The connector file `config/connectors/news.yaml` is written once from the template and is yours
-  after that; add `aliases.<Name_with_underscores>` lines to it for new topics.
-- **Filters:** `relevance`, `allow-sources`, `deny-sources`, `max-items`, `cache-ttl-seconds` and the rest in the connector file; see [NEWS.md](../connectors/types/news/README.md#settings).
+  alias block of the feed file (`config/feeds/news-and-markets.yaml`, `options.news`).
+- **Filters:** `relevance`, `allow-sources`, `deny-sources`, `max-items`, `cache-ttl-seconds` and the rest under `options.news` of the feed file; see [the news loaders](../loaders/news.md).
 - **Another pack's entity:** give it a field holding `NEWS-<name>` and a panel with `source: "link($.newsId, 'news')"`; the companies here do so.
 
 #### Who can see it
@@ -2404,27 +2407,24 @@ is code rather than a store. See [Domain packs](BUILD_GUIDE.md#31-the-packs-that
 
 ### Markets
 
-A sample pack: twenty well-known listed companies, each with a **quote and a price chart** computed on demand by the
-[yfinance connector](../connectors/types/yfinance/README.md) and the **news about the company** computed on demand by the
-[news connector](../connectors/types/news/README.md). The company list (ticker, name, other names,
+A sample pack: twenty well-known listed companies, each with a **quote and a price chart** from Yahoo Finance and the **news about the company** from Google News, both
+loaded by the news-and-markets feed ([how to run it](loads/load-news-and-markets.md)). The company list (ticker, name, other names,
 exchange, sector, country) is static reference data in `samples/listed-company.jsonl`, written by `modules/news_and_events/packs/news-and-markets/tools/make_samples.py`.
 
-!!! warning "Internal demonstrations only; off until you turn it on"
-    Yahoo's chart endpoint is **unofficial** and its terms restrict its use: do not use this pack in production or redistribute what it shows. Both connectors are
-    disabled as shipped. `DRISHTI_YFINANCE_ENABLED=true` sends each ticker you open to Yahoo; `DRISHTI_NEWS_ENABLED=true` sends each company name to Google.
-    Pages that read them also need `drishti.graph.link-budget` above its 40 ms default (for example `2s`), otherwise the first view of a company shows its quote
-    and headline panels as pending and the next one shows them.
+!!! warning "Internal demonstrations only; the server never calls out"
+    Yahoo's chart endpoint is **unofficial** and its terms restrict its use: do not use this pack in production or redistribute what it shows. The feed is
+    off as shipped; running it sends each ticker of its list to Yahoo and each company name to Google. A ticker outside the list is **not held** until you
+    add it to the feed's scope (`feed run news-and-markets -- --scope TSLA`).
 
 #### Offline: the committed snapshot
 
 With no internet (a demonstration laptop) the pack still works: the repository keeps a real snapshot of every company's quote (a year of
-daily bars) and of the companies' and topics' headlines, captured through these same connectors (`drishti.py testdata capture-market`,
+daily bars) and of the companies' and topics' headlines, captured by the feed's two sources (`drishti.py testdata capture-market`,
 [data/testdata/README.md](../../data/testdata/README.md#the-market-snapshot-news-and-markets-offline)). `drishti.py lake demo`
-builds it into `news/quote` and `news/news`, which `news-store` serves whenever the live connectors are off, and always in **offline
-mode** (`DRISHTI_OFFLINE=true`, set by the run configuration **Drishti: run server (demo)**): the `news` and `yfinance` connectors then
-never start, and Admin → Connectors shows them *off (offline mode)*. With offline mode off and the live connectors switched off (as
-shipped: `DRISHTI_NEWS_ENABLED` and `DRISHTI_YFINANCE_ENABLED` unset) it is the same: their kinds are read from `news-store`, and Admin →
-Connectors shows them *off (served from the snapshot)*. A lake built before the snapshot was committed has no `news/news` or `news/quote`
+builds it into `news/quote` and `news/news`, which `news-store` serves, in **offline mode** (`DRISHTI_OFFLINE=true`, set by the run
+configuration **Drishti: run server (demo)**) and out of it: the server never fetches a quote or a headline. What the feed loaded
+(`newslake`) is asked first once `news-feed-store` is on (`DRISHTI_NEWS_FEED_ENABLED=true`), and the snapshot answers what it does not
+hold. A lake built before the snapshot was committed has no `news/news` or `news/quote`
 table: the topic and company pages then have no headlines and a headline page says *news-store has no table for it yet*; build it again
 with `drishti.py lake demo --only news-and-markets`. The pages are the same; the quote's *As of* and the headlines'
 *Fetched* end in *(snapshot captured <date>)*, and the quote and headline pages show a **Snapshot** note. The data belongs to Yahoo
@@ -2435,7 +2435,7 @@ Finance, Google News and the publishers, and is shown for demonstration only.
 | Mnemonic | Opens | Identifiers |
 |---|---|---|
 | `CO` | a listed company | `CO-AAPL`, `CO-MSFT`, `CO-GOOGL`, `CO-AMZN`, `CO-NVDA`, `CO-TSLA`, `CO-META`, `CO-NFLX`, `CO-JPM`, `CO-BAC`, `CO-GS`, `CO-XOM`, `CO-CVX`, `CO-SHEL`, `CO-MRK`, `CO-WMT`, `CO-KO`, `CO-DIS`, `CO-BA` (twenty in all) |
-| `QUOTE` | the quote and price history of any ticker | `QUOTE-<symbol>`, for example `QUOTE-AAPL`, `QUOTE-^GSPC` |
+| `QUOTE` | the quote and price history of a ticker the feed holds (the companies and its scope) | `QUOTE-<symbol>`, for example `QUOTE-AAPL` |
 | `NEWS`, `TOPIC` | the news part | see [News](#news) above |
 
 #### Finding things
@@ -2446,7 +2446,7 @@ Finance, Google News and the publishers, and is shown for demonstration only.
 | `CO google <GO>` | A pick list by name or alias: *Google* finds Alphabet. |
 | `CO sector=Energy <GO>` | Lists the energy companies. |
 | `FORM news-and-markets <GO>` | The search form: id, ticker, name, other names, exchange, sector, country. |
-| `QUOTE QUOTE-MSFT <GO>` | The quote and the table of bars for any ticker. |
+| `QUOTE QUOTE-MSFT <GO>` | The quote and the table of bars for a ticker the feed holds. |
 | `NWMK <GO>` | The pack's overview: its kinds, their mnemonics and how many documents each holds. |
 
 #### What you will see
@@ -2456,14 +2456,14 @@ whether the market is open, the day and 52-week ranges, volume, market cap when 
 the **headlines** newest first with links that open the article in a new tab, and a bar per source. `F7` opens the quote, `F8` the full headline view with the
 steps that chose them. The quote view adds the daily bars as a table.
 
-With a connector off, its panels are empty and say `waiting for QUOTE-AAPL` or `waiting for NEWS-Apple`; the page's own note says how to turn them on. With
-Yahoo or Google unreachable the panels read `source failed`-style errors, and Admin, Connectors shows the connector `DOWN` with the reason; an unknown
-ticker is simply not found.
+With no lake, the panels are empty and say `waiting for QUOTE-AAPL` or `waiting for NEWS-Apple`; the page's own note says where the data comes from. A
+ticker or a name the lake does not hold is **not held** (not found): add it to the feed's scope and run the feed. When Yahoo or Google cannot be reached
+the feed's run says so (`health quote: down (…)`), and the pages keep showing what the lake holds.
 
 #### Changing it
 
-- **Companies:** edit the list in `modules/news_and_events/packs/news-and-markets/tools/make_samples.py` and run it (it also rewrites the aliases of the news connector template).
-- **History:** `range` and `interval` in `config/connectors/yfinance.yaml` (for example `1y` and `1wk`); caching and retries in the same file; see [YFINANCE.md](../connectors/types/yfinance/README.md#settings).
+- **Companies:** edit the list in `modules/news_and_events/packs/news-and-markets/tools/make_samples.py` and run it (it also rewrites the aliases in the feed file, `options.news`).
+- **History:** `range` and `interval` under `options.quotes` of `config/feeds/news-and-markets.yaml` (for example `1y` and `1wk`); retries in the same block; see [the news loaders](../loaders/news.md).
 - **Percent format:** the pack defines `pc2` (a value already in percent, with a sign and ` %`).
 
 #### Who can see it

@@ -2683,20 +2683,38 @@ The form says where (the site's policy may only make it stricter):
 The lake's tables (in any store) are never written per change: pages read the correction from the Drishti database and lay it over the
 source's record.
 
-A corrected or owned value shows on **every read route**: record pages, forms and blotters, table snapshots, search, the Data view, BI
-and pivot, Impact and engine inputs (a VaR run computes on approved corrections). Routes that read columns or files lay only the corrected
-cells over the source's, so a large kind stays fast. Each correction applied or withdrawn moves the kind's data version, so nothing cached
-from before it is shown. A VaR capture, ad hoc or official, lists under `corrections` the changes it was computed on, per input kind,
-with the kind's write-back revision. A hand-over of a kind's files to a worker process (`/sources/{kind}/handover`) is refused while
-corrections touch the columns asked; read those through the data routes.
+A corrected or owned value shows on **every route that reads the record's values**: record pages, forms and blotters, table snapshots,
+the Data view, BI and pivot, Impact and engine inputs (a VaR run computes on approved corrections). Routes that read columns or files lay
+only the corrected cells over the source's, each in its column's own type (a date stays a date), so a large kind stays fast. Each
+correction applied or withdrawn moves the kind's data version, so nothing cached from before it is shown. A hand-over of a kind's files
+to a worker process (`/sources/{kind}/handover`) is refused while corrections touch the columns asked; read those through the data routes.
+
+What finds records is not corrected: **search**, a picker's listing, **reverse links** and **history** read the source's index, so a
+record is found by its source value (and opens with the correction), and history shows what the source held.
+
+A correction of a field inside a page's row (`TRADES[TRADE_ID=MX-1].NOTIONAL`) shows on the record's documents (record pages, forms,
+whole-kind document reads); it is not laid over columns, and a file route that reads a column under that row's list (`TRADES`,
+`TRADES.NOTIONAL`) is not taken.
+
+When the corrections cannot be read (the Drishti database does not answer), a pivot, a table, the Data view and an engine input are
+refused (`DRS-1003`, "the write-back corrections of … could not be read"), never computed on uncorrected values. A record page alone
+falls back to the source's values, and *How this view was built* says so.
+
+In a cluster, the node that applies a change shows it at once and tells the others; a node that missed the message shows it within
+30 seconds.
+
+A VaR capture lists under `corrections` the changes it was computed on, per input kind, with the kind's write-back revision, as they
+were when the date was loaded. When a kind's corrections moved after the load, an ad hoc capture says so (`changedSinceLoad`, with
+`loadedRevision`) and an official capture is refused (`409 DRS-5007`): load the date again, then capture.
 
 #### Stamping the approver
 
 A form whose changes need approval may have the server write who approved, and when, into the record: `save: {target: owned,
-approval: one, stamp: {by: APPROVED_BY, at: APPROVED_AT}}`. When the last approval releases the change, `by` gets the approvers in the
-order they approved (joined by `, `) and `at` the time of the last approval, written with the change's own fields in the same
-transaction. No form field may edit a stamped field (the Sutra is refused), a change that carries one is refused, and stamped fields
-take no part in the conflict check. `stamp` needs `approval: one` or `two`.
+approval: one, stamp: {by: APPROVED_BY, at: APPROVED_AT, status: {field: STATUS, value: APPROVED}}}`. When the last approval releases
+the change, `by` gets the approvers in the order they approved (joined by `, `), `at` the time of the last approval and `status.field`
+the value `status.value`, written with the change's own fields in the same transaction. No form field may edit a stamped field (the
+Sutra is refused), a change that carries one is refused, and stamped fields take no part in the conflict check. `stamp` needs
+`approval: one` or `two`.
 
 ### The Approvals queue
 

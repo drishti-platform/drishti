@@ -167,9 +167,12 @@ class WriteBackFlowTest {
         assertThat(java.time.Instant.parse(String.valueOf(laid.of(task).get("APPROVED_AT")))).isBeforeOrEqualTo(java.time.Instant.now());
         assertThat(laid.changes()).contains(id);
         assertThat(router.editRevision("task")).isNotEmpty();
-        // a change that carries a stamped field is refused: the server sets it, never a person
-        assertThat(call("POST", "/api/v1/changes", kim, Map.of("kind", "task", "entity", task, "sutra", "project-desk", "panel", "trades",
-                "reason", "x", "items", List.of(Map.of("field", "APPROVED_BY", "from", "kim", "to", "me")))), 403).path("code").asText()).isEqualTo("DRS-9302");
+        // a change that carries a stamped field is refused: the server sets it, never a person; review 4.6: the refusal says why (the stamp
+        // check comes before the form's rule is looked up: a stamp field is bound by no form, so a lookup first answered "not editable")
+        JsonNode stampedRefusal = call("POST", "/api/v1/changes", kim, Map.of("kind", "task", "entity", task, "sutra", "project-desk", "panel", "trades",
+                "reason", "x", "items", List.of(Map.of("field", "APPROVED_BY", "from", "kim", "to", "me"))), 403);
+        assertThat(stampedRefusal.path("code").asText()).isEqualTo("DRS-9302");
+        assertThat(stampedRefusal.path("detail").asText()).contains("APPROVED_BY is set by the server when a change is approved (save.stamp)");
 
         JsonNode rowNow = null;
         for (JsonNode r : tasksForm(as("rae", "reader")).path("rows")) {

@@ -148,6 +148,8 @@ final class RouterKindData implements KindData {
                     docs.add(d);
                 }
             });
+        } catch (com.ash.drishtiplatform.framework.engine.source.CorrectionsUnreadable e) {
+            throw e;                                                // never an engine input on uncorrected values
         } catch (RuntimeException e) {
             return Optional.empty();
         }
@@ -177,6 +179,8 @@ final class RouterKindData implements KindData {
                 var refs = listing.hits().stream().map(h -> h.ref()).toList();
                 router.fetchAll(refs, budget, asOf(date)).forEach((ref, d) -> docs.put(ref.id(), d));
             }
+        } catch (com.ash.drishtiplatform.framework.engine.source.CorrectionsUnreadable e) {
+            throw e;                                                // never an engine input on uncorrected values
         } catch (RuntimeException e) {
             LOG.warn("engine input: reading {} as documents (field {}) failed: {}", kind, field, e.toString());
             return Optional.empty();

@@ -30,7 +30,8 @@ import java.util.TreeSet;
  * field path → value, for a read that does not go document by document (columns, a scan, vectors, a bulk view, the pivot's lake files).
  * The router patches the cells it hands out; a route that hands out files carries these beside them and its one consumer patches by key
  * after the scan. Paths are written as columns are, without {@code $.} ({@code NOTIONAL}, {@code LEG.RATE}); a path into a page's row
- * ({@code TRADES[TRADE_ID=MX-1].NOTIONAL}) never names a column and is only laid over documents.
+ * ({@code TRADES[TRADE_ID=MX-1].NOTIONAL}) never names a column: it is laid over documents, and it {@link #touches} every column under its
+ * root, so a file route that reads one is not taken (no cell of a columnar read is patched by it).
  *
  * @param values entity id → path → the value laid over the source's (the newest overlay valid on the date, then the owned value)
  * @param changes the ids of the changes whose values are in {@code values} (what a capture records it computed on)
@@ -74,7 +75,11 @@ public record Overrides(Map<String, Map<String, Object>> values, SortedSet<Strin
         return out;
     }
 
-    /** True when a value is laid over one of these paths (a file route must then be patched, or not taken). */
+    /**
+     * True when a value is laid over one of these paths (a file route must then be patched, or not taken). A path into a page's row
+     * ({@code TRADES[TRADE_ID=MX-1].NOTIONAL}) names no column, so it touches every column under its root ({@code TRADES},
+     * {@code TRADES.NOTIONAL}, ...): a file route that reads one of those is not taken, as the file holds the row as the source wrote it.
+     */
     public boolean touches(Collection<String> paths) {
         if (values.isEmpty()) {
             return false;
@@ -84,25 +89,59 @@ public record Overrides(Map<String, Map<String, Object>> values, SortedSet<Strin
         }
         Set<String> laid = paths();
         for (String p : paths) {
-            if (laid.contains(plain(p))) {
+            for (String l : laid) {
+                if (under(l, p)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * True when the laid-over path {@code laid} bears on the asked path {@code asked}: the same field, or {@code laid} is a path into a
+     * page's row ({@code TRADES[TRADE_ID=MX-1].NOTIONAL}) and {@code asked} is its root or a column under it.
+     */
+    public static boolean under(String laid, String asked) {
+        String l = plain(laid);
+        String a = plain(asked);
+        if (l == null || a == null) {
+            return false;
+        }
+        if (l.equals(a)) {
+            return true;
+        }
+        int b = l.indexOf('[');
+        if (b <= 0) {
+            return false;
+        }
+        String root = l.substring(0, b);
+        return a.equals(root) || a.startsWith(root + ".") || a.startsWith(root + "[");
+    }
+
+    /** True when {@code laid} bears on one of the asked paths ({@link #under}); null asks every path. */
+    public static boolean wanted(String laid, Collection<String> asked) {
+        if (asked == null) {
+            return true;
+        }
+        for (String a : asked) {
+            if (under(laid, a)) {
                 return true;
             }
         }
         return false;
     }
 
-    /** Only the paths asked (null: all), and only the entities left with a value on one of them. */
+    /** Only the paths asked (null: all), and only the entities left with a value on one of them (a row path stays with its root, {@link #under}). */
     public Overrides only(Collection<String> paths) {
         if (paths == null || values.isEmpty()) {
             return this;
         }
-        Set<String> want = new LinkedHashSet<>();
-        paths.forEach(p -> want.add(plain(p)));
         Map<String, Map<String, Object>> out = new LinkedHashMap<>();
         values.forEach((id, m) -> {
             Map<String, Object> kept = new LinkedHashMap<>();
             m.forEach((p, v) -> {
-                if (want.contains(p)) {
+                if (wanted(p, paths)) {
                     kept.put(p, v);
                 }
             });

@@ -25,7 +25,6 @@ import com.ash.drishtiplatform.framework.engine.source.Overrides;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Supplier;
@@ -104,24 +103,17 @@ public final class EditLayer implements DocumentLayer {
             return rows.revision().isEmpty() ? Overrides.NONE : new Overrides(Map.of(), new java.util.TreeSet<>(), rows.revision());
         }
         LocalDate date = asOf != null && asOf.businessDate() != null ? asOf.businessDate() : today.get();
-        Set<String> want = null;
-        if (paths != null) {
-            want = new java.util.HashSet<>();
-            for (String p : paths) {
-                want.add(Overrides.plain(p));
-            }
-        }
         // entity -> path -> [value, change]: the newest overlay valid on the date, then the owned value, as apply lays them on a document
         Map<String, Map<String, Object[]>> laid = new java.util.LinkedHashMap<>();
         for (EditRecords.Overlay o : rows.overlays()) {
             String path = Overrides.plain(o.path());
-            if (o.validOn(date) && (want == null || want.contains(path))) {
+            if (o.validOn(date) && Overrides.wanted(path, paths)) {
                 laid.computeIfAbsent(o.entity(), e -> new java.util.LinkedHashMap<>()).put(path, new Object[] {o.value(), o.changeId()});
             }
         }
         for (EditRecords.Owned o : rows.owned()) {
             String path = Overrides.plain(o.path());
-            if (want == null || want.contains(path)) {
+            if (Overrides.wanted(path, paths)) {
                 laid.computeIfAbsent(o.entity(), e -> new java.util.LinkedHashMap<>()).put(path, new Object[] {o.value(), o.changeId()});
             }
         }

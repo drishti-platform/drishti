@@ -627,7 +627,10 @@ The lane's owner then checks everything again, compares each field with what the
 columns, scans, vectors, the pivot's lake files; and the page row a form edited), named in *How this view was built*; the kind's
 `dataVersion` gains `edits=<revision>`, which moves when a change of the kind is applied or withdrawn; a form's `save.stamp` fields are
 written from the approvals when the change is released; a source target's command goes out through the outbox. `POST
-/sources/{kind}/handover` answers `400` while corrections touch the columns asked.
+/sources/{kind}/handover` answers `400` while corrections touch the columns asked. Search, listings, reverse links and history read the
+source's index (a record is found by its source value). When the corrections cannot be read, every route that computes on a kind
+(columns, scans, vectors, documents of a whole kind, the pivot, tables, engine inputs) answers `502 DRS-1003`; a single record's read
+shows the source's values and says so.
 Errors: `403 DRS-9301` (off), `403 DRS-9302` (refused, in words), `409 DRS-9303` (no longer awaiting), `503 DRS-9304` (the lane is full:
 busy, the draft is kept), `404 DRS-9305`, `503 DRS-9306` (edits paused: the edit primary is not reachable, or the cluster has no shared
 edit log). Every step is audited (`edit-submitted`, `edit-approved`, `edit-rejected`, `edit-applied`, `edit-conflicted`, `edit-refused`,

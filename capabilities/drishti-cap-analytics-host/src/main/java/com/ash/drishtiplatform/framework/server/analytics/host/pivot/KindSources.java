@@ -585,58 +585,17 @@ public final class KindSources implements TabularSource.Resolver {
         }
 
         private Relation lakeRelation(List<String> paths) {
-            List<String> cols = new ArrayList<>();
+            List<CorrectedColumns.Col> cols = new ArrayList<>();
             for (PivotProvider.Field f : fields) {
                 String phys = f.name().equals(d.key()) && !lake.columns().containsKey(f.name()) ? lake.idColumn() : lake.columns().get(f.name());
-                cols.add(corrected(f, DuckDbExecutor.quote(phys)) + " AS " + DuckDbExecutor.quote(f.name()));
+                cols.add(new CorrectedColumns.Col(f.name(), phys));
             }
             List<String> files = paths.stream().map(x -> "'" + x.replace("'", "''") + "'").toList();
-            return new Relation("(SELECT " + (cols.isEmpty() ? "1 AS \"_\"" : String.join(", ", cols)) + " FROM read_parquet([" + String.join(", ", files)
-                    + "], union_by_name = true))", List.of(), null, List.of());
-        }
-
-        /**
-         * A column with write-back's corrections laid over it by the row's id ({@code CASE id WHEN ... THEN ... ELSE column END}): its cost is
-         * one branch per corrected record, and DuckDB still reads only the columns asked.
-         */
-        private String corrected(PivotProvider.Field f, String column) {
-            if (laid.isEmpty() || f.name().equals(d.key())) {
-                return column;
-            }
-            String path = com.ash.drishtiplatform.framework.engine.source.Overrides.plain(f.name());
-            boolean number = "number".equals(f.type());
-            StringBuilder sql = new StringBuilder();
-            for (Map.Entry<String, Map<String, Object>> e : laid.values().entrySet()) {
-                if (!e.getValue().containsKey(path)) {
-                    continue;
-                }
-                Object v = e.getValue().get(path);
-                String value;
-                if (v == null) {
-                    value = "NULL";
-                } else if (number) {
-                    double x;
-                    try {
-                        x = v instanceof Number n ? n.doubleValue() : Double.parseDouble(String.valueOf(v).trim());
-                    } catch (NumberFormatException ex) {
-                        x = Double.NaN;
-                    }
-                    value = Double.isFinite(x) ? "CAST(" + x + " AS DOUBLE)" : "NULL";
-                } else {
-                    value = literal(com.ash.drishtiplatform.framework.engine.source.Overrides.text(v));
-                }
-                sql.append(" WHEN ").append(literal(e.getKey())).append(" THEN ").append(value);
-            }
-            if (sql.isEmpty()) {
-                return column;
-            }
-            String id = DuckDbExecutor.quote(lake.idColumn());
-            return "(CASE CAST(" + id + " AS VARCHAR)" + sql + " ELSE " + (number ? "TRY_CAST(" + column + " AS DOUBLE)" : "CAST(" + column + " AS VARCHAR)")
-                    + " END)";
-        }
-
-        private static String literal(String text) {
-            return "'" + text.replace("'", "''") + "'";
+            String from = "read_parquet([" + String.join(", ", files) + "], union_by_name = true)";
+            // write-back's corrections joined by the row's id, each cast to its column's own type in the files (a date stays a date)
+            List<CorrectedColumns.Col> fixed = CorrectedColumns.corrected(cols, d.key(), laid);
+            Map<String, String> types = fixed.isEmpty() ? Map.of() : CorrectedColumns.types(exec, fixed, from);
+            return new Relation(CorrectedColumns.select(cols, d.key(), lake.idColumn(), from, laid, types), List.of(), null, List.of());
         }
 
         private void stage(DuckDbExecutor e) {

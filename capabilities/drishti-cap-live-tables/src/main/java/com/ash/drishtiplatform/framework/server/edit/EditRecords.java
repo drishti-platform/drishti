@@ -96,17 +96,28 @@ public final class EditRecords {
 
     public EditRecords(DataSource ds) {
         this.ds = ds;
-        // any overlay row, withdrawn ones too: a kind whose corrections were all withdrawn keeps its revision across a restart
+        any = probe();
+    }
+
+    /**
+     * True when the database holds any write-back row: any overlay, withdrawn ones too (a kind whose corrections were all withdrawn keeps
+     * its revision across a restart), or any owned value; true as well when it cannot tell (the reads then go to the database).
+     */
+    private boolean probe() {
         try (Connection c = ds.getConnection(); PreparedStatement s = c.prepareStatement("SELECT 1 FROM drishti_overlay LIMIT 1")) {
             try (ResultSet r = s.executeQuery(); PreparedStatement o = c.prepareStatement("SELECT 1 FROM drishti_owned LIMIT 1"); ResultSet r2 = o.executeQuery()) {
-                any = r.next() || r2.next();
+                return r.next() || r2.next();
             }
         } catch (SQLException e) {
-            any = true;
+            return true;
         }
     }
 
-    /** False while nothing was ever written: reads skip the database entirely (a site that never edits pays nothing). */
+    /**
+     * False while nothing was ever written: reads skip the database entirely (a site that never edits pays nothing). A node that started
+     * empty learns of another node's first correction from its broadcast ({@link #forget}) or, when that was missed, from the next
+     * {@link #forgetAll} (every 30 s), which probes the database again while this is false: other nodes are at most 30 s behind.
+     */
     public boolean any() {
         return any;
     }
@@ -228,6 +239,7 @@ public final class EditRecords {
 
     /** Drops what is cached for a record (after an apply commits, or a follower learns one). */
     public void forget(String kind, String entity) {
+        any = true;                                          // a change was applied to the record (here or on another node): rows exist
         forgotten.incrementAndGet();
         overlayCache.remove(Change.keyOf(kind, entity));
         ownedCache.remove(Change.keyOf(kind, entity));
@@ -239,6 +251,9 @@ public final class EditRecords {
         overlayCache.clear();
         ownedCache.clear();
         kindCache.clear();
+        if (!any) {
+            any = probe();                                   // another node's first correction, when its broadcast was missed
+        }
     }
 
     /** Every row of a kind (see {@link KindRows}); read from the database while a write to the kind is open, else cached. */

@@ -16,6 +16,7 @@
 package com.ash.drishtiplatform.framework.engine.source;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.ash.drishtiplatform.api.AsOf;
 import com.ash.drishtiplatform.api.ColumnSet;
@@ -273,7 +274,43 @@ class WriteBackRoutesTest {
             }
         });
         assertThat(r.dataVersion("trade", AsOf.of(DAY))).isEmpty();
-        assertThat(r.columns("trade", List.of("NOTIONAL"), AsOf.of(DAY), Duration.ofSeconds(2)).orElseThrow().numbers().get("NOTIONAL")[1]).isEqualTo(200);
+    }
+
+    /**
+     * Review 4.1: when the corrections cannot be read, every route that computes on the kind (columns, vectors, the whole kind's documents
+     * that a pivot or a table stages) is refused with a clear error, never answered with the source's uncorrected values; a single record's
+     * read is the one route that falls back (its note says so, EditNotes).
+     */
+    @Test
+    void unreadableCorrectionsRefuseEveryComputingRouteAndOnlyARecordReadFallsBack() throws Exception {
+        SourceRouter r = router();
+        r.layer(new Fixed() {
+            @Override
+            public EntityDocument apply(EntityDocument doc, AsOf asOf) {
+                return doc;                                                // as EditLayer does when it cannot read: the source's values
+            }
+
+            @Override
+            public String revision(String kind) {
+                throw new IllegalStateException("database down");
+            }
+
+            @Override
+            public Overrides overrides(String kind, java.util.Collection<String> paths, AsOf asOf) {
+                throw new IllegalStateException("database down");
+            }
+        });
+        assertThatThrownBy(() -> r.columns("trade", List.of("NOTIONAL"), AsOf.of(DAY), Duration.ofSeconds(2)))
+                .isInstanceOf(CorrectionsUnreadable.class).hasMessageContaining("write-back corrections of trade could not be read")
+                .hasMessageContaining("database down").hasMessageContaining("DRS-1003");
+        assertThatThrownBy(() -> r.vectors("trade", "PNL", List.of("BOOK"), AsOf.of(DAY), (id, values, length, texts) -> { }))
+                .isInstanceOf(CorrectionsUnreadable.class);
+        List<String> given = new ArrayList<>();
+        assertThatThrownBy(() -> r.documents("trade", AsOf.of(DAY), d -> given.add(d.ref().id()))).isInstanceOf(CorrectionsUnreadable.class);
+        assertThat(given).as("nothing handed out before the refusal").isEmpty();
+        assertThatThrownBy(() -> r.overrides("trade", null, AsOf.of(DAY))).isInstanceOf(CorrectionsUnreadable.class);
+        EntityDocument one = r.fetch(EntityRef.of("trade", "T2"), Duration.ofSeconds(2), AsOf.of(DAY)).get();
+        assertThat(one.data().get("NOTIONAL").asDouble()).as("a record read falls back to the source's value").isEqualTo(200.0);
     }
 
     @Test
@@ -288,5 +325,25 @@ class WriteBackRoutesTest {
         assertThat(o.touches(List.of("BOOK"))).isTrue();
         assertThat(o.provenance()).containsEntry("revision", "1-abc").containsEntry("changes", List.of("chg-1"));
         assertThat(Overrides.text(250.0)).isEqualTo("250");
+    }
+
+    /**
+     * Review 4.5: a path into a page's row ({@code TRADES[TRADE_ID=MX-1].NOTIONAL}) names no column, so it touches every column under its
+     * root (a file route reading one is not taken) and stays in the overrides asked for such a column; other columns are untouched.
+     */
+    @Test
+    void aRowPathCorrectionTouchesEveryColumnUnderItsRoot() {
+        Overrides o = new Overrides(Map.of("P1", Map.of("TRADES[TRADE_ID=MX-1].NOTIONAL", 5.0)), new TreeSet<>(Set.of("chg-2")), "1-r");
+        assertThat(o.touches(List.of("TRADES"))).isTrue();
+        assertThat(o.touches(List.of("$.TRADES.NOTIONAL"))).isTrue();
+        assertThat(o.touches(List.of("TRADES[TRADE_ID=MX-2].BOOK"))).isTrue();
+        assertThat(o.touches(List.of("NOTIONAL", "TRADES_COUNT", "BOOK"))).isFalse();
+        assertThat(o.only(List.of("TRADES.NOTIONAL")).has("P1")).isTrue();
+        assertThat(o.only(List.of("NOTIONAL")).isEmpty()).isTrue();
+        assertThat(Overrides.under("NOTIONAL", "$.NOTIONAL")).isTrue();
+        assertThat(Overrides.under("NOTIONAL", "NOTIONAL_USD")).isFalse();
+        // a columnar read is not patched by it: the cell named TRADES.NOTIONAL is no row of the list
+        ColumnSet set = new ColumnSet(new String[] {"P1"}, Map.of("NOTIONAL", new double[] {1}), Map.of(), DAY);
+        assertThat(o.patch(set)).isSameAs(set);
     }
 }

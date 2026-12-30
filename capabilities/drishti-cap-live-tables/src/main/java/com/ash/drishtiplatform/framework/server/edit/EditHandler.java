@@ -156,7 +156,7 @@ public final class EditHandler implements Lanes.Applier {
 
     /**
      * The items a form's {@code save.stamp} adds when the change was approved: {@code by} the approvers in order (joined by {@code , }),
-     * {@code at} the instant of the last approval. Read from the change ({@link Change#approvedBy}), so a replay writes the same; none when
+     * {@code at} the instant of the last approval, {@code status} its approved value (C-2: never a client's). Read from the change ({@link Change#approvedBy}), so a replay writes the same; none when
      * the change needed no approval or the form stamps nothing.
      */
     static List<Change.Item> stamps(Change c, List<EditableFields.Rule> rules) {
@@ -172,6 +172,9 @@ public final class EditHandler implements Lanes.Applier {
         Instant last = c.approvedBy().stream().map(Change.Approval::at).filter(Objects::nonNull).max(Instant::compareTo).orElse(null);
         if (stamp.at() != null && last != null) {
             out.add(new Change.Item(EditPaths.ofField(stamp.at()), null, last.toString()));
+        }
+        if (stamp.status() != null && stamp.statusValue() != null) {
+            out.add(new Change.Item(EditPaths.ofField(stamp.status()), null, stamp.statusValue()));   // the status an approval gives: server-set
         }
         return out;
     }

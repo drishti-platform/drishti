@@ -104,7 +104,22 @@ public final class ServerSourceGateway implements SourceGateway {
 
     @Override
     public Map<EntityRef, EntityDocument> read(Collection<EntityRef> refs, LocalDate date) {
-        return router.fetchAll(refs, props.recordReadBudget(), asOf(date));
+        AsOf at = asOf(date);
+        corrections(refs, at);                                  // a table is built from these: refused when the corrections cannot be read
+        return router.fetchAll(refs, props.recordReadBudget(), at);
+    }
+
+    /**
+     * Write-back's corrections of each kind among {@code refs} (one cached read per kind). A table is built from the records read here, so
+     * when the corrections cannot be read the read is refused ({@link com.ash.drishtiplatform.framework.engine.source.CorrectionsUnreadable}),
+     * never answered with the source's values.
+     */
+    private Map<String, com.ash.drishtiplatform.framework.engine.source.Overrides> corrections(Collection<EntityRef> refs, AsOf at) {
+        Map<String, com.ash.drishtiplatform.framework.engine.source.Overrides> out = new java.util.HashMap<>();
+        for (EntityRef r : refs) {
+            out.computeIfAbsent(r.kind(), k -> router.overrides(k, null, at));
+        }
+        return out;
     }
 
     @Override
@@ -133,6 +148,7 @@ public final class ServerSourceGateway implements SourceGateway {
         AsOf at = asOf(date);
         Map<EntityRef, EntityDocument> out = new java.util.LinkedHashMap<>();
         com.ash.drishtiplatform.framework.engine.source.DocumentLayer layer = router.layer();   // write-back's corrections, as the router's reads
+        Map<String, com.ash.drishtiplatform.framework.engine.source.Overrides> laid = corrections(refs, at);
         for (EntityRef r : refs) {
             for (SourcePlugin p : plugins) {
                 Optional<EntityDocument> d;
@@ -142,7 +158,7 @@ public final class ServerSourceGateway implements SourceGateway {
                     d = Optional.empty();
                 }
                 if (d.isPresent()) {
-                    out.put(r, layer.apply(d.get(), at));
+                    out.put(r, laid.get(r.kind()).has(r.id()) ? layer.apply(d.get(), at) : d.get());
                     break;
                 }
             }

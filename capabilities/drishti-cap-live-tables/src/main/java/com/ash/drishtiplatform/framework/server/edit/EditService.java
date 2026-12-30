@@ -213,6 +213,9 @@ public final class EditService {
                 throw new DrishtiException(ErrorCode.BAD_REQUEST, "an item names a field (NOTIONAL) or a path ($.NOTIONAL), not '" + path + "'");
             }
             String bind = EditPaths.field(path);
+            if (fields.stamped(kind).contains(bind)) {
+                throw refused(p, kind + ":" + entity, stampedWords(bind));
+            }
             EditableFields.Rule r = fields.find(kind, bind, sutra, panel).orElseThrow(() -> refused(p, kind + ":" + entity,
                     bind + " of " + kind + " is not editable: no Sutra's form with save: names it"));
             if (first == null) {
@@ -350,6 +353,10 @@ public final class EditService {
                 text(body, "reason"), p.user(), Instant.now(), needed, origin, body.path("override").asBoolean(false));
     }
 
+    private static String stampedWords(String field) {
+        return field + " is set by the server when a change is approved (save.stamp): a change never carries it";
+    }
+
     /** The submit-time checks (they run again at apply time). */
     private void check(Principal p, Change c) {
         EditSettings s = settings.get();
@@ -361,10 +368,13 @@ public final class EditService {
                     throw refused(p, c.key(), f + " is hidden for you: a change can never carry a masked field");
                 }
             }
-            EditableFields.Rule r = fields.find(c.kind(), EditPaths.field(it.path()), c.origin("sutra"), c.origin("panel")).orElseThrow();
+            // a stamp field is bound by no form: refused before the form's rule is looked up, so the caller gets this, not "no such field"
             if (fields.stamped(c.kind()).contains(EditPaths.field(it.path()))) {
-                throw refused(p, c.key(), EditPaths.field(it.path()) + " is set by the server when a change is approved (save.stamp): a change never carries it");
+                throw refused(p, c.key(), stampedWords(EditPaths.field(it.path())));
             }
+            String bound = EditPaths.field(it.path());
+            EditableFields.Rule r = fields.find(c.kind(), bound, c.origin("sutra"), c.origin("panel")).orElseThrow(() -> refused(p, c.key(),
+                    bound + " of " + c.kind() + " is not editable: no Sutra's form with save: names it"));
             if (isNew ? !r.form().enterableBy(r.field(), held) : !r.form().editableBy(r.field(), held)) {
                 throw refused(p, c.key(), r.field().label() + " is " + (r.field().readonly() ? "read-only" : "locked: you can view, not change"));
             }

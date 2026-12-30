@@ -449,9 +449,10 @@ public final class SourceRouter implements com.ash.drishtiplatform.framework.com
     private volatile DocumentLayer layer = DocumentLayer.NONE;
 
     /**
-     * The values write-back lays over the kind on the date, for a route that reads columns, vectors or files ({@link Overrides}); the
-     * {@code paths} asked only (null: every path). {@link Overrides#NONE} while nothing is laid over the kind, or when the layer cannot
-     * be read (the source's values are shown, as a document read does then).
+     * The values write-back lays over the kind on the date, for a route that reads columns, vectors, files or the whole kind's documents
+     * ({@link Overrides}); the {@code paths} asked only (null: every path). {@link Overrides#NONE} while nothing is laid over the kind.
+     * When the layer cannot be read the read is refused ({@link CorrectionsUnreadable}): such a route never computes on the source's
+     * uncorrected values. Only a single record's read ({@link #fetch}) falls back to the source's values, and its note says so.
      */
     public Overrides overrides(String kind, java.util.Collection<String> paths, AsOf asOf) {
         DocumentLayer l = layer;
@@ -461,9 +462,11 @@ public final class SourceRouter implements com.ash.drishtiplatform.framework.com
         try {
             Overrides o = l.overrides(kind, paths, asOf == null ? AsOf.LATEST : asOf);
             return o == null ? Overrides.NONE : o;
+        } catch (CorrectionsUnreadable e) {
+            throw e;
         } catch (RuntimeException e) {
-            log.warn("write-back: the corrections of {} could not be read ({}); the source's values are shown", kind, e.getMessage());
-            return Overrides.NONE;
+            log.warn("write-back: the corrections of {} could not be read ({}); the read is refused", kind, e.getMessage());
+            throw new CorrectionsUnreadable(kind, e);
         }
     }
 

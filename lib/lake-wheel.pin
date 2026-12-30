@@ -8,4 +8,4 @@
 # or take it from the release bundle into <drishti home>/lib/wheels. Then `python tools/lake/lakewheel.py` checks it.
 ref=v0.11.2
 version=0.11.2
-sha256=pending
+sha256=ed254b9950580e0d5cbf72aa8a23ce88db4bf7aa78841a78a6f08a432f38fabe

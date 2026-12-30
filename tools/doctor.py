@@ -511,11 +511,18 @@ def platform_checks(server: str, user: str, cmd, env=None, module_packs: dict | 
     code, listed = get("/api/v1/admin/connectors")                     # each connector's own state: Health's connectorsOff cannot tell off from failed
     states = {str(c.get("name")): c for c in (listed.get("connectors") or [] if code == 200 and isinstance(listed, dict) else []) if isinstance(c, dict)}
     details: dict[str, dict | None] = {}
+    docs_of: dict[str, dict | None] = {}
+
+    def detail(name: str) -> dict | None:                            # a connector's own document from the server (None: unreadable or unknown)
+        if name not in docs_of:
+            c, d = get("/api/v1/admin/connectors/" + urllib.parse.quote(name, safe=""))
+            docs_of[name] = d if c == 200 and isinstance(d, dict) else None
+        return docs_of[name]
 
     def settings(name: str) -> dict | None:                          # a connector's effective settings, as the server shows them (None: unreadable)
         if name not in details:
-            c, d = get("/api/v1/admin/connectors/" + urllib.parse.quote(name, safe=""))
-            details[name] = d.get("settings") if c == 200 and isinstance(d, dict) and isinstance(d.get("settings"), dict) else None
+            d = detail(name)
+            details[name] = d.get("settings") if isinstance(d, dict) and isinstance(d.get("settings"), dict) else None
         return details[name]
     feeds: dict = {}
 
@@ -578,6 +585,11 @@ def platform_checks(server: str, user: str, cmd, env=None, module_packs: dict | 
                 by = carriers.get(str(kind)) or []
                 if not by and states:                                # the server lists no connector for it
                     declared = declared_carriers.get(str(kind)) or []
+                    for c in declared:                               # a carrier the list leaves out: its own document says whether it is off
+                        if c not in off and c not in states and not is_store(c, doc, states):
+                            why = off_reason(c, detail(c), (rows.get(str(doc.get("pack") or "")) or {}).get("connectorsNotConfigured") or [])
+                            if why:
+                                off[c] = why
                     if declared and all(c in off for c in declared):  # the pack's carriers are off in the settings: no record is asked
                         out.append(_a("skip", f"{word} {kind}", "no record asked: its connector(s) " + ", ".join(f"{c} ({off[c]})" for c in declared)
                                       + f" of the module {module}"))

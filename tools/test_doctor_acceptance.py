@@ -779,3 +779,28 @@ def test_a_lake_the_table_list_does_not_name_is_not_proven_empty():
     assert doctor.lake_empty("worldlake", {"health": "DOWN"}, tables) is False
     assert doctor.lake_empty("worldlake", {"health": "DOWN"}, tables + [{"lake": "worldlake", "error": "no delta table at /y"}]) is True
     assert doctor.lake_empty("worldlake", {"health": "DOWN: no such folder"}, []) is True
+
+
+def test_a_carrier_the_list_leaves_out_is_skipped_when_its_own_document_says_off_and_searched_otherwise(tmp_path):
+    """A declared non-store carrier the server's connector list leaves out: its document (GET /api/v1/admin/connectors/<name>) saying
+    DISABLED skips its kind ("no record asked"); with no document the kind is searched, and an empty search fails."""
+    pack = tmp_path / "pack.yaml"
+    pack.write_text("pack: sample_px\nkinds: [sample-px]\nmnemonics:\n  SMPX: {kind: sample-px}\n"
+                    "connectors:\n  sample_px_feed: {plugin: http, kinds: [sample-px]}\n", encoding="utf-8")
+    health = {"packsNotLoaded": {}, "packs": [{"name": "sample_px", "connectors": [], "connectorsDown": [], "connectorsOff": []}]}
+    base = {"/api/v1/admin/health": health, "/api/v1/alerts": [], "/api/v1/data": {"datasets": []},
+            "/api/v1/admin/connectors": {"connectors": [{"name": "other", "plugin": "http", "state": "RUNNING", "kinds": []}]}}
+    s = _platform_server()
+    run = lambda: {r["name"]: (r["level"], r["detail"]) for r in doctor.platform_checks(   # noqa: E731
+        f"http://127.0.0.1:{s.server_port}", "drishti-dev-admin", lambda *a: "drishti.py " + " ".join(a),
+        env={"DRISHTI_TOKEN_SECRET": "t" * 40}, module_packs={"sample_px": [pack]})}
+    try:
+        _Platform.answers, _Platform.seen = {**base, "/api/v1/admin/connectors/sample_px_feed":
+                                             {"name": "sample_px_feed", "state": "DISABLED", "enabled": False, "settings": {}}}, []
+        said = run()
+        assert said["SMPX sample-px"][0] == "skip" and said["SMPX sample-px"][1].startswith("no record asked"), said
+        _Platform.answers = dict(base)
+        said = run()
+        assert said["SMPX sample-px"][0] == "fail" and "search SMPX" in said["SMPX sample-px"][1], said
+    finally:
+        s.shutdown()

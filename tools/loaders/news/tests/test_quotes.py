@@ -153,3 +153,10 @@ def test_odd_answers_are_read_defensively():
     assert q["price"] == 1.5 and q["name"] == "S" and q["marketState"] == "PRE" and q["previousClose"] is None and q["change"] is None
     assert q["history"] == [{"date": "1970-01-01 00:01", "open": None, "high": None, "low": None, "close": 1.5, "volume": None}]
     assert q["asOf"] == "" and Q.shown_range(48.925, None) == "" and Q.shown_range(48.925, 49.345) == "48.93 – 49.35"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

@@ -163,3 +163,10 @@ def test_text_rules():
     assert W.upper_snake("fiftyTwoWeekLow") == "FIFTY_TWO_WEEK_LOW" and W.upper_snake("return1m") == "RETURN_1M"
     assert W.upper_snake("ALREADY_SO") == "ALREADY_SO" and W.upper_snake("_meta") == "_meta" and W.upper_snake("bySource") == "BY_SOURCE"
     assert W.url_encode("a b~c*d/é") == "a+b%7Ec*d%2F%C3%A9"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

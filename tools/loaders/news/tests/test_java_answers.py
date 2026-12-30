@@ -98,3 +98,10 @@ def test_a_python_news_document_has_the_recorded_fields_in_the_recorded_order(fa
     assert list(mine) == [k for k in recorded if k not in STAMPED]
     assert list(mine["ITEMS"][0]) == list(recorded["ITEMS"][0]) and list(mine["BY_SOURCE"][0]) == list(recorded["BY_SOURCE"][0])
     assert list(mine["PROVENANCE"]) == [k for k in recorded["PROVENANCE"] if k != "SNAPSHOT"]
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

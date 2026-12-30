@@ -1180,6 +1180,16 @@ def cmd_doctor(a, extra) -> int:
     return doctor.exit_code(results)
 
 
+def cmd_doors(a, extra) -> int:
+    """drishti.py doors: tools/doors_check.py against the stack the settings name."""
+    keys = javacmd.settings()[1]
+    console = a.console or f"http://127.0.0.1:{(keys.get('console.server.port') or '').strip() or os.environ.get('DRISHTI_CONSOLE_PORT') or '17480'}"
+    server = a.server or os.environ.get("DRISHTI_SERVER") or f"http://127.0.0.1:{(keys.get('server.port') or '').strip() or os.environ.get('DRISHTI_PORT') or '18480'}"
+    argv = ["--console", console, "--server", server.split(",")[0].strip()] + (["--role", a.role] if a.role else []) + \
+        [x for m in a.measure for x in ("--measure", m)] + (["--json", a.json] if a.json else [])
+    return load_module("doors_check", "doors_check.py").main(argv)
+
+
 def cmd_view(a, extra) -> int:
     vc = load_module("viewcmd", "viewcmd.py")
     try:

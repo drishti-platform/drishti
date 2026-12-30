@@ -100,7 +100,15 @@ public final class GenUiBoardView {
         } catch (RuntimeException e) {
             throw new GenUiException(422, "RGK-172", "the board's text could not be read as a Sutra");
         }
-        EntityDocument doc = new EntityDocument(EntityRef.of(KIND, board), codec.read("{}"), new Provenance("generated board " + board, 0, Instant.now(), false));
+        return viewOf(who, board, sutra);
+    }
+
+    /**
+     * The view of an already compiled Sutra for {@code who} (an application's page, compiled as a page of its application), over an empty
+     * document named {@code ref}, restricted as any view is.
+     */
+    public ViewModel viewOf(Principal who, String ref, Sutra sutra) {
+        EntityDocument doc = new EntityDocument(EntityRef.of(KIND, ref), codec.read("{}"), new Provenance("generated board " + ref, 0, Instant.now(), false));
         return entitlements.restrict(who, pipeline.builtPreview(Optional.of(sutra), doc, entitlements.viewer(who), ControlValues.of(Map.of())).view());
     }
 }

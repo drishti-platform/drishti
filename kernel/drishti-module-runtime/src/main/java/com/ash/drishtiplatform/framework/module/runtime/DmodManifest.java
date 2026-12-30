@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.module.runtime;
 
+import com.ash.drishtiplatform.api.kernel.preview.ActionContract;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import java.io.IOException;
@@ -66,7 +67,7 @@ public record DmodManifest(int format, String id, String version, String title, 
             "rachana", "contracts", "plugin-api", "elements", "requires", "conflicts", "provides", "java", "compute", "python", "packs", "data",
             "api", "console", "functions", "lenses", "home", "feeds", "rupaka", "docs", "settings", "events", "parts", "resources", "health", "blotters",
             "taint", "origin", "kernel-internals", "kernel-build", "dataload", "connectors", "mappings", "sections", "cli", "landing", "family",
-            "standalone", "language", "libraries", "engines");
+            "standalone", "language", "libraries", "engines", "actions", "apps");
 
     /** The languages a module's code is written in ({@code language:}); {@code none} is a module of content only. */
     public static final Set<String> LANGUAGES = Set.of("java", "python", "none");
@@ -336,10 +337,12 @@ public record DmodManifest(int format, String id, String version, String title, 
         catalogueKeys(m, id, label);
         feedsKey(m, label);
         engineJarsKey(m, label);
+        actionsKey(m, label);
+        appsKey(m, label);
         Map<String, Object> rest = new LinkedHashMap<>();
         for (String k : List.of("compute", "python", "packs", "data", "functions", "lenses", "home", "feeds", "rupaka", "docs", "settings", "blotters",
                 "events", "parts", "resources", "health", "origin", "kernel-internals", "kernel-build", "dataload", "connectors", "mappings", "sections", "cli",
-                "landing", "family", "standalone", "language", "libraries", "engines")) {
+                "landing", "family", "standalone", "language", "libraries", "engines", "actions", "apps")) {
             if (m.containsKey(k)) {
                 rest.put(k, m.get(k));
             }
@@ -349,6 +352,54 @@ public record DmodManifest(int format, String id, String version, String title, 
         return new DmodManifest(1, id, version, str(m.get("title")), str(m.get("about")), str(m.get("domain")), Map.copyOf(publisher),
                 new Licence(str(lic.get("feature")), strings(lic.get("limits"))), Map.copyOf(ranges), requires, strings(m.get("conflicts")),
                 Collections.unmodifiableMap(kinds), java, api, map(m.get("console")), memory, Collections.unmodifiableMap(rest));
+    }
+
+    /** V1 for {@code actions:}: each action as drishti-api's schema says ({@link ActionContract#listOf}); the server checks each against its form. */
+    private static void actionsKey(Map<String, Object> m, String label) {
+        if (!m.containsKey("actions")) {
+            return;
+        }
+        try {
+            ActionContract.listOf(m.get("actions"), label);
+        } catch (IllegalArgumentException e) {
+            throw new ModuleRefusedException("V1", e.getMessage());
+        }
+    }
+
+    /** The actions the module offers ({@code actions:}), none when it names none. */
+    public List<ActionContract> actions() {
+        return ActionContract.listOf(sections.get("actions"), label());
+    }
+
+    /** The name of a promoted application (drishti-api {@code spec/module/apps.schema.json}): the application's own name, its folder under {@code apps/}. */
+    public static final Pattern APP_NAME = Pattern.compile("[a-z][a-z0-9-]{1,63}");
+
+    /** V1 for {@code apps:}: a list of distinct application names, each a folder {@code apps/<name>/} of the module (the loader checks the folder). */
+    private static void appsKey(Map<String, Object> m, String label) {
+        if (!m.containsKey("apps")) {
+            return;
+        }
+        if (!(m.get("apps") instanceof List<?> l)) {
+            throw new ModuleRefusedException("V1", label + ": apps: is a list of application names (folders apps/<name>/)");
+        }
+        if (l.size() > 64) {
+            throw new ModuleRefusedException("V1", label + ": apps: names " + l.size() + " applications; a module ships at most 64");
+        }
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (Object o : l) {
+            String n = o == null ? "" : String.valueOf(o).strip();
+            if (!APP_NAME.matcher(n).matches()) {
+                throw new ModuleRefusedException("V1", label + ": apps: '" + n + "' is not an application name (lower-case letters, digits and -, 2 to 64)");
+            }
+            if (!seen.add(n)) {
+                throw new ModuleRefusedException("V1", label + ": apps: names '" + n + "' twice");
+            }
+        }
+    }
+
+    /** The promoted applications the module ships ({@code apps:}), each the folder {@code apps/<name>/}; none when it names none. */
+    public List<String> apps() {
+        return sections.get("apps") instanceof List<?> l ? l.stream().map(o -> String.valueOf(o).strip()).toList() : List.of();
     }
 
     /** V1 for the keys the module catalogue reads: {@code landing}, {@code family}, {@code standalone}, {@code language}, {@code data.sources}. */

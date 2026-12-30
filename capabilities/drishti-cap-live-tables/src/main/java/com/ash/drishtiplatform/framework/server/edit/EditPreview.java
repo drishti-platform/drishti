@@ -115,7 +115,8 @@ public final class EditPreview {
         return m;
     }
 
-    static String where(Change c) {
+    /** Where a change goes, in words (the sheet's and the action registry's one sentence). */
+    public static String where(Change c) {
         return switch (c.target()) {
             case "source" -> "Amend in " + c.connector() + " (command " + c.command() + "), shown here as pending until the source confirms it";
             case "owned" -> "Kept by " + Branding.name("the server") + " as the record itself (it is the record's system of record)";

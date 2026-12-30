@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.registry;
 
+import com.ash.drishtiplatform.api.kernel.preview.ActionContract;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -43,11 +44,15 @@ import java.util.Map;
  * @param functions  the functions it brings (command words: {@code VAR}, {@code EXP}, {@code TRD}), each with the APIs behind it
  * @param libraries  the Rachana fragment libraries it names (module.yaml {@code libraries:}), without the {@code @major}: the names the
  *                   framework resolves and offers to the people the module is entitled to
+ * @param actions    the actions it offers (module.yaml {@code actions:}, drishti-api {@code spec/module/actions.schema.json}, kernel API preview type {@code ActionContract}): the named changes a
+ *                   screen or a generated application may ask for, each through one Sutra form with {@code save:}
+ * @param apps       the promoted applications it ships (module.yaml {@code apps:}, drishti-api {@code spec/module/apps.schema.json}): each the name of
+ *                   a folder {@code apps/<name>/} holding an approved application exported with its lock and review record
  * @param source     where the manifest was read, in words
  */
 public record ModuleManifest(String id, String domain, String title, String about, String version, List<String> requires, String feature,
         boolean code, boolean shipped, boolean installed, List<String> packages, List<String> engines, List<String> packs,
-        List<String> connectors, List<String> api, List<FunctionSpec> functions, List<String> libraries, String source) {
+        List<String> connectors, List<String> api, List<FunctionSpec> functions, List<String> libraries, List<ActionContract> actions, List<String> apps, String source) {
 
     /** The core's id: always installed, licensed and on; it cannot be switched off. */
     public static final String CORE = "core";
@@ -55,7 +60,7 @@ public record ModuleManifest(String id, String domain, String title, String abou
     /** The core as a manifest. */
     public static final ModuleManifest CORE_MODULE = new ModuleManifest(CORE, CORE, "Core", "The generic platform: entities, packs, Rachana, Pivot, BI, "
             + "lakes, search, security, the cluster", "", List.of(), CORE, true, true, true, List.of(), List.of(), List.of(),
-            List.of(), List.of(), List.of(), List.of(), "built in");
+            List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), "built in");
 
     public ModuleManifest {
         id = id(id);
@@ -73,6 +78,8 @@ public record ModuleManifest(String id, String domain, String title, String abou
         functions = functions == null ? List.of() : functions.stream().filter(f -> f != null && !f.word().isEmpty()).toList();
         String src = source;
         libraries = libraries == null ? List.of() : libraries.stream().filter(x -> x != null && !x.isBlank()).map(x -> libraryName(x, src)).distinct().toList();
+        actions = actions == null ? List.of() : List.copyOf(actions);
+        apps = apps == null ? List.of() : apps.stream().filter(x -> x != null && !x.isBlank()).map(String::strip).distinct().toList();
         source = source == null ? "" : source;
     }
 
@@ -88,7 +95,7 @@ public record ModuleManifest(String id, String domain, String title, String abou
         return new ModuleManifest(String.valueOf(id), str(m.get("domain")), str(m.get("title")), str(m.get("about")), str(m.get("version")),
                 list(m.get("requires")), str(m.get("feature")), !Boolean.FALSE.equals(bool(m.get("code"))), !Boolean.FALSE.equals(bool(m.get("enabled"))),
                 installed, list(c.get("packages")), list(c.get("engines")), list(c.get("packs")), list(c.get("connectors")), list(c.get("api")),
-                functions(c.get("functions")), list(m.get("libraries")), source);
+                functions(c.get("functions")), list(m.get("libraries")), ActionContract.listOf(m.get("actions"), source), list(m.get("apps")), source);
     }
 
     /**
@@ -129,7 +136,7 @@ public record ModuleManifest(String id, String domain, String title, String abou
         }
         return new ModuleManifest(String.valueOf(id), str(m.get("domain")), str(m.get("title")), str(m.get("about")), str(m.get("version")),
                 requires, str(licence.get("feature")), m.get("java") != null, true, installed, list(java.get("packages")), engines,
-                list(packs.get("list")), list(compute.get("connectors")), paths, functions(m.get("functions")), list(m.get("libraries")), source);
+                list(packs.get("list")), list(compute.get("connectors")), paths, functions(m.get("functions")), list(m.get("libraries")), ActionContract.listOf(m.get("actions"), source), list(m.get("apps")), source);
     }
 
     /**

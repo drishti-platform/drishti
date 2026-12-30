@@ -42,7 +42,7 @@ import org.yaml.snakeyaml.nodes.SequenceNode;
 final class GenUiRules {
 
     static final int MAX_PANELS = 60;
-    private static final Pattern MARKUP = Pattern.compile("(?i)<\\s*(script|iframe|object|embed|style|link|meta|svg)\\b|javascript:|\\bon[a-z]+\\s*=|data:text/html");
+    static final Pattern MARKUP = Pattern.compile("(?i)<\\s*(script|iframe|object|embed|style|link|meta|svg)\\b|javascript:|\\bon[a-z]+\\s*=|data:text/html");
     private static final Pattern FIELD_REF = Pattern.compile("\\$\\.([A-Za-z_][A-Za-z0-9_]*)\\.([A-Za-z_][A-Za-z0-9_]*)");
     private static final Pattern TABLE_REF = Pattern.compile("\\$\\.([A-Za-z_][A-Za-z0-9_]*)");
     /** A quoted literal (single or double): prose, not a reference. */

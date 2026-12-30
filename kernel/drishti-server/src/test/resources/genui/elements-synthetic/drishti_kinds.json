@@ -1,0 +1,426 @@
+{
+ "$comment": "Copyright (c) 2026 Ashutosh Sinha. A copy of Drishti Rachana's conformance fixture fixtures/elements/synthetic-format-1 (Rachana's specification licence), for the tests of the server's one Elements source (GenUiElementsSourceTest). Synthetic kinds only. Schema pointers are relative to this file.",
+ "manifestVersion": 1,
+ "elementsVersion": "0.0.0-test",
+ "schemaSubset": 1,
+ "schemas": {
+  "drishti-test-kit/drishti_options.schema.json": "0b3e778f1232d8d0daa5d9b9715e629cd6e849e31774d33c7f424e41396b90a5"
+ },
+ "kinds": [
+  {
+   "kind": "el.test-dial",
+   "label": "Dial",
+   "tag": "drishti-test-dial",
+   "library": "drishti-test-kit",
+   "stability": "stable",
+   "genui": "offered",
+   "doc": "One figure on a round scale.",
+   "schema": "drishti-test-kit/drishti_options.schema.json#/$defs/drishti-test-dial",
+   "options": {
+    "max": {
+     "class": "expression",
+     "type": "expression",
+     "required": true,
+     "doc": "the top of the scale"
+    },
+    "value": {
+     "class": "expression",
+     "type": "expression",
+     "doc": "the needle"
+    },
+    "unit": {
+     "class": "expression",
+     "type": "expression",
+     "doc": "the unit shown after the figure"
+    },
+    "tone": {
+     "class": "expression",
+     "type": "expression",
+     "values": [
+      "ok",
+      "warn",
+      "bad"
+     ],
+     "doc": "the needle's tone"
+    },
+    "steps": {
+     "class": "value",
+     "type": "json",
+     "doc": "marks on the scale"
+    },
+    "band": {
+     "class": "data",
+     "type": "json",
+     "doc": "the bands"
+    },
+    "format": {
+     "class": "code-only",
+     "type": "code",
+     "doc": "the figure's words"
+    }
+   },
+   "events": [
+    "moved",
+    "ready"
+   ],
+   "eventDetail": {
+    "moved": {
+     "dom": "drishti:moved",
+     "detail": {
+      "type": "object",
+      "properties": {
+       "value": {
+        "type": "number"
+       },
+       "by": {
+        "enum": [
+         "drag",
+         "key"
+        ]
+       },
+       "at": {
+        "type": "string",
+        "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+       }
+      },
+      "additionalProperties": false
+     },
+     "doc": "The reader moved the needle."
+    },
+    "ready": {
+     "dom": "drishti:ready",
+     "detail": {
+      "type": "object",
+      "properties": {
+       "dial": {
+        "x-code": "the live dial object (never read as event.dial)"
+       }
+      },
+      "additionalProperties": false
+     },
+     "doc": "After the element has drawn."
+    }
+   },
+   "bind": {
+    "value": {
+     "event": "moved",
+     "detail": "value"
+    }
+   },
+   "data": [
+    {
+     "path": "band",
+     "shape": "record"
+    }
+   ],
+   "slots": [],
+   "alt": "A dial",
+   "altRequired": true
+  },
+  {
+   "kind": "el.test-picker",
+   "label": "Picker",
+   "tag": "drishti-test-picker",
+   "library": "drishti-test-kit",
+   "stability": "stable",
+   "genui": "offered",
+   "doc": "Pick some rows of a list.",
+   "schema": "drishti-test-kit/drishti_options.schema.json#/$defs/drishti-test-picker",
+   "options": {
+    "items": {
+     "class": "data",
+     "type": "json",
+     "required": true,
+     "doc": "the rows to pick from"
+    },
+    "value": {
+     "class": "expression",
+     "type": "expression",
+     "doc": "the keys picked"
+    },
+    "maxPicks": {
+     "class": "expression",
+     "type": "expression",
+     "doc": "at most this many"
+    },
+    "keyField": {
+     "class": "value",
+     "type": "text",
+     "doc": "the field that names a row"
+    },
+    "source": {
+     "class": "expression",
+     "type": "expression",
+     "host": true,
+     "doc": "the host's address for more rows"
+    },
+    "loader": {
+     "class": "code-only",
+     "type": "code",
+     "doc": "reads more rows"
+    },
+    "extra": {
+     "class": "value",
+     "type": "json",
+     "untyped": true,
+     "doc": "not typed yet"
+    }
+   },
+   "events": [
+    "picked"
+   ],
+   "eventDetail": {
+    "picked": {
+     "dom": "drishti:picked",
+     "detail": {
+      "type": "object",
+      "properties": {
+       "keys": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "count": {
+        "type": "integer"
+       },
+       "first": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false
+     },
+     "doc": "The picks changed."
+    }
+   },
+   "bind": {
+    "value": {
+     "event": "picked",
+     "detail": "keys"
+    }
+   },
+   "data": [
+    {
+     "path": "items",
+     "shape": "rows"
+    }
+   ],
+   "slots": [],
+   "alt": "A list to pick from"
+  },
+  {
+   "kind": "el.test-tabset",
+   "label": "Tab set",
+   "tag": "drishti-test-tabset",
+   "library": "drishti-test-kit",
+   "stability": "stable",
+   "genui": "not-offered",
+   "genuiWhy": "Core has tabs",
+   "use": "tabs",
+   "doc": "Tabs over slotted parts.",
+   "schema": "drishti-test-kit/drishti_options.schema.json#/$defs/drishti-test-tabset",
+   "options": {
+    "selected": {
+     "class": "expression",
+     "type": "expression",
+     "doc": "the tab shown"
+    }
+   },
+   "events": [
+    "switched"
+   ],
+   "eventDetail": {
+    "switched": {
+     "dom": "drishti:switched",
+     "detail": {
+      "type": "object"
+     },
+     "doc": "Another tab was shown (an open detail: a kind with use is kept whatever its details)."
+    }
+   },
+   "bind": {},
+   "data": [],
+   "slots": [
+    {
+     "name": "tab",
+     "holds": "panels",
+     "doc": "one tab's content"
+    }
+   ],
+   "alt": "Tabs"
+  },
+  {
+   "kind": "el.test-split",
+   "label": "Split",
+   "tag": "drishti-test-split",
+   "library": "drishti-test-kit",
+   "stability": "stable",
+   "genui": "not-offered",
+   "genuiWhy": "held for the gate: a container with no Core equal comes to the gate with its slots",
+   "doc": "Two parts side by side with a handle.",
+   "schema": "drishti-test-kit/drishti_options.schema.json#/$defs/drishti-test-split",
+   "options": {
+    "ratio": {
+     "class": "expression",
+     "type": "expression",
+     "doc": "the first part's share"
+    }
+   },
+   "events": [],
+   "eventDetail": {},
+   "bind": {},
+   "data": [],
+   "slots": [
+    {
+     "name": "start",
+     "holds": "panels",
+     "doc": "the first part"
+    },
+    {
+     "name": "end",
+     "holds": "panels",
+     "doc": "the second part"
+    }
+   ],
+   "alt": "Two parts"
+  },
+  {
+   "kind": "el.test-range",
+   "label": "Range",
+   "tag": "drishti-test-range",
+   "library": "drishti-test-kit",
+   "stability": "stable",
+   "genui": "offered",
+   "doc": "A from and to date.",
+   "schema": "drishti-test-kit/drishti_options.schema.json#/$defs/drishti-test-range",
+   "futureField": {
+    "note": "a manifest field this format does not know: a reader ignores it"
+   },
+   "options": {
+    "value": {
+     "class": "expression",
+     "type": "expression",
+     "doc": "the range shown"
+    },
+    "label": {
+     "class": "expression",
+     "type": "expression",
+     "doc": "the accessible name"
+    }
+   },
+   "events": [
+    "change",
+    "cleared",
+    "settled"
+   ],
+   "eventDetail": {
+    "change": {
+     "dom": "drishti:change",
+     "detail": {
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "from": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+         },
+         "to": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+         }
+        },
+        "additionalProperties": false
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "doc": "A range was chosen or cleared."
+    },
+    "cleared": {
+     "dom": "drishti:cleared",
+     "detail": {
+      "type": "null"
+     },
+     "doc": "The range was cleared."
+    },
+    "settled": {
+     "dom": "drishti:settled",
+     "detail": {
+      "$ref": "#/$defs/TestRange"
+     },
+     "doc": "The reader stopped moving the ends."
+    }
+   },
+   "bind": {
+    "value": {
+     "event": "change",
+     "detail": "."
+    }
+   },
+   "data": [],
+   "slots": [],
+   "alt": "A date range"
+  },
+  {
+   "kind": "el.test-open",
+   "label": "Open",
+   "tag": "drishti-test-open",
+   "library": "drishti-test-kit",
+   "stability": "stable",
+   "genui": "offered",
+   "doc": "An element whose event detail is an open object.",
+   "schema": "drishti-test-kit/drishti_options.schema.json#/$defs/drishti-test-open",
+   "options": {
+    "label": {
+     "class": "expression",
+     "type": "expression",
+     "doc": "words"
+    }
+   },
+   "events": [
+    "poke"
+   ],
+   "eventDetail": {
+    "poke": {
+     "dom": "drishti:poke",
+     "detail": {
+      "type": "object"
+     },
+     "doc": "Anything at all."
+    }
+   },
+   "bind": {},
+   "data": [],
+   "slots": [],
+   "alt": "An open element"
+  },
+  {
+   "kind": "el.test-view",
+   "label": "View",
+   "tag": "drishti-test-view",
+   "library": "drishti-test-kit",
+   "stability": "stable",
+   "genui": "not-offered",
+   "genuiWhy": "it paints a ViewModel itself: a Sutra inside a Sutra is a fragment or a page, not a kind",
+   "use": "a fragment (use:) or a page of the application (go)",
+   "doc": "Paints a ViewModel.",
+   "schema": "drishti-test-kit/drishti_options.schema.json#/$defs/drishti-test-view",
+   "options": {
+    "view": {
+     "class": "code-only",
+     "type": "code",
+     "doc": "the ViewModel"
+    }
+   },
+   "events": [],
+   "eventDetail": {},
+   "bind": {},
+   "data": [],
+   "slots": [],
+   "alt": "A view"
+  }
+ ]
+}

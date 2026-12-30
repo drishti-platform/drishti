@@ -188,6 +188,7 @@ public final class ModuleVerifier {
                 throw new ModuleRefusedException("V1", both);
             }
         });
+        appFolders(label, m.apps(), files);
         List<String> engineJars = m.engineJars();
         for (String f : files) {
             if (f.startsWith("engines/") && f.indexOf('/', 8) < 0 && f.toLowerCase(Locale.ROOT).endsWith(".jar") && !engineJars.contains(f.substring(8))) {
@@ -237,6 +238,30 @@ public final class ModuleVerifier {
     }
 
     /** {@code language:} says what the package really holds (python part, java part, neither). */
+    /**
+     * The promoted applications ({@code apps:}): each name has its folder {@code apps/<name>/} with the application document and its lock, and
+     * every folder under {@code apps/} is named. The application itself (its files, its lock against the installed contracts) is judged by the
+     * GenUI capability when it serves it: a refused application never refuses the module.
+     */
+    static void appFolders(String label, List<String> apps, List<String> files) {
+        for (String a : apps) {
+            for (String need : List.of("apps/" + a + "/" + a + ".app.yaml", "apps/" + a + "/app.lock", "apps/" + a + "/review.json")) {
+                if (!files.contains(need)) {
+                    throw new ModuleRefusedException("V1", label + ": `apps` names " + a + ", but " + need + " is not in the package");
+                }
+            }
+        }
+        for (String f : files) {
+            if (f.startsWith("apps/")) {
+                int slash = f.indexOf('/', 5);
+                String name = slash < 0 ? f.substring(5) : f.substring(5, slash);
+                if (slash < 0 || !apps.contains(name)) {
+                    throw new ModuleRefusedException("V1", label + ": " + f + " is in the package but module.yaml does not name it (`apps: [" + name + "]`)");
+                }
+            }
+        }
+    }
+
     static void language(ModuleCandidate c) {
         DmodManifest m = c.manifest();
         if (m.language() != null && !m.language().equals(m.languageOfPackage())) {

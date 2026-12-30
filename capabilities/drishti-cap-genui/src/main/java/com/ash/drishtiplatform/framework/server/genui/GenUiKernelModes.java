@@ -172,7 +172,7 @@ final class GenUiKernelModes {
 
         @Override
         public List<Problem> check(Principal who, Input input) {
-            if (input.list("ids").isEmpty() && input.text("up-to") == null) {
+            if (input.list("ids").isEmpty() && input.text("up_to") == null) {
                 return List.of(Problem.of("ids", "name the notices to mark read, or up-to"));
             }
             for (String id : input.list("ids")) {
@@ -180,13 +180,13 @@ final class GenUiKernelModes {
                     return List.of(Problem.of("ids", "a notice's id is a whole number"));
                 }
             }
-            String up = input.text("up-to");
-            return up != null && !up.matches("\\d{1,18}") ? List.of(Problem.of("up-to", "a notice's id is a whole number")) : List.of();
+            String up = input.text("up_to");
+            return up != null && !up.matches("\\d{1,18}") ? List.of(Problem.of("up_to", "a notice's id is a whole number")) : List.of();
         }
 
         @Override
         public String summary(Principal who, Input input) {
-            return input.text("up-to") != null ? "Mark your notices read, up to this one" : "Mark " + input.list("ids").size() + " of your notices read";
+            return input.text("up_to") != null ? "Mark your notices read, up to this one" : "Mark " + input.list("ids").size() + " of your notices read";
         }
 
         @Override
@@ -201,7 +201,7 @@ final class GenUiKernelModes {
 
         @Override
         public Outcome apply(Principal who, Input input, Run run) {
-            String up = input.text("up-to");
+            String up = input.text("up_to");
             int n = notices.markRead(who, input.list("ids").stream().map(Long::valueOf).toList(), up == null ? null : Long.valueOf(up));
             return Outcome.done(n + (n == 1 ? " notice" : " notices") + " marked read.");
         }

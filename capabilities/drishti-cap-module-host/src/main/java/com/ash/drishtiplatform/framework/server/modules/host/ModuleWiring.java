@@ -198,7 +198,7 @@ public final class ModuleWiring {
      */
     public void preparing(com.ash.drishtiplatform.framework.module.runtime.ModuleCandidate c, org.springframework.context.support.GenericApplicationContext ctx) {
         ctx.getBeanFactory().registerSingleton("drishtiModuleExecutors", bridge.executors(c.id()));   // its named, bounded threads (kernel API 0.7)
-        ctx.getBeanFactory().registerSingleton("drishtiModuleNotices", noticesOf(c.id()));          // its own notices, bound to its id (D1-12)
+        ctx.getBeanFactory().registerSingleton("drishtiModuleNotices", noticesOf(c.id()));          // its own notices, bound to its id
         ClassLoader loader = ctx.getClassLoader();
         if (env == null || !(loader instanceof com.ash.drishtiplatform.framework.module.runtime.ModuleClassLoader ml)) {
             return;

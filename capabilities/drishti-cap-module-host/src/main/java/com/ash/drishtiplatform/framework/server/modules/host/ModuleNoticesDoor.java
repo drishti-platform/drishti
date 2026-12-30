@@ -18,7 +18,7 @@ package com.ash.drishtiplatform.framework.server.modules.host;
 import com.ash.drishtiplatform.api.kernel.preview.Notices;
 
 /**
- * Where the module host gets each started Java module's own {@link Notices} (KV-D1 D1-12): the kernel's one notice service, bound to the module's
+ * Where the module host gets each started Java module's own {@link Notices}: the kernel's one notice service, bound to the module's
  * id, so the module raises only the kinds its manifest declares. One bean in the kernel's context (the notices capability's); the module sees only
  * its own {@code Notices}, a bean of its child context ({@link ModuleWiring#preparing}).
  */

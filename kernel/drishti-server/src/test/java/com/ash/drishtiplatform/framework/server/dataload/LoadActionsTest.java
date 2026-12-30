@@ -41,7 +41,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
 
 /**
- * The data-load actions (KV-D1 section 6, "Data loads"): an administrator only; {@code loads.preview} answers the {@code .ready} and changes
+ * The data-load actions: an administrator only; {@code loads.preview} answers the {@code .ready} and changes
  * nothing; {@code loads.push} takes the uploaded file onto the ready desk, waits for its checks and pushes it by the route's own push (with the
  * fields and the desk's item); {@code loads.run} then starts a cycle by the route's own Load now; a file that fails its checks, or a run cancelled
  * while it is checked, is discarded and nothing is pushed; a server that does not run the inbox refuses before anything starts.

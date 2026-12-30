@@ -63,7 +63,7 @@ class SetRolesManyTest {
         Mockito.when(users.find(Mockito.anyString())).thenAnswer(i -> Optional.ofNullable(people.get((String) i.getArgument(0))));
         Mockito.when(users.list(Mockito.anyString())).thenAnswer(i -> List.copyOf(people.values()));
         Mockito.when(users.knownRoles()).thenReturn(Set.of("admin", "analyst", "viewer"));
-        many = new SetRolesMany.Handler(users, admin, entitlements, packs, new AccessChangePolicy("one"));
+        many = new SetRolesMany.Handler(users, admin, entitlements, packs, ApprovalPolicy.access("one"));
     }
 
     static ActionHandler.Input in(List<Map<String, Object>> changes) {

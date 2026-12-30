@@ -175,7 +175,37 @@ final class GenUiServiceActions {
         if (a.mode().equals("write")) {
             m.put("confirmation", "/api/v1/genui/actions/" + a.id() + "/confirm");
         }
+        if (a.showsOnce()) {
+            m.put("once", true);                                      // that it shows a value once: never the value
+        }
         return m;
+    }
+
+    /**
+     * An action that shows a value once may not wait for approval (a waiting request would show it to nobody): a handler or a site policy that
+     * raises its approval above none refuses it before anything runs.
+     */
+    private static void onceNeedsNoApproval(ActionContract a, int approval) {
+        if (a.showsOnce() && approval > 0) {
+            throw new GenUiException(503, "ACT-503", "this action shows a value once and cannot wait for approval: it is not available on this server");
+        }
+    }
+
+    /**
+     * A value a handler answered to be shown once, kept only when the contract declares {@code once:} and the action is a write run now; any
+     * other value is dropped, with one log line that names the action (never the value). Answers the value or null; {@code dropped[0]} tells.
+     */
+    private static String onceOf(ActionContract a, ActionHandler.Outcome o, boolean[] dropped) {
+        if (o.once() == null) {
+            return null;
+        }
+        if (a.showsOnce() && a.mode().equals("write")) {
+            return o.once();
+        }
+        dropped[0] = true;
+        LOG.error("GenUI action {}: its handler answered a value to be shown once, which the contract does not declare; the value was dropped",
+                a.id());
+        return null;
     }
 
     private static Map<String, Object> input(ActionInput i) {
@@ -447,6 +477,7 @@ final class GenUiServiceActions {
         out.put("problems", c.problems().stream().map(GenUiServiceActions::problem).toList());
         out.put("confirm", a.confirm());
         int approval = approval(h);
+        onceNeedsNoApproval(a, approval);
         out.put("approval", ActionContract.APPROVALS.get(approval));
         if (c.ok()) {
             out.put("summary", h.handler().summary(p, c.input()));
@@ -461,19 +492,22 @@ final class GenUiServiceActions {
      * The run a person confirmed: steps 1 to 4 again, the token used once, then the approval policy (a request that waits) or the handler.
      * Answers {@code {action, code?, answer: FormAnswer, changes[]}}: {@code sent} with one effect ({@code {do: action, action, state: done |
      * awaiting, request?}}), or {@code refused} with the problems and nothing run. A write whose handler made a value the person sees once (a new
-     * API token's text, {@code ActionHandler.Outcome.shownOnce}) carries it as {@code once}, beside the answer and never inside it; the audit says
-     * only that something was shown once.
+     * API token's text, {@code ActionHandler.Outcome.shownOnce}) and whose contract declares {@code once:} carries it as {@code once: {label,
+     * value}}, beside the answer and never inside it; the audit says only that something was shown once ({@code shown-once}), or that a value
+     * the contract does not declare was dropped ({@code once-dropped}).
      */
     Map<String, Object> submit(Principal p, Handled h, JsonNode body) {
         ActionContract a = h.contract();
         Call c = read(p, a, body, false);
         check(p, h, c);
         int approval = approval(h);
+        onceNeedsNoApproval(a, approval);
         String verdict;
         List<Map<String, Object>> effects = new ArrayList<>();
         String code = null;
         String jobId = null;
         String once = null;
+        boolean[] onceDropped = {false};
         if (c.ok() && confirmed(a)) {
             if (c.token() == null || c.token().isBlank()) {
                 audit.actionWritten(p, "genui.action.submit", a.id(), detail(h, c, "refused ACT-428"));
@@ -531,7 +565,7 @@ final class GenUiServiceActions {
                     e.put("output", o.output());
                 }
                 effects.add(e);
-                once = a.mode().equals("write") ? o.once() : null;    // shown once to the person: never in the changes, the answer or the audit
+                once = onceOf(a, o, onceDropped);                     // shown once to the person: never in the changes, the answer or the audit
                 verdict = "done" + policy(h);
             } else {
                 o.problems().forEach(pr -> c.problems().add(new FormAnswer.FormProblem(pr.field(), pr.message(), "error")));
@@ -552,9 +586,12 @@ final class GenUiServiceActions {
         out.put("answer", plain(answer));
         out.put("changes", effects);
         if (once != null) {
-            out.put("once", once);
+            Map<String, Object> shown = new LinkedHashMap<>();
+            shown.put("label", a.once());
+            shown.put("value", once);
+            out.put("once", shown);
         }
-        audit.actionWritten(p, "genui.action.submit", a.id(), detail(h, c, verdict + (once == null ? "" : " shown-once")));
+        audit.actionWritten(p, "genui.action.submit", a.id(), detail(h, c, verdict + (once != null ? " shown-once" : onceDropped[0] ? " once-dropped" : "")));
         return out;
     }
 
@@ -732,6 +769,10 @@ final class GenUiServiceActions {
             Ran ran = h.contract().isJob() ? start(requester, h, c.input()) : run(requester, h, c.input());
             if (ran.outcome().done()) {
                 verdict += " done";
+                if (ran.outcome().once() != null) {                   // an approved request shows nothing to anybody: the value is dropped
+                    LOG.error("GenUI action {}: its handler answered a value to be shown once after an approval; the value was dropped", r.action());
+                    verdict += " once-dropped";
+                }
             } else {
                 notApplied = ran.outcome().problems().stream().map(ActionHandler.Problem::message).findFirst().orElse("the service refused it");
                 verdict += ran.failed() ? " failed at apply" : " refused at apply";

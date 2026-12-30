@@ -36,7 +36,7 @@ import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.constructor.SafeConstructor;
 
 /**
- * The kernel's published administration contracts beyond users (KV-D1 section 6, KG-2 fix 16: full scope in S16): {@code admin-contracts.yaml}
+ * The kernel's published administration contracts beyond users: {@code admin-contracts.yaml}
  * (tables {@code kernel.*}: tokens, modules, packs, caches, memory, health, members, audit, sessions) and {@code loads-contracts.yaml} (tables
  * {@code loads.*} and the actions {@code loads.*}), each read once with the same readers as a module's {@code actions:} and {@code reads:}, so a
  * contract that cannot stand stops the start. They belong to the core (always on): the contracts' {@code requires} decide who is offered them.

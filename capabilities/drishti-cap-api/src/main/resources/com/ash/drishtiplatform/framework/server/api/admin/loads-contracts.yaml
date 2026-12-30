@@ -1,5 +1,5 @@
 # Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved.
-# The kernel's published contracts of data loads (KV-D1 section 6, "Data loads"; KG-2): the reads loads.history and loads.expectations and the
+# The kernel's published contracts of data loads: the reads loads.history and loads.expectations and the
 # actions loads.file (upload), loads.preview (compute), loads.push and loads.run (job). Read by AdminContracts (module core, tables loads.*), in the
 # shape of a module's actions: and reads:. They answer as the admin routes of Admin, Data loads do (the same rules, the same audit lines): an
 # administrator only. A file goes in through loads.file and is handed to the data inbox, where the loaders read it within their own archive caps.
@@ -67,9 +67,9 @@ actions:
       kind: {type: text, max-length: 100}
       connector: {type: text, max-length: 100}
       lake: {type: text, max-length: 100}
-      business-date: {type: date}
+      business_date: {type: date}
       mode: {type: text, values: [append, replace]}
-      new-table: {type: boolean}
+      new_table: {type: boolean}
       key: {type: text, max-length: 500}
       hold: {type: boolean}
     requires: [admin]
@@ -90,12 +90,12 @@ actions:
       kind: {type: text, max-length: 100}
       connector: {type: text, max-length: 100}
       lake: {type: text, max-length: 100}
-      business-date: {type: date}
+      business_date: {type: date}
       mode: {type: text, values: [append, replace]}
-      new-table: {type: boolean}
+      new_table: {type: boolean}
       key: {type: text, max-length: 500}
       hold: {type: boolean}
-      ack-replace: {type: boolean, doc: "true when a replace may remove rows already in the table"}
+      ack_replace: {type: boolean, doc: "true when a replace may remove rows already in the table"}
     requires: [admin]
     confirm: "Push this file and its .ready into the data inbox"
     approval: none
@@ -117,12 +117,12 @@ actions:
       kind: {type: text, max-length: 100}
       connector: {type: text, max-length: 100}
       lake: {type: text, max-length: 100}
-      business-date: {type: date}
+      business_date: {type: date}
       mode: {type: text, values: [append, replace]}
-      new-table: {type: boolean}
+      new_table: {type: boolean}
       key: {type: text, max-length: 500}
       hold: {type: boolean}
-      ack-replace: {type: boolean, doc: "true when a replace may remove rows already in the table"}
+      ack_replace: {type: boolean, doc: "true when a replace may remove rows already in the table"}
     requires: [admin]
     confirm: "Load this file into the lake"
     approval: none

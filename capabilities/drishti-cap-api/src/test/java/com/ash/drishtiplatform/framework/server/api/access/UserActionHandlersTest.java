@@ -50,8 +50,8 @@ class UserActionHandlersTest {
     final UserAdministration admin = Mockito.mock(UserAdministration.class);
     final Entitlements entitlements = Mockito.mock(Entitlements.class);
     final PackAccess packs = Mockito.mock(PackAccess.class);
-    final AccessChangePolicy four = new AccessChangePolicy("one");
-    final AccessChangePolicy lowered = new AccessChangePolicy("none");
+    final ApprovalPolicy four = ApprovalPolicy.access("one");
+    final ApprovalPolicy lowered = ApprovalPolicy.access("none");
     final Map<String, User> people = new LinkedHashMap<>();
 
     static User user(String name, boolean enabled, String... roles) {
@@ -112,7 +112,7 @@ class UserActionHandlersTest {
         assertThat(new UserActionHandlers.SetPacks(users, admin, entitlements, packs, four).approval(1)).isEqualTo(1);
         var low = new UserActionHandlers.SetRoles(users, admin, entitlements, packs, lowered);
         assertThat(low.approval(1)).isZero();
-        assertThat(low.approvalSetting()).isEqualTo(AccessChangePolicy.SETTING);
+        assertThat(low.approvalSetting()).isEqualTo(ApprovalPolicy.ACCESS);
         assertThat(new UserActionHandlers.SetEnabled(users, admin, entitlements, packs).approval(0)).isZero();
         assertThat(new UserActionHandlers.SetRoles(users, admin, entitlements, packs, four).approval(0)).as("no contract drops four eyes").isEqualTo(1);
         assertThat(new UserActionHandlers.SetPacks(users, admin, entitlements, packs, four).approval(0)).isEqualTo(1);

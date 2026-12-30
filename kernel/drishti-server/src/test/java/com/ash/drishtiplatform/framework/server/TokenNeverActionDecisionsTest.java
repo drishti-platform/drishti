@@ -55,4 +55,14 @@ class TokenNeverActionDecisionsTest {
         assertThat(s.check(List.of(), "GET", "/api/v1/genui/reads/kernel.users")).isEqualTo(TokenScopes.Verdict.NEVER);
         assertThat(s.check(List.of(), "GET", "/api/v1/genui/reads")).isEqualTo(TokenScopes.Verdict.NEVER);
     }
+
+    @Test
+    void noTokenMakesAToken() throws Exception {
+        TokenScopes s = scopes();
+        List<String> every = new java.util.ArrayList<>(List.of("approve", "genui:use", "design:write", "admin", "sources:upload"));
+        for (String path : List.of("/api/v1/genui/actions/kernel.tokens.issue", "/api/v1/genui/actions/kernel.tokens.issue/confirm")) {
+            assertThat(s.check(every, "POST", path)).as(path).isEqualTo(TokenScopes.Verdict.NEVER);
+            assertThat(s.check(List.of(), "POST", path)).as(path).isEqualTo(TokenScopes.Verdict.NEVER);
+        }
+    }
 }

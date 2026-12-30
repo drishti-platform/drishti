@@ -3171,8 +3171,8 @@ The kernel's contracts (all `requires: [admin]`):
 | `kernel.users` | read | `username, displayName, email, desk, roles, packs, enabled, locked, mustChangePassword, lastLoginAt, stale, staleWhy, reviewedAt, reviewedBy, self`; search on name, display name and email. `stale`: no sign-in for 90 days (or never), or disabled while holding a role or a pack. `reviewedAt`, `reviewedBy` come from the newest `identity.access.confirmed` audit event (neither sorted nor filtered) |
 | `kernel.roles` | read | `name, users` |
 | `kernel.role-requests` | read | waiting access changes, one row per user: `key, request, action, username, from, to, by, at` |
-| `kernel.users.create` | write, no approval | `username, display-name?, email?, desk?, enabled?, password (secret), must-change-password?`; a new user has **no roles and no packs** |
-| `kernel.users.update-profile` | write, no approval | `username, display-name?, email?, desk?` |
+| `kernel.users.create` | write, no approval | `username, display_name?, email?, desk?, enabled?, password (secret), must_change_password?`; a new user has **no roles and no packs** |
+| `kernel.users.update-profile` | write, no approval | `username, display_name?, email?, desk?` |
 | `kernel.users.set-roles` | write, **one approval** | `username, roles`; not your own `admin`; never the last enabled administrator |
 | `kernel.users.set-packs` | write, **one approval** | `username, packs` (installed packs; grants and removals alike) |
 | `kernel.users.set-roles-many` | write, **one approval** | `changes` (1 to 200 records `{username, roles}`): one confirmation and one approval; one atomic write of the user store, all or nothing. Every user named is a subject: none of them approves it, and none may be named by another waiting request. Not offered to code panels |
@@ -3188,15 +3188,15 @@ through the route's own method, with the route's audit line; the routes are unch
 |---|---|---|
 | `loads.history`, `loads.expectations` | read, live | every loaded pack's loads (`id, pack, kind, businessDate, status, rows, rejected, source, receivedAt, receivedBy, durationMs, done, summary`; no counts for a reader limited on the kind) and today's expected kinds with their state |
 | `loads.file` | upload | `.jsonl`, `.gz`, `.zip` (JSON Lines or an archive of them), at most 2 GB (and the site's ceiling), kept 24 h; an archive is held to the loaders' caps |
-| `loads.preview` | compute | `name` and the `.ready` fields (`table, pack, kind, connector, lake, business-date, mode, new-table, key, hold`): output `{text, errors}`; nothing changes |
-| `loads.push` | job, changes | `file` (from `loads.file`) and the same fields plus `ack-replace`: the file onto the ready desk, checked, pushed with its `.ready` (the route's push, audited `dataload.push`); output `{file, rows, marker, node}`. Only on the server that runs the data inbox |
+| `loads.preview` | compute | `name` and the `.ready` fields (`table, pack, kind, connector, lake, business_date, mode, new_table, key, hold`): output `{text, errors}`; nothing changes |
+| `loads.push` | job, changes | `file` (from `loads.file`) and the same fields plus `ack_replace`: the file onto the ready desk, checked, pushed with its `.ready` (the route's push, audited `dataload.push`); output `{file, rows, marker, node}`. Only on the server that runs the data inbox |
 | `loads.run` | job, changes | as `loads.push`, then a load cycle started (the route's Load now; none while one still loads); output `{file, rows, started, skipped?}` |
 | `kernel.tokens` | read (anyone) | one's own tokens; an administrator's every token; never a token's text |
-| `kernel.tokens.issue` | write, no approval (anyone) | `name, days?, scopes?` for oneself, by the rules of `POST /me/tokens`; the submit answer carries the token's text once as `once`, beside `answer` and never in it, `changes` or the audit |
+| `kernel.tokens.issue` | write, no approval (anyone), `once` | `name, days?, scopes?` for oneself, by the rules of `POST /me/tokens`; the confirmed submit answer carries the token's text once as `once: {label, value}` (see below) |
 | `kernel.tokens.revoke` | write, no approval (anyone) | `id`: one's own token, or any for an administrator |
 | `kernel.modules`, `kernel.packs` | read | the modules with their switch and state; the packs as `GET /admin/packs` lists them |
 | `kernel.modules.set-enabled` | write, **one approval** | `module, enabled, reason`: the cluster's switch ledger; never the core |
-| `kernel.modules.set-access` | write, **one approval** | `module, role` (or `*`), `granted, reason` |
+| `kernel.modules.set-access` | write, **one approval** (an access change) | `module, role` (or `*`), `granted, reason` |
 | `kernel.packs.set-enabled` | write, **one approval** | `pack, enabled` |
 | `kernel.caches`, `kernel.memory` | read | the caches of this server; its memory figures |
 | `kernel.caches.clear` | write, no approval | `cache` (or `all`), `date?`, `everywhere?` (every live member too) |
@@ -3207,8 +3207,19 @@ through the route's own method, with the route's audit line; the routes are unch
 | `kernel.audit` | read | the newest 1000 events, or those about the filtered `subject` |
 | `kernel.sessions`, `kernel.sessions.end` | read, live; write, no approval | the standing sessions by a short reference (never an id); `username`: every session of the user ended on every node, never one's own |
 
-A site with fewer administrators may lower the module, pack and member approvals with `drishti.admin.change.approval: none` (said at start-up
-and in each such change's audit event). A Java module raises its declared notices through its own `preview.Notices` (a bean of its context,
+A site with fewer administrators may lower the module, pack and member approvals with `drishti.admin.change.approval: none`; granting a
+module to a role is an access change and is lowered only by `drishti.identity.access-change.approval: none`, as roles and packs (each said at
+start-up and in each such change's audit event).
+
+**A value shown once.** A contract that declares `once: <label>` (only a write with a `handler`, `approval: none` and no `records` input;
+anything else is refused at load) makes a secret the person sees one time, such as a new API token's text. `describe` answers `once: true`.
+The value travels only in the body of the confirmed submit answer, as the top-level member `once: {label, value}` beside `answer` and
+`changes`; never in a dry run, a confirmation, a refusal, a job, a compute, an approval decision, a read, a log line or the audit (which says
+`shown-once`). The server keeps nothing: a lost answer (a dropped connection, a retry; a second submit is `ACT-410`) means the value was never
+seen, and the person revokes that token and makes another. A handler or site policy that would make such an action wait for approval refuses
+it (`ACT-503`) before it runs. Every answer of `POST /genui/actions/{id}/confirm` and `POST /genui/actions/{id}` carries
+`Cache-Control: no-store` and `Pragma: no-cache`. The host takes `once` out of the answer before the page sees it and shows it in its own
+dialog; a page never reads it. Input names of action contracts are snake_case (`^[a-z][a-z0-9_]{0,31}$`). A Java module raises its declared notices through its own `preview.Notices` (a bean of its context,
 bound to it).
 
 A site with a single administrator may lower the approval of role and pack changes with `drishti.identity.access-change.approval: none`; the
@@ -3231,7 +3242,7 @@ as them; both are in the audit trail.
 | `ACT-423` | this file is not yours, not for this action, already used, or no longer kept |
 | `ACT-428` | this action must be confirmed by a person |
 | `ACT-429` | too many: runs waiting or running for one person or one job, files kept for one person, or notices from one module to one person in an hour |
-| `ACT-503` | the action's module or handler is not available |
+| `ACT-503` | the action's module or handler is not available, or an action that shows a value once would have to wait for approval |
 
 #### Applications: promotion, drive and test
 

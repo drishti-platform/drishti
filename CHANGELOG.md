@@ -44,24 +44,34 @@
   read as `kernel.notices` with the reader's rights asked again, marked with `kernel.notices.mark-read`, turned off with
   `kernel.notices.subscribe`; at most `drishti.notices.max-per-hour` per module per person, kept apart from shares by `inbox.keep`. On a cluster
   jobs and uploads need the shared data folder (`drishti.sources.personal-shared`).
-- **Administration as published contracts (KV-D1 section 6, full scope).** Data loads: the reads `loads.history` and `loads.expectations` and
+- **Administration as published contracts.** Data loads: the reads `loads.history` and `loads.expectations` and
   the actions `loads.file` (upload: JSON Lines, plain or `.gz`, or a `.zip` of them; kept a day), `loads.preview` (compute: the exact `.ready`
   and each field's problem), `loads.push` and `loads.run` (jobs: the file onto the ready desk, checked, pushed with its `.ready` by the route's
   own push; `loads.run` then starts a load cycle by the route's own Load now). Personal API tokens: `kernel.tokens` (one's own, an
   administrator's every token, never a token's text), `kernel.tokens.issue` (for oneself, by the rules of `POST /me/tokens`; the token's text
-  is answered once as `once`, beside the form answer, never in it, the changes or the audit) and `kernel.tokens.revoke`. Modules and packs:
-  `kernel.modules`, `kernel.packs`, `kernel.modules.set-enabled`, `kernel.modules.set-access`, `kernel.packs.set-enabled` (one approval).
+  is answered once, see below) and `kernel.tokens.revoke`. Modules and packs: `kernel.modules`, `kernel.packs`, `kernel.modules.set-enabled`
+  and `kernel.packs.set-enabled` (one approval), `kernel.modules.set-access` (an access change: at least one approval, as roles and packs).
   Caches: `kernel.caches`, `kernel.memory`, `kernel.caches.clear`, `kernel.caches.warm` (a job). Health and the cluster: `kernel.health`,
   `kernel.members`, `kernel.members.set-drained` (one approval), `kernel.members.remove` (two approvals). `kernel.audit`, `kernel.sessions`
   (never a session's id) and `kernel.sessions.end`. Each read answers what its admin route answers, each action changes through the route's own
-  method (the same audit lines); the routes are unchanged. A site with fewer administrators may lower these approvals with
-  `drishti.admin.change.approval: none` (said at start-up and in each audit event). No console screen changes.
+  method (the same audit lines); the routes are unchanged. A site with fewer administrators may lower the module, pack and member approvals
+  with `drishti.admin.change.approval: none`, and module access only with `drishti.identity.access-change.approval: none` (each said at
+  start-up and in each audit event). No console screen changes.
+- **A value shown once.** An action contract may declare `once: <label>` (a write with a handler, no approval, no `records` input). Its
+  confirmed submit answers the value once as `once: {label, value}`, beside the form answer and never in it, the changes, a confirmation, a
+  log line or the audit (which says `shown-once`); nothing keeps it. `describe` says `once: true`. A handler or site policy that would make it
+  wait for approval refuses it (`ACT-503`) before it runs; a value a contract does not declare is dropped and said (`once-dropped`). Every
+  answer of a confirmation or a submit carries `Cache-Control: no-store` and `Pragma: no-cache`. A code panel reads no published read
+  (`BR-403`).
+- **Action input names are snake_case** (`^[a-z][a-z0-9_]{0,31}$`, the names a Sutra's `with:` takes): `kernel.users.create` and
+  `update-profile` take `display_name` and `must_change_password`, `kernel.notices.mark-read` takes `up_to`, the load actions
+  `business_date`, `new_table` and `ack_replace`. The REST routes keep their names.
 - **Notices from Java modules.** A started Java module gets its own `Notices` (drishti-api `preview.Notices`) as a bean of its context, bound to
   its id: it raises only the kinds its manifest declares, by the rules of `notices:`.
-- **Uploaded archives are held to the loaders' caps.** The upload door of a contract checks a `.zip` (and `.xlsx`) by its central directory and
-  a `.gz` by expanding it once, counting, against the loaders' own settings `lake.archive.max-mb`, `max-ratio`, `max-members` and
-  `max-member-mb` (no setting of its own): over a cap is `ACT-413`, an entry named as a path out of the archive `ACT-415`, before a handle
-  exists and with nothing kept.
+- **An archive hook at the upload door.** The door of an upload contract asks an archive check before a handle exists (`ACT-413` past a cap,
+  `ACT-415` for an entry named as a path out of the archive, nothing kept). The door defines no cap: the check is Drishti Lake's own public
+  archive check (the loaders' listing, name guard and `lake.archive.*` caps), used when the Lake on the class path carries it (0.11.3 and
+  later); with an older Lake no archive is refused by the hook.
 
 ## 2.9.11.i15 (unreleased)
 

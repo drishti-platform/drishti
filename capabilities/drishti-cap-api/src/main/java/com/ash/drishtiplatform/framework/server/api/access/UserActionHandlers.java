@@ -25,15 +25,13 @@ import com.ash.drishtiplatform.framework.server.security.Entitlements;
 import com.ash.drishtiplatform.framework.server.security.PackAccess;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -119,9 +117,9 @@ public class UserActionHandlers {
 
     /** A change of roles or packs: four eyes by the contract, lowered only by the site's setting. */
     abstract static class AccessChange extends Base {
-        final AccessChangePolicy policy;
+        final ApprovalPolicy policy;
 
-        AccessChange(UserService users, UserAdministration administration, Entitlements entitlements, PackAccess packs, AccessChangePolicy policy) {
+        AccessChange(UserService users, UserAdministration administration, Entitlements entitlements, PackAccess packs, ApprovalPolicy policy) {
             super(users, administration, entitlements, packs);
             this.policy = policy;
         }
@@ -179,7 +177,7 @@ public class UserActionHandlers {
 
         @Override
         public String summary(Principal who, Input in) {
-            String name = in.text("display-name");
+            String name = in.text("display_name");
             boolean enabled = !Boolean.FALSE.equals(in.bool("enabled"));
             return "Create the user " + entity(in) + (name == null || name.isBlank() ? "" : " (" + name.strip() + ")") + ", "
                     + (enabled ? "enabled" : "disabled") + ", with no roles and no packs";
@@ -188,8 +186,8 @@ public class UserActionHandlers {
         @Override
         public Outcome apply(Principal who, Input in, Run run) {
             try {
-                User u = administration.create(who.user(), in.text("username"), new UserService.Profile(in.text("display-name"), in.text("email"),
-                        in.text("desk"), Set.of(), in.bool("enabled"), Set.of()), in.text("password"), in.bool("must-change-password"));
+                User u = administration.create(who.user(), in.text("username"), new UserService.Profile(in.text("display_name"), in.text("email"),
+                        in.text("desk"), Set.of(), in.bool("enabled"), Set.of()), in.text("password"), in.bool("must_change_password"));
                 return Outcome.done("Created " + u.username() + ", with no roles and no packs");
             } catch (DrishtiException e) {
                 return refused(e);
@@ -211,17 +209,17 @@ public class UserActionHandlers {
         @Override
         void rules(Principal who, Input in, List<Problem> out) {
             existing(in, out);
-            if (!in.has("display-name") && !in.has("email") && !in.has("desk")) {
-                out.add(Problem.of(null, "the request changes nothing (displayName, email or desk)"));
+            if (!in.has("display_name") && !in.has("email") && !in.has("desk")) {
+                out.add(Problem.of(null, "the request changes nothing (display_name, email or desk)"));
             }
         }
 
         @Override
         public String summary(Principal who, Input in) {
             List<String> what = new ArrayList<>();
-            for (String k : List.of("display-name", "email", "desk")) {
+            for (String k : List.of("display_name", "email", "desk")) {
                 if (in.has(k)) {
-                    what.add(k.equals("display-name") ? "name" : k);
+                    what.add(k.equals("display_name") ? "name" : k);
                 }
             }
             return "Change the " + String.join(", ", what) + " of " + entity(in);
@@ -230,7 +228,7 @@ public class UserActionHandlers {
         @Override
         public Outcome apply(Principal who, Input in, Run run) {
             try {
-                administration.update(who.user(), entity(in), new UserService.Profile(in.text("display-name"), in.text("email"), in.text("desk"), null,
+                administration.update(who.user(), entity(in), new UserService.Profile(in.text("display_name"), in.text("email"), in.text("desk"), null,
                         null, null));
                 return Outcome.done("Changed the profile of " + entity(in));
             } catch (DrishtiException e) {
@@ -241,7 +239,7 @@ public class UserActionHandlers {
 
     /** {@code kernel.users.set-roles}: the whole set of a user's roles. */
     static final class SetRoles extends AccessChange {
-        SetRoles(UserService u, UserAdministration a, Entitlements e, PackAccess p, AccessChangePolicy policy) {
+        SetRoles(UserService u, UserAdministration a, Entitlements e, PackAccess p, ApprovalPolicy policy) {
             super(u, a, e, p, policy);
         }
 
@@ -297,7 +295,7 @@ public class UserActionHandlers {
 
     /** {@code kernel.users.set-packs}: the whole set of a user's packs (grants and removals alike need the second administrator). */
     static final class SetPacks extends AccessChange {
-        SetPacks(UserService u, UserAdministration a, Entitlements e, PackAccess p, AccessChangePolicy policy) {
+        SetPacks(UserService u, UserAdministration a, Entitlements e, PackAccess p, ApprovalPolicy policy) {
             super(u, a, e, p, policy);
         }
 
@@ -506,12 +504,12 @@ public class UserActionHandlers {
     }
 
     @Bean
-    ActionHandler userSetRolesHandler(UserService u, UserAdministration a, Entitlements e, PackAccess p, AccessChangePolicy policy) {
+    ActionHandler userSetRolesHandler(UserService u, UserAdministration a, Entitlements e, PackAccess p, @Qualifier(ApprovalPolicy.Beans.ACCESS_BEAN) ApprovalPolicy policy) {
         return new SetRoles(u, a, e, p, policy);
     }
 
     @Bean
-    ActionHandler userSetPacksHandler(UserService u, UserAdministration a, Entitlements e, PackAccess p, AccessChangePolicy policy) {
+    ActionHandler userSetPacksHandler(UserService u, UserAdministration a, Entitlements e, PackAccess p, @Qualifier(ApprovalPolicy.Beans.ACCESS_BEAN) ApprovalPolicy policy) {
         return new SetPacks(u, a, e, p, policy);
     }
 

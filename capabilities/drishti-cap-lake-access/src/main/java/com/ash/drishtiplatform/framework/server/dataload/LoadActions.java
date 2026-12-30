@@ -36,7 +36,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * The handlers of the kernel's data-load actions ({@code loads-contracts.yaml}, KV-D1 section 6, "Data loads"): {@code loads.preview} (compute),
+ * The handlers of the kernel's data-load actions ({@code loads-contracts.yaml}): {@code loads.preview} (compute),
  * {@code loads.push} and {@code loads.run} (jobs). They go the way of Admin, Data loads, Upload and through the same methods: the file taken onto
  * the ready desk, its SHA-256 and rows computed there, the {@code .ready} built from the fields, then the route's own push (the checks again, the
  * data file first and its marker last, the audit line {@code dataload.push}) and, for {@code loads.run}, the route's own Load now
@@ -97,8 +97,8 @@ public class LoadActions {
         /** The ready form of the inputs: {@code item} the desk's file (null for a preview), {@code file} its name. */
         static ReadyForm form(String item, String file, Input in) {
             return new ReadyForm(item, file, in.text("table"), in.text("pack"), in.text("kind"), in.text("connector"), in.text("lake"),
-                    in.get("business-date") == null ? null : String.valueOf(in.get("business-date")), in.text("mode"), in.bool("new-table"), in.text("key"),
-                    null, in.bool("hold"), in.bool("ack-replace"));
+                    in.get("business_date") == null ? null : String.valueOf(in.get("business_date")), in.text("mode"), in.bool("new_table"), in.text("key"),
+                    null, in.bool("hold"), in.bool("ack_replace"));
         }
 
         /** What the form names, in words, for a summary. */
@@ -113,8 +113,8 @@ public class LoadActions {
             if (in.text("kind") != null) {
                 parts.add("kind " + in.text("kind"));
             }
-            if (in.get("business-date") != null) {
-                parts.add("for " + in.get("business-date"));
+            if (in.get("business_date") != null) {
+                parts.add("for " + in.get("business_date"));
             }
             if (in.text("mode") != null) {
                 parts.add("by " + in.text("mode"));

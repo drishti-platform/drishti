@@ -24,6 +24,7 @@ import com.ash.drishtiplatform.framework.identity.UserService;
 import com.ash.drishtiplatform.framework.registry.AccessRegistry;
 import com.ash.drishtiplatform.framework.registry.ModuleManifest;
 import com.ash.drishtiplatform.framework.server.api.ApiTokenController;
+import com.ash.drishtiplatform.framework.server.api.access.ApprovalPolicy;
 import com.ash.drishtiplatform.framework.identity.ApiTokenStore;
 import com.ash.drishtiplatform.framework.server.api.CacheController;
 import com.ash.drishtiplatform.framework.server.api.PackAdminController;
@@ -40,14 +41,15 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * The handlers of the kernel's administration actions ({@code admin-contracts.yaml}, KV-D1 section 6). Each makes its change through the
+ * The handlers of the kernel's administration actions ({@code admin-contracts.yaml}). Each makes its change through the
  * method its admin route calls (the route's own method where the route holds the follow-ups and the audit line), so the route and the action
- * leave the same state, the same follow-ups and the same audit lines (D1-16). Each check is the route's rule said before the change, as the
+ * leave the same state, the same follow-ups and the same audit lines. Each check is the route's rule said before the change, as the
  * person; a summary names the subject and the change in words. A token's text is shown once to the person who made it and never kept.
  */
 @Configuration(proxyBeanMethods = false)
@@ -121,11 +123,11 @@ public class AdminActionHandlers {
         }
     }
 
-    /** An administration change the site's policy may lower ({@link AdminChangePolicy}). */
+    /** An administration change the site's policy may lower ({@link ApprovalPolicy}). */
     abstract static class SiteApproved extends Admin {
-        final AdminChangePolicy policy;
+        final ApprovalPolicy policy;
 
-        SiteApproved(String id, String subject, Entitlements entitlements, AdminChangePolicy policy) {
+        SiteApproved(String id, String subject, Entitlements entitlements, ApprovalPolicy policy) {
             super(id, subject, entitlements);
             this.policy = policy;
         }
@@ -161,6 +163,12 @@ public class AdminActionHandlers {
         @Override
         boolean adminOnly() {
             return false;
+        }
+
+        /** No record: the token's name is free text the person wrote; the store's own audit line names the token by its id. */
+        @Override
+        public String entity(Input in) {
+            return null;
         }
 
         ApiTokenController.NewToken request(Input in) {
@@ -259,7 +267,7 @@ public class AdminActionHandlers {
         private final Supplier<ModuleAdminController> route;
         private final AccessRegistry registry;
 
-        SetModuleEnabled(Supplier<ModuleAdminController> route, AccessRegistry registry, Entitlements e, AdminChangePolicy policy) {
+        SetModuleEnabled(Supplier<ModuleAdminController> route, AccessRegistry registry, Entitlements e, ApprovalPolicy policy) {
             super("kernel.modules.set-enabled", "module", e, policy);
             this.route = route;
             this.registry = registry;
@@ -307,7 +315,7 @@ public class AdminActionHandlers {
         private final Supplier<ModuleAdminController> route;
         private final AccessRegistry registry;
 
-        SetModuleAccess(Supplier<ModuleAdminController> route, AccessRegistry registry, Entitlements e, AdminChangePolicy policy) {
+        SetModuleAccess(Supplier<ModuleAdminController> route, AccessRegistry registry, Entitlements e, ApprovalPolicy policy) {
             super("kernel.modules.set-access", "module", e, policy);
             this.route = route;
             this.registry = registry;
@@ -359,7 +367,7 @@ public class AdminActionHandlers {
     static final class SetPackEnabled extends SiteApproved {
         private final Supplier<PackAdminController> route;
 
-        SetPackEnabled(Supplier<PackAdminController> route, Entitlements e, AdminChangePolicy policy) {
+        SetPackEnabled(Supplier<PackAdminController> route, Entitlements e, ApprovalPolicy policy) {
             super("kernel.packs.set-enabled", "pack", e, policy);
             this.route = route;
         }
@@ -496,7 +504,7 @@ public class AdminActionHandlers {
         private final Supplier<NetAdminController> route;
         private final Supplier<NetService> net;
 
-        RemoveMember(Supplier<NetAdminController> route, Supplier<NetService> net, Entitlements e, AdminChangePolicy policy) {
+        RemoveMember(Supplier<NetAdminController> route, Supplier<NetService> net, Entitlements e, ApprovalPolicy policy) {
             super("kernel.members.remove", "node", e, policy);
             this.route = route;
             this.net = net;
@@ -532,7 +540,7 @@ public class AdminActionHandlers {
     static final class SetDrained extends SiteApproved {
         private final Supplier<NetAdminController> route;
 
-        SetDrained(Supplier<NetAdminController> route, Entitlements e, AdminChangePolicy policy) {
+        SetDrained(Supplier<NetAdminController> route, Entitlements e, ApprovalPolicy policy) {
             super("kernel.members.set-drained", null, e, policy);
             this.route = route;
         }
@@ -630,17 +638,17 @@ public class AdminActionHandlers {
     }
 
     @Bean
-    ActionHandler kernelModulesSetEnabledHandler(ObjectProvider<ModuleAdminController> route, AccessRegistry registry, Entitlements e, AdminChangePolicy p) {
+    ActionHandler kernelModulesSetEnabledHandler(ObjectProvider<ModuleAdminController> route, AccessRegistry registry, Entitlements e, @Qualifier(ApprovalPolicy.Beans.OPERATIONS_BEAN) ApprovalPolicy p) {
         return new SetModuleEnabled(lazy(route), registry, e, p);
     }
 
     @Bean
-    ActionHandler kernelModulesSetAccessHandler(ObjectProvider<ModuleAdminController> route, AccessRegistry registry, Entitlements e, AdminChangePolicy p) {
+    ActionHandler kernelModulesSetAccessHandler(ObjectProvider<ModuleAdminController> route, AccessRegistry registry, Entitlements e, @Qualifier(ApprovalPolicy.Beans.ACCESS_BEAN) ApprovalPolicy p) {
         return new SetModuleAccess(lazy(route), registry, e, p);
     }
 
     @Bean
-    ActionHandler kernelPacksSetEnabledHandler(ObjectProvider<PackAdminController> route, Entitlements e, AdminChangePolicy p) {
+    ActionHandler kernelPacksSetEnabledHandler(ObjectProvider<PackAdminController> route, Entitlements e, @Qualifier(ApprovalPolicy.Beans.OPERATIONS_BEAN) ApprovalPolicy p) {
         return new SetPackEnabled(lazy(route), e, p);
     }
 
@@ -655,12 +663,12 @@ public class AdminActionHandlers {
     }
 
     @Bean
-    ActionHandler kernelMembersRemoveHandler(ObjectProvider<NetAdminController> route, ObjectProvider<NetService> net, Entitlements e, AdminChangePolicy p) {
+    ActionHandler kernelMembersRemoveHandler(ObjectProvider<NetAdminController> route, ObjectProvider<NetService> net, Entitlements e, @Qualifier(ApprovalPolicy.Beans.OPERATIONS_BEAN) ApprovalPolicy p) {
         return new RemoveMember(lazy(route), lazy(net), e, p);
     }
 
     @Bean
-    ActionHandler kernelMembersSetDrainedHandler(ObjectProvider<NetAdminController> route, Entitlements e, AdminChangePolicy p) {
+    ActionHandler kernelMembersSetDrainedHandler(ObjectProvider<NetAdminController> route, Entitlements e, @Qualifier(ApprovalPolicy.Beans.OPERATIONS_BEAN) ApprovalPolicy p) {
         return new SetDrained(lazy(route), e, p);
     }
 

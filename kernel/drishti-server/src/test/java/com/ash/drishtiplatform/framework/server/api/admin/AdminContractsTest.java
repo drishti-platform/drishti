@@ -34,6 +34,7 @@ import com.ash.drishtiplatform.framework.server.api.ApiTokenController;
 import com.ash.drishtiplatform.framework.identity.ApiTokenStore;
 import com.ash.drishtiplatform.framework.server.api.CacheController;
 import com.ash.drishtiplatform.framework.server.api.PackAdminController;
+import com.ash.drishtiplatform.framework.server.api.access.ApprovalPolicy;
 import com.ash.drishtiplatform.framework.server.collab.ModuleNotices;
 import com.ash.drishtiplatform.framework.server.modules.ModuleAdminController;
 import com.ash.drishtiplatform.framework.server.net.NetAdminController;
@@ -54,7 +55,7 @@ import org.mockito.Mockito;
 import org.springframework.beans.factory.ObjectProvider;
 
 /**
- * The kernel's administration contracts (KV-D1 section 6, KG-2 fix 16: full scope): both files load with the module readers; every action names
+ * The kernel's administration contracts: both files load with the module readers; every action names
  * a handler that exists, of the core, and every read a provider; each handler asks the route's own rule and changes through the route's own
  * method; a token's text is shown once and never in words; reads give an administrator rows and anyone else none (two sessions, two answers),
  * never a token's text or a session's id; a Java module's notices refused in the service's words with the code's status.
@@ -66,8 +67,9 @@ class AdminContractsTest {
     static final Principal CAL = new Principal("cal", List.of("analyst"));
 
     final Entitlements entitlements = Mockito.mock(Entitlements.class);
-    final AdminChangePolicy contract = new AdminChangePolicy("contract");
-    final AdminChangePolicy lowered = new AdminChangePolicy("none");
+    final ApprovalPolicy contract = ApprovalPolicy.operations("contract");
+    final ApprovalPolicy lowered = ApprovalPolicy.operations("none");
+    final ApprovalPolicy access = ApprovalPolicy.access("one");
 
     @BeforeEach
     void setUp() {
@@ -103,6 +105,7 @@ class AdminContractsTest {
         assertThat(byId.get("loads.run").job().changes()).isTrue();
         assertThat(byId.get("kernel.caches.warm").isJob()).isTrue();
         assertThat(byId.get("kernel.tokens.issue").approval()).isZero();
+        assertThat(byId.get("kernel.tokens.issue").once()).isEqualTo("The token's text");
         assertThat(byId.get("kernel.modules.set-enabled").approval()).isEqualTo(1);
         assertThat(byId.get("kernel.members.remove").approval()).isEqualTo(2);
 
@@ -133,7 +136,7 @@ class AdminContractsTest {
         out.add(c.kernelTokensIssueHandler(none(), tokens, entitlements));
         out.add(c.kernelTokensRevokeHandler(none(), tokens, entitlements));
         out.add(c.kernelModulesSetEnabledHandler(none(), registry, entitlements, contract));
-        out.add(c.kernelModulesSetAccessHandler(none(), registry, entitlements, contract));
+        out.add(c.kernelModulesSetAccessHandler(none(), registry, entitlements, access));
         out.add(c.kernelPacksSetEnabledHandler(none(), entitlements, contract));
         out.add(c.kernelCachesClearHandler(none(), entitlements));
         out.add(c.kernelCachesWarmHandler(none(), entitlements));
@@ -154,6 +157,7 @@ class AdminContractsTest {
         var issue = new AdminActionHandlers.IssueToken(of(route), tokens, entitlements);
         var input = in("name", "Risk notebook");
         assertThat(issue.check(CAL, input)).as("anyone makes a token for themself").isEmpty();
+        assertThat(issue.entity(input)).as("the audit names no free-text record").isNull();
         assertThat(issue.summary(CAL, input)).contains("Risk notebook").contains("read only").doesNotContain("SECRET");
         ActionHandler.Outcome o = issue.apply(CAL, input, ActionHandler.Run.NONE);
         assertThat(o.once()).isEqualTo("drk_SECRETMARKER");
@@ -206,8 +210,13 @@ class AdminContractsTest {
         assertThat(h.approval(1)).isEqualTo(1);
         assertThat(new AdminActionHandlers.SetModuleEnabled(of(route), registry, entitlements, lowered).approval(1)).isZero();
         assertThat(new AdminActionHandlers.SetModuleEnabled(of(route), registry, entitlements, lowered).approvalSetting())
-                .isEqualTo("drishti.admin.change.approval");
-        assertThatThrownBy(() -> new AdminChangePolicy("two")).hasMessageContaining("contract or none");
+                .isEqualTo(ApprovalPolicy.OPERATIONS);
+        assertThatThrownBy(() -> ApprovalPolicy.operations("two")).hasMessageContaining("contract or none");
+        assertThatThrownBy(() -> ApprovalPolicy.access("contract")).hasMessageContaining("one or none");
+        var grant = new AdminActionHandlers.SetModuleAccess(of(route), registry, entitlements, ApprovalPolicy.access("one"));
+        assertThat(grant.approval(0)).as("module access is access: at least one approval, as roles and packs").isEqualTo(1);
+        assertThat(new AdminActionHandlers.SetModuleAccess(of(route), registry, entitlements, ApprovalPolicy.access("none")).approvalSetting())
+                .as("lowered only by the access setting").isEqualTo(ApprovalPolicy.ACCESS);
     }
 
     @Test

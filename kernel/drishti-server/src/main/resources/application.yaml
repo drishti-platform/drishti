@@ -1113,7 +1113,7 @@ drishti:
     hidden-bi-file: ${drishti.data.dir}/admin/bi-hidden.txt   # the shipped BI files an administrator disabled (hidden from the catalogue)
     bi-upload-max-bytes: 1048576                          # the largest BI file Admin, Artifacts accepts
     bi-uploads-dir: ${drishti.data.dir}/admin/bi-uploads    # where a BI file uploaded in Admin is kept (Drishti's own folder: bi/ and tables/; the site's BI folders are never written)
-    change:                                               # module, pack and member changes through the published actions (kernel.modules.*, kernel.packs.*, kernel.members.*)
+    change:                                               # module, pack and member changes through the published actions (kernel.modules.set-enabled, kernel.packs.*, kernel.members.*; module access follows drishti.identity.access-change)
       approval: ${DRISHTI_ADMIN_CHANGE_APPROVAL:contract}  # contract: the approvals each contract asks for; none: a site with fewer administrators (logged at start-up and in each audit event). The admin routes are not affected
   reports:                           # scheduled reports: a search delivered as CSV on a schedule
     enabled: ${DRISHTI_REPORTS_ENABLED:true}   # the scheduler; run it on one server of a group (reports still run by hand)
@@ -1287,7 +1287,7 @@ drishti:
     force-password-change-on-create: ${DRISHTI_FORCE_PW_CHANGE_ON_CREATE:false}
     # after an administrator resets a password, the user must change it at the next sign-in
     force-password-change-on-reset: ${DRISHTI_FORCE_PW_CHANGE_ON_RESET:false}
-    # A change of a user's roles or packs through the published actions needs a second administrator (one); a site with a single
+    # A change of a user's roles or packs, or a module granted to a role, through the published actions needs a second administrator (one); a site with a single
     # administrator may say none (logged at start-up and in each change's audit event). The admin routes are not affected.
     access-change:
       approval: ${DRISHTI_ACCESS_CHANGE_APPROVAL:one}

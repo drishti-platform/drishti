@@ -90,6 +90,11 @@ public final class GenUiReads {
         return out;
     }
 
+    /** Whether a table name is a published read (any module's, offered or not): a code panel's bridge never reads one. */
+    public boolean publishes(String table) {
+        return declared.get().stream().anyMatch(d -> d.table().equals(table));
+    }
+
     /** The offered reads as tables for {@code describe_data} and the application check. */
     public List<GenUiData.Table> tables(Principal p) {
         List<GenUiData.Table> out = new ArrayList<>();

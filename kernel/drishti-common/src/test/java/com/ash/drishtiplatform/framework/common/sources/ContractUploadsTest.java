@@ -148,19 +148,31 @@ class ContractUploadsTest {
                 .hasMessageContaining("not accepted").hasMessageContaining("jsonl text");
         assertThatThrownBy(() -> a.store("ana", LOADS, "trades.gz", jsonl(50), 0, Duration.ofSeconds(5))).hasMessageContaining("gz");
         assertThatThrownBy(() -> a.store("ana", LOADS, "run.exe", jsonl(50), 0, Duration.ofSeconds(5))).hasMessageContaining("does not end in .jsonl, .gz, .zip");
-        assertThatThrownBy(() -> a.store("ana", LOADS, "archive.zip", new ByteArrayInputStream(zip), 0, Duration.ofSeconds(5)))
-                .as("a zip that cannot be read is refused, as the loaders would").hasMessageContaining("cannot be read as a zip");
-        java.io.ByteArrayOutputStream whole = new java.io.ByteArrayOutputStream();
-        try (java.util.zip.ZipOutputStream z = new java.util.zip.ZipOutputStream(whole)) {
-            z.putNextEntry(new java.util.zip.ZipEntry("trades.jsonl"));
-            z.write("{\"a\":1}\n".getBytes(java.nio.charset.StandardCharsets.UTF_8));
-            z.closeEntry();
-        }
-        assertThat(a.store("ana", LOADS, "archive.zip", new ByteArrayInputStream(whole.toByteArray()), 0, Duration.ofSeconds(5)).mediaType())
-                .isEqualTo("application/zip");
+        assertThat(a.store("ana", LOADS, "archive.zip", new ByteArrayInputStream(zip), 0, Duration.ofSeconds(5)).mediaType()).isEqualTo("application/zip");
         try (Stream<Path> s = Files.walk(base)) {
             assertThat(s.filter(p -> p.getFileName().toString().startsWith(".part-")).count()).as("refused bytes deleted at once").isZero();
         }
+    }
+
+    @Test
+    void theArchiveHookRefusesBeforeAHandleExistsAndKeepsNothing() throws Exception {
+        java.util.List<String> asked = new java.util.ArrayList<>();
+        ContractUploads.ArchiveCheck check = (file, ending) -> {
+            asked.add(ending);
+            String text = Files.readString(file, StandardCharsets.ISO_8859_1);
+            return text.contains("BIG") ? new ContractUploads.ArchiveCheck.Refusal(true, "past lake.archive.max-ratio")
+                    : text.contains("OUT") ? new ContractUploads.ArchiveCheck.Refusal(false, "an entry is named as a path out of the archive") : null;
+        };
+        ContractUploads a = new ContractUploads(space(), clock, new ContractUploads.Quota(50_000, 3), null, null, check);
+        byte[] big = {'P', 'K', 3, 4, 'B', 'I', 'G'};
+        byte[] out = {'P', 'K', 3, 4, 'O', 'U', 'T'};
+        assertThatThrownBy(() -> a.store("ana", LOADS, "big.zip", new ByteArrayInputStream(big), 0, Duration.ofSeconds(5)))
+                .isInstanceOfSatisfying(ContractUploads.Refused.class, r -> assertThat(r.code()).isEqualTo("ACT-413")).hasMessageContaining("max-ratio");
+        assertThatThrownBy(() -> a.store("ana", LOADS, "out.zip", new ByteArrayInputStream(out), 0, Duration.ofSeconds(5)))
+                .isInstanceOfSatisfying(ContractUploads.Refused.class, r -> assertThat(r.code()).isEqualTo("ACT-415")).hasMessageContaining("path out");
+        assertThat(asked).containsExactly(".zip", ".zip");
+        assertThat(files(base)).as("nothing kept, no handle").doesNotContain("BIG").doesNotContain("OUT");
+        assertThat(a.store("ana", LOADS, "fine.zip", new ByteArrayInputStream(new byte[] {'P', 'K', 3, 4, 1}), 0, Duration.ofSeconds(5)).handle()).startsWith("u-");
     }
 
     @Test

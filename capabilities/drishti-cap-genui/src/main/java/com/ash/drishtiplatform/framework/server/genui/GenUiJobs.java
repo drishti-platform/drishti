@@ -27,6 +27,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * The job mode (KV-D1 D1-10, KG-2 fixes 1 to 6): a {@code job} action's start, its runs as the live read {@code kernel.job-runs}, and cancel.
@@ -43,6 +45,8 @@ import java.util.function.Supplier;
  * first ({@link #confirmCancel}), then {@link #cancel}. One audit event per start, cancel and end; values never.
  */
 final class GenUiJobs {
+
+    private static final Logger LOG = LoggerFactory.getLogger(GenUiJobs.class);
 
     /** The id under which a cancel's confirmation is issued (one per run). */
     static final String CANCEL = "kernel.job-runs.cancel";
@@ -104,6 +108,9 @@ final class GenUiJobs {
         RunExecutor.Body body = run -> {
             Principal now = people.now(by);
             ActionHandler.Outcome o = h.handler().apply(now == null ? p : now, files, run);
+            if (o.once() != null) {                                   // a job shows nothing once: the value is dropped, never logged
+                LOG.error("GenUI job {}: its handler answered a value to be shown once; the value was dropped", a.id());
+            }
             if (o.done()) {
                 return RunExecutor.Result.done(o.words(), o.output());
             }

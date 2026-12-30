@@ -79,7 +79,7 @@ public class GenUiActionController {
     public ResponseEntity<Map<String, Object>> confirm(@PathVariable String id, @RequestBody(required = false) JsonNode body,
             @RequestAttribute(Principal.ATTRIBUTE) Principal who) {
         Map<String, Object> out = actions.confirm(who, id, body);
-        return ResponseEntity.status(Boolean.TRUE.equals(out.get("ok")) ? 200 : 422).body(out);
+        return ResponseEntity.status(Boolean.TRUE.equals(out.get("ok")) ? 200 : 422).headers(GenUiActionController::noStore).body(out);
     }
 
     /**
@@ -98,16 +98,25 @@ public class GenUiActionController {
             case "ACT-503" -> 503;
             default -> 422;
         };
-        return ResponseEntity.status(sent ? 202 : refused).body(out);
+        return ResponseEntity.status(sent ? 202 : refused).headers(GenUiActionController::noStore).body(out);
+    }
+
+    /**
+     * No answer of a confirmation or a submit is kept by a cache or a proxy (a submit may carry a value shown once; a confirmation a token):
+     * {@code Cache-Control: no-store} and {@code Pragma: no-cache} on every one, refusals included.
+     */
+    static void noStore(org.springframework.http.HttpHeaders h) {
+        h.setCacheControl("no-store");
+        h.setPragma("no-cache");
     }
 
     @ExceptionHandler(GenUiException.class)
     ResponseEntity<Map<String, Object>> refused(GenUiException e) {
-        return ResponseEntity.status(e.status()).body(GenUiController.error(e.code(), e.getMessage()));
+        return ResponseEntity.status(e.status()).headers(GenUiActionController::noStore).body(GenUiController.error(e.code(), e.getMessage()));
     }
 
     @ExceptionHandler(org.springframework.http.converter.HttpMessageNotReadableException.class)
     ResponseEntity<Map<String, Object>> unreadable() {
-        return ResponseEntity.status(400).body(GenUiController.error("DRS-400", "the body is not JSON"));
+        return ResponseEntity.status(400).headers(GenUiActionController::noStore).body(GenUiController.error("DRS-400", "the body is not JSON"));
     }
 }

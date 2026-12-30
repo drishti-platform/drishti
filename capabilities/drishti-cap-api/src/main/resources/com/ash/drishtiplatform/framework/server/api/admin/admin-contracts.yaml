@@ -1,8 +1,8 @@
 # Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved.
-# The kernel's published administration contracts beyond users (KV-D1 section 6; KG-2 fix 16, full scope): personal API tokens, modules and packs,
+# The kernel's published administration contracts beyond users: personal API tokens, modules and packs,
 # caches and memory, health and the cluster's members, the audit trail and sign-in sessions. Read by AdminContracts (module core, tables kernel.*),
 # in the shape of a module's actions: and reads:. Each read answers what its admin route answers to the same person, and each action makes its
-# change through the route's own service method, so both doors leave the same state, the same follow-ups and the same audit lines (D1-16).
+# change through the route's own service method, so both doors leave the same state, the same follow-ups and the same audit lines.
 reads:
   - name: tokens
     title: Personal API tokens
@@ -152,6 +152,7 @@ actions:
     requires: []
     confirm: "Make a personal API token for yourself"
     approval: none
+    once: "The token's text"
     audit: token-issue
   - id: kernel.tokens.revoke
     title: Revoke a personal API token

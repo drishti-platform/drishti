@@ -47,7 +47,7 @@ import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 /**
- * The second area of the upload space: files sent to an upload contract (KV-D1 D1-11, KG-2 fixes 7 to 12). The bytes are written by
+ * The second area of the upload space: files sent to an upload contract. The bytes are written by
  * {@link UploadSpace#stream} (the one writer: size while reading, sniff), but kept apart from the person's own files: under
  * {@code <data>/personal/<person>/contract/}, named by the hash of their handle, the client's name kept only as cleaned text (never a path), not
  * listed by {@code /api/v1/uploads}, not nameable by a table, counted in their own quota (live bytes and live handles per person), and swept when
@@ -94,6 +94,21 @@ public final class ContractUploads {
     }
 
     /**
+     * The check of a stored archive against what the loaders accept (their own caps and name guard), implemented where Drishti Lake is on the
+     * class path and only delegating to it: this area defines no cap. {@link #NONE} until that check is installed.
+     */
+    public interface ArchiveCheck {
+        /** Checks none: every archive passes this hook. */
+        ArchiveCheck NONE = (file, ending) -> null;
+
+        /** Null when the stored file passes; else why not, too large ({@code ACT-413}) or not acceptable ({@code ACT-415}). */
+        Refusal check(Path file, String ending) throws IOException;
+
+        /** A refusal: too large (an archive past a cap) or not acceptable (an entry named as a path out of it), in the loaders' words. */
+        record Refusal(boolean tooLarge, String words) {}
+    }
+
+    /**
      * A file the area keeps: what the server answers the host ({@link #page} is what the host hands the page: never the hash).
      *
      * @param handle    the handle (only in the answer to the upload itself; null when read back)
@@ -124,7 +139,7 @@ public final class ContractUploads {
     private final UploadSpace space;
     private final Clock clock;
     private final Quota quota;
-    private final ArchiveLimits archives;
+    private final ArchiveCheck archives;
     private final Scanner scanner;
     private final String scannerId;
 
@@ -135,15 +150,14 @@ public final class ContractUploads {
      * @param scannerId the scanner's name for the audit (null without one)
      */
     public ContractUploads(UploadSpace space, Clock clock, Quota quota, Scanner scanner, String scannerId) {
-        this(space, clock, quota, scanner, scannerId, ArchiveLimits.defaults());
+        this(space, clock, quota, scanner, scannerId, ArchiveCheck.NONE);
     }
 
     /**
-     * @param archives what an uploaded archive may expand to (the loaders' caps, {@code lake.archive.*}): a {@code .zip}, {@code .xlsx} or
-     *                 {@code .gz} over one is refused before a handle exists (KG-2 fix 8)
+     * @param archives the check of a stored archive against the loaders' own caps ({@link ArchiveCheck}); a file it refuses gets no handle
      */
-    public ContractUploads(UploadSpace space, Clock clock, Quota quota, Scanner scanner, String scannerId, ArchiveLimits archives) {
-        this.archives = archives == null ? ArchiveLimits.defaults() : archives;
+    public ContractUploads(UploadSpace space, Clock clock, Quota quota, Scanner scanner, String scannerId, ArchiveCheck archives) {
+        this.archives = archives == null ? ArchiveCheck.NONE : archives;
         this.space = space;
         this.clock = clock;
         this.quota = quota;
@@ -165,8 +179,8 @@ public final class ContractUploads {
     /**
      * Stores one file sent to {@code spec} by {@code user}: refused before a byte is read when a scan is required and no scanner is installed,
      * when the cleaned name has no accepted ending, or when the person's live handles are at the quota; then streamed (refused past the smaller of
-     * the contract's and the site's size, or past the person's live bytes), sniffed by the ending's sniffer, hashed, an archive held to the loaders' caps
-     * ({@link ArchiveLimits}), scanned, and only then given a
+     * the contract's and the site's size, or past the person's live bytes), sniffed by the ending's sniffer, hashed, checked by the archive hook
+     * ({@link ArchiveCheck}), scanned, and only then given a
      * handle. Refused bytes are deleted at once.
      *
      * @param siteMaxBytes the site ceiling ({@code drishti.sources.max-file-mb}; 0: none)
@@ -217,11 +231,9 @@ public final class ContractUploads {
                 throw new Refused("ACT-415", "the file is empty");
             }
             String hash = HexFormat.of().formatHex(sha.digest());
-            if (ArchiveLimits.checks(ending)) {
-                ArchiveLimits.Finding f = archives.problem(part, ending);
-                if (f != null) {
-                    throw new Refused(f.tooLarge() ? "ACT-413" : "ACT-415", (f.tooLarge() ? "the file is refused: " : "this file is not accepted: ") + f.words());
-                }
+            ArchiveCheck.Refusal f = archives.check(part, ending);
+            if (f != null) {
+                throw new Refused(f.tooLarge() ? "ACT-413" : "ACT-415", (f.tooLarge() ? "the file is refused: " : "this file is not accepted: ") + f.words());
             }
             if (scanner != null) {
                 String why = scan(part, media[0], scanLimit);

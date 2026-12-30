@@ -35,7 +35,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * Service actions and published reads (KV-D1): the handlers and providers the capabilities and Java modules install (beans of
+ * Service actions and published reads: the handlers and providers the capabilities and Java modules install (beans of
  * {@link ActionHandler} and {@link ReadProvider}), the kernel's own declarations ({@link GenUiDeclarations}), the confirmations, the requests
  * that wait in the approvals queue and their place in it. {@link GenUiActions} is still the only class that runs an action.
  */
@@ -101,7 +101,7 @@ public class GenUiServiceConfiguration {
         }, id -> Optional.ofNullable(installed.get(id)), moduleOpen(visibility), entitlements::masked, audit);
     }
 
-    // ------------------------------------------------------------------------------------------------------------ the modes (KV-D1 D1-10 to D1-12)
+    // ------------------------------------------------------------------------------------------------------------ the modes
 
     /** The words why this node may not keep uploads or run jobs: one node of a cluster whose data folder is not the shared one; else null. */
     static java.util.function.Supplier<String> clusterRefusal(ObjectProvider<com.ash.drishtiplatform.framework.server.net.RunCluster> cluster, boolean shared) {
@@ -140,7 +140,8 @@ public class GenUiServiceConfiguration {
     @Bean
     com.ash.drishtiplatform.framework.common.sources.ContractUploads genUiContractUploads(
             ObjectProvider<com.ash.drishtiplatform.framework.common.sources.UploadSpace> space, org.springframework.core.env.Environment env,
-            ObjectProvider<com.ash.drishtiplatform.api.kernel.preview.UploadScan> scanners) {
+            ObjectProvider<com.ash.drishtiplatform.api.kernel.preview.UploadScan> scanners,
+            ObjectProvider<com.ash.drishtiplatform.framework.common.sources.ContractUploads.ArchiveCheck> archives) {
         var s = space.getIfAvailable(() -> new com.ash.drishtiplatform.framework.common.sources.UploadSpace(
                 java.nio.file.Path.of(com.ash.drishtiplatform.framework.packs.PackPaths.dataDir(env),
                         com.ash.drishtiplatform.framework.common.sources.UploadSpace.ROOT),
@@ -157,9 +158,9 @@ public class GenUiServiceConfiguration {
             var v = scan.scan(file, media, limit);
             return v != null && v.clean() ? null : v == null || v.words().isBlank() ? "the scanner refused the file" : v.words();
         };
-        // an archive is held to the loaders' own caps (lake.archive.*: one set of settings for the door and the loaders, KG-2 fix 8)
+        // an archive is checked by the loaders' own caps where Drishti Lake installs that check; none is installed yet: every archive passes the hook
         return new com.ash.drishtiplatform.framework.common.sources.ContractUploads(s, java.time.Clock.systemUTC(), quota, scanner, scan == null ? null : scan.id(),
-                com.ash.drishtiplatform.framework.common.sources.ArchiveLimits.of(env::getProperty));
+                archives.getIfAvailable(() -> com.ash.drishtiplatform.framework.common.sources.ContractUploads.ArchiveCheck.NONE));
     }
 
     @Bean
@@ -204,7 +205,7 @@ public class GenUiServiceConfiguration {
     }
 
     /**
-     * Notices modules raise (D1-12): the kinds every installed module's manifest and the kernel declare, in the inbox; at most
+     * Notices modules raise: the kinds every installed module's manifest and the kernel declare, in the inbox; at most
      * {@code drishti.notices.max-per-hour} (default 60) from one module to one person in an hour.
      */
     @Bean

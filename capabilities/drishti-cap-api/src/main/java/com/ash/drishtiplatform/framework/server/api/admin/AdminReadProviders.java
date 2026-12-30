@@ -46,7 +46,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * The providers of the kernel's administration reads ({@code admin-contracts.yaml}, KV-D1 section 6). Each answers what its admin route answers
+ * The providers of the kernel's administration reads ({@code admin-contracts.yaml}). Each answers what its admin route answers
  * to the same person, from the same service, and nothing for one who may not ask (the read's {@code requires} already keeps them out; the
  * provider asks again, as the route does). Filters, search, sort and the window run on the server ({@link ReadWindow}). Never a token's text, a
  * session's id or a password: the rows carry the columns the contract declares and no other.

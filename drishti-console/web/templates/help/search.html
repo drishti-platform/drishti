@@ -13,25 +13,31 @@
 
   See the LICENSE file in the root of this repository for the full terms.
 #}
+{# Search results (S15 Help centre): hits grouped by kind, in the Help frame. #}
 {% extends "base.html" %}
+{% from "help/_rail.html" import rail_nav %}
 {% block title %}Search help · {{ PRODUCT }}{% endblock %}
 {% block body_class %}terminal help-page{% endblock %}
 {% block nav %}{% include "help/_nav.html" %}{% endblock %}
 {% block content %}
-<div class="help-wrap">
-  <nav class="crumbs help-crumbs" aria-label="Breadcrumb"><a href="{{ BASE }}/help">Help</a><span class="sep">/</span>{% if knowledge %}<a href="{{ BASE }}/help/{{ knowledge }}">Knowledge</a><span class="sep">/</span>{% endif %}{% if section %}<a href="{{ BASE }}/help/section/{{ section.id }}">{{ section.name }}</a><span class="sep">/</span>{% endif %}<span>Search</span></nav>
+<div class="help-wrap hc-frame hc-two">
+  {{ rail_nav(rail) }}
+  <div class="hc-main">
+  <nav class="crumbs help-crumbs" aria-label="Breadcrumb"><a href="{{ BASE }}/help">Help</a><span class="sep">/</span>{% if knowledge %}<a href="{{ BASE }}/help/{{ knowledge }}">Glossary</a><span class="sep">/</span>{% endif %}{% if section %}<a href="{{ BASE }}/help/section/{{ section.id }}">{{ section.name }}</a><span class="sep">/</span>{% endif %}<span>Search</span></nav>
   {% if missing %}<p class="pnl-err" role="status">There is no guide called “{{ missing }}”. Here is what matches instead.</p>{% endif %}
   <form class="help-search" action="{{ ('/what' if knowledge else '/help/search') | u }}" method="get" role="search"><i class="bi bi-search" aria-hidden="true"></i>
     {% if section %}<input type="hidden" name="section" value="{{ section.id }}">{% endif %}
     <label class="visually-hidden" for="sq">Search {{ section.name if section else 'help' }}</label><input id="sq" name="q" type="search" value="{{ q }}" autofocus></form>
-  {% if knowledge %}<p class="text-muted-d" data-what-search>“{{ q }}” is not a term of the glossary. {{ hits | length }} Knowledge page{{ '' if hits | length == 1 else 's' }} mention{{ 's' if hits | length == 1 else '' }} it; <a href="{{ BASE }}/help/search?q={{ q | urlencode }}">search all of help</a>.</p>
+  {% if knowledge %}<p class="text-muted-d" data-what-search>“{{ q }}” is not a term of the glossary. {{ hits | length }} Glossary page{{ '' if hits | length == 1 else 's' }} mention{{ 's' if hits | length == 1 else '' }} it; <a href="{{ BASE }}/help/search?q={{ q | urlencode }}">search all of help</a>.</p>
   {% elif section %}<p class="text-muted-d" data-section-search>{{ hits | length }} page{{ '' if hits | length == 1 else 's' }} of {{ section.name }} mention “{{ q }}”; <a href="{{ BASE }}/help/search?q={{ q | urlencode }}">search all of help</a>.</p>
-  {% else %}<p class="text-muted-d">{{ hits | length }} guide{{ '' if hits | length == 1 else 's' }} mention “{{ q }}”.</p>{% endif %}
-  {% if request.state.help_partial %}<p class="text-muted-d" role="status" data-help-partial>Help is still being indexed after the start: some pages were not searched yet. Search again in a minute.</p>{% endif %}
+  {% else %}<p class="text-muted-d">{{ hits | length }} page{{ '' if hits | length == 1 else 's' }} mention “{{ q }}”.</p>{% endif %}
+  {% if request.state.help_partial %}<p class="text-muted-d" role="status" data-help-partial>Help is still being prepared after the start: some pages were not searched yet. Search again in a minute.</p>{% endif %}
+  {% for grp in groups %}<section class="sec-group"><h2 class="sec-gh">{{ grp.title }}</h2>
   <ol class="help-results">
-    {% for h in hits %}<li><a href="{{ BASE }}/help/{{ h.guide.slug }}"><b>{{ h.guide.title }}</b> <span class="badge-kind">{{ h.guide.kind }}</span></a>
+    {% for h in grp.hits %}<li><a href="{{ BASE }}/help/{{ h.guide.slug }}{% if h.anchor %}#{{ h.anchor }}{% endif %}"><b>{{ h.guide.title }}</b>{% if h.heading %} · {{ h.heading }}{% endif %} <span class="badge-kind">{{ h.guide.kind }}</span></a>
       <p>…{{ h.snippet }}…</p></li>{% endfor %}
-  </ol>
+  </ol></section>{% endfor %}
+  </div>
 </div>
 {% endblock %}
 {% block scripts %}<script src="{{ BASE }}/static/js/drishti_command.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}/static/js/drishti_help.js?v={{ ASSET_V }}"></script>{% endblock %}

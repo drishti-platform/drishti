@@ -12,20 +12,27 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""Help centre (catalogue, guides, search) and the About page."""
+"""Help centre (the home, the heads, guides, tutorials, troubleshooting, keys, search) and the About page."""
 from __future__ import annotations
 
 import asyncio
+import re
 from pathlib import Path
+
+import yaml
 
 from fastapi import APIRouter, Request
 from fastapi.responses import RedirectResponse, Response
 from markupsafe import Markup
 
-from core import under_construction
+from core import help_face, menus, under_construction
 from core.backend import BackendError, drs_message
 from core.search import help_pages
 from core.edition import by_module
+try:                                            # the page model is the intake lane's (core/help_meta.py); until it lands, the stand-in
+    from core.help_meta import page_model, release_label, tutorials_for
+except ImportError:  # pragma: no cover - removed with core/help_stub.py
+    from core.help_stub import page_model, release_label, tutorials_for
 from routes.common import ident, library, render
 
 router = APIRouter(include_in_schema=False)
@@ -148,6 +155,13 @@ def _place(tiles: list, hub: dict, domains: dict) -> list:
     return tiles
 
 
+def head_open(request, lib, guide) -> bool:
+    """Whether the guide's head is one this person is offered (a head with ``roles:``, such as Administer, is for those roles): what
+    lists and searches ask. A link from another page still opens the guide (Help is documentation)."""
+    sec = lib.section(guide.category)
+    return sec is None or _section_open(request, sec)
+
+
 def sections_for(request, lib) -> list:
     """The sections this person sees, each with only the guides they see (``guides``, ``groups``) and the count of them; a section with
     none left is not drawn (Risk measures while no engine of it runs, for anyone but an administrator)."""
@@ -175,48 +189,106 @@ def _engines_line(request, guides) -> dict:
     return {"on": on, "off": off}
 
 
+def _words(request) -> list:
+    """The command words that open a module's pages (``PLAY ...``), with the module's id: only of modules on for this person."""
+    from core import modules
+    parts = getattr(request.app.state, "module_parts", None)
+    if parts is None:
+        return []
+    return [(r.function.upper(), p.id) for p, r in parts.page_words() if modules.module_on(p.id)]
+
+
+def _data() -> dict:
+    """``config/help.yaml`` (the home's tasks and chips, the tutorial paths, the old section ids), read once per version."""
+    path = Path(__file__).resolve().parent.parent / "config" / "help.yaml"
+    stamp = path.stat().st_mtime_ns
+    if not _DATA or _DATA.get("stamp") != stamp:
+        _DATA.update(stamp=stamp, data=yaml.safe_load(path.read_text(encoding="utf-8")))
+    return _DATA["data"]
+
+
+_DATA: dict = {}
+
+
+def _module_on_named(name: str) -> bool:
+    from core import modules
+    return modules.module_on(name)
+
+
 @router.get("/help")
 async def help_index(request: Request):
-    """The help centre's front door (mock-up help-hub/A): one search box over all of Help, the most used pages and a tile per section
-    with its one line and how many pages this person can open in it."""
-    from core import engines
+    """The help centre's home: one search box over all of Help, the tasks, the person's modules, the heads to browse, what is new."""
+    from core import modules
 
     lib = await library(request)
     secs = sections_for(request, lib)
-    from core import menus, modules
     most = []
     mine = [m for _mid, h in sorted(modules.help_hub(menus.shown_parts(request)).items()) for m in h.get("most-used") or []]    # the modules this person has
     for m in [*lib.most_used, *mine]:
         g = lib.guides.get(str(m.get("slug")))
-        if g is not None and visible(request, g) and not any(x["slug"] == g.slug for x in most):
+        if g is not None and visible(request, g) and head_open(request, lib, g) and not any(x["slug"] == g.slug for x in most):
             most.insert(min(int(m["position"]), len(most)) if isinstance(m.get("position"), int) else len(most),
                         {"slug": g.slug, "label": str(m.get("label") or g.title), "icon": g.icon})     # a module's entry: at its position in the row, else at the end
-    hidden = any(lib.guides.get(s) is not None for e in engines.off() for s in e.get("help") or []) or any(
-        g.engine and not engines.engine_available(g.engine) for g in lib.guides.values())
+    data = _data()
+    see = lambda g: visible(request, g) and head_open(request, lib, g)
+    first = "docs-tutorials-01-first-15-minutes"
+    start = page_model(request, lib, first) if first in lib.guides and see(lib.guides[first]) else None
+    moved = data.get("section-moved") or {}
     names = {c["id"]: c["id"] for c in secs}                  # the sections this person sees (a module they do not have is not named to them)
-    return render(request, "help/index.html", sections=secs, count=sum(len(c["guides"]) for c in secs), most=most, engines_hidden=hidden,
-                  section_names=names, screen="help", capability=_capability(request, lib))
+    names.update({old: new for old, new in moved.items() if new in names})
+    return render(request, "help/index.html", most=most, asked=data.get("asked") or [], tasks=help_face.tasks(data, lib, see),
+                  modules=help_face.modules_cards(secs, _words(request)), heads=help_face.heads(secs),
+                  glossary=any(x["id"] == help_face.GLOSSARY for x in secs), tools=help_face.tools(secs, "", _answers(request)), start=start, news=help_face.whats_new(request.app.state.docs_dir),
+                  section_names=names, release=release_label(request), screen="help", capability=_capability(request, lib))
+
+
+def _answers(request):
+    """Whether this console answers an address (a tool whose page is not here is not offered)."""
+    return lambda href: menus._has_route(request, href)
+
+
+def _frame(request, lib, current_head: str, current_slug: str = "") -> dict:
+    """What every inner page shares: the rail (the current head opened) and the release label."""
+    secs = sections_for(request, lib)
+    return {"rail": help_face.rail(secs, current_head, current_slug, _answers(request)), "secs": secs, "release": release_label(request)}
 
 
 @router.get("/help/section/{sid}")
 async def help_section(request: Request, sid: str):
-    """A section's own page: its pages grouped, every guide beside its tutorial, a search of this section only; an administrator sees
-    the pages of an engine that runs nowhere greyed."""
+    """A head's (or a module's) own page: its pages grouped, every guide beside its tutorial, a search of this head only; an
+    administrator sees the pages of an engine that runs nowhere greyed. An old section's address goes to the head that holds it now."""
     lib = await library(request)
+    moved = (_data().get("section-moved") or {}).get(sid)
+    if moved and lib.section(sid) is None:
+        return RedirectResponse(f"/help/section/{moved}", status_code=301)
     sec = lib.section(sid)
     if sec is None or not _section_open(request, sec):
-        return render(request, "help/search.html", status_code=404, q=sid.replace("-", " "), hits=[], missing=sid, screen="help")
+        return render(request, "help/search.html", status_code=404, q=sid.replace("-", " "), groups=[], missing=sid, screen="help",
+                      **_frame(request, lib, ""))
     groups = []
     for grp in sec["groups"]:
         rows = _rows(request, grp["guides"])
         if rows:
             groups.append({**grp, "rows": rows})
-    if not groups:
-        return render(request, "help/search.html", status_code=404, q=sid.replace("-", " "), hits=[], missing=sid, screen="help")
-    count = sum(1 for grp in groups for r in grp["rows"] for x in (r["guide"], r["pair"]) if x is not None and r["status"] == "on")
-    return render(request, "help/section.html", section=sec, groups=groups, count=count,
+    frame = _frame(request, lib, "analyse" if sid.startswith("module-") else sid)
+    mods = [s for s in frame["secs"] if help_face.is_module_section(s)] if sid == "analyse" else []
+    if not groups and not mods:
+        return render(request, "help/search.html", status_code=404, q=sid.replace("-", " "), groups=[], missing=sid, screen="help", **frame)
+    return render(request, "help/section.html", section=sec, groups=groups, mods=mods,
                   paired=any(r["pair"] for grp in groups for r in grp["rows"]),
-                  engines_line=_engines_line(request, sec["guides"]), screen="help")
+                  engines_line=_engines_line(request, sec["guides"]), screen="help", **frame)
+
+
+@router.get("/help/tutorials")
+async def help_tutorials(request: Request):
+    """The Tutorials head: the paths by kind of work, then every tutorial by track."""
+    lib = await library(request)
+    uc = under_construction.of(request)
+    if uc.help_hidden("tutorials"):
+        return render(request, "help/search.html", status_code=404, q="tutorials", groups=[], missing="tutorials", screen="help", **_frame(request, lib, ""))
+    frame = _frame(request, lib, "tutorials")
+    see = lambda g: visible(request, g) and head_open(request, lib, g)
+    return render(request, "help/tutorials.html", paths=help_face.paths(_data(), lib, see), tracks=tutorials_for(request, lib), screen="help", **frame)
 
 
 def _rows(request, guides) -> list:
@@ -233,6 +305,15 @@ def _rows(request, guides) -> list:
     return rows
 
 
+def _grouped(hits: list) -> list:
+    """Search hits by kind, the kind of the best hit first."""
+    out: dict = {}
+    for h in hits:
+        out.setdefault(h["guide"].kind, []).append(h)
+    names = {"guide": "Guides", "tutorial": "Tutorials", "reference": "Reference", "knowledge": "Glossary", "document": "Documents"}
+    return [{"title": names.get(k, k.title()), "hits": v} for k, v in out.items()]
+
+
 @router.get("/help/search")
 async def help_search(request: Request, q: str = "", section: str = ""):
     """Search all of Help, or with ``section`` that section's pages only (its page's search box)."""
@@ -241,7 +322,8 @@ async def help_search(request: Request, q: str = "", section: str = ""):
     if sec is not None and not _section_open(request, sec):
         sec = None
     hits = await help_pages(request, q, section=sec["id"] if sec else "")                    # the one search (core/search.py)
-    return render(request, "help/search.html", q=q, hits=hits, section=sec, screen="help")
+    return render(request, "help/search.html", q=q, hits=hits, groups=_grouped(hits), section=sec, screen="help",
+                  **_frame(request, lib, sec["id"] if sec else ""))
 
 
 @router.get("/help/configuration")
@@ -257,9 +339,8 @@ async def help_configuration(request: Request, q: str = "", area: str = ""):
     page = lib.render_whole("configuration")
     me = ident(request)
     body, matched, total = searchable(page["html"], q, area)
-    category = _siblings(request, lib, g)
-    return render(request, "help/configuration.html", guide=g, page={**page, "html": body}, category=category, q=q, area=area,
-                  areas=areas(page["html"]), matched=matched, total=total, admin=bool(me is not None and me.is_admin), screen="help")
+    return framed_page(request, lib, g, {**page, "html": body}, template="help/configuration.html", q=q, area=area, areas=areas(page["html"]),
+                 matched=matched, total=total, admin=bool(me is not None and me.is_admin))
 
 
 @router.get("/what")
@@ -279,7 +360,8 @@ async def what(request: Request, q: str = ""):
     if entry and slug:
         return RedirectResponse(f"/help/{slug}#{entry.anchor}", status_code=303)
     hits = await help_pages(request, words, category=CATEGORY)
-    return render(request, "help/search.html", q=words, hits=hits, knowledge=home or "", screen="help")
+    return render(request, "help/search.html", q=words, hits=hits, groups=_grouped(hits), knowledge=home or "", screen="help",
+                  **_frame(request, lib, "glossary"))
 
 
 @router.get("/help/context/{screen}")
@@ -313,8 +395,7 @@ async def help_examples(request: Request):
               "note": lib.fragment(e.directory / "README.md", e.readme)} for e in request.app.state.examples.all()]
     body = request.app.state.templates.get_template("help/_examples.html").render(examples=items)
     page = {"html": body, "toc": [{"id": e["name"], "name": e["title"], "children": []} for e in items]}
-    category = _siblings(request, lib, g)
-    return render(request, "help/guide.html", guide=g, page=page, category=category, screen="help")
+    return framed_page(request, lib, g, page)
 
 
 _PICTURES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".svg": "image/svg+xml", ".gif": "image/gif", ".webp": "image/webp"}
@@ -349,8 +430,7 @@ async def help_developer(request: Request):
     top = request.app.state.templates.get_template("help/_developer.html").render(
         built=built, folder=str(rel), openapi=openapi, renderer=render_dist.VERSION)
     page = lib.render("developer")
-    category = _siblings(request, lib, g)
-    return render(request, "help/guide.html", guide=g, page={**page, "html": top + page["html"]}, category=category, screen="help")
+    return framed_page(request, lib, g, {**page, "html": top + page["html"]})
 
 
 @router.get("/help/reference/{path:path}")
@@ -372,20 +452,76 @@ async def help_guide(request: Request, slug: str):
     if slug in lib.moved and slug not in lib.guides:                 # a page merged into another: its old address leads there
         return RedirectResponse(f"/help/{lib.moved[slug]}", status_code=301)
     if slug not in lib.guides or not visible(request, lib.guides[slug]) or uc.help_hidden(slug):   # a guide the edition or the person's roles hide is not reached by its address either
-        return render(request, "help/search.html", status_code=404, q=slug.replace("-", " "),
-                      hits=await help_pages(request, slug.replace("-", " ")), missing=slug, screen="help")
+        hits = await help_pages(request, slug.replace("-", " "))
+        return render(request, "help/search.html", status_code=404, q=slug.replace("-", " "), hits=hits, groups=_grouped(hits), missing=slug,
+                      screen="help", **_frame(request, lib, ""))
     g = lib.guides[slug]
     page = await asyncio.to_thread(lib.render, slug)               # a big page (the Elements API reference) renders off the event loop, once per source version
     if uc.help_marked(slug):
         page = {**page, "html": Markup('<p class="drishti_uc-banner">') + under_construction.CHIP
                 + Markup(" What this page describes depends on work not built yet; its figures are not shown in the console.</p>") + Markup(page["html"])}
-    return render(request, "help/guide.html", guide=g, page=page, category=_siblings(request, lib, g), screen="help")
+    return framed_page(request, lib, g, page)
 
 
-def _siblings(request, lib, guide) -> dict:
-    """A guide's section for its breadcrumb and side list: the section with only the pages this person sees."""
-    sec = next(c for c in lib.categories if c["id"] == guide.category)
-    return {**sec, "guides": [g for g in sec["guides"] if visible(request, g)]}
+def _screen_link(request, href: str) -> str:
+    """"Open this screen" is offered only to an address this person's menus draw."""
+    drawn = {str(it[0]).split("?")[0] for _l, _i, columns in menus.top_bar(request, {}) for _t, items in columns for it in items}
+    return href if href and href.split("?")[0] in drawn else ""
+
+
+def framed_page(request, lib, g, page: dict, template: str = "help/guide.html", **more):
+    """A guide in the inner-page frame: the rail, the breadcrumb, the release label, the screen it is about, previous and next, related."""
+    head = "analyse" if g.category.startswith("module-") else ("glossary" if g.category == help_face.GLOSSARY else g.category)
+    model = page_model(request, lib, g.slug) or {}
+    pdf = model.get("pdf") or (f"/help/pdf/{g.slug}" if _pdf_of(request, g) is not None else "")
+    return render(request, template, guide=g, page=page, model=model, pdf=pdf, open_screen=_screen_link(request, model.get("screen") or ""),
+                  screen="help", **_frame(request, lib, head, g.slug), **more)
+
+
+def _pdf_of(request, guide):
+    """The PDF that ships beside a guide's document (``<name>.pdf``), inside the docs folder; None when there is none."""
+    if guide.section or guide.path.suffix != ".md":
+        return None
+    pdf = guide.path.with_suffix(".pdf").resolve()
+    docs = request.app.state.docs_dir.resolve()
+    return pdf if docs in pdf.parents and pdf.is_file() else None
+
+
+@router.get("/help/pdf/{slug}")
+async def help_pdf(request: Request, slug: str):
+    """A guide's PDF, as a download; only for a guide the person may open."""
+    lib = await library(request)
+    g = lib.guides.get(slug)
+    pdf = _pdf_of(request, g) if g is not None and visible(request, g) else None
+    if pdf is None:
+        return Response(status_code=404)
+    return Response(pdf.read_bytes(), media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="{pdf.name}"'})
+
+
+@router.get("/help/peek/{screen}")
+async def help_peek(request: Request, screen: str):
+    """The F1 panel: the section of the guide that is about ``screen``, with "Open in Help" (the drawer, static/js/drishti_help-drawer.js)."""
+    lib = await library(request)
+    found = await help_context(request, screen)
+    target = found.headers["location"][len("/help/"):]
+    slug, _, anchor = target.partition("#")
+    g = lib.guides.get(slug)
+    if g is None or not visible(request, g):
+        return Response(status_code=404)
+    page = await asyncio.to_thread(lib.render, slug)
+    return render(request, "help/_peek.html", guide=g, body=_section_of(page["html"], anchor), href=target, screen="help")
+
+
+def _section_of(html_text: str, anchor: str) -> str:
+    """The part of a rendered page under the heading ``anchor`` (to the next heading of its level or higher), else its opening up to the
+    second heading."""
+    heads = list(re.finditer(r'<h([2-4])[^>]*\bid="([^"]+)"', html_text))
+    at = next((i for i, m in enumerate(heads) if m.group(2) == anchor), None)
+    if at is None:
+        return html_text[:heads[1].start()] if len(heads) > 1 else html_text[:6000]
+    level = int(heads[at].group(1))
+    stop = next((m.start() for m in heads[at + 1:] if int(m.group(1)) <= level), len(html_text))
+    return html_text[heads[at].start():stop]
 
 
 def _capability(request, lib) -> bool:

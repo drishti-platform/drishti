@@ -271,11 +271,13 @@ class Library:
         self.moved = {str(k): str(v) for k, v in (data.get("moved") or {}).items()}   # a merged page's old slug -> its new address (help.yaml moved:)
         self.most_used = [dict(m) for m in data.get("most-used") or [] if isinstance(m, dict) and m.get("slug")]
         pack_group = str(data.get("pack-group") or "From the packs")
+        renamed = {str(k): str(v) for k, v in (data.get("section-moved") or {}).items()}
         for pack in packs or []:
             for g in pack.get("guides", []):
                 if not g["path"].exists() or g["slug"] in self.guides:
                     continue
-                cat = cats.get(str(g.get("category") or "")) or cats.get("get-started") or self.categories[0]
+                cid = str(g.get("category") or "")
+                cat = cats.get(cid) or cats.get(renamed.get(cid, "")) or cats.get("get-started") or self.categories[0]
                 grp = next((x for x in cat["groups"] if x["title"] == pack_group), None)
                 if grp is None:
                     grp = {"title": pack_group, "words": [], "guides": []}

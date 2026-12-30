@@ -263,7 +263,7 @@ async def help_pages(request: Request, q: str, section: str = "", limit: int = 2
     ``section`` that section's listed pages, with ``category`` that category's (the Knowledge pages for WHAT). Each hit keeps its guide
     and snippet for the Help results page."""
     from routes.common import library
-    from routes.help_routes import visible
+    from routes.help_routes import head_open, visible
 
     words = [w for w in re.split(r"\W+", q.lower()) if len(w) > 1]
     if not words:
@@ -290,7 +290,7 @@ async def help_pages(request: Request, q: str, section: str = "", limit: int = 2
             low = page["low"]
             if not all(w in low or w in low_title for w in words):
                 continue
-            if not visible(request, g):
+            if not visible(request, g) or not head_open(request, lib, g):     # a head of other roles (Administer) is not searched
                 continue
             score = sum(low.count(w) for w in words) + sum(10 for w in words if w in low_title)
             i = min((low.find(w) for w in words if low.find(w) >= 0), default=0)

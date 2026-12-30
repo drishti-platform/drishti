@@ -265,6 +265,14 @@ PYEOF
 for v in $removed; do unset "$v"; done
 [[ -z "$removed" ]] || echo "drill: removed from the environment (the caller's product settings): $removed"
 pre_fail() { echo "drill: pre-check failed: $*" >&2; exit 1; }
+# the golden applications of the modules in their own repositories (GenUiGoldenAppTest): both folders named, from the clones beside this one
+# unless set already; the test fails when either is missing (never skipped in a gate or a drill: review S15 R2 G1)
+export DRISHTI_GOLDEN_REQUIRED=1
+export DRISHTI_BANKING_MODULE="${DRISHTI_BANKING_MODULE:-$(cd .. && pwd -P)/drishti-banking/modules/banking}"
+export DRISHTI_LARGE_EXPOSURES_MODULE="${DRISHTI_LARGE_EXPOSURES_MODULE:-$(cd .. && pwd -P)/drishti-modules/modules/large_exposures_py}"
+for v in DRISHTI_BANKING_MODULE DRISHTI_LARGE_EXPOSURES_MODULE; do
+  [[ -d "${!v}/examples/apps" ]] || pre_fail "$v: no golden applications at ${!v}/examples/apps (clone the module's repository beside this one, or name its folder)"
+done
 # disk guard (owner 2026-12-15, the last drill filled the disk): no drill STARTS under DRILL_START_MIN_FREE_GB (default 100) free and a running one stops itself (TERM to this
 # script, which stops its own parts) under DRILL_STOP_FREE_GB (default 40); the free space is logged at start and end. DRILL_DISK_PATH names the disk (default: the scratch folder).
 disk_free_gb() { df -BG --output=avail "${DRILL_DISK_PATH:-${DRILL_BENCH_ROOT:-$PWD}}" 2>/dev/null | tail -1 | tr -dc '0-9'; }

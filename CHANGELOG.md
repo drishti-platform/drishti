@@ -26,7 +26,10 @@
   the signature, vectors); the server's console part carries the module's `browser/` folder. Every figure from the browser is a preview.
   The review also refuses reaching the interpreter through an allowed module (`sys`, `os`, `modules`, `meta_path`, `jsproxies`,
   `attrgetter`, `methodcaller` as a name, an attribute or an imported name) and a list, set or dict at module level (state, not a
-  constant); a malformed declaration or module is left out alone, never the other functions. Every address of the table (the function
+  constant), and (review S15 R2) any attribute or imported name starting with `_`, the attributes of frames, tracebacks, generators and
+  coroutines (`gi_frame`, `f_builtins`, `tb_frame`, ...), `match` statements (a class pattern reads attributes), `import *`, an alias to a
+  refused name, and `inspect`, `types`, `gc`, `pickle`, `ctypes`/`ctypeslib`, `get_type_hints` and like names re-exported by allowed modules;
+  a malformed declaration or module is left out alone, never the other functions. Every address of the table (the function
   files, the worker, the runtime) carries `server.base_path`; only the functions of modules drawn for the person (in the distribution,
   listed and on) are offered or served; a module id with `_` is written with `-` in the function's name (`reference-data.f`).
 

@@ -219,6 +219,46 @@ def test_the_table_and_the_files_of_the_active_modules(tmp_path, python_on):
         python_on.app.state.module_parts = saved
 
 
+def test_the_real_hosted_shown_decides_what_is_offered(tmp_path, python_on, monkeypatch):
+    """Review S15 R2 6.5(3): no stub of _shown: core/menus.py hosted_shown with the server's module list and the person's listing."""
+    folder = _module(tmp_path)
+    sha = hashlib.sha256((folder / "browser" / "var_preview.py").read_bytes()).hexdigest()
+    saved = python_on.app.state.module_parts
+
+    class Parts:
+        snapshot = SimpleNamespace(fingerprint="f3", parts={"risk": SimpleNamespace(id="risk", folder=folder)})
+
+        async def refresh(self, *a, **k):
+            return None
+
+        def __getattr__(self, name):
+            return getattr(saved, name)
+
+    import core.menus as M
+    eds = python_on.app.state.editions
+    import dataclasses
+    d = eds.distribution
+    if not d.all and "risk" not in d.modules:                                     # the running distribution holds the module
+        monkeypatch.setattr(eds, "distribution", dataclasses.replace(d, modules=tuple(d.modules) + ("risk",)) if dataclasses.is_dataclass(d) else d)
+    monkeypatch.setattr(eds, "server_modules", {"risk": {}}, raising=False)
+    monkeypatch.setattr(M.modules, "module_listed", lambda mid: mid == "risk")
+    python_on.app.state.module_parts = Parts()
+    try:
+        names = [f["name"] for f in python_on.get("/api/elements/python").json()["functions"]]
+        assert names == ["risk.var_preview"]
+        url = f"/static/modules/risk/{sha}/browser/var_preview.py"
+        assert python_on.get(url).status_code == 200
+        monkeypatch.setattr(M.modules, "module_listed", lambda mid: False)          # switched off for this person
+        assert python_on.get("/api/elements/python").json()["functions"] == []
+        assert python_on.get(url).status_code == 404
+        monkeypatch.setattr(M.modules, "module_listed", lambda mid: True)
+        monkeypatch.setattr(eds, "server_modules", {}, raising=False)              # the server does not list it
+        assert python_on.get("/api/elements/python").json()["functions"] == []
+        assert python_on.get(url).status_code == 404
+    finally:
+        python_on.app.state.module_parts = saved
+
+
 def test_every_address_of_the_table_carries_the_base_path(tmp_path, monkeypatch):
     """Behind a proxy at a sub-path the worker's fetch of a function file, the worker and the runtime are under the base (review 6.7)."""
     import routes.browser_python_routes as R
@@ -309,6 +349,24 @@ def test_a_refused_function_is_left_out_of_the_table(tmp_path):
     ({"source": GOOD.replace("import math", "from operator import attrgetter")}, "imports attrgetter"),
     ({"source": GOOD.replace("import math", "import operator").replace("s = _sorted(pnl)", "f = operator.attrgetter('x'); s = _sorted(pnl)")}, "reaches attrgetter"),
     ({"source": GOOD + "\n\ndef other(x):\n    global RULE\n    return x\n"}, "global state"),
+    # review S15 R2 6.5: every listed route past the review
+    ({"source": GOOD + "\n\ndef other(x):\n    match x:\n        case object(real=m):\n            return m\n    return 0\n"}, "match"),
+    ({"source": GOOD.replace("s = _sorted(pnl)", "b = (i for i in ()).gi_frame; s = _sorted(pnl)")}, "reaches gi_frame"),
+    ({"source": GOOD.replace("s = _sorted(pnl)", "b = level.f_builtins; s = _sorted(pnl)")}, "reaches f_builtins"),
+    ({"source": GOOD.replace("s = _sorted(pnl)", "b = level.tb_frame; s = _sorted(pnl)")}, "reaches tb_frame"),
+    ({"source": GOOD.replace("s = _sorted(pnl)", "b = level.cr_frame; s = _sorted(pnl)")}, "reaches cr_frame"),
+    ({"source": GOOD.replace("import math", "import math\nimport collections").replace("s = _sorted(pnl)", "m = collections._sys; s = _sorted(pnl)")}, "reaches _sys"),
+    ({"source": GOOD.replace("import math", "import math\nimport dataclasses").replace("s = _sorted(pnl)", "m = dataclasses.inspect; s = _sorted(pnl)")}, "reaches inspect"),
+    ({"source": GOOD.replace("s = _sorted(pnl)", "m = np.ctypeslib; s = _sorted(pnl)")}, "reaches ctypeslib"),
+    ({"source": GOOD.replace("import math", "from operator import *")}, "imports *"),
+    ({"source": GOOD.replace("import math", "from collections import _sys")}, "imports _sys"),
+    ({"source": GOOD.replace("import math", "import math\nimport typing").replace("s = _sorted(pnl)", "h = typing.get_type_hints(level); s = _sorted(pnl)")}, "reaches get_type_hints"),
+    ({"source": GOOD.replace("import math", "from typing import get_type_hints")}, "imports get_type_hints"),
+    ({"source": GOOD.replace("import math", "from dataclasses import inspect")}, "imports inspect"),
+    ({"source": GOOD.replace("import math", "import math\nimport functools").replace("s = _sorted(pnl)", "t = functools.types; s = _sorted(pnl)")}, "reaches types"),
+    ({"source": GOOD.replace("s = _sorted(pnl)", "g = gc; s = _sorted(pnl)")}, "names gc"),
+    ({"source": GOOD.replace("s = _sorted(pnl)", "p = pickle; s = _sorted(pnl)")}, "names pickle"),
+    ({"source": GOOD.replace("import math", "import math as inspect")}, "imports as inspect"),
     ({"source": GOOD.replace("def var_preview(pnl, level)", "def var_preview(pnl, level, extra)")}, "does not take exactly the declared in"),
     ({"source": GOOD.replace("def var_preview", "def var_preview2")}, "has no public function var_preview"),
     ({"source": GOOD + "#" * (21 * 1024)}, "larger than 20 KB"),

@@ -52,7 +52,14 @@ FORBIDDEN_NAMES = frozenset({"eval", "exec", "compile", "open", "__import__", "g
 #: names and attributes that reach the interpreter or the page through an allowed module (``statistics.sys.modules[...]``,
 #: ``sys.meta_path[-1].jsproxies``) or fetch an attribute by a computed name: refused as a name, an attribute and an imported name
 FORBIDDEN_REACH = frozenset({"sys", "os", "modules", "meta_path", "path_hooks", "path_importer_cache", "jsproxies", "js", "pyodide",
-                             "builtins", "attrgetter", "methodcaller", "importlib", "loader", "__loader__", "__spec__"})
+                             "builtins", "attrgetter", "methodcaller", "importlib", "loader", "__loader__", "__spec__",
+                             # review S15 R2 6.5: modules re-exported by allowed ones (dataclasses.inspect, numpy.ctypeslib) and string evaluation
+                             "inspect", "types", "gc", "pickle", "marshal", "ctypes", "ctypeslib", "weakref", "copyreg", "get_type_hints",
+                             "ForwardRef", "subprocess", "socket", "threading", "io", "pathlib", "shutil", "tempfile", "linecache", "tokenize"})
+#: attributes of frames, tracebacks, generators and coroutines: each reaches a frame's builtins and globals ((i for i in ()).gi_frame.f_builtins)
+FRAME_ATTRS = frozenset({"gi_frame", "gi_code", "gi_yieldfrom", "gi_suspended", "cr_frame", "cr_code", "cr_await", "cr_origin", "ag_frame", "ag_code",
+                         "ag_await", "f_back", "f_builtins", "f_code", "f_globals", "f_locals", "f_lasti", "f_lineno", "f_trace", "f_trace_lines",
+                         "f_trace_opcodes", "f_generator", "tb_frame", "tb_next", "tb_lasti", "tb_lineno", "co_consts", "co_code", "co_names"})
 NAME = re.compile(r"^[a-z_][a-z0-9_]*$")
 MIRRORS = re.compile(r"^drishti-math(-finance)?:[A-Za-z][A-Za-z0-9]*$")
 
@@ -90,18 +97,30 @@ def source_problems(text: str, function: str, params: list[str], where: str = "t
             for a in node.names:
                 if a.name.split(".")[0] not in ALLOWED_IMPORTS:
                     out.append(f"{where} line {node.lineno}: imports {a.name} (only math, numpy, scipy and a short pure standard-library list)")
+                if a.asname and (a.asname in FORBIDDEN_REACH or a.asname in FORBIDDEN_NAMES):
+                    out.append(f"{where} line {node.lineno}: imports as {a.asname}")
         elif isinstance(node, ast.ImportFrom):
             if node.level or (node.module or "").split(".")[0] not in ALLOWED_IMPORTS:
                 out.append(f"{where} line {node.lineno}: imports from {'.' * node.level}{node.module or ''} (only math, numpy, scipy and a short pure standard-library list)")
             for a in node.names:
-                if a.name in FORBIDDEN_REACH or a.name in FORBIDDEN_NAMES:
+                if a.name == "*":
+                    out.append(f"{where} line {node.lineno}: imports * (name what is imported)")
+                elif a.name in FORBIDDEN_REACH or a.name in FORBIDDEN_NAMES or a.name in FRAME_ATTRS or a.name.startswith("_"):
                     out.append(f"{where} line {node.lineno}: imports {a.name}")
+                if a.asname and (a.asname in FORBIDDEN_REACH or a.asname in FORBIDDEN_NAMES):
+                    out.append(f"{where} line {node.lineno}: imports as {a.asname}")
         elif isinstance(node, ast.Name) and (node.id in FORBIDDEN_NAMES or node.id in FORBIDDEN_REACH):
             out.append(f"{where} line {node.lineno}: names {node.id}")
         elif isinstance(node, ast.Attribute) and node.attr in FORBIDDEN_REACH:
             out.append(f"{where} line {node.lineno}: reaches {node.attr}")
-        elif isinstance(node, ast.Attribute) and node.attr.startswith("__") and node.attr.endswith("__") and node.attr not in ("__name__", "__doc__"):
+        elif isinstance(node, ast.Attribute) and node.attr.startswith("_"):      # private and dunder alike (collections._sys, x.__class__)
             out.append(f"{where} line {node.lineno}: reaches {node.attr}")
+        elif isinstance(node, ast.Attribute) and node.attr in FRAME_ATTRS:
+            out.append(f"{where} line {node.lineno}: reaches {node.attr}")
+        elif isinstance(node, ast.Match):                   # a class pattern reads attributes by keyword (case object(sys=m)): no match at all
+            out.append(f"{where} line {node.lineno}: match (write if and elif)")
+        elif isinstance(node, (ast.MatchClass, ast.MatchMapping, ast.MatchAs, ast.MatchStar)):
+            out.append(f"{where} line {getattr(node, 'lineno', 0)}: match pattern")
         elif isinstance(node, (ast.Global, ast.Nonlocal)):
             out.append(f"{where} line {node.lineno}: {type(node).__name__.lower()} state")
     public = []

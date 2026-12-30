@@ -15,6 +15,21 @@
 -->
 # Changelog
 
+## 2.9.11.i16 (unreleased)
+
+- **Service actions and published reads (KV-D1).** An action contract may name a service handler (`handler:`) instead of a form; its inputs are
+  typed (`secret` and `records` among them) and every call runs one pipeline in `GenUiActions`: offered to the person, inputs against the
+  declaration, the handler's checks as the person, the server's words and a single-use confirmation (`POST /api/v1/genui/actions/{id}/confirm`,
+  person only), approvals as entries of the existing change store shown in the Approvals queue (kind `action`, never the requester, checked again
+  with the requester's rights at the decision), one audit event without values. Refusals carry `ACT-` codes. Published reads (`GET
+  /api/v1/genui/reads/{table}`, person only) answer service-backed tables as the person and join `describe_data`. A generated page feeds a
+  secret input only from a password field of the form that submits it (`RGK-230`); the code layer's bridge refuses secret and records inputs.
+- **User administration as published contracts.** The kernel publishes `kernel.users` (with `stale`: no sign-in for 90 days or never, or
+  disabled while holding access; `reviewedAt` from the audit trail), `kernel.roles`, `kernel.role-requests` and the actions
+  `kernel.users.create` (no roles, no packs), `update-profile`, `set-roles` and `set-packs` (a second administrator approves; a one-administrator
+  site may set `drishti.identity.access-change.approval: none`), `set-enabled`, `reset-password`, `delete` and `confirm-access` (an audit event).
+  They change accounts through the same service as the admin routes, which are unchanged. No console screen changes.
+
 ## 2.9.11.i15 (unreleased)
 
 - **Help's Get started page opens on every install.** The console images carry `HOW_IT_FITS.md`, the page Get started lists; without it the

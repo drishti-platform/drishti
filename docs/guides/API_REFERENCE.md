@@ -3136,6 +3136,60 @@ curl -s -X POST $B/genui/actions/var-limit.explain-breach/dry-run -H 'Content-Ty
   -d '{"entity":"VL-LL~LL-0003","input":{"explanation":"A late hedge; flat by noon"}}'
 ```
 
+#### Service actions and published reads
+
+An action may name a **service handler** instead of a form (`handler:`, drishti-api `preview.ActionHandler`): the kernel's user administration
+(`kernel.users.*`) is the first. Its inputs are typed in the contract (`text`, `integer`, `number`, `boolean`, `date`, `list`, `record`,
+`secret`, `records`); a request naming anything else is refused. Every call runs one pipeline: the action offered to the caller (the module on
+and theirs, one of its `requires`), the body against the declared inputs, types and limits, the handler's checks as the caller, then for a write
+the **server's words and a single-use confirmation**, the approval policy, the change, one audit event and the one form answer. A `secret` input
+(a password) is never logged, audited, answered, kept in a request or given to a model; a dry run that carries one is refused, and a dry run
+answers `secret: not-checked`. Refusals carry `ACT-` codes (below).
+
+| Method | Path | Notes |
+|---|---|---|
+| `GET` | `/genui/actions` | service actions appear beside form actions with `mode` (`write`, `compute`), `target: service`, `approval`, `four_eyes`, `approve_requires?` and typed `input[{id, type, required, options?, values_from?, min?, max?, max_length?, of?}]`, plus `confirmation` (the route below) |
+| `POST` | `/genui/actions/{id}/confirm` | body `{input: {name: value}, reason?}`: every check as the caller; `200 {action, ok: true, problems[], confirm, summary, token, expires, approval}` (the summary is the server's plain words, never a secret), or `422` with the problems and no token. **Never a token's call** |
+| `POST` | `/genui/actions/{id}` | body `{input, reason?, confirmation: <token>}`: runs the change only with the caller's own token for exactly this request, once, within 5 minutes (`428 ACT-428` without one, `410 ACT-410` when it is unknown, used, expired, another person's or for another request). `202` with `state: done` and the handler's words, or `state: awaiting` and the request's id when the contract (or the site) asks for an approval; `409 ACT-409` when a request of the same action and subject already waits; `422 ACT-422` with the problems, nothing changed |
+| `POST` | `/genui/actions/{id}/dry-run` | body `{input}`: the checks, nothing run. A token needs `genui:use` |
+| `GET` | `/genui/reads` | the published reads offered to the caller: `{reads[{table, title, about?, key, live, columns[{name, type, words?, masked?}]}], count}`. **Never a token's call** |
+| `GET` | `/genui/reads/{table}` | one window as the caller: query `start` (0), `size` (1 to 500, default 50), `sort` (`col` or `-col`, comma-separated), `q` (search on the read's search columns), `filter.<column>` (equality; comma-separated values mean "any of"). `{table, key, columns[], rows[], start, size, total, version}`. Anything not declared is `400 ACT-400`; a read not offered is `404 ACT-404`. **Never a token's call** |
+
+A request that waits is an entry of the write-back change store and an item of kind `action` in the Approvals queue: its approver holds one of the
+action's `approve-requires` (default: its `requires`) and is **never** the requester (`ACT-412`, whatever the write-back policy says); at the
+decision the request is checked again with the requester's rights as they are then, and one that no longer holds is closed (`ACT-409`).
+
+The kernel's contracts (all `requires: [admin]`):
+
+| Contract | Kind | Notes |
+|---|---|---|
+| `kernel.users` | read | `username, displayName, email, desk, roles, packs, enabled, locked, mustChangePassword, lastLoginAt, stale, staleWhy, reviewedAt, reviewedBy, self`; search on name, display name and email. `stale`: no sign-in for 90 days (or never), or disabled while holding a role or a pack. `reviewedAt`, `reviewedBy` come from the newest `identity.access.confirmed` audit event (neither sorted nor filtered) |
+| `kernel.roles` | read | `name, users` |
+| `kernel.role-requests` | read | waiting access changes, one row per user: `key, request, action, username, from, to, by, at` |
+| `kernel.users.create` | write, no approval | `username, displayName?, email?, desk?, enabled?, password (secret), mustChangePassword?`; a new user has **no roles and no packs** |
+| `kernel.users.update-profile` | write, no approval | `username, displayName?, email?, desk?` |
+| `kernel.users.set-roles` | write, **one approval** | `username, roles`; not your own `admin`; never the last enabled administrator |
+| `kernel.users.set-packs` | write, **one approval** | `username, packs` (installed packs; grants and removals alike) |
+| `kernel.users.set-enabled` | write, no approval | `username, enabled`; not yourself; never the last enabled administrator; disabling signs the user out |
+| `kernel.users.reset-password` | write, no approval | `username, password (secret)`; signs the user out everywhere |
+| `kernel.users.delete` | write, no approval | `username`; not yourself; never the last enabled administrator |
+| `kernel.users.confirm-access` | write, no approval | `username`: one audit event `identity.access.confirmed` naming the roles and packs seen; nothing else changes |
+
+A site with a single administrator may lower the approval of role and pack changes with `drishti.identity.access-change.approval: none`; the
+start-up log says so and each such change's audit event names the setting. The admin routes (`/admin/users...`) stay as they are and call the same
+service, so both doors leave the same state.
+
+| Code | Meaning |
+|---|---|
+| `ACT-400` | the request names something the action or read does not take |
+| `ACT-404` | no such action, read or request (also: not offered to you) |
+| `ACT-409` | a request of this action and subject already waits; or a request no longer holds |
+| `ACT-410` | no such confirmation (unknown, used, expired, another person's, another request) |
+| `ACT-412` | the approver cannot be the requester |
+| `ACT-422` | an input's type or limit, or a check of the service |
+| `ACT-428` | this action must be confirmed by a person |
+| `ACT-503` | the action's module or handler is not available |
+
 #### Applications: promotion, drive and test
 
 An approved application (the application routes are in [GENUI_GUIDE.md section 13](GENUI_GUIDE.md#13-applications-a-folder-of-pages-versions-review))

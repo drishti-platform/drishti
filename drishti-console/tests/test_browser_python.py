@@ -87,7 +87,8 @@ def test_the_sandbox_site_never_serves_a_worker_or_the_runtime():
 
     app = SimpleNamespace(state=SimpleNamespace(sandbox_status={"answer": {"ok": True, "origin": "https://sandbox.test"}, "next": 1e18}))
     host = edge.SandboxHost(inner, owner=app)
-    for path in A.WASM_WORKERS + ("/pyodide/314.0.7/pyodide.asm.wasm", "/pyodide/314.0.7/pyodide.mjs"):
+    for path in A.WASM_WORKERS + ("/pyodide/314.0.7/pyodide.asm.wasm", "/pyodide/314.0.7/pyodide.mjs", "/api/elements/python",
+                                  f"/static/modules/risk/{'0' * 64}/browser/var_preview.py"):
         out = []
 
         async def send(m):
@@ -101,6 +102,35 @@ def test_the_sandbox_site_never_serves_a_worker_or_the_runtime():
         start = next(m for m in out if m["type"] == "http.response.start")
         assert start["status"] == 404, (path, start)
         assert not any(b"wasm" in v for k, v in start.get("headers", []) if k == b"content-security-policy")
+    assert seen == []
+
+
+def test_the_sandbox_site_answers_503_until_its_status_is_known():
+    """Before the first sandbox status answer, a request to any host is not handed to the console as the sandbox host could be it (review 6.8):
+    the filter answers 503, never the console's page, worker or a module file."""
+    edge = pytest.importorskip("core.sandbox_edge", reason="the GenUI sandbox host filter arrives with the S15 GenUI bridge")
+    import asyncio
+
+    seen = []
+
+    async def inner(scope, receive, send):
+        seen.append(scope["path"])
+
+    app = SimpleNamespace(state=SimpleNamespace(sandbox_status={}))     # no answer yet
+    host = edge.SandboxHost(inner, owner=app)
+    for path in A.WASM_WORKERS + (f"/static/modules/risk/{'0' * 64}/browser/var_preview.py", "/pyodide/314.0.7/pyodide.mjs"):
+        out = []
+
+        async def send(m):
+            out.append(m)
+
+        async def receive():
+            return {"type": "http.request", "body": b""}
+
+        scope = {"type": "http", "method": "GET", "path": path, "raw_path": path.encode(), "query_string": b"", "scheme": "https",
+                 "headers": [(b"host", b"sandbox.test")]}
+        asyncio.run(host(scope, receive, send))
+        assert next(m for m in out if m["type"] == "http.response.start")["status"] == 503, path
     assert seen == []
 
 
@@ -160,6 +190,9 @@ def test_the_table_and_the_files_of_the_active_modules(tmp_path, python_on):
             return getattr(saved, name)
 
     python_on.app.state.module_parts = Parts()
+    import routes.browser_python_routes as R
+    shown = R._shown
+    R._shown = lambda request, module: True          # the module is in the distribution, listed and on (core/menus.py hosted_shown)
     try:
         t = python_on.get("/api/elements/python")
         assert t.status_code == 200 and t.headers["cache-control"] == "private, no-store"
@@ -174,8 +207,69 @@ def test_the_table_and_the_files_of_the_active_modules(tmp_path, python_on):
         assert python_on.get(f"/static/modules/risk/{'0' * 64}/browser/var_preview.py").status_code == 404, "the address names the content"
         assert python_on.get(f"/static/modules/risk/{sha}/module.yaml").status_code == 404, "only a declared function's file"
         assert python_on.get(f"/static/modules/risk/{sha}/browser/var_preview.vectors.json").status_code == 404
+        R._shown = lambda request, module: False     # not drawn for this request: neither in the table nor served
+        assert python_on.get("/api/elements/python").json()["functions"] == []
+        assert python_on.get(f"/static/modules/risk/{sha}/browser/var_preview.py").status_code == 404
     finally:
+        R._shown = shown
         python_on.app.state.module_parts = saved
+
+
+def test_every_address_of_the_table_carries_the_base_path(tmp_path, monkeypatch):
+    """Behind a proxy at a sub-path the worker's fetch of a function file, the worker and the runtime are under the base (review 6.7)."""
+    import routes.browser_python_routes as R
+    folder = _module(tmp_path)
+    fns = B.Functions()
+    fns.refresh(SimpleNamespace(snapshot=SimpleNamespace(fingerprint="fb", parts={"risk": SimpleNamespace(id="risk", folder=folder)})))
+    runtime = SimpleNamespace(base="/pyodide/314.0.7/", installed=True, version="314.0.7")
+    st = SimpleNamespace(python_enabled=True, python_functions=fns, module_parts=None, calc=SimpleNamespace(runtime=runtime))
+    request = SimpleNamespace(app=SimpleNamespace(state=st), scope={"app_root_path": "/drishti"})
+    monkeypatch.setattr(R, "ident", lambda r: object())
+    monkeypatch.setattr(R, "_shown", lambda r, m: True)
+    monkeypatch.setattr(fns, "refresh", lambda parts: None)
+    import asyncio
+    import json
+    body = json.loads(asyncio.run(R.python_table(request)).body)
+    assert body["runtimeBase"] == "/drishti/pyodide/314.0.7/"
+    assert body["workerUrl"].startswith("/drishti/static/vendor/drishti-elements/")
+    assert body["functions"][0]["url"].startswith("/drishti/static/modules/risk/") and "module" not in body["functions"][0]
+
+
+def test_a_module_id_with_an_underscore_is_written_as_the_runner_reads_names(tmp_path):
+    folder = _module(tmp_path)
+    fns = B.Functions()
+    fns.refresh(SimpleNamespace(snapshot=SimpleNamespace(fingerprint="fu", parts={"reference_data": SimpleNamespace(id="reference_data", folder=folder)})))
+    row = fns.table()[0]
+    assert row["name"] == "reference-data.var_preview" and re.match(r"^[a-z][a-z0-9-]*(\.[a-z_][a-z0-9_]*)+$", row["name"])
+    assert row["url"].startswith("/static/modules/reference_data/") and fns.file("reference_data", row["sha256"], row["file"]) is not None
+
+
+def test_one_malformed_module_or_declaration_never_takes_the_others_down(tmp_path):
+    good = _module(tmp_path / "a")
+    import yaml
+    bad = tmp_path / "b" / "broken"
+    bad.mkdir(parents=True)
+    (bad / "module.yaml").write_text(yaml.safe_dump({"id": "broken", "browser": {"python": {"name": "x"}}}), encoding="utf-8")
+    worse = tmp_path / "c" / "worse"
+    worse.mkdir(parents=True)
+    (worse / "module.yaml").write_text("- just\n- a list\n", encoding="utf-8")
+    fns = B.Functions()
+    fns.refresh(SimpleNamespace(snapshot=SimpleNamespace(fingerprint="fm", parts={
+        "broken": SimpleNamespace(id="broken", folder=bad), "risk": SimpleNamespace(id="risk", folder=good),
+        "worse": SimpleNamespace(id="worse", folder=worse)})))
+    assert [r["name"] for r in fns.table()] == ["risk.var_preview"]
+    assert B.problems(bad) == {"browser.python": ["browser.python is a list of function declarations"]}
+    assert B.problems(worse) == {"module.yaml": ["it is not a mapping"]}
+    # in one module: a malformed entry is refused alone, the good one stays
+    two = tmp_path / "d" / "risk"
+    _module(tmp_path / "d")
+    m = yaml.safe_load((two / "module.yaml").read_text(encoding="utf-8"))
+    m["browser"]["python"] += ["not a mapping", {"name": "odd", "file": "browser/var_preview.py", "packages": 5, "in": ["pnl"], "out": {"x": 1},
+                                                 "vectors": 7}]
+    (two / "module.yaml").write_text(yaml.safe_dump(m), encoding="utf-8")
+    found = B.problems(two)
+    assert found["var_preview"] == [] and found["entry 2"] and found["odd"]
+    assert any("packages is a list" in w for w in found["odd"]) and any("vectors is a path" in w for w in found["odd"])
 
 
 def test_a_refused_function_is_left_out_of_the_table(tmp_path):
@@ -202,6 +296,14 @@ def test_a_refused_function_is_left_out_of_the_table(tmp_path):
     ({"source": GOOD.replace("s = _sorted(pnl)", "s = _sorted(pnl).__class__")}, "reaches __class__"),
     ({"source": GOOD.replace('RULE = "R7"', "cache = {}")}, "module state besides constants"),
     ({"source": GOOD.replace('RULE = "R7"', "RULE = np.zeros(3)")}, "module state besides constants"),
+    ({"source": GOOD.replace('RULE = "R7"', "CACHE = {}")}, "module state besides constants"),
+    ({"source": GOOD.replace('RULE = "R7"', "CACHE = []")}, "module state besides constants"),
+    ({"source": GOOD.replace('RULE = "R7"', "CACHE = {1, 2}")}, "module state besides constants"),
+    ({"source": GOOD.replace("import math", "import math\nimport statistics").replace("s = _sorted(pnl)", "statistics.sys.modules['js']; s = _sorted(pnl)")}, "reaches sys"),
+    ({"source": GOOD.replace("import math", "import math\nimport statistics").replace("s = _sorted(pnl)", "m = statistics.modules; s = _sorted(pnl)")}, "reaches modules"),
+    ({"source": GOOD.replace("s = _sorted(pnl)", "x = level.meta_path[-1].jsproxies; s = _sorted(pnl)")}, "reaches meta_path"),
+    ({"source": GOOD.replace("import math", "from operator import attrgetter")}, "imports attrgetter"),
+    ({"source": GOOD.replace("import math", "import operator").replace("s = _sorted(pnl)", "f = operator.attrgetter('x'); s = _sorted(pnl)")}, "reaches attrgetter"),
     ({"source": GOOD + "\n\ndef other(x):\n    global RULE\n    return x\n"}, "global state"),
     ({"source": GOOD.replace("def var_preview(pnl, level)", "def var_preview(pnl, level, extra)")}, "does not take exactly the declared in"),
     ({"source": GOOD.replace("def var_preview", "def var_preview2")}, "has no public function var_preview"),

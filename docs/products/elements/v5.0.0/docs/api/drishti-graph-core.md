@@ -18,7 +18,7 @@
 
 The graph: networks cyclic or acyclic on a canvas for thousands of nodes; force (seeded), layered (DAG), radial, circular and grouped layouts; zoom, pan, minimap and fit; neighbours expanded on demand; the shortest path; groups collapsed by an attribute and filters by type; size and colour by a measure with a legend; pin, multi-select and lasso; a selection panel with Explain; linked selection; export (PNG, SVG, data); keyboard and an adjacency table; live updates; the lineage preset; the view's graph panel
 
-Bundle `elements/drishti-graph-core/drishti_graph_core.js`, global `Drishti.elements.graph_core`, declarations `elements/drishti-graph-core/drishti-graph-core.d.ts`; layer 3, stability [stable](../POLICY.md#stability-tiers), since 3.7.0, bundle 162,247 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-graph-core/drishti_graph_core.js`, global `Drishti.elements.graph_core`, declarations `elements/drishti-graph-core/drishti-graph-core.d.ts`; layer 3, stability [stable](../POLICY.md#stability-tiers), since 3.7.0, bundle 163,328 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|
@@ -1531,10 +1531,10 @@ The graph's options.
 |---|---|---|
 | `data` | `import('./drishti_graph-model.js').GraphData` | the nodes and edges |
 | `[mode='inspector']` | `('inspector'\|'table'\|'terminal')` | A (the default), B or C |
-| `[density='compact']` | `('comfortable'\|'compact'\|'terminal')` |  |
-| `[layout='force']` | `('force'\|'layered'\|'radial'\|'circular'\|'grouped'\|'preset')` |  |
+| `[density='compact']` | `('comfortable'\|'compact'\|'terminal')` | how tight the toolbar and tables are |
+| `[layout='force']` | `('force'\|'layered'\|'radial'\|'circular'\|'grouped'\|'preset')` | how the nodes are placed |
 | `[layoutOptions]` | `import('./drishti_graph-layout.js').LayoutOptions` | seed, direction, root, rank, groupBy, spacing |
-| `[title]` | `string` |  |
+| `[title]` | `string` | the heading of the card |
 | `[types]` | `Object&lt;string, import('./drishti_graph-scene.js').GraphType&gt;` | each type's label, shape and colour |
 | `[measures]` | `import('./drishti_graph-scene.js').GraphMeasure[]` | the measures the nodes carry (their words, format, additivity) |
 | `[groupBy]` | `?string` | fold the nodes into groups by this attribute |
@@ -1552,7 +1552,7 @@ The graph's options.
 | `[caption]` | `{hidden: ?number, text: ?string}` | the status line under the canvas: the host's own text, or its count of edges not sent (the library never counts what it was not sent) |
 | `[notices]` | `Array&lt;{id: string, text: string, tone: ?string}&gt;` | lines the host wants shown on the card, each announced once |
 | `[live]` | `{throttleMs: number}` | changes by applyTransaction are drawn at most once a window (default 200 ms) |
-| `[minimap=true]` | `boolean` |  |
+| `[minimap=true]` | `boolean` | show the small overview map |
 | `[animate=true]` | `boolean` | false (or the page's reduced motion): no animated layout |
 | `[tables=true]` | `boolean` | the tables under the canvas (the selection, or the table mode's tabs) |
 | `[card=true]` | `boolean` | the table mode's card at the selected node (false: the host shows the selection itself) |
@@ -1568,9 +1568,9 @@ The view's transform: screen = layout × k + (tx, ty).
 
 | Name | Type | Meaning |
 |---|---|---|
-| `k` | `number` |  |
-| `tx` | `number` |  |
-| `ty` | `number` |  |
+| `k` | `number` | the zoom factor |
+| `tx` | `number` | the shift across, in pixels |
+| `ty` | `number` | the shift down, in pixels |
 
 ### `Frame` : `Object`
 
@@ -1580,17 +1580,17 @@ What one frame draws.
 |---|---|---|
 | `nodes` | `Object[]` | the visible nodes (id, label, status, pinned, _group) |
 | `edges` | `Object[]` | the visible edges (id, source, target, label) |
-| `pos` | `Map&lt;string, {x: number, y: number}&gt;` |  |
-| `look` | `Map&lt;string, {r: number, colour: string, shape: string}&gt;` |  |
-| `edgeLook` | `Map&lt;string, {width: number, colour: ?string, line: string, end: string, flow: boolean}&gt;` |  |
+| `pos` | `Map&lt;string, {x: number, y: number}&gt;` | each node's place in layout coordinates, by id |
+| `look` | `Map&lt;string, {r: number, colour: string, shape: string}&gt;` | each node's radius, colour and shape, by id |
+| `edgeLook` | `Map&lt;string, {width: number, colour: ?string, line: string, end: string, flow: boolean}&gt;` | each edge's width, colour, line, end and flow, by id |
 | `frames` | `Array&lt;{id: string, label: string, x: number, y: number, w: number, h: number}&gt;` | group frames |
-| `selected` | `Set&lt;string&gt;` |  |
-| `path` | `?{nodes: Set&lt;string&gt;, edges: Set&lt;string&gt;}` |  |
-| `hover` | `?string` |  |
+| `selected` | `Set&lt;string&gt;` | the ids of the selected nodes |
+| `path` | `?{nodes: Set&lt;string&gt;, edges: Set&lt;string&gt;}` | the nodes and edges of the shortest path shown, or null |
+| `hover` | `?string` | the node under the pointer, or null |
 | `focus` | `?string` | the keyboard's node |
-| `directed` | `boolean` |  |
+| `directed` | `boolean` | draw arrowheads |
 | `theme` | `Object` | drishti-core's VisualTheme |
-| `labelSize` | `number` |  |
+| `labelSize` | `number` | the size of the node names in pixels |
 | `lasso` | `?Array&lt;{x: number, y: number}&gt;` | screen points |
 | `[highlight]` | `?Set&lt;string&gt;` | nodes a search or a host marked: each drawn with a ring, the others dimmed unless dim is false |
 | `[dim=true]` | `boolean` | false: the highlight rings its nodes and dims nothing |
@@ -1603,9 +1603,9 @@ The diff a host computed: what is new, what is gone, what changed (by id, with t
 
 | Name | Type | Meaning |
 |---|---|---|
-| `[added]` | `{nodes: ?import('./drishti_graph-model.js').GraphNodeInput[], edges: ?import('./drishti_graph-model.js').GraphEdgeInput[]}` |  |
-| `[removed]` | `{nodes: ?string[], edges: ?string[]}` |  |
-| `[changed]` | `{nodes: ?Array&lt;{id: string, fields: ?string[]}&gt;, edges: ?Array&lt;{id: string, fields: ?string[]}&gt;}` |  |
+| `[added]` | `{nodes: ?import('./drishti_graph-model.js').GraphNodeInput[], edges: ?import('./drishti_graph-model.js').GraphEdgeInput[]}` | the new nodes and edges |
+| `[removed]` | `{nodes: ?string[], edges: ?string[]}` | the ids of the nodes and edges that are gone |
+| `[changed]` | `{nodes: ?Array&lt;{id: string, fields: ?string[]}&gt;, edges: ?Array&lt;{id: string, fields: ?string[]}&gt;}` | the ids of what changed, each with the names of the changed fields |
 
 ### `LayoutRequest` : `Object`
 
@@ -1613,7 +1613,7 @@ What a layout request carries.
 
 | Name | Type | Meaning |
 |---|---|---|
-| `id` | `number` |  |
+| `id` | `number` | the request's number; the answer carries it back, so an old answer is dropped |
 | `name` | `string` | the layout |
 | `nodes` | `Object[]` | {id, label, type, group, pinned, x, y, rank, &lt;the grouped attribute&gt;} |
 | `edges` | `Object[]` | {source, target, weight} |
@@ -1642,10 +1642,10 @@ A lineage: nodes with their stage and status, edges from what feeds to what is f
 | Name | Type | Meaning |
 |---|---|---|
 | `nodes` | `Array&lt;{id: string, label: string, stage: string, status: string}&gt;` | stage: one of stages (the column); status: a badge |
-| `edges` | `Array&lt;{source: string, target: string, label: string}&gt;` |  |
+| `edges` | `Array&lt;{source: string, target: string, label: string}&gt;` | what feeds what; label: words on the edge |
 | `[stages]` | `string[]` | the columns, in order (default LINEAGE_STAGES) |
 | `[stageLabels]` | `Object&lt;string, string&gt;` | each stage's words (default the stage, capitalised and plural) |
-| `[title]` | `string` |  |
+| `[title]` | `string` | the heading of the card |
 
 ### `GraphNodeInput` : `Object`
 
@@ -1653,14 +1653,14 @@ A node as given: any object with an id; label, type and group are read by name (
 
 | Name | Type | Meaning |
 |---|---|---|
-| `id` | `string` |  |
+| `id` | `string` | a unique name for the node |
 | `[label]` | `string` | default the id |
 | `[type]` | `string` | what kind of node it is (a filter and a shape) |
 | `[group]` | `string` | a parent group (a frame in the grouped layout) |
 | `[link]` | `{kind: string, id: string}` | an entity a click opens (the view's graph panel) |
 | `[status]` | `string` | a badge: ok, warn, bad, stale, running (the lineage preset) |
 | `[x]` | `number` | a position given (the preset layout) |
-| `[y]` | `number` |  |
+| `[y]` | `number` | the position's height, with x |
 | `[pinned]` | `boolean` | keeps its place through every layout |
 
 ### `GraphEdgeInput` : `Object`
@@ -1670,13 +1670,13 @@ An edge as given: source and target (or from and to) are node ids.
 | Name | Type | Meaning |
 |---|---|---|
 | `[id]` | `string` | default source→target (and a counter for a second edge between the same nodes) |
-| `[source]` | `string` |  |
-| `[target]` | `string` |  |
+| `[source]` | `string` | the id of the node the edge starts at |
+| `[target]` | `string` | the id of the node the edge ends at |
 | `[from]` | `string` | the same as source (the view's graph panel) |
 | `[to]` | `string` | the same as target |
 | `[weight]` | `number` | the edge's width and the path's cost (when the path asks for weights) |
-| `[label]` | `string` |  |
-| `[type]` | `string` |  |
+| `[label]` | `string` | words drawn on the edge |
+| `[type]` | `string` | what kind of link it is (the key of edgeTypes) |
 | `[directed]` | `boolean` | default the graph's directed option |
 
 ### `GraphData` : `Object`
@@ -1685,8 +1685,8 @@ A graph's data.
 
 | Name | Type | Meaning |
 |---|---|---|
-| `nodes` | `GraphNodeInput[]` |  |
-| `[edges]` | `GraphEdgeInput[]` |  |
+| `nodes` | `GraphNodeInput[]` | the nodes |
+| `[edges]` | `GraphEdgeInput[]` | the edges between them |
 | `[directed=true]` | `boolean` | arrows drawn and paths follow the direction |
 
 ### `GraphTransaction` : `Object`
@@ -1695,12 +1695,12 @@ A change to the graph's data, by id.
 
 | Name | Type | Meaning |
 |---|---|---|
-| `[addNodes]` | `GraphNodeInput[]` |  |
+| `[addNodes]` | `GraphNodeInput[]` | nodes to add |
 | `[updateNodes]` | `GraphNodeInput[]` | merged into the node of the same id |
 | `[removeNodes]` | `string[]` | their edges go too |
-| `[addEdges]` | `GraphEdgeInput[]` |  |
-| `[updateEdges]` | `GraphEdgeInput[]` |  |
-| `[removeEdges]` | `string[]` |  |
+| `[addEdges]` | `GraphEdgeInput[]` | edges to add |
+| `[updateEdges]` | `GraphEdgeInput[]` | edges to change, by id |
+| `[removeEdges]` | `string[]` | ids of the edges to remove |
 
 ### `GraphMeasure` : `Object`
 
@@ -1708,7 +1708,7 @@ A measure the nodes carry: its words, format and whether it adds up.
 
 | Name | Type | Meaning |
 |---|---|---|
-| `field` | `string` |  |
+| `field` | `string` | the name of the number on each node |
 | `[label]` | `string` | default the field |
 | `[format]` | `*` | a drishti-core format name (money, compact, pct2 ...) |
 | `[additive=true]` | `boolean` | false: a group's or a selection's figure is never a sum (the host's hook gives it, or none is shown) |
@@ -1719,9 +1719,9 @@ An edge type's (or status word's) look: the host's words, never the library's.
 
 | Name | Type | Meaning |
 |---|---|---|
-| `[label]` | `string` |  |
+| `[label]` | `string` | its words in the legend |
 | `[tone]` | `string` | a tone (accent, good, bad ...); none: the muted colour |
-| `[line='solid']` | `('solid'\|'dashed'\|'dotted')` |  |
+| `[line='solid']` | `('solid'\|'dashed'\|'dotted')` | how the edge is drawn |
 | `[end='arrow']` | `('arrow'\|'cross'\|'none')` | the end at the target |
 | `[flow=false]` | `boolean` | a moving dash while the view animates |
 
@@ -1731,8 +1731,8 @@ A node type's look and words.
 
 | Name | Type | Meaning |
 |---|---|---|
-| `[label]` | `string` |  |
-| `[shape]` | `('circle'\|'square'\|'diamond'\|'triangle'\|'hexagon')` |  |
+| `[label]` | `string` | its words in the legend |
+| `[shape]` | `('circle'\|'square'\|'diamond'\|'triangle'\|'hexagon')` | the node's shape |
 | `[colour]` | `string` | a tone (accent, good, bad ...) or a colour |
 
 ### `SceneState` : `Object`
@@ -1755,9 +1755,9 @@ The legend of a scene.
 
 | Name | Type | Meaning |
 |---|---|---|
-| `colour` | `?{kind: string, field: string, label: string, items: Array&lt;{value: string, label: string, colour: string, shape: string}&gt;, lo: number, hi: number, loText: string, hiText: string, colours: string[]}` |  |
-| `size` | `?{field: string, label: string, samples: Array&lt;{value: number, text: string, r: number}&gt;}` |  |
-| `types` | `Array&lt;{type: string, label: string, count: number, shown: number, off: boolean, shape: string, colour: string}&gt;` |  |
+| `colour` | `?{kind: string, field: string, label: string, items: Array&lt;{value: string, label: string, colour: string, shape: string}&gt;, lo: number, hi: number, loText: string, hiText: string, colours: string[]}` | what the node colours mean: the groups or the scale of the encoding, or null |
+| `size` | `?{field: string, label: string, samples: Array&lt;{value: number, text: string, r: number}&gt;}` | what the node sizes mean: sample figures with their radius, or null |
+| `types` | `Array&lt;{type: string, label: string, count: number, shown: number, off: boolean, shape: string, colour: string}&gt;` | each node type with its count, how many are drawn and whether it is switched off |
 | `[changes]` | `?{label: string, added: number, removed: number, changed: number}` | the diff's counts, while one is shown |
 | `edges` | `Array&lt;{key: string, label: string, colour: ?string, line: string, end: string, count: number}&gt;` | the edge words in use, each with its line and end |
 
@@ -1767,6 +1767,6 @@ One line of a command's answer.
 
 | Name | Type | Meaning |
 |---|---|---|
-| `text` | `string` |  |
-| `[tone]` | `('ok'\|'error'\|'dim'\|'echo'\|'')` |  |
+| `text` | `string` | the words of the line |
+| `[tone]` | `('ok'\|'error'\|'dim'\|'echo'\|'')` | how the line is coloured |
 | `[node]` | `string` | a node the line names (the line is a link that selects it) |

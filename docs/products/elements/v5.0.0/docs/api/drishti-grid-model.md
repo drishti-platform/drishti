@@ -18,7 +18,7 @@
 
 The grid without a look: columns, the client-side and server-side row models, tree data, the pivot and its answer, the wells model, selection, virtual scrolling, keyboard navigation, the editing model, CSV and Excel export. It draws nothing and runs in Node and in a worker
 
-Bundle `elements/drishti-grid-model/drishti_grid_model.js`, global `Drishti.elements.grid_model`, declarations `elements/drishti-grid-model/drishti-grid-model.d.ts`; layer 2, stability [stable](../POLICY.md#stability-tiers), since 3.7.0, bundle 214,966 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-grid-model/drishti_grid_model.js`, global `Drishti.elements.grid_model`, declarations `elements/drishti-grid-model/drishti-grid-model.d.ts`; layer 2, stability [stable](../POLICY.md#stability-tiers), since 3.7.0, bundle 215,319 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|
@@ -1409,7 +1409,7 @@ The keys of the node or group a loaded row opens, or null when it opens nothing 
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `lv` | `Object` | the row's level |
+| `lv` | `Level` | the row's level |
 | `r` | `Object` | the row |
 
 Returns `?string[]`.
@@ -3118,6 +3118,7 @@ A row as the grid sees it at a display index.
 | `[restricted=false]` | `(boolean\|string)` | the reader may not see this column (true, or the reason word the host registered): it is never sorted, filtered, grouped, pivoted or summed, and a try is refused in words (restrictedWords); its cells are the restricted chip |
 | `[system=false]` | `boolean` | a column the grid adds itself (a group column): never in the field list |
 | `[cellRenderer]` | `function({value: *, text: string, row: Object, doc: Document}): (Node\|string\|null)` | a leaf's cell content drawn by the host (a link, a button); null keeps the formatted text. Copy, export and sort still use the value and its text. |
+| `[headerRenderer]` | `function({column: Object, label: string, sort: (string\|null), doc: Document}): (Node\|string\|null)` | a leaf heading's label drawn by the host (a component, an icon with the words): it is drawn in the place of the label, inside the heading, which keeps its sort mark, menu button and resize edge; sort is 'asc', 'desc' or null; null keeps the label. The heading is drawn again when the columns, the sort or the width change. Its accessible name stays the label (the menu button and exports use it), so give the drawing the same words. |
 
 ### `CellEdit` : `Object`
 
@@ -3263,6 +3264,17 @@ A data source: the one function the model calls.
 | Name | Type | Meaning |
 |---|---|---|
 | `getRows` | `function(BlockRequest): Promise&lt;BlockAnswer&gt;` |  |
+
+### `Level` : `Object`
+
+One level of the server-side rows: the top level, an open group or an open tree node, with the blocks of rows loaded for it.
+
+| Name | Type | Meaning |
+|---|---|---|
+| `keys` | `string[]` | the group keys (or tree path) of the level; empty at the top |
+| `blocks` | `Map&lt;number, {rows: Object[]}&gt;` | the loaded blocks by block number |
+| `rowCount` | `?number` | the level's count of rows once the server has said it |
+| `knownEnd` | `number` | the row index after the last row loaded |
 
 ### `TreeNode` : `Object`
 

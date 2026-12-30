@@ -3495,7 +3495,7 @@ The pivot engine as the token's user sees it (`tools/pivotcli.py`; [PIVOT.md](ru
 - `pivot whatif [view flags] [--exclude FIELD=V1,V2] [--scale FIELD=X@DIM=V] [--set FIELD=X@DIM=V] [--add-json ROWS.json]`: the cells
   that change, what-if minus original.
 - `pivot run`, `live`, `estimate`, `export`, `save`, `explain`, `whatif` and `mr` take `--option KEY=V` (repeatable), a provider option of the
-  source (for the VaR source: `scope`, `horizon`, `method`, `confidence`, `esConfidence`, `set`, `ccy`). `pivot mr ladder` takes `--grid NAME`;
+  source (for a risk source: `scope`, `horizon`, `method`, `confidence`, `esConfidence`, `set`, `ccy`). `pivot mr ladder` takes `--grid NAME`;
   `pivot mr whatif` takes `--copy TRADE` and `--factor F` (default -1: unwind).
 - `pivot mr headline|cell|versions|explain|ladder|heat|whatif`: the lens of a cube a domain application brings (`/api/v1/risk/mr`): the view's headline, a
   cell's figures and versions, its explanation, a ladder, a heat map and a what-if; the application's guide names the sources it serves.

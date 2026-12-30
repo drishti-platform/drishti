@@ -2275,8 +2275,8 @@
   ],
   "files": {
     "CHANGELOG.md": {
-      "bytes": 239133,
-      "integrity": "sha384-opqoO9kGQ2sehhl7byH/k3CG8Nie/LtdTGpjBAFULtwYphUxUOhLzxMmndbhi3D+"
+      "bytes": 241188,
+      "integrity": "sha384-7LtGO2f1CsD/mxTc3ZDBo7mixvwI2KUh1RHpxVnl8gMu1NWI5O9qL7wm1e8vVExK"
     },
     "LICENSE": {
       "bytes": 3869,
@@ -2399,8 +2399,8 @@
       "integrity": "sha384-UN+7apsXuOBd1LCUFxzknCaDjmDKEtEQtaHGIlDHeJ58S3Y3pwTqqgtxdopGlAz6"
     },
     "drishti-elements-5.0.0.tgz": {
-      "bytes": 8043970,
-      "integrity": "sha384-GuI3FC5sIC/f4i215Kvb2mTdyAi5FEovhuZM6HfC3vRTHEY/PxPB0kaK2s63dsrl"
+      "bytes": 8045151,
+      "integrity": "sha384-Zvi1nAWA4OJvFOWmItlA4+AXLyeUowZT6BokoInrIV7R654i1ZgQQbCyM29d57lR"
     },
     "drishti-elements.cdx.json": {
       "bytes": 110807,
@@ -6247,8 +6247,8 @@
       "integrity": "sha384-QTtytbWaaf/zKOaSw3AOONAuGNKaXkAbpiotU3exSM42ysewXi2BN/1g+GVt1uli"
     },
     "gallery/drishti_gallery-code.js": {
-      "bytes": 35937,
-      "integrity": "sha384-Zgee62LTUvmkfEhKImPgVWpBdHeheiWOLXoMiSxaZMad6q+OxGIsNCsvcf5kdIVq"
+      "bytes": 35971,
+      "integrity": "sha384-w9xM34jeGnBbNTk3QJpjmuiodw+GxERBIq/cRf3IRilLMMA3EwGvA42Nx8lwSXf9"
     },
     "gallery/drishti_gallery-contrast.css": {
       "bytes": 1572,
@@ -6287,8 +6287,8 @@
       "integrity": "sha384-nFhDrWwDHsJt1FuW731KxT2OnUANrNbph53MvBsL+d8GrJhExnt+LFL9eRIHAA27"
     },
     "gallery/drishti_gallery-demos-events.js": {
-      "bytes": 16228,
-      "integrity": "sha384-IbipOURZaKotbTJV7CEGgpfxehbIBhIS0ryXNsqAnmEO0clDZfJ4SOX+FKzUzGmh"
+      "bytes": 17227,
+      "integrity": "sha384-YkShUF2+G8aiuuTIQY/USbaHkMXeYA10L3AWihlIXJUCPUHzcm35UY0rqaE2hWrb"
     },
     "gallery/drishti_gallery-demos-foundation.js": {
       "bytes": 14466,
@@ -6307,8 +6307,8 @@
       "integrity": "sha384-FVNSVxjY2CnU90mxu48OKm1fwKnAyR80ew6nNfBDMHJDdn3lUgoOLGRbjK/gl1kH"
     },
     "gallery/drishti_gallery-demos-inputs.js": {
-      "bytes": 57121,
-      "integrity": "sha384-JpiMAKj4Tlp9wsdlnp60KfZxO3zqx2FrWaGwjZq2U5bKz7ji3LhqF5s+45GJDyK2"
+      "bytes": 57188,
+      "integrity": "sha384-cKS5RGxc+JomRTbrXifSnp5p2HFaIz2MAKEYxTdQNZHdXagfLWQCJ3D/d1dTiHwL"
     },
     "gallery/drishti_gallery-demos-inputs2.js": {
       "bytes": 5869,
@@ -6387,12 +6387,12 @@
       "integrity": "sha384-5DJ1mBQdX227mhdtyJPwL/rU5WhHRIY6vG5RLTqD1RUKJ7iJU1HAQI9HusFb8bFD"
     },
     "gallery/drishti_gallery-mount.js": {
-      "bytes": 11922,
-      "integrity": "sha384-A/gCFrN9F1EmcaGtE7NH8r7y5EHhm4MyWv+BwERSOy6gsRKmrXv7S53qDYmYGSzt"
+      "bytes": 12112,
+      "integrity": "sha384-GIF7IGFUQQSxJgzkVBxzsgtnm2CeE+09Z7G2qV1KRyVc1fLKdjzSqhoretVDLeuZ"
     },
     "gallery/drishti_gallery-page.js": {
-      "bytes": 16970,
-      "integrity": "sha384-t1fx2yGt454aAUGOUJvh3QqILMTrxqWJH4AnJ9MPEiyzzH9RATgyENbXm60DKgXk"
+      "bytes": 17209,
+      "integrity": "sha384-OXdc+PcAJGG3kToQaLbJZ/Ti9ptxvgZpnTUZ2dGWAvqUPoHjo+VPArF9LC6cc/O5"
     },
     "gallery/drishti_gallery-thumbs.js": {
       "bytes": 7643,

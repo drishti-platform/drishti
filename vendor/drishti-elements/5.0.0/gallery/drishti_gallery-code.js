@@ -571,7 +571,8 @@
 
   const api = { controlOf: controlOf, optionsOf: optionsOf, defaultValue: defaultValue, literal: literal, elementCode: elementCode,
     FORMS: FORMS, isRef: isRef, fnText: fnText, fnParts: fnParts, checkDescriptor: checkDescriptor, prepare: prepare, flatValues: flatValues, fillRefs: fillRefs,
-    write: write, coverage: coverage, samplesOf: samplesOf, freeNames: freeNames, audit: audit, nameOf: nameOf, codeSpans: codeSpans, sizeText: sizeText };
+    write: write, coverage: coverage, samplesOf: samplesOf, freeNames: freeNames, audit: audit, nameOf: nameOf, codeSpans: codeSpans, sizeText: sizeText,
+    usedLibraries: usedLibraries };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; }
   if (root && root.document) { root.Drishti = root.Drishti || {}; root.Drishti.gallery = root.Drishti.gallery || {}; root.Drishti.gallery.code = api; }
 }(typeof window !== 'undefined' ? window : null));

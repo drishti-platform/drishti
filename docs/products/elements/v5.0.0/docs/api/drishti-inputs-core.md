@@ -18,7 +18,7 @@
 
 The everyday controls: buttons, switch, select, multi-select, combobox, tree picker, field picker, file drop, tabs, split pane, lists; InputBase, Popover, Listbox
 
-Bundle `elements/drishti-inputs-core/drishti_inputs_core.js`, global `Drishti.elements.inputs_core`, declarations `elements/drishti-inputs-core/drishti-inputs-core.d.ts`; layer 2, stability [stable](../POLICY.md#stability-tiers), since 3.7.0, bundle 113,474 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-inputs-core/drishti_inputs_core.js`, global `Drishti.elements.inputs_core`, declarations `elements/drishti-inputs-core/drishti-inputs-core.d.ts`; layer 2, stability [stable](../POLICY.md#stability-tiers), since 3.7.0, bundle 118,002 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|
@@ -1300,7 +1300,7 @@ Adds a library's elements to INPUT_ELEMENTS (it does not define them on a page).
 | Parameter | Type | Meaning |
 |---|---|---|
 | `table` | `Object&lt;string, Function&gt;` | element name -&gt; the class it draws |
-| `[flags]` | `{always?: string[], native?: string[]}` | the names that draw on connect with no attributes, and the one that takes `native` |
+| `[flags]` | `{always?: string[], native?: string[], form?: string[]}` | the names that draw on connect with no attributes, the one that takes `native`, and the form-associated ones (their component has getValue, setValue and may have formValue and validity) |
 
 Returns `string[]`: the names it added.
 
@@ -1325,6 +1325,18 @@ Defines the elements (once each) on a registry.
 | `win` | `Window` |  |
 
 Returns `void`.
+
+### `formEntry(v, name, FormDataCls)`
+
+A component's value as a surrounding form submits it, the one rule for every form-associated input that has no formValue of its own: nothing (null, empty text, an empty list, false) is not submitted; true is "on" (as a checkbox); a list is one entry per item under the name; a picked option ({value, label}) is its value; a range ({from, to}) is "from/to" (an ISO 8601 interval); anything else is its text.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `v` | `*` | the component's getValue() |
+| `name` | `string` | the element's name (the entries of a list go under it) |
+| `FormDataCls` | `?Function` | the page's FormData (a list needs it; none: the items joined by commas) |
+
+Returns `(?string\|FormData)`.
 
 ## drishti_index.js
 
@@ -1353,7 +1365,7 @@ Returns `void`.
 | `[selected]` | `boolean` | aria-selected, for a tab |
 | `[current]` | `boolean` | aria-current |
 | `[title]` | `string` | the tooltip |
-| `[disabled=false]` | `boolean` |  |
+| `[disabled=false]` | `boolean` | the button cannot be pressed and is left out of the tab order |
 | `[cls]` | `string` | extra classes |
 | `[data]` | `Object&lt;string,string&gt;` | data-* attributes (without the prefix) |
 | `[attrs]` | `Object&lt;string,string&gt;` | other attributes (aria-controls, tabindex ...); null or undefined values are left out |
@@ -1374,13 +1386,13 @@ Returns `void`.
 | Name | Type | Meaning |
 |---|---|---|
 | `source` | `(Array\|function(string, AbortSignal): Promise&lt;Array&gt;)` | the options, or a server search: (text, signal) to options |
-| `[value]` | `{value: *, label: string}` |  |
-| `[debounceMs=200]` | `number` |  |
-| `[minChars=1]` | `number` |  |
+| `[value]` | `{value: *, label: string}` | the option picked at the start, as {value, label} |
+| `[debounceMs=200]` | `number` | how long typing must pause before a server search is asked, in milliseconds |
+| `[minChars=1]` | `number` | the fewest characters typed before the search is asked |
 | `[cacheSize=50]` | `number` | recent answers kept by query (0: every search asks again) |
 | `[allowFree=false]` | `boolean` | typed text that is not an option is a value of its own |
-| `[label]` | `string` |  |
-| `[placeholder]` | `string` |  |
+| `[label]` | `string` | the field's accessible name |
+| `[placeholder]` | `string` | the words shown while the field is empty |
 | `[renderOption]` | `function(Object, HTMLElement): void` | draws an option's content |
 | `[input]` | `HTMLInputElement` | a field of the page to use (wrapped in place) instead of a new one |
 | `[suggest=false]` | `boolean` | suggestions only: the field's text is the page's; Enter and Escape with the list closed are not taken |
@@ -1417,20 +1429,20 @@ Returns `void`.
 | `[label='Drop a file here']` | `string` | the words on the zone |
 | `[hint]` | `string` | the second line (default: the accepted types) |
 | `[accept]` | `string[]` | name endings taken ('.jsonl', '.tar.gz'); none: any file |
-| `[disabled=false]` | `boolean` |  |
+| `[disabled=false]` | `boolean` | nothing can be dropped or picked |
 | `[multiple=false]` | `boolean` | many files (and folders, dropped or chosen) in one go: pick carries {files: [{file, path}]}, sendMany() sends them one after another |
 
 ### `MultiSelectOptions` : `Object`
 
 | Name | Type | Meaning |
 |---|---|---|
-| `options` | `Array&lt;(string\|number\|{value: *, label: string, detail: string, group: string, disabled: boolean})&gt;` |  |
+| `options` | `Array&lt;(string\|number\|{value: *, label: string, detail: string, group: string, disabled: boolean})&gt;` | the choices: plain values or {value, label, detail, group, disabled} |
 | `[value]` | `Array&lt;*&gt;` | the picked values |
 | `[maxChips=3]` | `number` | chips shown before "+N" |
 | `[max]` | `number` | the most that may be picked |
 | `[selectAll=true]` | `boolean` | the Select all and Clear buttons |
-| `[label]` | `string` |  |
-| `[placeholder='Any']` | `string` |  |
+| `[label]` | `string` | the field's accessible name |
+| `[placeholder='Any']` | `string` | the words shown while nothing is picked |
 
 ### `NavItem` : `Object`
 
@@ -1448,7 +1460,7 @@ Returns `void`.
 
 | Name | Type | Meaning |
 |---|---|---|
-| `items` | `NavItem[]` |  |
+| `items` | `NavItem[]` | the entries of the list, each with an id, a label and optional detail, group and children |
 | `[value]` | `string` | the picked item's id |
 | `[search=true]` | `boolean` | show the search field |
 | `[placeholder]` | `string` | the search field's words |
@@ -1465,9 +1477,9 @@ Returns `void`.
 | `[label]` | `string` | the control's accessible name |
 | `[placeholder]` | `string` | the words while nothing is picked (and nothing is picked at first) |
 | `[search='auto']` | `(boolean\|string)` | the search field in the open list: true, false, or auto (more than searchMin options) |
-| `[searchMin=8]` | `number` |  |
+| `[searchMin=8]` | `number` | the number of options above which search=auto shows the search field |
 | `[name]` | `string` | a hidden input of this name carries the value in a plain form |
-| `[disabled=false]` | `boolean` |  |
+| `[disabled=false]` | `boolean` | the control cannot be opened or changed |
 | `[renderOption]` | `function(Object, HTMLElement): void` | draws an option's content |
 | `[native=false]` | `boolean` | a change also fires input and change on the host, as a native select's did (a page's own listeners and delegated handlers keep working); selectElement turns it on, and so does the attribute native on a page's &lt;drishti-select&gt; |
 
@@ -1499,7 +1511,7 @@ Returns `void`.
 | `[label]` | `string` | the words beside the track |
 | `[help]` | `string` | what the switch does, on its ? (title and aria-description) |
 | `[value=false]` | `boolean` | on or off |
-| `[disabled=false]` | `boolean` |  |
+| `[disabled=false]` | `boolean` | the switch cannot be turned |
 
 ### `TabDef` : `Object`
 
@@ -1516,9 +1528,9 @@ Returns `void`.
 
 | Name | Type | Meaning |
 |---|---|---|
-| `tabs` | `TabDef[]` |  |
+| `tabs` | `TabDef[]` | the tabs in order, each with an id, a label and its content |
 | `[value]` | `string` | the open tab's id (default the first enabled one) |
-| `[orientation='horizontal']` | `('horizontal'\|'vertical')` |  |
+| `[orientation='horizontal']` | `('horizontal'\|'vertical')` | tabs in a row (horizontal) or in a column (vertical), which also picks the arrow keys that move |
 | `[manual=false]` | `boolean` | arrows only move the focus; Enter or Space opens |
 | `[label]` | `string` | names the tablist |
 
@@ -1529,10 +1541,10 @@ Returns `void`.
 | `nodes` | `import('./drishti_tree.js').TreeNode[]` | the roots (with children, or hasChildren for the loader) |
 | `[loadChildren]` | `function(Object): Promise&lt;Array&gt;` | a node's children from the server, the first time it opens |
 | `[search]` | `function(string): Promise&lt;Array&lt;{node: Object, path: Object[]}&gt;&gt;` | search on the server (else the loaded levels) |
-| `[multiple=true]` | `boolean` |  |
+| `[multiple=true]` | `boolean` | several nodes may be ticked; false lets one be picked |
 | `[value]` | `string[]` | the checked ids (compact: a node stands for everything under it) |
 | `[inline=false]` | `boolean` | the tree in the page rather than in a panel |
-| `[label]` | `string` |  |
+| `[label]` | `string` | the field's accessible name |
 | `[placeholder='Everything']` | `string` | the words when nothing is checked |
 
 ### `TreeNode` : `Object`

@@ -103,24 +103,24 @@ public final class HostedEngine implements AutoCloseable {
         void record(String actor, String action, String target, String details);
     }
 
-    private final String id;
+    final String id;
     private final EngineLib.Entry entry;
-    private final EngineFile file;
+    final EngineFile file;
     private final String fileProblem;
     private final EngineHostSettings settings;
-    private final KindData data;
+    final KindData data;
     private final WhereCompiler wheres;
     private final Outputs outputs;
     private final Auditor audit;
-    private final InputBinder.Binding binding;
+    final InputBinder.Binding binding;
     private final List<Problem> problems = new ArrayList<>();
     private final Map<String, RowRule> compiledWheres = new LinkedHashMap<>();
     private final AtomicLong hostRefused = new AtomicLong();
     private final AtomicLong rowsIn = new AtomicLong();
-    private final Map<String, ViewerAccess> viewers = new ConcurrentHashMap<>();
+    final Map<String, ViewerAccess> viewers = new ConcurrentHashMap<>();
     private final Map<String, ViewerAccess> askers = new ConcurrentHashMap<>();   // request id to the person it runs for, while it runs (the function catalogue's forRequest)
     private final Map<Sessions.Key, LakeInputs> inputsByKey = new ConcurrentHashMap<>();
-    private volatile String isolation = "per-viewer";
+    volatile String isolation = "per-viewer";
     private volatile EngineInstance instance;
     /**
      * The generation's lifecycle gate (review D2): its own daemon thread, {@code drishti-engine-<id>-life}, on which create, init, start,
@@ -156,7 +156,7 @@ public final class HostedEngine implements AutoCloseable {
     /** Each start's own key at the supervisor ({@code <id>#<n>}): a late release of an old generation never stops a newer one's workers. */
     private volatile String workersKey = "";
     private final java.util.concurrent.atomic.AtomicInteger workerStarts = new java.util.concurrent.atomic.AtomicInteger();
-    private volatile Sessions sessions;
+    volatile Sessions sessions;
     /**
      * The engine's slice of the host's engines pool (design S2, section 4): its floor (its own, always given), its ceiling (with the loan
      * from the pool) and the pool; set by the host at its start, before any generation is made ({@link #slice}).
@@ -197,20 +197,22 @@ public final class HostedEngine implements AutoCloseable {
     static final ScopedValue<Sessions.Key> ASKING = ScopedValue.newInstance();     // scoped values (Java 25): bound for the ask's extent
     static final ScopedValue<RequestClass> ASKING_CLASS = ScopedValue.newInstance();   // the class of the request on this ask thread (a build waits as it does)
     /** A snapshot being prepared (a {@code prepare} ask running): since when, its control (the engine's stage words) and its end. */
-    private record Preparing(Instant since, java.util.concurrent.atomic.AtomicReference<HostControl> control,
+    record Preparing(Instant since, java.util.concurrent.atomic.AtomicReference<HostControl> control,
             java.util.concurrent.CompletableFuture<Void> done) {}
 
     /** The snapshots being prepared now: an interactive ask of one waits at most the open wait, then is told "preparing" (7.2 rule 5). */
-    private final Map<Snapshot, Preparing> preparing = new ConcurrentHashMap<>();
+    final Map<Snapshot, Preparing> preparing = new ConcurrentHashMap<>();
     /** The preparation this thread runs (its own ask never waits for itself). */
-    private static final ThreadLocal<Preparing> PREPARER = new ThreadLocal<>();
+    static final ThreadLocal<Preparing> PREPARER = new ThreadLocal<>();
     /**
      * The snapshot word of a named ask for the business date before the newest ({@code snapshot: { date: previous }}, i9a): the date a
      * "Why it moved" compares the newest with, prepared after the newest into its kept image and kept open beside it ({@code hot: 2}).
      */
     static final String PREVIOUS = "previous";
     /** The snapshots of the date before being prepared now: readiness never waits for them (the newest answers meanwhile). */
-    private final Set<Snapshot> warming = ConcurrentHashMap.newKeySet();
+    final Set<Snapshot> warming = ConcurrentHashMap.newKeySet();
+    /** The named asks and their preparations ({@link NamedAsks}; {@link #runAsks} is their door). */
+    private final NamedAsks namedAsks = new NamedAsks(this);
 
     /** The session being asked on this thread: its own inputs stamp the answer (a stale session and its successor share a key). */
     static final ScopedValue<com.ash.drishtiplatform.api.engine.Session> ASKING_SESSION = ScopedValue.newInstance();
@@ -1413,7 +1415,7 @@ public final class HostedEngine implements AutoCloseable {
             if (mine != null) {
                 mine.control().set(control);                            // the stage the engine names while it prepares, for those who wait
             } else if (attempt > 0 || !sessions.servesStale(key)) {
-                awaitPrepared(snapshot, wait);                          // no stale version answers meanwhile: wait for the preparation
+                namedAsks.awaitPrepared(snapshot, wait);                // no stale version answers meanwhile: wait for the preparation
             }
             Running running = take(held, control, ask.requestClass(), key, wait, mine != null);
             try {
@@ -1787,7 +1789,7 @@ public final class HostedEngine implements AutoCloseable {
     }
 
     /** Equal for two callers exactly when they read the same rows, see the same fields masked and hold the same grants (a session per signature, 7.2 rule 3). */
-    private String signature(ViewerAccess viewer) {
+    String signature(ViewerAccess viewer) {
         StringBuilder b = new StringBuilder();
         Descriptor d = descriptor();
         binding.inputs().forEach((name, bound) -> {
@@ -1893,7 +1895,7 @@ public final class HostedEngine implements AutoCloseable {
         return k == null ? 0 : k.purge();
     }
 
-    /** The inputs of one session: its snapshot's date, its viewer (null: shared). */
+    /** One session's inputs: its date, its viewer. No signature (isolation shared, a declared call): every row, no grants, so the lease is allowed; each request's Visibility carries its caller's filters and node grants. */
     private LakeInputs inputsFor(Sessions.Key key) {
         String date = key.snapshot().dimensions().get("date");
         ViewerAccess v = key.signature() == null ? null : viewers.get(key.signature());
@@ -1956,242 +1958,7 @@ public final class HostedEngine implements AutoCloseable {
      * snapshot shows "preparing" from the first until the last has filled the answer cache, so nobody sees it ready half prepared.
      */
     public List<Answer> runAsks(List<String> names, RequestClass c) throws EngineException {
-        List<Answer> out = new ArrayList<>(runInOrder(names.stream().filter(n -> !before(n) && !recent(n)).toList(), c));
-        out.addAll(prepareBefore(names.stream().filter(this::before).toList(), c));
-        out.addAll(prepareRecent(names.stream().filter(this::recent).toList(), c));
-        return out;
-    }
-
-    /** True when the named ask's snapshot date is {@code recent-<n>} (a pre-warm of the n newest dates). */
-    private boolean recent(String name) {
-        EngineFile.NamedAsk a = file.asks().get(name);
-        return a != null && String.valueOf(a.snapshot().get("date")).startsWith("recent-");
-    }
-
-    /** The asks of the n newest dates, newest first, each date one preparation (a nightly pre-warm: the kept images built or mapped, the answers cached). */
-    private List<Answer> prepareRecent(List<String> names, RequestClass c) throws EngineException {
-        int most = 0;
-        for (String name : names) {
-            most = Math.max(most, EngineBuilds.recentCount(id, String.valueOf(file.asks().get(name).snapshot().get("date"))));
-        }
-        int n = most;
-        List<LocalDate> dates = latestDate().map(d -> EngineBuilds.recentDates(data, EngineBuilds.dateKinds(file, binding, data), d, n)).orElse(List.of());
-        if (dates.isEmpty() && n > 0) {
-            LOG.info("engine {}: no business date held: {} not prepared", id, names);
-        }
-        List<Answer> out = new ArrayList<>();
-        for (LocalDate date : dates) {
-            out.addAll(runInOrder(names, c, date));
-        }
-        return out;
-    }
-
-    /** True when the named ask is of the business date before the newest ({@code snapshot: { date: previous }}). */
-    private boolean before(String name) {
-        EngineFile.NamedAsk a = file.asks().get(name);
-        return a != null && PREVIOUS.equals(String.valueOf(a.snapshot().get("date")));
-    }
-
-    /**
-     * The asks of the date before the newest, after the newest's (i9a): prepared into the date's kept image and kept open as a mapped
-     * snapshot beside the newest ({@code snapshot.hot} 2), so a "Why it moved" of the newest never opens it on a person's click. No date
-     * before the newest: nothing, said once in the log. The newest's sessions are used last, so a third date asked later evicts the date
-     * before, never the newest. Readiness never waits for this preparation ({@link #preparingWords}).
-     */
-    private List<Answer> prepareBefore(List<String> names, RequestClass c) throws EngineException {
-        if (names.isEmpty()) {
-            return List.of();
-        }
-        Optional<LocalDate> newest = latestDate();
-        if (previousDate().isEmpty()) {
-            LOG.info("engine {}: no business date before the newest ({}): {} not prepared", id, newest.map(LocalDate::toString).orElse("none"), names);
-            return List.of();
-        }
-        Named first = named(names.get(0), c);
-        warming.add(first.snapshot());
-        try {
-            long t0 = System.nanoTime();
-            List<Answer> out = runInOrder(names, c);
-            LOG.info("engine {}: {}, the date before the newest, prepared in {} ms and kept open beside it", id, first.snapshot().text(),
-                    (System.nanoTime() - t0) / 1_000_000);
-            return out;
-        } finally {
-            warming.remove(first.snapshot());
-            newest.ifPresent(d -> touch(d.toString()));
-        }
-    }
-
-    /** Uses each open, ready session of the date once more (no ask): the most recently used, so the pool's {@code hot} bound evicts others first. */
-    private void touch(String date) {
-        Sessions s = sessions;
-        if (s == null) {
-            return;
-        }
-        for (Sessions.Key k : s.keys()) {
-            if (date.equals(k.snapshot().dimensions().get("date")) && !s.isStale(k)) {
-                try (Sessions.Lease ignored = s.lease(k, HostControl.open(), Duration.ZERO)) {
-                    // used: nothing to do
-                } catch (EngineException | RuntimeException e) {
-                    // opening or closing: it is used soon enough by whoever asks
-                }
-            }
-        }
-    }
-
-    /** {@link #runAsks}' order: consecutive prepare asks of one snapshot are one preparation. */
-    private List<Answer> runInOrder(List<String> names, RequestClass c) throws EngineException {
-        return runInOrder(names, c, null);
-    }
-
-    private List<Answer> runInOrder(List<String> names, RequestClass c, LocalDate on) throws EngineException {
-        List<Answer> out = new ArrayList<>();
-        int i = 0;
-        while (i < names.size()) {
-            Named first = named(names.get(i), c, on);
-            if (!first.ask().prepare()) {
-                out.add(ask(first.request(), first.as()));
-                i++;
-                continue;
-            }
-            List<Named> group = new ArrayList<>(List.of(first));       // the prepare asks of the same snapshot that follow it
-            while (i + group.size() < names.size()) {
-                Named next = named(names.get(i + group.size()), c, on);
-                if (!next.ask().prepare() || !next.snapshot().equals(first.snapshot())) {
-                    break;
-                }
-                group.add(next);
-            }
-            out.addAll(prepare(first.snapshot(), group));
-            i += group.size();
-        }
-        return out;
-    }
-
-    /** A named ask resolved: the file's ask, the request it makes, its snapshot, its identity. */
-    private record Named(EngineFile.NamedAsk ask, Ask request, Snapshot snapshot, ViewerAccess as) {}
-
-    private Named named(String name, RequestClass c) throws EngineException {
-        return named(name, c, null);
-    }
-
-    /** {@code on}: the date a {@code recent-<n>} ask runs for (null: the ask's own word). */
-    private Named named(String name, RequestClass c, LocalDate on) throws EngineException {
-        EngineFile.NamedAsk a = file.asks().get(name);
-        if (a == null) {
-            throw new EngineException("ENG-3003", Kind.REFUSED, id + " has no named ask " + name + "; its asks are " + file.asks().keySet());
-        }
-        Map<String, String> snap = new TreeMap<>();
-        a.snapshot().forEach((k, v) -> snap.put(k, String.valueOf(v)));
-        if (on != null) {
-            snap.put("date", on.toString());
-        } else if ("latest".equals(snap.get("date"))) {
-            snap.put("date", latestDate().map(LocalDate::toString).orElse(null));
-            if (snap.get("date") == null) {
-                throw new EngineException("ENG-2001", Kind.UNAVAILABLE, id + ": no input of its data-version trigger holds a date yet");
-            }
-        } else if (PREVIOUS.equals(snap.get("date"))) {
-            snap.put("date", previousDate().map(LocalDate::toString).orElse(null));
-            if (snap.get("date") == null) {
-                throw new EngineException("ENG-2001", Kind.UNAVAILABLE, id + ": its inputs hold no business date before the newest yet");
-            }
-        }
-        // a prepare ask opens the session and fills the answer cache, published nowhere (9.3 rule 4); any other publishes its tables
-        Ask ask = new Ask(a.outputs(), a.params(), snap, c, !a.prepare());
-        return new Named(a, ask, snapshot(descriptor(), snap), ViewerAccess.system(a.as() == null ? "system" : a.as()));
-    }
-
-    /** One preparation of {@code snapshot}: its prepare asks in order, under one "preparing" mark (one preparation of a snapshot at a time). */
-    private List<Answer> prepare(Snapshot snapshot, List<Named> group) throws EngineException {
-        List<Answer> out = new ArrayList<>();
-        Preparing p = new Preparing(Instant.now(), new java.util.concurrent.atomic.AtomicReference<>(),
-                new java.util.concurrent.CompletableFuture<>());
-        Preparing was = preparing.putIfAbsent(snapshot, p);
-        if (was != null) {
-            awaitPrepared(snapshot, openWait(RequestClass.EVENT));     // another preparation of it runs: these after it (from its cache)
-            for (Named n : group) {
-                out.add(ask(n.request(), n.as()));
-            }
-            return out;
-        }
-        PREPARER.set(p);
-        try {
-            EngineException failed = null;
-            for (Named n : group) {                                     // each ask tried: one that fails leaves the others' answers cached
-                try {
-                    out.add(ask(n.request(), n.as()));
-                } catch (EngineException e) {
-                    LOG.warn("engine {}: preparing {}: {} failed: {}", id, snapshot.text(), n.request().outputs(), e.getMessage());
-                    failed = failed == null ? e : failed;
-                }
-            }
-            if (failed != null) {
-                throw failed;
-            }
-            // per viewer: each other viewer with a session open (a restricted viewer reading before a load) gets this snapshot prepared
-            // too, so no viewer who was reading builds its book in an ask after the load
-            for (ViewerAccess v : otherViewers(snapshot, group.get(0).as())) {
-                for (Named n : group) {
-                    try {
-                        ask(n.request(), v);
-                    } catch (EngineException e) {
-                        LOG.warn("engine {}: preparing {} for {}: {} failed: {}", id, snapshot.text(), v.actor(), n.request().outputs(), e.getMessage());
-                    }
-                }
-            }
-            return out;
-        } finally {
-            PREPARER.remove();
-            Sessions s = sessions;
-            if (s != null) {
-                s.prepared(snapshot);                                   // a held new version swapped in, its answers cached
-            }
-            preparing.remove(snapshot, p);
-            p.done().complete(null);
-        }
-    }
-
-    /**
-     * The viewers (per-viewer isolation) with a session open now, of any snapshot, other than {@code as}'s: those a preparation of
-     * {@code snapshot} covers too (a viewer reading the date before a load, or the date before when a new one arrives).
-     */
-    private List<ViewerAccess> otherViewers(Snapshot snapshot, ViewerAccess as) {
-        Sessions s = sessions;
-        if (s == null || "shared".equals(isolation)) {
-            return List.of();
-        }
-        String mine = signature(as);
-        return s.keys().stream().filter(k -> k.signature() != null && !k.signature().equals(mine))
-                .map(k -> viewers.get(k.signature())).filter(java.util.Objects::nonNull).distinct().toList();
-    }
-
-    /**
-     * Waits for a preparation of {@code snapshot} running now: at most {@code wait} (an interactive ask: the open wait, or its own deadline
-     * after a moved input), then {@code ENG-5025} with the stage the engine names; {@code null}: until it ends. Nothing to wait for: returns
-     * at once.
-     */
-    private void awaitPrepared(Snapshot snapshot, Duration wait) throws EngineException {
-        Preparing p = preparing.get(snapshot);
-        if (p == null) {
-            return;
-        }
-        try {
-            if (wait == null) {
-                p.done().get();
-            } else {
-                p.done().get(Math.max(0, wait.toMillis()), java.util.concurrent.TimeUnit.MILLISECONDS);
-            }
-        } catch (java.util.concurrent.TimeoutException e) {
-            HostControl ctl = p.control().get();
-            String stage = ctl == null || ctl.words() == null ? "opening the date" : ctl.words();
-            throw new EngineException("ENG-5025", Kind.UNAVAILABLE, "preparing " + snapshot.text() + " since " + p.since() + ": " + stage
-                    + "; ask again in a few seconds", Map.of("snapshot", snapshot.text(), "since", p.since().toString(), "stage", stage,
-                    "retry-after-seconds", "2"), null);
-        } catch (java.util.concurrent.ExecutionException e) {
-            // the preparation failed (audited by its ask): this ask opens the date itself
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new EngineException("ENG-5010", Kind.CANCELLED, "interrupted while " + snapshot.text() + " was prepared");
-        }
+        return namedAsks.runAsks(names, c);
     }
 
     /**
@@ -2208,12 +1975,12 @@ public final class HostedEngine implements AutoCloseable {
     }
 
     /** The business date before the newest (the snapshot {@code previous}); see {@link EngineBuilds#previousDate}. */
-    private Optional<LocalDate> previousDate() {
+    Optional<LocalDate> previousDate() {
         return EngineBuilds.previousDate(file, binding, data);
     }
 
     /** The newest date of the snapshot {@code latest} (9.3 rule 4); see {@link EngineBuilds#latestDate}. */
-    private Optional<LocalDate> latestDate() {
+    Optional<LocalDate> latestDate() {
         return EngineBuilds.latestDate(file, binding, data);
     }
 
@@ -2227,11 +1994,11 @@ public final class HostedEngine implements AutoCloseable {
         if (names.isEmpty()) {
             return;
         }
-        List<String> newest = names.stream().filter(n -> !before(n)).toList();
-        List<String> previous = names.stream().filter(this::before).toList();
+        List<String> newest = names.stream().filter(n -> !namedAsks.before(n)).toList();
+        List<String> previous = names.stream().filter(namedAsks::before).toList();
         Runnable work = () -> {
             try {
-                runInOrder(newest, RequestClass.EVENT);
+                namedAsks.runInOrder(newest, RequestClass.EVENT);
             } catch (EngineException | RuntimeException e) {
                 LOG.warn("engine {}: the {} trigger's asks {} failed: {}", id, on, newest, e.getMessage());
             }
@@ -2239,7 +2006,7 @@ public final class HostedEngine implements AutoCloseable {
                 startQueued = false;                                    // readiness waits for the newest only, never the date before
             }
             try {
-                prepareBefore(previous, RequestClass.EVENT);
+                namedAsks.prepareBefore(previous, RequestClass.EVENT);
             } catch (EngineException | RuntimeException e) {
                 LOG.warn("engine {}: the {} trigger's asks {} of the date before failed: {}", id, on, previous, e.getMessage());
             }

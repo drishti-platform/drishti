@@ -267,7 +267,10 @@ class HostPartsTest {
         try (var file = inputs(ann, Map.of(), data, null).table("items").mapped(cols).orElseThrow()) {
             assertThat(file.fields()).containsKey("QTY");
         }
-        assertThat(released).as("both leases let go").containsExactly("item", "item");
+        try (var file = inputs(null, Map.of(), data, null).table("items").mapped(cols).orElseThrow()) {   // a shared session: no viewer, so no grants
+            assertThat(file.fields()).as("a shared session reads every row; each request carries its caller's grants").containsKey("QTY");
+        }
+        assertThat(released).as("every lease let go").containsExactly("item", "item", "item");
     }
 
     /** {@code per: []} over three hot dates is three files, all or none; each with its own date and checked against every mask. */

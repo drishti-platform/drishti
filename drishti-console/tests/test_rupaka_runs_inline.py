@@ -139,7 +139,9 @@ def test_b_ask_sends_prefer_and_sorts_the_four_outcomes():
 
 def test_a_report_visual_asks_with_the_inline_wait_interaction_and_supersedes():
     rep = (RA.asset("drishti_rupaka-report.js")).read_text(encoding="utf-8")
-    fn = rep[rep.index("function ask(spec, entry, token, quiet)"):]
+    head = re.search(r"function ask\(spec, entry, token, quiet[,)]", rep)       # the signature may grow (a retried ask carries one more argument)
+    assert head, "the report page's ask(spec, entry, token, quiet, ...) is gone"
+    fn = rep[head.start():]
     fn = fn[:fn.index("\n  }\n")]
     assert "B.ask(path" in fn and "interaction" in fn and "supersedes: reportId + '/' + pageId + '/' + spec.id" in fn
     assert "R.seconds(st.inlineWait)" in fn and "R.fromUrl(spec.id" in fn and "quiet" in fn          # a live redraw stays synchronous

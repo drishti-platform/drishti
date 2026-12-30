@@ -57,6 +57,7 @@ DELETE /api/v1/pivot/live/{id}	own	the live pivots the person opened; opening on
 DELETE /api/v1/pivot/rollups/{id}	admin	refused to everyone who is not an administrator; no row rule limits an administrator
 DELETE /api/v1/pivot/views/{name}	none	saved views as they are written; every answer is computed by the pivot's one door, asked by the pivot ways
 DELETE /api/v1/pivot/views/{owner}/{name}/comments/{id}	none	what people wrote about a saved view
+DELETE /api/v1/quality/holds/{id}	test	QualityAccessTest.releasingNeedsThePowerAReasonAndFourEyesWhenOn: a release needs the release power, a reason and the kind open to the person; the hold names its kind, date and rule, never a record
 DELETE /api/v1/tables/external/{name}	none	files of an external table the person declares, not a kind's records
 DELETE /api/v1/threads/{tid}/follow	none	moderation of comments, with the compliance power
 DELETE /api/v1/uploads/{name}	own	the person's own files
@@ -247,6 +248,8 @@ GET /api/v1/homes/{home}	module	a Home's tables, tiles and facts come from the m
 GET /api/v1/homes/{home}/status	module	a Home's tables, tiles and facts come from the modules that declare them, each asked with the person
 GET /api/v1/homes/{home}/tables/{table}	module	a Home's tables, tiles and facts come from the modules that declare them, each asked with the person
 GET /api/v1/homes/{home}/why	module	a Home's tables, tiles and facts come from the modules that declare them, each asked with the person
+GET /api/v1/issues	test	QualityAccessTest.issuesOfALimitedReaderDoNotMoveWithWhatTheyMayNotSee: only issues of kinds the person may open; a limited reader sees no count, figure or key, and nothing moves with rows they may not see
+GET /api/v1/issues/{id}	test	QualityAccessTest.aPersonWhoMayNotOpenTheKindSeesNoIssueNoHoldAndNoState: an issue of a kind the person may not open is refused; a limited reader sees no count, figure or key
 GET /api/v1/me/arrange/{sutra}	own	the person's own arrangement
 GET /api/v1/me/calc-snippets	own	the person's own snippets, the settings, and sums over the numbers in the request
 GET /api/v1/me/console	none	settings and files of the console
@@ -305,6 +308,10 @@ GET /api/v1/pivot/views/{owner}/{name}/comments	none	what people wrote about a s
 GET /api/v1/pivot/views/{owner}/{name}/diff	none	functions and saved views as they are written, tried on the sample in the request
 GET /api/v1/pivot/views/{owner}/{name}/versions	none	functions and saved views as they are written, tried on the sample in the request
 GET /api/v1/pivot/views/{owner}/{name}/versions/{version}	none	functions and saved views as they are written, tried on the sample in the request
+GET /api/v1/quality/holds	test	QualityAccessTest.holdsAndTheStateOfALimitedReaderDoNotMoveAndARulesHoldSaysItsNameOnly: only holds of kinds the person may open; a rule's hold says the rule's name, never a record
+GET /api/v1/quality/results	test	QualityAccessTest.resultsOfALimitedReaderDoNotMoveWithWhatTheyMayNotSee: the kind must be open to the person; a limited reader or a masked column shows no count, figure or sample key
+GET /api/v1/quality/rules	test	QualityAccessTest.aPersonWhoMayNotOpenTheKindSeesNoIssueNoHoldAndNoState: the kind must be open to the person; the rules as written, no record
+GET /api/v1/quality/state	test	QualityAccessTest.aPersonWhoMayNotOpenTheKindSeesNoIssueNoHoldAndNoState: the kind must be open to the person; a date's state in words, no record
 GET /api/v1/rachana/blocks	none	the language's blocks and schema
 GET /api/v1/rachana/blocks/{name}/{version}	none	the language's blocks and schema
 GET /api/v1/rachana/schema	none	the language's blocks and schema
@@ -510,6 +517,8 @@ POST /api/v1/genui/fragments/search	none	the library's parts
 POST /api/v1/homes/admin/reload	admin	refused to everyone who is not an administrator; no row rule limits an administrator
 POST /api/v1/homes/admin/snapshot	admin	refused to everyone who is not an administrator; no row rule limits an administrator
 POST /api/v1/homes/state	module	a Home's tables, tiles and facts come from the modules that declare them, each asked with the person
+POST /api/v1/issues	test	QualityAccessTest.aPersonWhoMayNotOpenTheKindSeesNoIssueNoHoldAndNoState: opening needs the manage power and the kind open to the person; the answer is the issue as that person may see it
+POST /api/v1/issues/{id}/{action}	test	QualityAccessTest.aPersonWhoMayNotOpenTheKindSeesNoIssueNoHoldAndNoState: an action needs the manage power and an issue the person may see; the answer is the issue as that person may see it
 POST /api/v1/me/inbox/read	own	how many entries the person has, and that they read them
 POST /api/v1/me/layouts/{sutra}/{kind}/promotion	own	the person's own arrangement of a page
 POST /api/v1/me/subscriptions/{name}/pause	own	the person's own subscriptions as they wrote them; what they deliver is asked by the subscription ways
@@ -545,6 +554,8 @@ POST /api/v1/pivot/views/{name}/restore	none	functions and saved views as they a
 POST /api/v1/pivot/views/{owner}/{name}/comments	none	what people wrote about a saved view
 POST /api/v1/pivot/views/{owner}/{name}/comments/{id}/reopen	none	what people wrote about a saved view
 POST /api/v1/pivot/views/{owner}/{name}/comments/{id}/resolve	none	what people wrote about a saved view
+POST /api/v1/quality/holds	test	QualityAccessTest.releasingNeedsThePowerAReasonAndFourEyesWhenOn: placing needs the hold power and the kind open to the person; the hold names its kind, date and reason, never a record
+POST /api/v1/quality/run	test	QualityAccessTest.aPersonWhoMayNotOpenTheKindSeesNoIssueNoHoldAndNoState: checking again needs the run power and the kind open to the person; the answer is the queued flag and the state in words
 POST /api/v1/rdp/changes/{sub}/window	test	LiveIsolationTest.aSharedTableKeepsEveryReadAndEveryChangeToTheReadersScope: changes are read with the rule of each person
 POST /api/v1/sources/inspect	none	files of an external table the person declares, not a kind's records
 POST /api/v1/studio/inferred	none	layouts, and what is inferred from the document in the request

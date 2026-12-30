@@ -18,7 +18,7 @@
 
 The graph's tables, each a drishti-grid: the selection under the canvas, the Nodes, Edges and Path tabs of the table mode, and the adjacency table (the text alternative)
 
-Bundle `elements/drishti-graph-table/drishti_graph_table.js`, global `Drishti.elements.graph_table`, declarations `elements/drishti-graph-table/drishti-graph-table.d.ts`; layer 6, stability [stable](../POLICY.md#stability-tiers), since 3.7.0, bundle 11,124 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-graph-table/drishti_graph_table.js`, global `Drishti.elements.graph_table`, declarations `elements/drishti-graph-table/drishti-graph-table.d.ts`; layer 6, stability [stable](../POLICY.md#stability-tiers), since 3.7.0, bundle 11,328 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|

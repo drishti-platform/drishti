@@ -194,7 +194,8 @@
     const body = lines.slice(open + 1, lines.lastIndexOf('});')).map((l) => l.replace(/^ {2}/, '')).join('\n');
     const js = ['// ---- data ----', 'const rows = ' + JSON.stringify(rows || [], null, 2) + ';', '// ---- end of data ----', '',
       'const data = {', parts.join('\n'), '};', '', body].join('\n');
-    return { html: html, js: js, rows: rows, uses: librariesFor(libraryOf(desc, G)).concat(desc.component ? [] : ['drishti-kits']) };
+    const reached = desc.component ? GAL.code.usedLibraries(desc.create, G) : [];   // the libraries a class example's create reaches (E.inputs_core...), as the printed form loads them
+    return { html: html, js: js, rows: rows, uses: librariesFor(libraryOf(desc, G)).concat(desc.component ? reached : ['drishti-kits']) };
   }
 
   GAL.mount = { context: context, example: example, examples: examples, isDescribed: isDescribed, libraryOf: libraryOf, librariesFor: librariesFor,

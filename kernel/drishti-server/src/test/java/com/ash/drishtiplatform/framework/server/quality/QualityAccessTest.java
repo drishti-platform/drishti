@@ -53,6 +53,7 @@ import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.ArgumentCaptor;
@@ -65,6 +66,7 @@ import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
  * person who may not open the kind sees no issue, a row-ruled or limited reader never sees a sample key, a masked column's figure never
  * shows, and notices carry no key.
  */
+@Tag("kernel")
 class QualityAccessTest {
 
     private static final LocalDate D = LocalDate.of(2026, 12, 24);
@@ -268,13 +270,16 @@ class QualityAccessTest {
         assertThat((List<?>) m.get("holds")).hasSize(1);
         assertThat(String.valueOf(m)).doesNotContain("SECRET").doesNotContain("-4.0");
         Map<String, Object> marks = new java.util.HashMap<>(Map.of("asOf", D.toString()));
-        com.ash.drishtiplatform.framework.server.data.QualityStamp.install(q::marks);
+        q.stampMarks();
         try {
             com.ash.drishtiplatform.framework.server.data.QualityStamp.stamp(marks, "trade");
             assertThat(marks).containsKey("quality");
         } finally {
-            com.ash.drishtiplatform.framework.server.data.QualityStamp.install(null);
+            q.close();                                                   // takes its marks out of the static stamp: a closed context leaves nothing there
         }
+        Map<String, Object> after = new java.util.HashMap<>(Map.of("asOf", D.toString()));
+        com.ash.drishtiplatform.framework.server.data.QualityStamp.stamp(after, "trade");
+        assertThat(after).doesNotContainKey("quality");
     }
 
     @Test

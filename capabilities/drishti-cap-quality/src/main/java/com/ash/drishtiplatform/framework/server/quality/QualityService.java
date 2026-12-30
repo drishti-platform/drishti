@@ -88,6 +88,7 @@ public final class QualityService implements Quality, AutoCloseable {
     private final Settings settings;
     private final Clock clock;
     private final ExecutorService worker;
+    private volatile Runnable unstamp = () -> { };                 // takes this service's marks out of QualityStamp at close
     private final Map<String, Job> queued = new ConcurrentHashMap<>();
     private final Set<String> running = ConcurrentHashMap.newKeySet();
     private final Map<String, DateState> states = new ConcurrentHashMap<>();
@@ -517,9 +518,16 @@ public final class QualityService implements Quality, AutoCloseable {
         return store.purge(clock.millis() - Duration.ofDays(Math.max(1, settings.keepDays())).toMillis());
     }
 
+    /** Installs this service's marks as the quality stamp of every answer; {@link #close()} takes them out again. */
+    public void stampMarks() {
+        unstamp = com.ash.drishtiplatform.framework.server.data.QualityStamp.install(this::marks);
+    }
+
+    /** Stops the checks and takes this service's marks out of the quality stamp (a static: a closed context must not stay reachable from it). */
     @Override
     public void close() {
         worker.shutdownNow();
+        unstamp.run();
     }
 
     /**

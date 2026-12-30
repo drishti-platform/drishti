@@ -660,8 +660,10 @@ def test_a_computed_kind_is_skipped_a_stored_kind_not_searched_is_asked_of_data_
         _Platform.answers = {**good, "/api/v1/admin/connectors": {"connectors": [{**store, "kinds": ["sample-capital"]}]},
                              "/api/v1/data": {"datasets": [{"kind": "sample-capital", "connector": "sample_py_store"}]}}
         said = run()
-        assert said["SMPV sample-vectors"][0] == "fail" and "not among the server's connectors" in said["SMPV sample-vectors"][1], \
-            "a carrier the pack declares that the server does not list fails, never a computed skip"
+        assert said["SMPV sample-vectors"][0] == "fail" and "search SMPV" in said["SMPV sample-vectors"][1], \
+            "a carrier the pack declares that the server does not list (a derived one) is asked by its search: no row fails, never a computed skip"
+        _Platform.answers = {**_Platform.answers, "/api/v1/search?q=SMPV": {"rows": [{"id": "SMPV-1"}]}}
+        assert run()["SMPV sample-vectors"] == ("ok", "1 row(s)"), "a derived carrier's kind the search answers passes"
         _Platform.answers = {**good, "/api/v1/data/sample-vectors/count": {"rows": 0, "total": 0, "complete": True}}
         assert run()["SMPV sample-vectors"][0] == "fail", "a stored kind with no record fails"
         _Platform.answers = {k: v for k, v in good.items() if k != "/api/v1/data/sample-vectors"}

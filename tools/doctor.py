@@ -578,9 +578,11 @@ def platform_checks(server: str, user: str, cmd, env=None, module_packs: dict | 
                 by = carriers.get(str(kind)) or []
                 if not by and states:                                # the server lists no connector for it
                     declared = declared_carriers.get(str(kind)) or []
-                    if declared:                                     # the pack names a carrier the server does not list: a failure
-                        out.append(_a("fail", f"{word} {kind}", f"no record of the module {module}'s kind {kind}: its connector(s) "
-                                      + ", ".join(declared) + " are not among the server's connectors", status))
+                    if declared and all(c in off for c in declared):  # the pack's carriers are off in the settings: no record is asked
+                        out.append(_a("skip", f"{word} {kind}", "no record asked: its connector(s) " + ", ".join(f"{c} ({off[c]})" for c in declared)
+                                      + f" of the module {module}"))
+                    elif declared:                                   # the pack names a carrier the server's list leaves out (a derived one): the search
+                        out.append(search_check(get, word, str(kind), module, status))   # must answer a row, or it fails
                     else:                                            # computed, never stored
                         out.append(_a("skip", f"{word} {kind}", f"computed on demand: no stored record (no connector of the module {module} carries it)"))
                     continue

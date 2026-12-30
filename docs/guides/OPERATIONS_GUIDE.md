@@ -4444,7 +4444,8 @@ is a dataset of lake feeds on the store's lake that the server's feed list (Admi
 server shows empty (the store's health says `no such folder`, or Admin → Lakes lists no table of that lake that exists); a store that is running is
 never skipped: `its lake <lake> is filled only by the feed(s) <ids>, off in the settings: no data expected`. How each kind is asked follows what the server says about it: a kind no
 connector carries, on the server's list or in its pack (a result the module computes when asked), is skipped as `computed on demand:
-no stored record`, and a kind whose declared connector the server does not list fails; a kind its store indexes for
+no stored record`, and a kind whose declared connector the server's list leaves out (a derived connector) is searched by its
+command word, or skipped when that connector is off in the settings; a kind its store indexes for
 search (`layout.<kind>.search: true`, or a type-ahead) is searched by its command word as above; any other stored kind (bulk data, or a layout that
 decides nothing) is asked of DATA (`GET /api/v1/data/<kind>` and its count on its latest day) and must hold at least one record.
 The release's clean room and the drill run it after every start.

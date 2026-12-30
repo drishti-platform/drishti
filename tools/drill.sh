@@ -28,7 +28,7 @@
 #                               runs those and the files the fix reaches. Never skips a lane the commits touch. The release drill is --full.
 #   tools/drill.sh --plan       print the parts (tools/drillkit/drill_parts.py table) and their budget by window (drill_plan.py windows) and
 #                               stop; exit 1 when a window is over 20 threads, 40 GB or its server JVM limit (5 beside browser parts, 6 otherwise) (the drill refuses to start then too)
-#   tools/drill.sh --lanes a,b  the gate, then these parts only: a part by its name (E-console, N-java, ...) or every part of a lane (browser,
+#   tools/drill.sh --lanes a,b  the gate, then these parts only: a part by its name (E-console, N-java-1, ...; N-java = both shards) or every part of a lane (browser,
 #                               other, tools-a, tools-b, java-core, java-it, java = both, containers, anywhere, dropin); verify only.
 #                               --parts a,b is the same.
 #                               A gate that passed at this exact commit with a clean tree (marker <data>/drill/gate-passed.json, server jar in lib/
@@ -722,7 +722,7 @@ copy_verify() {   # name, JDK, whether the copy's data/ and config/ are checked;
   fi
 }
 
-# The Java parts (N-java, E-java, P-java, O-java, T-java): each in a copy of the committed tree made from the gate's build, its Maven runs
+# The Java parts (N-java-1 and N-java-2, E-java, P-java, O-java, T-java): each in a copy of the committed tree made from the gate's build, its Maven runs
 # (drill_parts.py java-runs: the modules and the classes of the part, the gate's rule classes and the Testcontainers classes excluded) on
 # test ports of its own, Docker hidden (the container tests are the containers part's), the timing tests only in T-java. A class that passed
 # at this commit is not run again with --resume.

@@ -84,15 +84,17 @@ def admitted_parts() -> list:
 
 
 def select_parts(names: list[str]) -> list[str]:
-    """The admitted parts ``names`` selects: all for none; a part by its name, a lane by every part whose from-lane it is (java: both
-    Java lanes). An unknown name raises ValueError."""
+    """The admitted parts ``names`` selects: all for none; a part by its name (a sharded part's name: its shards), a lane by every part whose
+    from-lane it is (java: both Java lanes). An unknown name raises ValueError."""
     ps = admitted_parts()
     if not names:
         return [p.name for p in ps]
+    import drill_parts
     want: set[str] = set()
     for n in names:
         lanes = {"java": {"java-core", "java-it"}}.get(n, {n})
-        hit = {p.name for p in ps if p.name == n or p.lane in lanes}
+        shards = set(drill_parts.SHARDS.get(n, ()))          # a sharded part's own name selects its shards (N-java: N-java-1 and N-java-2)
+        hit = {p.name for p in ps if p.name == n or p.name in shards or p.lane in lanes}
         if not hit:
             raise ValueError(f"no part or lane {n} (parts: {', '.join(p.name for p in ps)}; lanes: {', '.join(LANES)})")
         want |= hit

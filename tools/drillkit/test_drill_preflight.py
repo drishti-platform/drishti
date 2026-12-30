@@ -234,15 +234,15 @@ class Sizing(unittest.TestCase):
 
 class ShedRetry(unittest.TestCase):
     def test_a_shed_part_waits_behind_the_parts_not_shed(self):
-        names = ("E-console", "N-java")
+        names = ("E-console", "N-java-1")
         parts = {n: D.BY_NAME[n] for n in names}
         status = {n: "pending" for n in names}
         big = (20.0, 40.0)
         plain = A.decide(parts, status, {}, (2.0, 8.0), big, None)
         shed = A.decide(parts, status, {}, (2.0, 8.0), big, None, {"E-console": 1})
-        self.assertEqual([w for _, w in plain], ["E-console", "N-java"])     # priority first
-        self.assertEqual([w for _, w in shed], ["N-java", "E-console"])      # the shed one after the others
-        again = A.decide(parts, {"E-console": "pending", "N-java": "ended"}, {}, (2.0, 8.0), big, None, {"E-console": 1})
+        self.assertEqual([w for _, w in plain], ["E-console", "N-java-1"])     # priority first
+        self.assertEqual([w for _, w in shed], ["N-java-1", "E-console"])      # the shed one after the others
+        again = A.decide(parts, {"E-console": "pending", "N-java-1": "ended"}, {}, (2.0, 8.0), big, None, {"E-console": 1})
         self.assertEqual(again, [("start", "E-console")])
 
     def test_sheds_are_read_from_the_parts_folder(self):

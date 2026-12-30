@@ -52,11 +52,11 @@ def test_every_nothing_left_path_says_so():
 
 def test_a_parts_run_names_the_other_red_parts_and_leaves_the_asked_ones_out(tmp_path):
     j = tmp_path / "j.jsonl"
-    rows = [("N-java", "a#t", "passed"), ("O-java", "b#t", "failed"), ("C-containers", "c#t", "failed"), ("C-containers", "c#t", "passed"), ("E-java", "d#t", "failed"),
+    rows = [("N-java-1", "a#t", "passed"), ("O-java", "b#t", "failed"), ("C-containers", "c#t", "failed"), ("C-containers", "c#t", "passed"), ("E-java", "d#t", "failed"),
             ("E-java", "e#t", "failed")]
     j.write_text("".join(json.dumps({"lane": l, "id": i, "outcome": o, "commit": "abc", "key": "k"}) + "\n" for l, i, o in rows), encoding="utf-8")
-    assert dj.red_lanes(str(j), "abc", {"N-java"}) == {"E-java": 2, "O-java": 1}      # C-containers' later pass supersedes its failure
-    assert dj.red_lanes(str(j), "abc", {"N-java", "E-java", "O-java"}) == {}
+    assert dj.red_lanes(str(j), "abc", {"N-java-1"}) == {"E-java": 2, "O-java": 1}      # C-containers' later pass supersedes its failure
+    assert dj.red_lanes(str(j), "abc", {"N-java-1", "E-java", "O-java"}) == {}
     assert dj.red_lanes(str(j), "other-commit", set()) == {}
 
 
@@ -69,24 +69,24 @@ def _decide(status):
 
 
 def test_a_building_part_never_starts_beside_a_java_part():
-    got = _decide({"N-java": "running", "C-containers": "pending"})
+    got = _decide({"N-java-1": "running", "C-containers": "pending"})
     assert ("start", "C-containers") not in got and got[0][0] == "wait"
     assert ("start", "C-containers") not in _decide({"T-java": "running", "C-containers": "pending"})
     assert ("start", "C-containers") not in _decide({"O-java": "running", "C-containers": "pending"})
 
 
 def test_a_java_part_waits_for_a_running_building_part():
-    assert ("start", "N-java") not in _decide({"C-containers": "running", "N-java": "pending"})
+    assert ("start", "N-java-1") not in _decide({"C-containers": "running", "N-java-1": "pending"})
     assert ("start", "O-java") not in _decide({"C-containers": "running", "O-java": "pending"})
 
 
 def test_a_building_part_and_a_java_part_pending_together_start_one():
-    starts = [w for a, w in _decide({"N-java": "pending", "C-containers": "pending"}) if a == "start"]
+    starts = [w for a, w in _decide({"N-java-1": "pending", "C-containers": "pending"}) if a == "start"]
     assert len(starts) == 1
 
 
 def test_the_building_part_starts_once_the_java_part_ended_and_other_parts_are_unaffected():
-    assert ("start", "C-containers") in _decide({"N-java": "ended", "C-containers": "pending"})
+    assert ("start", "C-containers") in _decide({"N-java-1": "ended", "C-containers": "pending"})
     assert not A.java_clash(D.BY_NAME["N-console"], [D.BY_NAME["C-containers"]])
 
 

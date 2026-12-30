@@ -44,7 +44,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 import lakewheel  # noqa: F401  (the drishti-lake wheel on the path: tools/lake/lakewheel.py)
-from drishti_lake import filedate
+from drishti_lake import archives, filedate
 import re as _re
 _JSONL_MEMBER = _re.compile(r"\.(jsonl|ndjson|json)(\.gz|\.zst)?$", _re.IGNORECASE)  # noqa: E402
 
@@ -244,7 +244,8 @@ def pack_tar(path: pathlib.Path, table: str, days: dict[str, list[pathlib.Path]]
 
 # ---------------------------------------------------------------------------------------------------------------------------- reading
 class _MemberStream(io.RawIOBase):
-    """A tar member's bytes, decompressed as they are read (gzip members too): the archive stays open until the stream is closed."""
+    """A tar member's bytes, decompressed as they are read (gzip members too) and held to the archive caps (``archives.capped``:
+    lake.archive.max-mb, max-ratio, max-member-mb): the archive stays open until the stream is closed."""
 
     def __init__(self, path: pathlib.Path, member: str):
         self._tar = tarfile.open(path, "r:")
@@ -252,7 +253,8 @@ class _MemberStream(io.RawIOBase):
         if raw is None:
             self._tar.close()
             raise ValueError(f"{path}!/{member}: not a file in the archive")
-        self._fh = gzip.GzipFile(fileobj=raw, mode="rb") if member.lower().endswith(".gz") else raw
+        tally = archives.Tally(path.name, archives.Limits.defaults(), path.stat().st_size)
+        self._fh = archives.capped(raw, archives.Member(path, member, "", 0, member), tally)
 
     def readable(self) -> bool:
         return True
@@ -282,7 +284,8 @@ class Part:
     def open(self):
         """The part's text, decompressed (a binary stream of JSON Lines)."""
         if self.member is None:
-            return gzip.open(self.path, "rb") if self.path.name.lower().endswith(".gz") else open(self.path, "rb")
+            raw = open(self.path, "rb")                                     # a .gz held to the archive caps (archives.expanded)
+            return archives.expanded(raw, self.path.name, self.path.stat().st_size)
         return io.BufferedReader(_MemberStream(self.path, self.member), 1 << 20)   # streamed: a member is never read into memory whole (owner 2026-12-01)
 
     def lines(self) -> Iterator[str]:
@@ -303,7 +306,6 @@ def read_table(path: pathlib.Path, table: str | None = None) -> dict[str, list[P
     for f in files:
         low = f.name.lower()
         if filedate.is_tar(f.name):
-            from drishti_lake import archives
             plan = archives.plan(f, layout="feed")
             for t, members in plan.datasets.items():
                 if table is None or t == table.lower():

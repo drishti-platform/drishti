@@ -165,7 +165,13 @@ class Reader:
         raw.seek(0)
         self._counted = _Counted(raw)
         buffered = io.BufferedReader(self._counted, 1 << 16)
-        binary = gzip.GzipFile(fileobj=buffered, mode="rb") if gz else buffered
+        if gz:                                                   # a gzip file held to the archive caps (lake.archive.*), as the loader holds it
+            limits = archives.Limits.defaults()
+            name = self.path.name
+            binary = archives.member(archives.total(gzip.GzipFile(fileobj=buffered, mode="rb"), archives.Tally(name, limits, self.size), "text",
+                                                    name), limits, name)
+        else:
+            binary = buffered
         return io.TextIOWrapper(binary, encoding="utf-8-sig", errors="strict", newline="")
 
     def __iter__(self) -> Iterator[tuple[object, str]]:

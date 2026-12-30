@@ -1650,8 +1650,9 @@ Listed in [UNDER_CONSTRUCTION.md](../admin/UNDER_CONSTRUCTION.md); what to use i
 Every loader reads JSON Lines inside an archive (`.zip`, `.tar.gz`, `.tgz`, `.tar`), in place, from a local folder or `s3://`. A **zip** is
 one table and one date, its JSON Lines files loose; a **tar** holds `<table>/<YYYY-MM-DD>/` folders (section 4.4). There is one archive
 rule for the Java and the Python loader, owned by Drishti Lake (`drishti_lake.archives` in Python): which members are read, the guards
-(absolute or `..` names, links and devices, encrypted members, nested archives, member count, size and ratio caps) and the settings that
-set the caps (`lake.archive.max-mb`, `max-ratio`, `max-members`) are in Lake's [LOADER.md, Archives](https://github.com/drishti-platform/drishti-lake/blob/main/docs/guides/LOADER.md#rules-that-apply-to-every-load)
+(absolute or `..` names, links and devices, encrypted members, nested archives, member count, size, per-entry size and ratio caps) and the
+settings that set the caps (`lake.archive.max-mb` 102400, `max-ratio` 200, `max-members` 100000, `max-member-mb` 20480; a `.gz` or `.zst`
+file is held to them too) are in Lake's [LOADER.md, Archives](https://github.com/drishti-platform/drishti-lake/blob/main/docs/guides/LOADER.md#rules-that-apply-to-every-load)
 and [STORAGE.md](https://github.com/drishti-platform/drishti-lake/blob/main/docs/guides/STORAGE.md#options-of-the-runtime). A load whose archive breaks a rule is refused whole, naming every problem, before a row is written.
 
 ```bash

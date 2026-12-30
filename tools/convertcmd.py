@@ -38,6 +38,7 @@ from __future__ import annotations
 import argparse
 import csv
 import gzip
+import io
 import json
 import pathlib
 import sys
@@ -63,7 +64,12 @@ def typed(cell: str):
 
 
 def _open(path: pathlib.Path):
-    return gzip.open(path, "rt", encoding="utf-8", newline="") if path.name.endswith(".gz") else open(path, encoding="utf-8", newline="")
+    """A text file, a .gz decompressed and held to the archive caps (lake.archive.*: ``archives.expanded``)."""
+    if not path.name.endswith(".gz"):
+        return open(path, encoding="utf-8", newline="")
+    import lakewheel  # noqa: F401  (the drishti-lake wheel on the path)
+    from drishti_lake import archives
+    return io.TextIOWrapper(archives.expanded(open(path, "rb"), path.name, path.stat().st_size), encoding="utf-8", newline="")
 
 
 def csv_rows(path: pathlib.Path):

@@ -26,6 +26,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 from feedbase import Feed, FeedError
+import pullkit as K  # noqa: E402  (the archive caps of a download: open_zip; on the path feedbase sets)
 from publicsector import provenance, read_kept, tolerate, write_kept
 
 DAILY = "https://data.gdeltproject.org/events/{day}.export.CSV.zip"
@@ -113,7 +114,7 @@ class GdeltEventsFeed(Feed):
                 run.log(f"  {day}: no file (GDELT skips a day now and then): left out")
                 continue
             with zipfile.ZipFile(io.BytesIO(raw)) as z:
-                with z.open(z.namelist()[0]) as fh:
+                with K.open_zip(z, f"gdelt-{day}.zip", len(raw))(z.namelist()[0]) as fh:     # held to the archive caps (lake.archive.*)
                     agg = aggregate(io.TextIOWrapper(fh, encoding="utf-8", errors="replace"), run.option("rows-per-day"),
                                     int(run.option("top-stories", 5)))
             write_kept(days_dir / f"{d.isoformat()}.jsonl", ({"ISO3": iso3, **a} for iso3, a in sorted(agg.items())))

@@ -159,13 +159,22 @@ public class CatalogController {
         return out;
     }
 
-    /** A pack's {@code graph.fields} as {@code {FIELD: {kind, label}}}: the fields that name another entity. */
+    /**
+     * A pack's {@code graph.fields} as {@code {FIELD: {kind, label[, scope]}}}: the fields that name another entity; {@code scope: pack}
+     * when the field links from the pack's own kinds only.
+     */
     public static Map<String, Object> links(Map<String, Object> manifest) {
         Map<String, Object> out = new java.util.LinkedHashMap<>();
         if (manifest.get("graph") instanceof Map<?, ?> g && g.get("fields") instanceof Map<?, ?> f) {
             f.forEach((k, v) -> {
                 if (v instanceof Map<?, ?> r && r.get("kind") != null) {
-                    out.put(String.valueOf(k), Map.of("kind", String.valueOf(r.get("kind")), "label", String.valueOf(r.get("label") == null ? k : r.get("label"))));
+                    Map<String, Object> ref = new java.util.LinkedHashMap<>();
+                    ref.put("kind", String.valueOf(r.get("kind")));
+                    ref.put("label", String.valueOf(r.get("label") == null ? k : r.get("label")));
+                    if ("pack".equals(r.get("scope"))) {
+                        ref.put("scope", "pack");
+                    }
+                    out.put(String.valueOf(k), ref);
                 }
             });
         }

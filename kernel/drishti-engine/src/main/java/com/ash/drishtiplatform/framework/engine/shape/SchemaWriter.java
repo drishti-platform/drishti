@@ -39,12 +39,14 @@ final class SchemaWriter {
     private final RoleDetector roles;
     private final List<JsonNode> documents;
     private final int total;
+    private final String sourceKind;
     private final ObjectNode defs = F.objectNode();
     final List<PathRow> rows = new ArrayList<>();
     final List<Conflict> conflicts = new ArrayList<>();
     final Map<String, RoleInfo> roleByPath = new LinkedHashMap<>();
 
-    SchemaWriter(BuilderProperties props, RoleDetector roles, List<JsonNode> documents) {
+    SchemaWriter(BuilderProperties props, RoleDetector roles, List<JsonNode> documents, String sourceKind) {
+        this.sourceKind = sourceKind;
         this.props = props;
         this.roles = roles;
         this.documents = documents;
@@ -74,7 +76,7 @@ final class SchemaWriter {
         List<String> types = f.types();
         int slot = rows.size();
         rows.add(null);
-        RoleInfo role = roles.detect(f, path, documents).orElse(null);
+        RoleInfo role = roles.detect(f, path, documents, sourceKind).orElse(null);
         if (role != null) {
             roleByPath.put(path, role);
         }

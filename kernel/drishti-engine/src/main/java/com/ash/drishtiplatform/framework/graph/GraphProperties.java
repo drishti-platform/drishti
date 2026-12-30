@@ -18,7 +18,10 @@ package com.ash.drishtiplatform.framework.graph;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.stream.Stream;
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.bind.ConstructorBinding;
 
 /**
  * {@code drishti.graph.*}: how identifiers become links between entities.
@@ -67,20 +70,62 @@ public record GraphProperties(
     public record IdPattern(String pattern, String kind) {}
 
     /**
-     * @param kind the kind of the referenced entity
+     * One field name: the definition every kind uses, and each pack's own ({@code scope: pack}).
+     *
+     * @param kind the kind of the referenced entity; null when only packs' own definitions exist
      * @param label the label in the linked-entities panel; defaults to the humanised field name
-     * @param from the kinds whose documents the field links from (a pack's {@code scope: pack} is its own kinds); empty: every kind.
-     *     Another pack's field of the same name is then plain data, not a link that names nothing
+     * @param from the kinds whose documents this definition links from; empty: every kind
+     * @param scoped pack name to that pack's own definition of the field
      */
-    public record FieldRef(String kind, String label, List<String> from) {
+    public record FieldRef(String kind, String label, List<String> from, Map<String, Scoped> scoped) {
 
+        @ConstructorBinding
         public FieldRef {
             from = from == null ? List.of() : List.copyOf(from);
+            scoped = scoped == null ? Map.of() : Map.copyOf(scoped);
         }
 
-        /** Whether a document of {@code sourceKind} links through this field (always, when the kind is not known). */
-        public boolean appliesTo(String sourceKind) {
-            return from.isEmpty() || sourceKind == null || from.contains(sourceKind);
+        public FieldRef(String kind, String label, List<String> from) {
+            this(kind, label, from, null);
+        }
+
+        /**
+         * The definition for a document of {@code sourceKind}: the pack's own whose {@code from} holds it, else the one for every
+         * kind; empty: the field is plain data there. A null kind (not known) takes the one for every kind, else the packs' own when
+         * they all name one kind.
+         */
+        public Optional<Scoped> forKind(String sourceKind) {
+            if (sourceKind != null) {
+                for (Scoped s : scoped.values()) {
+                    if (s.from().contains(sourceKind)) {
+                        return Optional.of(s);
+                    }
+                }
+            }
+            if (kind != null && (from.isEmpty() || sourceKind == null || from.contains(sourceKind))) {
+                return Optional.of(new Scoped(kind, label, from));
+            }
+            if (sourceKind == null && scoped.values().stream().map(Scoped::kind).distinct().count() == 1) {
+                return scoped.values().stream().findFirst();
+            }
+            return Optional.empty();
+        }
+
+        /** Every kind some definition of the field names. */
+        public Stream<String> kinds() {
+            return Stream.concat(Stream.ofNullable(kind), scoped.values().stream().map(Scoped::kind));
+        }
+    }
+
+    /**
+     * @param kind the kind of the referenced entity
+     * @param label the label in the linked-entities panel
+     * @param from the kinds whose documents the field links from: the declaring pack's own
+     */
+    public record Scoped(String kind, String label, List<String> from) {
+
+        public Scoped {
+            from = from == null ? List.of() : List.copyOf(from);
         }
     }
 }

@@ -113,12 +113,13 @@ public class BuilderController {
     @PostMapping(path = "/shape", consumes = MediaType.APPLICATION_JSON_VALUE)
     public Shape shape(HttpServletRequest request, @RequestAttribute(Principal.ATTRIBUTE) Principal principal) throws IOException {
         byte[] body = read(request);
-        List<Sample> samples = parse(body).samples();
+        Request req = parse(body);
+        List<Sample> samples = req.samples();
         if (samples.isEmpty()) {
             throw bad("'samples' is required: a list of {name, document}");
         }
         LOG.info("builder shape: {} sample(s), {} bytes", samples.size(), body.length);
-        return shapes.infer(samples);
+        return shapes.infer(samples, req.kind());
     }
 
     /**
@@ -136,7 +137,7 @@ public class BuilderController {
             throw bad("send 'samples' (a list of {name, document}) or a 'shape' ({schema, roles})");
         }
         String kind = req.kind() == null || req.kind().isBlank() ? "sample" : req.kind();
-        Shape shape = req.shape() != null ? req.shape() : shapes.infer(req.samples());
+        Shape shape = req.shape() != null ? req.shape() : shapes.infer(req.samples(), req.kind());
         LOG.info("builder design: {} sample(s), {} bytes", req.samples().size(), body.length);
         return designer.design(shape, req.samples(), kind, previewer(principal));
     }
@@ -156,7 +157,7 @@ public class BuilderController {
         if (req.samples().isEmpty() && req.shape() == null) {
             throw bad("send a 'shape' ({schema, roles}) or 'samples' to infer one from");
         }
-        Shape shape = req.shape() != null ? req.shape() : shapes.infer(req.samples());
+        Shape shape = req.shape() != null ? req.shape() : shapes.infer(req.samples(), req.kind());
         List<PanelChoice> choices = designer.suggest(shape, req.samples(), req.path(), req.at());
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("path", req.path());

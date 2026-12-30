@@ -304,7 +304,7 @@ schemas:
       - { key: "graph.fields.<name>", type: map, meaning: "One linking field" }
       - { key: "graph.fields.<name>.kind", type: string, meaning: "The kind its values are ids of" }
       - { key: "graph.fields.<name>.label", type: string, default: none, meaning: "The link's label" }
-      - { key: "graph.fields.<name>.scope", type: string, default: all, meaning: "pack: a link in this pack's kinds only; all: everywhere" }
+      - { key: "graph.fields.<name>.scope", type: string, default: all, meaning: "pack: a link in this pack's kinds only, so unrelated packs may use one field name; all: everywhere" }
       - { key: graph.badges, type: map, default: "{}", meaning: "kind -> an expression whose text is shown beside a link to it, read from the target" }
       - { key: "graph.badges.<name>", type: string, meaning: "One kind's badge expression" }
       - { key: graph.impact, type: map, default: "{}", meaning: "What F8 (Impact) rolls up and sums" }

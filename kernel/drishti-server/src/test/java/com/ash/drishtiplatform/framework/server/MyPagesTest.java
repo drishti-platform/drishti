@@ -86,6 +86,10 @@ class MyPagesTest {
                 java.util.Map.of("COUNTERPARTY", java.util.Map.of("kind", "counterparty", "label", "Counterparty"), "X", "not a ref"))));
         org.junit.jupiter.api.Assertions.assertEquals(java.util.Map.of("COUNTERPARTY", java.util.Map.of("kind", "counterparty", "label", "Counterparty")), links);
         org.junit.jupiter.api.Assertions.assertEquals(java.util.Map.of(), com.ash.drishtiplatform.framework.server.api.CatalogController.links(java.util.Map.of()));
+        var scoped = com.ash.drishtiplatform.framework.server.api.CatalogController.links(java.util.Map.of("graph", java.util.Map.of("fields",
+                java.util.Map.of("COUNTERPARTY_ID", java.util.Map.of("kind", "borrower", "scope", "pack")))));
+        org.junit.jupiter.api.Assertions.assertEquals(java.util.Map.of("COUNTERPARTY_ID",
+                java.util.Map.of("kind", "borrower", "label", "COUNTERPARTY_ID", "scope", "pack")), scoped);
         mvc.perform(get("/api/v1/packs").header("Authorization", as("ana"))).andExpect(status().isOk()).andExpect(jsonPath("$[0].links").exists());
     }
 }

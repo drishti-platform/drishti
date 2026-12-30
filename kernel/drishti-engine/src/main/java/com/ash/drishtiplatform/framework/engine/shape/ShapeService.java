@@ -44,6 +44,14 @@ public final class ShapeService {
 
     /** The shape of {@code samples}; refuses more than {@code max-samples} or documents nested deeper than {@code max-depth}. */
     public Shape infer(List<Sample> samples) {
+        return infer(samples, null);
+    }
+
+    /**
+     * As {@link #infer(List)}, for samples of {@code sourceKind} records: a field a pack scopes to its own kinds ({@code scope: pack})
+     * is read as that pack's link only when the samples are of its kinds. Null: the kind is not known.
+     */
+    public Shape infer(List<Sample> samples, String sourceKind) {
         if (samples == null || samples.isEmpty()) {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, "no samples: send at least one document");
         }
@@ -58,7 +66,7 @@ public final class ShapeService {
             docs.add(s.document());
         }
         Facts root = new ShapeMerger(props).merge(names, docs);
-        SchemaWriter writer = new SchemaWriter(props, roles, docs);
+        SchemaWriter writer = new SchemaWriter(props, roles, docs, sourceKind);
         var schema = writer.write(root);
         return new Shape(schema, writer.roleByPath, report(names, writer));
     }

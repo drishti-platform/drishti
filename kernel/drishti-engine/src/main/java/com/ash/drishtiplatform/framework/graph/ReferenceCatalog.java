@@ -70,12 +70,13 @@ public final class ReferenceCatalog implements com.ash.drishtiplatform.framework
     }
 
     /**
-     * As {@link #kindOfField(String)}, in a document of {@code sourceKind}: empty when the field is scoped to other kinds (a pack's
-     * {@code scope: pack}), so world-economy's {@code JURISDICTION} is no link in a gleif entity. A null kind: the field's kind.
+     * As {@link #kindOfField(String)}, in a document of {@code sourceKind}: the definition of a pack that owns the kind
+     * ({@code scope: pack}), else the one for every kind, else empty, so world-economy's {@code JURISDICTION} is no link in a gleif
+     * entity. A null kind: see {@link GraphProperties.FieldRef#forKind}.
      */
     public Optional<String> kindOfField(String field, String sourceKind) {
         GraphProperties.FieldRef ref = field == null ? null : state.fields().get(field);
-        return ref == null || !ref.appliesTo(sourceKind) ? Optional.empty() : Optional.of(ref.kind());
+        return ref == null ? Optional.empty() : ref.forKind(sourceKind).map(GraphProperties.Scoped::kind);
     }
 
     /**
@@ -93,7 +94,7 @@ public final class ReferenceCatalog implements com.ash.drishtiplatform.framework
         }
         String kind = stem.replaceAll("(?<=[a-z0-9])(?=[A-Z])", "-").replace('_', '-').toLowerCase(java.util.Locale.ROOT);
         State s = state;
-        boolean known = s.fields().values().stream().anyMatch(r -> kind.equals(r.kind())) || s.patterns().stream().anyMatch(c -> kind.equals(c.kind()));
+        boolean known = s.fields().values().stream().flatMap(GraphProperties.FieldRef::kinds).anyMatch(kind::equals) || s.patterns().stream().anyMatch(c -> kind.equals(c.kind()));
         return known ? Optional.of(kind) : Optional.empty();
     }
 
@@ -101,14 +102,14 @@ public final class ReferenceCatalog implements com.ash.drishtiplatform.framework
     public java.util.SortedSet<String> kinds() {
         State s = state;
         java.util.SortedSet<String> out = new java.util.TreeSet<>();
-        s.fields().values().forEach(r -> out.add(r.kind()));
+        s.fields().values().stream().flatMap(GraphProperties.FieldRef::kinds).forEach(out::add);
         s.patterns().forEach(c -> out.add(c.kind));
         return out;
     }
 
     /** The configured fields that name entities of {@code kind} ({@code counterparty} for counterparties), sorted. */
     public List<String> fieldsNaming(String kind) {
-        return state.fields().entrySet().stream().filter(e -> kind.equals(e.getValue().kind())).map(Map.Entry::getKey).sorted().toList();
+        return state.fields().entrySet().stream().filter(e -> e.getValue().kinds().anyMatch(kind::equals)).map(Map.Entry::getKey).sorted().toList();
     }
 
     /**
@@ -125,8 +126,9 @@ public final class ReferenceCatalog implements com.ash.drishtiplatform.framework
             return out;
         }
         o.fields().forEach((field, value) -> {
-            GraphProperties.FieldRef ref = fields.get(field);
-            if (ref == null || !ref.appliesTo(self == null ? null : self.kind())) {
+            GraphProperties.FieldRef declared = fields.get(field);
+            GraphProperties.Scoped ref = declared == null ? null : declared.forKind(self == null ? null : self.kind()).orElse(null);
+            if (ref == null) {
                 return;
             }
             String label = ref.label() == null ? humanize(field) : ref.label();

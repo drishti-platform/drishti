@@ -394,22 +394,29 @@ public final class PackLoader {
             }
             for (Map.Entry<String, Object> e : map(graph.get("fields")).entrySet()) {
                 Map<String, Object> f = map(e.getValue());
-                Map<String, Object> props = new LinkedHashMap<>();
-                props.put("drishti.graph.fields." + e.getKey() + ".kind", f.get("kind"));
-                if (f.get("label") != null) {
-                    props.put("drishti.graph.fields." + e.getKey() + ".label", f.get("label"));
-                }
-                // scope: pack links the field from this pack's own kinds only (another pack's field of the same name stays data)
                 Object scope = f.get("scope");
-                if ("pack".equals(scope)) {
-                    for (int i = 0; i < owned.size(); i++) {
-                        props.put("drishti.graph.fields." + e.getKey() + ".from[" + i + "]", owned.get(i));
-                    }
-                } else if (scope != null && !"all".equals(scope)) {
+                if (scope != null && !"all".equals(scope) && !"pack".equals(scope)) {
                     throw new IllegalStateException("pack '" + pack.name() + "': graph field " + e.getKey() + " has scope '" + scope
                             + "'; the scope is pack (this pack's kinds) or all (every kind, the default)");
                 }
-                offer(claims, overrides, lineage, "field " + e.getKey(), pack.name(), props);
+                // scope: pack is this pack's own claim and property, linking from its own kinds only: another pack's field of the same
+                // name, scoped or not, stands beside it. A pack that owns no kinds has nothing to link from.
+                boolean scoped = "pack".equals(scope);
+                if (scoped && owned.isEmpty()) {
+                    continue;
+                }
+                String base = "drishti.graph.fields." + e.getKey() + (scoped ? ".scoped." + pack.name() : "");
+                Map<String, Object> props = new LinkedHashMap<>();
+                props.put(base + ".kind", f.get("kind"));
+                if (f.get("label") != null) {
+                    props.put(base + ".label", f.get("label"));
+                }
+                if (scoped) {
+                    for (int i = 0; i < owned.size(); i++) {
+                        props.put(base + ".from[" + i + "]", owned.get(i));
+                    }
+                }
+                offer(claims, overrides, lineage, "field " + e.getKey() + (scoped ? "@" + pack.name() : ""), pack.name(), props);
             }
             Map<String, Object> impact = map(graph.get("impact"));
             for (Object f : (List<Object>) impact.getOrDefault("follow", List.of())) {
@@ -551,7 +558,8 @@ public final class PackLoader {
         String winner = lineage.winner(prev.pack(), pack);
         if (winner == null) {
             throw new IllegalStateException(what + " is defined by both pack '" + prev.pack() + "' and pack '" + pack
-                    + "', which do not inherit from each other; declare it identically, or make one pack extend the other");
+                    + "', which do not inherit from each other; declare it identically, or make one pack extend the other"
+                    + (what.startsWith("field ") ? ", or give the field `scope: pack`" : ""));
         }
         String loser = winner.equals(pack) ? prev.pack() : pack;
         if (winner.equals(pack)) {

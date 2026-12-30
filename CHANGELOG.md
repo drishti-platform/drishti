@@ -31,6 +31,12 @@
 - **A form's rules are checked when a change is submitted, not only when it is applied** (breaking: the answer is 422 at submit). Both a
   change named field by field and a form's draft are checked on the record as it is now; a change that would be valid only after another,
   still queued, change is refused. A record that cannot be read is refused.
+- A field scoped to a pack (`scope: pack`) keeps its scope in `GET /packs` and in the screen designer's linked records, and shape
+  inference reads it for the samples' own kind: two packs' fields of one name no longer show as the first pack's.
+- **Two unrelated packs may use one field name.** A graph field with `scope: pack` is now that pack's own: it is claimed and stored under the
+  pack's name, so it stands beside another pack's field of the same name, scoped or not. A record follows the definition of the pack that owns
+  its kind, else the definition for every kind, else the value is plain data. Two definitions for every kind that name different kinds are still
+  refused, and the message says to give the field `scope: pack`. Packs that set no scope behave as before.
 
 ## 2.9.11.i14 (2026-12-30; tag `v2.9.11.i_14`)
 

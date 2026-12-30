@@ -192,10 +192,12 @@ def default_plugin(c: dict, packs_dir: Path = PACKS) -> str | None:
 
 
 def graph_links(all_m: dict, pack: str, packs_dir: Path) -> dict[str, str]:
-    """Field name to the kind it links to: every pack's graph fields, then the pack's ancestors' and its own over them."""
+    """Field name to the kind it links to: every pack's graph fields (not another pack's ``scope: pack`` ones), then the pack's
+    ancestors' and its own over them."""
     links: dict[str, str] = {}
     for m in all_m.values():
-        links.update({f: v["kind"] for f, v in ((m.get("graph") or {}).get("fields") or {}).items() if isinstance(v, dict) and v.get("kind")})
+        links.update({f: v["kind"] for f, v in ((m.get("graph") or {}).get("fields") or {}).items()
+                      if isinstance(v, dict) and v.get("kind") and v.get("scope") != "pack"})
     own = all_m.get(pack) or {}
     for m in R._ancestors(Path(packs_dir), own) + [own]:
         links.update({f: v["kind"] for f, v in ((m.get("graph") or {}).get("fields") or {}).items() if isinstance(v, dict) and v.get("kind")})

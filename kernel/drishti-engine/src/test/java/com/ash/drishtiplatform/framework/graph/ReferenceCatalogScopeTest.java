@@ -33,8 +33,10 @@ class ReferenceCatalogScopeTest {
     static ReferenceCatalog catalog() {
         StandardEnvironment env = new StandardEnvironment();
         env.getPropertySources().addFirst(new MapPropertySource("packs", Map.of(
-                "drishti.graph.fields.JURISDICTION.kind", "jurisdiction", "drishti.graph.fields.JURISDICTION.label", "Country",
-                "drishti.graph.fields.JURISDICTION.from[0]", "party", "drishti.graph.fields.JURISDICTION.from[1]", "election",
+                "drishti.graph.fields.JURISDICTION.scoped.world-economy.kind", "jurisdiction",
+                "drishti.graph.fields.JURISDICTION.scoped.world-economy.label", "Country",
+                "drishti.graph.fields.JURISDICTION.scoped.world-economy.from[0]", "party",
+                "drishti.graph.fields.JURISDICTION.scoped.world-economy.from[1]", "election",
                 "drishti.graph.fields.LEI_GROUP.kind", "lei-group")));
         return new ReferenceCatalog(GraphProperties.of(env));
     }
@@ -51,5 +53,26 @@ class ReferenceCatalogScopeTest {
         assertThat(c.kindOfField("JURISDICTION", "lei-entity")).isEmpty();
         assertThat(c.kindOfField("JURISDICTION")).contains("jurisdiction");          // no kind known: the field's kind
         assertThat(c.kindOfField("LEI_GROUP", "anything")).contains("lei-group");     // unscoped: every kind
+    }
+
+    /** Two packs' own definitions of one field name (a pack name may hold underscores) beside a definition for every kind. */
+    @Test
+    void theOwnPacksDefinitionWinsThenTheOneForEveryKind() {
+        StandardEnvironment env = new StandardEnvironment();
+        env.getPropertySources().addFirst(new MapPropertySource("packs", Map.of(
+                "drishti.graph.fields.COUNTERPARTY_ID.scoped.sa_cva_py.kind", "cva-exposures",
+                "drishti.graph.fields.COUNTERPARTY_ID.scoped.sa_cva_py.from[0]", "bacva-capital",
+                "drishti.graph.fields.COUNTERPARTY_ID.scoped.large_exposures_py.kind", "le-counterparties",
+                "drishti.graph.fields.COUNTERPARTY_ID.scoped.large_exposures_py.from[0]", "le-exposures",
+                "drishti.graph.fields.COUNTERPARTY_ID.kind", "party")));
+        ReferenceCatalog c = new ReferenceCatalog(GraphProperties.of(env));
+        assertThat(c.kindOfField("COUNTERPARTY_ID", "bacva-capital")).contains("cva-exposures");
+        assertThat(c.kindOfField("COUNTERPARTY_ID", "le-exposures")).contains("le-counterparties");
+        assertThat(c.kindOfField("COUNTERPARTY_ID", "trade")).contains("party");
+        assertThat(c.kindOfField("COUNTERPARTY_ID")).contains("party");
+        assertThat(c.kinds()).containsExactly("cva-exposures", "le-counterparties", "party");
+        assertThat(c.fieldsNaming("le-counterparties")).containsExactly("COUNTERPARTY_ID");
+        assertThat(c.discover(DataNode.of(Map.of("COUNTERPARTY_ID", "CP-001")), EntityRef.of("le-exposures", "LEE-1")))
+                .extracting(l -> l.target().kind()).containsExactly("le-counterparties");
     }
 }

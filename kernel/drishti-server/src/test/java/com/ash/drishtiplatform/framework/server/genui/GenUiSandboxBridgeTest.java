@@ -78,6 +78,7 @@ class GenUiSandboxBridgeTest {
     static final String ROW_VALUE = "LIMIT-SECRET-ROW-7";
     static final String SCRIPT = "drishti.render(drishti.h('div', {}, 'hi'));\n";
     static final String FRAME_JS = "/* frame runtime */ (function(){ 'use strict'; })();";
+    static final String NODES_JS = "/* node builder */ (function(){ 'use strict'; })();";
     static final String FRAME_CSS = "#root{margin:0}";
     static final String PRELUDE = "/* prelude */ 'use strict';";
 
@@ -184,6 +185,7 @@ class GenUiSandboxBridgeTest {
     /** The test's Elements files: the contract's vocabulary, a stand-in frame runtime, sheet and prelude, and their manifest. */
     static Map<String, byte[]> elementsFiles() {
         Map<String, byte[]> m = new LinkedHashMap<>();
+        m.put(SandboxFiles.NODES_JS, NODES_JS.getBytes(StandardCharsets.UTF_8));
         m.put(SandboxFiles.FRAME_JS, FRAME_JS.getBytes(StandardCharsets.UTF_8));
         m.put(SandboxFiles.FRAME_CSS, FRAME_CSS.getBytes(StandardCharsets.UTF_8));
         m.put(SandboxFiles.PRELUDE, PRELUDE.getBytes(StandardCharsets.UTF_8));
@@ -609,11 +611,11 @@ class GenUiSandboxBridgeTest {
     @Test
     void thePolicyIsTheContractsTextByteForByte() throws Exception {
         SandboxService.FrameAnswer a = sandbox.frame(token(mount(RIA)), good());
-        String contract = "default-src 'none'; script-src 'sha256-{frame.js}'; worker-src blob:; style-src 'sha256-{frame.css}'; "
+        String contract = "default-src 'none'; script-src 'sha256-{nodes.js}' 'sha256-{frame.js}'; worker-src blob:; style-src 'sha256-{frame.css}'; "
                 + "img-src 'none'; font-src 'none'; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; child-src 'none'; "
                 + "manifest-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors {anc}; sandbox allow-scripts; "
                 + "require-trusted-types-for 'script'; trusted-types drishti-boot; webrtc 'block'";
-        String expected = contract.replace("{frame.js}", b64sha(FRAME_JS)).replace("{frame.css}", b64sha(FRAME_CSS)).replace("{anc}", CONSOLE);
+        String expected = contract.replace("{nodes.js}", b64sha(NODES_JS)).replace("{frame.js}", b64sha(FRAME_JS)).replace("{frame.css}", b64sha(FRAME_CSS)).replace("{anc}", CONSOLE);
         assertThat(a.headers().get("Content-Security-Policy")).isEqualTo(expected);
         for (String never : List.of("unsafe-inline", "unsafe-eval", "wasm-unsafe-eval", "strict-dynamic", "report-uri", "report-to")) {
             assertThat(a.headers().get("Content-Security-Policy")).doesNotContain(never);
@@ -801,7 +803,8 @@ class GenUiSandboxBridgeTest {
             throw new AssertionError(e);
         }
         assertThat(html).startsWith("<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Limit curve</title><style>" + FRAME_CSS + "</style></head>");
-        assertThat(html).endsWith("<script>" + FRAME_JS + "</script></body></html>");
+        assertThat(html).as("the node builder, then the frame runtime: the last two scripts").endsWith("<script>" + NODES_JS + "</script><script>" + FRAME_JS + "</script></body></html>");
+        assertThat(html.indexOf(NODES_JS)).isLessThan(html.indexOf(FRAME_JS)).isGreaterThan(html.indexOf("id=\"drishti-bundle\""));
         assertThat(html).contains("<script type=\"application/json\" id=\"drishti-vocabulary\">").doesNotContain("\"never\"").doesNotContain("specialKinds");
     }
 
@@ -828,6 +831,14 @@ class GenUiSandboxBridgeTest {
         assertThat(broken.healthWords()).contains("does not match");
         assertThat(broken.now(SANDBOX).ok()).isFalse();
         assertThat(service(settings(), x -> null).status()).containsEntry("code", "BR-503");
+        Map<String, byte[]> noNodes = elementsFiles();                         // the split frame: a release without the node builder serves no frame
+        noNodes.remove(SandboxFiles.NODES_JS);
+        SandboxService withoutNodes = service(settings(), noNodes::get);
+        assertThat(withoutNodes.status()).containsEntry("ok", false).containsEntry("code", "BR-503");
+        assertThat(withoutNodes.healthWords()).contains(SandboxFiles.NODES_JS).contains("missing");
+        Map<String, byte[]> badNodes = elementsFiles();
+        badNodes.put(SandboxFiles.NODES_JS, "/* another builder */".getBytes(StandardCharsets.UTF_8));
+        assertThat(service(settings(), badNodes::get).healthWords()).as("checked against its manifest entry").contains(SandboxFiles.NODES_JS).contains("does not match");
         assertThat(broken.frame("x.y", good()).body()).isEqualTo("FRAME-503");
         assertThat(code(() -> broken.bridge(RIA, read("rows", 0, 1, Map.of())))).isEqualTo("BR-503");
         SandboxSettings prod = SandboxSettings.of(List.of("sutra", "code"), SANDBOX, CONSOLE, 60, 60, true, true, "chromium>=156", 3, 262_144, 5000, 3000, 480, 120, 6);

@@ -61,9 +61,13 @@ public final class FrameDocument {
         return alt.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;");
     }
 
-    /** The policy header, as the contract writes it (harness mode adds the audit script's hash to {@code script-src}, nothing else). */
-    static String policy(String frameJs, String frameCss, String audit, String anc) {
-        return "default-src 'none'; script-src " + SandboxFiles.policyHash(frameJs) + (audit == null ? "" : " " + SandboxFiles.policyHash(audit))
+    /**
+     * The policy header, as the contract writes it: {@code script-src} names the node builder and the frame runtime, in that order (harness
+     * mode adds the audit script's hash, nothing else).
+     */
+    static String policy(String nodesJs, String frameJs, String frameCss, String audit, String anc) {
+        return "default-src 'none'; script-src " + SandboxFiles.policyHash(nodesJs) + " " + SandboxFiles.policyHash(frameJs)
+                + (audit == null ? "" : " " + SandboxFiles.policyHash(audit))
                 + "; worker-src blob:; style-src " + SandboxFiles.policyHash(frameCss) + "; img-src 'none'; font-src 'none'; connect-src 'none'; media-src 'none'; "
                 + "object-src 'none'; frame-src 'none'; child-src 'none'; manifest-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors " + anc
                 + "; sandbox allow-scripts; require-trusted-types-for 'script'; trusted-types drishti-boot; webrtc 'block'";
@@ -94,7 +98,7 @@ public final class FrameDocument {
         } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
             throw new IllegalStateException(e);
         }
-        StringBuilder h = new StringBuilder(worker.length() + files.frameJs().length() + 8192);
+        StringBuilder h = new StringBuilder(worker.length() + files.nodesJs().length() + files.frameJs().length() + 8192);
         h.append("<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>").append(title(alt)).append("</title><style>").append(files.frameCss())
                 .append("</style></head>\n<body><div id=\"root\"></div>\n<script type=\"application/json\" id=\"drishti-config\">").append(block(config.toString()))
                 .append("</script>\n<script type=\"application/json\" id=\"drishti-vocabulary\">").append(files.vocabularyBlock())
@@ -103,6 +107,7 @@ public final class FrameDocument {
         if (harness) {
             h.append("<script>").append(files.audit()).append("</script>");
         }
+        h.append("<script>").append(files.nodesJs()).append("</script>");         // the one node builder first: the runtime builds with it
         h.append("<script>").append(files.frameJs()).append("</script></body></html>");
         return new Built(h.toString(), headers(files, p.anc(), harness));
     }
@@ -116,7 +121,7 @@ public final class FrameDocument {
         m.put("X-Content-Type-Options", "nosniff");
         m.put("Cross-Origin-Opener-Policy", "same-origin");
         m.put("Permissions-Policy", PERMISSIONS);
-        m.put("Content-Security-Policy", policy(files.frameJs(), files.frameCss(), harness ? files.audit() : null, anc));
+        m.put("Content-Security-Policy", policy(files.nodesJs(), files.frameJs(), files.frameCss(), harness ? files.audit() : null, anc));
         return m;
     }
 }

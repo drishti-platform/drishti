@@ -28,7 +28,8 @@ import java.util.List;
 import java.util.function.Function;
 
 /**
- * The frame's own files, from the vendored Elements release (L3 contract 1.0, section 4.4): the frame runtime {@code drishti_sandbox_frame.js}
+ * The frame's own files, from the vendored Elements release (L3 contract 1.0, section 4.4): the node builder {@code drishti_sandbox_nodes.js}
+ * (the first script of the frame document), the frame runtime {@code drishti_sandbox_frame.js}
  * and its sheet {@code drishti_sandbox_frame.css}, the worker prelude {@code drishti_sandbox_worker.js}, the vocabulary
  * {@code drishti_render-vocabulary-1.json} (the contract's {@code render-vocabulary-1.json}, byte for byte), and in harness mode the audit script {@code drishti_sandbox_audit.js}; each checked at start-up against
  * {@code drishti_sandbox_manifest.json} ({@code {contract, files: {name: sha256}}}). A missing file, a mismatch or another contract major
@@ -38,6 +39,8 @@ public final class SandboxFiles {
 
     public static final String MANIFEST = "drishti_sandbox_manifest.json";
     public static final String FRAME_JS = "drishti_sandbox_frame.js";
+    /** The one node builder, split out of the frame runtime (Elements s15/node-builder): inlined before it, its hash in {@code script-src}. */
+    public static final String NODES_JS = "drishti_sandbox_nodes.js";
     public static final String FRAME_CSS = "drishti_sandbox_frame.css";
     public static final String PRELUDE = "drishti_sandbox_worker.js";
     public static final String VOCABULARY = "drishti_render-vocabulary-1.json";
@@ -48,6 +51,7 @@ public final class SandboxFiles {
     private static final ObjectMapper JSON = new ObjectMapper();
 
     private final String problem;
+    private final String nodesJs;
     private final String frameJs;
     private final String frameCss;
     private final String prelude;
@@ -55,8 +59,9 @@ public final class SandboxFiles {
     private final String vocabularyBlock;
     private final JsonNode limits;
 
-    private SandboxFiles(String problem, String frameJs, String frameCss, String prelude, String audit, String vocabularyBlock, JsonNode limits) {
+    private SandboxFiles(String problem, String nodesJs, String frameJs, String frameCss, String prelude, String audit, String vocabularyBlock, JsonNode limits) {
         this.problem = problem;
+        this.nodesJs = nodesJs;
         this.frameJs = frameJs;
         this.frameCss = frameCss;
         this.prelude = prelude;
@@ -92,7 +97,7 @@ public final class SandboxFiles {
         if (!contract.equals("1") && !contract.startsWith("1.")) {
             return broken("the Elements sandbox files speak contract " + contract + ", this server " + SandboxSettings.CONTRACT);
         }
-        List<String> names = harness ? List.of(FRAME_JS, FRAME_CSS, PRELUDE, VOCABULARY, AUDIT) : List.of(FRAME_JS, FRAME_CSS, PRELUDE, VOCABULARY);
+        List<String> names = harness ? List.of(FRAME_JS, FRAME_CSS, PRELUDE, VOCABULARY, NODES_JS, AUDIT) : List.of(FRAME_JS, FRAME_CSS, PRELUDE, VOCABULARY, NODES_JS);
         String[] text = new String[names.size()];
         for (int i = 0; i < names.size(); i++) {
             String n = names.get(i);
@@ -111,7 +116,7 @@ public final class SandboxFiles {
                 return broken("the Elements sandbox file " + n + " is not UTF-8");
             }
         }
-        if (text[0].contains("</script") || text[1].contains("</style") || harness && text[4].contains("</script")) {
+        if (text[0].contains("</script") || text[1].contains("</style") || text[4].contains("</script") || harness && text[5].contains("</script")) {
             return broken("an Elements sandbox file would end its own element");
         }
         ObjectNode vocab;
@@ -125,16 +130,20 @@ public final class SandboxFiles {
         }
         JsonNode limits = vocab.path("limits");
         vocab.remove(List.of("_comment", "never", "specialKinds"));
-        return new SandboxFiles(null, text[0], text[1], text[2], harness ? text[4] : null, FrameDocument.block(vocab.toString()), limits.deepCopy());
+        return new SandboxFiles(null, text[4], text[0], text[1], text[2], harness ? text[5] : null, FrameDocument.block(vocab.toString()), limits.deepCopy());
     }
 
     private static SandboxFiles broken(String why) {
-        return new SandboxFiles(why, null, null, null, null, null, null);
+        return new SandboxFiles(why, null, null, null, null, null, null, null);
     }
 
     /** Why the files cannot be used, or null when they can. */
     public String problem() {
         return problem;
+    }
+
+    String nodesJs() {
+        return nodesJs;
     }
 
     String frameJs() {

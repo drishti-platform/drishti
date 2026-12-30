@@ -721,12 +721,15 @@ def create_app(settings: Settings) -> FastAPI:
     app.state.templates = templates
     from starlette.requests import ClientDisconnect
 
+    from core.compress_dynamic import CompressDynamic
     from core.csrf import BodyError, SameOrigin, gone, problem
 
     app.add_middleware(AuthGate)
     app.add_middleware(SameOrigin, allowed=settings.get("auth.allowed_origins") or ())    # before any session work
     app.add_middleware(SecurityHeaders)
     app.add_middleware(AppEngines)                       # every request reads its own app's engines
+    app.add_middleware(CompressDynamic, enabled=str(settings.get("console.compress.dynamic", True)).lower() in ("true", "1", "yes", "on"),
+                       min_bytes=int(settings.get("console.compress.min_bytes", 1024)))   # dynamic answers gzipped (core/compress_dynamic.py)
     app.add_middleware(_base_path.BasePath, base=base)   # the URL sub-path off what comes in, onto Location and cookie paths
     from core.launcher_stop import LauncherStop
 

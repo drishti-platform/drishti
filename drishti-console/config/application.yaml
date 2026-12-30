@@ -250,6 +250,10 @@ plugins:
   dirs: ""                   # more console plugin roots (the format-1 bridge): folders holding <module>/plugin.yaml, each absolute or starting with ${drishti.home}, a list or a comma-separated text; empty as shipped; an application's install fills it (it places the folder and sets this); a relative entry stops the start
 packs:
   deploy_max_mb: 50          # largest pack archive Admin → Packs → Deploy archive takes (the server's drishti.packs.deploy.max-archive-mb refuses the same way, 413)
+console:
+  compress:                  # dynamic answers (JSON, HTML, plain text, NDJSON, Arrow); static files have static.compress
+    dynamic: true            # gzip an answer for a caller that accepts it; never event streams, attachments or Range answers; false: as they are
+    min_bytes: 1024          # an answer whose length is known and smaller than this is sent as it is
 static:                      # the console's own static files (/static/...), served compressed
   compress: true             # answer a request that accepts br or gzip with the compressed file (Brotli when the brotli package is installed); false: bytes as they are
   compress_min_bytes: 1024   # smaller files are sent as they are

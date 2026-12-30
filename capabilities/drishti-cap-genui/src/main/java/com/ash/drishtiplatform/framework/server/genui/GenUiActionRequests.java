@@ -36,7 +36,7 @@ import java.util.Optional;
 public final class GenUiActionRequests {
 
     /** The kind of an action request in the change store. */
-    public static final String KIND = "@action";
+    public static final String KIND = com.ash.drishtiplatform.framework.server.edit.EditService.ACTION_REQUEST;
 
     private static final SecureRandom RANDOM = new SecureRandom();
 

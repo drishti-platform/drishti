@@ -502,7 +502,7 @@ public final class EditService {
 
     /** Approves a change awaiting approval (never your own unless the policy allows it); the last approval needed enqueues it. */
     public Map<String, Object> approve(Principal p, String id, String note) {
-        ChangeRequests.Request r = requests.get(id).orElseThrow(() -> new DrishtiException(ErrorCode.EDIT_NOT_FOUND, "no change " + id + " awaits approval"));
+        ChangeRequests.Request r = record(requests.get(id)).orElseThrow(() -> new DrishtiException(ErrorCode.EDIT_NOT_FOUND, "no change " + id + " awaits approval"));
         mayDecide(p, r);
         if (r.approvals().stream().anyMatch(a -> a.by().equals(p.user()))) {
             throw new DrishtiException(ErrorCode.EDIT_REFUSED, "you have approved " + id + " already: it needs another approver");
@@ -525,7 +525,7 @@ public final class EditService {
 
     /** Rejects a change awaiting approval, with a reason; the draft it came from is kept, marked. */
     public Map<String, Object> reject(Principal p, String id, String reason) {
-        ChangeRequests.Request r = requests.get(id).orElseThrow(() -> new DrishtiException(ErrorCode.EDIT_NOT_FOUND, "no change " + id + " awaits approval"));
+        ChangeRequests.Request r = record(requests.get(id)).orElseThrow(() -> new DrishtiException(ErrorCode.EDIT_NOT_FOUND, "no change " + id + " awaits approval"));
         mayDecide(p, r);
         if (reason == null || reason.isBlank()) {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, "say why it is rejected");
@@ -541,7 +541,7 @@ public final class EditService {
 
     /** The submitter withdraws a change that still awaits approval. */
     public Map<String, Object> withdraw(Principal p, String id) {
-        ChangeRequests.Request r = requests.get(id).orElse(null);
+        ChangeRequests.Request r = record(requests.get(id)).orElse(null);
         if (r == null) {
             if (log.get(id).isPresent()) {
                 throw new DrishtiException(ErrorCode.EDIT_CONFLICT, id + " is already in its lane: it can no longer be withdrawn");
@@ -558,6 +558,17 @@ public final class EditService {
         notice("withdrawn", r.change(), Map.of("state", ChangeRequests.WITHDRAWN, "by", p.user()));
         return answer(r.change(), ChangeRequests.WITHDRAWN);
     }
+
+    /**
+     * A record change of the queue, never a service-action request ({@link #ACTION_REQUEST}): those share the change store and are decided in
+     * the Approvals queue through the action pipeline, which checks them again with the requester's rights (KV-D1 D1-7).
+     */
+    private static Optional<ChangeRequests.Request> record(Optional<ChangeRequests.Request> r) {
+        return r.filter(x -> !ACTION_REQUEST.equals(x.change().kind()));
+    }
+
+    /** The kind under which a service-action request waits in the change store; no record kind can carry the {@code @}. */
+    public static final String ACTION_REQUEST = "@action";
 
     /** May this person decide on the request: an approver (the policy's roles, else the approve power or an administrator), never the submitter. */
     private void mayDecide(Principal p, ChangeRequests.Request r) {
@@ -738,7 +749,7 @@ public final class EditService {
     /** A change as this person may see it (values of fields masked for them shown masked), from the log or the approval queue. */
     public Map<String, Object> get(Principal p, String id) {
         Optional<EditLog.Row> row = log.get(id);
-        Optional<ChangeRequests.Request> req = requests.get(id);
+        Optional<ChangeRequests.Request> req = record(requests.get(id));
         Change c = row.map(EditLog.Row::change).or(() -> req.map(ChangeRequests.Request::change))
                 .orElseThrow(() -> new DrishtiException(ErrorCode.EDIT_NOT_FOUND, "no change " + id));
         if (!c.by().equals(p.user()) && !entitlements.mayOpen(p, c.kind())) {
@@ -754,6 +765,9 @@ public final class EditService {
                 || ChangeRequests.APPROVED.equals(state);
         if (queue) {
             for (ChangeRequests.Request r : requests.list(state == null || state.isBlank() ? null : state, kind, entity, limit)) {
+                if (ACTION_REQUEST.equals(r.change().kind())) {
+                    continue;                                          // a service-action request: the Approvals queue's action kind shows it
+                }
                 if (ChangeRequests.APPROVED.equals(r.state()) && !ChangeRequests.APPROVED.equals(state)) {
                     continue;                                          // an approved change is in its lane: the log row says the rest
                 }

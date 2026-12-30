@@ -66,18 +66,26 @@ public final class ArrowAnswers {
      */
     public static ResponseEntity<Object> negotiate(String accept, Map<String, Object> answer, String shape, String at) {
         if (wanted(accept)) {
-            Optional<byte[]> bytes = encode(answer, shape, at);
-            if (bytes.isPresent()) {
+            Optional<ArrowIpcWriter.Stream> table = prepare(answer, shape, at);
+            if (table.isPresent()) {                                  // written to the response batch by batch (ArrowStreamConverter), never whole
                 return ResponseEntity.ok().contentType(MediaType.parseMediaType(MEDIA)).header(HttpHeaders.CACHE_CONTROL, "no-store")
-                        .header(HttpHeaders.VARY, HttpHeaders.ACCEPT).body(bytes.get());
+                        .header(HttpHeaders.VARY, HttpHeaders.ACCEPT).body(table.get());
             }
         }
         return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).header(HttpHeaders.CACHE_CONTROL, "no-store")
                 .header(HttpHeaders.VARY, HttpHeaders.ACCEPT).body(answer);
     }
 
-    /** The answer as an Arrow stream with the rest of it in the schema's metadata; empty when the table cannot be written as Arrow. */
+    /** The answer as Arrow stream bytes with the rest of it in the schema's metadata; empty when the table cannot be written as Arrow. */
     public static Optional<byte[]> encode(Map<String, Object> answer, String shape, String at) {
+        return prepare(answer, shape, at).map(ArrowIpcWriter.Stream::bytes);
+    }
+
+    /**
+     * The answer as a table to stream ({@link ArrowIpcWriter.Stream}: the visible cells copied into columns, the rest of the answer in the
+     * schema's metadata, a dictionary chosen per column from this answer's cells); empty when the table cannot be written as Arrow.
+     */
+    public static Optional<ArrowIpcWriter.Stream> prepare(Map<String, Object> answer, String shape, String at) {
         if (answer == null) {
             return Optional.empty();
         }
@@ -136,7 +144,7 @@ public final class ArrowAnswers {
                 dictionaries.add(c);
             }
         }
-        return Optional.of(ArrowIpcWriter.write(cols, n, meta, dictionaries, booleans));
+        return Optional.of(new ArrowIpcWriter.Stream(cols, n, meta, dictionaries, booleans));
     }
 
     /** A list of lists named by {@code declared} into {@code cols}; the row count, or -1 when it cannot be written. */

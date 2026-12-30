@@ -102,7 +102,8 @@ public final class ArrowTestReader {
                 dictionaries.put(db.id(), values);
             } else if (m.headerType() == MessageHeader.RecordBatch) {
                 RecordBatch rb = (RecordBatch) m.header(new RecordBatch());
-                rows = (int) rb.length();
+                int batchRows = (int) rb.length();
+                rows += batchRows;                                    // a stream of several batches: the columns go on where the last ended
                 int b = 0;
                 for (int c = 0; c < names.size(); c++) {
                     long nulls = rb.nodes(c).nullCount();
@@ -112,7 +113,7 @@ public final class ArrowTestReader {
                     boolean text = types.get(c) == Type.Utf8 && !dict;
                     var first = rb.buffers(b++);
                     var second = text ? rb.buffers(b++) : null;
-                    for (int r = 0; r < rows; r++) {
+                    for (int r = 0; r < batchRows; r++) {
                         boolean valid = nulls == 0 || (body.get((int) validity.offset() + (r >> 3)) >> (r & 7) & 1) == 1;
                         if (!valid) {
                             col.add(null);
@@ -132,10 +133,11 @@ public final class ArrowTestReader {
                             col.add(body.getDouble((int) first.offset() + r * 8));
                         }
                     }
-                    out.put(names.get(c), col);
+                    out.computeIfAbsent(names.get(c), k -> new ArrayList<>()).addAll(col);
                 }
             }
         }
+        names.forEach(n -> out.computeIfAbsent(n, k -> new ArrayList<>()));
         if (!ended) {
             throw new IllegalStateException("no end-of-stream marker");
         }

@@ -452,10 +452,8 @@ public class PivotController implements PivotSessions {
                     start(res, "application/x-ndjson; charset=utf-8", base + ".jsonl");
                     PivotExport.jsonl(a, counting(res.getOutputStream(), size));
                 } else if ("arrow".equals(format)) {
-                    byte[] arrow = arrow(a);
                     start(res, "application/vnd.apache.arrow.stream", base + ".arrow");
-                    res.getOutputStream().write(arrow);
-                    size[0] = arrow.length;
+                    arrow(a).writeTo(counting(res.getOutputStream(), size));
                 } else {
                     start(res, "text/csv; charset=utf-8", base + ".csv");
                     PivotExport.csv(a, counting(res.getOutputStream(), size), String.valueOf(body.getOrDefault("shape", "cells")), d, bom);
@@ -496,9 +494,9 @@ public class PivotController implements PivotSessions {
     }
 
     /** The answer's cells as an Arrow stream: one record per cell and measure (row, column, coordinates, measure, value, members). */
-    static byte[] arrow(Map<String, Object> a) {
+    static ArrowIpcWriter.Stream arrow(Map<String, Object> a) {
         Cells c = cells(a);
-        return ArrowIpcWriter.write(c.columns(), c.rows(), Map.of("provenance", String.valueOf(a.get("provenance")), "source", String.valueOf(a.get("source"))));
+        return ArrowIpcWriter.stream(c.columns(), c.rows(), Map.of("provenance", String.valueOf(a.get("provenance")), "source", String.valueOf(a.get("source"))));
     }
 
     /** An answer's cells as columns: what the Arrow export writes and what Arrow Flight sends for {@code form: pivot}. */

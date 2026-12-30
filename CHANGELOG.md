@@ -168,6 +168,18 @@
   (`drishti.events.client.sign-in: id-token`), otherwise the server mints with its application key (`key`); the two never mix, and an ID token that
   has run out means signing in again, never a key ticket. Admin → Health has an Events line: off, connected, unreachable or misconfigured, with the
   sign-in named. If the Events server refuses or cannot be reached, the console works as before.
+- **Arrow answers are streamed in batches.** Every Arrow table answer is written to the response as record batches of at most 65,536
+  rows (chunked, no `Content-Length`), from one capped, reused set of off-heap buffers per answer, so a large answer no longer sits whole on
+  the heap; a fixed-size list of doubles is a column type. Answers of up to 65,536 rows are byte-identical to before; VaR contributions and
+  the scenario matrix are bit-equal (`ArrowAnswersBitEqualTest`). Server VaR and every server computation are unchanged.
+  Batches are sized by row width (about 16 MiB each); one answer holds at most 64 MiB off-heap and all answers being sent 256 MiB (over it a
+  new answer is refused before its first byte, `503`); a reader slower than 10 minutes is cut off; an answer that fails after its first byte
+  is broken off without its end marker (the connection closes), never sent as a valid shorter table.
+- **Forwarded answers are byte-safe.** The placement guard and a BI run's forwarding ask the node that runs the work with the caller's own
+  `Accept` and body type and pass its answer back byte for byte with its `Content-Type` and `Content-Encoding`; before, the placement guard
+  re-labelled every forwarded answer as JSON text, which corrupted a binary (Arrow) answer. An engine's forwarding asks the same way, and the three forwarders pass the
+  answer's headers back through one copier (`Vary`, `Cache-Control`, `Content-Disposition`, `Location`, `Retry-After` included; the
+  connection's own headers never).
 
 ## 2.9.11.i14 (2026-12-30; tag `v2.9.11.i_14`)
 

@@ -835,6 +835,22 @@ and **the search page**.
 - an answer holding anything else (an object or a list in a cell, a column mixing text and numbers, a NaN, a key both null and left out)
   is sent as JSON, with `200`: the caller reads the `Content-Type`.
 
+**The stream on the wire.** One writer makes every Arrow answer of the server: schema (with the metadata above), the dictionaries once,
+then **record batches of at most 65,536 rows** (fewer when rows are wide: a batch aims at 16 MiB), then the end of stream. It writes to the
+response as it goes: the answer is chunked (no `Content-Length`), and the server holds one batch of off-heap buffers at a time, whatever the
+row count (reused and zeroed from batch to batch, given back when the answer ends or the caller goes away). One answer may hold at most
+64 MiB and all answers being sent together 256 MiB: an answer that would not fit is refused before its first byte (`503`, busy, in words), and
+a caller that takes more than 10 minutes to read one is cut off. An answer that fails after its first byte is **broken off**: the connection
+is closed without the end-of-stream marker, so the reader sees an error, never a valid table with fewer rows. A table of 200,000 rows
+is four batches; every Arrow reader (Arrow JS, pyarrow, Arrow Java, DuckDB) reads them as one table. Besides the cell types above, a column
+may be a **fixed-size list of doubles** (a vector a row, such as a P&L path). Values are delivered, never changed: a VaR contribution or a
+scenario matrix answer is bit for bit the figure the server computed, in Arrow as in JSON.
+
+**Rights and masks come first.** The writer is given only the rows and columns the person may see, after entitlements, row rules, masks
+and mnemonic switches: the visible cells are copied into fresh buffers, a dictionary holds the values of this answer only, and a null or
+masked cell has zeroed bytes, so a hidden value never travels inside the stream. On a cluster, an answer forwarded to the node that runs the
+work comes back byte for byte, with its own `Content-Type` and `Content-Encoding`; the node is asked with the caller's own `Accept`.
+
 The console passes the server's Arrow through unchanged and writes no Arrow of its own: when the server answers JSON (an answer given in
 time by a BI run, a table Arrow is not written with) the browser gets that JSON, which `Drishti.fetchTable` reads as well. A Python
 program reads Drishti's data through Arrow Flight ([INTEGRATION_GUIDE.md](INTEGRATION_GUIDE.md)). In the browser, **`Drishti.fetchTable(url, opts)`** (`/static/js/drishti_table.js`) asks with
@@ -873,8 +889,9 @@ file named):
 DRISHTI_ARROW_BENCH=1 DRISHTI_ARROW_BENCH_ROWS=50000 pytest -s tests/test_arrow_bench_rupaka_browser.py                 # the BI grids
 ```
 
-Equality is tested in `drishti-server` `ArrowAnswersTest`, `tests/test_arrow_answer.py` (the console, negotiation and
-fallback).
+Equality is tested in `drishti-server` `ArrowAnswersTest`, `ArrowAnswersBitEqualTest` (VaR contributions and the matrix, bit for bit),
+`ArrowBatchedWriterTest` (batches, vectors, canary values, memory given back), `ForwardedAnswerBytesTest` and `PlacementClusterTest`
+(forwarded answers), and `tests/test_arrow_answer.py` (the console, negotiation and fallback).
 
 ### 2.7 Archives: zip and tarballs
 

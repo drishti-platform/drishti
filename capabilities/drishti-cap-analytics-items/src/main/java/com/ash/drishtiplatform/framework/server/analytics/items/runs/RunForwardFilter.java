@@ -31,15 +31,14 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
  * A run's own calls go to the node that holds it (docs/architecture/ARCHITECTURE.md §28 › BI runs: every BI query as a bounded, visible job (built in 2.6.7), section 13.2): {@code /api/v1/bi/runs/{id}/...} (result, cancel, export,
- * share, promote and the other actions) is forwarded whole to the run's node, for the caller (on-behalf-of: the same rights there), and its answer is passed
- * back unchanged. The node is the row's when this node can read the row (a shared identity database), else the one the id names ({@code r-<node>-...}).
+ * share, promote and the other actions) is forwarded whole to the run's node, for the caller (on-behalf-of: the same rights there), asked with the caller's own
+ * {@code Accept} and body type, and its answer is passed back unchanged: the bytes as they came, with their content type and encoding (an Arrow result stays one). The node is the row's when this node can read the row (a shared identity database), else the one the id names ({@code r-<node>-...}).
  * {@code GET /runs/{id}} is answered here when the row is readable here. A node that does not answer gives {@code 502 DRS-5052}: the run's state is unknown
  * until it returns. A request another node forwarded is answered here only (one hop).
  */
@@ -48,7 +47,6 @@ public final class RunForwardFilter extends OncePerRequestFilter {
     private static final String PREFIX = "/api/v1/bi/runs/";
     /** Paths under /runs/ that are not a run's id. */
     private static final Set<String> RESERVED = Set.of("events", "estimate", "settings", "schedules");
-    private static final Set<String> DROP = Set.of("connection", "keep-alive", "transfer-encoding", "content-length", "date", "server", "upgrade", "vary");
     private static final int MAX_BODY = 16 * 1024 * 1024;
 
     private final RunCluster cluster;
@@ -94,7 +92,7 @@ public final class RunForwardFilter extends OncePerRequestFilter {
         long t0 = System.nanoTime();
         PeerHttp.Answer a;
         try {
-            a = cluster.call(node, req.getMethod(), path, body, p, cluster.timeout());
+            a = cluster.call(node, req.getMethod(), path, body, req.getContentType(), req.getHeader("Accept"), p, cluster.timeout());
         } catch (IOException e) {
             log.record(node, "bi-run", "run", "failed", (System.nanoTime() - t0) / 1_000_000, path);
             NetCallFilter.problem(res, 502, "DRS-5052", "node " + node + " is not reachable: the state of run " + id
@@ -102,15 +100,7 @@ public final class RunForwardFilter extends OncePerRequestFilter {
             return;
         }
         log.record(node, "bi-run", "run", ForwardLog.outcome(a.status()), (System.nanoTime() - t0) / 1_000_000, path);
-        res.setStatus(a.status());
-        a.headers().forEach((k, v) -> {
-            String name = k.toLowerCase(Locale.ROOT);
-            if (!DROP.contains(name) && !name.startsWith("x-drishti-net") && !name.startsWith(":")) {
-                v.forEach(x -> res.addHeader(k, x));
-            }
-        });
-        res.getOutputStream().write(a.body() == null ? new byte[0] : a.body());
-        res.getOutputStream().flush();
+        com.ash.drishtiplatform.framework.server.net.ForwardedAnswers.write(res, a.status(), a.headers(), a.body());
     }
 
     /** A node this node has heard of (a dead one is still known: its runs answer "unknown", not "no such run"). */

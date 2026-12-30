@@ -198,7 +198,7 @@ class ArrowAnswersTest {
         assertThat(ArrowAnswers.negotiate(null, a, "rows", "rows").getBody()).isSameAs(a);
         var arrow = ArrowAnswers.negotiate("application/vnd.apache.arrow.stream, application/json;q=0.9", a, "rows", "rows");
         assertThat(arrow.getHeaders().getContentType().toString()).isEqualTo(ArrowAnswers.MEDIA);
-        assertThat(arrow.getBody()).isInstanceOf(byte[].class);
+        assertThat(arrow.getBody()).isInstanceOf(ArrowIpcWriter.Stream.class);                 // written batch by batch to the response
         var refused = ArrowAnswers.negotiate(ArrowAnswers.MEDIA, Map.of("columns", List.of(Map.of("name", "x")), "rows", List.of(List.of(List.of(1L)))), "rows", "rows");
         assertThat(refused.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
     }

@@ -171,7 +171,7 @@ public class MqController {
         if ("arrow".equalsIgnoreCase(f)) {
             @SuppressWarnings("unchecked")
             Map<String, Object> meta = (Map<String, Object>) a.body().get("meta");
-            byte[] bytes = ArrowIpcWriter.write(a.result().columns(), a.result().rows());
+            ArrowIpcWriter.Stream bytes = ArrowIpcWriter.stream(a.result().columns(), a.result().rows());
             return ResponseEntity.ok().contentType(MediaType.parseMediaType(DatasetController.ARROW))
                     .header("X-Bi-Layer", String.valueOf(meta.get("layer")))
                     .header("X-Bi-Rollup", meta.get("rollup") == null ? "" : String.valueOf(meta.get("rollup")))

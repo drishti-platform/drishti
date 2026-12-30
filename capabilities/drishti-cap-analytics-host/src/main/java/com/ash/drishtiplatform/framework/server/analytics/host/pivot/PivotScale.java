@@ -25,7 +25,6 @@ import com.ash.drishtiplatform.engines.analytics.scale.Progressive;
 import com.ash.drishtiplatform.engines.analytics.scale.ScanRates;
 import com.ash.drishtiplatform.framework.server.net.PeerCalls;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -76,7 +75,7 @@ public record PivotScale(Rollups rollups, AggregateAwareness awareness, Progress
                     throw new IllegalStateException("node " + node + " answered " + a.status() + ": " + (a.body().length() > 300
                             ? a.body().substring(0, 300) : a.body()));
                 }
-                return json.readValue(a.body().getBytes(StandardCharsets.UTF_8), Map.class);
+                return json.readValue(a.bytes(), Map.class);
             }
         };
     }

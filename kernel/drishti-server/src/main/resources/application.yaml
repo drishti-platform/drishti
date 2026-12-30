@@ -681,7 +681,7 @@ drishti:
           - POST /api/v1/ai/mcp/*/tools/*
           - POST /api/v1/bi/ai/*
       "[genui:use]":
-        description: "GenUI for outside agents (with read): search and read the fragment catalogue and describe the tables you may open, and dry-run the actions you are offered (every check, nothing submitted). List, read, view, store, replace and delete your own boards (a board is a Sutra text, never a row; without this scope a token does not see boards at all), and store and read application drafts (proposing and deciding stay a person's). Names and shapes only, never a row; needs drishti.genui.enabled."
+        description: "GenUI for outside agents (with read): search and read the fragment catalogue and describe the tables you may open, and dry-run the actions you are offered (every check, nothing submitted). List, read, view, store, replace and delete your own boards (a board is a Sutra text, never a row; without this scope a token does not see boards at all), and store and read application drafts (proposing and deciding stay a person's); read the language card and the offered Elements kinds, and stream a board frame by frame (a stream's ops stay the owner's board page's, never a token's). Names and shapes only, never a row; needs drishti.genui.enabled."
         allow:
           - GET /api/v1/genui/boards            # a read the scope opens: without it a token gets not found (a person's boards are theirs to hand over)
           - GET /api/v1/genui/boards/*
@@ -704,6 +704,9 @@ drishti:
           - POST /api/v1/genui/streams          # framed streaming: a head, panels one by one, the end; the end stores the user's own board (checked again)
           - POST /api/v1/genui/streams/*/panels
           - POST /api/v1/genui/streams/*/end
+          - GET /api/v1/genui/language          # the token's user's card facts (layers, offered kinds, AI on or off, limits, permissions)
+          - GET /api/v1/genui/elements          # the offered Elements kinds (search_elements, get_element): names, words and shapes, no row
+          - GET /api/v1/genui/elements/*
       "[genui:drive]":
         description: "GenUI drive and test for outside agents: open a version the token's user may see as a driven session (its files, its scenarios, synthetic rows made from the data contracts' samples for the tables offered to the user, never a lake row), make its writes as dry runs of the checks only (never submitted), and request that an approved version be promoted into a module (a person exports it). Needs drishti.genui.enabled."
         allow:
@@ -716,6 +719,7 @@ drishti:
         allow:
           - POST /api/v1/admin/ai/test
     token-never:                       # never for a token, whatever its scopes: tokens, users, sign-in, personal and collaboration state
+      - GET /api/v1/genui/streams/*/ops    # a stream's ops carry the panels' datasets: the owner's board page in the console reads them, never an agent's answer
       - POST /api/v1/genui/boards/*/save   # Save as Sutra: a person proposes in the console (an agent's board becomes a Sutra only by a person's decision)
       - POST /api/v1/genui/actions/*       # an action's submit: a person confirms the host's summary (an agent gets the dry run only)
       - POST /api/v1/genui/apps/*/versions/*/propose    # sharing an application: a person proposes it (an agent prepares the draft)
@@ -880,9 +884,6 @@ drishti:
       confirm:
         ttl: ${DRISHTI_GENUI_SANDBOX_CONFIRM_TTL:60}  # seconds a code panel's confirmation of a change stays open, 15 to 300
       harness: ${DRISHTI_GENUI_SANDBOX_HARNESS:false}  # test builds only: frames carry the containment audit script; refused on a site whose profile is production
-    elements:                        # the Elements kinds the elements layer offers to the tools (search_elements, get_element) and the language card
-      manifests: ${DRISHTI_GENUI_ELEMENTS_MANIFESTS:}  # kind manifests (drishti_kinds.json files or their folders, comma list); empty: the elements layer offers nothing and the card leaves it out
-      offered: ${DRISHTI_GENUI_ELEMENTS_OFFERED:}  # the kinds this site offers (comma list of el.<name>); empty: every kind its manifest marks offered
     streams:                         # framed streaming on the server (begin_ui, add_panel, end_ui on the Drishti backend; needs drishti.ai.enabled)
       max-open: ${DRISHTI_GENUI_STREAMS_MAX_OPEN:2}  # open streams a user may hold on a node; the next begin answers 429 RGK-196
       quiet-seconds: ${DRISHTI_GENUI_STREAMS_QUIET_SECONDS:30}  # a stream quiet this long ends (RCH-5043); at least 5

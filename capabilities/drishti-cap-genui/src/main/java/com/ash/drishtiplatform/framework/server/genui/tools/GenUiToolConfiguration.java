@@ -32,9 +32,8 @@ public class GenUiToolConfiguration {
 
     @Bean
     @ConditionalOnProperty(name = "drishti.genui.enabled", havingValue = "true")
-    GenUiElements genUiElements(@Value("${drishti.genui.elements.manifests:}") List<String> manifests,
-            @Value("${drishti.genui.elements.offered:}") List<String> offered) {
-        return GenUiElements.read(manifests, offered);
+    GenUiElements genUiElements(com.ash.drishtiplatform.framework.server.genui.GenUiElementsSource source) {
+        return new GenUiElements(source);                   // the server's one Elements source, the compiler's too (review S15 R1 2.1)
     }
 
     @Bean

@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.genui.tools;
 
+import com.ash.drishtiplatform.framework.server.genui.GenUiElementsSource;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -25,14 +26,14 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.TreeMap;
 import java.util.TreeSet;
 
 /**
- * The Elements kinds the {@code elements} layer offers (the tools' {@code search_elements} and {@code get_element}): read once at start from the
- * kind manifests ({@code drishti_kinds.json} of Drishti Elements, format 1) the setting {@code drishti.genui.elements.manifests} names. Only kinds
- * whose manifest says {@code genui: offered}, and that {@code drishti.genui.elements.offered} lists when it lists any, are offered; a kind marked
- * {@code not-offered} answers its {@code use} (the Core construct to write) and nothing else. A manifest holds no row: names, words and shapes.
+ * The Elements kinds the {@code elements} layer offers (the tools' {@code search_elements} and {@code get_element}), answered from the server's
+ * one Elements source ({@link GenUiElementsSource}: the manifest {@code drishti.genui.elements.manifest} names, held to
+ * {@code drishti.genui.elements.offered}; review S15 R1 2.1). The compiler of applications reads the same object, so a kind offered here is a
+ * kind that compiles and no other kind does. A kind marked {@code not-offered} answers its {@code use} (the Core construct to write) and nothing
+ * else. A manifest holds no row: names, words and shapes.
  *
  * <p>The answers are the shapes of the kit's own reading ({@code tools/sajha/drishti_rachana_genui/elements.py} of Drishti Rachana), so the two
  * backends of the tools answer alike.
@@ -42,72 +43,21 @@ public final class GenUiElements {
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final Set<String> OFFERED_CLASSES = Set.of("value", "expression", "data");
 
-    private final Map<String, Map<String, Object>> kinds;
-    private final Map<String, Path> folders;
-    private final Set<String> allow;
+    private final GenUiElementsSource source;
 
-    /** No manifests: the elements layer offers nothing (and the language card leaves it out). */
+    /** No manifest: the elements layer offers nothing (and the language card leaves it out). */
     public static GenUiElements none() {
-        return new GenUiElements(Map.of(), Map.of(), Set.of());
+        return new GenUiElements(GenUiElementsSource.none());
     }
 
-    GenUiElements(Map<String, Map<String, Object>> kinds, Map<String, Path> folders, Set<String> allow) {
-        this.kinds = kinds;
-        this.folders = folders;
-        this.allow = allow;
+    /** @param source the server's one Elements source (the compiler holds the same) */
+    public GenUiElements(GenUiElementsSource source) {
+        this.source = source == null ? GenUiElementsSource.none() : source;
     }
 
-    /**
-     * Reads the manifests; a file that cannot be read stops the start (a defect of the site's settings, never silently ignored).
-     *
-     * @param manifests the files or folders (a folder holds {@code drishti_kinds.json})
-     * @param offered   the kinds the site offers; empty: every kind its manifest offers
-     */
-    @SuppressWarnings("unchecked")
-    public static GenUiElements read(List<String> manifests, List<String> offered) {
-        Map<String, Map<String, Object>> kinds = new TreeMap<>();
-        Map<String, Path> folders = new TreeMap<>();
-        for (String m : manifests == null ? List.<String>of() : manifests) {
-            if (m == null || m.isBlank()) {
-                continue;
-            }
-            Path p = Path.of(m.strip());
-            if (Files.isDirectory(p)) {
-                p = p.resolve("drishti_kinds.json");
-            }
-            Map<String, Object> doc;
-            try {
-                doc = JSON.readValue(Files.readString(p), Map.class);
-            } catch (IOException | RuntimeException e) {
-                throw new IllegalArgumentException("drishti.genui.elements.manifests: " + p + " cannot be read as a kind manifest: " + e.getMessage(), e);
-            }
-            if (doc.get("kinds") instanceof List<?> list) {
-                for (Object o : list) {
-                    if (o instanceof Map<?, ?> k && k.get("kind") instanceof String name && name.startsWith("el.") && !kinds.containsKey(name)) {
-                        kinds.put(name, (Map<String, Object>) k);
-                        folders.put(name, p.toAbsolutePath().getParent());
-                    }
-                }
-            }
-        }
-        Set<String> allow = new TreeSet<>();
-        for (String k : offered == null ? List.<String>of() : offered) {
-            if (k != null && !k.isBlank()) {
-                allow.add(k.strip());
-            }
-        }
-        return new GenUiElements(Map.copyOf(kinds), Map.copyOf(folders), Set.copyOf(allow));
-    }
-
-    /** The kinds offered, sorted. */
+    /** The kinds offered, sorted: each one compiles. */
     public List<String> offered() {
-        List<String> out = new ArrayList<>();
-        kinds.forEach((k, e) -> {
-            if ("offered".equals(e.get("genui")) && (allow.isEmpty() || allow.contains(k))) {
-                out.add(k);
-            }
-        });
-        return out;
+        return source.offered();
     }
 
     /** Offered kinds matching the words (every kind for no words), best first, at most {@code limit} (1 to 25). */
@@ -115,7 +65,7 @@ public final class GenUiElements {
         String[] words = query == null || query.isBlank() ? new String[0] : query.toLowerCase(Locale.ROOT).strip().split("\\s+");
         List<Map.Entry<Integer, String>> hits = new ArrayList<>();
         for (String k : offered()) {
-            Map<String, Object> e = kinds.get(k);
+            Map<String, Object> e = source.entry(k);
             if (library != null && !library.isBlank() && !library.equals(e.get("library"))) {
                 continue;
             }
@@ -132,14 +82,14 @@ public final class GenUiElements {
         hits.sort(Map.Entry.<Integer, String>comparingByKey().thenComparing(Map.Entry.comparingByValue()));
         List<Map<String, Object>> out = new ArrayList<>();
         for (int i = 0; i < Math.min(hits.size(), Math.max(1, Math.min(limit <= 0 ? 10 : limit, 25))); i++) {
-            out.add(summary(kinds.get(hits.get(i).getValue())));
+            out.add(summary(source.entry(hits.get(i).getValue())));
         }
         return out;
     }
 
     /** One kind: {@code found: true} with its detail when offered; else {@code found: false} with its {@code use} when the manifest gives one. */
     public Map<String, Object> get(String kind) {
-        Map<String, Object> e = kinds.get(kind);
+        Map<String, Object> e = source.entry(kind);
         if (e == null || !offered().contains(kind)) {
             Map<String, Object> out = new LinkedHashMap<>();
             out.put("found", false);
@@ -150,7 +100,7 @@ public final class GenUiElements {
             }
             return out;
         }
-        return detail(e, folders.get(kind));
+        return detail(e, source.folder());
     }
 
     static Map<String, Object> summary(Map<String, Object> e) {

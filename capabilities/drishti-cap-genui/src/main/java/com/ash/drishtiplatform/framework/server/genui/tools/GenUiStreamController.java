@@ -65,10 +65,17 @@ public class GenUiStreamController {
     }
 
     @GetMapping("/{id}/ops")
-    public Map<String, Object> ops(@PathVariable String id, @RequestParam(name = "after", required = false, defaultValue = "0") int after,
+    public Map<String, Object> ops(@PathVariable String id, @RequestParam(name = "after", required = false, defaultValue = "0") long after,
             @RequestAttribute(Principal.ATTRIBUTE) Principal who) {
-        List<Map<String, Object>> ops = streams.ops(who, id, after);
-        return Map.of("stream", id, "after", after, "ops", ops, "next", after + ops.size());
+        GenUiStreams.Ops ops = streams.ops(who, id, after);
+        Map<String, Object> out = new java.util.LinkedHashMap<>();
+        out.put("stream", id);
+        out.put("after", after);
+        out.put("from", ops.from());                        // past after: the ops between were dropped (the board page reloads the board)
+        out.put("ops", ops.ops());
+        out.put("next", ops.next());
+        out.put("state", ops.state());
+        return out;
     }
 
     @ExceptionHandler(GenUiException.class)

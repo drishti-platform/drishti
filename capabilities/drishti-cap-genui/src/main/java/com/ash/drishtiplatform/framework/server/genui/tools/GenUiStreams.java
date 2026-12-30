@@ -48,7 +48,12 @@ import java.util.function.LongSupplier;
  *   <li><b>Session-scoped.</b> A stream belongs to the user who began it; another user's call answers {@code 404 RGK-195}, as an unknown or an
  *   ended one does. At most {@code maxOpen} open streams a user. Streams live in this node's memory: an agent keeps its calls on one node
  *   (the stream id says which), and a node that stops ends its streams.</li>
- *   <li><b>Time.</b> Each call first ticks every open stream, so a quiet agent's stream ends ({@code RCH-5043}) and is forgotten.</li>
+ *   <li><b>Time.</b> Each call first ticks every open stream, so a quiet agent's stream ends ({@code RCH-5043}); a finished stream is kept
+ *   {@link #KEEP_ENDED_MS} more so its board page reads the end op, then forgotten.</li>
+ *   <li><b>Ops are numbered and bounded</b> (review S15 R1 3.9): op {@code n} keeps its number for the stream's life, so a reader that asks
+ *   {@code after} never skips or repeats one; a reader that fell behind what was dropped is told ({@code from} past its {@code after}). A
+ *   stream keeps at most {@link #MAX_OPS} ops and {@link #MAX_STREAM_BYTES} bytes of them, and the node at most {@link #MAX_NODE_BYTES}
+ *   across every stream; the oldest go first.</li>
  *   <li><b>AI off.</b> With {@code drishti.ai.enabled} false nothing new is streamed ({@code RGK-215}); boards already made still open.</li>
  * </ul>
  */
@@ -61,6 +66,10 @@ public final class GenUiStreams {
         final StreamAssembler asm;
         final String title;
         final Deque<Map<String, Object>> ops = new ArrayDeque<>();
+        final Deque<Integer> sizes = new ArrayDeque<>();
+        long first;                                         // the number of the oldest op kept
+        long bytes;
+        long endedAt = -1;
         String state = "open";
 
         Open(String id, String owner, StreamAssembler asm, String title) {
@@ -72,6 +81,15 @@ public final class GenUiStreams {
     }
 
     static final int MAX_OPS = 2000;
+    /** Bytes of ops one stream keeps (its panels' datasets included). */
+    static final long MAX_STREAM_BYTES = 4L * 1024 * 1024;
+    /** Bytes of ops this node keeps across every stream of every user. */
+    static final long MAX_NODE_BYTES = 32L * 1024 * 1024;
+    /** How long a finished stream is kept for its board page to read the end. */
+    static final long KEEP_ENDED_MS = 60_000;
+
+    /** A reader's ops: the ops numbered {@code from} to {@code next - 1}; {@code from > after} when the ones between were dropped. */
+    public record Ops(List<Map<String, Object>> ops, long from, long next, String state) {}
 
     private final GenUiCheck check;
     private final GenUiBoardView views;
@@ -84,6 +102,8 @@ public final class GenUiStreams {
     private final LongSupplier clock;
     private final SecureRandom random = new SecureRandom();
     private final Map<String, Open> open = new ConcurrentHashMap<>();
+    private final Object opening = new Object();
+    private long nodeBytes;
 
     public GenUiStreams(GenUiCheck check, GenUiBoardView views, GenUiBoards boards, GenUiAudit audit, ObjectMapper json, StreamLimits limits, int maxOpen,
             boolean ai, LongSupplier clock) {
@@ -108,21 +128,29 @@ public final class GenUiStreams {
         if (body == null || !(body.get("head") instanceof Map<?, ?> head)) {
             throw GenUiException.bad("head is required: the Sutra's head frame (rachana, sutra, version, title, data ...)");
         }
-        long mine = open.values().stream().filter(o -> o.owner.equals(who.user())).count();
-        if (mine >= maxOpen) {
-            throw new GenUiException(429, "RGK-196", "at most " + maxOpen + " open streams a user: end one with end_ui first");
-        }
         String id = newId();
         StreamAssembler asm = new StreamAssembler(text -> compile(who, id, text), limits);
         String title = body.get("title") instanceof String t ? t.strip() : "";
         Open o = new Open(id, who.user(), asm, title.length() > 200 ? title.substring(0, 200) : title);
-        StreamStep step;
-        synchronized (o) {
-            step = asm.begin((Map<String, Object>) head, body.get("plan") instanceof List<?> p ? p : null, clock.getAsLong());
-            keep(o, step);
-        }
-        if ("open".equals(step.state())) {
+        synchronized (opening) {                            // the count and the place are taken together: two begins never both pass the limit
+            long mine = open.values().stream().filter(x -> x.owner.equals(who.user()) && "open".equals(x.state)).count();
+            if (mine >= maxOpen) {
+                throw new GenUiException(429, "RGK-196", "at most " + maxOpen + " open streams a user: end one with end_ui first");
+            }
             open.put(id, o);
+        }
+        StreamStep step;
+        try {
+            synchronized (o) {
+                step = asm.begin((Map<String, Object>) head, body.get("plan") instanceof List<?> p ? p : null, clock.getAsLong());
+                keep(o, step);
+            }
+        } catch (RuntimeException e) {
+            forget(o);
+            throw e;
+        }
+        if (!"open".equals(step.state())) {
+            forget(o);
         }
         return answer(o, step);
     }
@@ -185,33 +213,47 @@ public final class GenUiStreams {
         return out;
     }
 
-    /** The ops of the caller's stream since {@code after} (its board page paints them); the owner only, never an agent's answer. */
-    public List<Map<String, Object>> ops(Principal who, String id, int after) {
+    /**
+     * The ops of the caller's stream numbered {@code after} and on (its board page paints them); the owner only, never an agent's answer (no
+     * token reaches it: {@code token-never}).
+     */
+    public Ops ops(Principal who, String id, long after) {
+        reap();
         Open o = mineAny(who, id);
         synchronized (o) {
+            long from = Math.max(Math.max(0, after), o.first);
             List<Map<String, Object>> all = new ArrayList<>(o.ops);
-            return all.subList(Math.min(Math.max(0, after), all.size()), all.size());
+            long next = o.first + all.size();
+            int skip = (int) Math.min(all.size(), from - o.first);
+            return new Ops(List.copyOf(all.subList(skip, all.size())), Math.min(from, next), next, o.state);
         }
     }
 
-    /** Ticks every open stream (a quiet one ends) and forgets the finished ones. */
+    /** Ticks every open stream (a quiet one ends) and forgets the ones finished more than {@link #KEEP_ENDED_MS} ago. */
     public void reap() {
         long now = clock.getAsLong();
         for (Open o : List.copyOf(open.values())) {
+            boolean gone;
             synchronized (o) {
                 if ("open".equals(o.state)) {
                     keep(o, o.asm.tick(now));
                 }
-                if (!"open".equals(o.state)) {
-                    open.remove(o.id);
-                }
+                gone = !"open".equals(o.state) && now - o.endedAt > KEEP_ENDED_MS;
+            }
+            if (gone) {
+                forget(o);
             }
         }
     }
 
     /** Open streams now (health and tests). */
     public int openCount() {
-        return open.size();
+        return (int) open.values().stream().filter(o -> "open".equals(o.state)).count();
+    }
+
+    /** Bytes of ops this node keeps now (tests). */
+    public synchronized long keptBytes() {
+        return nodeBytes;
     }
 
     // ---- helpers ---------------------------------------------------------------------------------------------------------
@@ -228,6 +270,9 @@ public final class GenUiStreams {
             return new StreamAssembler.Compiled(problems, view);
         } catch (GenUiException e) {
             return new StreamAssembler.Compiled(List.of(Map.of("code", e.code(), "severity", "error", "message", e.getMessage())), null);
+        } catch (RuntimeException | StackOverflowError e) {   // never a 500 from one frame: the frame is refused in words
+            return new StreamAssembler.Compiled(List.of(Map.of("code", "RCH-2001", "severity", "error", "message",
+                    "the frame could not be compiled" + (e instanceof StackOverflowError ? ": it is nested too deeply" : ""))), null);
         }
     }
 
@@ -248,13 +293,52 @@ public final class GenUiStreams {
         return o;
     }
 
-    private static void keep(Open o, StreamStep step) {
+    /** Keeps a step's ops under the stream's and the node's budgets; the caller holds the stream's lock. */
+    private void keep(Open o, StreamStep step) {
         o.state = step.state();
+        if (!"open".equals(o.state) && o.endedAt < 0) {
+            o.endedAt = clock.getAsLong();
+        }
         for (Map<String, Object> op : step.ops()) {
-            if (o.ops.size() >= MAX_OPS) {
-                o.ops.pollFirst();
+            int size = size(op);
+            synchronized (this) {
+                while (!o.ops.isEmpty() && (o.ops.size() >= MAX_OPS || o.bytes + size > MAX_STREAM_BYTES || nodeBytes + size > MAX_NODE_BYTES)) {
+                    o.ops.pollFirst();
+                    int gone = o.sizes.pollFirst();
+                    o.bytes -= gone;
+                    nodeBytes -= gone;
+                    o.first++;
+                }
+                if (size > MAX_STREAM_BYTES || nodeBytes + size > MAX_NODE_BYTES) {
+                    o.first++;                              // too large to keep at all (this stream holds none now): counted, a reader sees the gap
+                    continue;
+                }
+                o.ops.addLast(op);
+                o.sizes.addLast(size);
+                o.bytes += size;
+                nodeBytes += size;
             }
-            o.ops.addLast(op);
+        }
+    }
+
+    private void forget(Open o) {
+        if (open.remove(o.id, o)) {
+            synchronized (o) {
+                synchronized (this) {
+                    nodeBytes -= o.bytes;
+                }
+                o.ops.clear();
+                o.sizes.clear();
+                o.bytes = 0;
+            }
+        }
+    }
+
+    private int size(Map<String, Object> op) {
+        try {
+            return json.writeValueAsBytes(op).length;
+        } catch (Exception e) {
+            return 1024;
         }
     }
 

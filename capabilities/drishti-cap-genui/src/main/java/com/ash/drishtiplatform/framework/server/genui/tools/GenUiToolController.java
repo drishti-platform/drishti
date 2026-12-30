@@ -41,7 +41,8 @@ import org.springframework.web.bind.annotation.RestController;
  * <ul>
  *   <li>{@code GET /api/v1/genui/language}: the caller's card facts: the layers usable for this person now (sutra always; {@code elements}
  *   when the site offers it and at least one kind; {@code code} when the site offers it, its sandbox is healthy and the person holds
- *   {@code genui:code}), the Elements kinds offered, whether AI is on, the application limits. A layer that is off is absent, never "off"
+ *   {@code genui:code}), the Elements kinds offered, whether AI is on, the application limits, and the permissions the caller holds among
+ *   those their applications name ({@link #permissions}: what a driven session's reader starts with). A layer that is off is absent, never "off"
  *   (Rachana LEVEL-1.12 2.20.8); the kit writes the card from these facts with the same writer as its standalone backend;</li>
  *   <li>{@code GET /api/v1/genui/elements} ({@code query}, {@code limit}, {@code library}) and {@code GET /api/v1/genui/elements/{kind}}: the
  *   offered Elements kinds ({@link GenUiElements}); with the elements layer not usable for the caller they answer nothing
@@ -96,6 +97,33 @@ public class GenUiToolController {
         out.put("kinds", on.contains(GenUiLayers.ELEMENTS) ? elements.offered() : List.of());
         out.put("ai", ai ? "on" : "off");
         out.put("limits", limits);
+        out.put("permissions", permissions(who));
+        return out;
+    }
+
+    /**
+     * The permissions the caller holds among those the applications they see name (an application's {@code requires} and its pages'), and
+     * {@code genui:code} when held (review S15 R1 3.6): the reader a driven session starts as holds these and no more. Names only, sorted.
+     */
+    public List<String> permissions(Principal who) {
+        java.util.TreeSet<String> named = new java.util.TreeSet<>();
+        named.add(CODE_PERMISSION);
+        for (List<GenUiApps.Version> versions : apps.list(who).values()) {
+            for (GenUiApps.Version v : versions) {
+                named.addAll(v.capability().requires());
+                v.capability().pages().forEach(pg -> {
+                    if (pg.requires() != null) {
+                        named.add(pg.requires());
+                    }
+                });
+            }
+        }
+        List<String> out = new ArrayList<>();
+        for (String p : named) {
+            if (apps.holds(who, p)) {
+                out.add(p);
+            }
+        }
         return out;
     }
 

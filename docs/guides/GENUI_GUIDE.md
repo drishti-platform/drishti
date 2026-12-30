@@ -566,7 +566,7 @@ and no answer carries a row. The kit asks the server for what it must not decide
 
 - **The card** (`get_language`): `GET /api/v1/genui/language` answers the layers this person may use now, the Elements kinds offered, whether
   AI is on and the application limits. `sutra` is always there. `elements` is there when `drishti.genui.layers` has it and at least one
-  kind is offered (`drishti.genui.elements.manifests`, narrowed by `drishti.genui.elements.offered`). `code` is there when the layer is on,
+  kind is offered (the one Elements source: `drishti.genui.elements.manifest`, narrowed by `drishti.genui.elements.offered`; the compiler reads the same source). `code` is there when the layer is on,
   the sandbox site is healthy and the person holds `genui:code`. A layer that is off is left out of the card, never described as off.
 - **Elements kinds** (`search_elements`, `get_element`): `GET /api/v1/genui/elements` and `/elements/{kind}` answer the offered kinds
   (props by class, events, binds, data, alt, the option schema). A kind the manifest does not offer answers `404` with the Core construct to

@@ -19,18 +19,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
-import com.ash.drishtiplatform.framework.server.genui.tools.GenUiElements;
 import com.ash.drishtiplatform.framework.server.security.TokenVerifier;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -41,7 +37,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 /**
  * The tools' routes through the real front door (sign-in on, the AI layer off): the language card's facts (sutra only as shipped, AI off),
  * the elements routes refused while the elements layer is off (RGK-214), streaming refused with AI off (RGK-215) and an unknown stream
- * answered 404 RGK-195; nothing answered carries a row. The kind manifest reading is held to the offered/not-offered rule.
+ * answered 404 RGK-195; nothing answered carries a row.
  */
 @Tag("kernel")
 @SpringBootTest(properties = {"drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.settings.ticking=false", "drishti.genui.enabled=true",
@@ -89,25 +85,5 @@ class GenUiToolsFrontDoorTest {
         JsonNode panel = call(post("/api/v1/genui/streams/sxxxxxxxxxxxx/panels"), maya, Map.of("panel", Map.of("id", "p")), 404);
         assertThat(panel.path("error").path("code").asText()).isEqualTo("RGK-195");
         call(post("/api/v1/genui/streams/sxxxxxxxxxxxx/end"), maya, Map.of(), 404);
-    }
-
-    @Test
-    void aKindManifestOffersOnlyItsOfferedKindsAndNamesTheCoreConstructForTheOthers(@TempDir Path dir) throws Exception {
-        Files.writeString(dir.resolve("drishti_kinds.json"), """
-                {"format": 1, "kinds": [
-                  {"kind": "el.chart", "label": "Chart", "library": "chart", "genui": "offered", "doc": "a chart of a dataset",
-                   "options": {"type": {"class": "value", "type": "string"}, "render": {"class": "code-only"}}, "events": ["select"], "data": ["rows"]},
-                  {"kind": "el.wizard", "label": "Wizard", "library": "inputs", "genui": "not-offered", "use": "pages with next:"}
-                ]}
-                """);
-        GenUiElements all = GenUiElements.read(List.of(dir.toString()), List.of());
-        assertThat(all.offered()).containsExactly("el.chart");
-        assertThat(all.search("chart", 5, null)).singleElement().satisfies(h -> assertThat(h.get("props")).isEqualTo(List.of("type")));
-        Map<String, Object> chart = all.get("el.chart");
-        assertThat(chart.get("found")).isEqualTo(true);
-        assertThat(chart.get("code_only")).isEqualTo(List.of("render"));
-        assertThat(all.get("el.wizard")).containsEntry("found", false).containsEntry("use", "pages with next:");
-        assertThat(GenUiElements.read(List.of(dir.toString()), List.of("el.graph")).offered()).as("the site's list narrows the offer").isEmpty();
-        assertThat(GenUiElements.none().offered()).isEmpty();
     }
 }

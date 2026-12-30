@@ -77,6 +77,12 @@ public class JsonConfiguration {
         return new com.ash.drishtiplatform.framework.server.api.ViewJsonConverter();
     }
 
+    /** A table answer as an Arrow stream, written batch by batch to the response (data-transport design TR15-2). */
+    @Bean
+    public com.ash.drishtiplatform.framework.server.data.ArrowStreamConverter arrowStreamConverter() {
+        return new com.ash.drishtiplatform.framework.server.data.ArrowStreamConverter();
+    }
+
     /**
      * Rachana's ViewModel records say which members a writer leaves out with Rachana's own {@code @Include} (Rachana has no Jackson);
      * this reads it as Jackson's {@code @JsonInclude} with the same rule, so the API writes the same bytes as before the move

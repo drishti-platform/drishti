@@ -108,7 +108,7 @@ public class SqlController {
                     .header(HttpHeaders.CACHE_CONTROL, "no-store").header("X-Bi-Rows", Integer.toString(a.rows()))
                     .body(jsonl(a));
             case "arrow" -> ResponseEntity.ok().contentType(MediaType.parseMediaType(DatasetController.ARROW)).header(HttpHeaders.CACHE_CONTROL, "no-store")
-                    .header("X-Bi-Rows", Integer.toString(a.rows())).body(ArrowIpcWriter.write(a.columns(), a.rows()));
+                    .header("X-Bi-Rows", Integer.toString(a.rows())).body(ArrowIpcWriter.stream(a.columns(), a.rows()));
             default -> throw new MqException(MqException.Problem.of("DRS-9150", "format", "format is json, csv, jsonl or arrow"));
         };
     }

@@ -100,7 +100,7 @@ public class TransformInputController {
                     .header("X-Bi-Model", a.ref())
                     .header("X-Bi-As-Of", asOf)
                     .header(HttpHeaders.CACHE_CONTROL, "no-store")
-                    .body(ArrowIpcWriter.write(r.columns(), r.rows()));
+                    .body(ArrowIpcWriter.stream(r.columns(), r.rows()));
         }
         Map<String, Object> out = new LinkedHashMap<>();
         List<Map<String, Object>> cols = new ArrayList<>();

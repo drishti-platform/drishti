@@ -709,7 +709,7 @@ public class RunsController {
                 return ResponseEntity.ok().contentType(MediaType.parseMediaType(com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter.ARROW))
                         .header("X-Bi-Rows", Integer.toString(a.rows())).header("X-Bi-Run", o.run().id()).header("Drishti-Run", o.run().id())
                         .header(HttpHeaders.CACHE_CONTROL, "no-store")
-                        .body(com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter.write(a.columns(), a.rows()));
+                        .body(com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter.stream(a.columns(), a.rows()));
             }
             return ResponseEntity.ok().header("X-Bi-Run", o.run().id()).header("Drishti-Run", o.run().id()).header(HttpHeaders.CACHE_CONTROL, "no-store")
                     .body(a.body());

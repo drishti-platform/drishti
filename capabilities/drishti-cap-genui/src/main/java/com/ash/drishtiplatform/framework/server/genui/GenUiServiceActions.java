@@ -96,12 +96,21 @@ final class GenUiServiceActions {
 
     // ------------------------------------------------------------------------------------------------------------ the registry
 
-    /** The action with its handler, or empty (said once in the log) when no installed handler has the id. */
+    /**
+     * The action with its handler, or empty (said once in the log) when no installed handler has the id, or the handler belongs to another
+     * module ({@link ActionHandler#owner}): no manifest re-publishes another module's handler with its own rules.
+     */
     Optional<Handled> resolve(GenUiActions.Declared d) {
         ActionContract a = d.contract();
         Optional<ActionHandler> h = handlers.apply(a.handler());
         if (h.isEmpty()) {
             once(a.id() + "|nohandler", "GenUI action {} of module {} is not offered: no installed handler {}", a.id(), d.module(), a.handler());
+            return Optional.empty();
+        }
+        if (!d.module().equals(h.get().owner())) {
+            once(a.id() + "|owner|" + d.module(), "GenUI action {} of module {} is not offered: the handler {} belongs to module {}", a.id(), d.module(),
+                    a.handler(), h.get().owner());
+            return Optional.empty();
         }
         return h.map(x -> new Handled(d, x));
     }
@@ -198,7 +207,10 @@ final class GenUiServiceActions {
                 approval > 0 ? "four-eyes" : "none");
     }
 
-    /** Why the code layer's bridge may not run this action (contract 1.0 gives code no secret, file or records, and no job or upload), or null. */
+    /**
+     * Why the code layer's bridge may not run this action, or null. A service write is confirmed on the page with the server's own words and
+     * token, which the bridge cannot give; contract 1.0 gives code no secret, file or records input, and no job or upload. A compute may run.
+     */
     static String bridgeRefusal(ActionContract a) {
         if (!a.serviceAction()) {
             return null;
@@ -206,7 +218,10 @@ final class GenUiServiceActions {
         if (a.takes("secret") || a.takes("file") || a.takes("records")) {
             return "a code panel gives no secret, file or records input (contract 1.0)";
         }
-        return a.mode().equals("write") || a.mode().equals("compute") ? null : "a code panel starts no " + a.mode();
+        if (a.mode().equals("write")) {
+            return "a service action is confirmed on the page, not from a code panel";
+        }
+        return a.mode().equals("compute") ? null : "a code panel starts no " + a.mode();
     }
 
     // ------------------------------------------------------------------------------------------------------------ calls
@@ -385,10 +400,10 @@ final class GenUiServiceActions {
             verdict = "refused";
         } else if (a.mode().equals("write") && approval > 0) {
             String entity = h.handler().entity(c.input());
-            if (requests.waiting(a.id(), entity)) {
+            String busy = waitingFor(h, h.handler().subjects(c.input()));
+            if (busy != null) {
                 code = "ACT-409";
-                c.problems().add(new FormAnswer.FormProblem(null, "a request of this action for " + (entity == null ? "this subject" : entity)
-                        + " is already waiting for approval", "error"));
+                c.problems().add(new FormAnswer.FormProblem(null, "a request for " + busy + " is already waiting for approval", "error"));
                 verdict = "refused";
             } else {
                 String id = requests.add(a.id(), a.handler(), h.declared().module(), entity, c.input().plain(), c.reason(), p.user(), approval);
@@ -398,7 +413,8 @@ final class GenUiServiceActions {
                 verdict = "awaiting " + id + " needs=" + approval + policy(h);
             }
         } else {
-            ActionHandler.Outcome o = run(p, h, c.input());
+            Ran ran = run(p, h, c.input());
+            ActionHandler.Outcome o = ran.outcome();
             if (o.done()) {
                 Map<String, Object> e = effect(a, "done");
                 if (!o.words().isEmpty()) {
@@ -412,7 +428,7 @@ final class GenUiServiceActions {
             } else {
                 o.problems().forEach(pr -> c.problems().add(new FormAnswer.FormProblem(pr.field(), pr.message(), "error")));
                 code = "ACT-422";
-                verdict = "refused";
+                verdict = ran.failed() ? "failed" : "refused";
             }
         }
         FormAnswer core = FormAnswer.of("submit", c.problems(), effects);
@@ -428,12 +444,40 @@ final class GenUiServiceActions {
         return out;
     }
 
-    private ActionHandler.Outcome run(Principal p, Handled h, ActionHandler.Input in) {
+    /** What a handler's apply came to: its outcome, and whether it failed (threw something other than the service's refusal). */
+    private record Ran(ActionHandler.Outcome outcome, boolean failed) {}
+
+    /**
+     * The handler's apply, never throwing: the service's refusal is a refusal; anything else is a failure, answered honestly and logged with the
+     * exception's class only (a message could carry an input), so the caller always writes its one audit line.
+     */
+    private Ran run(Principal p, Handled h, ActionHandler.Input in) {
         try {
-            return h.handler().apply(p, in, ActionHandler.Run.NONE);
+            return new Ran(h.handler().apply(p, in, ActionHandler.Run.NONE), false);
         } catch (DrishtiException e) {
-            return ActionHandler.Outcome.refused(List.of(ActionHandler.Problem.of(null, e.getMessage())));
+            return new Ran(ActionHandler.Outcome.refused(List.of(ActionHandler.Problem.of(null, e.getMessage()))), false);
+        } catch (RuntimeException e) {
+            LOG.error("GenUI action {} failed in handler {} ({}); the change may be partly made", h.contract().id(), h.contract().handler(),
+                    e.getClass().getName());
+            return new Ran(ActionHandler.Outcome.refused(List.of(ActionHandler.Problem.of(null,
+                    "the service failed while making the change; it may be partly made: an administrator can see the server log"))), true);
         }
+    }
+
+    /**
+     * A subject of this request already named by a waiting request of the same module's actions (one access change at a time per user), or null.
+     * Read from the requests' subjects as kept ({@code entity}).
+     */
+    private String waitingFor(Handled h, List<String> subjects) {
+        if (subjects.isEmpty()) {
+            return null;
+        }
+        for (GenUiActionRequests.Request w : requests.list(ChangeRequests.AWAITING, null, null, 1_000)) {
+            if (h.declared().module().equals(w.module()) && w.entity() != null && subjects.contains(w.entity())) {
+                return w.entity();
+            }
+        }
+        return null;
     }
 
     // ------------------------------------------------------------------------------------------------------------ decisions
@@ -471,6 +515,10 @@ final class GenUiServiceActions {
                 if (!holds(p, h.contract().approveRequires())) {
                     throw new GenUiException(404, "ACT-404", "no such request");      // a request one may not decide is absent
                 }
+                if (action.equals("approve") && subjects(h, r).contains(p.user())) {
+                    audit.actionWritten(p, "genui.action.subject-approval-refused", r.action(), "request=" + id);
+                    throw new GenUiException(403, "ACT-412", "the approver cannot be a person the request changes");
+                }
                 if (action.equals("reject")) {
                     if (comment == null || comment.isBlank()) {
                         throw new GenUiException(422, "ACT-422", "say why it is rejected");
@@ -484,6 +532,20 @@ final class GenUiServiceActions {
             default -> throw new GenUiException(400, "ACT-400", "a request is approved, rejected or withdrawn");
         }
         return requests.get(id).orElseThrow();
+    }
+
+    /** Everyone a kept request changes, by its handler (its subject at least). */
+    private List<String> subjects(Handled h, GenUiActionRequests.Request r) {
+        List<String> out = new ArrayList<>();
+        if (r.entity() != null) {
+            out.add(r.entity());
+        }
+        try {
+            out.addAll(h.handler().subjects(read(h.contract(), JSON.valueToTree(Map.of("input", r.input())), false).input()));
+        } catch (RuntimeException e) {
+            // a kept request the contract no longer reads: its subject alone (and it will be closed as stale)
+        }
+        return out;
     }
 
     private void approve(Principal approver, GenUiActionRequests.Request r, Handled h, String note) {
@@ -510,16 +572,23 @@ final class GenUiServiceActions {
         }
         GenUiActionRequests.Request now = requests.approve(r.id(), approver.user(), note).orElseThrow();
         String verdict = now.approvals().size() + " of " + now.needed();
+        String notApplied = null;
         if (ChangeRequests.APPROVED.equals(now.state())) {
             Call c = read(h.contract(), JSON.valueToTree(Map.of("input", r.input())), false);
-            ActionHandler.Outcome o = run(requester, h, c.input());
-            verdict += o.done() ? " done" : " refused at apply";
-            if (!o.done()) {
-                LOG.warn("GenUI action request {} ({}) was approved but its handler refused it at apply", r.id(), r.action());
+            Ran ran = run(requester, h, c.input());
+            if (ran.outcome().done()) {
+                verdict += " done";
+            } else {
+                notApplied = ran.outcome().problems().stream().map(ActionHandler.Problem::message).findFirst().orElse("the service refused it");
+                verdict += ran.failed() ? " failed at apply" : " refused at apply";
+                requests.notApplied(r.id(), "approved, not applied: " + notApplied);   // the truth stays on the request
             }
         }
         audit.actionWritten(approver, "genui.action.approve", r.action(), "request=" + r.id() + " module=" + r.module() + " record=" + r.entity()
                 + " requester=" + r.by() + " verdict=" + verdict);
+        if (notApplied != null) {
+            throw new GenUiException(409, "ACT-409", "approved, but not applied: " + notApplied);
+        }
     }
 
     private static void closed(boolean ok) {

@@ -59,11 +59,15 @@ public final class GenUiActionApprovals implements ApprovalSource {
         return "Action request";
     }
 
+    /** How many requests are read for each item answered (the filter by person runs after the read). */
+    static final int READ_FACTOR = 10;
+
     @Override
     public List<Item> items(Principal p, int limit) {
         List<Item> out = new ArrayList<>();
         for (String state : List.of(ChangeRequests.AWAITING, ChangeRequests.REJECTED)) {
-            for (GenUiActionRequests.Request r : requests.list(state, null, null, limit)) {
+            // read past the others' requests: the person's own and those they decide are filtered here, so read a fixed multiple
+            for (GenUiActionRequests.Request r : requests.list(state, null, null, Math.min(1_000, Math.max(1, limit) * READ_FACTOR))) {
                 boolean mine = r.by().equals(p.user());
                 boolean decider = !mine && actions.mayDecideRequest(p, r.action());
                 if (mine || decider) {

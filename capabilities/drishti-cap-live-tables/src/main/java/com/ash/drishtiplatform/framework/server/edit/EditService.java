@@ -674,7 +674,7 @@ public final class EditService {
             return Optional.empty();
         }
         Optional<EditLog.Row> row = log.get(id);
-        Optional<ChangeRequests.Request> req = row.isPresent() ? Optional.empty() : requests.get(id);
+        Optional<ChangeRequests.Request> req = row.isPresent() ? Optional.empty() : record(requests.get(id));
         if (row.isEmpty() && req.isEmpty()) {
             return Optional.empty();
         }
@@ -703,7 +703,7 @@ public final class EditService {
 
     /** The change an id names (the edit log's, else the approval queue's). */
     private Optional<Change> change(String id) {
-        return log.get(id).map(EditLog.Row::change).or(() -> requests.get(id).map(ChangeRequests.Request::change));
+        return log.get(id).map(EditLog.Row::change).or(() -> record(requests.get(id)).map(ChangeRequests.Request::change));
     }
 
     /**
@@ -796,7 +796,9 @@ public final class EditService {
             out.add(view(p, r.change(), r, null));
         }
         for (ChangeRequests.Request r : requests.list(ChangeRequests.AWAITING, kind, entity, limit)) {
-            out.add(view(p, r.change(), null, r));
+            if (!ACTION_REQUEST.equals(r.change().kind())) {
+                out.add(view(p, r.change(), null, r));
+            }
         }
         out.sort((a, b) -> String.valueOf(b.get("at")).compareTo(String.valueOf(a.get("at"))));
         return out;

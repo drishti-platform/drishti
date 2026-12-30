@@ -66,6 +66,12 @@ public class UserActionHandlers {
             this.packs = packs;
         }
 
+        /** The kernel's own declarations ({@code kernel-contracts.yaml}) alone may name these handlers. */
+        @Override
+        public final String owner() {
+            return com.ash.drishtiplatform.framework.registry.ModuleManifest.CORE;
+        }
+
         @Override
         public String entity(Input in) {
             String u = in.text("username");

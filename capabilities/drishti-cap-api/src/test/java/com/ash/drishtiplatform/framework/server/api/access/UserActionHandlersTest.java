@@ -114,6 +114,9 @@ class UserActionHandlersTest {
         assertThat(low.approval(1)).isZero();
         assertThat(low.approvalSetting()).isEqualTo(AccessChangePolicy.SETTING);
         assertThat(new UserActionHandlers.SetEnabled(users, admin, entitlements, packs).approval(0)).isZero();
+        assertThat(new UserActionHandlers.SetRoles(users, admin, entitlements, packs, four).approval(0)).as("no contract drops four eyes").isEqualTo(1);
+        assertThat(new UserActionHandlers.SetPacks(users, admin, entitlements, packs, four).approval(0)).isEqualTo(1);
+        assertThat(new UserActionHandlers.SetRoles(users, admin, entitlements, packs, four).owner()).isEqualTo("core");
     }
 
     @Test

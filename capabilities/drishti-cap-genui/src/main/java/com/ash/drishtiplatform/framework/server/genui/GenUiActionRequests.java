@@ -87,10 +87,9 @@ public final class GenUiActionRequests {
         return out;
     }
 
-    /** Whether a request of this action about this entity already waits (one at a time: {@code ACT-409}). */
-    public boolean waiting(String action, String entity) {
-        String subject = entity == null || entity.isBlank() ? "-" : entity;
-        return store.list(ChangeRequests.AWAITING, KIND, subject, 200).stream().anyMatch(r -> action.equals(r.change().target()));
+    /** Keeps on an approved request why its change was not made (its state stays {@code approved}: the approvals were given). */
+    public boolean notApplied(String id, String words) {
+        return store.annotate(id, ChangeRequests.APPROVED, words);
     }
 
     /** Records one approval (compare-and-set); answers the request as it is now. */

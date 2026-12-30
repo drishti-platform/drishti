@@ -69,12 +69,16 @@ class GenUiServiceActionsTest {
         final List<String> applied = new CopyOnWriteArrayList<>();
         final List<String> seenSecrets = new CopyOnWriteArrayList<>();
         int approval = -1;
+        boolean explode;
+        boolean refuseAtApply;
 
         Recording(String id) {
             this.id = id;
         }
 
         @Override public String id() { return id; }
+
+        @Override public String owner() { return "core"; }
 
         @Override
         public List<Problem> check(Principal who, Input in) {
@@ -91,6 +95,12 @@ class GenUiServiceActionsTest {
 
         @Override
         public Outcome apply(Principal who, Input in, Run run) {
+            if (explode) {
+                throw new IllegalStateException("store down " + in.text("password"));
+            }
+            if (refuseAtApply) {
+                return Outcome.refused(List.of(Problem.of(null, "the user changed meanwhile")));
+            }
             applied.add(who.user() + ":" + in.text("username") + ":" + in.list("roles"));
             return Outcome.done("Changed " + in.text("username"));
         }
@@ -139,6 +149,7 @@ class GenUiServiceActionsTest {
     GenUiActionRequests requests;
     GenUiConfirmations confirmations;
     GenUiActions actions;
+    final List<GenUiActions.Declared> declared = new ArrayList<>();
 
     @BeforeEach
     void open() {
@@ -157,8 +168,8 @@ class GenUiServiceActionsTest {
         GenUiServiceActions services = new GenUiServiceActions(id -> Optional.ofNullable(handlers.get(id)), (who, module) -> true, requests, confirmations,
                 audit, people::get);
         GenUiActionsTest.Fake fake = new GenUiActionsTest.Fake();
-        List<GenUiActions.Declared> declared = List.of(new GenUiActions.Declared("core", SET_ROLES), new GenUiActions.Declared("core", RESET),
-                new GenUiActions.Declared("core", MANY), new GenUiActions.Declared("banking", GenUiActionsTest.explain()));
+        declared.addAll(List.of(new GenUiActions.Declared("core", SET_ROLES), new GenUiActions.Declared("core", RESET),
+                new GenUiActions.Declared("core", MANY), new GenUiActions.Declared("banking", GenUiActionsTest.explain())));
         actions = new GenUiActions(() -> declared, fake, fake, audit, () -> LocalDate.of(2026, 12, 29));
         actions.services(services);
     }
@@ -312,7 +323,7 @@ class GenUiServiceActionsTest {
         assertThat(many.applied).isEmpty();
         assertThat(actions.bridgeRefusal("kernel.users.set-roles-many")).isNotNull();
         assertThat(actions.bridgeRefusal("kernel.users.reset-password")).isNotNull();
-        assertThat(actions.bridgeRefusal("kernel.users.set-roles")).isNull();
+        assertThat(actions.bridgeRefusal("kernel.users.set-roles")).as("a service write is confirmed on the page").contains("confirmed on the page");
         assertThat(actions.bridgeRefusal("var-limit.explain-breach")).isNull();
         var contracts = actions.rachanaContracts();
         assertThat(contracts.get("kernel.users.set-roles")).isNotNull();
@@ -335,5 +346,58 @@ class GenUiServiceActionsTest {
             }
         }
         return String.join("\n", out);
+    }
+
+    @Test
+    void anotherModuleCannotRepublishAKernelHandler() {
+        declared.add(new GenUiActions.Declared("banking", contract("""
+                {id: banking.promote, title: Promote, handler: identity.users.set-roles, requires: [admin], confirm: Promote, approval: none,
+                 approve-requires: [viewer], input: {username: {type: text, required: true}, roles: {type: list, required: true}}}""")));
+        assertThat(actions.describe(ADA)).noneMatch(m -> "banking.promote".equals(m.get("id")));
+        assertThatThrownBy(() -> actions.confirm(ADA, "banking.promote", body("input", in("username", "eve", "roles", List.of("admin")))))
+                .satisfies(t -> assertThat(code(t)).isEqualTo("ACT-404"));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void nobodyTheRequestChangesMayApproveIt() {
+        Map<String, Object> sent = run(ADA, "kernel.users.set-roles", in("username", "bea", "roles", List.of("admin", "viewer")));
+        String id = (String) ((List<Map<String, Object>>) sent.get("changes")).get(0).get("request");
+        assertThatThrownBy(() -> actions.decideRequest(BEA, id, "approve", "me", false)).satisfies(t -> assertThat(code(t)).isEqualTo("ACT-412"));
+        assertThat(roles.applied).isEmpty();
+        assertThat(String.valueOf(events)).contains("genui.action.subject-approval-refused");
+        assertThat(actions.decideRequest(DOT, id, "approve", "ok", false).state()).isEqualTo(ChangeRequests.APPROVED);
+    }
+
+    @Test
+    void oneWaitingAccessRequestPerUserAcrossActions() {
+        run(ADA, "kernel.users.set-roles", in("username", "eve", "roles", List.of("analyst")));
+        Map<String, Object> again = run(BEA, "kernel.users.set-roles", in("username", "eve", "roles", List.of("viewer")));
+        assertThat(again.get("code")).isEqualTo("ACT-409");
+        assertThat(String.valueOf(again.get("answer"))).contains("eve");
+    }
+
+    @Test
+    void aFailureAtApplyIsAuditedAndAnsweredHonestly() {
+        roles.approval = 0;
+        roles.explode = true;
+        Map<String, Object> out = run(ADA, "kernel.users.set-roles", in("username", "eve", "roles", List.of("analyst")));
+        assertThat(out.get("code")).isEqualTo("ACT-422");
+        assertThat(String.valueOf(out.get("answer"))).contains("the service failed");
+        assertThat(String.valueOf(events)).contains("verdict=failed").doesNotContain("store down");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void approvedButNotAppliedKeepsTheTruthOnTheRequest() {
+        Map<String, Object> sent = run(ADA, "kernel.users.set-roles", in("username", "eve", "roles", List.of("analyst")));
+        String id = (String) ((List<Map<String, Object>>) sent.get("changes")).get(0).get("request");
+        roles.refuseAtApply = true;
+        assertThatThrownBy(() -> actions.decideRequest(BEA, id, "approve", "ok", false)).satisfies(t -> assertThat(code(t)).isEqualTo("ACT-409"))
+                .hasMessageContaining("the user changed meanwhile");
+        GenUiActionRequests.Request r = requests.get(id).orElseThrow();
+        assertThat(r.state()).isEqualTo(ChangeRequests.APPROVED);
+        assertThat(r.stateReason()).startsWith("approved, not applied: the user changed meanwhile");
+        assertThat(String.valueOf(events)).contains("refused at apply");
     }
 }

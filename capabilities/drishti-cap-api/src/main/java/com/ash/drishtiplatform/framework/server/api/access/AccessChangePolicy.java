@@ -48,9 +48,12 @@ public class AccessChangePolicy {
         }
     }
 
-    /** The approvals an access change asks for here, given the contract's. */
+    /**
+     * The approvals an access change asks for here: at least one whatever the contract declares (four eyes on roles and packs is the owner's
+     * rule, not a contract's choice); none only where the site's setting says so.
+     */
     public int approval(int declared) {
-        return lowered ? 0 : declared;
+        return lowered ? 0 : Math.max(1, Math.min(2, declared));
     }
 
     /** The setting's name when it lowered the approval, else null. */

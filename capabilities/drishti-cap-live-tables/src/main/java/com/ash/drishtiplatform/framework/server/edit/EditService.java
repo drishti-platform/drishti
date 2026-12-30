@@ -196,8 +196,8 @@ public final class EditService {
         List<Change> out = body.hasNonNull("draft") ? fromDraft(p, body) : List.of(explicit(p, body));
         for (Change c : out) {
             check(p, c);
-            if (!body.hasNonNull("draft")) {
-                formRules(c);                // a draft's values were checked while it was turned into changes
+            if (!"new".equals(c.origin("mode"))) {
+                formRules(c);                // on the record itself: a draft's "was" is the client's word
             }
         }
         return out;
@@ -375,6 +375,9 @@ public final class EditService {
         }
         List<EditableFields.Rule> rules = c.items().stream()
                 .map(i -> fields.find(c.kind(), EditPaths.field(i.path()), c.origin("sutra"), c.origin("panel")).orElseThrow()).toList();
+        if (rules.get(0).form().rules().isEmpty()) {
+            return;                          // nothing needs the record
+        }
         String invalid = EditHandler.invalid(c, rules, now.apply(c), today.get());
         if (invalid != null) {
             throw new DrishtiException(ErrorCode.FORM_INVALID, invalid);

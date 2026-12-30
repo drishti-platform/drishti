@@ -17,6 +17,9 @@
 
 ## 2.9.11.i14 (unreleased)
 
+- **A form's rules are checked when a change is submitted, not only when it is applied** (breaking: the answer is 422 at submit). Both a
+  change named field by field and a form's draft are checked on the record as it is now; a change that would be valid only after another,
+  still queued, change is refused. A record that cannot be read is refused.
 - **A worker engine is handed the host's whole hot file only when the caller sees every node.** Besides no row rule, no site `where` and no
   masked field, the caller's node grants on the engine must be absent or `all`; a caller limited by node grants alone gets a written copy of
   their own rows, as a caller with a row rule does.

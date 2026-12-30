@@ -281,7 +281,28 @@ class WriteBackFlowTest {
                         Map.of("field", "COMMENT", "to", "")));
         var refused = mvc.perform(post("/api/v1/changes").header("Authorization", tia).contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsString(over))).andReturn().getResponse();
-        assertThat(refused.getStatus()).isBetween(400, 499);
+        assertThat(refused.getStatus()).isEqualTo(422);
+        assertThat(refused.getContentAsString(StandardCharsets.UTF_8)).contains("above the project ceiling");
+    }
+
+    /** The draft says the task has a comment; the record has none: the rules read the record. */
+    @Test
+    void aDraftCannotPassTheRulesOnWhatItSaysTheRecordHeld() throws Exception {
+        String tia = as("tia", "planner");
+        JsonNode row = null;
+        for (JsonNode r : tasksForm(tia).path("rows")) {
+            if (row == null && r.path("values").path("comment").asText("").isBlank()) {
+                row = r;
+            }
+        }
+        assertThat(row).isNotNull();
+        String task = row.path("key").asText();
+        JsonNode draft = call("POST", "/api/v1/drafts", tia, Map.of("kind", "project-tasks", "id", "PRJ-ATLAS", "sutra", "project-desk",
+                "panel", "trades", "mode", "edit", "records", List.of(Map.of("record", task, "values", Map.of("estimate", 40_000),
+                        "was", Map.of("task_id", task, "comment", "agreed", "estimate", row.path("values").path("estimate").decimalValue())))), 201);
+        var refused = mvc.perform(post("/api/v1/changes").header("Authorization", tia).contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("draft", draft.path("draft").asText(), "reason", "x")))).andReturn().getResponse();
+        assertThat(refused.getStatus()).isEqualTo(422);
         assertThat(refused.getContentAsString(StandardCharsets.UTF_8)).contains("above the project ceiling");
     }
 

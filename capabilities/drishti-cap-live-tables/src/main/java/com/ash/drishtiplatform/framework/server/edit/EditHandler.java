@@ -19,6 +19,8 @@ import com.ash.drishtiplatform.api.AsOf;
 import com.ash.drishtiplatform.api.DataNode;
 import com.ash.drishtiplatform.api.EntityDocument;
 import com.ash.drishtiplatform.api.EntityRef;
+import com.ash.drishtiplatform.api.error.ErrorCode;
+import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.framework.engine.source.SourceRouter;
 import com.ash.drishtiplatform.framework.identity.AuditLog;
 import com.ash.drishtiplatform.rachana.model.Form;
@@ -36,6 +38,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.CompletionException;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import org.slf4j.Logger;
@@ -111,7 +114,13 @@ public final class EditHandler implements Lanes.Applier {
             end(row, node, epoch, EditLog.REFUSED, refusal, 0);
             return;
         }
-        DataNode now = current(c);
+        DataNode now;
+        try {
+            now = current(c);
+        } catch (DrishtiException e) {
+            end(row, node, epoch, EditLog.REFUSED, e.getMessage(), 0);
+            return;
+        }
         List<Map<String, Object>> moved = moved(c, now);
         if (!moved.isEmpty() && !c.override()) {
             end(row, node, epoch, EditLog.CONFLICTED, conflictWords(moved), 0);
@@ -284,7 +293,20 @@ public final class EditHandler implements Lanes.Applier {
         return out;
     }
 
-    /** The record as it is now, overlays and owned values laid over it; null when no source holds it. */
+    /** Whether a failed read says only that the record is not there to read, not that it could not be read. */
+    private static boolean notHeld(RuntimeException e) {
+        Throwable t = e instanceof CompletionException && e.getCause() != null ? e.getCause() : e;
+        if (!(t instanceof DrishtiException d) || "StandInNotHeld".equals(t.getClass().getSimpleName())) {
+            return false;
+        }
+        return d.errorCode() == ErrorCode.ENTITY_NOT_FOUND || d.errorCode() == ErrorCode.CONNECTOR_NOT_CONFIGURED
+                || d.errorCode() == ErrorCode.NO_SOURCE_FOR_KIND && String.valueOf(d.getMessage()).contains("no source serves kind");
+    }
+
+    /**
+     * The record as it is now, overlays and owned values laid over it; null when no source holds it. A record that cannot be read is
+     * refused: a rule with an empty operand would hold, and a change must not pass on values nobody saw.
+     */
     DataNode current(Change c) {
         AsOf asOf = c.businessDate().equals(today.get()) ? AsOf.LATEST : AsOf.of(c.businessDate());
         String rows = c.origin("rows");
@@ -310,7 +332,11 @@ public final class EditHandler implements Lanes.Applier {
                 return d.data();
             }
         } catch (RuntimeException e) {
-            LOG.debug("write-back: {} is not readable from a source ({}); checking against the overlays and owned values", c.key(), e.getMessage());
+            if (!notHeld(e)) {
+                LOG.warn("write-back: {} could not be read: {}", c.key(), e.getMessage());
+                throw new DrishtiException(ErrorCode.EDIT_REFUSED, c.key() + " could not be read, so the change cannot be checked: try again");
+            }
+            LOG.debug("write-back: {} is not held by a source ({}); checking against the overlays and owned values", c.key(), e.getMessage());
         }
         Map<String, Object> mine = new LinkedHashMap<>();
         DataNode out = DataNode.of(mine);

@@ -15,6 +15,10 @@
 -->
 # Changelog
 
+## 2.9.11.i15 (unreleased)
+
+- **`DRISHTI_MODULES_HOME` works on its own.** `tools/drishti.py` uses it, also for a folder outside the checkout, and gives the command groups of its modules; it says so in one `[NOTE]` line. Beside another folder variable naming a folder outside the checkout (an old `setx`) it is ignored with them, as before.
+
 ## 2.9.11.i14 (2026-12-30; tag `v2.9.11.i_14`)
 
 - **`doctor --acceptance` asks each kind as the server stores it.** A kind no connector carries (a result the module computes when asked) is skipped as `computed on demand: no stored record` only when its pack declares no connector for it either (a declared connector the server does not list is a warning); a kind its store's layout indexes for search (`search: true` or a type-ahead) is searched; any other stored kind is asked of DATA (`GET /api/v1/data/<kind>` and its count). Searchability and carriers come from the server (its connector list, each connector's effective `layout.<kind>.search`, the DATA list), not from pack files. A store that is running but degraded still fails and now says so with its health text (`is RUNNING, health DEGRADED: <reason>`) instead of "is not running". A store not running is skipped only when every kind it carries is filled by lake feeds on its lake that the server's feed list shows off with no run, and the server shows that lake empty (the store's health says `no such folder`, or no table of the lake exists); a running store is never skipped; a down or empty store fails in every other case. Acceptance fails when a pack did not load, an enabled connector or a store is not running, or a declared check fails. It also asks one record of each kind and reports a kind that returned none as a warning; a warning does not fail acceptance. Each warning is a `[WARN] <check>: <detail>` line, said before the PASS line (`PASS (<n> kind check(s) to review)`) and beside any failure; `--json` carries it as level `warn`. The operations guide says this, and that acceptance is run against the node holding the stores in a distributed placement.

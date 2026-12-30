@@ -2623,7 +2623,9 @@ file names this checkout as `drishti.home` (another copy's file is never taken),
 wins over them (`python tools/drishti.py --settings <settings folder>/dev.ini --profile qa start all`: the QA pair on 18580 and 17580;
 `--demo` is `--profile demo`). **The trust rule**: with no `--settings`, a `DRISHTI_HOME`, `DRISHTI_DATA_DIR`, `DRISHTI_MODULES_HOME`,
 `DRISHTI_LIB_PATH` or `DRISHTI_TMP_DIR` naming a folder outside this checkout (an old `setx`) is ignored by every command, in one `[WARN]`
-line; a settings file named with `--settings` may point anywhere. **`start` makes no data folder**: before setup it stops with
+line; a settings file named with `--settings` may point anywhere. One exception: **`DRISHTI_MODULES_HOME` set alone** (no other of these
+variables names a folder outside this checkout) is how you name the modules folder without a settings file; it is used, with one
+`[NOTE]` line, and the command groups of its modules (`cli:` in `module.yaml`) are there. **`start` makes no data folder**: before setup it stops with
 `[FAIL] this checkout is not set up ... Fix: <the setup line>`; `--demo` with no demo lake built stops with the `lake demo` line; `start
 all` checks the console's Python and both ports before the server starts, and gives the console the server's loopback address. Every
 failure is one `[FAIL] <what>: <why>. Fix: <command>` line (an unexpected one names a log file with the details; no traceback), and every
@@ -2648,7 +2650,8 @@ file**: its installer (`tools/app.py install` in its folder) writes `<settings f
 checkout. The install folder (`DRISHTI_HOME`) is `--home`, else `drishti.home` of the settings file, else `DRISHTI_HOME`, else the
 folder `tools/drishti.py` lives in; a named one must be an absolute path (a relative one is refused as relative); `--home` naming another
 folder is refused, a settings file or `DRISHTI_HOME` naming one is a WARNING and the tools' own folder is used. The data folder is `--data-dir`, else `drishti.data.dir` of the settings file, else `DRISHTI_DATA_DIR`, else
-`<home>/data`; the modules folder is `drishti.modules.home` of the settings file, else `DRISHTI_MODULES_HOME`, else `<home>/modules`; its `run/` (pid files), `logs/` and `tmp/` hold what a started process leaves. Drishti's own server jar (exactly one; `start` refuses two) is in
+`<home>/data`; the modules folder is `DRISHTI_MODULES_HOME`, else `drishti.modules.home` of the settings file, else `<home>/modules` (the module command
+groups of `drishti.py` come from the same folder); its `run/` (pid files), `logs/` and `tmp/` hold what a started process leaves. Drishti's own server jar (exactly one; `start` refuses two) is in
 `<home>/lib`; the site's jars (JDBC drivers, connector plugins) are in `<home>/lib/ext` (`drishti.lib.path`, `DRISHTI_LIB_PATH`), kept on an upgrade. **Java** is found in one order:
 `--java FILE`, `--java-home`, `drishti.java.home` of the settings file, `DRISHTI_JAVA_HOME`, `JAVA_HOME`, `java` on the `PATH`; a Java older than 25 is refused.
 

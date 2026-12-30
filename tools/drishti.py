@@ -1342,6 +1342,21 @@ def _fail_line(e, what: str = "", fix_args: str = "") -> str:
     return f"[FAIL] {text}"
 
 
+MODULES_HOME = "DRISHTI_MODULES_HOME"
+
+
+def drop_foreign_roots(environ, mine: dict, scratch: str) -> list[str]:
+    """The trust rule (``launch_rules.drop_foreign_vars``) with its one exception: ``DRISHTI_MODULES_HOME`` set ALONE is the way to name the
+    modules folder (its command groups, the servers this command starts), also outside this checkout; it then holds for the command as a
+    settings file's ``drishti.modules.home`` does. Beside any other foreign folder variable it is another copy's left-over (an old setx) and
+    goes with them. Returns the lines to print."""
+    trial = dict(environ)
+    said = launch_rules.drop_foreign_vars(trial, ROOT, mine, scratch)
+    if set(environ) - set(trial) == {MODULES_HOME}:
+        return [f"[NOTE] modules from {MODULES_HOME}={environ[MODULES_HOME]} (outside this checkout)"]
+    return launch_rules.drop_foreign_vars(environ, ROOT, mine, scratch)
+
+
 def main(argv: list[str] | None = None) -> int:
     """Runs one command (``_main``) with ``tempfile`` restored afterwards (a test calls main() in its own process)."""
     before = tempfile.tempdir
@@ -1382,7 +1397,7 @@ def _main(argv: list[str] | None = None) -> int:
             settings = default_settings()        # ~/drishti-envs/dev.ini of this checkout: no --settings needed on the command line
             mine = drishti_settings.read_all(settings) if settings else {}
             # a scratch folder, or the very folder this checkout's settings file names (a re-run), is kept (the console's rule too)
-            for line in launch_rules.drop_foreign_vars(os.environ, ROOT, mine, scratch):
+            for line in drop_foreign_roots(os.environ, mine, scratch):
                 print(line, file=sys.stderr)
         # --profile demo|samples|qa: a committed settings file of this install (config/profiles/<name>.ini), after --settings (it wins)
         lead = 0                                # only before the command: a command's own options are its own

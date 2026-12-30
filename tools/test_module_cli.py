@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import re
 import sys
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -99,6 +100,40 @@ def test_a_dmod_in_the_modules_folder_is_read_without_unpacking_and_the_highest_
     assert D.build_parser().parse_args(["zzgroup"]).group == "zzgroup"
     assert sorted(p.name for p in tmp_path.iterdir()) == ["zz-app-1.0.0.dmod", "zz-app-1.10.0.dmod"], "nothing is written beside the packages"
 
+
+
+def _outside(tmp_path, monkeypatch, capsys, *foreign: str) -> tuple[int, str, str]:
+    """``drishti.py zzgroup`` with ``DRISHTI_MODULES_HOME`` naming a folder outside this checkout and outside the temp folder (plus the
+    ``foreign`` folder variables naming such folders too), and no settings file of the caller's."""
+    mods, scratch, home = tmp_path / "mods", tmp_path / "scratch", tmp_path / "home"
+    for d in (mods, scratch, home):
+        d.mkdir()
+    module(mods, "alone-app", ["cli/zzcli.py"], files={"cli/zzcli.py": FAKE.replace("lambda a, extra: 0", "lambda a, extra: print('zz ran')")})
+    for name in ("DRISHTI_HOME", "DRISHTI_DATA_DIR", "DRISHTI_TMP_DIR", "DRISHTI_LIB_PATH"):
+        monkeypatch.delenv(name, raising=False)
+    for name in ("HOME", "USERPROFILE"):
+        monkeypatch.setenv(name, str(home))
+    monkeypatch.setattr(tempfile, "tempdir", str(scratch))
+    monkeypatch.setenv("DRISHTI_MODULES_HOME", str(mods))
+    for name in foreign:
+        monkeypatch.setenv(name, str(tmp_path / "old-copy"))
+    try:
+        code = D.main(["zzgroup"])
+    except SystemExit as e:
+        code = e.code
+    out, err = capsys.readouterr()
+    return code, out, err
+
+
+def test_drishti_modules_home_alone_gives_the_module_s_command_group(tmp_path, monkeypatch, capsys):
+    code, out, err = _outside(tmp_path, monkeypatch, capsys)
+    assert code == 0 and "zz ran" in out, err
+    assert "[NOTE] modules from DRISHTI_MODULES_HOME=" in err
+
+
+def test_beside_another_foreign_folder_variable_it_is_an_old_setx_and_ignored(tmp_path, monkeypatch, capsys):
+    code, _, err = _outside(tmp_path, monkeypatch, capsys, "DRISHTI_DATA_DIR")
+    assert code == 2 and "invalid choice" in err and "[WARN] DRISHTI_MODULES_HOME=" in err
 
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402

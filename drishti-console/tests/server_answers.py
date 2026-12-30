@@ -132,6 +132,50 @@ def shipped_part(mid: str, version: str) -> bytes | None:
     return module_zip(at[0]) if at is not None and at[1] == version else None
 
 
+def doors_of(mid: str, plugin: dict) -> list[dict]:
+    """The menu and card rows of ``GET /public/modules/doors`` for one module's plugin.yaml, as the server's table makes them (DeclaredDoors and
+    ModuleDoors: a route's path with its ``params:``, an ``open:`` entry through /doors/open, ``href``, else the ``cmd`` typed; a route the plugin
+    lacks is missing)."""
+    import re
+    from urllib.parse import quote
+
+    routes = {str(r.get("id")): str(r.get("path") or "") for r in plugin.get("routes") or [] if isinstance(r, dict)}
+    out = []
+    for kind, items, key in (("menu", plugin.get("menus") or [], "label"), ("card", (plugin.get("home") or {}).get("cards") or [], "title")):
+        for x in items:
+            if not isinstance(x, dict) or not x.get(key):
+                continue
+            row = {"module": mid, "kind": kind, "id": str(x[key]), "title": str(x[key]), "address": None, "state": "open", "reason": None, "fix": None}
+            if x.get("route"):
+                path = routes.get(str(x["route"]))
+                if path is None:
+                    row.update(state="missing", reason=f"console/plugin.yaml: the {kind} '{x[key]}' names the route {x['route']}; the plugin has no such route")
+                elif x.get("open"):
+                    row["address"] = f"/doors/open?module={quote(mid)}&kind={kind}&id={quote(str(x[key]))}"
+                else:
+                    params = x.get("params") or {}
+                    row["address"] = f"/m/{mid}" + re.sub(r"{(\w+)(\.\.\.)?}", lambda m: quote(str(params.get(m.group(1), "")), safe="/" if m.group(2) else ""), path)
+            elif x.get("href"):
+                row["address"] = str(x["href"])
+            elif x.get("cmd"):
+                row["address"] = "/go?q=" + quote(f"{x['cmd']} <GO>")
+            else:
+                row.update(state="missing", reason=f"console/plugin.yaml: the {kind} '{x[key]}' names no route, href or cmd")
+            out.append(row)
+    return out
+
+
+def shipped_doors(loaded) -> dict:
+    """``GET /public/modules/doors`` of a server with no module deployed: the shipped folder modules' menu and card doors."""
+    import yaml
+
+    rows = []
+    for mid, (folder, _, _) in _shipped().items():
+        if loaded is None or mid in loaded:
+            rows += doors_of(mid, yaml.safe_load((folder / "console" / "plugin.yaml").read_text(encoding="utf-8")) or {})
+    return {"doors": rows, "missing": [r for r in rows if r["state"] == "missing"], "counts": {}}
+
+
 NAMES = ("product", "tagline", "owner", "copyright", "notice")      # pinned by the distribution file (ConsoleDistribution.NAMES)
 
 

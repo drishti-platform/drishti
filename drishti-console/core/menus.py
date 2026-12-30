@@ -449,8 +449,10 @@ def _hosted_menus(request) -> dict[str, list]:
             continue
         by_menu: dict[tuple[str, str], list] = {}
         for m in p.menus:                                       # ``column:`` names the column of the menu (else the module's title)
+            href = parts.href(m)                                # the server's doors table; empty: the door is missing, drawn disabled with why
             by_menu.setdefault((str(m.get("menu") or p.id), str(m.get("column") or p.title)), []).append(
-                (parts.href(m), m.get("icon") or "puzzle", str(m["label"]), str(m.get("desc") or ""), None, str(m.get("cmd") or "")))
+                (href, m.get("icon") or "puzzle", str(m["label"]), str(m.get("desc") or "") if href else "Not available: " + parts.why_not(m), None,
+                 str(m.get("cmd") or "")))
         for (mid, column), items in by_menu.items():
             out.setdefault(mid, []).append((column, items))
     return out
@@ -567,10 +569,11 @@ def spec_of(console_dir: Path, editions=None, parts=()) -> dict:
 
 
 def _href_of(part, item: dict) -> str:
-    """A module menu entry's address as the sitemap lists it: its route, its ``href``, else none (a ``cmd`` entry carries the command)."""
-    if item.get("route") and (r := part.route(str(item["route"]))) is not None:
-        return r.url(part.id, **(item.get("params") or {}))
-    return str(item.get("href") or "")
+    """A module menu entry's address as the sitemap lists it: the server's doors table (none when the door is missing; a ``cmd`` entry carries
+    the command)."""
+    d = part.door(item)
+    return "" if d is None or d.get("state") == "missing" or (item.get("cmd") and not item.get("route") and not item.get("href")) \
+        else str(d.get("address") or "")
 
 
 def placeholder(request) -> str:

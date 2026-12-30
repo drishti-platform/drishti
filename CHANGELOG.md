@@ -17,6 +17,19 @@
 
 ## Unreleased (S15)
 
+- **One doors table for every module link.** `GET /api/v1/modules/doors` lists, for the person, every way into every module that is on
+  (landing, Home, lens, menu entry, card, word, playground) with its state: open, no-data, not-for-you or missing (the file and key at
+  fault, and the fix). The top-bar module menus, the landing's module cards and the sitemap draw from it; the console no longer builds a
+  module address from a route name, and a missing door is drawn disabled with its reason instead of a dead link. Admin, Modules has a
+  Doors tab listing the missing ones.
+- **A menu entry or card opens the kind's first or latest record.** `open: first|latest` in `console/plugin.yaml` replaces a sample id that
+  was right for one day only; a literal id needs `sample: true`. A module with no data yet opens its first-use panel
+  (`/modules/<id>/first-use`): the kinds it needs, which have rows, and the commands that load them (`data/needs.yaml` `load:`, else its CLI).
+- **Conformance C19 "Doors open"** (`module verify --conformance`): every declared door has an address, and record links say `open:` (or
+  `sample: true` with the record in the module's data). Modules whose menus carry dated sample ids fail C19 until they say `open: latest`.
+- **module.yaml `acceptance:`** is a known field (`{proofs: [...]}`), so a module declaring its acceptance proofs installs.
+- **A connector's detail says, per kind, whether search finds it** (`indexed`, from the plugin's own `SearchScope`).
+
 - **Every module's Home, View as button, layout and lens works whatever its name.** A Home and a lens are named by one rule, `HomeIds`
   (beside `ModuleIds`): a role's name with `-` (`risk-manager`) or a module's own, named like the module with `_` (`market_data`,
   `sa_cva_py`). The server's Home state (View as, layout, the stored state), the Home files, the lens files and a person's lens setting all use

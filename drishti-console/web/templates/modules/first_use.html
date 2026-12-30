@@ -1,0 +1,45 @@
+{#
+  Project Drishti · Any data. Any domain. One grammar.
+
+  Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+  All rights reserved.
+
+  PROPRIETARY AND CONFIDENTIAL.
+
+  This file is the confidential and proprietary property of Ashutosh Sinha.
+  Unauthorised copying, use, modification, distribution or disclosure of this
+  file, via any medium, is strictly prohibited except with the express prior
+  written permission of the copyright holder.
+
+  See the LICENSE file in the root of this repository for the full terms.
+#}
+{# The first-use panel of a module (S15 module doors, D4): shown while the module has no data, in place of an empty page. Fed by the server's
+   GET /api/v1/modules/<id>/first-use (data/needs.yaml and the module's CLI group); it names what is missing and the exact commands. #}
+{% extends "base.html" %}
+{% block title %}{{ facts.title or module }}: load its data · {{ PRODUCT }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ BASE }}/static/css/drishti_admin-modules.css?v={{ ASSET_V }}">{% endblock %}
+{% block body_class %}terminal{% endblock %}
+{% block nav %}{% include "terminal/_topbar.html" %}{% endblock %}
+{% block content %}
+<div class="ib" data-first-use="{{ module }}" data-empty="{{ 'true' if facts.empty else 'false' }}">
+  <section class="mod-notice" role="status">
+    <h1 class="ib-h2">{{ facts.title or module }}{% if facts.empty %} has no data yet{% else %}: its data{% endif %}</h1>
+    <p>{% if facts.empty %}Nothing of this module has been loaded on this system yet. Load its data with the commands below, then open it again.
+      {% else %}Some of the kinds this module reads have rows; the ones without are listed below.{% endif %}</p>
+    <div class="tbl-wrap"><table class="tbl adm-tbl" data-first-use-kinds>
+      <caption class="visually-hidden">The kinds the module reads, and whether each has rows</caption>
+      <thead><tr><th scope="col">Kind</th><th scope="col">Rows</th></tr></thead>
+      <tbody>{% for k in facts.kinds or [] %}<tr data-kind="{{ k.kind }}"><td class="mono">{{ k.kind }}</td><td>{{ 'loaded' if k.rows else 'none yet' }}</td></tr>
+      {% else %}<tr><td colspan="2">The module names no kind it needs.</td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% if facts.commands %}<h2 class="ib-h2">Load it</h2>
+    <p>On the server's machine, from the {{ PRODUCT }} folder:</p>
+    <pre class="mono" data-first-use-commands>{% for c in facts.commands %}{{ c }}
+{% endfor %}</pre>{% endif %}
+    {% if facts.sample %}<p>Sample data: <code class="mono" data-first-use-sample>{{ facts.sample }}</code></p>{% endif %}
+    {% if facts.guide %}<p>What each kind holds and where it comes from: the module's data guide (<span class="mono">{{ facts.guide }}</span>) in
+      <a href="{{ BASE }}/help">Help</a>.</p>{% endif %}
+  </section>
+</div>
+{% endblock %}
+{% block footer %}{% include "_footer.html" %}{% endblock %}

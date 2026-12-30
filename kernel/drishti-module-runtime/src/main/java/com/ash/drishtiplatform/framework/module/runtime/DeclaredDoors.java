@@ -1,0 +1,281 @@
+/*
+ * Project Drishti · Any data. Any domain. One grammar.
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY AND CONFIDENTIAL.
+ *
+ * This file is the confidential and proprietary property of Ashutosh Sinha.
+ * Unauthorised copying, use, modification, distribution or disclosure of this
+ * file, via any medium, is strictly prohibited except with the express prior
+ * written permission of the copyright holder.
+ *
+ * See the LICENSE file in the root of this repository for the full terms.
+ */
+package com.ash.drishtiplatform.framework.module.runtime;
+
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * A module's doors as its package declares them (S15 module doors, design D2): every way in a person can be shown, read from what the module
+ * already declares and nowhere else: {@code landing:} (a landing), {@code home:} (its Home), {@code lenses:} (each lens), {@code console/plugin.yaml}
+ * {@code menus:} and {@code home.cards:} (menu entries and cards), {@code functions} (each word) and a route's {@code playground:} (each
+ * {@code PLAY <MEASURE>}). Each door carries its address, or the problem that leaves it with none (the file and key at fault, and the fix).
+ *
+ * <p>One reader for two users: the server's doors table (per person, {@code GET /api/v1/modules/doors}) and conformance C19 "Doors open"
+ * (static, no server). Nothing here branches on the module's language: a Python module and a Java module that declare the same get the same doors.
+ */
+public final class DeclaredDoors {
+
+    /** The kinds of door, in the order the table lists them. */
+    public static final List<String> KINDS = List.of("landing", "home", "lens", "menu", "card", "word", "playground");
+
+    /** {@code open:} of a menu entry or card to a record: the kind's first id, or its latest. */
+    public static final Set<String> OPEN = Set.of("first", "latest");
+
+    /** A measure as the kernel's word PLAY takes it: VAR, SACVA, SACCR, FRTB. */
+    public static final Pattern MEASURE = Pattern.compile("[A-Z][A-Z0-9]{1,15}");
+
+    /** The kernel's playground word. */
+    public static final String PLAY = "PLAY";
+
+    private static final Pattern PARAM = Pattern.compile("\\{(\\w+)(\\.\\.\\.)?}");
+
+    /**
+     * One declared door.
+     *
+     * @param module  the module's id
+     * @param kind    one of {@link #KINDS}
+     * @param id      what names it in the module (the landing's target, the Home, the lens, a menu entry's label, a card's title, the word, the measure)
+     * @param title   what a person reads
+     * @param address where it opens; for {@code open: first|latest} the route's path with its one parameter left as {@code {name}}; null when missing
+     * @param open    {@code first} or {@code latest} when the record is picked by the server, else null
+     * @param record  the Sutra kind of the record route ({@code <domain>/<kind>}), else null
+     * @param literal the literal id a record (Sutra) route is opened by ({@code params:}), right only for the sample data of one day; else null
+     *                (a page route's parameters are the page's own, such as a name: never a record id)
+     * @param sample  the entry says {@code sample: true}: its literal id is the shipped sample data's
+     * @param problem why it has no address (the file and key at fault), else null
+     * @param fix     what to write so it opens, else null
+     */
+    public record Door(String module, String kind, String id, String title, String address, String open, String record, String literal,
+            boolean sample, String problem, String fix) {
+
+        /** Whether the door has no address. */
+        public boolean missing() {
+            return problem != null;
+        }
+    }
+
+    private DeclaredDoors() {
+    }
+
+    /** The doors of one module package, in {@link #KINDS} order. */
+    public static List<Door> of(ModuleCandidate c) {
+        DmodManifest m = c.manifest();
+        String mid = m.id();
+        List<Door> out = new ArrayList<>();
+        List<RouteTable.Route> routes;
+        Map<String, Object> plugin;
+        String pluginFile = DmodManifest.str(m.console() == null ? null : m.console().get("plugin"));
+        try {
+            routes = ModuleRuntime.routesOf(c, new ArrayList<>());
+            plugin = pluginFile == null ? Map.of() : c.yaml(pluginFile, "V1");
+        } catch (ModuleRefusedException e) {
+            out.add(missing(mid, "menu", String.valueOf(pluginFile), String.valueOf(pluginFile), e.getMessage(), "make console/plugin.yaml read (format: 2, each route an id and a path)"));
+            routes = List.of();
+            plugin = Map.of();
+        }
+        Map<String, RouteTable.Route> byId = new LinkedHashMap<>();
+        routes.forEach(r -> byId.putIfAbsent(r.id(), r));
+        landing(c, routes, out);
+        home(c, out);
+        try {
+            for (String lens : c.lenses()) {
+                out.add(open(mid, "lens", lens, lens, "/lens/" + lens));
+            }
+        } catch (ModuleRefusedException e) {
+            out.add(missing(mid, "lens", String.valueOf(m.section("lenses")), "lenses", e.getMessage(), "ship the lens file module.yaml `lenses:` names"));
+        }
+        for (Object o : list(plugin.get("menus"))) {
+            Map<String, Object> x = DmodManifest.map(o);
+            if (DmodManifest.str(x.get("label")) != null) {
+                out.add(entry(mid, "menu", DmodManifest.str(x.get("label")), x, byId, pluginFile));
+            }
+        }
+        for (Object o : list(DmodManifest.map(plugin.get("home")).get("cards"))) {
+            Map<String, Object> x = DmodManifest.map(o);
+            if (DmodManifest.str(x.get("title")) != null) {
+                out.add(entry(mid, "card", DmodManifest.str(x.get("title")), x, byId, pluginFile));
+            }
+        }
+        try {
+            for (String w : new LinkedHashSet<>(c.words())) {
+                out.add(open(mid, "word", w, w, go(w)));
+            }
+        } catch (ModuleRefusedException e) {
+            out.add(missing(mid, "word", "functions", "functions", e.getMessage(), "make the functions file module.yaml names read"));
+        }
+        playgrounds(mid, list(plugin.get("routes")), pluginFile, out);
+        return out;
+    }
+
+    /** {@code /go?q=<text> <GO>}: what the command line opens for a typed command. */
+    public static String go(String text) {
+        return "/go?q=" + URLEncoder.encode(text + " <GO>", StandardCharsets.UTF_8).replace("+", "%20");
+    }
+
+    /** The address with its one {@code {name}} parameter filled in. */
+    public static String fill(String template, String id) {
+        Matcher p = PARAM.matcher(template);
+        return p.replaceFirst(Matcher.quoteReplacement(URLEncoder.encode(id, StandardCharsets.UTF_8).replace("+", "%20")));
+    }
+
+    private static void landing(ModuleCandidate c, List<RouteTable.Route> routes, List<Door> out) {
+        DmodManifest m = c.manifest();
+        String landing = m.landing();
+        if (landing == null) {
+            return;
+        }
+        String id = landing.substring(landing.indexOf(':') + 1);
+        if (landing.startsWith("home:") && !shipsHome(c, id)) {
+            out.add(missing(m.id(), "landing", landing, m.title(), "module.yaml `landing: " + landing + "`: the package has no Home " + id,
+                    "give module.yaml a `home:` section {home: " + id + ", file: homes/" + id + ".home.yaml} and ship that file"));
+            return;
+        }
+        ModuleLanding.address(m, routes).ifPresentOrElse(a -> out.add(open(m.id(), "landing", landing, m.title(), a)),
+                () -> out.add(missing(m.id(), "landing", landing, m.title(), "module.yaml `landing: " + landing + "`: its console plugin has no route " + id,
+                        "name a route of console/plugin.yaml (" + String.join(", ", routes.stream().map(RouteTable.Route::id).toList()) + ")")));
+    }
+
+    private static void home(ModuleCandidate c, List<Door> out) {
+        DmodManifest m = c.manifest();
+        Map<String, Object> home = DmodManifest.map(m.section("home"));
+        String hid = DmodManifest.str(home.get("home"));
+        if (hid == null) {
+            return;
+        }
+        if (!HomeIds.isValid(hid)) {
+            out.add(missing(m.id(), "home", hid, hid, "module.yaml `home.home: " + hid + "` is not a Home name", "a Home name is " + HomeIds.MESSAGE));
+        } else if (!shipsHome(c, hid)) {
+            out.add(missing(m.id(), "home", hid, hid, "module.yaml `home.file: " + home.get("file") + "`: the package has no such file",
+                    "ship homes/" + hid + ".home.yaml and name it in `home.file`"));
+        } else {
+            out.add(open(m.id(), "home", hid, hid, ModuleLanding.HOME + hid));
+        }
+    }
+
+    private static boolean shipsHome(ModuleCandidate c, String id) {
+        Map<String, Object> home = DmodManifest.map(c.manifest().section("home"));
+        String file = DmodManifest.str(home.get("file"));
+        boolean declared = id.equals(DmodManifest.str(home.get("home"))) && file != null && Files.isRegularFile(c.dir().resolve(file).normalize());
+        return declared || Files.isRegularFile(c.dir().resolve("homes").resolve(id + ".home.yaml"));
+    }
+
+    private static Door entry(String mid, String kind, String id, Map<String, Object> x, Map<String, RouteTable.Route> byId, String file) {
+        String where = file + ": the " + (kind.equals("menu") ? "menu entry" : "card") + " '" + id + "'";
+        String route = DmodManifest.str(x.get("route"));
+        boolean sample = Boolean.TRUE.equals(x.get("sample"));
+        if (route != null) {
+            RouteTable.Route r = byId.get(route);
+            if (r == null) {
+                return missing(mid, kind, id, id, where + " names the route " + route + "; the plugin has no such route",
+                        "name one of: " + String.join(", ", byId.keySet()));
+            }
+            String open = DmodManifest.str(x.get("open"));
+            if (open != null && !OPEN.contains(open)) {
+                return missing(mid, kind, id, id, where + ": `open: " + open + "` is first or latest", "write `open: first` or `open: latest`");
+            }
+            Map<String, Object> params = DmodManifest.map(x.get("params"));
+            List<String> names = new ArrayList<>();
+            Matcher p = PARAM.matcher(r.path());
+            while (p.find()) {
+                names.add(p.group(1));
+            }
+            List<String> unfilled = names.stream().filter(n -> DmodManifest.str(params.get(n)) == null).toList();
+            String record = r.kind() == RouteTable.Kind.SUTRA ? r.target() : null;
+            if (open != null) {
+                if (names.size() != 1 || !unfilled.equals(names)) {
+                    return missing(mid, kind, id, id, where + ": `open: " + open + "` picks the one record of a route with one parameter; route " + route
+                            + " has " + names, "drop `open:` or the route's other parameters");
+                }
+                return new Door(mid, kind, id, id, r.path(), open, record, null, sample, null, null);
+            }
+            if (!unfilled.isEmpty()) {
+                return missing(mid, kind, id, id, where + ": route " + route + " needs " + unfilled + " and the entry gives no value",
+                        "write `open: first` or `open: latest` (the server picks the record), or `params:` with `sample: true`");
+            }
+            StringBuilder addr = new StringBuilder();
+            Matcher q = PARAM.matcher(r.path());
+            while (q.find()) {
+                String v = DmodManifest.str(params.get(q.group(1)));
+                q.appendReplacement(addr, Matcher.quoteReplacement(q.group(2) != null ? v : URLEncoder.encode(v, StandardCharsets.UTF_8).replace("+", "%20")));
+            }
+            q.appendTail(addr);
+            return new Door(mid, kind, id, id, addr.toString(), null, record, record == null || names.isEmpty() ? null : DmodManifest.str(params.get(names.get(0))), sample, null, null);
+        }
+        String href = DmodManifest.str(x.get("href"));
+        if (href != null) {
+            return href.startsWith("/") && !href.startsWith("//") ? open(mid, kind, id, id, href)
+                    : missing(mid, kind, id, id, where + ": `href: " + href + "` leaves the console", "link a console path (starting with /) or a route");
+        }
+        String cmd = DmodManifest.str(x.get("cmd"));
+        if (cmd != null) {
+            return open(mid, kind, id, id, go(cmd));
+        }
+        return missing(mid, kind, id, id, where + " names no route, href or cmd", "give it `route: <id>` (or `cmd:`)");
+    }
+
+    private static void playgrounds(String mid, List<?> routes, String file, List<Door> out) {
+        Set<String> seen = new LinkedHashSet<>();
+        for (Object o : routes) {
+            Map<String, Object> r = DmodManifest.map(o);
+            Object raw = r.get("playground");
+            List<String> given = new ArrayList<>();
+            if (raw instanceof String s) {
+                given.add(s);
+            } else if (raw instanceof List<?> l) {
+                l.forEach(v -> given.add(String.valueOf(v)));
+            }
+            String fn = String.valueOf(r.get("function") == null ? "" : r.get("function")).toUpperCase(Locale.ROOT);
+            if (given.isEmpty() && r.get("page") != null && fn.endsWith(PLAY) && MEASURE.matcher(fn.substring(0, fn.length() - PLAY.length())).matches()) {
+                given.add(fn.substring(0, fn.length() - PLAY.length()));       // the older form: its word <MEASURE>PLAY makes it that measure's playground
+            }
+            for (String g : given) {
+                String measure = g.strip().toUpperCase(Locale.ROOT);
+                if (!MEASURE.matcher(measure).matches()) {
+                    out.add(missing(mid, "playground", g, g, file + ": route " + r.get("id") + ": `playground: " + g + "` is not a measure",
+                            "a measure is upper-case letters and digits, 2 to 16 (VAR, SACVA)"));
+                } else if (!seen.add(measure)) {
+                    out.add(missing(mid, "playground", measure, PLAY + " " + measure, file + ": two routes are the playground of " + measure,
+                            "name each measure on one route only"));
+                } else {
+                    out.add(open(mid, "playground", measure, PLAY + " " + measure, go(PLAY + " " + measure)));
+                }
+            }
+        }
+    }
+
+    private static Door open(String module, String kind, String id, String title, String address) {
+        return new Door(module, kind, id, title, address, null, null, null, false, null, null);
+    }
+
+    private static Door missing(String module, String kind, String id, String title, String problem, String fix) {
+        return new Door(module, kind, id, title, null, null, null, null, false, problem, fix);
+    }
+
+    private static List<?> list(Object o) {
+        return o instanceof List<?> l ? l : List.of();
+    }
+}

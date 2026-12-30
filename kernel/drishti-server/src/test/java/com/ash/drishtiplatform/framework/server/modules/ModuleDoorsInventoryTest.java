@@ -171,6 +171,7 @@ class ModuleDoorsInventoryTest {
             Map.entry("modules/ModulePublicController.java", "door: PUBLIC (/public/modules/* need the service identity or a session; /api/v1/net is the cluster's)"),
             Map.entry("api/SutraLibraryController.java", "door: GENUI (asks GenUiVisibility)"),
             Map.entry("console/ConsoleAnswers.java", "not a door: /api/v1/console/bootstrap is for the service identity only (requireService)"),
+            Map.entry("doors/ModuleDoors.java", "not a door: the doors table (S15) lists each module's ways in for a person from the MODULE word's own answer (ModuleWordController.mineOf) and the Homes HomeController offers; it opens nothing and grants nothing"),
             Map.entry("home/HomeController.java", "door: HOME (a Home's modules through Entitlements.mayModule)"),
             Map.entry("security/Entitlements.java", "the decision's one caller in the server: mayOpen, mayReach, reachState, mayPack, mayModule, subject"),
             Map.entry("enginehost/ModuleEnginesCheck.java", "not a door: checks the engines a module brings at the start"),

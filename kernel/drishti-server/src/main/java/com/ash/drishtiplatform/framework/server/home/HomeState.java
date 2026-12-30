@@ -17,6 +17,7 @@ package com.ash.drishtiplatform.framework.server.home;
 
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
+import com.ash.drishtiplatform.framework.module.runtime.HomeIds;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
@@ -49,7 +50,6 @@ public final class HomeState {
     /** The actions {@link #apply} takes. */
     public static final List<String> ACTIONS = List.of("pin", "unpin", "hide", "show", "up", "down", "snooze", "reset", "visited", "viewas", "layout");
     private static final Pattern PANEL = Pattern.compile("^[A-Za-z0-9][\\w-]{0,63}$");
-    private static final Pattern HOME = Pattern.compile("^[a-z][a-z0-9-]{1,63}$");
     private static final ObjectMapper JSON = new ObjectMapper();
 
     private final List<String> pins;
@@ -98,12 +98,12 @@ public final class HomeState {
         Map<String, String> layouts = new LinkedHashMap<>();
         stored.path("layouts").fields().forEachRemaining(e -> {
             String v = e.getValue().asText("");
-            if (HOME.matcher(e.getKey()).matches() && PANEL.matcher(v).matches() && layouts.size() < MAX_NAMES) {
+            if (HomeIds.isValid(e.getKey()) && PANEL.matcher(v).matches() && layouts.size() < MAX_NAMES) {
                 layouts.put(e.getKey(), v);
             }
         });
         return new HomeState(names(stored.path("pins"), MAX_PINS), names(stored.path("hidden"), MAX_NAMES), names(stored.path("order"), MAX_NAMES), snooze,
-                instant(stored.path("lastVisit").asText("")), instant(stored.path("prevVisit").asText("")), HOME.matcher(view).matches() ? view : "", layouts);
+                instant(stored.path("lastVisit").asText("")), instant(stored.path("prevVisit").asText("")), HomeIds.isValid(view) ? view : "", layouts);
     }
 
     private static List<String> names(JsonNode n, int max) {
@@ -204,7 +204,7 @@ public final class HomeState {
         switch (action) {
             case "layout" -> {                         // panel: the variant; keys: [the Home]; the Home checks the variant is one of its own when drawn
                 String home = keys == null || keys.isEmpty() ? "" : keys.get(0);
-                if (!HOME.matcher(home).matches() || !offered.contains(home) || !PANEL.matcher(p).matches()) {
+                if (!HomeIds.isValid(home) || !offered.contains(home) || !PANEL.matcher(p).matches()) {
                     throw bad("the action layout names a layout of a Home you are offered");
                 }
                 lay.put(home, p);
@@ -233,7 +233,7 @@ public final class HomeState {
                 if (!admin) {
                     throw new DrishtiException(ErrorCode.FORBIDDEN, "only an administrator may view as another Home; choose your start Home instead");
                 }
-                if (!p.isEmpty() && (!HOME.matcher(p).matches() || !offered.contains(p))) {
+                if (!p.isEmpty() && (!HomeIds.isValid(p) || !offered.contains(p))) {
                     throw bad("no Home " + p + " is offered to you");
                 }
                 as = p;

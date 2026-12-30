@@ -32,9 +32,11 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
+from core.ids import MODULE_ID_CHARS
+
 ID_RE = re.compile(r"[0-9a-f]{16}")
 NAME_RE = re.compile(r"[a-z0-9][a-z0-9-]*")                       # a source pack's name (pack new --source-for): letters, digits and "-"
-MODULE_NAME_RE = re.compile(r"(?=.*[a-z])[a-z0-9][a-z0-9_]{0,63}")   # a module's id (ModuleIds): letters, digits and "_", no hyphen
+MODULE_NAME_RE = re.compile(r"(?=.*[a-z])" + MODULE_ID_CHARS)   # a module's id (ModuleIds): letters, digits and "_", no hyphen
 VERSION_RE = re.compile(r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?")
 ACCEPT = (".jsonl", ".jsonl.gz", ".ndjson", ".ndjson.gz", ".json", ".json.gz")
 # the settings of a job that become command-line options of `pack new`: option -> (request key, a pattern the value must match)

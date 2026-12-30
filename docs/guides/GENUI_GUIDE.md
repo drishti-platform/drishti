@@ -446,7 +446,8 @@ person) and each window is cut from it; a table of more than `drishti.genui.code
 (`BR-413`), never cut short. Two first reads of one table stage it once, and the staged tables of a node hold at most
 `drishti.genui.code.bridge.max-staged-rows` rows together (default 100000; the oldest go first). The frame document is served once, to a signed token of
 `drishti.genui.sandbox.token.ttl` seconds (signed with the site's sign-in secret, which must be at least 32 bytes while `code` is in `drishti.genui.layers`, or the server
-does not start), with a fixed content security policy; a bundle is
+does not start), with a fixed content security policy (its scripts are the Elements node builder, then the frame runtime, both checked
+against the release's `drishti_sandbox_manifest.json` and named by hash in `script-src`); a bundle is
 served only when the code checker passed it for that very declaration (`POST /api/v1/genui/sandbox/bundles`, `genui:code`). The audit
 (kind `genui-code`) names the mount, the panel, the bundle hash and each refusal code, never a row, an input value or a token.
 

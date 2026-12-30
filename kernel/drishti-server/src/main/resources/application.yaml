@@ -741,6 +741,10 @@ drishti:
       - POST /api/v1/genui/apps/*/retire
       - POST /api/v1/genui/apps/*/versions/*/export     # promotion: a person who may approve takes the approved version into a module
       - POST /api/v1/genui/promotions/*/decline
+      - POST /api/v1/genui/sandbox/mount     # the code sandbox: a person's console page mounts, bridges, confirms and stores code panels (a token never drives it)
+      - POST /api/v1/genui/sandbox/bridge
+      - POST /api/v1/genui/sandbox/confirm
+      - POST /api/v1/genui/sandbox/bundles
       - PUT /api/v1/homes/me             # the caller's own start Home: a person's choice in the console
       - POST /api/v1/homes/state         # the person's Home layout state (what they moved, hid or collapsed): personal state, saved from the console
       - POST /api/v1/homes/admin/snapshot   # Role Homes: take the snapshot now (an administrator in the console)

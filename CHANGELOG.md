@@ -17,6 +17,9 @@
 
 ## 2.9.11.i14 (unreleased)
 
+- **A closed server leaves data quality's mark behind no more.** The quality mark source that data quality installs at start is taken out
+  again when its service closes, so a closed server context (a test's, or an embedded one) is collectable; before, the mark source kept
+  the last closed context reachable. A ready load's steps name the `quality` step between `verify` and `alerts` in the data guide.
 - **A quality `pattern` rule searches the value.** The pattern's own anchors decide how much of the value it covers: `^CP-` checks a
   prefix, `^[A-Z]{2}$` the whole value, an unanchored pattern any part, as a contract's JSON Schema `pattern` and the contract tools
   read it. The data quality guide's examples use the shipped `counterparty` kind, and its limitations say how `unique` meets copies of a

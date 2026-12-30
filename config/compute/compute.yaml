@@ -68,6 +68,22 @@ compute:
       idle-stop: 5m
       timeout: 30s
       timeout-batch: 10m
+    lookup:                          # the live lookup's pack functions (news-and-markets/lookup@1, pool: lookup): apart from other pack functions, small and bounded; its worker never opens a socket (the host's host/web-get@1 fetches)
+      type: python
+      engines: [drishti_engine_python.function:FunctionEngine]   # as the functions pool: each derived pool (fn-<pack>-lookup) loads its pack's manifest
+      environment: system
+      workers:
+        min: 0
+        max: ${DRISHTI_COMPUTE_LOOKUP_WORKERS:2}   # lookups running at once on this node; the connector's max-inflight refuses beyond its own bound
+      mode: auto
+      isolation: standard
+      memory: 256MB                  # one answer of at most 1 MB is parsed: a small worker
+      cpu-seconds: 20
+      recycle-after: 200
+      batch-share: 0                 # a lookup is always a person's interactive request
+      idle-stop: 5m
+      timeout: 10s                   # the pack function's own timeout; the connector's budget (8s) answers first
+      timeout-batch: 10s
     frames:                          # the frame engine (Polars): Drishti's own translator; never people's code
       type: python
       engines: [drishti_engine_python.frame:PolarsFrameEngine]   # this one engine only: a pool that lists it lists nothing else

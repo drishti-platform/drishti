@@ -99,6 +99,8 @@ public final class LookupSourcePlugin implements SourcePlugin, NotHeldNote {
     private volatile Map<String, KindConf> kinds = Map.of();
     private volatile Duration budget = Duration.ofSeconds(8);
     private volatile int perUserMinute = 10;
+    private volatile int maxInflight = 4;
+    private volatile java.util.concurrent.Semaphore running = new java.util.concurrent.Semaphore(4);
     private volatile Duration flushEvery = Duration.ofSeconds(30);
     private volatile int flushRows = 50;
     private volatile String sourceSettings = "{}";
@@ -175,6 +177,12 @@ public final class LookupSourcePlugin implements SourcePlugin, NotHeldNote {
         }
         kinds = Map.copyOf(ks);
         budget = duration(ctx.setting("budget", "8s"));
+        int max = Integer.parseInt(ctx.setting("max-inflight", "4"));
+        if (max < 1) {
+            throw new PluginNotConfigured("connector " + name + ": max-inflight is the number of fetches this node runs at once, at least 1, not " + max);
+        }
+        maxInflight = max;
+        running = new java.util.concurrent.Semaphore(max);
         perUserMinute = Integer.parseInt(ctx.setting("rate.per-user-minute", "10"));
         flushEvery = duration(ctx.setting("write.every", "30s"));
         flushRows = Integer.parseInt(ctx.setting("write.rows", "50"));
@@ -348,6 +356,14 @@ public final class LookupSourcePlugin implements SourcePlugin, NotHeldNote {
         CompletableFuture<Outcome> f = inFlight.putIfAbsent(key, mine);
         if (f == null) {                                  // this asker starts the one fetch; the others wait on it (never a map update inside another)
             f = mine;
+            java.util.concurrent.Semaphore gate = running;
+            if (!gate.tryAcquire()) {                     // bounded: a slow service never piles fetches up on this node
+                inFlight.remove(key, mine);
+                Outcome busy = new Outcome("refused", null, maxInflight + " lookups are running on this node (max-inflight): try again in a moment", false);
+                mine.complete(busy);
+                host.audit(person.user(), "data.lookup", ref.kind() + " " + ref.id(), "status=refused; source=" + k.source() + "; why=" + busy.words());
+                return busy;
+            }
             try {
                 fetches.execute(() -> {
                     Outcome r;
@@ -355,11 +371,14 @@ public final class LookupSourcePlugin implements SourcePlugin, NotHeldNote {
                         r = run(k, ref.id());
                     } catch (RuntimeException e) {
                         r = new Outcome("failed", null, String.valueOf(e.getMessage()), false);
+                    } finally {
+                        gate.release();
                     }
                     mine.complete(r);
                     inFlight.remove(key, mine);
                 });
             } catch (java.util.concurrent.RejectedExecutionException e) {
+                gate.release();
                 inFlight.remove(key, mine);
                 mine.complete(new Outcome("failed", null, "the lookup could not start: this connector is stopping", false));
             }
@@ -566,6 +585,8 @@ public final class LookupSourcePlugin implements SourcePlugin, NotHeldNote {
         out.put("lakeHits", c.lakeHits.get());
         out.put("misses", c.misses.get());
         out.put("lookups", lookups.get());
+        out.put("running", maxInflight - running.availablePermits());
+        out.put("maxInflight", maxInflight);
         out.put("fetches", fetched.get());
         out.put("writeBacklog", c.backlog());
         WebGet web = hub.host().web();

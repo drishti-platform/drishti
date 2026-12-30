@@ -102,7 +102,7 @@ python:
       title: Live lookup of one quote or one name's headlines
       kind: table
       people: false
-      pool: functions
+      pool: lookup                     # its own bounded compute pool (config/compute/compute.yaml), apart from other pack functions
       timeout: 10s
       memory: 256MB
       params:
@@ -155,6 +155,7 @@ connectors:
       stale-max.news: 7d               # an older answer is served marked STALE with its age, never past this
       stale-max.quote: 1d
       budget: 8s                       # a whole lookup, then the words of why not
+      max-inflight: 4                  # lookups this node runs at once; one more is refused in words (the pool lookup has 2 workers)
       memory-size: 500                 # documents kept in memory on each node
       not-found: 10m                   # an unknown ticker is not asked again for this long
       rate.per-user-minute: 10

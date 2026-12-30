@@ -570,6 +570,7 @@ plugins:
       - { name: "stale-max.*", type: duration, default: "7d", desc: "Per kind: an older answer is served marked STALE with its age, never past this (quote 1d)", group: tuning }
       - { name: keep, type: duration, default: "7d", desc: "The stale-max of a kind that names none", group: tuning }
       - { name: budget, type: duration, default: "8s", desc: "A whole lookup; then the person reads why not", group: tuning }
+      - { name: max-inflight, type: int, default: "4", desc: "Fetches this node runs at once (single-flight per id counts one); one more is refused in words, never queued behind a slow service", group: tuning }
       - { name: memory-size, type: int, default: "500", desc: "Documents kept in memory on each node", group: tuning }
       - { name: not-found, type: duration, default: "10m", desc: "An id the service does not know is not asked again for this long", group: tuning }
       - { name: "hosts.*", type: list, desc: "Per source: the allow-list of host/web-get@1 (default: the host of <source>.base-url)", group: connection }

@@ -432,6 +432,42 @@ class LookupSourcePluginTest {
     }
 
     @Test
+    void fetchesAreBoundedOnANodeAndOneMoreIsRefusedInWords() throws Exception {
+        Map<String, String> st = settings();
+        st.put("max-inflight", "1");
+        LookupSourcePlugin bounded = new LookupSourcePlugin(hub, clock);
+        bounded.start(context(st));
+        try {
+            host.answers.put("QUOTE-SLOW", ok("SLOW", 1));
+            host.answers.put("QUOTE-NEXT", ok("NEXT", 2));
+            host.gate = new CountDownLatch(1);
+            ExecutorService pool = Executors.newSingleThreadExecutor();
+            try {
+                Future<LookupSourcePlugin.Outcome> slow = pool.submit(() -> bounded.lookup(q("SLOW"), ADMIN));
+                long until = System.currentTimeMillis() + 5000;
+                while (host.calls.get() == 0 && System.currentTimeMillis() < until) {
+                    Thread.sleep(10);
+                }
+                LookupSourcePlugin.Outcome next = bounded.lookup(q("NEXT"), new Viewer("eve", List.of("admin"), "vs-e"));
+                assertThat(next.status()).isEqualTo("refused");
+                assertThat(next.words()).contains("1 lookups are running on this node (max-inflight)");
+                assertThat(bounded.cacheStats()).containsEntry("running", 1).containsEntry("maxInflight", 1);
+                host.gate.countDown();
+                assertThat(slow.get(5, TimeUnit.SECONDS).ok()).isTrue();
+            } finally {
+                pool.shutdownNow();
+            }
+            host.gate = null;
+            assertThat(bounded.lookup(q("NEXT"), ADMIN).ok()).isTrue();          // the permit came back
+        } finally {
+            bounded.close();
+        }
+        Map<String, String> bad = settings();
+        bad.put("max-inflight", "0");
+        assertThatThrownBy(() -> new LookupSourcePlugin(hub, clock).start(context(bad))).isInstanceOf(PluginNotConfigured.class).hasMessageContaining("at least 1");
+    }
+
+    @Test
     void aPersonHasALimitPerMinute() {
         host.answers.put("QUOTE-ACME", ok("ACME", 10));
         for (int i = 0; i < 5; i++) {

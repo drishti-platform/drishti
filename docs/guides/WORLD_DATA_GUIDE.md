@@ -1422,7 +1422,10 @@ those exits, and a marked document that reaches one is refused in words. Rows ar
 on the Data view's internal-only list (`drishti.data-view.internal-only`), so a site that refuses internal-only downloads refuses
 them too.
 
-**Limits on each node:** quotes 30 a minute and 2000 a day, headlines 20 a minute and 1000 a day, one person 10 a minute. A 429 or
+**Limits on each node:** quotes 30 a minute and 2000 a day, headlines 20 a minute and 1000 a day, one person 10 a minute. At most four
+fetches run at once on a node (`max-inflight`); one more is refused in words rather than queued behind a slow service. The pack
+function runs in its own compute pool, `lookup` (`config/compute/compute.yaml`: 2 workers, `DRISHTI_COMPUTE_LOOKUP_WORKERS`, 256 MB,
+10 s), apart from other pack functions. A 429 or
 403 pauses the source for its `Retry-After`, or else for 15 minutes, doubling up to 2 hours. Only the hosts of each source's
 address are allowed (`hosts.<source>`), with at most two redirects inside that list. A quote answer is at most 256 KB and a
 headline answer 1 MB, within 4 s. The web call is the host's catalogue function `host/web-get@1`. Only a pack's own Python code

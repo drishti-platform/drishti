@@ -35,6 +35,9 @@
   export, a search export (CSV/JSON Lines), an API copy (`/entities/<kind>/<id>/raw`, `Records.raw`) and a GenUI board's view.
   `lookup-news` and `lookup-quote` join the Data view's internal-only list. The lookup's single fetch per id no longer updates its map
   from inside another update (a rare race under load).
+- **The live lookup runs in its own bounded compute pool, `lookup`.** It has 2 workers (`DRISHTI_COMPUTE_LOOKUP_WORKERS`), 256 MB and
+  10 s, apart from the pack functions' `functions` pool. The connector runs at most `max-inflight` (4) fetches at once on a node, and
+  refuses one more in words.
 - **The server no longer fetches news or quotes: the two Java connectors are removed.** The `news` and `yfinance` plugins (and the
   packs' connectors `news`, `yfinance` and `us-equities-prices`) are gone; headlines, quotes and prices are worked out only by the
   Python sources of the feeds (`tools/loaders/news/headlines.py`, `quotes.py`) and read from the lake by the packs' stores. What

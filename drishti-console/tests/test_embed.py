@@ -148,10 +148,12 @@ def test_the_consoles_own_pages_are_unchanged(embed):
 
 def test_shadow_css_turns_page_selectors_into_the_host():
     css = ':root, :root[data-theme="terminal"] { --a: 1 }\n:root[data-theme="light"] { --a: 2 }\n  :root:not([data-theme]) { --a: 3 }\n'
+    css += '@media (prefers-contrast: more) {\n  :root:root:root { --a: 4 }\n}\n'
     css += 'html, body { color: red }\nbody.terminal { font-size: 14px }\n@font-face { font-family: "x"; src: url(a.woff2) }\n.pnl { color: blue }\n'
     out = shadow_css(css)
     assert ':host, :host([data-theme="terminal"])' in out and ':host([data-theme="light"])' in out and ":host(:not([data-theme]))" in out
     assert ":host { color: red }" in out and ":host { font-size: 14px }" in out and "@font-face" not in out and ".pnl { color: blue }" in out
+    assert ':host([data-theme]), :host(:not([data-theme])) { --a: 4 }' in out and ":root" not in out
 
 
 def _get(embed, path="/embed/v2/views/trade/IRS-47102", **kw):

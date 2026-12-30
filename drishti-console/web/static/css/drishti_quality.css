@@ -44,6 +44,8 @@
 .dq-tbl td.n, .dq-tbl th.n { text-align: right; }
 .dq-tbl tr[data-dq-rule] { cursor: pointer; }
 .dq-tbl tr.dq-more td { white-space: normal; color: var(--d-muted); background: var(--d-surface-2); }
+/* free text (a history line, a hold's reason) wraps: a long one never widens the page past a phone */
+.dq-tbl td.dq-text { white-space: normal; overflow-wrap: anywhere; min-width: 12ch; }
 .st-fail, .st-hold { color: var(--d-bad); }
 .st-warn { color: var(--d-warn); }
 .st-pass { color: var(--d-ok); }

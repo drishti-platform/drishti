@@ -51,27 +51,27 @@ def test_every_registered_place_exists_and_the_document_is_current():
 def test_a_help_page_under_construction_carries_the_chip(backend, monkeypatch):
     app = _app(backend, monkeypatch)
     app.state.under_construction = under_construction.Registry([
-        {"id": "c", "treatment": "under-construction", "help": ["docs-plans-financial-crime"]},
+        {"id": "c", "treatment": "under-construction", "help": ["data-quality"]},     # any page Help has (the plan pages left the public tree)
     ])
-    assert under_construction.of(app).help_marked("docs-plans-financial-crime")
-    page = _client(app).get("/help/docs-plans-financial-crime")
+    assert under_construction.of(app).help_marked("data-quality")
+    page = _client(app).get("/help/data-quality")
     assert page.status_code == 200 and 'class="drishti_uc-banner"' in page.text and "drishti_uc-chip" in page.text
     assert "drishti_under-construction.css" in page.text
-    plain = _client(app).get("/help/docs-plans-figma-integration").text
-    assert "drishti_uc-banner" not in plain
+    plain = _client(app).get("/help/user-guide")
+    assert plain.status_code == 200 and "drishti_uc-banner" not in plain.text
 
 
 def test_menu_items_and_help_pages_honour_their_treatment(backend, monkeypatch):
     app = _app(backend, monkeypatch)
     app.state.under_construction = under_construction.Registry([
-        {"id": "a", "treatment": "hidden", "menus": ["fxv"], "help": ["docs-plans-gap-forecast"]},
+        {"id": "a", "treatment": "hidden", "menus": ["fxv"], "help": ["tutorials"]},
         {"id": "b", "treatment": "under-construction", "menus": ["cpty"]},
     ])
     page = _client(app).get("/t").text
     assert not re.search(r'data-cmd="FXV"|/go\?q=FXV|cmd=FXV', page), "a hidden menu item is left out"
     if "Counterparties" in page:
         assert re.search(r"Counterparties <span class=\"drishti_uc-chip\"", page), "an item under construction carries the chip"
-    assert _client(app).get("/help/docs-plans-gap-forecast").status_code == 404           # a hidden help page is not reached by its address
+    assert _client(app).get("/help/tutorials").status_code == 404           # a hidden help page is not reached by its address
 
 
 @pytest.mark.static

@@ -13,7 +13,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-# The drill's admission loop (Fable's i9b drill design; docs/architecture/TEST_HARNESS.md, "Parts and admission").
+# The drill's admission loop (the i9b drill design; docs/architecture/TEST_HARNESS.md, "Parts and admission").
 #
 # Sourced by tools/drill.sh, which defines the hooks:
 #   run_part PART         the part's work (its tests); its exit code is the part's

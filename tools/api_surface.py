@@ -50,7 +50,7 @@ HEAD = ("# The published HTTP surface of Drishti API 1.0: one line per route und
         "# stable: the 1.0 promise (removed or renamed only in 2.0); preview: may change in a minor release; console: serves the console only.\n"
         "# Written by the framework's python tools/api_surface.py --write from the server's OpenAPI document; checked by its HttpSurfaceGuardTest.\n")
 
-#: routes of the stable families that i12/i13 work will still move (Fable ruling 3a-b, 2026-12-19): kept ``preview`` until they settle
+#: routes of the stable families that i12/i13 work will still move (review ruling 3a-b, 2026-12-19): kept ``preview`` until they settle
 NOT_STABLE = {
     ("POST", "/api/v1/views/{}/{}/ask"): "i13 is the explain release, and ask needs an optional outside model",
     ("GET", "/api/v1/views/{}/{}/explain"): "i13 is the explain release",

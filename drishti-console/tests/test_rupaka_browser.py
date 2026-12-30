@@ -196,9 +196,12 @@ def test_the_catalogue_shows_only_what_the_audience_allows_and_searches_filters_
     cat.click('[data-cat-tab="all"]')
     cat.select_option('[name="endorsement"]', "certified")
     expect(cat.locator(".bi-card")).to_have_count(1)
-    cat.click("[data-clear]")
+    cat.click("[data-clear]")                                                          # every field by its name: a <drishti-select> is the form's field, no hidden input
+    expect(cat.locator(".bi-card").filter(has_text="Counterparty exposure")).to_have_count(1)
+    assert cat.input_value('[name="endorsement"]') == "" and cat.input_value('[name="sort"]') == "use" and "endorsement=" not in cat.url
     cat.click('[data-cat-tab="reports"]')
     expect(cat.locator('[data-cat-panel]')).to_have_attribute("data-cat-shown", "reports")
+    expect(cat.locator(".bi-card")).to_have_count(5)                                   # Clear left no filter behind: every report again
     cat.select_option('[name="sort"]', "title")
     expect(cat.locator(".bi-card h3")).to_have_text(["Desk P&L", "Liquidity daily", "Region economics", "Risk ladder", "World economics"])   # by title (the exposure board is under Boards; the region and world economics reports are shipped by external_data, A1 S5)
     cat.fill("input[data-search]", "zzzz-nothing")

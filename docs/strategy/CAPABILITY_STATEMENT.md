@@ -18,7 +18,7 @@
 > **Internal.** What Drishti does well today, what it lacks, what is planned and how to pitch it. It names no other company's
 > product. It is shown in the in-product Help to administrators only.
 
-**Status: product description** (internal; owner: the product owner; reviewed at every release).
+**Status: product description** (reviewed at every release).
 
 ## Contents
 
@@ -106,7 +106,7 @@ Market risk, counterparty risk, capital and oversight on one open lake, while th
   *valuation adjustments and wrong-way risk*; *advanced market risk* (regulatory capital IMA, pre-trade pricing); *executive* (the
   CRO and CIO lenses, liquidity, capital, climate).
 
-A planned item is a design, not a promise to a customer: nothing in the plan starts without the product owner's go.
+A planned item is a design, not a promise to a customer: nothing in the plan starts without an explicit go-ahead.
 
 ## 6. General data and analytics
 

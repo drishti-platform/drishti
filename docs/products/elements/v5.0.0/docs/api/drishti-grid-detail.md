@@ -18,7 +18,7 @@
 
 The grid's master-detail panels: a row's detail as a Node, a promise (loaded when the row opens) or a nested grid of the row's own rows, a fixed or automatic height, a panel kept while its row is open; a lazy part loaded when a row's detail is first opened
 
-Bundle `elements/drishti-grid-detail/drishti_grid_detail.js`, global `Drishti.elements.grid_detail`, declarations `elements/drishti-grid-detail/drishti-grid-detail.d.ts`; layer 1, stability [stable](../POLICY.md#stability-tiers), since 4.0.0, bundle 7,685 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-grid-detail/drishti_grid_detail.js`, global `Drishti.elements.grid_detail`, declarations `elements/drishti-grid-detail/drishti-grid-detail.d.ts`; layer 1, stability [stable](../POLICY.md#stability-tiers), since 4.0.0, bundle 7,721 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|

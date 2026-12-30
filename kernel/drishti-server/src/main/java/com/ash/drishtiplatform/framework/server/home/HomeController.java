@@ -158,7 +158,12 @@ public class HomeController {
         return HomeState.of(prefs.get(p.user(), NS, STATE_KEY).orElse(null));
     }
 
-    private Map<String, Object> page(Principal p, HomeState state, java.time.Instant now, String lensHome) {
+    /**
+     * The Home page. {@code named}: the Home the address names ({@code /home/<id>}, a module's landing; the page's own actions carry it), shown
+     * whatever the person's start Home or an administrator's "View as" is, and refused when it is not offered. Without one: the Home viewed as,
+     * else the person's start Home, else {@code lensHome} (the Home of the lens the person is in), else the catalogue's first.
+     */
+    private Map<String, Object> page(Principal p, HomeState state, java.time.Instant now, String named, String lensHome) {
         List<HomeDefinition> o = offered(p);
         boolean admin = entitlements.isAdmin(p);
         List<String> names = o.stream().map(HomeDefinition::name).toList();
@@ -167,7 +172,7 @@ public class HomeController {
             chosen = lensHome;                                // the Home of the lens the person is in, until they choose a start Home of their own
         }
         String start = catalogue.start(o, chosen).map(HomeDefinition::name).orElseThrow(() -> new DrishtiException(ErrorCode.ENTITY_NOT_FOUND, "no Home is offered to you"));
-        HomeDefinition d = mine(state.homeToShow(start, admin, names), p);
+        HomeDefinition d = mine(state.homeToShow(named, start, admin, names), p);   // mine() refuses a named Home that is not offered
         HomeComposer.Composed c = composer.compose(p, d, state, now, this::active);
         List<Map<String, Object>> homes = new ArrayList<>();
         for (HomeDefinition h : o) {
@@ -194,8 +199,9 @@ public class HomeController {
 
     /** The caller's Home as one document: the Home's Sutra bound over the home tables as the caller, with the caller's own state applied. */
     @GetMapping("/view")
-    public Map<String, Object> view(@RequestParam(required = false) String home, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
-        return page(p, stateOf(p), java.time.Instant.now(), home);
+    public Map<String, Object> view(@RequestParam(required = false) String home, @RequestParam(required = false) String lens,
+            @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
+        return page(p, stateOf(p), java.time.Instant.now(), home, lens);
     }
 
     /**
@@ -203,7 +209,8 @@ public class HomeController {
      * now is. {@code viewas} is an administrator's and names a Home that is offered; one visit counts per half hour.
      */
     @PostMapping("/state")
-    public Map<String, Object> act(@RequestBody JsonNode body, @RequestParam(name = "home", required = false) String lensHome, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
+    public Map<String, Object> act(@RequestBody JsonNode body, @RequestParam(name = "home", required = false) String named,
+            @RequestParam(name = "lens", required = false) String lensHome, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
         java.time.Instant now = java.time.Instant.now();
         HomeState before = stateOf(p);
         String action = body.path("action").asText("");
@@ -211,15 +218,15 @@ public class HomeController {
         body.path("keys").forEach(k -> keys.add(k.asText("")));
         List<String> visible = List.of();
         if ("up".equals(action) || "down".equals(action)) {
-            visible = page(p, before, now, lensHome).get("panels") instanceof List<?> l ? l.stream().map(String::valueOf).toList() : List.of();
+            visible = page(p, before, now, named, lensHome).get("panels") instanceof List<?> l ? l.stream().map(String::valueOf).toList() : List.of();
         }
         if ("visited".equals(action) && before.lastVisit() != null && java.time.Duration.between(before.lastVisit(), now).toMinutes() < HomeState.VISIT_MINUTES) {
-            return page(p, before, now, lensHome);                      // one visit counts per half hour: a refresh does not erase "since you were here"
+            return page(p, before, now, named, lensHome);                      // one visit counts per half hour: a refresh does not erase "since you were here"
         }
         List<String> names = offered(p).stream().map(HomeDefinition::name).toList();
         HomeState after = before.apply(action, body.path("panel").asText(""), now, keys, visible, entitlements.isAdmin(p), names);
         prefs.put(p.user(), NS, STATE_KEY, after.toJson());
-        return page(p, after, now, lensHome);
+        return page(p, after, now, named, lensHome);
     }
 
     /** The Homes offered to the caller, the one to open first marked. One role, one Home: the console shows no picker. */

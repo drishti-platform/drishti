@@ -208,10 +208,11 @@ public final class QualityEngine {
                 } catch (PatternSyntaxException e) {
                     yield new Done(RuleResult.notRun(r, "the pattern does not compile: " + e.getDescription()));
                 }
+                // a search, as a contract's JSON Schema pattern is: the pattern's own anchors (^, $) decide how much of the value it covers
                 yield new RowCheck(r) {
                     boolean fails(Map<String, Object> row) {
                         Object v = row.get(f);
-                        return v != null && !(v instanceof String str && str.isBlank()) && !p.matcher(String.valueOf(v)).matches();
+                        return v != null && !(v instanceof String str && str.isBlank()) && !p.matcher(String.valueOf(v)).find();
                     }
 
                     String what(long n) {

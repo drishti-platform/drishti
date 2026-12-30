@@ -254,7 +254,7 @@ A generator run on a checkout with no build says so in one line with the command
 
 ## 8. Shared screens: one Build home, one Approvals queue, one Explain, number honesty and the editors
 
-Screens that replace several today, chosen by the product owner from mock-ups, followed by number honesty and
+Screens that replace several today, chosen from mock-ups, followed by number honesty and
 the editors. Each folds duplicates into one and deletes the old in the same release (*lean & streamlined*). The mock-ups are in
 [mockups/shared-screens/](mockups/shared-screens) and open in a browser; the editors they lead to are in [EDITORS.md](#86-the-editors-one-pattern-for-every-object-people-author).
 
@@ -330,8 +330,8 @@ Under construction: the server does not yet send a computed, stored or official 
 ### 8.6 The editors: one pattern for every object people author
 
 How Drishti's authoring screens look and behave: tables and virtual tables, semantic models, Python-driven tables and models, people
-and roles, and API keys. One shell and one set of rules, so a person who has learned one editor knows them all. The product owner chose
-each design from mock-ups (2026-11-05); the mock-ups are in [mockups/editors/](mockups/editors) and are opened in a browser.
+and roles, and API keys. One shell and one set of rules, so a person who has learned one editor knows them all. Each design was chosen from mock-ups; the
+mock-ups are in [mockups/editors/](mockups/editors) and are opened in a browser.
 
 Which release builds what: tables, virtual tables, semantic models and Python-driven tables and models come with the BI foundation;
 people, roles and API keys come with trust, RBAC and security, whose rules are settled in that release's design discussion (this
@@ -365,7 +365,7 @@ Mock-up: [g2-tables.html](mockups/editors/g2-tables.html), option **A** as the e
 - **The source and its look-ups as rows**; **columns as a checklist** with the name here, where it comes from, its type, and computed
   columns as Rachana formulas. A look-up brings one row of another table by a key (many to one: `related(table.COLUMN, on = key)`).
   A plain table is the same editor with one source and no look-up.
-- **Tables use look-ups; models join** (product owner, 2026-11-06): a table enriches its rows with look-ups and never multiplies them;
+- **Tables use look-ups; models join**: a table enriches its rows with look-ups and never multiplies them;
   combining tables row by row (one to many, several facts) is a semantic model's relationships (section 3).
 - **Text toggle**: the same table as one Rachana statement (`table … from … select … where …`, look-ups as `related(…)` columns) with
   type-ahead.
@@ -457,7 +457,7 @@ docs, one home for each fact:
 [API.md](https://github.com/drishti-platform/drishti-elements/blob/v5.0.0/docs/API.md),
 [CONTRACTS.md](https://github.com/drishti-platform/drishti-elements/blob/v5.0.0/docs/CONTRACTS.md),
 [THEMING.md](https://github.com/drishti-platform/drishti-elements/blob/v2.4.0/docs/THEMING.md),
-and [USING.md](https://github.com/drishti-platform/drishti-elements/blob/v5.0.0/docs/USING.md).
+and [installing.md](https://github.com/drishti-platform/drishti-elements/blob/v5.0.0/docs/topics/installing.md).
 This page says how Drishti holds and uses it.
 
 ### 9.1 The pin
@@ -543,7 +543,7 @@ Build -> Learn -> Elements gallery (`/elements`) opens the gallery of the vendor
 
 `static/vendor/VENDOR.md`, "Drishti Elements: updating the pin", lists the steps: the release tree of the new tag into
 `vendor/drishti-elements/<new>/` (the old folder deleted), `drishti.elements.version`, the pinned paths of Drishti's libraries and pages,
-their bundles, the render folder, the element sheets, and the guards.
+their bundles, the render folder, the corpus list, and the guards.
 
 ### 9.10 Drishti's screens on the libraries
 

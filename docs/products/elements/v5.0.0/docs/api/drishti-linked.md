@@ -18,7 +18,7 @@
 
 Linked and live: one columnar frame per page (views over shared columns), typed selection contexts, the one coordinator that applies the other panels' brushes and asks the server for every figure again, the page clock (as-of follow, fixed or a date), the partial, thinned and stale marks, and the marks drawn as pills with popovers (the linked painter a view takes)
 
-Bundle `elements/drishti-linked/drishti_linked.js`, global `Drishti.elements.linked`, declarations `elements/drishti-linked/drishti-linked.d.ts`; layer 3, stability [preview](../POLICY.md#stability-tiers), since 4.0.0, bundle 70,453 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-linked/drishti_linked.js`, global `Drishti.elements.linked`, declarations `elements/drishti-linked/drishti-linked.d.ts`; layer 3, stability [preview](../POLICY.md#stability-tiers), since 4.0.0, bundle 70,519 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|
@@ -571,7 +571,7 @@ Returns `void`.
 
 ### `LIMITS`
 
-The proposed caps (C1 and the owner's decision of 2026-12-11): rows and bytes per entry, bytes per page.
+The caps of a page's frame: rows and bytes per entry, bytes per page.
 
 ## drishti_coordinator.js
 

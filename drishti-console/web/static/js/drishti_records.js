@@ -32,6 +32,7 @@
     CORE.staticUrl('elements/drishti-inputs-dates/drishti_inputs-dates.css'),
     CORE.staticUrl('elements/drishti-inputs-core/drishti_inputs-core-pickers.css'),
     CORE.staticUrl('elements/drishti-inputs-forms/drishti_inputs-forms.css'),
+    CORE.staticUrl('elements/drishti-inputs-more/drishti_inputs-more.css'),
     CORE.staticUrl('elements/drishti-inputs-filters/drishti_inputs-filters.css'),
     CORE.staticUrl('elements/drishti-inputs-code/drishti_inputs-code.css'),
     CORE.staticUrl('elements/drishti-inputs-core/drishti_inputs-core-select.css'),

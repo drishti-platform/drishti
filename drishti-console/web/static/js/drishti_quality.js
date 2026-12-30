@@ -80,7 +80,7 @@
     var place = page.querySelector('[data-dq-place]');
     if (place) {
       place.addEventListener('click', function () {
-        ask('Place a hold on ' + kind + ', ' + date, 'While the hold stands, official results of this date are not published. Pages and VaR builds still work and carry the Held mark.', false,
+        ask('Place a hold on ' + kind + ', ' + date, 'While the hold stands, official results of this date are not published. Pages and engine builds still work and carry the Held mark.', false,
           function (why, out) {
             api('POST', drishti_url('/quality/api/holds'), { kind: kind, date: date, reason: why }).then(function (r) {
               if (!r.ok) { say(out, problem(r), true); return; }
@@ -121,7 +121,7 @@
       fact(dl, 'Failing', i.failingWords);
       fact(dl, 'Last seen', i.lastRun ? 'run ' + i.lastRun : '');
       fact(dl, 'Sample keys', (i.sampleKeys || []).join(', '));
-      if (i.keysHidden) { fact(dl, 'Sample keys', 'not shown: part of this kind is outside your access'); }
+      if (i.keysHidden) { fact(dl, 'Sample keys', 'not shown for your access (a row rule of yours on this kind, or a masked column of the rule)'); }
       fact(dl, 'Reason', i.reason);
       fact(dl, 'Waived until', i.waivedUntil);
       fact(dl, 'Opened', (i.openedAtLocal || i.openedAt) + ' by ' + i.openedBy);

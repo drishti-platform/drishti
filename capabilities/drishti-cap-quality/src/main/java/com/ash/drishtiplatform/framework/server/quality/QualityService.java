@@ -88,6 +88,7 @@ public final class QualityService implements Quality, AutoCloseable {
     private final Settings settings;
     private final Clock clock;
     private final ExecutorService worker;
+    private volatile Runnable unstamp = () -> { };                 // takes this service's marks out of QualityStamp at close
     private final Map<String, Job> queued = new ConcurrentHashMap<>();
     private final Set<String> running = ConcurrentHashMap.newKeySet();
     private final Map<String, DateState> states = new ConcurrentHashMap<>();
@@ -238,10 +239,9 @@ public final class QualityService implements Quality, AutoCloseable {
         if (!failedHold.isEmpty() && settings.holdEnabled() && active.isEmpty()) {
             RuleResult first = failedHold.get(0);
             QualityStore.Hold h = store.place(new QualityStore.Hold(newId("H"), pack, job.kind(), job.date(), first.rule(), runId,
-                    "the rule " + first.rule() + " failed: " + first.words() + (failedHold.size() > 1 ? " (and " + (failedHold.size() - 1) + " more hold rule(s))" : ""),
-                    "rule", clock.millis(), QualityStore.Hold.HELD, null, null, null));
+                    ruleReason(first.rule()), "rule", clock.millis(), QualityStore.Hold.HELD, null, null, null));
             audit.record("system", "data-hold-placed", job.kind() + " " + job.date(), h.id() + " by the rule " + first.rule() + " in " + runId);
-            notices.accept(job, job.kind() + " " + job.date() + " is held: the rule " + first.rule() + " failed (" + first.failing() + " failing)");
+            notices.accept(job, job.kind() + " " + job.date() + " is held: " + ruleReason(first.rule()));
         } else if (failedHold.isEmpty() && job.loadId() != null) {
             for (QualityStore.Hold h : active) {
                 if ("rule".equals(h.placedBy()) && store.move(h.id(), QualityStore.Hold.RELEASED, "load " + job.loadId(), clock.millis(),
@@ -276,10 +276,10 @@ public final class QualityService implements Quality, AutoCloseable {
             issues.passed(f.kind(), f.date(), r.rule(), runId);
         }
         if (RuleResult.FAIL.equals(state) && settings.holdEnabled() && store.holds(f.kind(), f.date(), true).isEmpty()) {
-            QualityStore.Hold h = store.place(new QualityStore.Hold(newId("H"), packName, f.kind(), f.date(), r.rule(), runId, "the engine reported: " + r.words(),
+            QualityStore.Hold h = store.place(new QualityStore.Hold(newId("H"), packName, f.kind(), f.date(), r.rule(), runId, ruleReason(r.rule()),
                     "rule", clock.millis(), QualityStore.Hold.HELD, null, null, null));
             audit.record("system", "data-hold-placed", f.kind() + " " + f.date(), h.id() + " by the engine finding " + f.rule());
-            notices.accept(job, f.kind() + " " + f.date() + " is held: the engine reported " + f.rule() + " (" + f.failing() + " failing)");
+            notices.accept(job, f.kind() + " " + f.date() + " is held: " + ruleReason(r.rule()));
         }
         states.remove(key(f.kind(), f.date()));
         changed.forEach(l -> safely(() -> l.accept(f.kind(), f.date())));
@@ -518,15 +518,23 @@ public final class QualityService implements Quality, AutoCloseable {
         return store.purge(clock.millis() - Duration.ofDays(Math.max(1, settings.keepDays())).toMillis());
     }
 
+    /** Installs this service's marks as the quality stamp of every answer; {@link #close()} takes them out again. */
+    public void stampMarks() {
+        unstamp = com.ash.drishtiplatform.framework.server.data.QualityStamp.install(this::marks);
+    }
+
+    /** Stops the checks and takes this service's marks out of the quality stamp (a static: a closed context must not stay reachable from it). */
     @Override
     public void close() {
         worker.shutdownNow();
+        unstamp.run();
     }
 
     /**
      * The mark an answer of a kind as of a date carries ({@code marks.quality}), or null when there is nothing to say (passed, not checked,
-     * checking): the state and counts, the holds (reason, placer, time), the columns of failed rules with the rule in words, and the links to
-     * the issues and the Data quality page. Names and counts only: no key, no value.
+     * checking): the state and the number of rules in each state, the holds (reason, placer, time), the columns of failed rules with the
+     * rule's name, and the links to the issues and the Data quality page. The mark is not built per reader (one mark per kind and date
+     * stamps every answer), so it carries no row count, no measured figure and no key: only names, states and how many rules.
      */
     public Map<String, Object> marks(String kind, LocalDate date) {
         if (!settings.enabled()) {
@@ -542,7 +550,7 @@ public final class QualityService implements Quality, AutoCloseable {
             RuleResult r = x.result();
             if (r.failed()) {
                 for (String f : r.fields()) {
-                    columnWords.merge(f, r.rule() + ": " + r.failing() + " failing", (a, b) -> a + "; " + b);
+                    columnWords.merge(f, r.rule() + " " + (RuleResult.FAIL.equals(r.state()) ? "failed (hold)" : "failed (warn)"), (a, b) -> a + "; " + b);
                 }
             }
         }
@@ -569,7 +577,20 @@ public final class QualityService implements Quality, AutoCloseable {
         return m;
     }
 
-    /** A hold as the API shows it (no data value: the rule's words are counts). */
+    /**
+     * The reason of a hold a rule or an engine finding placed: the rule's name only. A rule's result words may carry its figures (a range or
+     * total over a column masked for a reader, a row count of the whole kind), and a hold is shown to every reader who may open the kind.
+     */
+    static String ruleReason(String rule) {
+        return "the rule " + rule + " failed";
+    }
+
+    /** The reason as shown: a hold placed by a rule says the rule's name only, whatever was stored (holds placed before this rule too). */
+    static String shownReason(QualityStore.Hold h) {
+        return "rule".equals(h.placedBy()) && h.rule() != null ? ruleReason(h.rule()) : h.reason();
+    }
+
+    /** A hold as the API shows it (no data value, no count: a rule's hold names the rule only). */
     public static Map<String, Object> hold(QualityStore.Hold h) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id", h.id());
@@ -577,7 +598,7 @@ public final class QualityService implements Quality, AutoCloseable {
         m.put("date", h.date().toString());
         m.put("rule", h.rule());
         m.put("runId", h.runId());
-        m.put("reason", h.reason());
+        m.put("reason", shownReason(h));
         m.put("placedBy", h.placedBy());
         m.put("placedAt", Instant.ofEpochMilli(h.placedAtMs()).toString());
         m.put("state", h.state());

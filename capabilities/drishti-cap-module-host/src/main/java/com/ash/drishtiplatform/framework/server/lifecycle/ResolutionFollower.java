@@ -34,7 +34,9 @@ import org.springframework.stereotype.Component;
  * unloaded) the resolution is built again (the reconcile reads it), the packs are reconciled with it (a module's packs load or
  * unload), then the connectors (their templates came or went with the packs), then the data bindings (each kind's read order), then the
  * source systems. The inbox reads the current resolution's rules at its next cycle. In that order, on one thread, never inside the request
- * that switched the module.
+ * that switched the module. Any later change of the pack set (a refused pack that loads on its retry, a pack folder added, edited or removed)
+ * brings the connectors, the bindings and the source systems to it the same way: a module's pack that comes back after the switch was followed
+ * finds its connectors started, its kinds bound.
  */
 @Component
 public class ResolutionFollower implements AutoCloseable {
@@ -67,6 +69,10 @@ public class ResolutionFollower implements AutoCloseable {
         if (a != null) {
             listening = a.onChange(() -> worker.execute(this::follow));
         }
+        PackReloader p = packs.getIfAvailable();
+        if (p != null) {
+            p.onChange(actor -> worker.execute(this::followPacks));
+        }
     }
 
     /** How many changes this server has followed (a test waits for it). */
@@ -81,22 +87,37 @@ public class ResolutionFollower implements AutoCloseable {
             if (p != null) {
                 p.reconcile("system", "resolution.changed", Set.of());
             }
-            ConnectorManager c = connectors.getIfAvailable();
-            if (c != null) {
-                c.scan();
-            }
-            BindingService b = bindings.getIfAvailable();
-            if (b != null) {
-                b.refresh();
-            }
-            SourceSystemsWiring s = systems.getIfAvailable();
-            if (s != null) {
-                s.refresh();
-            }
+            bringToPacks();
         } catch (RuntimeException e) {
             LOG.warn("resolution.changed: not followed completely: {}", e.toString());
         } finally {
             followed.incrementAndGet();
+        }
+    }
+
+    /** The pack set changed (a retry, the watch, Admin): the connectors, bindings and source systems follow it. Never fails: a problem is logged. */
+    public void followPacks() {
+        try {
+            bringToPacks();
+        } catch (RuntimeException e) {
+            LOG.warn("packs.changed: not followed completely: {}", e.toString());
+        } finally {
+            followed.incrementAndGet();
+        }
+    }
+
+    private void bringToPacks() {
+        ConnectorManager c = connectors.getIfAvailable();
+        if (c != null) {
+            c.scan();
+        }
+        BindingService b = bindings.getIfAvailable();
+        if (b != null) {
+            b.refresh();
+        }
+        SourceSystemsWiring s = systems.getIfAvailable();
+        if (s != null) {
+            s.refresh();
         }
     }
 

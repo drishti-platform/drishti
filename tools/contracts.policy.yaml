@@ -187,7 +187,7 @@ review:
 
 # PARKED (product owner, 2026-10-25: "Just fundamentals and VaR is good for now"). The tool does not read this section: these
 # kinds stay active and fundamental. Each entry is the plan of record for when the product owner brings it back (docs/contracts/
-# README.md section 1; the parked contracts are kept as designs).
+# README.md section 1).
 parked:
   retiring:
     counterparty-trades: &groupings

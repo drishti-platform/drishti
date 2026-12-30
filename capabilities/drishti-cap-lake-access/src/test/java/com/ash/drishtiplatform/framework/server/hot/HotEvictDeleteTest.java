@@ -51,7 +51,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * A file under a lease is never unmapped or deleted (Fable ruling 3b): for a window exit, an admin delete and a swap, while a reader leases the file
+ * A file under a lease is never unmapped or deleted (review ruling 3b): for a window exit, an admin delete and a swap, while a reader leases the file
  * it EXISTS, its entry is CLOSING and hidden from new leases, readers in flight finish with correct numbers; after the last lease closes the file is
  * unmapped (checked in {@code /proc/self/maps}), deleted, and one audit line says so. Real file mappings ({@link HotMappers}) and real files of 64 KB.
  */

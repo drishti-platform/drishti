@@ -32,7 +32,7 @@
       Each lane's wall budget in seconds and memory share in GB ("lane seconds gb when" per line, then "memory <at once> <budget>"; DRILL_BUDGET_<LANE> overrides, e.g. DRILL_BUDGET_TOOLS_A=900): the drill
       prints them at the start of its lanes and names every lane over its budget at the end.
   drill_plan.py windows [--parts a,b,...]
-      The parts' budget by window (Fable's i9b drill design): per window the threads and GB of its committed parts (fillers listed, admitted
+      The parts' budget by window (the i9b drill design): per window the threads and GB of its committed parts (fillers listed, admitted
       only into room) plus the servers held then (S1, S2, the three own slots) and the owner's stack (measured by its ports, budgeted at
       least 8 GB / 2 threads); exit 1 when a window is over 22 threads or 40 GB (DRILL_MAX_THREADS, DRILL_MAX_GB). tools/drill.sh --plan
       prints it and the drill refuses to start over it.
@@ -319,7 +319,7 @@ def cmd_budgets(a) -> int:
     return 0
 
 
-#: the servers the drill holds (threads, GB): S1 auth -Xmx8g, S2 in-tree / var-all -Xmx4g, the three own slots at -Xmx1.5g each (Fable's i9b
+#: the servers the drill holds (threads, GB): S1 auth -Xmx8g, S2 in-tree / var-all -Xmx4g, the three own slots at -Xmx1.5g each (the i9b
 #: drill design); a server's resident memory is its heap and about 1 GB more. Assumed until a W2-shaped run measures them (DRILL_SERVER_<X>_GB).
 SERVERS = {"S1": (3.0, 9.0), "S2": (1.5, 5.0), "own": (3.0, 6.0)}
 OWNER_PORTS = (18480, 18791, 18792, 17480)     # the owner's stack: 3 nodes and the console (CLAUDE.md); never touched, always counted

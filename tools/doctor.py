@@ -28,6 +28,7 @@ import re
 import subprocess
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 
 import javacmd
@@ -316,11 +317,11 @@ def own_settings(settings: str) -> str | None:
     return ",".join(mine) or None
 
 
-def _get(op, url: str, timeout: float = 5, headers: dict | None = None) -> tuple[int, bytes]:
-    """(status, body) of a GET; status 0 when nothing answers."""
+def _get(op, url: str, timeout: float = 5, headers: dict | None = None, limit: int = 20000) -> tuple[int, bytes]:
+    """(status, body) of a GET, the body read up to ``limit`` bytes (-1: all of it); status 0 when nothing answers."""
     try:
         with op.open(urllib.request.Request(url, headers=headers or {}) if headers else url, timeout=timeout) as r:
-            return r.status, r.read(20000)
+            return r.status, r.read(limit)
     except urllib.error.HTTPError as e:
         return e.code, e.read(2000) if e.fp else b""
     except (OSError, ValueError):
@@ -345,7 +346,8 @@ def _a(level: str, name: str, detail: str, fix: str = "") -> dict:
 
 
 def acceptance(console: str, password: str | None = None, wait: int = 0, opener=None, server: str | None = None, settings: str | None = None,
-               keys: dict | None = None, env=None, checks: list[dict] | None = None, expect: dict | None = None) -> list[dict]:
+               keys: dict | None = None, env=None, checks: list[dict] | None = None, expect: dict | None = None,
+               module_packs: dict | None = None) -> list[dict]:
     """The end-to-end proof that a first run worked: the server answers its health, the console answers and reaches that server, the
     development administrator signs in to the console (ONLY under the demo profile; another profile needs DRISHTI_SEED_PASSWORD, and
     DRISHTI_SEED_USERNAME when not the development administrator), then every DECLARED check (:func:`declared_checks`: the release's and
@@ -353,7 +355,8 @@ def acceptance(console: str, password: str | None = None, wait: int = 0, opener=
     server, and each expected figure is compared. One result per step; drishti.py renders them as one PASS line, or one ``[FAIL] ... Fix:
     <command>`` per problem (exit 1). ``password``: what drishti.py found (the environment's, else the development one); used only as the
     rules above allow. ``checks``: the declared checks as read (a test's own; None = the resolver's). ``expect``: ``{"<check> <label>":
-    value}`` overriding a declared figure (``--expect``). Every call is direct (no proxy)."""
+    value}`` overriding a declared figure (``--expect``). With the token secret set, :func:`platform_checks` follows (``module_packs``: a
+    test's own {module: pack.yaml files}; None = the resolver's). Every call is direct (no proxy)."""
     import time
     from urllib.parse import urlencode
     procs = _procs()
@@ -446,6 +449,333 @@ def acceptance(console: str, password: str | None = None, wait: int = 0, opener=
     restart = "   then restart:   " + cmd("stop", "all") + "   then   " + start_line
     for c in checks:
         out += run_check(op, base, srv, c, cmd, restart, expect or {})
+    if _sc().secret(env):                                            # the platform's own state, read as the administrator (the token secret signs it)
+        out += platform_checks(srv, user, cmd, env, module_packs)
+    return out
+
+
+#: the platform alert that says a source is down; a critical one for a source of a loaded module fails the run
+SOURCE_DOWN = "source-down"
+
+
+def module_packs_of(modules: list[str], resolution=None) -> dict[str, list[pathlib.Path]]:
+    """{module: the pack.yaml files of its packs} for the loaded ``modules``, as the one resolver found them."""
+    if resolution is None:
+        import resolved
+        resolution = resolved.current()
+    out: dict[str, list[pathlib.Path]] = {}
+    for pk in resolution.packs.all():
+        if pk.module in modules:
+            out.setdefault(pk.module, []).append(pathlib.Path(pk.manifest))
+    return out
+
+
+def platform_checks(server: str, user: str, cmd, env=None, module_packs: dict | None = None, opener=None) -> list[dict]:
+    """The platform's own state after a start or an upgrade, beyond what a module declares, asked of the server as the administrator:
+    every pack loaded (Health's ``packsNotLoaded``); every connector of a loaded module's packs running (Health's ``connectorsDown`` and
+    ``connectorsOff`` of those packs), except one that is off in the settings or not configured (``off_reason``: a skip, never a fault, as
+    every module starts with no network or outside service; a store is never skipped, ``is_store``); no open critical ``source-down`` alert for one of them; and one record of each
+    kind of a loaded module's packs, except a kind whose every connector is a network feed off that way (a kind a store carries is always
+    asked). A kind no connector carries, as the server lists them, is computed on demand and skipped; a kind its store indexes for search
+    (``layout.<kind>.search``, the server's SearchScope rule over the connector's effective settings) is asked by a search ``<WORD>``; a
+    stored kind not indexed is asked of DATA (``GET /api/v1/data/<kind>`` and its ``count`` on its latest day: at least one record). A store
+    not running fails with its state and health text, except one whose every kind only lake feeds fill that the server lists off and never
+    run (``feed_only_off``). One result per finding, or one ``ok`` per kind."""
+    import yaml
+    op = opener or _opener()
+    srv = server.rstrip("/")
+    hdr = {"X-Drishti-User": user, "Authorization": "Bearer " + _sc().token_as(_sc().secret(env), user, ("admin",))}
+    status = cmd("status")
+    out: list[dict] = []
+
+    def get(path: str):
+        code, body = _get(op, srv + path, 120, hdr, -1)                 # Health is a large document: read it whole
+        try:
+            return code, json.loads(body.decode("utf-8", "replace")) if body else None
+        except ValueError:
+            return code, None
+
+    code, health = get("/api/v1/admin/health")
+    if code != 200 or not isinstance(health, dict):
+        return [_a("fail", "platform health", f"{srv}/api/v1/admin/health answered HTTP {code} to the administrator"
+                   + (" with no JSON document" if code == 200 else ""), status)]
+    for name, why in (health.get("packsNotLoaded") or {}).items():
+        out.append(_a("fail", f"pack {name}", f"did not load: {str(why)[:300]}", status))
+    if module_packs is None:
+        try:
+            module_packs = module_packs_of(loaded_modules(op, srv))
+        except Exception as e:                                       # noqa: BLE001 - said in words
+            return out + [_a("fail", "module packs", f"the loaded modules' packs could not be read: {str(e)[:200]}", cmd("build", "jar"))]
+    manifests = {m: [yaml.safe_load(pathlib.Path(f).read_text(encoding="utf-8")) or {} for f in files] for m, files in module_packs.items()}
+    rows = {str(r.get("name")): r for r in health.get("packs") or [] if isinstance(r, dict)}
+    code, listed = get("/api/v1/admin/connectors")                     # each connector's own state: Health's connectorsOff cannot tell off from failed
+    states = {str(c.get("name")): c for c in (listed.get("connectors") or [] if code == 200 and isinstance(listed, dict) else []) if isinstance(c, dict)}
+    details: dict[str, dict | None] = {}
+
+    def settings(name: str) -> dict | None:                          # a connector's effective settings, as the server shows them (None: unreadable)
+        if name not in details:
+            c, d = get("/api/v1/admin/connectors/" + urllib.parse.quote(name, safe=""))
+            details[name] = d.get("settings") if c == 200 and isinstance(d, dict) and isinstance(d.get("settings"), dict) else None
+        return details[name]
+    feeds: dict = {}
+
+    def feed_list() -> list | None:                                   # the server's resolved feeds, asked once (None: unreadable)
+        if "list" not in feeds:
+            c, d = get("/api/v1/admin/feeds?runs=0")
+            feeds["list"] = d["feeds"] if c == 200 and isinstance(d, dict) and isinstance(d.get("feeds"), list) else None
+        return feeds["list"]
+
+    def lake_tables() -> list | None:                                 # the lakes' tables, as the server reads them, asked once (None: unreadable)
+        if "tables" not in feeds:
+            c, d = get("/api/v1/admin/lakes/tables")
+            feeds["tables"] = d["tables"] if c == 200 and isinstance(d, dict) and isinstance(d.get("tables"), list) else None
+        return feeds["tables"]
+    off: dict[str, str] = {}                                         # {connector: why it is skipped}
+    connectors: dict[str, str] = {}
+    for module, docs in manifests.items():
+        for doc in docs:
+            pack = str(doc.get("pack") or "")
+            row = rows.get(pack)
+            if row is None:
+                if pack not in (health.get("packsNotLoaded") or {}):
+                    out.append(_a("fail", f"pack {pack}", f"of the module {module} is not among the server's packs", status))
+                continue
+            for c in row.get("connectors") or []:
+                connectors[str(c)] = module
+            for c in dict.fromkeys([*(row.get("connectorsDown") or []), *(row.get("connectorsOff") or [])]):
+                st = states.get(str(c))
+                if is_store(str(c), doc, states):
+                    why = feed_only_off(str(c), st, settings(str(c)) if st else None, feed_list() if st else None, lake_tables() if st else None)
+                else:
+                    why = off_reason(str(c), st, row.get("connectorsNotConfigured") or [])
+                if why:
+                    off[str(c)] = why
+                    out.append(_a("skip", f"connector {c}", f"of the module {module} (pack {pack}): {why}"))
+                else:
+                    said = "" if states else " (its state could not be read: GET /api/v1/admin/connectors answered HTTP " + str(code) + ")"
+                    out.append(_a("fail", f"connector {c}", f"of the module {module} (pack {pack}) {down_words(st)}{said}", status))
+    code, alerts = get("/api/v1/alerts")
+    for a in alerts if code == 200 and isinstance(alerts, list) else []:
+        text = json.dumps(a)
+        hit = next((c for c in connectors if c in text), None)
+        if hit and SOURCE_DOWN in text and "critical" in text.lower():
+            out.append(_a("fail", f"alert {SOURCE_DOWN} {hit}", f"a critical platform alert is open for the source {hit} of the module {connectors[hit]}", status))
+    code, ds = get("/api/v1/data")                                   # the stored kinds and the connector serving each (computed kinds are not listed)
+    served = {str(d.get("kind")): str(d.get("connector") or "") for d in (ds.get("datasets") or [] if code == 200 and isinstance(ds, dict) else [])
+              if isinstance(d, dict)}
+    for module, docs in manifests.items():
+        for doc in docs:
+            words = {}
+            for word, d in (doc.get("mnemonics") or {}).items():
+                if isinstance(d, dict) and d.get("kind"):
+                    words.setdefault(str(d["kind"]), str(word))
+            carriers = kind_connectors(doc, states, served)
+            declared_carriers = kind_connectors(doc, {})               # the pack's own declaration
+            for kind in doc.get("kinds") or []:
+                word = words.get(str(kind))
+                if not word:
+                    continue
+                by = carriers.get(str(kind)) or []
+                if not by and states:                                # the server lists no connector for it
+                    declared = declared_carriers.get(str(kind)) or []
+                    if declared:                                     # the pack names a carrier the server does not list: a failure
+                        out.append(_kind(_a("fail", f"{word} {kind}", f"no record of the module {module}'s kind {kind}: its connector(s) "
+                                      + ", ".join(declared) + " are not among the server's connectors", status)))
+                    else:                                            # computed, never stored
+                        out.append(_a("skip", f"{word} {kind}", f"computed on demand: no stored record (no connector of the module {module} carries it)"))
+                    continue
+                if by and all(c in off for c in by):                 # nothing that runs carries the kind: no record is asked
+                    out.append(_a("skip", f"{word} {kind}", "no record asked: its connector(s) " + ", ".join(f"{c} ({off[c]})" for c in by)
+                                  + f" of the module {module}"))
+                    continue
+                if searched(str(kind), [c for c in by if c not in off], states, settings):
+                    out.append(_kind(search_check(get, word, str(kind), module, status)))
+                else:
+                    out.append(_kind(data_check(get, word, str(kind), module, status)))
+    return out
+
+
+def _kind(result: dict) -> dict:
+    """A kind record asked and none returned is a warning, never a failure: the packs, connectors and stores behind it are checked on
+    their own (and those stay failures)."""
+    return {**result, "level": "warn"} if result["level"] == "fail" else result
+
+
+def search_check(get, word: str, kind: str, module: str, status: str) -> dict:
+    """A kind indexed for search: a search ``<WORD>`` answers at least one row (on the kind's latest day when the business date has none)."""
+    code, found = get("/api/v1/search?q=" + urllib.parse.quote(word))
+    n = len(found.get("rows") or []) if code == 200 and isinstance(found, dict) else 0
+    latest = ((found.get("noData") or {}).get("latestDate") or "") if not n and isinstance(found, dict) else ""
+    if latest:                                                       # the kind's data is of another day than the business date: ask on its latest day
+        code, found = get("/api/v1/search?q=" + urllib.parse.quote(word) + "&asOf=" + urllib.parse.quote(str(latest)))
+        n = len(found.get("rows") or []) if code == 200 and isinstance(found, dict) else 0
+    said = f" on its latest day {latest}" if latest else ""
+    return _a("ok" if n else "fail", f"{word} {kind}", f"{n} row(s){said}" if n else
+              f"no record of the module {module}'s kind {kind} (search {word}{said}: HTTP {code}, no row"
+              + (f"; {found.get('matched')} listed, partial" if isinstance(found, dict) and found.get("partial") else "") + ")",
+              "" if n else status)
+
+
+def data_check(get, word: str, kind: str, module: str, status: str) -> dict:
+    """A stored kind not indexed for search, asked of DATA: ``GET /api/v1/data/<kind>`` (its dates and columns; 404 DRS-1002 when no running
+    connector stores it), then ``GET /api/v1/data/<kind>/count`` on its latest day, one column read: ``total`` at least 1 passes."""
+    path = "/api/v1/data/" + urllib.parse.quote(kind, safe="")
+    code, ds = get(path)
+    if code != 200 or not isinstance(ds, dict):
+        why = str((ds or {}).get("detail") or "")[:200] if isinstance(ds, dict) else ""
+        return _a("fail", f"{word} {kind}", f"no record of the module {module}'s kind {kind} (GET {path}: HTTP {code}" + (f", {why}" if why else "") + ")", status)
+    dates = [str(d) for d in ds.get("dates") or []]
+    cols = [str(c.get("name")) for c in ds.get("columns") or [] if isinstance(c, dict) and c.get("name")]
+    q = [("date", dates[-1])] if dates else []
+    q += [("columns", cols[0])] if cols else []
+    code, n = get(path + "/count" + ("?" + urllib.parse.urlencode(q) if q else ""))
+    total = int(n.get("total") or 0) if code == 200 and isinstance(n, dict) and isinstance(n.get("total"), (int, float)) else 0
+    on = f" on {dates[-1]}" if dates else ""
+    if total:
+        return _a("ok", f"{word} {kind}", f"{total}{'' if n.get('complete', True) else '+'} record(s){on} (DATA)")
+    return _a("fail", f"{word} {kind}", f"no record of the module {module}'s kind {kind} (DATA {kind}{on}: HTTP {code}, no record)", status)
+
+
+def down_words(state: dict | None) -> str:
+    """How a connector that Health lists down is said: a store RUNNING but DEGRADED (Health counts it down, as meant) says its state and
+    health text; one not running says so, with its state and health text when the server gives them."""
+    if not isinstance(state, dict):
+        return "is not running"
+    s, h = str(state.get("state") or ""), str(state.get("health") or "")
+    if s == "RUNNING":
+        return f"is RUNNING, health {h or 'not UP'}"
+    return "is not running" + (f" ({s}, health {h})" if h else "")
+
+
+#: the plugins whose kinds are indexed for search by the connector's layout (the server's SearchScope: the lake plugin and its names, the file store)
+SCOPED_PLUGINS = frozenset({"lake", "delta", "iceberg", "postgres", "aerospike", "files", "memory"})
+
+
+def indexed(kind: str, settings: dict) -> bool | None:
+    """The server's SearchScope.indexed over a connector's effective (flattened) settings, as far as the settings decide it:
+    ``layout.<kind>.search`` decides when present; a non-empty ``layout.<kind>.type-ahead`` indexes; a layout that names some other kind
+    leaves this one out. When the layout decides nothing, the server's answer also depends on its own list of bulk kinds, which the
+    doctor does not copy: None (the kind is then asked of DATA, which answers for every stored kind)."""
+    # FileSourcePlugin also maps layout.<kind>.title to type-ahead; no shipped file uses it, and a mismatch can only cause a false red
+    s = settings.get(f"layout.{kind}.search")
+    if s is not None:
+        return str(s).strip().lower() == "true"
+    ta = lambda v: any(x.strip() for x in str(v or "").split(","))   # noqa: E731
+    if ta(settings.get(f"layout.{kind}.type-ahead")):
+        return True
+    decides = any(k.startswith("layout.") and (k.endswith(".search") or (k.endswith(".type-ahead") and ta(v))) for k, v in settings.items())
+    return False if decides else None
+
+
+def searched(kind: str, running: list[str], states: dict, settings) -> bool:
+    """Whether the kind is asked by a search: True unless every running carrier is a lake or file store whose effective settings the server
+    shows and whose layout leaves the kind out of the search index (then DATA is asked). Unknown is a search, as before."""
+    if not running:
+        return True
+    for c in running:
+        plugin = str((states.get(c) or {}).get("plugin") or "")
+        st = settings(c) if plugin in SCOPED_PLUGINS else None
+        if st is None or indexed(kind, st) is True:
+            return True
+    return False
+
+
+def feed_only_off(name: str, state: dict | None, settings: dict | None, feeds: list | None, tables: list | None = None) -> str:
+    """Why a store not running is skipped, or "" (a failure, the rule). All must hold: the store is not RUNNING (a DEGRADED store is never
+    skipped); every kind it carries (the server's list) is a dataset of a lake feed whose ``lake`` is the store's ``settings.lake``; every such
+    feed is off in the server's resolved feed list (GET /api/v1/admin/feeds: ``enabled`` false, not ``running``) and has no run in its ledger
+    (``lastRun``, ``lastSuccess``, ``rows`` null); and the server proves the lake empty (``lake_empty``: the demo snapshot and a partial run
+    leave rows with no ledger success). Unreadable state, settings, feed list or proof: a failure."""
+    if not isinstance(state, dict) or str(state.get("state") or "") == "RUNNING" or not isinstance(settings, dict) or feeds is None:
+        return ""
+    lake, kinds = str(settings.get("lake") or ""), [str(k) for k in state.get("kinds") or []]
+    if not lake or not kinds:
+        return ""
+    ids: list[str] = []
+    for k in kinds:
+        fill = [f for f in feeds if isinstance(f, dict) and str(f.get("lake") or "") == lake and k in [str(x) for x in f.get("datasets") or []]]
+        if not fill:
+            return ""                                                # a kind no feed fills: the store holds committed data
+        for f in fill:
+            if f.get("enabled") is not False or f.get("running") or f.get("lastRun") or f.get("lastSuccess") or f.get("rows") is not None:
+                return ""                                            # an enabled feed, or one that ran
+            ids.append(str(f.get("feed")))
+    if not lake_empty(lake, state, tables):
+        return ""
+    return f"its lake {lake} is filled only by the feed(s) {', '.join(dict.fromkeys(ids))}, off in the settings: no data expected"
+
+
+def lake_empty(lake: str, state: dict, tables: list | None) -> bool:
+    """The server's proof that the lake holds nothing: the store's health line says its folder is missing (LakeStatus "no such folder"), or
+    GET /api/v1/admin/lakes/tables (``tables``; None: unreadable) shows no table of the lake that exists (each says "no ... table at")."""
+    if "no such folder" in str(state.get("health") or ""):
+        return True
+    if tables is None:
+        return False
+    rows = [t for t in tables if isinstance(t, dict) and str(t.get("lake") or "") == lake]
+    if not rows:            # no row of the lake at all proves nothing
+        return False
+    for t in rows:
+        err = str(t.get("error") or "")
+        if not (err.startswith("no ") and " table at " in err):
+            return False
+    return True
+
+
+#: the plugins of a store (the one ``lake`` plugin and its names, PluginAliases; duckdb; iceberg-external): a module's own data, never skipped
+STORE_PLUGINS = frozenset({"lake", "delta", "iceberg", "postgres", "aerospike", "files", "memory", "duckdb", "iceberg-external"})
+
+
+def is_store(name: str, doc: dict, states: dict) -> bool:
+    """Whether the connector ``name`` is a store (its plugin, as its pack declares it or the server lists it, is one of STORE_PLUGINS). A store
+    not running always fails, whatever its state: a store left without its root, lake or format is IDLE (not configured), and with
+    ``DRISHTI_LAKE_ENABLED`` false every module store is DISABLED; either way the module has no data, which is no PASS."""
+    d = (doc.get("connectors") or {}).get(name)
+    plugins = {str(d.get("plugin") or "") if isinstance(d, dict) else "", str((states.get(name) or {}).get("plugin") or "")}
+    return bool(plugins & STORE_PLUGINS)
+
+
+#: a connector's state (``GET /api/v1/admin/connectors``) that is off by the settings, never a fault: {state: what the skip line says}
+OFF_STATES = {"DISABLED": "off in the settings", "OFFLINE": "off in the settings (offline mode)", "IDLE": "not configured"}
+
+
+def off_reason(name: str, state: dict | None, not_configured: list) -> str:
+    """Why the connector ``name`` (a network feed or other non-store connector: a store is never asked, ``is_store``), not running, is skipped rather than failed; "" when it counts as a failure. Skipped: one with nothing
+    defined (Health's ``connectorsNotConfigured`` of its pack), one whose state is DISABLED, OFFLINE or IDLE, or one not loaded whose
+    resolved ``enabled`` is false. Failed: one enabled that failed or did not start, one waiting for approval, and one whose state is unknown."""
+    if name in not_configured:
+        return "not configured"
+    if not isinstance(state, dict):
+        return ""
+    s = str(state.get("state") or "")
+    if s in OFF_STATES:
+        return OFF_STATES[s]
+    if s == "NOT_LOADED" and state.get("enabled") is False:
+        return OFF_STATES["DISABLED"]
+    return ""
+
+
+def kind_connectors(doc: dict, states: dict, served: dict | None = None) -> dict[str, list[str]]:
+    """{kind: the connectors that carry it}. When the server's connector list was read: each listed connector of the pack (or carrying one
+    of its kinds) by its ``kinds`` as the server lists them, and the connector DATA names for a stored kind (``served``: {kind: connector},
+    GET /api/v1/data). Otherwise each connector's ``kinds`` as the pack declares them. A connector switched off whose kinds other connectors
+    serve (the server's ``servedBy``) is left out: its stand-ins carry the kind."""
+    out: dict[str, list[str]] = {}
+    if states:
+        kinds_of = {str(k) for k in doc.get("kinds") or []}
+        for name, st in states.items():
+            if st.get("servedBy"):
+                continue
+            for k in dict.fromkeys(str(x) for x in st.get("kinds") or []):
+                if name in (doc.get("connectors") or {}) or k in kinds_of:
+                    out.setdefault(k, []).append(name)
+        for k, c in (served or {}).items():
+            if k in kinds_of and c and c not in out.get(k, []) and not (states.get(c) or {}).get("servedBy"):
+                out.setdefault(k, []).append(c)
+        return out
+    for name, d in (doc.get("connectors") or {}).items():
+        for k in dict.fromkeys(str(x) for x in ((d or {}).get("kinds") or [] if isinstance(d, dict) else [])):
+            out.setdefault(k, []).append(str(name))
     return out
 
 
@@ -559,8 +889,12 @@ def run_check(op, console: str, server: str, check: dict, cmd, restart: str, exp
 
 
 def render_acceptance(results: list[dict], say=print) -> None:
-    """One PASS line, or one ``[FAIL] <what>: <why>. Fix: <command>`` line per problem; nothing else."""
+    """One ``[WARN] <what>: <why>`` line per warning (a kind that returned no record), then one PASS line, or one ``[FAIL] <what>: <why>.
+    Fix: <command>`` line per problem; nothing else. A warning never fails the run (:func:`exit_code`)."""
     bad = [r for r in results if r["level"] == "fail"]
+    warns = [r for r in results if r["level"] == "warn"]
+    for r in warns:
+        say(f"[WARN] {r['name']}: {r['detail']}")
     if bad:
         procs = _procs()
         for r in bad:
@@ -572,6 +906,8 @@ def render_acceptance(results: list[dict], say=print) -> None:
     got = {r["name"]: r["detail"] for r in results}
     who = next((d.split(" signed in")[0] for n, d in got.items() if n == "sign-in"), ACCEPT_USER)
     declared = [f"{r['name']} {r['detail']}" for r in results if r["name"] not in _KERNEL_STEPS and r["level"] == "ok"]
-    head = "PASS (kernel only; application check skipped)" if skips else "PASS"
+    notes = ["kernel only; application check skipped"] if any(r["name"] == "application check" for r in skips) else []   # an off connector is no gap
+    notes += [f"{len(warns)} kind check(s) to review"] if warns else []
+    head = f"PASS ({'; '.join(notes)})" if notes else "PASS"
     say(f"{head}  Drishti acceptance: {' and '.join(declared) or 'the kernel steps'}; "
         f"{got.get('server', '')}, console {got.get('console', '')}, signed in as {who}")

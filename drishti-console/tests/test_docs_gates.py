@@ -131,10 +131,10 @@ def test_the_count_caps():
 
 
 def test_docs_architecture_holds_only_what_is_built():
-    """A design that is not built lives in docs/plans/ (frozen until built); docs/architecture/ holds no document whose own status line says so."""
+    """A design that is not built is kept outside the repository; docs/architecture/ holds no document whose own status line says so."""
     for doc in sorted((DOCS / "architecture").glob("*.md")):
         head = "\n".join(doc.read_text(encoding="utf-8").splitlines()[:40])
-        assert not re.search(r"^\W*Status:\W*(design, not built|proposed)", head, re.M | re.I), f"{doc.name} is a design not built: move it to docs/plans/"
+        assert not re.search(r"^\W*Status:\W*(design, not built|proposed)", head, re.M | re.I), f"{doc.name} is a design not built: public documents describe what is built"
     for doc in sorted((DOCS / "plans").glob("*.md")):
         head = doc.read_text(encoding="utf-8")[:3000].lower()
         assert any(w in head for w in ("not built", "proposed", "nothing here is built")), f"{doc.name} is built or finished: fold it into a guide and delete it"

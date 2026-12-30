@@ -83,6 +83,18 @@ final class HomeFiles {
             if (!(e.getValue() instanceof Map<?, ?> l) || !(l.get("areas") instanceof List<?>) || !(l.get("panels") instanceof Map<?, ?>)) {
                 throw new IOException(f + ": layout " + e.getKey() + " needs areas (rows of area names) and panels (area: [panel, ...])");
             }
+            List<Object> rows = new ArrayList<>((List<?>) l.get("areas"));
+            if (l.get("large") instanceof Map<?, ?> large && large.get("areas") instanceof List<?> big) {
+                rows.addAll(big);
+            }
+            for (Object row : rows) {
+                for (String area : String.valueOf(row).trim().split("\\s+")) {
+                    if (HomeTemplate.RESERVED.contains(area)) {          // the page draws these rows itself: an area of the same name would overlap them
+                        throw new IOException(f + ": layout " + e.getKey() + " names the area '" + area + "', a row the page draws itself ("
+                                + String.join(", ", HomeTemplate.RESERVED) + "): give the area another name");
+                    }
+                }
+            }
             out.put(String.valueOf(e.getKey()), (Map<String, Object>) l);
         }
         return out;

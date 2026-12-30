@@ -50,6 +50,8 @@ public final class HomeTemplate {
 
     /** The skeleton's own panels, in their rows: the status line, the KPI strip, the launch bar. */
     public static final String STATUS = "status", KPIS = "kpis", LAUNCH = "launch";
+    /** The rows the page draws itself above and below a Home's areas: no layout may name an area so (HomeFiles refuses it). */
+    public static final java.util.Set<String> RESERVED = new java.util.LinkedHashSet<>(List.of(STATUS, KPIS, LAUNCH));
 
     private HomeTemplate() {}
 

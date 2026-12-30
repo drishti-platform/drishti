@@ -41,10 +41,15 @@ def _b64(raw: bytes) -> str:
     return base64.urlsafe_b64encode(raw).rstrip(b"=").decode()
 
 
-def token(key: str, ttl: int = 300) -> str:
+def token_as(key: str, user: str, roles, ttl: int = 300) -> str:
+    """A token for ``user`` with ``roles``, as the console mints one for a signed-in person (doctor's platform read as the administrator)."""
     head = _b64(json.dumps({"alg": "HS256", "typ": "JWT"}, separators=(",", ":")).encode())
-    claims = _b64(json.dumps({"sub": USER, "roles": list(ROLES), "exp": int(time.time()) + ttl}, separators=(",", ":")).encode())
+    claims = _b64(json.dumps({"sub": user, "roles": list(roles), "exp": int(time.time()) + ttl}, separators=(",", ":")).encode())
     return f"{head}.{claims}.{_b64(hmac.new(key.encode(), f'{head}.{claims}'.encode(), hashlib.sha256).digest())}"
+
+
+def token(key: str, ttl: int = 300) -> str:
+    return token_as(key, USER, ROLES, ttl)
 
 
 def headers(env=None) -> dict:

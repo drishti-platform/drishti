@@ -49,8 +49,9 @@ class HomeBackend(FakeBackend):
         super().__init__()
         self.state = {}                      # user -> the person's own state, kept "on the server"
         self.calls = []
+        self.params = []                     # the query each Homes call carried (home: named by the address; lens: the lens's default)
 
-    def _page(self, user):
+    def _page(self, user, named=""):
         if user == "qa-broken":
             raise BackendError(400, "DRS-2002", "studio.sutra.yaml:17:1 DRS-2010 missing 'match' mapping with at least 'kind'")
         homes = {"qa-risk": ["risk-manager"], "qa-admin": ["risk-manager", "trader", "quant"]}.get(user)
@@ -58,7 +59,9 @@ class HomeBackend(FakeBackend):
             raise BackendError(404, "DRS-1001", "no Home is offered to you")
         st = self.state.setdefault(user, {"hidden": [], "viewAs": ""})
         admin = user == "qa-admin"
-        shown = st["viewAs"] if admin and st["viewAs"] in homes else homes[0]
+        if named and named not in homes:
+            raise BackendError(404, "DRS-1001", f"no Home {named} is offered to you")
+        shown = named or (st["viewAs"] if admin and st["viewAs"] in homes else homes[0])     # the server's rule: a Home the address names wins
         cols = 12 if shown == "risk-manager" else 6
         panels = [{"id": p, "title": p.title(), "area": p, "actions": []} for p in ("kpis", "exc", "loads") if p not in st["hidden"]]
         return {"home": shown, "title": shown.title(), "start": homes[0], "picker": len(homes) > 1, "arrange": True, "sutraName": "home-" + shown,
@@ -70,7 +73,8 @@ class HomeBackend(FakeBackend):
         user = getattr(ident, "user", "")
         self.calls.append((method, path, user))
         if path == "/homes/view":
-            return self._page(user)
+            self.params.append(kw.get("params") or {})
+            return self._page(user, (kw.get("params") or {}).get("home", ""))
         if path == "/homes/state":
             body, st = kw["json"], self.state.setdefault(user, {"hidden": [], "viewAs": ""})
             if body["action"] == "viewas" and user != "qa-admin":
@@ -81,7 +85,8 @@ class HomeBackend(FakeBackend):
                 st["hidden"] = [h for h in st["hidden"] if h != body["panel"]]
             elif body["action"] == "viewas":
                 st["viewAs"] = body["panel"]
-            return self._page(user)
+            self.params.append(kw.get("params") or {})
+            return self._page(user, (kw.get("params") or {}).get("home", ""))
         if path == "/modules/word":
             return {"kind": "refused"}
         if path == "/homes/me":
@@ -155,6 +160,20 @@ def test_view_as_is_an_administrators_and_the_server_refuses_everyone_else():
     assert risk.get("/api/home/view").json()["home"] == "risk-manager", "one person's choice is not another's"
     page = admin.get("/home").text
     assert 'data-role-home="trader"' in page and 'data-layout="calm"' in page
+
+
+def test_a_modules_landing_shows_its_own_home_whatever_the_administrator_views_as():
+    app, fake = _app()
+    admin = _in(app, "qa-admin")
+    assert admin.post("/api/home/state", json={"action": "viewas", "panel": "trader"}).json()["home"] == "trader"
+    page = admin.get("/home/quant")                                 # a module's menu entry and landing link: /home/<id>
+    assert page.status_code == 200 and 'data-role-home="quant"' in page.text, "the Home the address names, not the one viewed as"
+    assert fake.params[-1].get("home") == "quant"
+    assert 'data-role-home="trader"' in admin.get("/home").text, "with no Home named, the Home viewed as"
+    assert "home" not in fake.params[-1], "a bare /home names no Home: the server picks (View as, start Home, the lens's)"
+    got = admin.post("/api/home/state?home=quant", json={"action": "hide", "panel": "exc"}).json()
+    assert got["home"] == "quant", "the page's own actions keep the Home it shows"
+    assert _in(app, "qa-risk").get("/home/quant", follow_redirects=False).status_code == 303, "a Home not offered is refused, never another shown"
 
 
 def test_the_start_home_is_chosen_on_the_server():

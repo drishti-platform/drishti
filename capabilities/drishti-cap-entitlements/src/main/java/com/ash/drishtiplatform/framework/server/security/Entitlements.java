@@ -68,6 +68,30 @@ public final class Entitlements {
         this.modules = registry;
     }
 
+    private volatile java.util.function.BiPredicate<Principal, String> nodeLimits;
+
+    /**
+     * Whether a person's node grants limit what they see of a kind: true when an engine that reads the kind gives them grants that are not
+     * every node (the engine host registers it; none: no engine, so no grants). Set once, from KernelEngines' constructor: there is one engine
+     * host per server, so one writer; a second call replaces the first (last writer wins).
+     */
+    public void nodeLimits(java.util.function.BiPredicate<Principal, String> limits) {
+        this.nodeLimits = limits;
+    }
+
+    /**
+     * The one definition of a reader who does not see the whole kind: a row rule on it ({@link #rowRule}), every role that opens it limited
+     * ({@link #limited}), or node grants that are not every node on an engine reading it. Such a reader is given no figure computed over the
+     * kind's every row (data quality's counts, an issue's failing count, sample keys).
+     */
+    public boolean limitedReader(Principal p, String kind) {
+        if (rowRule(p, kind).isPresent() || limited(p, kind)) {
+            return true;
+        }
+        java.util.function.BiPredicate<Principal, String> n = nodeLimits;
+        return n != null && p != null && n.test(p, kind);
+    }
+
     /**
      * The person as the access registry asks about them: the one place a {@link com.ash.drishtiplatform.framework.registry.Subject} is made. An administrator
      * is one by role, never through an embedded application's token; the groups are not known on the server ({@code Principal} has none).

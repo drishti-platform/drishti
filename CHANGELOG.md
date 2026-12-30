@@ -17,6 +17,17 @@
 
 ## 2.9.11.i14 (unreleased)
 
+- **The server no longer fetches news or quotes: the two Java connectors are removed.** The `news` and `yfinance` plugins (and the
+  packs' connectors `news`, `yfinance` and `us-equities-prices`) are gone; headlines, quotes and prices are worked out only by the
+  Python sources of the feeds (`tools/loaders/news/headlines.py`, `quotes.py`) and read from the lake by the packs' stores. What
+  changes for a user: **a name or a ticker outside the feed's list is "not held" until it is added to the feed's scope**
+  (`feed run news-and-markets -- --scope TSLA,NEWS-Bitcoin`; `feed run yahoo-prices -- --scope TSLA`); before, a switched-on connector
+  answered any name when the page opened. Offline mode's plugin list is now `feed`. The settings `DRISHTI_NEWS_ENABLED` and
+  `DRISHTI_YFINANCE_ENABLED` are gone (`DRISHTI_NEWS_FEED_ENABLED` turns on the store over what the feed loaded;
+  `DRISHTI_US_EQUITIES_PRICES_ENABLED` now turns on the price store); the feeds' `options.server`, `--server` and `--token-file` are
+  gone with them. A site that kept its own `config/connectors/news.yaml`, `yfinance.yaml` or `us-equities-prices.yaml` deletes
+  them. The ids, settings and rules of the two sources are documented with the loaders (`tools/loaders/news/README.md`).
+
 - **Quotes, headlines and prices are read from the lake the feed loads.** The news-and-markets pack has a second store,
   `news-feed-store`, over `newslake` (`news/news`, `news/quote`: what `feed run news-and-markets` loads), asked before `news-store`
   (the committed snapshot in the demo lake); the us-equities pack has `us-equities-price-store` over `capitalmarket`

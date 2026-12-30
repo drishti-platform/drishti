@@ -103,13 +103,13 @@ guides:
         about: |
           An index's members (`ROWS[]`): the IDX page's totals.
       - kind: price-history
-        title: live price history
+        title: price history
         required: for PXH (off as shipped)
-        for: a ticker's prices, read live
+        for: a ticker's prices, loaded by the yahoo-prices feed
         guide: "[15](#15-the-pxh-analytics)"
-        sample_note: none in the demo data; read live from Yahoo Finance's public chart endpoint (internal use only), off as shipped.
+        sample_note: none in the demo data; loaded by the yahoo-prices feed from Yahoo Finance's public chart endpoint (internal use only), off as shipped.
         about: |
-          A ticker's daily prices, read live when PXH opens: the returns, volatility and beta of the PXH analytics.
+          A ticker's daily prices, loaded by the yahoo-prices feed: the returns, volatility and beta of the PXH analytics.
 
   # --------------------------------------------------------------------------------------------------------------------------- pivot
   - id: pivot

@@ -39,7 +39,7 @@ import org.junit.jupiter.api.Test;
  * kind and connector) whose files are committed; or by a Delta connector of the pack, enabled by default, reading the lake an enabled
  * feed loads the kind into ({@code config/feeds/<feed>.yaml}: its {@code lake:} and a {@code datasets:} entry of the pack and kind; the
  * economy module's public-sector packs, whose lakes worldlake and newslake are filled daily and never committed: WORLD_DATA_GUIDE.md
- * section 5); or by the pack's derived connector. The demo connector never counts. Exempt: {@code us-equities/price-history}, live prices that are internal only and ship no data, and the inputs no demo data carries (EXEMPT).
+ * section 5); or by the pack's derived connector. The demo connector never counts. Exempt: {@code us-equities/price-history}, prices that are internal only and ship no data, and the inputs no demo data carries (EXEMPT).
  */
 @Tag("kernel")
 class PacksServedWithoutDemoTest {

@@ -25,7 +25,7 @@ Your own quote and price history data, loaded into Drishti from a file: what it 
 
 ## 1. What the data is
 
-A quote and recent price history for a ticker, as the yfinance connector computed them.
+A quote and recent price history for a ticker, as the news-and-markets feed loaded them.
 
 | | |
 |---|---|
@@ -37,7 +37,7 @@ A quote and recent price history for a ticker, as the yfinance connector compute
 | Class | fundamental |
 | Lake table | `news.quote` in lake `demo` |
 | Read by | connector `news-store` |
-| The pack | Sample pack: fifteen news topics (central banks, countries, companies, themes) and twenty listed companies, with headlines (Google News) and quotes and price history (Yahoo Finance) fetched on demand. ([the news-and-markets pack's README](../../modules/news_and_events/packs/news-and-markets/README.md#quote)) |
+| The pack | Sample pack: fifteen news topics (central banks, countries, companies, themes) and twenty listed companies, with headlines (Google News) and quotes and price history (Yahoo Finance) loaded by the news-and-markets feed. ([the news-and-markets pack's README](../../modules/news_and_events/packs/news-and-markets/README.md#quote)) |
 
 ## 2. The JSONL shape
 

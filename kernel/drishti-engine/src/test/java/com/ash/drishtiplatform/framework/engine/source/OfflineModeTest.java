@@ -40,7 +40,7 @@ import org.junit.jupiter.api.Test;
 @Tag("kernel")
 class OfflineModeTest {
 
-    /** Stands for the news or yfinance plugin: counts starts and fetches (each would be a call to the internet). */
+    /** Stands for a plugin that reads the web, such as feed: counts starts and fetches (each would be a call to the internet). */
     public static final class Web implements SourcePlugin {
         static final AtomicInteger STARTS = new AtomicInteger();
         static final AtomicInteger CALLS = new AtomicInteger();
@@ -86,14 +86,14 @@ class OfflineModeTest {
             Map<String, SourcesProperties.ConnectorSettings> connectors) {
         Web.STARTS.set(0);
         Web.CALLS.set(0);
-        var props = new SourcesProperties(Map.of("quote", "yfinance"), null, plain, Duration.ofSeconds(1), null, connectors, null, "off", null,
+        var props = new SourcesProperties(Map.of("quote", "web-quotes"), null, plain, Duration.ofSeconds(1), null, connectors, null, "off", null,
                 Duration.ZERO);
         return new SourceRegistry(List.of(new Web(), new Store()), props, new JsonCodec(), com.ash.drishtiplatform.tools.concurrent.RetryPolicy.defaults(), offline);
     }
 
     private static Map<String, SourcesProperties.ConnectorSettings> both() {
         var m = new java.util.LinkedHashMap<String, SourcesProperties.ConnectorSettings>();
-        m.put("yfinance", new SourcesProperties.ConnectorSettings("web", true, List.of("quote"), Map.of()));
+        m.put("web-quotes", new SourcesProperties.ConnectorSettings("web", true, List.of("quote"), Map.of()));
         m.put("quote-store", new SourcesProperties.ConnectorSettings("store", true, List.of("quote"), Map.of()));
         return m;
     }
@@ -106,19 +106,19 @@ class OfflineModeTest {
     void anInternetConnectorIsNotStartedAndTheStoreServesItsKind() throws Exception {
         try (SourceRegistry r = registry(new OfflineMode(true, Set.of("web")), viaConnectorsOnly(), both())) {
             assertThat(Web.STARTS.get()).as("the internet plugin never starts").isZero();
-            assertThat(r.plugin("yfinance")).isEmpty();
-            assertThat(r.connectorStatuses().get("yfinance").state()).isEqualTo("OFFLINE");
-            assertThat(r.connectorStatuses().get("yfinance").problem()).contains("DRISHTI_OFFLINE=true");
+            assertThat(r.plugin("web-quotes")).isEmpty();
+            assertThat(r.connectorStatuses().get("web-quotes").state()).isEqualTo("OFFLINE");
+            assertThat(r.connectorStatuses().get("web-quotes").problem()).contains("DRISHTI_OFFLINE=true");
             assertThat(r.connectorStatuses().get("quote-store").state()).isEqualTo("RUNNING");
             assertThat(r.failures()).isEmpty();
-            var props = new SourcesProperties(Map.of("quote", "yfinance"), null, Map.of(), Duration.ofSeconds(1), null, Map.of());
+            var props = new SourcesProperties(Map.of("quote", "web-quotes"), null, Map.of(), Duration.ofSeconds(1), null, Map.of());
             try (var exec = java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor()) {
                 EntityDocument d = new SourceRouter(r, props, exec).fetch(new EntityRef("quote", "QUOTE-AAPL")).get();
                 assertThat(d.provenance().source()).isEqualTo("store");
             }
             assertThat(Web.CALLS.get()).as("no call to the internet").isZero();
             // a file saved while the server runs (Admin, Connectors) cannot start it either
-            assertThat(r.apply("yfinance", new SourcesProperties.ConnectorSettings("web", true, List.of("quote"), Map.of())).state()).isEqualTo("OFFLINE");
+            assertThat(r.apply("web-quotes", new SourcesProperties.ConnectorSettings("web", true, List.of("quote"), Map.of())).state()).isEqualTo("OFFLINE");
             assertThat(Web.STARTS.get()).isZero();
         }
     }
@@ -136,20 +136,20 @@ class OfflineModeTest {
     void withOfflineModeOffTheInternetConnectorStartsAsItsFileSays() throws Exception {
         try (SourceRegistry r = registry(OfflineMode.OFF, viaConnectorsOnly(), both())) {
             assertThat(Web.STARTS.get()).isEqualTo(1);
-            assertThat(r.connectorStatuses().get("yfinance").state()).isEqualTo("RUNNING");
+            assertThat(r.connectorStatuses().get("web-quotes").state()).isEqualTo("RUNNING");
         }
     }
 
     @Test
     void withOfflineModeOffAnInternetConnectorSwitchedOffIsServedByTheStoreAsInOfflineMode() throws Exception {
         var m = both();
-        m.put("yfinance", new SourcesProperties.ConnectorSettings("web", false, List.of("quote"), Map.of()));   // its shipped state
+        m.put("web-quotes", new SourcesProperties.ConnectorSettings("web", false, List.of("quote"), Map.of()));   // its shipped state
         try (SourceRegistry r = registry(new OfflineMode(false, Set.of("web")), viaConnectorsOnly(), m)) {
             assertThat(Web.STARTS.get()).isZero();
-            assertThat(r.connectorStatuses().get("yfinance").state()).isEqualTo("DISABLED");
-            assertThat(r.standIns("yfinance")).containsExactly("quote-store");
+            assertThat(r.connectorStatuses().get("web-quotes").state()).isEqualTo("DISABLED");
+            assertThat(r.standIns("web-quotes")).containsExactly("quote-store");
             assertThat(r.standIns("quote-store")).as("a running store stands in for nobody").isEmpty();
-            var props = new SourcesProperties(Map.of("quote", "yfinance"), null, Map.of(), Duration.ofSeconds(1), null, Map.of());
+            var props = new SourcesProperties(Map.of("quote", "web-quotes"), null, Map.of(), Duration.ofSeconds(1), null, Map.of());
             try (var exec = java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor()) {
                 SourceRouter router = new SourceRouter(r, props, exec);
                 assertThat(router.fetch(new EntityRef("quote", "QUOTE-AAPL")).get().provenance().source()).isEqualTo("store");
@@ -158,7 +158,7 @@ class OfflineModeTest {
                         .withThrowableOfType(java.util.concurrent.ExecutionException.class).havingCause()
                         .isInstanceOfSatisfying(com.ash.drishtiplatform.api.error.DrishtiException.class, e -> {
                             assertThat(e.errorCode()).isEqualTo(com.ash.drishtiplatform.api.error.ErrorCode.ENTITY_NOT_FOUND);
-                            assertThat(e.getMessage()).contains("connector yfinance reaches the internet and is off").contains("served by quote-store");
+                            assertThat(e.getMessage()).contains("connector web-quotes reaches the internet and is off").contains("served by quote-store");
                         });
             }
             assertThat(Web.CALLS.get()).isZero();
@@ -168,20 +168,20 @@ class OfflineModeTest {
     @Test
     void aPluginRunningAsItselfIsNoStandIn() throws Exception {
         var m = both();
-        m.put("yfinance", new SourcesProperties.ConnectorSettings("web", false, List.of("quote"), Map.of()));
+        m.put("web-quotes", new SourcesProperties.ConnectorSettings("web", false, List.of("quote"), Map.of()));
         var plain = Map.of("web", new SourcesProperties.PluginSettings(false, Map.of()), "store", new SourcesProperties.PluginSettings(true, Map.of()));
         try (SourceRegistry r = registry(new OfflineMode(false, Set.of("web")), plain, m)) {
             assertThat(r.plugin("store")).as("the store also runs as itself, as demo does").isPresent();
-            assertThat(r.standIns("yfinance")).containsExactly("quote-store");
+            assertThat(r.standIns("web-quotes")).containsExactly("quote-store");
         }
     }
 
     @Test
     void aSwitchedOffConnectorOfAnOrdinaryPluginHasNoStandIns() throws Exception {
         var m = both();
-        m.put("yfinance", new SourcesProperties.ConnectorSettings("web", false, List.of("quote"), Map.of()));
-        try (SourceRegistry r = registry(new OfflineMode(false, Set.of("news")), viaConnectorsOnly(), m)) {
-            assertThat(r.standIns("yfinance")).isEmpty();
+        m.put("web-quotes", new SourcesProperties.ConnectorSettings("web", false, List.of("quote"), Map.of()));
+        try (SourceRegistry r = registry(new OfflineMode(false, Set.of("feed")), viaConnectorsOnly(), m)) {
+            assertThat(r.standIns("web-quotes")).isEmpty();
         }
     }
 
@@ -189,13 +189,13 @@ class OfflineModeTest {
     void readFromTheConfiguration() {
         OfflineMode m = OfflineMode.of(Map.of("drishti.offline.enabled", "true")::get);
         assertThat(m.enabled()).isTrue();
-        assertThat(m.plugins()).containsExactlyInAnyOrder("news", "yfinance", "feed");
-        assertThat(m.blocks("YFinance")).isTrue();
+        assertThat(m.plugins()).containsExactly("feed");
+        assertThat(m.blocks("Feed")).isTrue();
         assertThat(m.blocks("delta")).isFalse();
-        assertThat(OfflineMode.of(Map.<String, String>of()::get).reachesInternet("News")).as("known with offline mode off too").isTrue();
-        assertThat(OfflineMode.of(Map.of("drishti.offline.enabled", "false")::get).blocks("news")).isFalse();
+        assertThat(OfflineMode.of(Map.<String, String>of()::get).reachesInternet("Feed")).as("known with offline mode off too").isTrue();
+        assertThat(OfflineMode.of(Map.of("drishti.offline.enabled", "false")::get).blocks("feed")).isFalse();
         assertThat(OfflineMode.of(Map.<String, String>of()::get).enabled()).isFalse();
-        assertThat(OfflineMode.of(Map.of("drishti.offline.enabled", "on", "drishti.offline.plugins", "rest, news")::get).plugins())
-                .containsExactlyInAnyOrder("rest", "news");
+        assertThat(OfflineMode.of(Map.of("drishti.offline.enabled", "on", "drishti.offline.plugins", "rest, feed")::get).plugins())
+                .containsExactlyInAnyOrder("rest", "feed");
     }
 }

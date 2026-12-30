@@ -19,7 +19,6 @@ Quotes and daily price history of the listed companies the news-and-markets pack
 | Lake | `newslake` (load route `java`) |
 | Schedule | daily at 07:30 (local time) |
 | Pull | `news_and_markets.NewsAndMarketsFeed` (tools/loaders/news/news_and_markets.py); 2 s between requests, 3 retries |
-| Keys | `token` from `${DRISHTI_TOKEN}` (optional) |
 
 ## Run it
 
@@ -68,7 +67,7 @@ A listed company's quote and daily history.
 | `PROVENANCE` | record | required | Where the quote comes from, one object: FEED (Yahoo Finance's public chart endpoint), FETCHED (ISO-8601 UTC), CACHED_FOR, TERMS and SNAPSHOT. |
 | `SNAPSHOT` | text | required | Says the document is a committed snapshot: when it was captured and from where (tools/testdata/capture_market.py). |
 | `SNAPSHOT_CAPTURED_AT` | timestamp | required | When the snapshot was captured, ISO-8601 UTC. |
-| `ANALYTICS` | record | required | The figures computed from HISTORY's closes when the snapshot was captured (the yfinance plugin's PriceAnalytics): one object. |
+| `ANALYTICS` | record | required | The figures computed from HISTORY's closes when the snapshot was captured (tools/loaders/news/quotes.py): one object. |
 
 One row (JSON Lines: one object a line; the values are the contract's examples):
 
@@ -91,7 +90,7 @@ The headlines of a company or topic.
 | `ALIASES` | text list | required | Other names of the entity; a headline must name the entity or one of these to pass the relevance step. |
 | `EDITION` | text | required | The Google News edition the headlines come from: language and country (en-US, de-DE, ja-JP). |
 | `RELEVANCE_FILTER` | text | required | on when headlines not about ENTITY were dropped (the pipeline's relevance step), off for the ~all record. |
-| `COUNT` | integer | required | How many headlines ITEMS holds: at most the news connector's max-items setting (15 in the snapshot). |
+| `COUNT` | integer | required | How many headlines ITEMS holds: at most the feed's max-items setting (15 in the snapshot). |
 | `FETCHED_AT` | text | required | When the headlines were fetched, as text: date and time in UTC, and in the snapshot "(snapshot captured <date>)". |
 | `ITEMS` | record list | required | The headlines, newest first, one element each: PUBLISHED, SOURCE (the publisher), TITLE and LINK. |
 | `BY_SOURCE` | record list | required | How many of the headlines each publisher wrote, one element per publisher: SOURCE and COUNT. |

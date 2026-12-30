@@ -1093,8 +1093,6 @@ Which definition wins (the file, then the pack's or module's template) is
 | on Kafka (live) | `kafka` | entities whose latest state is published to a topic; `mode: ticks` as a change feed over a store | [kafka](../../plugins/drishti-plugin-kafka/README.md) |
 | on ActiveMQ Classic or RabbitMQ (live) | `activemq`, `rabbitmq` | queues that deliver once: the latest document per entity kept in a local state store | [activemq](../../plugins/drishti-plugin-activemq/README.md), [rabbitmq](../../plugins/drishti-plugin-rabbitmq/README.md) |
 | public rates and FX (SOFR, €STR, ECB FX, the Treasury curve, FRED) | `feed` | real reference rates beside a pack's own; needs outbound HTTPS or a mirror | [feeds](../../docs/connectors/types/feed/README.md) |
-| headlines for a named entity | `news` | computed on demand (`NEWS-Federal_Reserve`); off as shipped | [news](../../docs/connectors/types/news/README.md) |
-| a quote and price history for a ticker | `yfinance` | `QUOTE-AAPL`, computed on demand; samples only, not for production | [yfinance](../../docs/connectors/types/yfinance/README.md) |
 | the packs' sample entities | `demo` (runs as itself, no file) | a first look, demos, writing a pack; switch it off in production | [demo](../../docs/connectors/types/demo/README.md) |
 
 What each can do (history, live ticks, search, reverse lookups) and the rules of thumb are compared in
@@ -1888,7 +1886,7 @@ What is **not** live: a change of `connectors-dir` itself, which needs a restart
 
 **Admin → Connectors** (`/admin/connectors`, administrators only; the Admin menu and the Admin tabs link to it; `?` opens this page).
 On the demo lakes it lists the packs' connectors: the Delta stores
-(`reference-store`, `market-store`, `macro-store`, `civic-store`, `news-store`, …), the derived `macro-groupings`, and the feeds, `news` and `yfinance` (off until you switch them on).
+(`reference-store`, `market-store`, `macro-store`, `civic-store`, `news-store`, …), the derived `macro-groupings`, and the public-data feeds (off until you switch them on).
 
 ![Admin → Connectors: every connector with origin, plugin, kinds, status, who uses it and when it changed](img/connector_files/01-connectors-list.jpg)
 
@@ -2039,7 +2037,7 @@ $ drishti.py connector list
   macro-groupings        pack    derived          running                         world-economy
   macro-store            pack    delta            running                         world-economy
   market-store           pack    delta            running                         market_data
-  news                   pack    news             off (served from the snapshot)  news-and-markets
+  news-feed-store        pack    delta            disabled                        news-and-markets
   news-store             pack    delta            running                         news-and-markets
   nyfed-sofr-feed        pack    feed             off (served from the snapshot)  market_data
   oecd-store             pack    delta            running                         oecd
@@ -2047,10 +2045,9 @@ $ drishti.py connector list
   reference-store        pack    delta            running                         core
   statistics-store       pack    delta            running                         national-statistics
   us-equities-groupings  pack    derived          running                         us-equities
-  us-equities-prices     pack    yfinance         disabled                        us-equities
+  us-equities-price-store  pack  delta            disabled                        us-equities
   us-equities-store      pack    delta            running                         us-equities
   us-treasury-feed       pack    feed             off (served from the snapshot)  market_data
-  yfinance               pack    yfinance         off (served from the snapshot)  news-and-markets
 
 $ drishti.py connector get macro-store
 connector macro-store   origin pack   plugin delta   running   version 5b1537d806e02169
@@ -2155,7 +2152,6 @@ curl -s http://localhost:18480/api/v1/admin/health | jq '.packs[] | {name, conne
 | `activemq` | `DOWN: not started`, `DOWN: connecting to <broker-url>`, `UP`, `DOWN: connection to the broker lost (reconnecting)`, `DOWN: <message> (reconnecting)`, `DOWN: <Exception>: <message> (reconnecting)`, `DOWN: <reason> (messages are not acknowledged and come again)`, `UP (state store over its budget: X of Y GB; the oldest entities are being evicted)`, `UP (state store over its budget: X of Y GB; nothing is dropped: raise state.max-gb or add disk)` |
 | `rabbitmq` | `DOWN: not started`, `DOWN: <Exception>: <message> (retrying)`, `UP`, `DOWN: connection lost (recovering)`, `DOWN: consumer cancelled on <queue>`, and the same three state-store texts as `activemq` |
 | `s3` | `UP`, `DOWN: <error> (retrying)` |
-| `news`, `yfinance` | `UP` (nothing is fetched at start), `DOWN: <reason> (tried again on the next request)` after a failed call, `UP` after the next success |
 | `feed` | `UP`, `DOWN: <Exception>: <message>`, `DOWN: the feed returned no data (serving the last data)`, `DOWN: the feed returned no data` (`DOWN: not fetched yet` only before `start` has run: the first fetch is inside it) |
 
 Every connector recovers without restarting Drishti, and every one starts even when its store is down (see
@@ -2415,8 +2411,6 @@ Every connector with a network client reads these settings. This is what each do
 | [Redis](../../plugins/drishti-plugin-redis/README.md#security-tls-and-credentials) | `rediss://` | yes | yes | yes (chain only) | yes | Redis 8.2 in Docker, `tls-auth-clients yes` |
 | [REST](../../docs/connectors/types/rest/README.md#tls-for-the-rest-connector) | `https://` `base-url` | yes | yes | yes | yes | an HTTPS server in the test process |
 | [Feeds](../../docs/connectors/types/feed/README.md#security) (a mirror) | `https://` `url` | yes | yes | yes | yes | an HTTPS server in the test process |
-| [News](../../docs/connectors/types/news/README.md) (a mirror or proxy) | `https://` `base-url` | yes | yes | yes | no | no TLS-specific test: it applies the shared `TlsHttp` as REST and Feeds do |
-| [yfinance](../../docs/connectors/types/yfinance/README.md) (a mirror or proxy) | `https://` `base-url` | yes | yes | yes | no | as News |
 | [S3](../../plugins/drishti-plugin-s3/README.md#tls-for-the-s3-connector) | `https://` `endpoint` | yes | checked, not narrowed | **refused** (the AWS client always checks) | yes | an HTTPS stand-in S3 in the test process |
 | [MongoDB](../../plugins/drishti-plugin-mongodb/README.md#security-tls-certificate-log-in-and-credentials) | `tls.enabled` or `tls=true` in the `uri` | yes (also the log-in, `auth-mechanism: x509`) | checked, not narrowed | yes | yes | MongoDB 7 in Docker, `requireTLS`, x.509 user |
 | [PostgreSQL](../../plugins/drishti-plugin-jdbc/README.md#security-tls-and-credentials) (`jdbc:postgresql:`) | `tls.enabled` | yes (also the log-in, `cert` in `pg_hba.conf`) | yes | yes (`sslmode=require`) | yes | PostgreSQL 18 in Docker, `ssl=on` |
@@ -2759,7 +2753,7 @@ them Drishti's names: the variable that allows an insecure trust, the site proxy
 ### Outbound HTTP proxy for connectors, AI providers and MCP servers
 
 Some sites let a server reach the internet (or a vendor's API) only through a forward proxy. Drishti has **one mechanism** for that,
-shared by every HTTP-based connector (REST, feeds, news, yfinance, S3, Delta and Iceberg over S3, the Kafka schema registry), by the AI
+shared by every HTTP-based connector (REST, feeds, S3, Delta and Iceberg over S3, the Kafka schema registry), by the AI
 providers and by the MCP clients. It is configured the same way everywhere, under the prefix `proxy.`, next to the shared `tls.*`
 settings ([DATA_GUIDE.md section 10](#10-tls-and-the-outbound-proxy)). The code is `com.ash.drishtiplatform.tools.net` (`ProxySettings`, `SiteProxy`; the Drishti Tools library, Spring-free, like the TLS module); the console's
 AI and MCP clients, which are Python, follow the same rules in `core/ai/proxy.py`.
@@ -2894,8 +2888,6 @@ private CA.
 |---|---|---|
 | [REST](../../docs/connectors/types/rest/README.md#outbound-proxy) | yes | the JDK HTTP client's proxy selector and authenticator |
 | [Feeds](../../docs/connectors/types/feed/README.md#outbound-proxy) | yes, built-in feeds and a mirror `url` | same |
-| [News](../../docs/connectors/types/news/README.md#outbound-proxy) | yes | same |
-| [yfinance](../../docs/connectors/types/yfinance/README.md#outbound-proxy) | yes | same |
 | [S3](../../plugins/drishti-plugin-s3/README.md#outbound-proxy) | yes, AWS and S3-compatible endpoints | the AWS SDK's proxy configuration; with a proxy the Apache HTTP client is used (the URL-connection client cannot answer a proxy's login when it tunnels https) |
 | [Delta](../../plugins/drishti-plugin-lake/README.md#outbound-proxy) over S3 | yes | the SDK's proxy configuration |
 | [Iceberg](../../plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md#outbound-proxy) over S3 / REST catalog | yes | the REST catalog's own client (`rest.client.proxy.*`), the S3 file IO (SDK proxy configuration), Hadoop `fs.s3a.proxy.*` for path tables |
@@ -2989,7 +2981,7 @@ Commands to try from the server's host: `curl -v -x http://proxy.corp.example:31
 #### Proxy 12. How it is tested
 
 No test uses the internet. `FakeProxy` (`drishti-testkit`) is a small forward proxy on a local port: it forwards plain HTTP, tunnels `CONNECT`,
-counts both, can demand Basic `Proxy-Authorization` (answering 407 otherwise) and can refuse `CONNECT`. Tests for REST, feeds, news, yfinance, S3, Delta
+counts both, can demand Basic `Proxy-Authorization` (answering 407 otherwise) and can refuse `CONNECT`. Tests for REST, feeds, S3, Delta
 (native S3 reader), Iceberg (S3 file IO and the S3A properties), the Kafka schema registry and the AI and MCP clients (Java and Python) check that
 requests go through it with the right credentials, that an https target keeps its own TLS through the tunnel (and an untrusted one still fails), that
 the no-proxy list bypasses it, that the site default is inherited and `proxy: none` overrides it, and that a literal password is refused. The server

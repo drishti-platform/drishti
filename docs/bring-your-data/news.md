@@ -25,7 +25,7 @@ Your own headlines data, loaded into Drishti from a file: what it is, the shape 
 
 ## 1. What the data is
 
-The headlines for one name, as the news connector computed them: newest first, filtered for relevance, duplicates removed.
+The headlines for one name, as the news-and-markets feed loaded them: newest first, filtered for relevance, duplicates removed.
 
 | | |
 |---|---|
@@ -37,7 +37,7 @@ The headlines for one name, as the news connector computed them: newest first, f
 | Class | fundamental |
 | Lake table | `news.news` in lake `demo` |
 | Read by | connector `news-store` |
-| The pack | Sample pack: fifteen news topics (central banks, countries, companies, themes) and twenty listed companies, with headlines (Google News) and quotes and price history (Yahoo Finance) fetched on demand. ([the news-and-markets pack's README](../../modules/news_and_events/packs/news-and-markets/README.md#news)) |
+| The pack | Sample pack: fifteen news topics (central banks, countries, companies, themes) and twenty listed companies, with headlines (Google News) and quotes and price history (Yahoo Finance) loaded by the news-and-markets feed. ([the news-and-markets pack's README](../../modules/news_and_events/packs/news-and-markets/README.md#news)) |
 
 ## 2. The JSONL shape
 

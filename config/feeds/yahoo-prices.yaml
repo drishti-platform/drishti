@@ -38,8 +38,6 @@ licence:
   redistribution: internal-only
   internal-only: true
   notes: Yahoo's terms forbid redistributing its prices; the owner approved internal use inside the bank only (2026-10-29)
-keys:
-  token: {env: "${DRISHTI_TOKEN}", required: false}     # the server's API token when its security is on
 datasets:
   price-history: {pack: us-equities, kind: price-history, description: "a company's daily prices"}
 options:
@@ -50,7 +48,7 @@ options:
     base-url: ${DRISHTI_YFINANCE_URL:https://query1.finance.yahoo.com/v8/finance/chart}
     id-prefix: PX-
     kind: price-history
-    source-name: us-equities-prices (internal use only)
+    source-name: us-equities prices (internal use only)
     range: 1y
     interval: 1d
     timeout-seconds: 10

@@ -21,8 +21,8 @@
     python3 tools/drishti.py feed run news-and-markets --snapshot -- quote --years 5 --scope TSLA,NVDA,NEWS-TESLA
 
 It wraps tools/testdata/capture_market.py: the documents are worked out by the pack's two Python sources (quotes.py and
-headlines.py in this folder), so they have exactly the shape the pack's Sutras read; no server and no Java are needed (--server URL
-asks a running server's live connectors instead). Both sources forbid redistribution
+headlines.py in this folder), so they have exactly the shape the pack's Sutras read; no server and no Java are needed. Their settings are the feed
+file's (config/feeds/news-and-markets.yaml, options.news and options.quotes). Both sources forbid redistribution
 (Yahoo's terms; headlines belong to their publishers), so they are internal only: the committed data/testdata is written only
 with --internal-ok (the owner chose a committed snapshot for the offline demo machine, 2026-10-17). After a refresh into
 data/testdata, run `python3 tools/drishti.py lake demo`. Guide: docs/guides/WORLD_DATA_GUIDE.md.
@@ -114,9 +114,9 @@ def refresh(a, log=print) -> int:
     extra = {s.name: s.ids(run) for s in selected}
     if getattr(a, "offline", False) and not a.dry_run:
         raise B.Refusal("refused: offline. Quotes and headlines are read from the web; the lake keeps serving the last snapshot")
-    cap = argparse.Namespace(server=a.server, range=history_range(run), delay=a.delay,
+    cap = argparse.Namespace(range=history_range(run), delay=a.delay, feed_file=str(CM.FEEDS / f"{PACK}.yaml"),
                              only=",".join(s.name for s in selected), testdata=str(out), packs=str(B.ROOT / "config" / "packs"),
-                             token_file=a.token_file, dry_run=a.dry_run, quiet=False, extra=extra)
+                             dry_run=a.dry_run, quiet=False, extra=extra)
     if a.dry_run:
         log(f"dry run: {PACK}, sources {cap.only}, history {cap.range}, -> {out}" + (f", --scope adds {extra}" if any(extra.values()) else ""))
         return CM.run(cap, say=log)
@@ -127,7 +127,7 @@ def refresh(a, log=print) -> int:
     bad = []
     for s in selected:
         f, n, problems = counts.get(s.name, (None, 0, ["nothing written"]))
-        where = f"{a.server}/api/v1/entities/{s.name}/<id>/raw" if a.server else f"{s.url} ({'quotes' if s.name == 'quote' else 'headlines'}.py)"
+        where = f"{s.url} ({'quotes' if s.name == 'quote' else 'headlines'}.py)"
         man.record(s, [where], {"rows": n, "range": cap.range}, out)
         bad += [f"{s.name}: {p}" for p in problems] if not a.no_check else []
         log(f"{s.name}: {n} documents in {f}")
@@ -140,9 +140,7 @@ def refresh(a, log=print) -> int:
 
 
 def extra_args(r: argparse.ArgumentParser) -> None:
-    r.add_argument("--server", help="ask a running server whose live connectors are on, instead of the Python sources")
     r.add_argument("--delay", type=float, default=2.0, help="seconds between calls, at least 2 (default 2)")
-    r.add_argument("--token-file", help="an API token for --server with security on (default DRISHTI_TOKEN)")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -166,13 +164,7 @@ import packscript as PS  # noqa: E402
 
 class NewsAndMarketsFeed(PS.PackFeed):
     """`drishti.py feed run news-and-markets`: listed companies' quotes (Yahoo) and headlines (Google News), INTERNAL USE ONLY,
-    worked out by the pack's Python sources (quotes.py, headlines.py; options.server asks a running server instead) and loaded into newslake.
+    worked out by the pack's Python sources (quotes.py, headlines.py) and loaded into newslake.
     `--snapshot --internal-ok` replaces the committed offline snapshot in data/testdata."""
     module, pack, prog = sys.modules[__name__], PACK, "news_and_markets.py"
     data_subdir = None
-
-    def argv(self, run, out):
-        args = super().argv(run, out)
-        if run.option("server") and "--server" not in args:
-            args += ["--server", str(run.option("server"))]
-        return args

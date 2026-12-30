@@ -17,7 +17,7 @@
 rachana: 1.2
 sutra: listed-company
 version: 2
-description: "A listed company: its live quote and price history (yfinance connector) and its news headlines (news connector), both computed on demand."
+description: "A listed company: its quote and price history (Yahoo Finance) and its news headlines (Google News), both loaded by the news-and-markets feed."
 match: { kind: listed-company, priority: 10 }
 title: { pill: "Market watch · Company", id: $.COMPANY_ID, with: $.NAME }
 strip:
@@ -79,7 +79,7 @@ panels:
     kind: markdown
     title: "About this page"
     area: right
-    text: "Sample pack for internal demonstrations. The quote and history come from Yahoo Finance's unofficial public endpoint and the headlines from Google News, each by its own connector, both off until a site enables them (Admin, Connectors: yfinance and news). Turning them on sends this ticker to Yahoo and this company's name to Google. With the connectors off (their shipped state) or the server in offline mode (DRISHTI_OFFLINE=true), the demo lake serves a captured snapshot of the same quote, history and headlines: the quote's As of then ends in (snapshot captured <date>), and without a lake the panels above stay empty."
+    text: "Sample pack for internal demonstrations. The quote and history come from Yahoo Finance's unofficial public endpoint and the headlines from Google News, loaded into the lake by the news-and-markets feed, which a person runs (feed run news-and-markets); the server itself never calls out. Running it sends the tickers to Yahoo and the companies' names to Google. Until the feed has run, the demo lake serves a captured snapshot of the same quote, history and headlines: the quote's As of then ends in (snapshot captured <date>), and without a lake the panels above stay empty. A company outside the feed's list is not held until it is added to the feed's scope."
   - { id: built, kind: provenance, title: How this view was built }
   - { id: refs, kind: links, title: Linked entities, code: REFS, area: right }
 keys: { F7: "link($.QUOTE_ID, 'quote')", F8: "link($.NEWS_ID, 'news')", F9: raw }

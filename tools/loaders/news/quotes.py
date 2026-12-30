@@ -15,7 +15,7 @@
 news-and-markets pack and the price-history kind of the us-equities pack, worked out when asked.
 
     from quotes import Quotes
-    source = Quotes(settings)                    # the pack's connector settings (pack.yaml, connectors.yfinance.settings)
+    source = Quotes(settings)                    # the feed file's settings (config/feeds/<feed>.yaml, options.quotes)
     doc = source.document("QUOTE-AAPL")          # the document the pack's Sutras read; None for a symbol Yahoo does not know
     source.health()                              # up or down, since when, why
 
@@ -43,7 +43,7 @@ from decimal import ROUND_HALF_UP, Decimal
 
 import webread as W
 
-SOURCE = "yfinance"
+SOURCE = "quotes"
 RANGES = ("1d", "5d", "1mo", "3mo", "6mo", "1y", "2y", "5y", "10y", "ytd", "max")
 INTERVALS = ("1m", "2m", "5m", "15m", "30m", "60m", "90m", "1h", "1d", "5d", "1wk", "1mo", "3mo")
 YEAR_DAYS, MIN_COMMON = 252, 20
@@ -75,16 +75,16 @@ class Settings:
         base = W.http_address(s, SOURCE, "https://query1.finance.yahoo.com/v8/finance/chart")
         rng, interval = W.pick(s, "range", "6mo"), W.pick(s, "interval", "1d")
         if rng not in RANGES:
-            raise W.SettingsError(f"yfinance: range must be one of {sorted(RANGES)}, not {rng}")
+            raise W.SettingsError(f"quotes: range must be one of {sorted(RANGES)}, not {rng}")
         if interval not in INTERVALS:
-            raise W.SettingsError(f"yfinance: interval must be one of {sorted(INTERVALS)}, not {interval}")
+            raise W.SettingsError(f"quotes: interval must be one of {sorted(INTERVALS)}, not {interval}")
         bench = str(s.get("benchmark") or "").strip()
         return Settings(
             base[:-1] if base.endswith("/") else base, rng, interval, W.whole(s, SOURCE, "timeout-seconds", 10, 1, 120),
             W.whole(s, SOURCE, "cache-ttl-seconds", 60, 0, 86400), W.whole(s, SOURCE, "cache-max-symbols", 100, 1, 100000),
             W.whole(s, SOURCE, "max-bytes", 2_000_000, 1000, 50_000_000),
-            W.pick(s, "user-agent", "Mozilla/5.0 (compatible; drishti-yfinance-connector)"), W.whole(s, SOURCE, "retries", 2, 0, 10),
-            W.pick(s, "id-prefix", "QUOTE-"), W.pick(s, "kind", "quote"), W.pick(s, "source-name", "yfinance"),
+            W.pick(s, "user-agent", "Mozilla/5.0 (compatible; drishti-quotes)"), W.whole(s, SOURCE, "retries", 2, 0, 10),
+            W.pick(s, "id-prefix", "QUOTE-"), W.pick(s, "kind", "quote"), W.pick(s, "source-name", "quotes"),
             bench.upper() if _SYMBOL.fullmatch(bench) else "")
 
 

@@ -261,7 +261,7 @@ A real Sutra, abbreviated (`modules/news_and_events/packs/news-and-markets/sutra
 rachana: 1.7
 sutra: quote
 version: 1
-description: "A quote and recent price history for a ticker, as the yfinance connector computed them."
+description: "A quote and recent price history for a ticker, as the news-and-markets feed loaded them."
 match: { kind: quote, priority: 10 }
 title: { pill: "Market watch · Quote", id: $.QUOTE_ID, with: $.NAME }
 strip:                                   # header key figures (at most 8)

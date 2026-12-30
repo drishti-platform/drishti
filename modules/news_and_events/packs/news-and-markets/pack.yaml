@@ -73,10 +73,10 @@ console:
     - ["TOPIC TOPIC-FED", "Federal Reserve · headlines, count by source, how they were selected"]
     - ["TOPIC TOPIC-OIL", "Oil prices · a theme rather than an entity"]
     - ["TOPIC TOPIC-TOYOTA", "Toyota · the Japanese edition"]
-    - ["NEWS NEWS-Bitcoin", "Any name works: the headlines for bitcoin, not from the list"]
+    - ["NEWS NEWS-Bitcoin", "The headlines for bitcoin: a name beside the topics, held by the snapshot"]
     - ["CO CO-AAPL", "Apple · quote, six months of prices, headlines"]
     - ["CO CO-XOM", "Exxon Mobil · energy"]
-    - ["QUOTE QUOTE-MSFT", "Any ticker works: the quote and history for MSFT"]
+    - ["QUOTE QUOTE-MSFT", "The quote and history for MSFT"]
 columns:
   news-topic:
     - NAME

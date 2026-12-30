@@ -203,7 +203,7 @@ the next run replaces it) and no delete of single dates. Row retention is the on
 | `url` (and `headers`) | an HTTP(S) feed answering JSON Lines or one JSON array; headers name secrets as `${ENV}` |
 | `file` | a JSON Lines file, plain or `.jsonl.gz` |
 | `connector` and `kind` | every document of a kind from any connector that can list them (Kafka's topic state, JDBC, files, the vendor feeds) |
-| `connector`, `kind` and `ids` or `ids-from` | a connector that computes a document when asked (the news connector), entity by entity: `ids: [NEWS-Apple]`, or `ids-from: listed-company.NEWS_ID` (that field of every row of another memory table) |
+| `connector`, `kind` and `ids` or `ids-from` | a connector that computes a document when asked (a `rest` connector over a pricing service), entity by entity: `ids: [QUOTE-AAPL]`, or `ids-from: listed-company.QUOTE_ID` (that field of every row of another memory table) |
 
 A connector whose own lake is in memory is never a source.
 

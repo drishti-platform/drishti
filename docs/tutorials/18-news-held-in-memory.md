@@ -45,7 +45,7 @@ The in-memory lake is not the **hot memory**: hot memory keeps dates of an ordin
 
 The reference is the [in-memory lake guide](../guides/stores/memory.md); the design is [the in-memory lake architecture](../architecture/DATA_ARCHITECTURE.md#9-the-in-memory-lake-delta-tables-that-never-touch-a-disk).
 
-## Step 1 · Point the news connector at memory
+## Step 1 · Point the news store at memory
 
 **The YAML.** The store is a lake of its own (docs/guides/DATA_LAKE_GUIDE.md): copy its lake file, and the example connector over
 the pack's own:
@@ -114,7 +114,7 @@ drishti:
 ```
 
 A live site points `source` at its feed instead: `url:` (a vendor's REST feed answering JSON Lines, `headers:` with `${ENV}` secrets), or
-the news connector entity by entity (`{ connector: news, kind: news, ids-from: listed-company.NEWS_ID }`).
+a connector that answers entity by entity (`{ connector: pricing-api, kind: quote, ids-from: listed-company.QUOTE_ID }`).
 
 **The command line.** The launcher raises the JVM's direct-memory limit by the store's cap; see what it will use:
 

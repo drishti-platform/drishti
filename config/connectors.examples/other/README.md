@@ -16,7 +16,7 @@
 ---
 template: other
 category: template
-summary: Single connector files that show one setup each - TLS and mutual TLS, certificate log-ins, cloud services (Confluent Cloud, DataStax Astra, Iceberg REST catalogs, S3), an outbound proxy, and the on-demand news and yfinance connectors.
+summary: Single connector files that show one setup each - TLS and mutual TLS, certificate log-ins, cloud services (Confluent Cloud, DataStax Astra, Iceberg REST catalogs, S3), and an outbound proxy.
 connectors:
 - activemq
 - aerospike
@@ -25,13 +25,11 @@ connectors:
 - iceberg
 - kafka
 - mongodb
-- news
 - postgres
 - rabbitmq
 - redis
 - rest
 - s3
-- yfinance
 files:
 - activemq-ssl.yaml
 - aerospike-tls.yaml
@@ -43,7 +41,6 @@ files:
 - kafka-confluent-cloud.yaml
 - kafka-mtls-pem.yaml
 - mongodb-x509.yaml
-- news.yaml
 - ops-events.yaml
 - orders-queue.yaml
 - positions-mongo.yaml
@@ -58,7 +55,6 @@ files:
 - s3-via-proxy.yaml
 - trade-blotter-kafka.yaml
 - trading-stream.yaml
-- yfinance.yaml
 doc: docs/guides/DATA_GUIDE.md
 ---
 # The other connector templates
@@ -70,8 +66,7 @@ secret an `${ENV}` or `file:` reference.
 ## What it reads
 
 Whatever its plugin reads: brokers (`kafka`, `activemq`, `rabbitmq`), databases and stores (`jdbc`, `mongodb`, `redis`, `aerospike`,
-`cassandra`), lakes (`delta`, `iceberg`, `iceberg-external`), object storage (`s3`), HTTP services (`rest`) and the two connectors that
-compute documents on demand (`news`, `yfinance`, both `enabled: false`). The files table below names each file's plugin and kinds; the
+`cassandra`), lakes (`delta`, `iceberg`, `iceberg-external`), object storage (`s3`), HTTP services (`rest`). The files table below names each file's plugin and kinds; the
 plugin's own README and document say what it reads.
 
 ## Settings
@@ -95,7 +90,6 @@ The settings and variables the files set, by theme (paths and hosts are examples
 | `s3.*` / `access-key`, `secret-key` ← `LAKE_ACCESS_KEY`, `LAKE_SECRET_KEY`, `MINIO_*`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | none (one file reads `file:/run/secrets/lake-secret-key`) | S3 or S3-compatible storage |
 | **HTTP** `header.Authorization` ← `PRICING_TOKEN`, `VENDOR_TOKEN` | `Bearer ${…}` | A bearer token on every request (`rest`) |
 | **Proxy** `proxy.url`, `proxy.username`, `proxy.password` ← `PROXY_PASSWORD`, `proxy.no-proxy` | `http://proxy.corp.example:3128`, `svc-drishti` | The corporate proxy (`rest-via-proxy.yaml`, `s3-via-proxy.yaml`); left out: the site default `drishti.http.proxy.*` |
-| **On demand** `enabled` | `false` | `news.yaml` and `yfinance.yaml` stay off until the site decides |
 
 ## Data structure
 
@@ -116,7 +110,6 @@ Each file needs what its plugin expects; the detail is in the plugin's README (`
 - **S3** (`s3-private-ca.yaml`, `s3-via-proxy.yaml`): `<prefix>/<kind>/<id>.json`, and dated `<prefix>/<yyyy-MM-dd>/<kind>/<id>.json`.
 - **REST** (`pricing-api.yaml`, `rest-mtls.yaml`, `rest-via-proxy.yaml`): `GET <base-url>/{kind}/{id}` answering the JSON document, `404`
   for unknown ids.
-- **News, yfinance**: nothing to hold; ids `NEWS-<name>` and `QUOTE-<symbol>` (internal use only for yfinance).
 
 ## Examples
 
@@ -146,7 +139,6 @@ apply` refuse a credential written in clear. There is no loader for these files:
 | `kafka-confluent-cloud.yaml` | `kafka` | the plugin's own | Trades from Confluent Cloud, Avro through Schema Registry |
 | `kafka-mtls-pem.yaml` | `kafka` | the plugin's own | Trades over mutual TLS, PEM certificates |
 | `mongodb-x509.yaml` | `mongodb` | the plugin's own | Positions in MongoDB, certificate log-in |
-| `news.yaml` | `news` | the plugin's own |  |
 | `ops-events.yaml` | `activemq` | the plugin's own |  |
 | `orders-queue.yaml` | `rabbitmq` | the plugin's own | Orders from the order-management broker |
 | `positions-mongo.yaml` | `mongodb` | the plugin's own |  |
@@ -161,7 +153,6 @@ apply` refuse a credential written in clear. There is no loader for these files:
 | `s3-via-proxy.yaml` | `s3` | the plugin's own | Trade documents in S3, through the corporate proxy |
 | `trade-blotter-kafka.yaml` | `kafka` | `trade` | The demo's live trades, and the trade blotter's amendments written back to them |
 | `trading-stream.yaml` | `kafka` | the plugin's own | Live trades from the trading Kafka cluster |
-| `yfinance.yaml` | `yfinance` | the plugin's own |  |
 <!-- files:end -->
 
 ## Troubleshooting
@@ -183,7 +174,7 @@ apply` refuse a credential written in clear. There is no loader for these files:
   [Redis](../../../plugins/drishti-plugin-redis/README.md), [Aerospike](../../../plugins/drishti-plugin-lake/README.md),
   [Cassandra](../../../plugins/drishti-plugin-cassandra/README.md), [Delta Lake](../../../plugins/drishti-plugin-lake/README.md),
   [Iceberg](../../../plugins/drishti-plugin-lake/ICEBERG_CONNECTOR.md), [external Iceberg](../../../plugins/drishti-plugin-iceberg-external/README.md),
-  [S3](../../../plugins/drishti-plugin-s3/README.md), [news](../../../docs/connectors/types/news/README.md), [yfinance](../../../docs/connectors/types/yfinance/README.md).
+  [S3](../../../plugins/drishti-plugin-s3/README.md).
 
 The Delta and Iceberg files here name a lake (`lake:`, `lake-tables:`); the lake itself, its root or catalog, storage and tables, is the matching
 file in [config/lakes.examples/other/](../../lakes.examples/other/): copy both (docs/guides/DATA_LAKE_GUIDE.md).

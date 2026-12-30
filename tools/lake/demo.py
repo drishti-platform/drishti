@@ -35,7 +35,7 @@ where their feeds load them daily. A public snapshot is real, dated data: with `
 business date, and the packs' connectors read it with mode.<kind>: effective (the newest load on or before the day asked).
 The news-and-markets pack's captured market snapshot (data/testdata/news-and-markets/quote and news: real quotes and headlines,
 written by `drishti.py testdata capture-market`) becomes news/quote and news/news, the same snapshot on every day and never re-dated,
-so the pack's quote and headline pages work with no internet (the live connectors off, or DRISHTI_OFFLINE=true). The us-equities
+so the pack's quote and headline pages work with no internet and before any run of its feed. The us-equities
 and gleif packs' public data (data/testdata/us-equities and gleif, one snapshot per kind) is built the same way into us-equities/<kind>
 and gleif/<kind>, which their Delta connectors us-equities-store and gleif-store read, and the funds pack's (data/testdata/funds, a large
 kind in parts listed under `parts:`) into funds/<kind> for funds-store: no pack needs the demo connector.

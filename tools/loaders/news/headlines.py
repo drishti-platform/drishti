@@ -14,7 +14,7 @@
 """Headlines of any name from Google News (RSS, no key): the news kind of the news-and-markets pack, worked out when asked.
 
     from headlines import Headlines
-    source = Headlines(settings)                 # the pack's connector settings (pack.yaml, connectors.news.settings)
+    source = Headlines(settings)                 # the feed file's settings (config/feeds/news-and-markets.yaml, options.news)
     doc = source.document("NEWS-Apple_Inc")      # the document the pack's Sutras read, or None when the id names nothing
     source.health()                              # up or down, since when, why
 
@@ -97,7 +97,7 @@ class Settings:
             W.whole(s, SOURCE, "max-items", 10, 1, 100), W.whole(s, SOURCE, "timeout-seconds", 10, 1, 120),
             W.whole(s, SOURCE, "cache-ttl-seconds", 600, 0, 86400), W.whole(s, SOURCE, "cache-max-entities", 200, 1, 100000),
             W.whole(s, SOURCE, "max-bytes", 2_000_000, 1000, 50_000_000),
-            W.pick(s, "user-agent", "Mozilla/5.0 (compatible; drishti-news-connector)"), W.pick(s, "query-template", "{name}"),
+            W.pick(s, "user-agent", "Mozilla/5.0 (compatible; drishti-news)"), W.pick(s, "query-template", "{name}"),
             relevance == "title", _lower_set(s.get("allow-sources")), _lower_set(s.get("deny-sources")), aliases,
             W.whole(s, SOURCE, "retries", 2, 0, 10), W.pick(s, "id-prefix", "NEWS-"), W.pick(s, "kind", "news"),
             W.pick(s, "source-name", "news"))

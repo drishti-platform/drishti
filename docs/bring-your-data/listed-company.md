@@ -25,7 +25,7 @@ Your own listed company data, loaded into Drishti from a file: what it is, the s
 
 ## 1. What the data is
 
-A listed company: its live quote and price history (yfinance connector) and its news headlines (news connector), both computed on demand.
+A listed company: its quote and price history (Yahoo Finance) and its news headlines (Google News), both loaded by the news-and-markets feed.
 
 | | |
 |---|---|
@@ -37,7 +37,7 @@ A listed company: its live quote and price history (yfinance connector) and its 
 | Class | fundamental |
 | Lake table | `news.listed-company` in lake `demo` |
 | Read by | connector `news-store` |
-| The pack | Sample pack: fifteen news topics (central banks, countries, companies, themes) and twenty listed companies, with headlines (Google News) and quotes and price history (Yahoo Finance) fetched on demand. ([the news-and-markets pack's README](../../modules/news_and_events/packs/news-and-markets/README.md#listed-company)) |
+| The pack | Sample pack: fifteen news topics (central banks, countries, companies, themes) and twenty listed companies, with headlines (Google News) and quotes and price history (Yahoo Finance) loaded by the news-and-markets feed. ([the news-and-markets pack's README](../../modules/news_and_events/packs/news-and-markets/README.md#listed-company)) |
 
 ## 2. The JSONL shape
 

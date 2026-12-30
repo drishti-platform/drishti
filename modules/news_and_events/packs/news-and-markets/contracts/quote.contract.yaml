@@ -21,8 +21,8 @@ version: '1.0'
 class: fundamental
 status: active
 title: Quote and price history
-description: A quote and recent price history for a ticker, as the yfinance connector computed them.
-source: 'public data: Yahoo Finance (yfinance connector)'
+description: A quote and recent price history for a ticker, as the news-and-markets feed loaded them.
+source: 'public data: Yahoo Finance, pulled by the news-and-markets feed (config/feeds/news-and-markets.yaml, tools/loaders/news/)'
 grain: One row per quote and price history, keyed by QUOTE_ID.
 key:
 - QUOTE_ID
@@ -30,8 +30,8 @@ id-pattern:
 - ^QUOTE-
 dated-by: snapshot
 cadence:
-  frequency: intraday
-  due: on demand, when the connector is on
+  frequency: daily
+  due: when a person runs the news-and-markets feed (off as shipped); until then the committed snapshot
 binding-hint:
   test-data:
   - data/testdata/news-and-markets/quote
@@ -180,7 +180,7 @@ fields:
 - name: ANALYTICS
   type: record
   presence: required
-  description: 'The figures computed from HISTORY''s closes when the snapshot was captured (the yfinance plugin''s PriceAnalytics): one object.'
+  description: 'The figures computed from HISTORY''s closes when the snapshot was captured (tools/loaders/news/quotes.py): one object.'
 nested:
   HISTORY[]:
   - name: DATE
@@ -343,12 +343,11 @@ validation:
   - NYSE
   - NasdaqGS
 notes:
-- 'Several source systems: the connector yfinance and news-store each serve this kind from a table of their own with the same layout; the storage
+- 'Several source systems: the connectors news-feed-store and news-store each serve this kind from a table of their own with the same layout; the storage
   above is the first one''s.'
 review:
 - 'required inferred from 100% coverage in 20 documents (0 samples and 20 test-data documents (data/testdata/news-and-markets/quote/quote.2026-10-18.jsonl.gz)):
   confirm each required field is mandatory upstream, and each optional one may be empty.'
-- 'read live through the yfinance connector when it is on: confirm the cadence (intraday, on demand).'
 - 'enum values inferred from the data, not from a glossary: EXCHANGE: confirm they are closed lists.'
 - 'number types decided by the field''s name: PRICE amount, CHANGE_PCT rate: confirm amount, rate or integer.'
 - 'no unit stated for the amounts PRICE, PREVIOUS_CLOSE, CHANGE, DAY_LOW, DAY_HIGH, FIFTY_TWO_WEEK_LOW, FIFTY_TWO_WEEK_HIGH, VOLUME, HISTORY[].OPEN,

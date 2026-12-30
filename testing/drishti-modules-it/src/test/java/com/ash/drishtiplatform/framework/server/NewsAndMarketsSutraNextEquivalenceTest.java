@@ -22,7 +22,7 @@ import org.springframework.test.context.DynamicPropertySource;
 
 /**
  * The news-and-markets pack's four hand-migrated Sutras draw what the inline ones drew: news-topic and listed-company on the pack's
- * committed samples, quote and news (which the live connectors answer, with no committed sample) on a synthetic quote and headline
+ * committed samples, quote and news (which the feed loads, with no committed sample) on a synthetic quote and headline
  * set kept with the test resources ({@code sutra-next-data/news-and-markets}) and served by a file connector of the test's own.
  */
 @SpringBootTest(properties = {"drishti.sources.connectors-dir=${drishti.test.dir}/connectors/news-and-markets-sutra-next-equivalence", "drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.settings.ticking=false",

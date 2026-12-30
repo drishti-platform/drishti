@@ -191,7 +191,7 @@ connectors:
 - macro-groupings
 - macro-store
 - market-store
-- news
+- news-feed-store
 - news-store
 - nyfed-sofr-feed
 - oecd-store
@@ -199,10 +199,9 @@ connectors:
 - reference-store
 - statistics-store
 - us-equities-groupings
-- us-equities-prices
+- us-equities-price-store
 - us-equities-store
 - us-treasury-feed
-- yfinance
 lake-tables:
 - centralbank.central-bank
 - centralbank.rate-series
@@ -331,5 +330,6 @@ lake-tables:
 - us-equities.filing-feed
 - us-equities.financial-fact
 - us-equities.index-membership
+- us-equities.price-history
 - us-equities.us-company
 

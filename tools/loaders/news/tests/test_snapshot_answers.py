@@ -11,9 +11,9 @@
 # written permission of the copyright holder.
 #
 # See the LICENSE file in the root of this repository for the full terms.
-"""The Python sources against what the Java connectors answered. The committed snapshot of the news-and-markets pack
-(data/testdata/news-and-markets/quote and news) was captured through the Java connectors, so every figure in it that is worked
-out from other fields of the same document is a recorded answer: the Python rules must give the same, to the last digit.
+"""The Python sources against the committed snapshot of the news-and-markets pack (data/testdata/news-and-markets/quote and
+news). Every figure in it that is worked out from other fields of the same document is a recorded answer, and the first
+snapshot was captured before these sources were written: the Python rules must give the same, to the last digit.
 
     quote   ANALYTICS from HISTORY; DAY_RANGE and FIFTY_TWO_WEEK_RANGE from their lows and highs; CHANGE and CHANGE_PCT from
             PRICE and PREVIOUS_CLOSE; the order of the fields

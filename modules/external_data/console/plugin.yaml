@@ -180,7 +180,7 @@ routes:
   path: /us-equities/price-history/{id}
   sutra: us-equities/price-history
   function: PXH
-  title: Price history (live, internal use only)
+  title: Price history (internal use only)
 - id: funds
   path: /funds
   sutra: funds/catalog

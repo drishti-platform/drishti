@@ -163,7 +163,7 @@ class Cache:
 
 
 class Web:
-    """GET with the source's limits. `settings` are the connector's own: timeout-seconds, max-bytes, user-agent, retries,
+    """GET with the source's limits. `settings` are the source's own: timeout-seconds, max-bytes, user-agent, retries,
     retry-initial, retry-max, retry-factor, retry-jitter, proxy."""
 
     def __init__(self, source: str, settings: dict, accept: str, timeout: float, max_bytes: int, user_agent: str, retries: int,

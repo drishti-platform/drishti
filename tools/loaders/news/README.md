@@ -92,6 +92,76 @@ The snapshot's quotes and headlines are captured by `drishti.py testdata capture
 by `modules/news_and_events/packs/news-and-markets/tools/make_samples.py`. `data/testdata/README.md` has the table of every file, its rows,
 source, date and refresh command.
 
+## The two sources of news-and-markets: ids, settings, how the documents are worked out
+
+`headlines.py` (Google News RSS) and `quotes.py` (Yahoo Finance's chart endpoint) work out the documents of the `news`, `quote` and
+`price-history` kinds; `webread.py` is their shared reader (time and size limits, retries, a proxy, health). The feed loads what they
+answer into the lake, and the packs' stores read it: the server never calls out. A name or ticker outside the feed's list is **not
+held** until it is added to the feed's scope (`feed run news-and-markets -- --scope TSLA,NEWS-Bitcoin`; `feed run yahoo-prices --
+--scope TSLA`).
+
+**Ids.** `NEWS-<name>[@<language>-<COUNTRY>][~all]`: the name with underscores for spaces (at most 120 characters), an optional edition
+(`@ja-JP`) and `~all` to switch the relevance filter off for that read. `QUOTE-<symbol>` (`PX-<symbol>` for prices): the symbol 1 to 15
+letters, digits and `. ^ = -` (`QUOTE-BRK-B`, `QUOTE-^GSPC`), upper-cased. Anything else names nothing and is never sent; a symbol
+Yahoo does not know (404) is not held.
+
+**Settings.** In the feed file: `options.news` and `options.quotes` of `config/feeds/news-and-markets.yaml`, `options.quotes` of
+`config/feeds/yahoo-prices.yaml`. A value may be `${NAME:default}` (the environment variable `NAME` when set).
+
+| Setting | Source | Default | Meaning |
+|---|---|---|---|
+| `base-url` | both | Google News RSS search; Yahoo's chart endpoint | The address asked (`DRISHTI_NEWS_URL`, `DRISHTI_YFINANCE_URL` name a mirror) |
+| `user-agent` | both | a browser-like one | The `User-Agent` header; Yahoo refuses an empty one |
+| `timeout-seconds` | both | `10` | One HTTP attempt (1 to 120) |
+| `max-bytes` | both | `2000000` | Largest response accepted |
+| `retries`, `retry-initial`, `retry-max`, `retry-factor`, `retry-jitter` | both | `2`; `300ms`, `3s` (news), `400ms`, `4s` (quotes); `2`; `0.2` | Repeats of a request the web refused for now (a connection failure, a timeout, 429, 5xx), with a growing wait |
+| `proxy` | both | the environment's | An outbound HTTP proxy (`http://` or `https://`); health names its host only |
+| `cache-ttl-seconds` | both | `600` (news), `60` (quotes) | How long one run reuses an answer; `0` never |
+| `cache-max-entities`, `cache-max-symbols` | news, quotes | `200`, `100` | Answers kept in one run (least recently used leave first) |
+| `language`, `country` | news | `en`, `US` | The edition (`hl`, `gl`, `ceid=<country>:<language>`) |
+| `query-template` | news | `{name}` | The search text; `"{name}" when:7d` narrows to the last week |
+| `relevance` | news | `title` | `title`: keep headlines naming the entity or an alias; `off`: keep all |
+| `allow-sources`, `deny-sources` | news | none | Comma lists of publishers (case-insensitive): only these, never these |
+| `aliases.<Name_with_underscores>` | news | none | Other names of an entity, comma separated (written by the pack's `tools/make_samples.py`) |
+| `max-items` | news | `10` | Headlines per entity (1 to 100) |
+| `range`, `interval` | quotes | `6mo`, `1d` | History span (`1mo` … `max`) and bar size (`1m` … `3mo`; Yahoo limits intraday bars to short ranges) |
+| `benchmark` | quotes | none | The symbol beta and correlation are measured against (`SPY` for the prices) |
+| `id-prefix`, `kind` | both | `NEWS-`, `news`; `QUOTE-`, `quote` | The prefix of the ids and the kind written |
+
+**How the headlines are chosen.** Each step reports what it kept and dropped, and the document carries the report (`PIPELINE`), so a
+reader can see why a headline is not there.
+
+| Step | What it does | Setting |
+|---|---|---|
+| fetch | `GET <base-url>?q=<query>&hl=<language>&gl=<COUNTRY>&ceid=<COUNTRY>:<language>` | `base-url`, `language`, `country`, `query-template` |
+| parse | RSS 2.0 into items: title (the trailing ` - Publisher` removed), publisher, link (http or https only), time, snippet (tags removed, a repeat of the title dropped); a DOCTYPE or an entity is refused | `max-bytes` |
+| relevance | keep an item only if its **title** names the entity or one of its aliases, as whole words, ignoring case and accents | `relevance`, `aliases.<Name>` |
+| sources | drop a publisher on the deny list; with an allow list, keep only those | `deny-sources`, `allow-sources` |
+| order | newest first; items without a usable date last | |
+| duplicates | the same address, or the same normalised headline from the same publisher, is kept once (the newest) | |
+| limit | at most this many | `max-items` |
+
+`NEWS-x` and `NEWS-x~all` share one web call. A name nothing is written about is a valid document with `COUNT: 0`.
+
+**How a quote's figures are worked out.**
+
+| Field | From |
+|---|---|
+| `PRICE` | `meta.regularMarketPrice`, else the last close of the history |
+| `PREVIOUS_CLOSE` | `meta.previousClose` when present; else, for daily bars, the close before the last bar; else `meta.chartPreviousClose` |
+| `CHANGE`, `CHANGE_PCT` | `PRICE - PREVIOUS_CLOSE`, and that over `PREVIOUS_CLOSE` as a percent (`0.84` means 0.84 %) |
+| `MARKET_STATE` | `meta.marketState` when given; else `REGULAR` when now lies in the regular trading period, `CLOSED` when not, `UNKNOWN` without one |
+| `HISTORY` | one bar per timestamp; a bar without a close is skipped; dates in the exchange's time zone (`yyyy-MM-dd`, with `HH:mm` for intraday bars) |
+| `DAY_RANGE`, `FIFTY_TWO_WEEK_RANGE` | the low and high as text, `188.90 – 192.30` |
+| `ANALYTICS` | from `HISTORY`'s closes: the 1, 3 and 6 month and whole-period returns, the annualised volatility of the daily log returns, the largest drawdown, and beta and correlation against `benchmark` ([the analytics guide](../../../docs/guides/rupaka/GROUPINGS_AND_ANALYTICS.md#15-the-pxh-analytics)) |
+
+A number that is not a number, or a field of the wrong type, is read as missing; an answer that is not a chart or is not JSON is an
+error, never a half-empty quote.
+
+**Health and errors.** Each source answers `health()`: `up`, or `down` with the reason, said at the end of a run. A failure that waiting
+can fix is repeated (`retries`), then tried again by the run after 5, 10, 20 and 40 s; any other status (403), a response over
+`max-bytes` or an unreadable answer fails at once and the run goes on with the next id (exit 2: the rest is written).
+
 ## Rate limits and caches
 
 `pause` seconds between requests (1 to 2), three retries (2, 4, 8 s, or the server's `Retry-After`). Downloads are cached `cache-hours`

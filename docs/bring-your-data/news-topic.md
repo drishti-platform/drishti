@@ -37,7 +37,7 @@ A topic and the news about it: headlines (newest first) with their publishers an
 | Class | fundamental |
 | Lake table | `news.news-topic` in lake `demo` |
 | Read by | connector `news-store` |
-| The pack | Sample pack: fifteen news topics (central banks, countries, companies, themes) and twenty listed companies, with headlines (Google News) and quotes and price history (Yahoo Finance) fetched on demand. ([the news-and-markets pack's README](../../modules/news_and_events/packs/news-and-markets/README.md#news-topic)) |
+| The pack | Sample pack: fifteen news topics (central banks, countries, companies, themes) and twenty listed companies, with headlines (Google News) and quotes and price history (Yahoo Finance) loaded by the news-and-markets feed. ([the news-and-markets pack's README](../../modules/news_and_events/packs/news-and-markets/README.md#news-topic)) |
 
 ## 2. The JSONL shape
 

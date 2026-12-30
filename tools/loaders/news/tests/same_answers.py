@@ -11,22 +11,20 @@
 # written permission of the copyright holder.
 #
 # See the LICENSE file in the root of this repository for the full terms.
-"""The same answers: what a server's connectors answer for a fixed list of ids, recorded, and compared with what the Python
-sources (headlines.py, quotes.py) answer for the same ids from the same web. Both read one local stand-in for the two sites
-(fakeweb.py), which gives the same bytes to every reader, so every field must be equal; nothing leaves the machine.
+"""The same answers: what a server answers for a fixed list of ids, recorded, and compared with another record or with what
+the Python sources (headlines.py, quotes.py) answer for the same ids from one local stand-in for the two sites (fakeweb.py),
+which gives the same bytes to every reader; nothing leaves the machine.
 
-    1. the stand-in web, on a port of your choice (it prints the two addresses):
-           python3 tools/loaders/news/tests/same_answers.py web --port 19611
-    2. a server whose three live connectors are on and read the stand-in (its environment):
-           DRISHTI_NEWS_ENABLED=true DRISHTI_YFINANCE_ENABLED=true DRISHTI_US_EQUITIES_PRICES_ENABLED=true
-           DRISHTI_NEWS_URL=http://127.0.0.1:19611/rss/search DRISHTI_YFINANCE_URL=http://127.0.0.1:19611/v8/finance/chart
-       then its answers, recorded:
-           python3 tools/loaders/news/tests/same_answers.py record --server http://127.0.0.1:<port> --out answers.json
-    3. the Python sources' answers against the record (exit 0 when every field is equal, 1 with each difference named):
-           python3 tools/loaders/news/tests/same_answers.py compare answers.json --web http://127.0.0.1:19611
+    record    a server's answers for the ids (its stores: the lake the feed loaded, or the snapshot):
+                  python3 tools/loaders/news/tests/same_answers.py record --server http://127.0.0.1:<port> --out answers.json
+    compare   two records, such as the stores' answers before and after a change (exit 0 when every field is equal, 1 with
+              each difference named):
+                  python3 tools/loaders/news/tests/same_answers.py compare before.json --with after.json
+              or a record with the Python sources' answers from the stand-in web:
+                  python3 tools/loaders/news/tests/same_answers.py web --port 19611
+                  python3 tools/loaders/news/tests/same_answers.py compare answers.json --web http://127.0.0.1:19611
 
-`record` works on any server and any id list (--ids kind=ID ...), so two records of one lake compare as well:
-`compare before.json --with after.json` (the answers of the stores before and after a change).
+`record` takes any id list (--ids kind=ID ...); without one, the fixed list below.
 
 Left out of the comparison, by name, because they are the time of the call and not the answer: FETCHED_AT, PROVENANCE.FETCHED.
 A number is equal when it is the same number (51234567 and 51234567.0 are)."""

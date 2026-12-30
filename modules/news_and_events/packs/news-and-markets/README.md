@@ -20,7 +20,7 @@ module: news_and_events
 version: 1.0.0
 code: NWMK
 title: News and markets
-summary: 'Sample pack: fifteen news topics (central banks, countries, companies, themes) and twenty listed companies, with headlines (Google News) and quotes and price history (Yahoo Finance) fetched on demand.'
+summary: 'Sample pack: fifteen news topics (central banks, countries, companies, themes) and twenty listed companies, with headlines (Google News) and quotes and price history (Yahoo Finance) loaded by the news-and-markets feed.'
 kinds:
 - news-topic
 - news
@@ -35,32 +35,26 @@ commands:
 depends-on:
   packs: []
   connectors:
-  - news
+  - news-feed-store
   - news-store
-  - yfinance
   plugins:
   - lake
-  - news
-  - yfinance
   settings:
   - DRISHTI_LAKE_ENABLED
-  - DRISHTI_NEWS_ENABLED
-  - DRISHTI_NEWS_URL
-  - DRISHTI_YFINANCE_ENABLED
-  - DRISHTI_YFINANCE_URL
+  - DRISHTI_NEWS_FEED_ENABLED
 sources:
 - name: Hand-written reference data (topics and listed companies)
   licence: Proprietary (part of Drishti)
   internal-only: false
   used-for: news-topic, listed-company
-- name: Google News RSS (news connector)
+- name: Google News RSS (the news-and-markets feed)
   licence: Headlines belong to their publishers; no redistribution
   internal-only: true
-  used-for: news, read live when the news connector is on
-- name: Yahoo Finance (yfinance connector)
+  used-for: news, loaded when a person runs the feed
+- name: Yahoo Finance (the news-and-markets feed)
   licence: Unofficial endpoint; terms restrict use and forbid redistribution
   internal-only: true
-  used-for: quote, read live when the yfinance connector is on
+  used-for: quote, loaded when a person runs the feed
 - name: Captured snapshot of the same quotes and headlines (data/testdata)
   licence: As above; committed for the offline demo machine by the owner's choice
   internal-only: true
@@ -74,10 +68,10 @@ generated-by: tools/packgen/readme.py news-and-markets
 
 ## What it is
 
-A sample pack built on two on-demand connectors: fifteen news topics (central banks, countries, companies, themes) and twenty
-well-known listed companies, each company with a live quote and price history (Yahoo Finance) and every topic and company with its
-headlines (Google News). Internal demonstration only; off until its connectors are enabled. Offline, the demo lake serves a captured
-snapshot.
+A sample pack: fifteen news topics (central banks, countries, companies, themes) and twenty well-known listed companies, each
+company with a quote and price history (Yahoo Finance) and every topic and company with its headlines (Google News), loaded by
+the news-and-markets feed. Internal demonstration only; the server never calls out. Until the feed has run, the demo lake serves
+a captured snapshot. A name or ticker outside the feed's list is not held until it is added to the feed's scope.
 
 ## Data structures
 
@@ -96,7 +90,7 @@ Fields, from 15 sample documents:
 | `TOPIC_ID` | string | `TOPIC-FED` | The document's id |
 | `NAME` | string | `Federal Reserve` | Topic |
 | `CATEGORY` | string | `Central bank` | Category |
-| `ALIASES` | list of strings |  | Other names the news connector searches for |
+| `ALIASES` | list of strings |  | Other names the headlines are searched for |
 | `ALIAS_TEXT` | string | `Fed, FOMC, Powell` | Other names |
 | `EDITION` | string | `default` | Edition |
 | `NEWS_ID` | string | `NEWS-Federal_Reserve` | link to `news` |
@@ -111,7 +105,7 @@ Links: `NEWS_ALL_ID` → `news`, `NEWS_ID` → `news`.
 
 **Id:** pattern `^NEWS-`.
 
-No samples ship: documents are read live from its connector `news` (plugin `news`). The fields its screens show:
+No samples ship: documents are read from its connectors `news-feed-store` (what the feed loaded) and `news-store` (the committed snapshot). The fields its screens show:
 
 | Field | Shown as |
 |---|---|
@@ -134,7 +128,7 @@ Fields, from 20 sample documents:
 | `COMPANY_ID` | string | `CO-AAPL` | The document's id |
 | `TICKER` | string | `AAPL` | Ticker |
 | `NAME` | string | `Apple Inc.` | Company name |
-| `ALIASES` | list of strings |  | Other names the news connector searches for |
+| `ALIASES` | list of strings |  | Other names the headlines are searched for |
 | `ALIAS_TEXT` | string | `Apple Inc, AAPL, iPhone` | Other names |
 | `EXCHANGE` | string | `Nasdaq` | Exchange |
 | `SECTOR` | string | `Technology` | Sector |
@@ -148,11 +142,11 @@ Links: `NEWS_ALL_ID` → `news`, `NEWS_ID` → `news`, `QUOTE_ID` → `quote`.
 
 ### `quote`
 
-**Quote and price history** · mnemonic `QUOTE` · read through connector `yfinance`.
+**Quote and price history** · mnemonic `QUOTE` · read through connector `news-feed-store`.
 
 **Id:** pattern `^QUOTE-`.
 
-No samples ship: documents are read live from its connector `yfinance` (plugin `yfinance`). The fields its screens show:
+No samples ship: documents are read from its connectors `news-feed-store` (what the feed loaded) and `news-store` (the committed snapshot). The fields its screens show:
 
 | Field | Shown as |
 |---|---|
@@ -180,32 +174,32 @@ Examples:
 | `TOPIC TOPIC-FED` | Federal Reserve · headlines, count by source, how they were selected |
 | `TOPIC TOPIC-OIL` | Oil prices · a theme rather than an entity |
 | `TOPIC TOPIC-TOYOTA` | Toyota · the Japanese edition |
-| `NEWS NEWS-Bitcoin` | Any name works: the headlines for bitcoin, not from the list |
+| `NEWS NEWS-Bitcoin` | The headlines for bitcoin: a name beside the topics, held by the snapshot |
 | `CO CO-AAPL` | Apple · quote, six months of prices, headlines |
 | `CO CO-XOM` | Exxon Mobil · energy |
-| `QUOTE QUOTE-MSFT` | Any ticker works: the quote and history for MSFT |
+| `QUOTE QUOTE-MSFT` | The quote and history for MSFT |
 
 Screens (Sutras):
 
 | Sutra | Kind | What it shows |
 |---|---|---|
-| `listed-company` | `listed-company` | A listed company: its live quote and price history (yfinance connector) and its news headlines (news connector), both computed on demand. |
+| `listed-company` | `listed-company` | A listed company: its quote and price history (Yahoo Finance) and its news headlines (Google News), both loaded by the news-and-markets feed. |
 | `news-topic` | `news-topic` | A topic and the news about it: headlines (newest first) with their publishers and links, a count by source, and how the headlines were chosen. |
-| `news` | `news` | The headlines for one name, as the news connector computed them: newest first, filtered for relevance, duplicates removed. |
-| `quote` | `quote` | A quote and recent price history for a ticker, as the yfinance connector computed them. |
+| `news` | `news` | The headlines for one name, as the news-and-markets feed loaded them: newest first, filtered for relevance, duplicates removed. |
+| `quote` | `quote` | A quote and recent price history for a ticker, as the news-and-markets feed loaded them. |
 
 ## Data sources and licences
 
 | Source | Licence | Internal only | Used for |
 |---|---|---|---|
 | Hand-written reference data (topics and listed companies) | Proprietary (part of Drishti) | no | news-topic, listed-company |
-| Google News RSS (news connector) | Headlines belong to their publishers; no redistribution | yes | news, read live when the news connector is on |
-| Yahoo Finance (yfinance connector) | Unofficial endpoint; terms restrict use and forbid redistribution | yes | quote, read live when the yfinance connector is on |
+| Google News RSS (the news-and-markets feed) | Headlines belong to their publishers; no redistribution | yes | news, loaded when a person runs the feed |
+| Yahoo Finance (the news-and-markets feed) | Unofficial endpoint; terms restrict use and forbid redistribution | yes | quote, loaded when a person runs the feed |
 | Captured snapshot of the same quotes and headlines (data/testdata) | As above; committed for the offline demo machine by the owner's choice | yes | the offline demo lake |
 
 Every kind's links to its data contract and its example and where its data comes from (an external source and the data feed that pulls it, a generator of synthetic data, or a Drishti engine) are below: *Data contracts* and *Data retrieval*.
 
-External data: Google News RSS (news connector) (**internal only**); Yahoo Finance (yfinance connector) (**internal only**); Captured snapshot of the same quotes and headlines (data/testdata) (**internal only**). Each source's URL, licence and data feed are on the External data help page, [docs/guides/WORLD_DATA_GUIDE.md](../../../../docs/guides/WORLD_DATA_GUIDE.md).
+External data: Google News RSS (the news-and-markets feed) (**internal only**); Yahoo Finance (the news-and-markets feed) (**internal only**); Captured snapshot of the same quotes and headlines (data/testdata) (**internal only**). Each source's URL, licence and data feed are on the External data help page, [docs/guides/WORLD_DATA_GUIDE.md](../../../../docs/guides/WORLD_DATA_GUIDE.md).
 
 ## Enabling and dependencies
 
@@ -217,11 +211,10 @@ The connectors it brings (written once to `config/connectors/<name>.yaml`, then 
 
 | Connector | Plugin | Kinds | Enabled |
 |---|---|---|---|
-| `news` | `news` | `news` | `${DRISHTI_NEWS_ENABLED:false}` |
-| `yfinance` | `yfinance` | `quote` | `${DRISHTI_YFINANCE_ENABLED:false}` |
+| `news-feed-store` | `lake` | `news`, `quote` | `${DRISHTI_NEWS_FEED_ENABLED:false}` |
 | `news-store` | `lake` | `news-topic`, `listed-company`, `news`, `quote` | `${DRISHTI_LAKE_ENABLED:true}` |
 
-Settings (environment variables) its connectors read: `DRISHTI_LAKE_ENABLED`, `DRISHTI_NEWS_ENABLED`, `DRISHTI_NEWS_URL`, `DRISHTI_YFINANCE_ENABLED`, `DRISHTI_YFINANCE_URL`.
+Settings (environment variables) its connectors read: `DRISHTI_LAKE_ENABLED`, `DRISHTI_NEWS_FEED_ENABLED`.
 
 ## Refreshing the data
 
@@ -252,18 +245,18 @@ Where each kind's data comes from, how it reaches the lake and how to check it. 
 | Command | Kind | Origin | How it reaches Drishti |
 |---|---|---|---|
 | `TOPIC` | `news-topic` | hand-written reference data: `python3 modules/news_and_events/packs/news-and-markets/tools/make_samples.py` | `data/testdata/news-and-markets/news-topic/` → `lake demo` → connector `news-store` |
-| `NEWS` | `news` | external: Google News RSS headlines (the news connector) (the headlines belong to their publishers; **internal only**) — refreshed by `drishti.py feed run news-and-markets` | `data/testdata/news-and-markets/news/` → `lake demo` → connector `news-store`; live through connector `news` (plugin `news`) when it is switched on (off as shipped) |
+| `NEWS` | `news` | external: Google News RSS headlines (the news-and-markets feed) (the headlines belong to their publishers; **internal only**) — refreshed by `drishti.py feed run news-and-markets` | `data/testdata/news-and-markets/news/` → `lake demo` → connector `news-store`; what the feed loaded (`newslake`) through connector `news-feed-store` when it is switched on (off as shipped) |
 | `CO` | `listed-company` | hand-written reference data: `python3 modules/news_and_events/packs/news-and-markets/tools/make_samples.py` | `data/testdata/news-and-markets/listed-company/` → `lake demo` → connector `news-store` |
-| `QUOTE` | `quote` | external: Yahoo Finance quotes and daily history (the yfinance connector) (Yahoo terms: personal use, no redistribution; **internal only**) — refreshed by `drishti.py feed run news-and-markets` | `data/testdata/news-and-markets/quote/` → `lake demo` → connector `news-store`; live through connector `yfinance` (plugin `yfinance`) when it is switched on (off as shipped) |
+| `QUOTE` | `quote` | external: Yahoo Finance quotes and daily history (the news-and-markets feed) (Yahoo terms: personal use, no redistribution; **internal only**) — refreshed by `drishti.py feed run news-and-markets` | `data/testdata/news-and-markets/quote/` → `lake demo` → connector `news-store`; what the feed loaded (`newslake`) through connector `news-feed-store` when it is switched on (off as shipped) |
 
 ### External sources
 
 | Source | Where | Licence | Internal only | Refresh |
 |---|---|---|---|---|
-| Google News RSS headlines (the news connector) | https://news.google.com/rss | the headlines belong to their publishers | **yes** | `python3 tools/drishti.py feed run news-and-markets -- news` |
-| Yahoo Finance quotes and daily history (the yfinance connector) | https://finance.yahoo.com | Yahoo terms: personal use, no redistribution | **yes** | `python3 tools/drishti.py feed run news-and-markets -- quote` |
+| Google News RSS headlines (the news-and-markets feed) | https://news.google.com/rss | the headlines belong to their publishers | **yes** | `python3 tools/drishti.py feed run news-and-markets -- news` |
+| Yahoo Finance quotes and daily history (the news-and-markets feed) | https://finance.yahoo.com | Yahoo terms: personal use, no redistribution | **yes** | `python3 tools/drishti.py feed run news-and-markets -- quote` |
 
-**Internal only:** Google News RSS headlines (the news connector); Yahoo Finance quotes and daily history (the yfinance connector). The terms restrict reuse or forbid redistribution: the data is for internal demonstrations only, never written into a committed folder without `--internal-ok`, and must be raised with the owner before any client or external use.
+**Internal only:** Google News RSS headlines (the news-and-markets feed); Yahoo Finance quotes and daily history (the news-and-markets feed). The terms restrict reuse or forbid redistribution: the data is for internal demonstrations only, never written into a committed folder without `--internal-ok`, and must be raised with the owner before any client or external use.
 
 Run these from the Drishti folder (the repository root, or the install folder of a release).
 
@@ -271,7 +264,7 @@ Run these from the Drishti folder (the repository root, or the install folder of
 python3 tools/drishti.py feed status news-and-markets                                   # its last runs: last success, rows, failures (offline: the run ledger)
 python3 tools/drishti.py feed run news-and-markets --dry-run                            # what would be fetched and loaded; changes nothing
 python3 tools/drishti.py feed run news-and-markets                                      # pull today's data and load it into the lake `newslake` (what the daily schedule runs)
-python3 tools/drishti.py feed run news-and-markets --set server=http://localhost:18480  # through a running server's live connectors instead of a scratch server
+python3 tools/drishti.py feed run news-and-markets -- --scope TSLA,NEWS-Bitcoin          # more tickers and names: held after this run
 python3 tools/drishti.py feed run news-and-markets --snapshot --internal-ok             # replace the committed snapshot in data/testdata instead (internal demos only), then lake demo
 ```
 
@@ -287,7 +280,7 @@ The same with the Python you run Drishti with: `python3 tools/drishti.py feed ru
 
 - **The lake.** `python3 tools/drishti.py lake demo` reads `data/testdata/testdata.yaml` and writes every dataset (test data, the committed public-data snapshots) into `<data>/delta/<domain>/<kind>/`, where the pack's Delta connector serves it; a computed kind needs nothing loaded. `lake build` loads your own large JSON exports the same way ([Command line](../../../../docs/guides/CLI_REFERENCE.md)).
 - **Checking.** `python3 tools/contracts.py check` compares every contract with the pack and its data; each generator's `--check` (above) fails when the committed files differ from what it would write; in the console, `<MNEMONIC> <GO>` lists a kind and the pack's code opens its overview with the count of each kind.
-- **Offline.** Everything committed works without a network: the test data and the public-data snapshots are in the repository and `lake demo` reads only them. A data feed runs offline from its download cache (`--offline`); a connector that reaches the internet (news, yfinance, the public-data feeds) is off as shipped and never starts on a machine configured offline (`drishti.offline.plugins`).
+- **Offline.** Everything committed works without a network: the test data and the public-data snapshots are in the repository and `lake demo` reads only them. A data feed runs offline from its download cache (`--offline`); a connector that reaches the internet (the public-data feeds) is off as shipped and never starts on a machine configured offline (`drishti.offline.plugins`).
 
 ## See also
 

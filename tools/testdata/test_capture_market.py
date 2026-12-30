@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""capture_market.py against a stub server (never Yahoo or Google): what it asks for, politeness (2 s between calls, backoff after a 429),
+"""capture_market.py against stand-ins for its sources and for the web (never Yahoo or Google): what it asks for, politeness (2 s between calls, backoff after a 429),
 the snapshot stamp, the files it writes and the manifest entries `lake demo` reads. Stdlib and PyYAML only.
 
     python3 -m unittest -q tools/testdata/test_capture_market.py
@@ -25,10 +25,7 @@ import shutil
 import sys
 import os
 import tempfile
-import threading
 import unittest
-import urllib.parse
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -40,39 +37,32 @@ COMPANIES = [{"COMPANY_ID": "CO-AAA", "QUOTE_ID": "QUOTE-AAA", "NEWS_ID": "NEWS-
 TOPICS = [{"TOPIC_ID": "TOPIC-X", "NEWS_ID": "NEWS-X@de-DE", "NEWS_ALL_ID": "NEWS-X@de-DE~all"}]
 
 
-class Stub(BaseHTTPRequestHandler):
-    """The server's raw endpoint: QUOTE-BBB answers 429 once, NEWS-Bbb~all is unknown (404), everything else a document."""
+class Stub:
+    """Stands in for a Python source (document(id), health()): QUOTE-BBB is refused once for now (429), NEWS-Bbb~all names nothing
+    (None), everything else is a document."""
     calls: list[str] = []
     throttled: set[str] = set()
 
-    def log_message(self, *args):
-        pass
+    def __init__(self, kind: str):
+        self.kind = kind
 
-    def do_GET(self):  # noqa: N802
-        url = urllib.parse.urlparse(self.path)
-        kind = url.path.split("/")[4]
-        id_ = urllib.parse.parse_qs(url.query)["id"][0]
-        Stub.calls.append(f"{kind} {id_}")
+    def document(self, id_: str) -> dict | None:
+        Stub.calls.append(f"{self.kind} {id_}")
         if id_ == "QUOTE-BBB" and id_ not in Stub.throttled:
             Stub.throttled.add(id_)
-            return self.reply(502, {"code": "DRS-1003", "message": "yfinance failed: 429 Too Many Requests"})
+            e = OSError("429 Too Many Requests")
+            e.permanent = False
+            raise e
         if id_ == "NEWS-Bbb~all":
-            return self.reply(404, {"code": "DRS-1001", "message": "not found"})
-        if kind == "quote":
-            data = {"QUOTE_ID": id_, "PRICE": 101.5, "AS_OF": "2026-10-16 16:00 America/New_York", "HISTORY": [{"DATE": "2026-10-16", "CLOSE": 101.5}],
+            return None
+        if self.kind == "quote":
+            return {"QUOTE_ID": id_, "PRICE": 101.5, "AS_OF": "2026-10-16 16:00 America/New_York", "HISTORY": [{"DATE": "2026-10-16", "CLOSE": 101.5}],
                     "PROVENANCE": {"FEED": "Yahoo Finance public chart endpoint (unofficial)"}}
-        else:
-            data = {"NEWS_ID": id_, "COUNT": 1, "FETCHED_AT": "2026-10-17T10:00:00Z", "ITEMS": [{"TITLE": "A headline", "SOURCE": "Reuters"}],
-                    "PROVENANCE": {"FEED": "Google News RSS"}}
-        self.reply(200, {"ref": {"kind": kind, "id": id_}, "provenance": {}, "data": data})
+        return {"NEWS_ID": id_, "COUNT": 1, "FETCHED_AT": "2026-10-17T10:00:00Z", "ITEMS": [{"TITLE": "A headline", "SOURCE": "Reuters"}],
+                "PROVENANCE": {"FEED": "Google News RSS"}}
 
-    def reply(self, code, body):
-        b = json.dumps(body).encode()
-        self.send_response(code)
-        self.send_header("Content-Type", "application/json")
-        self.send_header("Content-Length", str(len(b)))
-        self.end_headers()
-        self.wfile.write(b)
+    def health(self) -> dict:
+        return {"status": "up"}
 
 
 class CaptureMarketTest(unittest.TestCase):
@@ -93,17 +83,13 @@ class CaptureMarketTest(unittest.TestCase):
         old.mkdir(parents=True)
         (old / "snapshot-2026-01-01.jsonl.gz").write_bytes(gzip.compress(b'{"QUOTE_ID":"QUOTE-OLD"}\n'))
         Stub.calls, Stub.throttled = [], set()
-        self.server = ThreadingHTTPServer(("127.0.0.1", 0), Stub)
-        threading.Thread(target=self.server.serve_forever, daemon=True).start()
-        self.url = f"http://127.0.0.1:{self.server.server_address[1]}"
+        self.sources = {"quote": Stub("quote"), "news": Stub("news")}
 
     def tearDown(self):
-        self.server.shutdown()
-        self.server.server_close()
         shutil.rmtree(self.tmp, ignore_errors=True)
 
     def args(self, *extra):
-        return CM.build_parser().parse_args(["--server", self.url, "--testdata", str(self.td), "--packs", str(self.tmp / "packs"), "-q", *extra])
+        return CM.build_parser().parse_args(["--testdata", str(self.td), "--packs", str(self.tmp / "packs"), "-q", *extra])
 
     def test_targets_are_the_companies_topics_and_examples_once_each(self):
         t = CM.targets(self.tmp / "packs" / CM.PACK, self.td)
@@ -113,15 +99,15 @@ class CaptureMarketTest(unittest.TestCase):
     def test_a_capture_politely_writes_stamped_sorted_snapshots_and_the_manifest(self):
         slept: list[float] = []
         out: list[str] = []
-        code = CM.run(self.args("--delay", "0.5"), say=out.append, sleep=slept.append)
-        self.assertEqual(code, 2, "one id could not be captured (404): the rest is written, exit 2")
+        code = CM.run(self.args("--delay", "0.5"), say=out.append, sleep=slept.append, sources=self.sources)
+        self.assertEqual(code, 2, "one id names nothing: the rest is written, exit 2")
         self.assertIn("news NEWS-Bbb~all", " ".join(out))
         # politeness: never under 2 s between calls (--delay 0.5 is raised to 2), and the 429 waits 5 s before trying again
         gaps = [s for s in slept if s != 5]
         self.assertTrue(gaps and all(1.5 < s <= 2.0 for s in gaps), slept)
         self.assertIn(5, slept)
         self.assertEqual(Stub.calls.count("quote QUOTE-BBB"), 2)
-        self.assertEqual(Stub.calls.count("news NEWS-Bbb~all"), 1, "a 404 is not retried")
+        self.assertEqual(Stub.calls.count("news NEWS-Bbb~all"), 1, "an id that names nothing is not asked for again")
         # files: the old snapshot replaced, one document a line sorted by id, every document stamped
         quote_files = sorted((self.td / CM.PACK / "quote").glob("*.jsonl.gz"))
         self.assertTrue(quote_files and quote_files[0].name.startswith("quote."), quote_files)     # <table>.<YYYY-MM-DD>.jsonl.gz
@@ -152,7 +138,7 @@ class CaptureMarketTest(unittest.TestCase):
 
     def test_a_dry_run_fetches_nothing(self):
         out: list[str] = []
-        self.assertEqual(CM.run(self.args("--dry-run"), say=out.append, sleep=lambda s: None), 0)
+        self.assertEqual(CM.run(self.args("--dry-run"), say=out.append, sleep=lambda s: None, sources=self.sources), 0)
         self.assertEqual(Stub.calls, [])
         self.assertIn("2 quote, 7 news", out[0])
 
@@ -163,10 +149,10 @@ class CaptureMarketTest(unittest.TestCase):
         self.assertEqual(d["AS_OF"], "2026-10-16 16:00 (snapshot captured 2026-10-17)")
         self.assertEqual(d["SNAPSHOT"], "Snapshot captured 2026-10-17 14:05 UTC from Yahoo Finance")
 
-    def test_placeholders_of_a_pack_template_resolve_to_their_defaults(self):
+    def test_placeholders_of_a_setting_resolve_to_their_defaults(self):
         os.environ.pop("DRISHTI_NEWS_URL", None)
         self.assertEqual(CM.resolve("${DRISHTI_NEWS_URL:https://news.google.com/rss/search}"), "https://news.google.com/rss/search")
-        self.assertEqual(CM.resolve("${drishti.branding.product:Drishti} news connector (sample)"), "Drishti news connector (sample)")
+        self.assertEqual(CM.resolve("${drishti.branding.product:Drishti} news feed (sample)"), "Drishti news feed (sample)")
         self.assertEqual(CM.resolve(10), 10)
         os.environ["DRISHTI_NEWS_URL"] = "https://mirror.example/rss"       # a site's mirror, named in the environment, wins
         try:
@@ -176,8 +162,8 @@ class CaptureMarketTest(unittest.TestCase):
 
 
 class DirectCaptureTest(unittest.TestCase):
-    """Without --server the documents come straight from the two Python sources (tools/loaders/news), here against a local stand-in
-    for the web: no server, no jar, no Java."""
+    """The documents come straight from the two Python sources (tools/loaders/news), here against a local stand-in for the web:
+    no server and no Java."""
 
     def setUp(self):
         sys.path.insert(0, str(HERE.parent / "loaders" / "news" / "tests"))
@@ -208,7 +194,7 @@ class DirectCaptureTest(unittest.TestCase):
         self.fake.close()
         shutil.rmtree(self.tmp, ignore_errors=True)
 
-    def test_a_capture_without_a_server_reads_the_python_sources(self):
+    def test_a_capture_reads_the_python_sources(self):
         slept: list[float] = []
         out: list[str] = []
         a = CM.build_parser().parse_args(["--testdata", str(self.td), "--packs", str(self.tmp / "packs"), "--feed-file", str(self.feed),

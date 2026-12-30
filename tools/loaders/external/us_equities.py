@@ -21,7 +21,7 @@ read from the funds pack's cache: refresh funds first), the Nasdaq Trader symbol
     python3 tools/drishti.py feed run us-equities --snapshot --offline -- sec gleif  rebuild the pack from the cache only
     python3 tools/drishti.py feed run us-equities --snapshot -- --scope TSLA,CIK:1318605,FILINGS:40,YEARS:15
                                                                             a widened build in <data>/datafeeds/sources/us-equities
-    python3 tools/drishti.py feed run us-equities --snapshot -- prices --server URL  internal only: a price snapshot in the data folder
+    python3 tools/drishti.py feed run us-equities --snapshot -- prices       internal only: a price snapshot in the data folder
 
 It wraps tools/packgen/us_equities/fetch.py (the network) and make.py (the build), so a refresh of the committed pack writes
 exactly what `make.py` writes, then runs `make.py --check`. The four company sources are openly licensed (SEC EDGAR: U.S. public
@@ -34,8 +34,8 @@ an index's current members, FILINGS:<n> keeps more recent filings a company, YEA
 CONCEPT:<NAME>=<XBRL tag>[|<tag>...][@<unit>][@instant] another annual XBRL concept. A widened build goes to the data folder;
 --into-pack writes it over the committed pack instead (on purpose only).
 
-Prices (Yahoo Finance, worked out by tools/loaders/news/quotes.py with the settings of the pack's us-equities-prices template;
---server URL asks a running server's connector instead) are
+Prices (Yahoo Finance, worked out by tools/loaders/news/quotes.py with the settings in config/feeds/yahoo-prices.yaml,
+options.quotes) are
 internal only: Yahoo's terms forbid redistribution, so they are never written into a committed folder without --internal-ok.
 They are a separate source, never part of the default refresh. Guide: docs/guides/WORLD_DATA_GUIDE.md.
 """
@@ -44,7 +44,6 @@ from __future__ import annotations
 import gzip
 import hashlib
 import json
-import os
 import shutil
 import sys
 import time
@@ -204,10 +203,10 @@ class Gleif(_Company):
 
 
 class Prices(B.Source):
-    name, title, pack = "prices", "Yahoo Finance daily prices (quotes.py, the pack's us-equities-prices settings)", PACK
+    name, title, pack = "prices", "Yahoo Finance daily prices (quotes.py, the yahoo-prices feed's settings)", PACK
     url, licence = "https://finance.yahoo.com", "Yahoo terms of service: personal use, no redistribution"
     licence_url, use = "https://legal.yahoo.com/us/en/yahoo/terms/otos/index.html", B.INTERNAL
-    why_internal = "Yahoo's terms forbid redistributing its prices; the pack ships none and keeps the connector off (internal demos only)"
+    why_internal = "Yahoo's terms forbid redistributing its prices; the pack ships none and keeps their store off (internal demos only)"
     scope_help = "tickers (TSLA) or PX- ids: prices for these only (default: every company of the pack)"
     cache_prefixes = ("prices",)
 
@@ -218,9 +217,7 @@ class Prices(B.Source):
         return sorted(d.get("PRICE_HISTORY") or f"PX-{d['TICKER']}" for d in _companies(run.pack_dir))
 
     def plan(self, run: B.Run) -> list[str]:
-        if not run.a.server:
-            return [f"https://query1.finance.yahoo.com/v8/finance/chart/{i[3:]} (quotes.py)" for i in self.ids(run)]
-        return [f"{run.a.server}/api/v1/entities/{PRICE_KIND}/{i}/raw" for i in self.ids(run)]
+        return [f"https://query1.finance.yahoo.com/v8/finance/chart/{i[3:]} (quotes.py)" for i in self.ids(run)]
 
     def fetch(self, run: B.Run) -> None:
         import capture_market as CM
@@ -229,9 +226,6 @@ class Prices(B.Source):
             pass                                             # the cache only
         elif run.price_getter:
             getter = run.price_getter
-        elif run.a.server:                                   # a running server's us-equities-prices connector
-            token = Path(run.a.token_file).expanduser().read_text(encoding="utf-8").strip() if run.a.token_file else os.environ.get("DRISHTI_TOKEN")
-            getter = CM.Fetcher(run.a.server, max(2.0, run.a.delay), token, say=run.log).get
         else:                                                # the Python source, with the settings of the feed file (options.quotes)
             settings = CM.live_settings("quote", feed="yahoo-prices")
             getter = CM.Direct({PRICE_KIND: CM.live_source("quote", settings)}, max(2.0, run.a.delay), say=run.log).get
@@ -249,7 +243,7 @@ class Prices(B.Source):
             body = json.dumps(d, ensure_ascii=False, sort_keys=True).encode("utf-8")
             dest.parent.mkdir(parents=True, exist_ok=True)
             dest.write_bytes(body)
-            run.cache.record(dest, f"{run.a.server or 'https://finance.yahoo.com'}/{PRICE_KIND}/{id_}", body)
+            run.cache.record(dest, f"https://finance.yahoo.com/{PRICE_KIND}/{id_}", body)
             run.prices.append(d)
             run.log(f"  [{n}/{len(ids)}] {id_}: {len(d.get('HISTORY') or [])} bars")
 
@@ -579,8 +573,6 @@ def _restore(moved: list[tuple[Path, Path]]) -> None:
 def extra_args(r) -> None:
     r.set_defaults(max_age=None)
     r.add_argument("--into-pack", action="store_true", help="write a widened (--scope, --years) build over the committed pack, on purpose")
-    r.add_argument("--server", help="prices: ask a running server's us-equities-prices connector instead of the Python source")
-    r.add_argument("--token-file", help="prices: an API token for --server with security on (default DRISHTI_TOKEN)")
     r.add_argument("--delay", type=float, default=2.0, help="prices: seconds between calls, at least 2 (default 2)")
     r.add_argument("--limit", type=int, help="prices: the first N tickers only (a quick try)")
 
@@ -614,13 +606,11 @@ class UsEquitiesFeed(PS.PackFeed):
 
 class YahooPricesFeed(PS.PackFeed):
     """`drishti.py feed run yahoo-prices`: the companies' daily prices from Yahoo Finance (INTERNAL USE ONLY), worked out by
-    tools/loaders/news/quotes.py and loaded into capitalmarket. options.server, when set, asks that server's connector instead."""
+    tools/loaders/news/quotes.py and loaded into capitalmarket, where the pack's us-equities-price-store reads them."""
     module, pack, prog = sys.modules[__name__], PACK, "us_equities.py"
 
     def argv(self, run, out):
         args = ["refresh", "prices"] + [str(x) for x in (run.option("args") or [])] + list(run.extra_args)
-        if run.option("server") and "--server" not in args:
-            args += ["--server", str(run.option("server"))]
         args += ["--out", str(out)] if out is not None else []
         if run.offline and "--offline" not in args:
             args.append("--offline")

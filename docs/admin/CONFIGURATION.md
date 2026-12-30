@@ -654,7 +654,7 @@ files (`application-files.yaml`, `application-postgres.yaml`, …) and packs hav
 | `DRISHTI_HTTP_PROXY_USERNAME` | `drishti.http.proxy.username` | empty | The proxy's Basic-authentication user. |
 | `DRISHTI_HTTP_PROXY_PASSWORD` | `drishti.http.proxy.password` | empty | The proxy's password: an environment variable, never a literal in a file. |
 | `DRISHTI_DEMO_ENABLED` | `drishti.sources.plugins.demo.enabled` | `true` | Run the demo source (the packs' sample data). |
-| `DRISHTI_OFFLINE` | `drishti.offline.enabled` | `false` | Offline mode, for a machine with no internet: connectors of the internet plugins (`drishti.offline.plugins`: `news`, `yfinance`, `feed`) never start, whatever their files say; Admin → Connectors shows them *off (offline mode)*. See [`drishti.offline`](#drishtioffline--offline-mode-no-internet). |
+| `DRISHTI_OFFLINE` | `drishti.offline.enabled` | `false` | Offline mode, for a machine with no internet: connectors of the internet plugins (`drishti.offline.plugins`: `feed`) never start, whatever their files say; Admin → Connectors shows them *off (offline mode)*. See [`drishti.offline`](#drishtioffline--offline-mode-no-internet). |
 | `DRISHTI_NET_DIR` | `drishti.net.dir` | `<config>/net` | Drishti*net's folder (`node.yaml`, `peers/*.yaml`, `gossip.yaml`, `routing.yaml`, `access.yaml`); without it, or with `enabled: false` in its `node.yaml`, the server is a single server. See [`drishti.net`](#drishtinet--drishtinet-the-cluster-folder) and [OPERATIONS_GUIDE.md](../guides/CLUSTER_GUIDE.md#1-several-servers-as-one-drishtinet). |
 | `DRISHTI_NET_WATCH` | `drishti.net.watch` | `auto` | How the folder is watched: `auto` (file events, polling as a fallback), `poll` or `off` (read at start only). |
 | `DRISHTI_FEEDS` | `drishti.sources.plugins.file.settings.root` | `<data>/feeds` | The folder the bundled `file` source reads. |
@@ -877,7 +877,7 @@ server instance ([OPERATIONS_GUIDE.md, Sizing the connection pools](../guides/OP
 
 ### `drishti.http.proxy` — the site's outbound HTTP proxy
 
-Every HTTP-based connector (REST, feeds, news, yfinance, S3, Delta and Iceberg on S3, the Kafka schema registry), AI provider and MCP server reaches its
+Every HTTP-based connector (REST, feeds, S3, Delta and Iceberg on S3, the Kafka schema registry), AI provider and MCP server reaches its
 target through this proxy unless its own file has a `proxy:` block or `proxy: none`. Off by default. `http://` and `https://` targets both go through an
 `http://` proxy (https via `CONNECT`, keeping the connector's `tls.*`). Read once at start. The reference, with the no-proxy entries, the masking, what each connector does and
 the troubleshooting table, is [DATA_GUIDE.md, the outbound proxy](../guides/DATA_GUIDE.md#outbound-http-proxy-for-connectors-ai-providers-and-mcp-servers).
@@ -898,22 +898,22 @@ own `proxy.*` block is a connector setting (a row of `proxy.*` in each connector
 For a machine with no internet, such as a demonstration laptop: with `DRISHTI_OFFLINE=true` no connector of an internet plugin starts,
 whatever its file says, so nothing tries the network, nothing waits out a timeout and no connector turns health red. Such a connector is
 reported in the state `OFFLINE`, shown as **off (offline mode)** in Admin → Connectors (no problem, no retry); its kinds are served by
-the other connectors that hold them. The shipped packs keep a snapshot for exactly that: the news-and-markets pack's `news-store` serves
-`quote` and `news` from the market snapshot committed in `data/testdata/news-and-markets` (built into the lake by `drishti.py lake demo`;
-[data/testdata/README.md](../../data/testdata/README.md#the-market-snapshot-news-and-markets-offline)), and the market-data pack's
-`market-store` serves the kinds of its public-data feeds. The run configuration **Drishti: run server (demo)** sets it. Read once at
+the other connectors that hold them. The shipped packs keep a snapshot for exactly that: the market-data pack's
+`market-store` serves the kinds of its public-data feeds. (The news-and-markets pack's quotes and headlines are never fetched by the
+server: a feed loads them, and `news-store` serves the committed snapshot,
+[data/testdata/README.md](../../data/testdata/README.md#the-market-snapshot-news-and-markets-offline).) The run configuration **Drishti: run server (demo)** sets it. Read once at
 start: a connector file saved in Admin while the server runs cannot start an internet connector either; restart without it to go live.
 
 The same holds with offline mode **off** for a connector of an internet plugin whose file switches it off (its shipped state, such as
-`DRISHTI_NEWS_ENABLED` unset): its kinds are read from the other connectors that serve them, exactly as in offline mode, and Admin →
+`DRISHTI_FEED_US_TREASURY` unset): its kinds are read from the other connectors that serve them, exactly as in offline mode, and Admin →
 Connectors shows it as **off (served from the snapshot)** with those connectors in `servedBy` (`GET /api/v1/admin/connectors`). An entity
-none of them holds is `DRS-1001` naming them (and saying so when they have no table for the kind yet), not `DRS-1002` "connector news is
+none of them holds is `DRS-1001` naming them (and saying so when they have no table for the kind yet), not `DRS-1002` "connector us-treasury-feed is
 disabled".
 
 | Setting | Default | Meaning |
 |---|---|---|
 | `drishti.offline.enabled` | `false` (`DRISHTI_OFFLINE`) | `true`, `on`, `yes` or `1` turns offline mode on. |
-| `drishti.offline.plugins` | `news,yfinance,feed` | The plugins whose connectors reach the internet (comma-separated, by plugin name, not connector name): Google News, Yahoo Finance, and the public-data feeds (US Treasury, ECB, NY Fed, FRED). Add `rest` or another plugin when a site's connectors of it reach the internet too. |
+| `drishti.offline.plugins` | `feed` | The plugins whose connectors reach the internet (comma-separated, by plugin name, not connector name): the public-data feeds (US Treasury, ECB, NY Fed, FRED). Add `rest` or another plugin when a site's connectors of it reach the internet too. |
 
 ### `drishti.net` — Drishti*net, the cluster folder
 
@@ -1127,7 +1127,7 @@ drishti:
 | `connectors-watch` | `auto` | How the folder is watched. `auto`: file events, falling back to polling; `poll`: polling only; `off`: the files are read at start only (a change then needs a restart). |
 | `connectors-poll` | `5s` | How often the files are looked at: the fallback when file events are unavailable, and a safety net beside them. |
 | `connectors-drain` | `3s` | A connector being restarted or stopped stays open this long so that reads in flight finish. |
-| `connectors.<name>.plugin` | required (**deprecated**: put the connector in `connectors-dir`) | A named instance of a plugin (`lake`, `jdbc`, `file`, `rest`, `kafka`, `aerospike`, `cassandra`, `redis`, `mongodb`, `iceberg-external`, `duckdb`, `activemq`, `rabbitmq`, `s3`, `feed`, `news`, `yfinance`). Run a plugin as often as you like. |
+| `connectors.<name>.plugin` | required (**deprecated**: put the connector in `connectors-dir`) | A named instance of a plugin (`lake`, `jdbc`, `file`, `rest`, `kafka`, `aerospike`, `cassandra`, `redis`, `mongodb`, `iceberg-external`, `duckdb`, `activemq`, `rabbitmq`, `s3`, `feed`). Run a plugin as often as you like. |
 | `connectors.<name>.enabled` | `true` | Switch one connector off without deleting it. |
 | `connectors.<name>.kinds` | what the plugin reports | Restrict or declare the kinds it serves. |
 | `connectors.<name>.settings.*` | per plugin | Settings for this instance. `source-name` defaults to the connector's name. |
@@ -2555,7 +2555,6 @@ document explains how it reads, its layout, scale and limits.
 | <a id="aerospike"></a>`aerospike` | the tables of a Drishti Lake kept in one Aerospike namespace, a record per row; retention is the lake's row retention | [README, Settings](../../docs/connectors/types/aerospike/README.md#settings) | [AEROSPIKE_CONNECTOR.md](../../docs/connectors/types/aerospike/README.md) |
 | <a id="cassandra"></a>`cassandra` | Cassandra, ScyllaDB, Astra, Keyspaces; retention is the loader's (`--ttl-days`, `--keep-days`); `proxy.*` refused | [README, Settings](../../plugins/drishti-plugin-cassandra/README.md#settings) | [CASSANDRA_CONNECTOR.md](../../plugins/drishti-plugin-cassandra/README.md) |
 | <a id="feed--public-data-feeds"></a>`feed` | public data feeds, one connector per feed (off by default) | [README, Settings](../../docs/connectors/types/feed/README.md#settings) | [FEEDS_CONNECTOR.md](../../docs/connectors/types/feed/README.md) |
-| <a id="news-and-yfinance--connectors-that-compute-data-on-demand"></a>`news`, `yfinance` | computed on demand, nothing stored; off as shipped (names leave the network); pages reading them through `source:` need `drishti.graph.link-budget` raised above 40 ms | [README, Settings](../../docs/connectors/types/news/README.md#settings), [README, Settings](../../docs/connectors/types/yfinance/README.md#settings) | [NEWS.md](../../docs/connectors/types/news/README.md), [YFINANCE.md](../../docs/connectors/types/yfinance/README.md) |
 | <a id="derived--kinds-computed-from-other-kinds"></a>`derived` | kinds computed from other kinds (built in) | [types/derived/README.md](../connectors/types/derived/README.md) | [BUILD_GUIDE.md Part II](../guides/BUILD_GUIDE.md#53-derived-kinds-entities-computed-from-other-kinds) |
 | <a id="demo--sample-data"></a>`demo` | the packs' samples; the shipped `application.yaml` sets only `drishti.sources.plugins.demo.enabled` (`DRISHTI_DEMO_ENABLED`) | [README, Settings](../../docs/connectors/types/demo/README.md#settings) | [DEMO_CONNECTOR.md](../../docs/connectors/types/demo/README.md) |
 
@@ -3164,7 +3163,7 @@ Sutras' own configuration keys (the server's `drishti.rachana.*`, `drishti.gover
 | Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
 |---|---|---|---|---|---|---|---|---|
 | `drishti.offline.enabled` | boolean | `false` | `DRISHTI_OFFLINE` | server | Offline mode, for a machine with no internet (a demonstration laptop): connectors of the plugins below, whose data comes from public web services, never start, whatever their files say; Admin -&gt; Connectors shows them "off (offline mode)", and their kinds are served by the other connectors that hold them (news-and-markets: news-store, built from the captured snapshot by `drishti.py lake demo`). | restart |  | admin |
-| `drishti.offline.plugins` | string | `news,yfinance,feed` |  | server | the public-data feed plugin too (US Treasury, ECB, NY Fed, FRED: market\_data pack) | restart |  | admin |
+| `drishti.offline.plugins` | string | `feed` |  | server | the public-data feed plugin (US Treasury, ECB, NY Fed, FRED: market\_data pack) | restart |  | admin |
 
 #### `drishti.net`
 
@@ -5209,32 +5208,6 @@ A connector's settings go under `settings:` in its file, `config/connectors/<nam
 | `columns-cache-mb` | integer | `1024` |  | `mongodb` connectors | Memory for days' column sets | live (the connector restarts) |  | expert |
 | `reverse-index` | boolean | `true` |  | `mongodb` connectors | Build the reverse index | live (the connector restarts) |  | admin |
 
-#### `news` (TLS, proxy)
-
-| Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
-|---|---|---|---|---|---|---|---|---|
-| `base-url` | string | `https://news.google.com/rss/search` |  | `news` connectors | RSS search address (default Google News) | live (the connector restarts) |  | admin |
-| `language` | string | `en` |  | `news` connectors | Edition language, e.g. en | live (the connector restarts) |  | admin |
-| `country` | string | `US` |  | `news` connectors | Edition country (`gl`, and `ceid=<country>:<language>`) | live (the connector restarts) |  | admin |
-| `user-agent` | string | none |  | `news` connectors | User-Agent header | live (the connector restarts) |  | admin |
-| `query-template` | string | `{name}` |  | `news` connectors | The search text; `{name}` is the entity name. `"{name}" when:7d` narrows to the last week | live (the connector restarts) |  | admin |
-| `id-prefix` | string | `NEWS-` |  | `news` connectors | Prefix of entity ids (NEWS-) | live (the connector restarts) |  | admin |
-| `kind` | string | `news` |  | `news` connectors | Kind served (news) | live (the connector restarts) |  | admin |
-| `relevance` | string | `title` |  | `news` connectors | title: keep headlines naming the entity or an alias; off: keep all | live (the connector restarts) |  | admin |
-| `allow-sources` | list | none |  | `news` connectors | Comma list: only these publishers (case-insensitive) | live (the connector restarts) |  | admin |
-| `deny-sources` | list | none |  | `news` connectors | Comma list: never these publishers | live (the connector restarts) |  | admin |
-| `aliases.*` | string | none |  | `news` connectors | Other names of an entity: aliases.&lt;Name\_with\_underscores&gt;: a, b | live (the connector restarts) |  | admin |
-| `max-items` | integer | `10` |  | `news` connectors | Headlines per entity (1 to 100) | live (the connector restarts) |  | admin |
-| `timeout-seconds` | integer | `10` |  | `news` connectors | One HTTP attempt (1 to 120) | live (the connector restarts) |  | expert |
-| `cache-ttl-seconds` | integer | `600` |  | `news` connectors | How long an entity's headlines are reused; `0` never reuses | live (the connector restarts) |  | expert |
-| `cache-max-entities` | integer | `200` |  | `news` connectors | Entities cached | live (the connector restarts) |  | expert |
-| `max-bytes` | integer | `2000000` |  | `news` connectors | Largest response accepted | live (the connector restarts) |  | expert |
-| `retries` | integer | `2` |  | `news` connectors | Repeats of a failed request | live (the connector restarts) |  | admin |
-| `retry-initial` | string | `300ms` |  | `news` connectors | First wait before a repeat (300ms) | live (the connector restarts) |  | expert |
-| `retry-max` | string | `3s` |  | `news` connectors | Longest wait (3s) | live (the connector restarts) |  | expert |
-| `retry-factor` | string | `2` |  | `news` connectors | Growth of the wait (2) | live (the connector restarts) |  | expert |
-| `retry-jitter` | string | `0.2` |  | `news` connectors | Random spread of each wait, so many failing reads do not repeat together | live (the connector restarts) |  | expert |
-
 #### `postgres` (TLS)
 
 | Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
@@ -5392,32 +5365,11 @@ A connector's settings go under `settings:` in its file, `config/connectors/<nam
 | `index.block-cache` | integer | `16` |  | `s3` connectors | Decoded 128-id blocks each on-disk day keeps in memory (a lookup reads one or two blocks from the file); 0 = none | live (the connector restarts) |  | expert |
 | `index.kinds.*` | string | none |  | `s3` connectors | Per-kind override of any index setting (index.kinds.&lt;kind&gt;.days) | live (the connector restarts) |  | admin |
 
-#### `yfinance` (TLS, proxy)
-
-| Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
-|---|---|---|---|---|---|---|---|---|
-| `base-url` | string | `https://query1.finance.yahoo.com/v8/finance/chart` |  | `yfinance` connectors | Chart endpoint without the symbol | live (the connector restarts) |  | admin |
-| `user-agent` | string | none |  | `yfinance` connectors | The `User-Agent` header; Yahoo refuses an empty one | live (the connector restarts) |  | admin |
-| `range` | string | `6mo` |  | `yfinance` connectors | History span: 1mo, 3mo, 6mo, 1y, 5y, ytd, max ... | live (the connector restarts) |  | admin |
-| `interval` | string | `1d` |  | `yfinance` connectors | Bar size: `1m 2m 5m 15m 30m 60m 90m 1h 1d 5d 1wk 1mo 3mo` (Yahoo limits intraday bars to short ranges) | live (the connector restarts) |  | expert |
-| `id-prefix` | string | `QUOTE-` |  | `yfinance` connectors | Prefix of entity ids (QUOTE-) | live (the connector restarts) |  | admin |
-| `benchmark` | string | none |  | `yfinance` connectors | Symbol the price-history analytics compute beta against (SPY) | live (the connector restarts) |  | admin |
-| `kind` | string | `quote` |  | `yfinance` connectors | Kind served (quote) | live (the connector restarts) |  | admin |
-| `timeout-seconds` | integer | `10` |  | `yfinance` connectors | One HTTP attempt (1 to 120) | live (the connector restarts) |  | expert |
-| `cache-ttl-seconds` | integer | `60` |  | `yfinance` connectors | How long a symbol's answer is reused; `0` never reuses | live (the connector restarts) |  | expert |
-| `cache-max-symbols` | integer | `100` |  | `yfinance` connectors | Symbols cached (least recently used leave first) | live (the connector restarts) |  | expert |
-| `max-bytes` | integer | `2000000` |  | `yfinance` connectors | Largest response accepted | live (the connector restarts) |  | expert |
-| `retries` | integer | `2` |  | `yfinance` connectors | Repeats of a failed request | live (the connector restarts) |  | admin |
-| `retry-initial` | string | `400ms` |  | `yfinance` connectors | First wait before a repeat (400ms) | live (the connector restarts) |  | expert |
-| `retry-max` | string | `4s` |  | `yfinance` connectors | Longest wait (4s) | live (the connector restarts) |  | expert |
-| `retry-factor` | string | `2` |  | `yfinance` connectors | Growth of the wait (2) | live (the connector restarts) |  | expert |
-| `retry-jitter` | string | `0.2` |  | `yfinance` connectors | Random spread of the wait (0.2) | live (the connector restarts) |  | expert |
-
 #### A connector file: `config/connectors/<name>.yaml`
 
 | Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
 |---|---|---|---|---|---|---|---|---|
-| `plugin` | string | none |  | the connector | The plugin it runs (delta, jdbc, file, rest, kafka, aerospike, cassandra, redis, mongodb, iceberg, iceberg-external, duckdb, activemq, rabbitmq, s3, feed, news, yfinance, ...) | live (the connector restarts) |  | admin |
+| `plugin` | string | none |  | the connector | The plugin it runs (delta, jdbc, file, rest, kafka, aerospike, cassandra, redis, mongodb, iceberg, iceberg-external, duckdb, activemq, rabbitmq, s3, feed, ...) | live (the connector restarts) |  | admin |
 | `enabled` | boolean | `true` |  | the connector | false: the connector stays stopped, its file kept | live (the connector restarts) |  | admin |
 | `description` | string | empty |  | the connector | A line shown in Admin -&gt; Connectors | live (the connector restarts) |  | admin |
 | `kinds` | list | `what the plugin reports` |  | the connector | The kinds it serves | live (the connector restarts) |  | admin |
@@ -6480,8 +6432,8 @@ Every environment variable a source names (`${NAME:default}`) or the code reads,
 | `DRISHTI_NET_DIR` | `drishti.net.dir` | `<site>/net` | server | created on first write; ready-made files in config/net.examples/ |
 | `DRISHTI_NET_SECRET` | `secret` (net) | none | net | the cluster key: an environment reference only, at least 32 bytes, the same on every node |
 | `DRISHTI_NET_WATCH` | `drishti.net.watch` | `auto` | server | auto (file events, polling as a fallback) \| poll \| off |
-| `DRISHTI_NEWS_ENABLED` | news connector enabled | `false` | packs | The news-and-markets pack's news connector on (names leave the network) |
-| `DRISHTI_NEWS_URL` | news base URL | `https://news.google.com/rss/search` | packs | Where the news connector asks |
+| `DRISHTI_NEWS_FEED_ENABLED` | news-feed-store enabled | `false` | packs | The news-and-markets pack's store over what its feed loaded (newslake), asked before the committed snapshot |
+| `DRISHTI_NEWS_URL` | options.news base-url of the news-and-markets feed | `https://news.google.com/rss/search` | tools | Where the headlines source asks (a mirror) |
 | `DRISHTI_OFFLINE` | `drishti.offline.enabled` | `false` | server | Offline mode, for a machine with no internet (a demonstration laptop): connectors of the plugins below, whose data comes from public web services, never start, whatever their files say; Admin -&gt; Connectors shows them "off (offline mode)", and their kinds are served by the other connectors that hold them (news-and-markets: news-store, built from the captured snapshot by `drishti.py lake demo`). |
 | `DRISHTI_OIDC_CLIENT_ID` | `drishti.security.oidc.client-id`, `auth.oidc.client_id` | empty | console, server | the OIDC client id (the token's audience) |
 | `DRISHTI_OIDC_CLIENT_SECRET` | `auth.oidc.client_secret` | empty | console | from the environment only; empty for a public client (PKCE alone) |
@@ -6598,15 +6550,14 @@ Every environment variable a source names (`${NAME:default}`) or the code reads,
 | `DRISHTI_USER` | `ui.user` | `ash` | console | acting user until sign-in lands |
 | `DRISHTI_USERS_FILE` | `drishti.identity.users-file` | `<data>/identity/users.json` | server | The files of the file user store and the file audit log (FileUserStore, FileAuditLog); the server keeps users in the identity database and the audit trail in the content store. |
 | `DRISHTI_US_EQUITIES_BENCHMARK` | us-equities benchmark | `SPY` | packs | The index an equity's beta is measured against |
-| `DRISHTI_US_EQUITIES_PRICES_ENABLED` | us-equities-prices enabled | `false` | packs | The us-equities pack's live prices (internal use only) |
+| `DRISHTI_US_EQUITIES_PRICES_ENABLED` | us-equities-price-store enabled | `false` | packs | The us-equities pack's store over the prices its feed loaded (internal use only) |
 | `DRISHTI_VIEWS_REFRESH_MIN_SECONDS` | `views.refresh_min_seconds` | `5` | console | The fastest any panel refreshes (refresh: in a Sutra, RACHANA\_REFERENCE.md 9), in seconds: a Sutra or a reader asking for faster gets this. |
 | `DRISHTI_WAIT_BUSY` | drishti.py | `false` | tools | 1: every command waits when the server is busy (503 DRS-9501 to DRS-9505, busy protection) for its Retry-After and tries again, three times at most (data get --wait does the same for one download) |
 | `DRISHTI_WATCH_PIDS` | the processes a lane server watches, the lane watchdog's processes | `(none)` | tools | Process ids, comma-separated, that a lane server remembers and stops with its folder (tools/lane\_servers.py); set by the tool, not by hand |
 | `DRISHTI_WEBKIT_LIBS` | the browser tests' WebKit libraries | `<user cache folder>/drishti-lanes/webkit-libs` | tools | The folder under which tools/browser/webkit\_env.py unpacks the few system libraries Playwright's WebKit needs on a machine that lacks them (a download, no root) |
 | `DRISHTI_WHEELS` | setup's offline wheels | `(none)` | tools | A folder of wheels (a wheel-pack .zip is never unzipped: unzip it into the folder this variable names): drishti.py setup and setup libs check the libraries of the Python running setup and name this folder in the offline pip commands they print (setup installs nothing; you run them) (the same as --wheels; --wheels wins; unset: the drishti-wheels folder of the user's home folder when it holds wheels) |
 | `DRISHTI_XLSX_CAPTURE` | the workbook capture folder | `(none)` | tools | Where the temporary test patch of tools/xlsx\_before\_after/ writes every workbook a test makes, to compare two builds cell by cell (never set in a normal test run) |
-| `DRISHTI_YFINANCE_ENABLED` | yfinance connector enabled | `false` | packs | The news-and-markets pack's yfinance connector on |
-| `DRISHTI_YFINANCE_URL` | yfinance base URL | `https://query1.finance.yahoo.com/v8/finance/chart` | packs | Where the yfinance connector asks |
+| `DRISHTI_YFINANCE_URL` | options.quotes base-url of the news-and-markets and yahoo-prices feeds | `https://query1.finance.yahoo.com/v8/finance/chart` | tools | Where the quotes source asks (a mirror) |
 | `FRED_API_KEY` | fred-feed api key | empty | packs | The FRED API key (secret) |
 | `LAKE_ARCHIVE_MAX_MB` | the loaders' archives (lake build, lake load, load\_rows.py, convert; the Java loader's source.archive.max-mb) | `102400` | tools | The most an archive (.zip, .tar.gz, .tgz, .tar) may expand to, in MB: its entries' declared sizes, and what it expands to as it is read (DATA\_GUIDE.md section 2.7) |
 | `LAKE_ARCHIVE_MAX_MEMBERS` | the loaders' archives (source.archive.max-members) | `100000` | tools | The most entries an archive may hold |

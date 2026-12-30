@@ -197,7 +197,7 @@ drishti.py issues acknowledge|resolve|waive|reopen ISS-42 --reason "..."  [--unt
 drishti.py issues assign ISS-42 --to drishti-dev-admin
 ```
 
-**API** ([API_REFERENCE.md](API_REFERENCE.md)):
+**API**: the routes below, each described in the [API reference](API_REFERENCE.md):
 
 | Route | What |
 |---|---|

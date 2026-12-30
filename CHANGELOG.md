@@ -17,6 +17,14 @@
 
 ## 2.9.11.i14 (unreleased)
 
+- **Console test records follow the capability statement and Elements 5.0.0.** The committed page captures of the shadow comparison
+  (`drishti-console/tests/fixtures/pages`) carry the Help menu's *Capability statement* entry, the Internal section's blurb and its guide
+  where they still held the earlier internal page; the world snapshots are recorded again for the gallery and playground of the Elements
+  5.0.0 release tree and the Help centre's new pages. The data quality guide names the API reference in a sentence, so its link is
+  a comfortable target on a phone.
+- **The embed route serves the minified bundles of Elements 5.0.0** (`drishti_<library>.min.js` beside each library), and the renderer's sheet
+  turns the high-contrast tokens' repeated `:root` into both host forms, so they outrank a theme inside an embedded view as on the page
+  (`tools/render_sheet.py` run again).
 - **A quality `pattern` rule searches the value.** The pattern's own anchors decide how much of the value it covers: `^CP-` checks a
   prefix, `^[A-Z]{2}$` the whole value, an unanchored pattern any part, as a contract's JSON Schema `pattern` and the contract tools
   read it. The data quality guide's examples use the shipped `counterparty` kind, and its limitations say how `unique` meets copies of a

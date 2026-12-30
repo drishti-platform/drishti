@@ -51,6 +51,16 @@ class BusinessDatesTest {
     }
 
     @Test
+    void theNewestAcceptedDateIsBusinessTodayAndResolveTakesIt() {
+        BusinessDates d = new BusinessDates(new BusinessDateProperties("USNY", "UTC", null, "2026-11-07"), TUESDAY);   // a fixed Saturday
+        assertThat(d.newestAccepted()).isEqualTo(LocalDate.of(2026, 11, 6));
+        assertThat(d.parse(d.newestAccepted().toString(), null).businessDate()).isEqualTo(LocalDate.of(2026, 11, 6));
+        assertThatThrownBy(() -> d.parse("2026-11-09", null)).isInstanceOf(DrishtiException.class).hasMessageContaining("in the future");
+        // with no fixed today, the clock's (a lake ending earlier moves current() back, never the newest accepted date)
+        assertThat(new BusinessDates(new BusinessDateProperties("USNY", "UTC", null, null), TUESDAY).newestAccepted()).isEqualTo(LocalDate.of(2026, 11, 17));
+    }
+
+    @Test
     void aFixedTodayThatIsNoDateStopsTheStart() {
         assertThatThrownBy(() -> new BusinessDateProperties("USNY", "UTC", null, "6 Nov")).hasMessageContaining("use yyyy-MM-dd");
         assertThat(new BusinessDateProperties("USNY", "UTC", null, " ").today()).isNull();

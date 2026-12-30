@@ -68,6 +68,16 @@ public class NodeConfiguration {
         return new NodeDrainOnStop(drain, props.drain().onStop(), props.drain().onStopWaitSeconds());
     }
 
+    /** Readiness waits for the connectors still starting (bounded): a read of their kinds now would find no source. */
+    @Bean
+    public ReadinessGate connectorsStartingGate(NodeProperties props,
+            ObjectProvider<com.ash.drishtiplatform.framework.engine.source.SourceRegistry> sources) {
+        return new ConnectorsStarting(() -> {
+            var r = sources.getIfAvailable();
+            return r == null ? List.of() : r.connectorsStarting();
+        }, () -> props.readiness().connectorsWaitSeconds(), System::nanoTime);
+    }
+
     /** Registered as {@value NodeReadiness#NAME} (Spring drops the bean name's {@code HealthIndicator} suffix). */
     @Bean
     public NodeReadiness nodeReadinessHealthIndicator(NodeProperties props, NodeDrain drain, ObjectProvider<DigestService> digests,

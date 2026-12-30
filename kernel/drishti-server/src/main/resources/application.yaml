@@ -313,6 +313,8 @@ drishti:
       joining: true                  # DOWN while this node joins Drishti*net (its peers' digests not had yet; at most join-grace)
       engines: true                  # DOWN while an enabled engine's (VaR, exposure) newest date is not open here; the check opens it
       shards: true                   # DOWN while a VaR shard this member owns of a date in use is not ready here
+      connectors: true               # DOWN while a connector is still starting (waits for a module's class, or is being started or restarted)
+      connectors-wait-seconds: 120   # the most readiness waits for starting connectors after the start; then it stops waiting and logs them
     drain:                           # the drain before a stop: POST /api/v1/admin/node/drain, Admin -> Cluster "Drain for a stop", the stop hooks
       settle-seconds: 5              # after the drain, how long until no peer forwards work here (the flag reaches every peer by gossip)
       on-stop: ${DRISHTI_DRAIN_ON_STOP:true}   # the server drains itself when stopped (SIGTERM: a service stop, docker stop, Ctrl+C), then shuts down gracefully

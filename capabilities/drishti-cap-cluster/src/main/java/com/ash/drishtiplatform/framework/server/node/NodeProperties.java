@@ -28,7 +28,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public record NodeProperties(Readiness readiness, Drain drain) {
 
     public NodeProperties {
-        readiness = readiness == null ? new Readiness(null, null, null, null) : readiness;
+        readiness = readiness == null ? new Readiness(null, null, null, null, null, null) : readiness;
         drain = drain == null ? new Drain(null, null, null) : drain;
     }
 
@@ -45,13 +45,19 @@ public record NodeProperties(Readiness readiness, Drain drain) {
      * @param engines DOWN while an enabled engine's (VaR, exposure) newest business date is not open here; the check starts opening it.
      *     A date that cannot be opened (refused, or its load failed) is not waited for: the engine answers from the date before or says why
      * @param shards DOWN while a shard this member owns of a date in use is not ready here (VaR sharding)
+     * @param connectors DOWN while a connector is still starting: one that waits for a module's class, or one being started or restarted
+     *     right now; a read of its kinds in that window would find no source. Failed connectors are not waited for (the retry board has them)
+     * @param connectorsWaitSeconds the most readiness waits for starting connectors after the server's start (120 s); then it stops waiting
+     *     for them and logs which were still starting
      */
-    public record Readiness(Boolean enabled, Boolean joining, Boolean engines, Boolean shards) {
+    public record Readiness(Boolean enabled, Boolean joining, Boolean engines, Boolean shards, Boolean connectors, Integer connectorsWaitSeconds) {
         public Readiness {
             enabled = enabled == null || enabled;
             joining = joining == null || joining;
             engines = engines == null || engines;
             shards = shards == null || shards;
+            connectors = connectors == null || connectors;
+            connectorsWaitSeconds = connectorsWaitSeconds == null || connectorsWaitSeconds < 0 ? 120 : connectorsWaitSeconds;
         }
     }
 

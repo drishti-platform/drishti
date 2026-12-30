@@ -81,4 +81,23 @@ class SourceRouterRestartTest {
         assertThat(registry.restartingFor("trade", "trade-endur")).isEmpty();
         assertThat(router.fetch(ref, AsOf.LATEST).join().data().get("store").asText()).isEqualTo("cassandra");
     }
+
+    @Test
+    void aReadDuringTheRestartOfAConnectorThatNamesNoKindsWaitsForItToo() throws Exception {
+        var samples = new SourcesProperties.ConnectorSettings("holder", true, List.of(), Map.of("store", "samples"));
+        var props = new SourcesProperties(Map.of(), null, Map.of("holder", new SourcesProperties.PluginSettings(false, Map.of())),
+                Duration.ofSeconds(2), null, Map.of("samples", samples), null, "off", null, Duration.ofMillis(600));
+        SourceRegistry registry = new SourceRegistry(List.of(new Holder()), props, new JsonCodec());
+        SourceRouter router = new SourceRouter(registry, props, Executors.newVirtualThreadPerTaskExecutor());
+        EntityRef ref = EntityRef.of("trade", "1000001");
+        assertThat(router.fetch(ref, AsOf.LATEST).join().data().get("store").asText()).isEqualTo("samples");
+        Thread swap = Thread.ofVirtual().start(() -> registry.apply("samples", new SourcesProperties.ConnectorSettings("holder", true, List.of(),
+                Map.of("store", "samples-2"))));
+        Thread.sleep(200);                                                         // mid-drain: out of routing, and still starting
+        assertThat(registry.connectorsStarting()).containsExactly("samples");
+        assertThat(registry.restartingFor("trade", null)).containsExactly("samples");
+        assertThat(router.fetch(ref, AsOf.LATEST).join().data().get("store").asText()).isEqualTo("samples-2");   // was 404 DRS-1001
+        swap.join();
+        assertThat(registry.connectorsStarting()).isEmpty();
+    }
 }

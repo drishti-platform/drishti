@@ -29,6 +29,12 @@
   typed name goes to Yahoo or Google (WORLD_DATA_GUIDE.md, "Live lookup"). The doctor checks the lookup without fetching anything.
   `headlines.py`, `quotes.py` and `webread.py` move to `modules/news_and_events/python/`, the module's Python part, shared by the
   feed and the lookup. A module's pack may name its module's `python/` folder as its `python.dir`.
+- **A looked-up answer never leaves without the terms acknowledgement.** Each answer is marked `PROVENANCE.INTERNAL_ONLY: true`.
+  Without `DRISHTI_NEWS_LOOKUP_INTERNAL_OK` (server setting `drishti.lookup.internal-ok`), the following refuse a marked document, or
+  a lookup cache kind (`drishti.lookup.cache-kinds`), in words: a download (the Data view, Flight, a chart's detail read), a pivot
+  export, a search export (CSV/JSON Lines), an API copy (`/entities/<kind>/<id>/raw`, `Records.raw`) and a GenUI board's view.
+  `lookup-news` and `lookup-quote` join the Data view's internal-only list. The lookup's single fetch per id no longer updates its map
+  from inside another update (a rare race under load).
 - **The server no longer fetches news or quotes: the two Java connectors are removed.** The `news` and `yfinance` plugins (and the
   packs' connectors `news`, `yfinance` and `us-equities-prices`) are gone; headlines, quotes and prices are worked out only by the
   Python sources of the feeds (`tools/loaders/news/headlines.py`, `quotes.py`) and read from the lake by the packs' stores. What

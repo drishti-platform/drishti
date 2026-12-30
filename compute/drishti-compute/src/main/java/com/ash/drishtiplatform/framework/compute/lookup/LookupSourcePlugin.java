@@ -344,8 +344,26 @@ public final class LookupSourcePlugin implements SourcePlugin, NotHeldNote {
         }
         lookups.incrementAndGet();
         String key = LookupCache.key(k.kind(), ref.id());
-        CompletableFuture<Outcome> f = inFlight.computeIfAbsent(key, x -> CompletableFuture.supplyAsync(() -> run(k, ref.id()), fetches)
-                .whenComplete((o, e) -> inFlight.remove(x)));
+        CompletableFuture<Outcome> mine = new CompletableFuture<>();
+        CompletableFuture<Outcome> f = inFlight.putIfAbsent(key, mine);
+        if (f == null) {                                  // this asker starts the one fetch; the others wait on it (never a map update inside another)
+            f = mine;
+            try {
+                fetches.execute(() -> {
+                    Outcome r;
+                    try {
+                        r = run(k, ref.id());
+                    } catch (RuntimeException e) {
+                        r = new Outcome("failed", null, String.valueOf(e.getMessage()), false);
+                    }
+                    mine.complete(r);
+                    inFlight.remove(key, mine);
+                });
+            } catch (java.util.concurrent.RejectedExecutionException e) {
+                inFlight.remove(key, mine);
+                mine.complete(new Outcome("failed", null, "the lookup could not start: this connector is stopping", false));
+            }
+        }
         Outcome o;
         try {
             o = f.get(budget.toMillis(), TimeUnit.MILLISECONDS);
@@ -384,6 +402,7 @@ public final class LookupSourcePlugin implements SourcePlugin, NotHeldNote {
                     prov.put("SOURCE", k.source());
                     prov.put("FETCHED_AT", at.toString());
                     prov.put("VIA", "lookup");
+                    prov.put("INTERNAL_ONLY", true);      // never leaves by an export, an API copy or a GenUI read without the acknowledgement
                     doc.put("PROVENANCE", prov);
                     c.put(k.kind(), id, new LookupCache.Held(doc, at));
                     if (c.queue(new LookupCache.Pending(k.kind(), id, JSON.writeValueAsString(doc), at)) >= flushRows) {

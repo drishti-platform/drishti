@@ -50,22 +50,27 @@ public class RecordReads {
     private final LiveCompiler el;
     private final com.ash.drishtiplatform.rachana.format.Formats formats;
     private final HistoryService history;
+    private final com.ash.drishtiplatform.framework.server.data.InternalOnlyExits exits;
 
     public RecordReads(SourceRouter router, BusinessDates dates, Entitlements entitlements, LiveCompiler el,
-            com.ash.drishtiplatform.rachana.format.Formats formats, HistoryService history) {
+            com.ash.drishtiplatform.rachana.format.Formats formats, HistoryService history,
+            com.ash.drishtiplatform.framework.server.data.InternalOnlyExits exits) {
         this.router = router;
         this.dates = dates;
         this.entitlements = entitlements;
         this.el = el;
         this.formats = formats;
         this.history = history;
+        this.exits = exits;
     }
 
     /** The record whole on the date, masked for the person; refused when the kind is closed to them or no source holds it. */
     public ApiDtos.RawEntity raw(String kind, String id, AsOf asOf, Principal principal) {
         entitlements.requireOpen(principal, kind);
+        exits.checkKind(kind, com.ash.drishtiplatform.framework.server.data.InternalOnlyExits.API_COPY);
         try {
             EntityDocument d = router.fetch(EntityRef.of(kind, id), asOf).join();
+            exits.checkDoc(d.ref(), d.data(), com.ash.drishtiplatform.framework.server.data.InternalOnlyExits.API_COPY);   // a live lookup's answer
             return new ApiDtos.RawEntity(new ViewModel.Ref(kind, id), d.provenance(), entitlements.redact(principal, d.data()));
         } catch (CompletionException e) {
             throw e.getCause() instanceof DrishtiException de ? de : new DrishtiException(ErrorCode.SOURCE_FAILED, e.getMessage());

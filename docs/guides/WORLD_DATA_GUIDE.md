@@ -1408,6 +1408,20 @@ served marked `STALE` with its age, up to a day (headlines, 7 days). Each docume
 and `VIA: lookup`. A read never reaches the web and never fails because of the lookup. A name that is not held gets one line of why:
 the lookup is off, the site is offline, the service does not know the name, or the lookup was refused or failed.
 
+**Where an answer may go.** A looked-up answer is marked internal only in its document (`PROVENANCE.INTERNAL_ONLY: true`). It
+leaves the server only while the site has given the terms acknowledgement (`DRISHTI_NEWS_LOOKUP_INTERNAL_OK=true`, server setting
+`drishti.lookup.internal-ok`). The exits it may not leave by without it are:
+
+- a download (the Data view, a Flight read, a chart's detail read);
+- a pivot export, or a search as CSV or JSON Lines;
+- an API copy (the raw record, `GET /api/v1/entities/<kind>/<id>/raw`, and the kernel's `Records.raw`);
+- a GenUI read (a board's view).
+
+Without the acknowledgement, the cache kinds `lookup-news` and `lookup-quote` (`drishti.lookup.cache-kinds`) are refused whole at
+those exits, and a marked document that reaches one is refused in words. Rows are never silently left out. The cache kinds are also
+on the Data view's internal-only list (`drishti.data-view.internal-only`), so a site that refuses internal-only downloads refuses
+them too.
+
 **Limits on each node:** quotes 30 a minute and 2000 a day, headlines 20 a minute and 1000 a day, one person 10 a minute. A 429 or
 403 pauses the source for its `Retry-After`, or else for 15 minutes, doubling up to 2 hours. Only the hosts of each source's
 address are allowed (`hosts.<source>`), with at most two redirects inside that list. A quote answer is at most 256 KB and a

@@ -66,8 +66,9 @@ public class DataViewController {
     private final boolean enabled;
     private final boolean internalDownloads;
     private final Duration countBudget;
+    private final InternalOnlyExits exits;
 
-    public DataViewController(DataViewService data, Entitlements entitlements, EditionCommands edition, AuditLog audit,
+    public DataViewController(DataViewService data, Entitlements entitlements, EditionCommands edition, AuditLog audit, InternalOnlyExits exits,
             @Value("${drishti.data-view.enabled:true}") boolean enabled, @Value("${drishti.data-view.internal-only-download:true}") boolean internalDownloads,
             @Value("${drishti.data-view.count-budget:PT60S}") Duration countBudget) {
         this.data = data;
@@ -77,6 +78,7 @@ public class DataViewController {
         this.enabled = enabled;
         this.internalDownloads = internalDownloads;
         this.countBudget = countBudget;
+        this.exits = exits;
     }
 
     /** {@code {internalOnlyRefused, datasets[{kind, pack, code, title, description, class, connector, format, table, dated, dates, first, last, internalOnly, refused}]}}. */
@@ -189,7 +191,7 @@ public class DataViewController {
         long[] written = {0};
         String outcome = "incomplete";
         try (OutputStream gz = new GZIPOutputStream(res.getOutputStream(), 65_536)) {
-            DataViewService.Walk w = data.walk(d, day, sel, out, entitlements.masks(p) ? entitlements.redactor(p) : null, true, 0, row -> {
+            DataViewService.Walk w = data.walk(d, day, sel, out, exits.guard(entitlements.masks(p) ? entitlements.redactor(p) : null, d.internalOnly(), InternalOnlyExits.DOWNLOAD), true, 0, row -> {
                 gz.write(DataViewService.line(row));
                 written[0]++;
                 return true;
@@ -239,7 +241,7 @@ public class DataViewController {
         long[] sent = {0};
         String outcome = "incomplete";
         try {
-            DataViewService.Walk w = data.walk(s.dataset(), s.day(), s.knownAt(), s.selection(), s.columns(), entitlements.masks(p) ? entitlements.redactor(p) : null,
+            DataViewService.Walk w = data.walk(s.dataset(), s.day(), s.knownAt(), s.selection(), s.columns(), exits.guard(entitlements.masks(p) ? entitlements.redactor(p) : null, s.dataset().internalOnly(), InternalOnlyExits.FLIGHT),
                     true, 0, row -> {
                         sent[0]++;
                         return sink.row(row);
@@ -271,7 +273,7 @@ public class DataViewController {
         FlightSelection s = flightSelection(p, kind, date, columns, List.of());
         long[] rows = {0};
         try {
-            data.walk(s.dataset(), s.day(), s.selection(), s.columns(), entitlements.masks(p) ? entitlements.redactor(p) : null, true, 0, row -> {
+            data.walk(s.dataset(), s.day(), s.selection(), s.columns(), exits.guard(entitlements.masks(p) ? entitlements.redactor(p) : null, s.dataset().internalOnly(), InternalOnlyExits.CHART), true, 0, row -> {
                 Object[] out = new Object[columns.size()];
                 for (int i = 0; i < out.length; i++) {
                     out[i] = row.get(columns.get(i));
@@ -333,6 +335,9 @@ public class DataViewController {
         DataViewService.Dataset d = data.dataset(kind);
         entitlements.requireOpen(p, kind);
         edition.requireKind(kind);
+        if (read) {
+            exits.checkKind(kind, InternalOnlyExits.DOWNLOAD);           // a lookup cache kind: only with the terms acknowledgement
+        }
         if (read && d.internalOnly() && !internalAllowed()) {
             throw new DrishtiException(ErrorCode.FORBIDDEN, kind + " is marked internal only (its source's terms restrict reuse) and this "
                     + (edition.edition().active() ? "edition" : "server") + " does not download it");

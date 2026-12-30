@@ -435,7 +435,8 @@ class LookupSourcePluginTest {
     void aPersonHasALimitPerMinute() {
         host.answers.put("QUOTE-ACME", ok("ACME", 10));
         for (int i = 0; i < 5; i++) {
-            assertThat(plugin.lookup(q("ACME"), ADMIN).status()).isEqualTo("ok");
+            LookupSourcePlugin.Outcome o = plugin.lookup(q("ACME"), ADMIN);
+            assertThat(o.status()).as(o.words()).isEqualTo("ok");
         }
         assertThat(plugin.lookup(q("ACME"), ADMIN).words()).contains("at most 5 lookups a minute");
         assertThat(plugin.lookup(q("ACME"), new Viewer("eve", List.of("admin"), "vs-e")).ok()).isTrue();

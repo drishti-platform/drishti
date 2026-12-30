@@ -109,6 +109,11 @@ class DeclaredDoorsTest {
         assertThat(e.get("landing:home:doorok").address()).isEqualTo("/home/doorok");
         assertThat(e.get("home:doorok").address()).isEqualTo("/home/doorok");
 
+        TestModule lens = new TestModule("doorl");
+        lens.extraManifest = "lenses: lenses/doorl.yaml\n";
+        lens.extraFiles.put("lenses/doorl.yaml", "edition: doorl\ntitle: L\n");
+        assertThat(byId(doors(lens)).get("lens:doorl").address()).isEqualTo("/lens/doorl");     // a lens file is one lens: its edition
+
         TestModule route = new TestModule("doorr");
         route.extraManifest = "landing: \"route:absent\"\n";
         assertThat(byId(doors(route)).get("landing:route:absent").problem()).contains("has no route absent");

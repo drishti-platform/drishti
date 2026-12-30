@@ -935,7 +935,16 @@ public final class ConnectorManager {
         Map<String, String> shown = new LinkedHashMap<>();
         settings.forEach((k, v) -> shown.put(k, ConnectorSecrets.secretKey(k) && !v.isBlank() && !ConnectorSecrets.reference(v) ? "***" : v));
         m.put("settings", shown);
-        m.put("indexed", indexedKinds(String.valueOf(m.get("plugin")), m.get("kinds"), settings));
+        java.util.Set<String> served = new java.util.LinkedHashSet<>();          // the kinds it carries: its own list, and every pack's route to it
+        if (m.get("kinds") instanceof java.util.Collection<?> own) {
+            own.forEach(k -> served.add(String.valueOf(k)));
+        }
+        packs.packs().forEach(pk -> pk.routes().forEach((kind, to) -> {
+            if (name.equals(to)) {
+                served.add(kind);
+            }
+        }));
+        m.put("indexed", indexedKinds(String.valueOf(m.get("plugin")), served, settings));
         m.put("tls", tlsSummary(settings));
         m.put("proxy", ConnectorProxy.summary(takesProxy(String.valueOf(m.get("plugin"))), settings, env::resolveRequiredPlaceholders));
         m.put("text", hasSite(name) ? siteText(name) : null);       // the site layer: the operator's file with the Admin override over it

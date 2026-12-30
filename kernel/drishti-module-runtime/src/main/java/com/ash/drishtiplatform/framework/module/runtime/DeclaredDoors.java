@@ -102,7 +102,7 @@ public final class DeclaredDoors {
         landing(c, routes, out);
         home(c, out);
         try {
-            for (String lens : c.lenses()) {
+            for (String lens : lensIds(c)) {
                 out.add(open(mid, "lens", lens, lens, "/lens/" + lens));
             }
         } catch (ModuleRefusedException e) {
@@ -140,6 +140,17 @@ public final class DeclaredDoors {
     public static String fill(String template, String id) {
         Matcher p = PARAM.matcher(template);
         return p.replaceFirst(Matcher.quoteReplacement(URLEncoder.encode(id, StandardCharsets.UTF_8).replace("+", "%20")));
+    }
+
+    /** The module's lens ids: a list file ({@code lenses: [{id}]}), else the one lens a lens file is ({@code edition: <id>}). */
+    private static List<String> lensIds(ModuleCandidate c) {
+        List<String> ids = c.lenses();
+        Object l = c.manifest().section("lenses");
+        if (ids.isEmpty() && l instanceof String file) {
+            String one = DmodManifest.str(c.yaml(file, "V6").get("edition"));
+            return one == null ? List.of() : List.of(one);
+        }
+        return ids;
     }
 
     private static void landing(ModuleCandidate c, List<RouteTable.Route> routes, List<Door> out) {

@@ -362,7 +362,7 @@ public class DesignController implements com.ash.drishtiplatform.framework.serve
         if (r.samples.isEmpty()) {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, "this design has no readable sample: add files, a schema or stored entities first");
         }
-        Shape shape = shapes.infer(r.samples);
+        Shape shape = shapes.infer(r.samples, designs.get(who.user(), id).kind);
         ObjectNode out = mapper.valueToTree(shape);
         out.set("skipped", mapper.valueToTree(r.skipped));
         out.put("samples", r.samples.size());
@@ -418,7 +418,7 @@ public class DesignController implements com.ash.drishtiplatform.framework.serve
         if (r.samples.isEmpty()) {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, "this design has no readable sample: add files, a schema or stored entities first");
         }
-        Design draft = designer.design(shapes.infer(r.samples), r.samples, d.kind, builder.previewer(who));
+        Design draft = designer.design(shapes.infer(r.samples, d.kind), r.samples, d.kind, builder.previewer(who));
         StoredDesign saved = designs.update(who.user(), id, new DesignService.Patch(null, null, null, draft.yaml(), null));
         ObjectNode out = mapper.valueToTree(draft);
         out.put("rev", saved.rev);

@@ -208,15 +208,9 @@ class PackLoaderTest {
     /** Two packs that do not extend each other use one field name for their own kinds: each keeps its link, beside a global one. */
     @Test
     void unrelatedPacksUseOneFieldNameWithScopePack(@TempDir Path dir) throws Exception {
-        write(dir, "exposures", "kinds: [exposure]
-graph: { fields: { COUNTERPARTY_ID: { kind: exposure, scope: pack } } }
-");
-        write(dir, "lending", "kinds: [borrower]
-graph: { fields: { COUNTERPARTY_ID: { kind: borrower, scope: pack } } }
-");
-        write(dir, "climate", "kinds: [party]
-graph: { fields: { COUNTERPARTY_ID: { kind: party } } }
-");
+        write(dir, "exposures", "kinds: [exposure]\ngraph: { fields: { COUNTERPARTY_ID: { kind: exposure, scope: pack } } }\n");
+        write(dir, "lending", "kinds: [borrower]\ngraph: { fields: { COUNTERPARTY_ID: { kind: borrower, scope: pack } } }\n");
+        write(dir, "climate", "kinds: [party]\ngraph: { fields: { COUNTERPARTY_ID: { kind: party } } }\n");
         PackLoader l = new PackLoader();
         Map<String, Object> p = l.properties(l.load(dir, List.of("exposures", "lending", "climate")));
         assertThat(p).containsEntry("drishti.graph.fields.COUNTERPARTY_ID.scoped.exposures.kind", "exposure")
@@ -228,12 +222,8 @@ graph: { fields: { COUNTERPARTY_ID: { kind: party } } }
 
     @Test
     void twoGlobalFieldsOfDifferentKindsAreRefusedAndTheMessageNamesScopePack(@TempDir Path dir) throws Exception {
-        write(dir, "a", "kinds: [x]
-graph: { fields: { F: { kind: x } } }
-");
-        write(dir, "b", "kinds: [y]
-graph: { fields: { F: { kind: y, scope: all } } }
-");
+        write(dir, "a", "kinds: [x]\ngraph: { fields: { F: { kind: x } } }\n");
+        write(dir, "b", "kinds: [y]\ngraph: { fields: { F: { kind: y, scope: all } } }\n");
         PackLoader l = new PackLoader();
         assertThatThrownBy(() -> l.properties(l.load(dir, List.of("a", "b")))).hasMessageContaining("field F is defined by both")
                 .hasMessageContaining("or give the field `scope: pack`");

@@ -37,20 +37,31 @@ class LinkError(ValueError):
 
 def catalog(packs: list, overviews: dict) -> dict:
     """What the enabled packs know: the fields naming entities (``links``), the pack serving each kind, a kind's label and key columns."""
-    links, pack_of, labels, columns = {}, {}, {}, {}
+    links, scoped, pack_of, labels, columns = {}, {}, {}, {}, {}
     for p in packs or []:
         if not isinstance(p, dict) or not p.get("active", True):
             continue
         for f, ref in (p.get("links") or {}).items():
             if isinstance(ref, dict) and ref.get("kind"):
-                links.setdefault(f, {"kind": ref["kind"], "label": ref.get("label") or f})
+                word = {"kind": ref["kind"], "label": ref.get("label") or f}
+                if ref.get("scope") == "pack":            # this pack's own kinds only: another pack's field of the name stands beside it
+                    for own in p.get("kinds") or []:
+                        scoped.setdefault(own, {})[f] = word
+                else:
+                    links.setdefault(f, word)
         for k in p.get("kinds") or []:
             pack_of.setdefault(k, p.get("name"))
         for k in (overviews.get(p.get("name")) or {}).get("kinds") or []:
             if isinstance(k, dict) and k.get("kind"):
                 labels.setdefault(k["kind"], k.get("label") or k["kind"])
                 columns.setdefault(k["kind"], [c for c in k.get("columns") or [] if isinstance(c, str)])
-    return {"links": links, "pack_of": pack_of, "labels": labels, "columns": columns}
+    return {"links": links, "scoped": scoped, "pack_of": pack_of, "labels": labels, "columns": columns}
+
+
+def for_kind(cat: dict, kind: str | None) -> dict:
+    """The catalog as a record of ``kind`` reads it: its pack's own fields (``scope: pack``) over the fields of every kind."""
+    own = (cat.get("scoped") or {}).get(kind)
+    return {**cat, "links": {**cat["links"], **own}} if own else cat
 
 
 def first_row(record, rows: str):
@@ -86,10 +97,12 @@ def _scalars(row) -> list:
     return [k for k, v in (row or {}).items() if not isinstance(v, (dict, list))][:MAX_COLUMNS]
 
 
-def targets(row, cat: dict) -> list:
+def targets(row, cat: dict, kind: str | None = None) -> list:
     """The fields of a row that name another entity: ``[(field, kind, label)]``, the row's own identity (``*_ID``) first, then by field name.
     Never by the row's own key order: rows of different sources order their fields differently, and the first row of a list is not always
-    of the same source, so the choices (and which links are sampled) would change from one reading to the next."""
+    of the same source, so the choices (and which links are sampled) would change from one reading to the next. ``kind`` is the
+    record's own kind."""
+    cat = for_kind(cat, kind)
     out = [(f, cat["links"][f]["kind"], cat["links"][f]["label"]) for f, v in (row or {}).items()
            if f in cat["links"] and isinstance(v, str) and v]
     return sorted(out, key=lambda t: (not t[0].endswith("_ID"), t[0]))
@@ -99,20 +112,21 @@ def onward(samples: dict, cat: dict) -> list:
     """The records the samples name in turn (``[(kind, id)]``, kinds not sampled yet): read once each, so a choice can find the field of
     theirs that points back (a credit limit's ``COUNTERPARTY``)."""
     out = []
-    for rec in samples.values():
+    for own, rec in samples.items():
+        links = for_kind(cat, own)["links"]
         for f, v in (rec or {}).items() if isinstance(rec, dict) else []:
-            k = (cat["links"].get(f) or {}).get("kind")
+            k = (links.get(f) or {}).get("kind")
             if (k and isinstance(v, str) and v and k not in samples and cat["pack_of"].get(k) and all(k != o[0] for o in out)
                     and not f.endswith("_ID")):
                 out.append((k, v))
     return out
 
 
-def choices(row, cat: dict, samples: dict) -> list:
+def choices(row, cat: dict, samples: dict, own: str | None = None) -> list:
     """What a click on this row can show, in plain words, each with its ``spec``. ``samples`` holds one record of each linked kind
-    (``{kind: record}``) for the lists inside it."""
+    (``{kind: record}``) for the lists inside it; ``own`` is the clicked record's kind."""
     out = [{"label": "the row’s details", "spec": {"how": "row"}}]
-    for f, kind, label in targets(row, cat):
+    for f, kind, label in targets(row, cat, own):
         pack = cat["pack_of"].get(kind)
         if not pack:
             continue                                          # a kind no enabled pack serves: nothing to open
@@ -131,7 +145,7 @@ def choices(row, cat: dict, samples: dict) -> list:
             cols = cat["columns"].get(other) or []
             if other == kind or not cat["pack_of"].get(other):
                 continue
-            match = next((c for c in cols if (cat["links"].get(c) or {}).get("kind") == kind), None)
+            match = next((c for c in cols if (for_kind(cat, other)["links"].get(c) or {}).get("kind") == kind), None)
             back = samples.get(other) if isinstance(samples.get(other), dict) else None
             if not match and back:                            # its key columns do not say: a sample of it that names this record does
                 match = next((c for c, v in back.items() if v == row.get(f) and IDENT.fullmatch(c)), None)

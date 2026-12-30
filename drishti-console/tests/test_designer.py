@@ -234,6 +234,16 @@ def test_a_rows_links_are_offered_in_plain_words_across_packs():
     assert designer_links.first_row({"A": [{"B": [{"C": 1}]}]}, "flatten($.A[*].B)") == {"C": 1}
 
 
+def test_a_field_a_pack_scopes_to_itself_links_from_that_packs_records_only():
+    packs = [{"name": name, "active": True, "kinds": [kind], "links": {"COUNTERPARTY_ID": {"kind": kind, "label": label, "scope": "pack"}}}
+             for name, kind, label in (("exposures", "exposure", "Exposure"), ("lending", "borrower", "Borrower"))]
+    cat = designer_links.catalog(packs, {})
+    row = {"COUNTERPARTY_ID": "C-1"}
+    assert designer_links.targets(row, cat, "exposure") == [("COUNTERPARTY_ID", "exposure", "Exposure")]
+    assert designer_links.targets(row, cat, "borrower") == [("COUNTERPARTY_ID", "borrower", "Borrower")]
+    assert designer_links.targets(row, cat, "trade") == []
+
+
 def test_a_linked_record_child_reads_the_clicked_rows_field():
     doc = designer.load(SUTRA)
     limits = {"how": "where", "pack": "counterparty-risk", "kind": "credit-limit", "field": "COUNTERPARTY", "match": "COUNTERPARTY", "columns": ["LIMIT"]}

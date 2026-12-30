@@ -17,6 +17,8 @@
 
 ## 2.9.11.i15 (unreleased)
 
+- A field scoped to a pack (`scope: pack`) keeps its scope in `GET /packs` and in the screen designer's linked records, and shape
+  inference reads it for the samples' own kind: two packs' fields of one name no longer show as the first pack's.
 - **Two unrelated packs may use one field name.** A graph field with `scope: pack` is now that pack's own: it is claimed and stored under the
   pack's name, so it stands beside another pack's field of the same name, scoped or not. A record follows the definition of the pack that owns
   its kind, else the definition for every kind, else the value is plain data. Two definitions for every kind that name different kinds are still

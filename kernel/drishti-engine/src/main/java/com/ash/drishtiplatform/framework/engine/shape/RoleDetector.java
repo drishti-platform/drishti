@@ -57,7 +57,7 @@ final class RoleDetector {
     }
 
     /** The role of {@code f} at {@code path}, or empty when it has none worth a screen's attention. */
-    Optional<RoleInfo> detect(Facts f, String path, List<JsonNode> documents) {
+    Optional<RoleInfo> detect(Facts f, String path, List<JsonNode> documents, String sourceKind) {
         if (f.isMap() || f.conflict()) {
             return Optional.empty();
         }
@@ -69,10 +69,10 @@ final class RoleDetector {
             return object(f);
         }
         if (f.only("array")) {
-            return array(f, path, documents);
+            return array(f, path, documents, sourceKind);
         }
         if (f.only("string")) {
-            return string(f, name);
+            return string(f, name, sourceKind);
         }
         if (f.only("number")) {
             return number(f, name);
@@ -127,7 +127,7 @@ final class RoleDetector {
 
     // ------------------------------------------------------------------------------------------------------ arrays
 
-    private Optional<RoleInfo> array(Facts f, String path, List<JsonNode> documents) {
+    private Optional<RoleInfo> array(Facts f, String path, List<JsonNode> documents, String sourceKind) {
         if (f.tree) {
             return Optional.of(new RoleInfo("tree", "the recursive list of the same records (" + f.name + ")", null));
         }
@@ -143,7 +143,7 @@ final class RoleDetector {
             return Optional.of(new RoleInfo("distribution", "a list of " + f.maxLen + " numbers", null));
         }
         if (item.only("string")) {
-            Optional<String> kind = references.kindOfField(f.name);
+            Optional<String> kind = references.kindOfField(f.name, sourceKind);
             return kind.map(k -> new RoleInfo("link", "a list of ids; field '" + f.name + "' refers to " + k, k));
         }
         if (!item.onlyObjects()) {
@@ -254,8 +254,8 @@ final class RoleDetector {
 
     // ------------------------------------------------------------------------------------------------------ scalars
 
-    private Optional<RoleInfo> string(Facts f, String name) {
-        Optional<String> byField = references.kindOfField(name).or(() -> references.kindNamedBy(name));
+    private Optional<RoleInfo> string(Facts f, String name, String sourceKind) {
+        Optional<String> byField = references.kindOfField(name, sourceKind).or(() -> references.kindNamedBy(name));
         Optional<String> byValue = kindOfValues(f);
         if (byField.isPresent() || byValue.isPresent()) {
             String kind = byField.orElseGet(byValue::get);

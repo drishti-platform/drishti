@@ -207,19 +207,19 @@ async def link_catalog(request: Request) -> dict:
     return (await _packs(request))["cat"] or {"links": {}, "pack_of": {}, "labels": {}, "columns": {}}
 
 
-async def _shows(request: Request, record, rows: str, cat: dict) -> list:
+async def _shows(request: Request, record, rows: str, cat: dict, own: str) -> list:
     """What a click on a row of this table can show: the row's details and the records linked from the row (one sample of each linked
     kind is read for the lists inside it, at most three)."""
     row = designer_links.first_row(record, rows)
     samples: dict = {}
-    found = designer_links.targets(row, cat)[:3]
+    found = designer_links.targets(row, cat, own)[:3]
     for f, kind, _ in found:
         if kind not in samples:
             samples[kind] = await _record(request, kind, str(row[f]))
     others = {k: v for k, v in samples.items() if not any(k == t[1] and t[0].endswith("_ID") for t in found)}   # not the row's own record
     for kind, value in designer_links.onward(others, cat)[:4]:       # what the linked records name in turn: a counterparty's credit limit
         samples[kind] = await _record(request, kind, value)
-    return designer_links.choices(row, cat, samples)
+    return designer_links.choices(row, cat, samples, own)
 
 
 def _pack_sutra(vm: dict) -> tuple[str, int] | None:
@@ -302,8 +302,8 @@ async def state(request: Request, draft: str, kind: str = "", id: str = ""):
             tables.append({"id": e.get("id"), "title": part["title"], "fields": part["table"]["fields"],
                            "click": bool(e.get("children")), "place": ((e.get("children") or [{}])[0] or {}).get("place", ""),
                            "columns": [f for f in chosen if f], "form": designer_forms.form_of(e),
-                           "links": [f for f in chosen if f and f in cat.get("links", {})],
-                           "shows": await _shows(request, record, e.get("rows"), cat)})
+                           "links": [f for f in chosen if f and f in designer_links.for_kind(cat, kind).get("links", {})],
+                           "shows": await _shows(request, record, e.get("rows"), cat, kind)})
         parts.append(part)
     frags = await _fragments(request)
     for part in parts:                                # a part the person added says what it still needs (never silently empty)
@@ -395,7 +395,8 @@ async def _op(request: Request, draft: str, body: dict):
             designer.unclick(doc, str(body.get("panel") or ""), keep)
         elif what == "form":                         # Let people edit this table (RACHANA_REFERENCE.md 10)
             designer_forms.edit(doc, str(body.get("panel") or ""), str(body.get("mode") or ""), body.get("fields"), bool(body.get("new")),
-                                body.get("types"), await link_catalog(request))
+                                body.get("types"),
+                                designer_links.for_kind(await link_catalog(request), (doc.get("match") or {}).get("kind")))
         elif what == "refresh":
             designer.refresh(doc, body.get("index"), body.get("seconds", 0))
         elif what == "add":

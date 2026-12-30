@@ -103,8 +103,8 @@ server:
     # After a 413 for an oversized body, Tomcat drains up to this much of the rest so the client reads the answer, not a reset.
     max-swallow-size: ${DRISHTI_MAX_SWALLOW:64MB}
   compression:
-    enabled: true  # compress JSON answers and event streams
-    mime-types: application/json,text/event-stream  # the content types compressed
+    enabled: true  # compress JSON answers, Arrow streams and event streams
+    mime-types: application/json,text/event-stream,application/vnd.apache.arrow.stream  # the content types compressed
 
 management:
   endpoints:

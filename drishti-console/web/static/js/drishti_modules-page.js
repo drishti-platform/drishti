@@ -32,9 +32,8 @@
     selfService: root.getAttribute('data-self-service') !== 'false',
     focus: root.getAttribute('data-focus') || '',
     onToggle: function (m, on) {
-      var meta = document.querySelector('meta[name="csrf-token"]');
       return fetch(drishti_url('/api/modules/mine/' + encodeURIComponent(m.id)), {
-        method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': meta ? meta.getAttribute('content') : '' },
+        method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ active: on })
       }).then(function (r) { return r.json().then(function (b) { if (!r.ok) { throw new Error(b.detail || ('The server refused (' + r.status + ')')); } return b; }); })
         .then(function (b) {

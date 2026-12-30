@@ -30,11 +30,6 @@
   var data = JSON.parse(document.getElementById('role-home-data').getAttribute('data-home'));
   var handle = null;
 
-  function csrf() {
-    var m = document.querySelector('meta[name="csrf-token"]');
-    return m ? m.getAttribute('content') : '';
-  }
-
   var href = D.linkHref;   /* the one place a Sutra link becomes an address (drishti_app.js) */
 
   function homeQuery() { return data && data.home ? '?home=' + encodeURIComponent(data.home) : ''; }   // the actions change the Home on the page (a module's landing is /home/<id>)
@@ -42,7 +37,7 @@
   function send(action, panel, keys, unnamed) {
     return fetch(drishti_url('/api/home/state' + (unnamed ? '' : homeQuery())), {
       method: 'POST', credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf() },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action: action, panel: panel || '', keys: keys || [] })
     }).then(function (r) { return r.ok ? r.json() : null; });
   }
@@ -79,7 +74,7 @@
   function fetchLayout(variant, home) {
     return fetch(drishti_url('/api/home/state' + homeQuery()), {
       method: 'POST', credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf() },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action: 'layout', panel: variant, keys: [home] })
     }).then(function (r) { return r.ok ? r.json() : null; }).then(again);
   }
@@ -167,7 +162,7 @@
     pick.addEventListener('drishti:change', function () {   // drishti-inputs' Select raises drishti:change, not change
       fetch(drishti_url('/api/home/me'), {
         method: 'PUT', credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf() },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ home: pick.value })
       }).then(function (r) { if (r.ok) { g.location.href = drishti_url('/home'); } });
     });

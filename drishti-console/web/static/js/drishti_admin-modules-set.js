@@ -24,12 +24,11 @@
   var E = window.Drishti && window.Drishti.elements, K = E && E.libs && E.libs['drishti-kernel'];
   if (!K || !document.querySelector('[data-set-add], [data-set-remove]')) { return; }
   var h = K.h, buttonEl = K.buttonEl;
-  function csrf() { var m = document.querySelector('meta[name="csrf-token"]'); return m ? m.getAttribute('content') : ''; }
   function drishti_url(p) { var f = globalThis.drishti_url; return typeof f === 'function' && f !== drishti_url ? f(p) : p; }
 
   function post(action, body) {
     return fetch(drishti_url('/admin/api/modules/' + action), {
-      method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf() }, body: JSON.stringify(body)
+      method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
     }).then(function (r) { return r.json().then(function (b) { if (!r.ok) { throw new Error(b.detail || ('The server refused (' + r.status + ')')); } return b; }); });
   }
 

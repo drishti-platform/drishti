@@ -25,9 +25,8 @@
   var POLL_MS = 15000;
   try { var asked = parseInt(new URLSearchParams(g.location.search).get('poll'), 10); if (asked >= 500 && asked <= 300000) { POLL_MS = asked; } } catch (e) { /* the default */ }   /* ?poll=<ms>: a test's faster ask */
 
-  function csrf() { var m = document.querySelector('meta[name="csrf-token"]'); return m ? m.getAttribute('content') : ''; }
   function call(method, url) {
-    return fetch(url, { method: method, credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf() } })
+    return fetch(url, { method: method, credentials: 'same-origin', headers: { 'Content-Type': 'application/json' } })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (b) { return { ok: r.ok, status: r.status, body: b }; }); });
   }
   /* a board's own API address (drishti_url puts the console's base path in front): api(id, 'raw') */

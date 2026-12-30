@@ -24,6 +24,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
 from core.backend import BackendError
+from core.compress_dynamic import SECRET_HEADERS
 from core.csrf import json_body
 from routes.common import ident, render
 
@@ -39,7 +40,7 @@ def _problem(e: BackendError) -> JSONResponse:
 
 def _once(payload, status: int = 200) -> JSONResponse:
     """An answer that may hold a secret: never stored by a browser or a proxy."""
-    return JSONResponse(payload, status_code=status, headers={"Cache-Control": "no-store"})
+    return JSONResponse(payload, status_code=status, headers=SECRET_HEADERS)
 
 
 async def _server(request: Request, method: str, path: str, body: dict | None = None):

@@ -823,6 +823,9 @@ it reaches the browser too, for the answers it was measured to win on, and nowhe
 raw vectors of doubles. **Entity pages and small answers** stay JSON. And the measurements below kept two browser payloads on JSON: **the BI grid**
 and **the search page**.
 
+**Compression.** It is HTTP's, never inside the Arrow stream: the server compresses JSON and Arrow answers, and the console gzips its dynamic
+answers, Arrow included, for a caller that accepts it (`console.compress.dynamic`, [CONFIGURATION.md](../admin/CONFIGURATION.md)).
+
 **How it works.** The server's `ArrowAnswers` writes the stream from a JSON answer with the official Apache Arrow Java library
 (`ArrowIpcWriter`, the same library as the compute workers' exchange and Arrow Flight):
 
@@ -864,7 +867,7 @@ in a page's address makes it ask JSON, to compare or to rule Arrow out of a prob
 loaded only by a page that asks for Arrow; nothing comes from a CDN.
 
 **Measured** (2026-10-30; one machine, Chromium through Playwright, a scratch server and console on free ports; bytes as the console sends
-them (it does not compress) and gzip -6 as a proxy in front of it would; parse is the median of 7 in the page: `JSON.parse` against reading
+them then (uncompressed) and gzip -6 of the same; parse is the median of 7 in the page: `JSON.parse` against reading
 the stream and rebuilding the answer; click-to-painted the median of 5 after a warm one, from the click to every row in the page):
 
 | Payload | Rows | JSON bytes (gzip) | Arrow bytes (gzip) | Parse JSON / Arrow | Click-to-painted JSON / Arrow | Kept |

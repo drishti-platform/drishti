@@ -27,6 +27,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse, Response
 
 from core.backend import BackendError
+from core.compress_dynamic import SECRET_HEADERS
 from core.csrf import BodyError, json_body, limited_body
 from core.builder import Limits as _Limits
 from routes.common import ident, render
@@ -178,7 +179,8 @@ async def share(request: Request, id_: str):
         got = await request.app.state.backend.designs("POST", f"/{id_}/share", ident(request))
     except BackendError as e:
         return _error(e)
-    return {"token": got["token"], "path": got["path"], "url": str(request.base_url).rstrip("/") + got["path"]}
+    return JSONResponse({"token": got["token"], "path": got["path"], "url": str(request.base_url).rstrip("/") + got["path"]},
+                        headers=SECRET_HEADERS)
 
 
 @router.delete("/designs/{id_}/share")
@@ -195,7 +197,9 @@ async def shared_page(request: Request, id_: str, token: str):
         got = await request.app.state.backend.designs("GET", f"/shared/{id_}", ident(request), token=token)
     except BackendError as e:
         return render(request, "build/shared.html", status_code=e.status, shared=None, token="", error=e, screen="build")
-    return render(request, "build/shared.html", shared=got, token=token, error=None, screen="build")
+    page = render(request, "build/shared.html", shared=got, token=token, error=None, screen="build")
+    page.headers.update(SECRET_HEADERS)
+    return page
 
 
 @router.post("/shared/{id_}/preview")

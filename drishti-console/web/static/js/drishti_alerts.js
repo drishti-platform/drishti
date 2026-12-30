@@ -58,9 +58,8 @@
      person's cached answer (POST /api/modules/refresh, on every worker) and draws the page again, so menus, type-ahead, Home and My modules follow at once
      instead of after ui.user_cache_seconds. Nothing of the person is kept in the page; other pages hear it as drishti:modules. */
   function onModules(d) {
-    var m = document.querySelector('meta[name="csrf-token"]');
     document.dispatchEvent(new CustomEvent('drishti:modules', { detail: d }));
-    fetch(drishti_url('/api/modules/refresh'), { method: 'POST', credentials: 'same-origin', headers: { 'X-CSRF-Token': m ? m.getAttribute('content') : '' } })
+    fetch(drishti_url('/api/modules/refresh'), { method: 'POST', credentials: 'same-origin' })
       .then(function () { if (!document.querySelector('[data-modules-keep]')) { window.location.reload(); } })
       .catch(function () { /* the next page asks again within the cache window */ });
   }

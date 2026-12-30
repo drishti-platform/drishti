@@ -180,6 +180,10 @@
   re-labelled every forwarded answer as JSON text, which corrupted a binary (Arrow) answer. An engine's forwarding asks the same way, and the three forwarders pass the
   answer's headers back through one copier (`Vary`, `Cache-Control`, `Content-Disposition`, `Location`, `Retry-After` included; the
   connection's own headers never).
+- **The console sends its dynamic answers compressed.** JSON, HTML, plain text, NDJSON and Arrow answers of 1024 bytes or more go out gzip-encoded to a
+  caller that accepts gzip, streamed answers chunk by chunk; event streams, attachments, Range answers and already encoded answers are left alone, as are answers that carry a token, ticket, secret or signed
+  address (`no-transform`). The console's scripts no longer send an `X-CSRF-Token` header that nothing read. New
+  console settings `console.compress.dynamic` (default `true`) and `console.compress.min_bytes`. The server compresses Arrow streams as it does JSON.
 
 ## 2.9.11.i14 (2026-12-30; tag `v2.9.11.i_14`)
 

@@ -76,8 +76,8 @@ def open_home(browser, base, home, size, theme="dark"):  # noqa: F811
     pg.add_init_script("document.addEventListener('DOMContentLoaded', () => document.documentElement.setAttribute('data-theme', '%s'))" % theme)
     pg.goto(f"{base}/home")
     wait(pg, "document.querySelector('[data-role-home]')")
-    got = pg.evaluate("""(home) => fetch('/api/home/me', {method: 'PUT', credentials: 'same-origin', headers: {'Content-Type': 'application/json',
-        'X-CSRF-Token': (document.querySelector('meta[name=csrf-token]') || {}).content || ''}, body: JSON.stringify({home})}).then(r => r.status)""", home)
+    got = pg.evaluate("""(home) => fetch('/api/home/me', {method: 'PUT', credentials: 'same-origin', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({home})}).then(r => r.status)""", home)
     assert got == 200, f"the start Home {home} could not be chosen: {got}"
     pg.goto(f"{base}/home")
     wait(pg, "document.querySelector('[data-role-home] .dv-view')")
@@ -140,8 +140,8 @@ def test_signed_in_the_root_opens_the_home_and_a_layout_can_be_picked(browser, l
     pg.goto(base + "/home")
     wait(pg, "document.querySelector('[data-role-home] .dv-view')")
     assert pg.locator("[data-home-layouts] button[aria-pressed='true']").inner_text().strip() == "Cockpit", "the pick is the person's own, kept on the server"
-    pg.evaluate("""() => fetch('/api/home/state', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json',
-        'X-CSRF-Token': (document.querySelector('meta[name=csrf-token]') || {}).content || ''}, body: JSON.stringify({action: 'reset'})})""")
+    pg.evaluate("""() => fetch('/api/home/state', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({action: 'reset'})})""")
     pg.close()
 
 

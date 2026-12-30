@@ -94,7 +94,6 @@ window.Drishti.hostOptions = function (cfg) {
   cfg = cfg || {};
   var D = window.Drishti, actions = cfg.actions || {}, held = cfg.permissions || [], args = D.pageArgs();
   var own = function (name) { return typeof name === 'string' && Object.prototype.hasOwnProperty.call(actions, name); };
-  function csrf() { var m = document.querySelector('meta[name="csrf-token"]'); return m ? m.getAttribute('content') : ''; }
   function withArgs(url, extra) {
     var u = new URL(url, window.location.origin), all = Object.assign({}, args, extra || {});
     Object.keys(all).forEach(function (k) { if (all[k] != null) { u.searchParams.set(k, all[k]); } });
@@ -109,7 +108,7 @@ window.Drishti.hostOptions = function (cfg) {
       post: function (sent) {
         if (!cfg.entity) { return Promise.resolve(refused('This page sends no forms.')); }
         return fetch(withArgs(cfg.entity.replace(/\/+$/, '') + '/form/' + encodeURIComponent(sent.panel)), { method: 'POST', credentials: 'same-origin',
-          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf() }, body: JSON.stringify({ trigger: sent.trigger, values: sent.values || {} }) })
+          headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ trigger: sent.trigger, values: sent.values || {} }) })
           .then(function (r) { return r.json().catch(function () { return {}; }).then(function (b) { return r.ok ? b : refused(D.drsMessage(b, 'The form was not sent.')); }); });
       },
       file: function () { return Promise.reject(new Error('No file a form is given is kept: load it where your data is loaded.')); }

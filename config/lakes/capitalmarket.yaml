@@ -16,9 +16,17 @@
 # <data>/delta/capitalmarket/<domain>/<table>; the folder is kept in git with only its README.md, and nothing loaded into it is ever committed.
 # Add a table's entry here before its first load to choose its layout (partition-by after business_date, promote, sort-by, file sizes,
 # retention, maintenance); a load into a table with no entry copies its pack's recommended entry here first. Connectors read this lake
-# with lake: capitalmarket.
+# with lake: capitalmarket. The us-equities pack's price store reads it (off as shipped, internal use only): the yahoo-prices feed
+# fills the table below; nothing else shipped reads this lake.
 lake: capitalmarket
 format: delta
 root: ${lake.data.dir:${drishti.data.dir}}/delta/capitalmarket
 defaults: {load-mode: replace}
-tables: {}
+tables:
+  us-equities.price-history:
+    uri: "${lake.root}/us-equities/price-history"
+    format: delta
+    contract: price-history@1
+    id: QUOTE_ID
+    promote: [SYMBOL, NAME, AS_OF, PRICE, CURRENCY]
+    retention: 90

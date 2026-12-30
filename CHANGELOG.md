@@ -17,6 +17,14 @@
 
 ## 2.9.11.i14 (unreleased)
 
+- **Quotes, headlines and prices are read from the lake the feed loads.** The news-and-markets pack has a second store,
+  `news-feed-store`, over `newslake` (`news/news`, `news/quote`: what `feed run news-and-markets` loads), asked before `news-store`
+  (the committed snapshot in the demo lake); the us-equities pack has `us-equities-price-store` over `capitalmarket`
+  (`us-equities/price-history`: what `feed run yahoo-prices` loads). Both are off as shipped (`DRISHTI_NEWS_FEED_ENABLED`,
+  `DRISHTI_US_EQUITIES_PRICES_ENABLED`). The two lake files hold the three tables. The settings of the Python sources (address,
+  edition, limits, other names, benchmark) moved from the packs' connector templates into the feed files: `options.news` and
+  `options.quotes` of `config/feeds/news-and-markets.yaml`, `options.quotes` of `config/feeds/yahoo-prices.yaml`.
+
 - **News and quotes are worked out in Python.** The headlines of a name (Google News RSS) and the quote and price history of a symbol
   (Yahoo Finance's chart endpoint) now have Python sources, `tools/loaders/news/headlines.py` and `quotes.py`, with one shared reader
   (`webread.py`: time and size limits, retries on 429 and 5xx, a small cache, `health()`). They give the documents the

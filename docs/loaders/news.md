@@ -30,9 +30,9 @@ Each feed is declared in `config/feeds/<feed>.yaml` with a generated page `confi
 
 Python, the server jar and Java 25, and the contact in `DRISHTI_FEEDS_USER_AGENT`: exactly as in
 [external/README.md](external.md#prerequisites-once). No key is needed. `news-and-markets` reads the web itself with
-`headlines.py` and `quotes.py`: no server is started. Their settings (address, edition, limits, aliases) are the pack's connector
-templates (`pack.yaml`, `connectors.news.settings` and `connectors.yfinance.settings`); `DRISHTI_NEWS_URL` and `DRISHTI_YFINANCE_URL`
-name a mirror. Each source answers `health()` (up, or down with the reason), said at the end of a run.
+`headlines.py` and `quotes.py`: no server is started. Their settings (address, edition, limits, aliases) are in the feed file
+(`config/feeds/news-and-markets.yaml`, `options.news` and `options.quotes`; the prices' in `config/feeds/yahoo-prices.yaml`,
+`options.quotes`); `DRISHTI_NEWS_URL` and `DRISHTI_YFINANCE_URL` name a mirror. Each source answers `health()` (up, or down with the reason), said at the end of a run.
 
 ## The daily routine
 
@@ -70,7 +70,8 @@ The exit codes and the general table are in [external/README.md](external.md#whe
 |---|---|---|
 | a publisher's feed times out or returns nothing | that RSS source is down or moved | the other publishers still load; run again later; the closing line counts what was pulled |
 | GDELT: fewer days than expected | the newest day's file is not published yet | run again after about 06:00 UTC |
-| `news-and-markets`: no quotes | no server for the connectors, or the connectors are off | start a server with the news and yfinance connectors on, or leave `options.server` empty to use a scratch one from the jar |
+| `news-and-markets`: no quotes | the web refused or timed out (the closing `health quote: down (…)` line says why) | run again later; behind a proxy, set `proxy` under `options.quotes` and `options.news`, or name a mirror in `DRISHTI_YFINANCE_URL` and `DRISHTI_NEWS_URL` |
+| a screen says a quote or headlines are *not held* | the name or ticker is outside the feed's list, or the feed has not run | add it to the feed's scope (`feed run news-and-markets -- --scope MSFT,NEWS-Bitcoin`) and turn on `news-feed-store` (`DRISHTI_NEWS_FEED_ENABLED=true`) |
 | exit 2 *internal-only ... committed folder* | internal data would go into the repository | load into the data folder (the default); `--internal-ok` only with `--snapshot` for an internal demo |
 
 ## Licences and internal-only data
@@ -86,8 +87,9 @@ The exit codes and the general table are in [external/README.md](external.md#whe
 
 `feed run official-news --snapshot` and `feed run gdelt-events --snapshot` keep the latest data of a live run as the packs' committed demo
 data, `data/testdata/official-news/<kind>/` and `data/testdata/gdelt-events/<kind>/` (dated gzipped JSON Lines, listed in `data/testdata/testdata.yaml`);
-`drishti.py lake demo` writes them into `newslake`, which the packs' connectors read. The `news-and-markets` quotes and headlines
-are captured by `drishti.py testdata capture-market` (internal use only, Yahoo and Google News terms), its lists of companies and topics
+`drishti.py lake demo` writes them into `newslake`, which the packs' connectors read. What `feed run news-and-markets` loads
+(`newslake`, `news/quote` and `news/news`) is read by the pack's `news-feed-store`, asked before the committed snapshot once it is on.
+The snapshot's quotes and headlines are captured by `drishti.py testdata capture-market` (internal use only, Yahoo and Google News terms), its lists of companies and topics
 by `modules/news_and_events/packs/news-and-markets/tools/make_samples.py`. `data/testdata/README.md` has the table of every file, its rows,
 source, date and refresh command.
 

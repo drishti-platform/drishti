@@ -49,8 +49,7 @@ for p in (HERE, HERE.parent, ROOT / "tools" / "testdata", ROOT / "tools"):
         sys.path.insert(0, str(p))
 
 TIME_OF_CALL = ("FETCHED_AT", "PROVENANCE.FETCHED")
-PACKS = {"news": ("news_and_events", "news-and-markets", "news"), "quote": ("news_and_events", "news-and-markets", "yfinance"),
-         "price-history": ("external_data", "us-equities", "us-equities-prices")}
+FEEDS = {"news": "news-and-markets", "quote": "news-and-markets", "price-history": "yahoo-prices"}   # kind -> the feed file of its settings
 IDS = [
     ("news", "NEWS-Acme"), ("news", "NEWS-Acme~all"), ("news", "NEWS-Banco_Santander@es-ES"), ("news", "NEWS-Many"),
     ("news", "NEWS-Many~all"), ("news", "NEWS-Many_résumé"), ("news", "NEWS-Federal_Reserve"), ("news", "NEWS-"), ("news", "OTHER-1"),
@@ -84,7 +83,7 @@ def record(a) -> int:
 
 
 def python_answers(web: str, ids: list[tuple[str, str]]) -> list[dict]:
-    """The Python sources' answers for the ids, each with the settings of its pack's connector template, reading `web`."""
+    """The Python sources' answers for the ids, each with the settings of its feed file (options.news, options.quotes), reading `web`."""
     import yaml
 
     import capture_market as CM
@@ -93,10 +92,10 @@ def python_answers(web: str, ids: list[tuple[str, str]]) -> list[dict]:
     out = []
     for kind, id_ in ids:
         if kind not in sources:
-            module, pack, template = PACKS[kind]
-            spec = yaml.safe_load((ROOT / "modules" / module / "packs" / pack / "pack.yaml").read_text(encoding="utf-8"))
-            settings = {str(k): CM.resolve(v) for k, v in (spec["connectors"][template].get("settings") or {}).items()}
-            sources[kind] = CM.live_source("news" if kind == "news" else "quote", settings)
+            source = "news" if kind == "news" else "quote"
+            feed = yaml.safe_load((CM.FEEDS / f"{FEEDS[kind]}.yaml").read_text(encoding="utf-8"))
+            settings = {str(k): CM.resolve(v) for k, v in feed["options"][CM.OPTION[source]].items()}
+            sources[kind] = CM.live_source(source, settings)
         try:
             doc = sources[kind].document(id_)
             out.append({"kind": kind, "id": id_, "status": 200 if doc is not None else 404, "data": doc})

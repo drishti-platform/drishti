@@ -20,7 +20,7 @@
 # GLEIF (CC0) for the LEI; the Nasdaq Trader symbol directory for the listing market. Hand-written; tools/packgen/us_equities/make.py
 # writes the data (data/testdata/us-equities/<kind>/, built into the lake by drishti.py lake demo-all and served by the Delta
 # connector us-equities-store below), a few reference samples and guides/us-equities.md from the cache tools/packgen/us_equities/fetch.py
-# fills. No index weights or levels, no GICS, and no prices: price-history is read live by an off-by-default connector, for internal use only.
+# fills. No index weights or levels, no GICS, and no prices: price-history is loaded by the yahoo-prices feed (off as shipped, internal use only).
 pack: us-equities
 domain: external_data   # the external_data module's (its Markets lens; docs/architecture/KERNEL_AND_MODULES.md)
 version: 1.0.0
@@ -29,8 +29,8 @@ title: US equities
 description: >-
   Public data on the companies of the Dow 30, the Nasdaq-100 and the S&P 500, and on major US, Canadian and UK banks that file with
   the SEC: SEC EDGAR companies, SIC sectors, filings and ten years of annual XBRL financials, LEIs from GLEIF and index membership
-  from the tracking ETFs' SEC filings (SPY, QQQ, DIA, IWM). Prices are not shipped: the price-history kind is read
-  live by a connector that is off by default and for internal use only.
+  from the tracking ETFs' SEC filings (SPY, QQQ, DIA, IWM). Prices are not shipped: the price-history kind holds what
+  the yahoo-prices feed loaded (off by default, internal use only); a ticker it has not loaded is not held.
 kinds: [us-company, index-membership, sic-sector, filing-feed, filing, financial-fact, price-history]
 formats: config/formats.yaml
 mnemonics:
@@ -101,8 +101,6 @@ columns:
 # The pack's data: the committed snapshot data/testdata/us-equities/<kind>/ built into <lake>/us-equities/<kind>/ by
 # drishti.py lake demo-all (drishti.py lake demo), one Delta table per kind keyed by its id field (TICKER, ACCESSION, FACT_ID ...).
 # The promoted columns answer the search form; the type-ahead also matches a company's name and LEI (layout.<kind>.type-ahead).
-# TEMPLATE: written once to config/connectors/us-equities-prices.yaml, DISABLED. INTERNAL USE ONLY: free price feeds forbid
-# redistribution; turning it on sends every ticker opened to Yahoo Finance. Nothing it reads is committed.
 connectors:
   us-equities-store:
     plugin: lake
@@ -131,22 +129,16 @@ connectors:
           type-ahead:
           - COMPANY_NAME
           - LABEL
-  us-equities-prices:
-    plugin: yfinance
+  # the prices the yahoo-prices feed loaded (capitalmarket: us-equities/price-history). Off as shipped and INTERNAL USE ONLY: free
+  # price feeds forbid redistribution, so nothing it reads is committed. A ticker the feed has not loaded is not held.
+  us-equities-price-store:
+    plugin: lake
     enabled: ${DRISHTI_US_EQUITIES_PRICES_ENABLED:false}
     kinds: [price-history]
     settings:
-      base-url: ${DRISHTI_YFINANCE_URL:https://query1.finance.yahoo.com/v8/finance/chart}
-      id-prefix: PX-
-      kind: price-history
-      source-name: us-equities-prices (internal use only)
-      range: 1y
-      interval: 1d
-      timeout-seconds: 10
-      cache-ttl-seconds: 300
-      cache-max-symbols: 200
-      user-agent: ${drishti.branding.product:Drishti} us-equities prices (internal use only)
-      benchmark: ${DRISHTI_US_EQUITIES_BENCHMARK:SPY}     # beta and correlation are measured against it (PXH analytics, computed when read)
+      lake: capitalmarket
+      lake-tables: us-equities.price-history
+      mode.price-history: effective
   # SIC: computed from the companies when asked (docs/guides/rupaka/README.md). A company is in its SIC code's
   # sector and in ALL (the directory, which keeps its aggregates only). Totals add the USD reporters only (CAD, GBP and EUR filers are
   # counted, not summed); a company's net margin is its net income over its revenue.
@@ -207,10 +199,11 @@ routes:
   filing-feed: us-equities-store
   filing: us-equities-store
   financial-fact: us-equities-store
-  price-history: us-equities-prices
+  price-history: us-equities-price-store
 
 # The tables this pack recommends (docs/guides/DATA_LAKE_GUIDE.md section 12): copied into a lake file the first time a writer meets
-# the kind; config/lakes/demo.yaml holds them for the demo lake. Its connectors above name the lake and these entries.
+# the kind; config/lakes/demo.yaml holds them for the demo lake (config/lakes/capitalmarket.yaml the prices). Its connectors above name
+# the lake and these entries.
 lake:
   tables:
     us-equities.us-company:
@@ -254,3 +247,11 @@ lake:
       - LABEL
       - LATEST
       - LATEST_YEAR
+    us-equities.price-history:          # in the capitalmarket lake (config/lakes/capitalmarket.yaml): what the yahoo-prices feed loads
+      id: QUOTE_ID
+      promote:
+      - SYMBOL
+      - NAME
+      - AS_OF
+      - PRICE
+      - CURRENCY

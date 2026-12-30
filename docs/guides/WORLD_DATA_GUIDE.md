@@ -1803,7 +1803,7 @@ date 2026-11-06 with a narrower selection, `selection.yaml`):
 | Test | Checks |
 |---|---|
 | `tools/loaders/common/tests/test_publicsector.py` | each feed's documents against their contracts (fields, types, keys, patterns); the files, manifest and the inbox's `.ready`; the second run of the day finds nothing new; the runner and its ledger; no FRED key: the Bank of Canada still loads; one publisher down never fails the others; every source's licence; internal-only releases; the parsers (RSS 2.0, RSS 1.0, Atom, debug text before the XML, SDMX-JSON, GDELT's columns); the samples and READMEs current |
-| `tools/test_empty_lakes.py` | `worldlake` and `newslake` hold exactly these packs' tables, only these packs read them, the other named lakes ship empty |
+| `tools/test_empty_lakes.py` | `worldlake` and `newslake` hold exactly the tables their connectors read (these packs', and the quotes and headlines of news-and-markets), only they read them, `regulators` and `referencelake` ship empty |
 | `drishti-console/tests/test_public_sector_browser.py` | the feeds' recorded output loaded into a scratch worldlake and newslake, a real server and console: each screen drawn with its map, chart, table and links |
 | `tools/test_readmes.py`, `tools/test_pack_guides.py`, `tools/contracts.py check` | the READMEs, the pack guides and the contracts against the packs and their data |
 

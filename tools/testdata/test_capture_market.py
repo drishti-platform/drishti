@@ -184,14 +184,15 @@ class DirectCaptureTest(unittest.TestCase):
         import fakeweb
         self.fake = fakeweb.FakeWeb()
         self.tmp = Path(tempfile.mkdtemp(prefix="capture-direct-test-"))
-        pack = self.tmp / "packs" / CM.PACK
-        pack.mkdir(parents=True)
-        (pack / "pack.yaml").write_text(
-            "pack: news-and-markets\nconnectors:\n"
-            "  news:\n    plugin: news\n    settings:\n      base-url: ${DRISHTI_NEWS_URL:http://127.0.0.1:9/none}\n      max-items: 2\n"
-            "      retries: 0\n      aliases.Acme: Acme Corp\n"
-            "  yfinance:\n    plugin: yfinance\n    settings:\n      base-url: ${DRISHTI_YFINANCE_URL:http://127.0.0.1:9/none}\n      range: 6mo\n"
-            "      retries: 0\n      timeout-seconds: 1\n", encoding="utf-8")
+        (self.tmp / "packs" / CM.PACK).mkdir(parents=True)
+        (self.tmp / "packs" / CM.PACK / "pack.yaml").write_text("pack: news-and-markets\n", encoding="utf-8")
+        self.feed = self.tmp / "news-and-markets.yaml"
+        self.feed.write_text(
+            "feed: news-and-markets\noptions:\n"
+            "  news:\n    base-url: ${DRISHTI_NEWS_URL:http://127.0.0.1:9/none}\n    max-items: 2\n"
+            "    retries: 0\n    aliases.Acme: Acme Corp\n"
+            "  quotes:\n    base-url: ${DRISHTI_YFINANCE_URL:http://127.0.0.1:9/none}\n    range: 6mo\n"
+            "    retries: 0\n    timeout-seconds: 1\n", encoding="utf-8")
         self.td = self.tmp / "testdata"
         import publicsnap
         companies = [{"COMPANY_ID": "CO-ACME", "QUOTE_ID": "QUOTE-ACME", "NEWS_ID": "NEWS-Acme", "NEWS_ALL_ID": "NEWS-Acme~all"},
@@ -210,7 +211,8 @@ class DirectCaptureTest(unittest.TestCase):
     def test_a_capture_without_a_server_reads_the_python_sources(self):
         slept: list[float] = []
         out: list[str] = []
-        a = CM.build_parser().parse_args(["--testdata", str(self.td), "--packs", str(self.tmp / "packs"), "--range", "1y"])
+        a = CM.build_parser().parse_args(["--testdata", str(self.td), "--packs", str(self.tmp / "packs"), "--feed-file", str(self.feed),
+                                           "--range", "1y"])
         code = CM.run(a, say=out.append, sleep=slept.append)
         text = "\n".join(out)
         self.assertEqual(code, 2, text)                                    # NOPE is unknown and ODD unreadable: the rest is written
@@ -236,10 +238,13 @@ class DirectCaptureTest(unittest.TestCase):
         self.assertEqual(self.fake.calls["Acme"], 1, "the filtered and the unfiltered read share one web call")
         self.assertTrue(all("(snapshot captured " in n["FETCHED_AT"] and "Google News" in n["SNAPSHOT"] for n in news))
 
-    def test_the_settings_are_the_packs_template(self):
-        s = CM.live_settings(self.tmp / "packs" / CM.PACK, "quote", "5y")
+    def test_the_settings_are_the_feed_files(self):
+        s = CM.live_settings("quote", "5y", self.feed)
         self.assertEqual((s["base-url"], s["range"], s["cache-ttl-seconds"], s["retries"]), (self.fake.quote_url, "5y", 3600, 0))
-        self.assertEqual(CM.live_settings(self.tmp / "packs" / CM.PACK, "news")["max-items"], 2)
+        self.assertEqual(CM.live_settings("news", feed=self.feed)["max-items"], 2)
+        shipped = CM.live_settings("news")                                 # the shipped feed file: every company's other names
+        self.assertEqual((shipped["max-items"], shipped["aliases.Apple"]), (15, "Apple Inc, AAPL, iPhone"))
+        self.assertEqual(CM.live_settings("quote", feed="yahoo-prices")["id-prefix"], "PX-")
 
 
 if __name__ == "__main__":

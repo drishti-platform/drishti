@@ -232,8 +232,8 @@ class Prices(B.Source):
         elif run.a.server:                                   # a running server's us-equities-prices connector
             token = Path(run.a.token_file).expanduser().read_text(encoding="utf-8").strip() if run.a.token_file else os.environ.get("DRISHTI_TOKEN")
             getter = CM.Fetcher(run.a.server, max(2.0, run.a.delay), token, say=run.log).get
-        else:                                                # the Python source, with the settings of the pack's prices template
-            settings = CM.live_settings(COMMITTED, "quote", template="us-equities-prices")
+        else:                                                # the Python source, with the settings of the feed file (options.quotes)
+            settings = CM.live_settings("quote", feed="yahoo-prices")
             getter = CM.Direct({PRICE_KIND: CM.live_source("quote", settings)}, max(2.0, run.a.delay), say=run.log).get
         ids = self.ids(run)
         run.prices = []

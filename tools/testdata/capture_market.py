@@ -64,6 +64,8 @@ PACK = "news-and-markets"
 CONNECTOR = "news-store"                     # the pack's Delta connector that serves the snapshot
 KINDS = {"quote": ("QUOTE_ID", "Yahoo Finance (yfinance connector)"), "news": ("NEWS_ID", "Google News (news connector)")}
 LIVE = {"quote": "yfinance", "news": "news"}                 # kind -> the pack's connector template that holds the source's settings
+FEEDS = ROOT / "config" / "feeds"                             # the feed files: news-and-markets.yaml holds the two sources' settings
+OPTION = {"quote": "quotes", "news": "news"}                 # kind -> the feed file's options block of its source
 PLACEHOLDER = re.compile(r"\$\{[A-Za-z0-9_.-]+:([^{}]*)\}")
 
 
@@ -122,7 +124,7 @@ def stamp(kind: str, doc: dict, captured: datetime) -> dict:
 # ---- the sources ---------------------------------------------------------------------------------------------------------------------
 
 def resolve(value):
-    """A pack template's value with its ${NAME:default} placeholders replaced (innermost first): by the environment variable of
+    """A setting's value with its ${NAME:default} placeholders replaced (innermost first): by the environment variable of
     that name when it is set (DRISHTI_NEWS_URL, DRISHTI_YFINANCE_URL: a mirror), else by the default."""
     if not isinstance(value, str):
         return value
@@ -132,13 +134,16 @@ def resolve(value):
     return value
 
 
-def live_settings(pack_dir: pathlib.Path, kind: str, history: str | None = None, template: str | None = None) -> dict:
-    """The settings of a kind's source: the pack's connector template (pack.yaml, connectors.<name>.settings) with its placeholders at
-    their defaults, the quote history over `history`, and each answer kept for the whole capture (an hour)."""
+def live_settings(kind: str, history: str | None = None, feed: str | pathlib.Path = PACK) -> dict:
+    """The settings of a kind's source: the feed file's options.news or options.quotes (config/feeds/<feed>.yaml, or the file given)
+    with their placeholders resolved, the quote history over `history`, and each answer kept for the whole capture (an hour)."""
     import yaml
-    spec = yaml.safe_load((pack_dir / "pack.yaml").read_text(encoding="utf-8")) or {}
-    c = (spec.get("connectors") or {}).get(template or LIVE[kind]) or {}
-    settings = {str(k): resolve(v) for k, v in (c.get("settings") or {}).items()}
+    path = feed if isinstance(feed, pathlib.Path) else FEEDS / f"{feed}.yaml"
+    spec = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    held = (spec.get("options") or {}).get(OPTION[kind])
+    if not isinstance(held, dict):
+        raise SystemExit(f"{path}: options.{OPTION[kind]} (the settings of the {kind} source) is missing")
+    settings = {str(k): resolve(v) for k, v in held.items()}
     if kind == "quote" and history:
         settings["range"] = history
     settings["cache-ttl-seconds"] = 3600
@@ -313,7 +318,7 @@ def run(a, say=print, sleep=time.sleep) -> int:
     if a.server:
         fetch = Fetcher(a.server, a.delay, token, sleep=sleep, say=say)
     else:
-        fetch = Direct({k: live_source(k, live_settings(pack_dir, k, a.range)) for k in kinds}, a.delay, sleep=sleep, say=say)
+        fetch = Direct({k: live_source(k, live_settings(k, a.range, pathlib.Path(a.feed_file))) for k in kinds}, a.delay, sleep=sleep, say=say)
     captured = datetime.now(timezone.utc).replace(microsecond=0)
     for kind in kinds:
         docs = []
@@ -349,6 +354,7 @@ def add_arguments(p: argparse.ArgumentParser) -> argparse.ArgumentParser:
     p.add_argument("--only", metavar="quote|news", help="one kind only")
     p.add_argument("--testdata", default=str(ROOT / "data" / "testdata"), help="where (default data/testdata)")
     p.add_argument("--packs", default=str(ROOT / "config" / "packs"), help="the packs folder (default config/packs)")
+    p.add_argument("--feed-file", default=str(FEEDS / f"{PACK}.yaml"), help="the feed file that holds the sources' settings (options.news, options.quotes)")
     p.add_argument("--token-file", help="an API token for --server when it has security on (default DRISHTI_TOKEN); never printed")
     p.add_argument("--dry-run", action="store_true", help="list what would be captured; fetch nothing")
     p.add_argument("-q", "--quiet", action="store_true", help="only the summary")

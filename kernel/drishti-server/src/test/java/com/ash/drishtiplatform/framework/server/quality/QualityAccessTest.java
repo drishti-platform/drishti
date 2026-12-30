@@ -53,6 +53,7 @@ import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.ArgumentCaptor;
@@ -65,6 +66,7 @@ import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
  * person who may not open the kind sees no issue, a row-ruled or limited reader never sees a sample key, a masked column's figure never
  * shows, and notices carry no key.
  */
+@Tag("kernel")
 class QualityAccessTest {
 
     private static final LocalDate D = LocalDate.of(2026, 12, 24);

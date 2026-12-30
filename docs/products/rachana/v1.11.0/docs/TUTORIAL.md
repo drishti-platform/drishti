@@ -113,7 +113,7 @@ The `core` library holds ready-made screens ([its page](../libraries/core/README
 
 ```text
 $ rachana studio sutras --data data --port 4500
-studio http://127.0.0.1:4500/  (core 1.0.0, finance 1.0.0; Ctrl+C to stop)
+studio http://127.0.0.1:4500/  (core 1.5.0, finance 1.1.1; Ctrl+C to stop)
 ```
 
 1. Open `http://127.0.0.1:4500/`, choose `overview.sutra.yaml` in **Sutra**.

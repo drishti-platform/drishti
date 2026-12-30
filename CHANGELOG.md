@@ -15,7 +15,7 @@
 -->
 # Changelog
 
-## 2.9.11.i14 (unreleased)
+## 2.9.11.i15 (unreleased)
 
 - **The server no longer fetches news or quotes: the two Java connectors are removed.** The `news` and `yfinance` plugins (and the
   packs' connectors `news`, `yfinance` and `us-equities-prices`) are gone; headlines, quotes and prices are worked out only by the
@@ -45,6 +45,10 @@
   fetch; `DRISHTI_NEWS_URL` and `DRISHTI_YFINANCE_URL` name a mirror. `--server URL` still asks a running server's connectors.
   The tests run against local stand-ins for both sites, and check every figure of the committed snapshot (20 quotes, 71 headline
   documents) against what the Python rules give.
+
+## 2.9.11.i14 (2026-12-30; tag `v2.9.11.i_14`)
+
+- **`doctor --acceptance` asks each kind as the server stores it.** A kind no connector carries (a result the module computes when asked) is skipped as `computed on demand: no stored record` only when its pack declares no connector for it either (a declared connector the server does not list is a warning); a kind its store's layout indexes for search (`search: true` or a type-ahead) is searched; any other stored kind is asked of DATA (`GET /api/v1/data/<kind>` and its count). Searchability and carriers come from the server (its connector list, each connector's effective `layout.<kind>.search`, the DATA list), not from pack files. A store that is running but degraded still fails and now says so with its health text (`is RUNNING, health DEGRADED: <reason>`) instead of "is not running". A store not running is skipped only when every kind it carries is filled by lake feeds on its lake that the server's feed list shows off with no run, and the server shows that lake empty (the store's health says `no such folder`, or no table of the lake exists); a running store is never skipped; a down or empty store fails in every other case. Acceptance fails when a pack did not load, an enabled connector or a store is not running, or a declared check fails. It also asks one record of each kind and reports a kind that returned none as a warning; a warning does not fail acceptance. Each warning is a `[WARN] <check>: <detail>` line, said before the PASS line (`PASS (<n> kind check(s) to review)`) and beside any failure; `--json` carries it as level `warn`. The operations guide says this, and that acceptance is run against the node holding the stores in a distributed placement.
 - **`doctor --acceptance` treats a connector that is off in the settings as skipped, not failed.** A module network feed or other non-store connector that is disabled (its resolved `enabled` false, or offline mode) or not configured shows as `connector <name> skipped: ... off in the settings` (or `not configured`), and a module kind carried only by such feeds is skipped with the connector named; each connector's state is read from `GET /api/v1/admin/connectors`. A store (plugin `lake`, `delta`, `iceberg`, `postgres`, `aerospike`, `files`, `memory`, `duckdb` or `iceberg-external`) is never skipped, whatever its state: one not configured (IDLE) or switched off (for example `DRISHTI_LAKE_ENABLED` false) fails, and the kinds it carries are asked. A connector enabled that failed or did not start, and a connector whose state cannot be read, still fail. The `PASS (kernel only; application check skipped)` label stays for the missing token secret only.
 - **Drill kit follows the engine API and the compute tree.** The drop-in check's recorded host engine API is 0.1.12, the version this host provides; the tools part no longer runs the compute folder, which holds test engines and no Python tests since the compute SDK moved out.
 - **BI catalogue Clear and run Promote work with Elements 5.0.0's form fields.** In Elements 5.0.0 a `<drishti-select>` is itself the form's
@@ -96,8 +100,8 @@
   comes back after it was switched on, starts the connectors it defines at once: before, they stayed "not started" until the next restart. Every
   change of the pack set also brings the data bindings and source systems up to date.
 - **`doctor --acceptance` checks the platform's own state.** With the token secret set it fails on a pack that did not load, a connector of a loaded
-  module that is not running, an open critical `source-down` alert for one, and a kind of a loaded module with no record (searched by its command word,
-  on the kind's latest day when that is not the business date).
+  module that is not running, and an open critical `source-down` alert for one; a kind of a loaded module with no record (searched by its command word,
+  on the kind's latest day when that is not the business date) is reported as a warning.
 - **The screens write the Elements grid's own names (Elements 5.0).** The pivot, the pack and connector designers, the formula editor, the
   notebook, the table charts and the tree rows give their grid columns `agg`, `canGroup`, `canPivot` and `canAggregate`, so the browser
   console shows no "earlier spelling" line. The pivot blocks API (`POST /api/v1/pivot/blocks`) reads a value column's function from `agg`;

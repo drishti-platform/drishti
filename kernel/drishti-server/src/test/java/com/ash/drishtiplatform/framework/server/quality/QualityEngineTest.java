@@ -27,9 +27,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The quality engine over an in-memory reader: each rule word passes, warns, holds and is not-run in words; one pass reads every row rule. */
+@Tag("kernel")
 class QualityEngineTest {
 
     private static final ObjectMapper YAML = new ObjectMapper(new YAMLFactory());

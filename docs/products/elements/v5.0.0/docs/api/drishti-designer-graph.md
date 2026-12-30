@@ -18,7 +18,7 @@
 
 The graph canvas of a designer: nodes with typed ports and directed edges over a node and edge document, on the designer's own command stack, selection and drag hub (connect by drag or by keyboard, delete and reconnect edges, multi-select and align, auto layout by the graph layouts, validation markers keyed by id, outline sync, a minimap), and path-addressed operations a host patches the YAML text with (loaded only by a page that draws a graph)
 
-Bundle `elements/drishti-designer-graph/drishti_designer_graph.js`, global `Drishti.elements.designer_graph`, declarations `elements/drishti-designer-graph/drishti-designer-graph.d.ts`; layer 6, stability [preview](../POLICY.md#stability-tiers), since 4.0.0, bundle 56,072 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-designer-graph/drishti_designer_graph.js`, global `Drishti.elements.designer_graph`, declarations `elements/drishti-designer-graph/drishti-designer-graph.d.ts`; layer 6, stability [preview](../POLICY.md#stability-tiers), since 4.0.0, bundle 56,480 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|

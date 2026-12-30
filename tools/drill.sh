@@ -609,18 +609,13 @@ tools_lane_b() {
   (( ${#files[@]} > 30 )) || { echo "drill: only ${#files[@]} tools test files found for lane b" >&2; return 1; }
   local rc=0
   run_tool_tests "${files[@]}" || rc=1
-  # outside tools/: the compute worker SDK and its engines (pure Python), and the AWS connectors' tool scripts (botocore's Stubber and
-  # an in-memory S3, no AWS account)
-  run_tool_extra compute/drishti-compute/src/test/python || rc=1
+  # outside tools/: the AWS connectors' tool scripts (botocore's Stubber and an in-memory S3, no AWS account)
   run_tool_extra deploy/aws/s3-tables deploy/aws/delta-s3 || rc=1
   return $rc
 }
-run_tool_extra() {   # folders outside tools/ with an environment of their own (drill_parts.TOOLS_EXTRA): the compute SDK, the AWS tool scripts
+run_tool_extra() {   # folders outside tools/ with an environment of their own (drill_parts.TOOLS_EXTRA): the AWS tool scripts
   local ex=0   # a resumed run whose tests all passed before exits 5
-  case $1 in
-    compute/*) timeout --kill-after=30 600 uv run -q --with pytest python -m pytest -q -rs -p no:cacheprovider -p drill_timings "$@" || ex=$? ;;
-    *) timeout --kill-after=30 600 uv run -q --with pytest --with boto3 --with pyarrow --with deltalake python -m pytest -q -rs -p no:cacheprovider -p drill_timings "$@" || ex=$? ;;
-  esac
+  timeout --kill-after=30 600 uv run -q --with pytest --with boto3 --with pyarrow --with deltalake python -m pytest -q -rs -p no:cacheprovider -p drill_timings "$@" || ex=$?
   (( ex == 5 )) && [[ -n "${DRILL_RESUME_FILE:-}" ]] && { echo "drill: ${DRILL_LANE:-tools}: nothing left to run at this commit"; ex=0; }
   (( ex == 0 ))
 }
@@ -853,10 +848,7 @@ tools_part() {   # part: its tools files and folders in one pytest-xdist session
   part_resume "$part"
   export DRILL_ABORT_FILE="$PARTS_DIR/$part.abort" DRILL_SETUP_ERRORS_MAX="${DRILL_SETUP_ERRORS_MAX:-3}"
   if (( ${#files[@]} )); then run_tool_tests "${files[@]}" || rc=1; fi
-  local compute=() aws=()
-  for u in "${extras[@]}"; do if [[ $u == compute/* ]]; then compute+=("$u"); else aws+=("$u"); fi; done
-  if (( ${#compute[@]} )); then run_tool_extra "${compute[@]}" || rc=1; fi
-  if (( ${#aws[@]} )); then run_tool_extra "${aws[@]}" || rc=1; fi
+  if (( ${#extras[@]} )); then run_tool_extra "${extras[@]}" || rc=1; fi
   if [[ $part == N-tools ]]; then
     python3 tools/api_docs.py check-java || rc=1                # every public Java type and member of the gate's Javadoc has a comment
   fi

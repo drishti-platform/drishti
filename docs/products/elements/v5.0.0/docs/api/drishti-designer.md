@@ -18,7 +18,7 @@
 
 The designer kit: the layout canvas over a layout model (grid or flow: place, move, resize with snap, multi-select, align, distribute, z-order, groups, copy and paste, a phone's order, the keys, undo and redo on one command stack), the palette, the inspector (a form from a schema), the outline (drishti-tree's, drag to re-order or re-parent), the YAML pane kept in step with the model both ways (completion and lint from a JSON Schema) and the designer shell (three panes, Visual / YAML / Both, versions, Validate, Preview, History, Impact, Propose for review)
 
-Bundle `elements/drishti-designer/drishti_designer.js`, global `Drishti.elements.designer`, declarations `elements/drishti-designer/drishti-designer.d.ts`; layer 5, stability [preview](../POLICY.md#stability-tiers), since before 3.7.0, bundle 166,815 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-designer/drishti_designer.js`, global `Drishti.elements.designer`, declarations `elements/drishti-designer/drishti-designer.d.ts`; layer 5, stability [preview](../POLICY.md#stability-tiers), since before 3.7.0, bundle 167,813 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|
@@ -2302,8 +2302,8 @@ A step of a designer.
 | `schemaFor` | `function(string[]): ?Object` | the object schema of the selected ids (null: nothing to inspect) |
 | `valuesFor` | `function(string[]): Object` | the values of the selected ids |
 | `[empty='Select an item to see its properties.']` | `string` | what an empty selection says |
-| `[readOnly=false]` | `boolean` |  |
-| `[locale]` | `string` |  |
+| `[readOnly=false]` | `boolean` | show the values and refuse edits |
+| `[locale]` | `string` | the locale the form formats by |
 | `[form]` | `Object` | more options for the Form (widgets, layout, pathAttr: drishti-inputs' FormOptions) |
 | `[head]` | `function(string[], Object): (?Node\|Node[])` | the host's header for the selection (what it is, its actions), drawn in place of the schema's title |
 
@@ -2314,8 +2314,8 @@ An action of a canvas key.
 | Name | Type | Meaning |
 |---|---|---|
 | `type` | `string` | move \| size \| select \| undo \| redo \| copy \| cut \| paste \| duplicate \| delete \| selectAll \| group \| ungroup \| zorder \| open \| escape \| natural \| column |
-| `[dx]` | `number` |  |
-| `[dy]` | `number` |  |
+| `[dx]` | `number` | columns to move or resize by |
+| `[dy]` | `number` | rows to move or resize by |
 | `[dir]` | `string` | select: prev, next, first, last, main, side |
 | `[how]` | `string` | zorder: front, back, forward, backward |
 | `[area]` | `string` | column: main or right |
@@ -2324,8 +2324,8 @@ An action of a canvas key.
 
 | Name | Type | Meaning |
 |---|---|---|
-| `model` | `import('./drishti_layout-model.js').LayoutModel` |  |
-| `selection` | `import('./drishti_selection.js').Selection` |  |
+| `model` | `import('./drishti_layout-model.js').LayoutModel` | the items and their places |
+| `selection` | `import('./drishti_selection.js').Selection` | which items are picked |
 | `[createItem]` | `function(Object): HTMLElement` | grid: the element of a new item (default: a frame with a heading) |
 | `[updateItem]` | `function(Object, HTMLElement): void` | grid: refreshes an item's element after a change |
 | `[removeItem]` | `function(string, HTMLElement): void` | grid: an item's element leaves the canvas (the host lets go of what it drew) |
@@ -2335,7 +2335,7 @@ An action of a canvas key.
 | `[gap=10]` | `number` | grid: the gap between columns and rows |
 | `[keys='move']` | `('move'\|'select')` | the arrows' scheme (keymap) |
 | `[extraKeys]` | `Object` | the host's bindings on top of the scheme |
-| `[readOnly=false]` | `boolean` |  |
+| `[readOnly=false]` | `boolean` | no moves, resizes or deletes |
 | `[resize=true]` | `boolean` | edges to resize by (grid: the corner; flow: the right and bottom edges) |
 | `[hub]` | `import('./drishti_pointer.js').DragHub` | the palette's drags land here |
 | `[dropType]` | `string` | a type of HTML5 drag the canvas takes (its data is JSON) |
@@ -2348,9 +2348,9 @@ Where a drop at a point lands in a flow canvas.
 
 | Name | Type | Meaning |
 |---|---|---|
-| `area` | `string` |  |
+| `area` | `string` | the name of the area the point is in |
 | `id` | `?string` | the item it lands next to (null: the area's end) |
-| `[rel]` | `('before'\|'after')` |  |
+| `[rel]` | `('before'\|'after')` | which side of that item |
 | `[side]` | `boolean` | items share a row there (the line is upright) |
 | `[edge]` | `boolean` | the point is on the item's rim (between items) |
 | `[gap]` | `boolean` | the point is past the area's last item |
@@ -2362,7 +2362,7 @@ An item of a layout.
 
 | Name | Type | Meaning |
 |---|---|---|
-| `id` | `string` |  |
+| `id` | `string` | a unique name for the item |
 | `[x]` | `number` | grid: first column |
 | `[y]` | `number` | grid: first row |
 | `[w]` | `number` | grid: columns |
@@ -2378,11 +2378,11 @@ An item of a layout.
 
 | Name | Type | Meaning |
 |---|---|---|
-| `[mode='grid']` | `('grid'\|'flow')` |  |
-| `[cols=12]` | `number` |  |
+| `[mode='grid']` | `('grid'\|'flow')` | 'grid' places items by column and row; 'flow' stacks them in areas |
+| `[cols=12]` | `number` | how many columns the canvas has |
 | `[maxH=40]` | `number` | grid: the tallest item, in rows (flow: 24) |
-| `[minW=1]` | `number` |  |
-| `[minH=1]` | `number` |  |
+| `[minW=1]` | `number` | the narrowest item, in columns |
+| `[minH=1]` | `number` | the lowest item, in rows |
 | `[minSpan=3]` | `number` | flow: the narrowest item |
 | `[settle=true]` | `boolean` | grid: what a move overlaps goes down |
 | `[areas=['main']` | `string[]` | ] flow: the areas, in order |
@@ -2406,13 +2406,13 @@ An entry of the palette.
 
 | Name | Type | Meaning |
 |---|---|---|
-| `id` | `string` |  |
-| `label` | `string` |  |
+| `id` | `string` | the name the drop carries |
+| `label` | `string` | the words on the entry |
 | `[category]` | `string` | the heading it sits under |
 | `[detail]` | `string` | one line under the label |
 | `[icon]` | `string` | a class for an &lt;i&gt; (the console's icon font) |
 | `[keywords]` | `string[]` | more words the search finds it by |
-| `[disabled]` | `boolean` |  |
+| `[disabled]` | `boolean` | shown, but it cannot be picked or dragged |
 | `[why]` | `string` | why it is disabled, in words |
 | `[payload]` | `Object` | what a drag or an add carries (default: {palette: id}) |
 | `[attrs]` | `Object&lt;string, string&gt;` | the host's own data attributes on the entry's row (data-* only; tutorials and tests find it by them) |
@@ -2426,8 +2426,8 @@ A drop target.
 | `el` | `Element` | where drops land |
 | `[accepts]` | `function(Object): boolean` | whether it takes this payload (default: every one) |
 | `[over]` | `function(number, number, Object): void` | the pointer is over it (clientX, clientY, payload) |
-| `[leave]` | `function(): void` |  |
-| `drop` | `function(number, number, Object): void` |  |
+| `[leave]` | `function(): void` | the drag left the target: take the marker away |
+| `drop` | `function(number, number, Object): void` | the drag was released on the target (x, y, what was dragged) |
 
 ### `ShellAction` : `Object`
 
@@ -2435,31 +2435,31 @@ One of the header's actions.
 
 | Name | Type | Meaning |
 |---|---|---|
-| `id` | `string` |  |
-| `label` | `string` |  |
+| `id` | `string` | the name the event and the host use |
+| `label` | `string` | the words on the button |
 | `[title]` | `string` | the words on hover |
-| `[primary]` | `boolean` |  |
+| `[primary]` | `boolean` | drawn as the main button |
 | `[attrs]` | `Object&lt;string, string&gt;` | the host's data-* attributes (its selectors: data-save) |
 | `[href]` | `string` | a link (View, the item's page): an anchor, never disabled |
 | `[toggle]` | `boolean` | pressed or not (aria-pressed); the "action" event says {id, pressed} |
 | `[pressed]` | `boolean` | a toggle's start |
 | `[choices]` | `Array&lt;{value: string, label: string, disabled: boolean}&gt;` | a choice (a select); the "action" event says {id, value} |
 | `[enabled]` | `boolean` | on from the start (default: off until setActions turns it on) |
-| `[hidden]` | `boolean` |  |
+| `[hidden]` | `boolean` | not drawn |
 
 ### `ShellOptions` : `Object`
 
 | Name | Type | Meaning |
 |---|---|---|
 | `[crumbs]` | `string[]` | where you are (the last one is the group) |
-| `[title]` | `string` |  |
+| `[title]` | `string` | the heading of the designer |
 | `[actions]` | `import('./drishti_shell-parts.js').ShellAction[]` | default SHELL_ACTIONS (a button each; links, toggles and choices too, with the host's data-* attributes) |
 | `[newItems]` | `Array&lt;{id: string, label: string}&gt;` | + New's menu (none: no + New) |
 | `[modes=true]` | `boolean` | the Visual / YAML / Both toggle |
-| `[mode='both']` | `string` |  |
+| `[mode='both']` | `string` | which view shows first: 'visual', 'yaml' or 'both' |
 | `[search]` | `string` | the objects' search placeholder (none: no objects pane) |
 | `[preview=true]` | `boolean` | the right pane |
-| `[label='Designer']` | `string` |  |
+| `[label='Designer']` | `string` | the name for a screen reader |
 | `[rail]` | `Array&lt;{id: string, label: string}&gt;` | the left rail's tabs besides the objects (palette, outline); shell.rail(id) is each tab's element |
 | `[inspector=false]` | `boolean` | an inspector pane (shell.inspector) |
 | `[layout='studio']` | `('studio'\|'side-by-side'\|'terminal')` | the options A, B and C |
@@ -2476,13 +2476,13 @@ One of the header's actions.
 | `[fromYaml]` | `function(string): (*\|Promise&lt;*&gt;)` | the YAML as the model; throws or rejects with {message, line} (default: readYaml) |
 | `[lint]` | `function(string, *): (Array\|Promise&lt;Array&gt;)` | the validator: problems of the text (lint problems, 1-based lines) |
 | `[complete]` | `function(Object): (Array\|Promise&lt;Array&gt;)` | completion (drishti-inputs' hook: {word, line, ch, lineNo, text}) |
-| `[completeAfter]` | `function(string): boolean` |  |
-| `[selection]` | `import('./drishti_selection.js').Selection` |  |
+| `[completeAfter]` | `function(string): boolean` | whether to offer completion after this typed character |
+| `[selection]` | `import('./drishti_selection.js').Selection` | the shared selection: a picked item is marked in the YAML and a clicked line picks it |
 | `[pathOf]` | `function(string): ?string` | an item id's path in the YAML ("pages[0].visuals[2]") |
 | `[idAt]` | `function(string): ?string` | the item id a path names (the deepest path of a clicked line is tried, then its parents) |
 | `[delay=500]` | `number` | ms after typing stops before the YAML is read |
-| `[height=320]` | `number` |  |
-| `[readOnly]` | `boolean` |  |
-| `[label='YAML']` | `string` |  |
+| `[height=320]` | `number` | the editor's height in pixels |
+| `[readOnly]` | `boolean` | show the text and refuse edits |
+| `[label='YAML']` | `string` | the name for a screen reader |
 | `[keys]` | `Object` | the editor's own keys |
-| `[CodeMirror]` | `Object` |  |
+| `[CodeMirror]` | `Object` | the editor class (default window.CodeMirror) |

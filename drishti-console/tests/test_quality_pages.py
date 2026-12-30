@@ -71,7 +71,7 @@ def test_the_page_draws_the_hold_banner_the_rules_and_the_trend(client, backend)
     assert "/static/js/drishti_quality.js" in page and "/static/css/drishti_quality.css" in page
     assert page.index('data-dq-rule="trade id unique"') < page.index('data-dq-rule="desk is known"') < page.index('data-dq-rule="currency is ISO"')
     assert 'data-dq-rule="var-intake"' in page                            # an engine's finding has a row though no rule declares it
-    assert "T-1, T-2" in page and "outside your access" in page            # the keys the server sent, and the words when it hid them
+    assert "T-1, T-2" in page and "not shown for your access" in page            # the keys the server sent, and the words when it hid them
     assert ("results", "trade", "", "2026-12-03", "2026-12-24") in calls  # the trend reads three weeks back
     assert 'aria-current="date"' in page and "✗" in page and "✓" in page
 

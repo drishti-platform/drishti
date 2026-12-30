@@ -18,7 +18,7 @@
 
 The grid's fill handle: a range dragged on as a series (numbers by their step, dates by days) or copied, in four directions, and Ctrl+D and Ctrl+R, one undo step; a lazy part loaded by a grid whose fillHandle option is on
 
-Bundle `elements/drishti-grid-fill/drishti_grid_fill.js`, global `Drishti.elements.grid_fill`, declarations `elements/drishti-grid-fill/drishti-grid-fill.d.ts`; layer 2, stability [stable](../POLICY.md#stability-tiers), since 4.0.0, bundle 13,268 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-grid-fill/drishti_grid_fill.js`, global `Drishti.elements.grid_fill`, declarations `elements/drishti-grid-fill/drishti-grid-fill.d.ts`; layer 2, stability [stable](../POLICY.md#stability-tiers), since 4.0.0, bundle 13,307 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|

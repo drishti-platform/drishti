@@ -256,7 +256,7 @@ public final class IssueService {
      * of a row.
      */
     public Map<String, Object> view(Principal p, Issue i) {
-        boolean limited = entitlements.rowRule(p, i.kind()).isPresent() || entitlements.limited(p, i.kind());
+        boolean limited = entitlements.limitedReader(p, i.kind());     // a row rule, a limited role or node grants short of every node
         boolean masked = i.columns().stream().anyMatch(c -> entitlements.masked(p, c));
         boolean keys = !limited && !masked;
         Map<String, Object> m = new LinkedHashMap<>();

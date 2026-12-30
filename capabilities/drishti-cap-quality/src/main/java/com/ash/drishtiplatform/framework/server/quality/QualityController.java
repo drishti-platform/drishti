@@ -138,13 +138,13 @@ public class QualityController {
 
     /**
      * One result as this reader may see it. A reader no row rule or mask of whose touches the rule sees it whole: the counts, the measured
-     * figure, the limit, the words and the sample keys. A reader with a row rule on the kind (or limited on it) or with a column of the rule
+     * figure, the limit, the words and the sample keys. A reader with a row rule on the kind (or limited on it, or by node grants: {@code Entitlements.limitedReader}) or with a column of the rule
      * masked sees the state, the rule's name and its columns only: no count, no figure, no limit, no key. The run counts every row of the
      * kind and date (not only theirs), and a figure over a masked column is that column's data.
      */
     Map<String, Object> result(Principal p, QualityStore.Stored s) {
         RuleResult r = s.result();
-        boolean limited = entitlements.rowRule(p, s.kind()).isPresent() || entitlements.limited(p, s.kind());
+        boolean limited = entitlements.limitedReader(p, s.kind());     // a row rule, a limited role or node grants short of every node
         boolean masked = r.fields().stream().anyMatch(f -> entitlements.masked(p, f));
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("runId", s.runId());

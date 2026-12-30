@@ -18,7 +18,7 @@
 
 Sequence diagrams: participants, lifelines, events, statuses
 
-Bundle `elements/drishti-tree-sequence/drishti_tree_sequence.js`, global `Drishti.elements.tree_sequence`, declarations `elements/drishti-tree-sequence/drishti-tree-sequence.d.ts`; layer 5, stability [stable](../POLICY.md#stability-tiers), since 3.7.0, bundle 41,330 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-tree-sequence/drishti_tree_sequence.js`, global `Drishti.elements.tree_sequence`, declarations `elements/drishti-tree-sequence/drishti-tree-sequence.d.ts`; layer 5, stability [stable](../POLICY.md#stability-tiers), since 3.7.0, bundle 41,424 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|
@@ -68,7 +68,7 @@ One lifeline as laid out.
 |---|---|---|
 | `id` | `string` | the participant's id, or "group:&lt;name&gt;" for a folded group |
 | `x` | `number` | its centre in pixels |
-| `label` | `string` |  |
+| `label` | `string` | the words at the head of the line |
 | `folded` | `boolean` | a group drawn as one lifeline |
 | `group` | `?string` | the group the participant is in |
 | `badge` | `number` | events inside a folded group (between its own members) |
@@ -79,18 +79,18 @@ One event row as laid out.
 
 | Name | Type | Meaning |
 |---|---|---|
-| `id` | `string` |  |
+| `id` | `string` | the event's id |
 | `y` | `number` | top of its row in pixels |
-| `fromX` | `number` |  |
-| `toX` | `number` |  |
+| `fromX` | `number` | where the arrow starts, in pixels |
+| `toX` | `number` | where the arrow ends, in pixels |
 | `self` | `boolean` | an arrow on its own lifeline |
 | `line` | `string` | 'solid', 'dashed' or 'dotted' |
 | `end` | `string` | 'arrow', 'cross' or 'none' |
 | `glyph` | `string` | the arrow head of the kind ('arrow', 'open', 'dot', 'square', 'none') |
-| `tone` | `?string` |  |
+| `tone` | `?string` | the colour word of the arrow, or null |
 | `label` | `*` | a text or a restricted value |
-| `critical` | `boolean` |  |
-| `selected` | `boolean` |  |
+| `critical` | `boolean` | one of the events listed as critical |
+| `selected` | `boolean` | the picked event |
 | `broken` | `boolean` | the time axis was pushed down here to keep two events apart |
 
 ### `SequenceParticipant` : `Object`
@@ -99,8 +99,8 @@ One participant (a lifeline). Order given is left to right; absent, derived from
 
 | Name | Type | Meaning |
 |---|---|---|
-| `id` | `string` |  |
-| `label` | `string` |  |
+| `id` | `string` | a unique name for the participant |
+| `label` | `string` | the words at the head of its lifeline |
 | `[group]` | `string` | participants with the same group fold into one lifeline when `groups: 'folded'` |
 
 ### `SequenceEvent` : `Object`
@@ -109,16 +109,16 @@ One event (an arrow between two lifelines, or a self event when `to` is absent o
 
 | Name | Type | Meaning |
 |---|---|---|
-| `id` | `string` |  |
+| `id` | `string` | a unique name for the event |
 | `from` | `string` | participant id |
-| `[to]` | `string` |  |
+| `[to]` | `string` | the receiving participant's id |
 | `at` | `number` | time (epoch ms) or an ordinal; ties keep input order |
 | `[kind]` | `string` | a host word, a key of `kinds` |
 | `label` | `string` | may be a restricted value |
 | `[status]` | `string` | a host word, a key of `statuses` |
 | `[tone]` | `string` | a SPAN_TONES member |
-| `[link]` | `string` |  |
-| `[values]` | `Object&lt;string, *&gt;` |  |
+| `[link]` | `string` | where the event leads |
+| `[values]` | `Object&lt;string, *&gt;` | other figures the host keeps with the event |
 
 ### `SequenceOptions` : `Object`
 
@@ -126,16 +126,16 @@ The options of `new Sequence(host, options)` (contract C2 of the wave-2 specs; l
 
 | Name | Type | Meaning |
 |---|---|---|
-| `[participants]` | `SequenceParticipant[]` |  |
-| `events` | `SequenceEvent[]` |  |
+| `[participants]` | `SequenceParticipant[]` | the lifelines, left to right |
+| `events` | `SequenceEvent[]` | the arrows |
 | `[axis]` | `'time'\|'ordinal'` | default 'ordinal' (equal steps in `at` order) |
 | `[kinds]` | `Object&lt;string, {label: string, glyph?: 'arrow'\|'open'\|'dot'\|'square'\|'none'}&gt;` | default one kind, arrow |
-| `[statuses]` | `Object&lt;string, {label: string, tone?: string, line?: 'solid'\|'dashed'\|'dotted', end?: 'arrow'\|'cross'\|'none'}&gt;` |  |
+| `[statuses]` | `Object&lt;string, {label: string, tone?: string, line?: 'solid'\|'dashed'\|'dotted', end?: 'arrow'\|'cross'\|'none'}&gt;` | each status word's look |
 | `[critical]` | `string[]` | event ids drawn emphasised and listed first in the table alternative |
-| `[groups]` | `'open'\|'folded'` |  |
-| `[now]` | `function(): number` |  |
-| `[unit]` | `string` |  |
-| `[density]` | `string` |  |
+| `[groups]` | `'open'\|'folded'` | whether groups start folded |
+| `[now]` | `function(): number` | the clock (default: the machine's) |
+| `[unit]` | `string` | the unit of `at`, when it is not epoch milliseconds |
+| `[density]` | `string` | 'comfortable', 'compact' or 'terminal' |
 | `[live]` | `{throttleMs: number}` | default 200 |
 | `[height]` | `number` | the view's height in pixels (default 420) |
 | `[label]` | `string` | the name of the list for a screen reader (default "Sequence diagram") |

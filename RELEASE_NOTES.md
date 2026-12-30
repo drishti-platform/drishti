@@ -27,7 +27,7 @@ Release date: 2026-12-29. Tag: `v2.9.11.i_13`.
 | Drishti Platform Engines | 0.6.0 | `v0.6.0` |
 | Drishti Math | 0.3.0 | `v0.3.0` |
 | Rachana (language level 1.8) | 1.10.1 | `v1.10.1` |
-| Drishti Elements | 4.2.1 | `v4.2.1` |
+| Drishti Elements | 5.0.0 | `v5.0.0` |
 | Drishti Lake | 0.11.1 | `v0.11.1` |
 | Drishti Tools | 1.3.0 | `v1.3.0` |
 | Drishti Risk | 0.6.0 | `v0.6.0` |
@@ -79,7 +79,7 @@ Release date: 2026-12-17. Tag: `v2.9.11.i_11.3`. A patch of i11.2: **ISDA SIMM i
 | Drishti (this framework) | 2.9.11.i11.3 | `v2.9.11.i_11.3` |
 | Drishti Risk | 0.4.0 | `v0.4.0` |
 | Drishti Banking | 1.4.0 | `v1.4.0` |
-| Drishti Elements | 4.1.0 | `v4.1.0` |
+| Drishti Elements | 5.0.0 | `v5.0.0` |
 | Drishti Rūpaka | 0.11.0 | `v0.11.0` |
 
 Elements 4.1.1 (four comment and fixture texts) is tagged but not re-vendored here; the framework keeps vendoring 4.1.0.
@@ -98,7 +98,7 @@ Release date: 2026-12-15. Tag: `v2.9.11.i_11`.
 | Drishti Platform Engines | 0.4.0 | `v0.4.0` |
 | Drishti Math | 0.2.0 | `v0.2.0` |
 | Rachana (language level 1.8) | 1.9.0 | `v1.9.0` |
-| Drishti Elements | 4.1.0 | `v4.1.0` |
+| Drishti Elements | 5.0.0 | `v5.0.0` |
 | Drishti Lake | 0.10.0 | `v0.10.0` |
 | Drishti Tools | 1.2.0 | `v1.2.0` |
 | Drishti Risk | 0.3.0 | `v0.3.0` |
@@ -155,7 +155,7 @@ The figures are held: Drishti Banking on this release answers VaR 99% 167,372,69
 | Drishti AI (optional add-on) | 0.9.0 | `v0.9.0` |
 | Drishti Platform Engines | 0.3.0 | `v0.3.0` |
 | Rachana (language level 1.7) | 1.8.0 | `v1.8.0` |
-| Drishti Elements | 4.0.1 | `v4.0.1` |
+| Drishti Elements | 5.0.0 | `v5.0.0` |
 | Drishti Lake | 0.9.6 | `v0.9.6` |
 | Drishti Tools | 1.2.0 | `v1.2.0` |
 | GenUI sample | 1.3.0 | `v1.3.0` |
@@ -225,7 +225,7 @@ i10a is a pre-1.0 line for the new products (Drishti API, Drishti AI and Rūpaka
 | Drishti AI (optional add-on) | 0.9.0 | `v0.9.0` |
 | Drishti Platform Engines | 0.2.0 | `v0.2.0` |
 | Rachana (language level 1.6) | 1.7.0 | `v1.7.0` |
-| Drishti Elements | 3.8.1 | `v3.8.1` |
+| Drishti Elements | 5.0.0 | `v5.0.0` |
 | Drishti Lake | 0.9.5 (only the coordinates change: the group id rename of wave 0) | `v0.9.5` |
 | Drishti Tools | 1.2.0 | `v1.2.0` |
 | GenUI sample | 1.2.2 | `v1.2.2` |

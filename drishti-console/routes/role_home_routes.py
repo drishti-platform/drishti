@@ -43,7 +43,7 @@ MODULE_ID = re.compile(r"^[a-z0-9][a-z0-9_]{0,63}$")    # the kernel's ModuleIds
 
 
 def _lens_home(request: Request, named: str = "") -> dict:
-    """What the server needs to pick the Home: ``home``, the Home the page names (``/home/<id>``: a module's landing; ``?home=<id>`` on the page's
+    """What the server needs to pick the Home: ``home``, the Home the page names (``/home/:id``: a module's landing; ``?home=<id>`` on the page's
     own actions), shown whatever the person's start Home or an administrator's "View as" is (and refused when it is not offered); ``lens``, the
     Home the person's lens opens (``home.home`` of the lens's file), the default start for a person who has not chosen one of their own."""
     from routes.edition_routes import edition_of

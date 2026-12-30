@@ -18,7 +18,7 @@
 
 Forms from a schema with four eyes, the guarded action, column mapping, a page's own fields upgraded
 
-Bundle `elements/drishti-inputs-forms/drishti_inputs_forms.js`, global `Drishti.elements.inputs_forms`, declarations `elements/drishti-inputs-forms/drishti-inputs-forms.d.ts`; layer 4, stability [stable](../POLICY.md#stability-tiers), since 3.7.0, bundle 92,843 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-inputs-forms/drishti_inputs_forms.js`, global `Drishti.elements.inputs_forms`, declarations `elements/drishti-inputs-forms/drishti-inputs-forms.d.ts`; layer 4, stability [stable](../POLICY.md#stability-tiers), since 3.7.0, bundle 93,523 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|
@@ -651,7 +651,7 @@ Returns `void`.
 | `[value]` | `Object&lt;string, string&gt;` | the mapping to start from; local columns left out start on a column of their name when there is one |
 | `[autoMatch=true]` | `boolean` | start unmapped local columns on the column of the same name |
 | `[unique=false]` | `boolean` | a caller's column may be used for one local column only |
-| `[disabled=false]` | `boolean` |  |
+| `[disabled=false]` | `boolean` | every column select is turned off: the mapping is shown and cannot be changed |
 | `[label]` | `string` | names the table |
 | `[emptyLabel='(not mapped)']` | `string` | the select's words for no column |
 
@@ -693,10 +693,10 @@ A custom widget: draws a field's control. Returns its element and, as it can, se
 | `[value]` | `Object` | the starting value (default: the schema's defaults) |
 | `[onSubmit]` | `function(Object): (Promise&lt;*&gt;\|*)` | the value, when it is valid (and there are no four eyes) |
 | `[check]` | `function(Object): Promise&lt;Object&lt;string, string&gt;&gt;` | the server's checks: problems by path |
-| `[fourEyes]` | `FourEyes` |  |
-| `[submitLabel='Save']` | `string` |  |
+| `[fourEyes]` | `FourEyes` | sends the change as a proposal for a second person to approve instead of saving it |
+| `[submitLabel='Save']` | `string` | the words on the submit button |
 | `[doneText='Saved']` | `string` | what the form says once onSubmit answered ('': nothing, for a page that shows the answer itself, such as a check) |
-| `[readOnly=false]` | `boolean` |  |
+| `[readOnly=false]` | `boolean` | the values are shown and cannot be changed |
 | `[layout='stacked']` | `('stacked'\|'columns'\|'inline')` | inline: the fields side by side in a row (a filter bar's search and lists) |
 | `[locale]` | `string` | how numbers are read and shown |
 | `[live=false]` | `boolean` | no Save or Reset: each change is the host's at once (a designer's inspector, a property pane) |
@@ -709,7 +709,7 @@ A custom widget: draws a field's control. Returns its element and, as it can, se
 | `[submitHook]` | `string` | a data attribute on the submit button ("lookup-go" is data-lookup-go), for tutorials and tests |
 | `[resetButton=true]` | `boolean` | the Reset button |
 | `[cancelLabel]` | `string` | a Cancel button with these words (after Submit; no checks, no validation): it emits cancel {values} and calls onCancel with the values as they are |
-| `[onCancel]` | `function(Object): *` |  |
+| `[onCancel]` | `function(Object): *` | called with the values as they are when the Cancel button is pressed |
 | `[submits]` | `Array&lt;{id: string, label: string, tone?: string, primary?: boolean}&gt;` | named submit actions in place of the one button (Approve, Reject, Save draft): each is a button that validates and submits as that action; the primary one (default: the first) is what Enter does; onSubmit(values, id) and the submitted event carry the id |
 
 ### `PreviewItem` : `Object`

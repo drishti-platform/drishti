@@ -39,6 +39,6 @@ a data issue is drawn by a library Sutra, no bespoke list; the drawer keeps the 
 - [ ] Card frames show the same pill.
 - [x] Issues (3A): the detail drawer pushes the grid on a desktop; State column stays visible; full screen on a phone.
 - [x] Data quality and Issues pages (`/quality`, `/issues`) are drawn from the quality and issues APIs (records of their own for quality results and data issues come later, with their access rules); actions only through those APIs; refusals in the server's words.
-- [ ] "See rows" opens the Data view under the reader's row rules and masks; counts say "some may be outside your access" for a row-ruled reader.
+- [ ] "See rows" opens the Data view under the reader's row rules and masks; a reader with a row rule on the kind or a masked column of the rule sees no count, figure or key (the server sends `countsHidden: true`).
 - [ ] Dark and light themes, phone width, keyboard operable (popover takes focus, Esc closes), static asset names `drishti_*`.
 - [x] One browser test at phone width (`drishti-console/tests/test_quality_phone_browser.py`).

@@ -259,14 +259,14 @@
     return writableP;
   };
   /**
-   * A choice drawn with drishti-inputs' Select: a <drishti-select> carrying attrs (the hooks, an id, a name for a plain form, the class
-   * studio-select unless another is given). items: values, [value, label] pairs or {value, label, disabled, group}; value picks one (else
+   * A choice drawn with drishti-inputs' Select: a <drishti-select> carrying attrs (the hooks, an id, a name, the class
+   * studio-select unless another is given; with a name, form.elements[name] is the element itself). items: values, [value, label] pairs or {value, label, disabled, group}; value picks one (else
    * the first). A pick fires change on the element as a native select's did; el.value reads and sets it, el.component.setOptions(items,
    * value) fills it again.
    */
   B.select = function (attrs, items, value, more) {
     const a = Object.assign({ class: 'studio-select' }, attrs);
-    return window.Drishti.elements.inputs_core.selectElement(document, Object.assign({ options: items || [], value: value === null ? undefined : value, label: a['aria-label'] || a.title, name: a.name }, more || {}), a);
+    return window.Drishti.elements.inputs_core.selectElement(document, Object.assign({ options: items || [], value: value === null ? undefined : value, label: a['aria-label'] || a.title }, more || {}), a);   // the name stays on the element only (a name option would add a hidden input of the same name)
   };
   /** Fills a <drishti-select> with those workspaces (value `me` for the personal one, the id otherwise); `want` picks one when it is among them. */
   B.fillWorkspaces = function (select, want) {

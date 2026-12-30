@@ -18,7 +18,7 @@
 
 The grid's charts: a chart docked beside or under the grid, linked to its last range or to its pivot, with a settings pane; a mark of a pivot chart filters the grid; the picture comes down as a PNG or an SVG; a lazy part loaded by a grid whose charts option is on
 
-Bundle `elements/drishti-grid-charts/drishti_grid_charts.js`, global `Drishti.elements.grid_charts`, declarations `elements/drishti-grid-charts/drishti-grid-charts.d.ts`; layer 4, stability [stable](../POLICY.md#stability-tiers), since 4.0.0, bundle 19,130 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-grid-charts/drishti_grid_charts.js`, global `Drishti.elements.grid_charts`, declarations `elements/drishti-grid-charts/drishti-grid-charts.d.ts`; layer 4, stability [stable](../POLICY.md#stability-tiers), since 4.0.0, bundle 19,294 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|

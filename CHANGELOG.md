@@ -24,8 +24,45 @@
   its kind, else the definition for every kind, else the value is plain data. Two definitions for every kind that name different kinds are still
   refused, and the message says to give the field `scope: pack`. Packs that set no scope behave as before.
 
-## 2.9.11.i14 (unreleased)
+## 2.9.11.i14 (2026-12-30; tag `v2.9.11.i_14`)
 
+- **`doctor --acceptance` asks each kind as the server stores it.** A kind no connector carries (a result the module computes when asked) is skipped as `computed on demand: no stored record` only when its pack declares no connector for it either (a declared connector the server does not list is a warning); a kind its store's layout indexes for search (`search: true` or a type-ahead) is searched; any other stored kind is asked of DATA (`GET /api/v1/data/<kind>` and its count). Searchability and carriers come from the server (its connector list, each connector's effective `layout.<kind>.search`, the DATA list), not from pack files. A store that is running but degraded still fails and now says so with its health text (`is RUNNING, health DEGRADED: <reason>`) instead of "is not running". A store not running is skipped only when every kind it carries is filled by lake feeds on its lake that the server's feed list shows off with no run, and the server shows that lake empty (the store's health says `no such folder`, or no table of the lake exists); a running store is never skipped; a down or empty store fails in every other case. Acceptance fails when a pack did not load, an enabled connector or a store is not running, or a declared check fails. It also asks one record of each kind and reports a kind that returned none as a warning; a warning does not fail acceptance. Each warning is a `[WARN] <check>: <detail>` line, said before the PASS line (`PASS (<n> kind check(s) to review)`) and beside any failure; `--json` carries it as level `warn`. The operations guide says this, and that acceptance is run against the node holding the stores in a distributed placement.
+- **`doctor --acceptance` treats a connector that is off in the settings as skipped, not failed.** A module network feed or other non-store connector that is disabled (its resolved `enabled` false, or offline mode) or not configured shows as `connector <name> skipped: ... off in the settings` (or `not configured`), and a module kind carried only by such feeds is skipped with the connector named; each connector's state is read from `GET /api/v1/admin/connectors`. A store (plugin `lake`, `delta`, `iceberg`, `postgres`, `aerospike`, `files`, `memory`, `duckdb` or `iceberg-external`) is never skipped, whatever its state: one not configured (IDLE) or switched off (for example `DRISHTI_LAKE_ENABLED` false) fails, and the kinds it carries are asked. A connector enabled that failed or did not start, and a connector whose state cannot be read, still fail. The `PASS (kernel only; application check skipped)` label stays for the missing token secret only.
+- **Drill kit follows the engine API and the compute tree.** The drop-in check's recorded host engine API is 0.1.12, the version this host provides; the tools part no longer runs the compute folder, which holds test engines and no Python tests since the compute SDK moved out.
+- **BI catalogue Clear and run Promote work with Elements 5.0.0's form fields.** In Elements 5.0.0 a `<drishti-select>` is itself the form's
+  field under its name, with no hidden input. The catalogue's Clear now resets every filter by its name, so the Endorsement filter clears
+  as well and every report shows again. The BI Select helper puts the name on the element only, so Promote sends the target you choose.
+  A quick file check (`test_form_associated_guard.py`) fails when a console script gives a Select its name twice, or resets a form through
+  its native inputs only.
+- **Console test records follow the capability statement and Elements 5.0.0.** The committed page captures of the shadow comparison
+  (`drishti-console/tests/fixtures/pages`) carry the Help menu's *Capability statement* entry, the Internal section's blurb and its guide
+  where they still held the earlier internal page; the world snapshots are recorded again for the gallery and playground of the Elements
+  5.0.0 release tree and the Help centre's new pages. The data quality guide names the API reference in a sentence, so its link is
+  a comfortable target on a phone.
+- **The embed route serves the minified bundles of Elements 5.0.0** (`drishti_<library>.min.js` beside each library), and the renderer's sheet
+  turns the high-contrast tokens' repeated `:root` into both host forms, so they outrank a theme inside an embedded view as on the page
+  (`tools/render_sheet.py` run again).
+- **A closed server leaves data quality's mark behind no more.** The quality mark source that data quality installs at start is taken out
+  again when its service closes, so a closed server context (a test's, or an embedded one) is collectable; before, the mark source kept
+  the last closed context reachable. A ready load's steps name the `quality` step between `verify` and `alerts` in the data guide.
+- **A quality `pattern` rule searches the value.** The pattern's own anchors decide how much of the value it covers: `^CP-` checks a
+  prefix, `^[A-Z]{2}$` the whole value, an unanchored pattern any part, as a contract's JSON Schema `pattern` and the contract tools
+  read it. The data quality guide's examples use the shipped `counterparty` kind, and its limitations say how `unique` meets copies of a
+  key within one load.
+- **A worker engine is handed the host's whole hot file only when the caller sees every node.** Besides no row rule, no site `where` and no
+  masked field, the caller's node grants on the engine must be absent or `all`; a caller limited by node grants alone gets a written copy of
+  their own rows, as a caller with a row rule does.
+- **Leasing several dates is a setting, off as shipped.** `drishti.engine-lib.lease-several-dates` (default `false`): on, an input read over
+  several dates is handed over as each date's hot file, all dates or none; off, it is written for the engine.
+- **A role listed under the node grants never sees more than its entries.** A role with an entry that names no usable node now sees no node
+  (the server log says why, once per role); before, it was treated as unlisted, which `access.grants.unlisted: all` made every node.
+- **Elements 5.0.0 is vendored** (`vendor/drishti-elements/5.0.0/`, replacing 4.2.1; the renderer folder is `static/render/5.0.0/`; the release
+  tree of commit d541b6e2, prepared, not tagged yet). The grid's compatibility adapter is gone from the tree (no console page loaded it); twenty-two grid
+  names are clearer, the earlier ones still work until 6.0.0 (no console page writes one); the tree adds the libraries `drishti-inputs-more`,
+  `drishti-kits`, `drishti-locale-hi`, `drishti-math` and `drishti-math-finance`, minified bundles with source maps and `THIRD-PARTY-NOTICES.txt`.
+  The filters library now draws its what-if slider and stepper with `drishti-inputs-more`, so every page that loads the filters bundle by hand
+  (the console's base page) loads `drishti_inputs_more.js` and its sheet before it; the renderer's sheet adopts that sheet too. Nothing else on a
+  page changes.
 - **A module's menu entry and landing link open the module's own Home.** `/home/<id>` (a module's landing from the module menu or a
   landing-page link) shows that Home whatever the person's start Home is, and for an administrator whatever Home they view as; before, an
   administrator viewing as Risk manager saw the Risk manager Home instead of the module's cards. A Home that is not offered is refused, never
@@ -41,8 +78,8 @@
   comes back after it was switched on, starts the connectors it defines at once: before, they stayed "not started" until the next restart. Every
   change of the pack set also brings the data bindings and source systems up to date.
 - **`doctor --acceptance` checks the platform's own state.** With the token secret set it fails on a pack that did not load, a connector of a loaded
-  module that is not running, an open critical `source-down` alert for one, and a kind of a loaded module with no record (searched by its command word,
-  on the kind's latest day when that is not the business date).
+  module that is not running, and an open critical `source-down` alert for one; a kind of a loaded module with no record (searched by its command word,
+  on the kind's latest day when that is not the business date) is reported as a warning.
 - **The screens write the Elements grid's own names (Elements 5.0).** The pivot, the pack and connector designers, the formula editor, the
   notebook, the table charts and the tree rows give their grid columns `agg`, `canGroup`, `canPivot` and `canAggregate`, so the browser
   console shows no "earlier spelling" line. The pivot blocks API (`POST /api/v1/pivot/blocks`) reads a value column's function from `agg`;
@@ -78,9 +115,10 @@
   `/api/v1/quality/...` and `/api/v1/issues...`, the commands `drishti.py quality ...` and `drishti.py issues ...`, the permissions `quality:run`,
   `quality:hold`, `quality:release` and `issues:manage`, the settings `drishti.quality.*`, the tables `quality_result`, `quality_hold` and
   `data_issue` (created at start), and the capability module `drishti-cap-quality`. The contract check refuses a shipped `on-fail: hold`.
-  A reader with a row rule or limit on the kind, or with a column of the rule masked, sees a result's or issue's state, rule and columns with
+  A reader with a row rule or limit on the kind, node grants short of every node on an engine that reads it, or with a column of the rule masked, sees a result's or issue's state, rule and columns with
   `countsHidden: true`: no count, figure, limit or key (a run counts every row of the kind and date). The mark on every answer, the notices and a
-  rule's hold reason carry no count or figure for anyone: a rule's hold says the rule's name only.
+  rule's hold reason carry no count or figure for anyone: a rule's hold says the rule's name only. The loads list and a load leave out
+  a load's row counts for a row-ruled or limited reader; load notices go only to people who may open the kind whole.
 - **Data quality and Issues pages** (Watch → Data quality, Watch → Issues). The Data quality page of a kind and date: Check again, Place a hold,
   the hold banner with Release (a dialog with the reason and the four-eyes note; a sheet on a phone), the last ten business dates, one rules table with
   each rule's trend, the history. The Issues inbox: chips (open and acknowledged, mine, overdue, resolved, waived), one table overdue first, the chosen

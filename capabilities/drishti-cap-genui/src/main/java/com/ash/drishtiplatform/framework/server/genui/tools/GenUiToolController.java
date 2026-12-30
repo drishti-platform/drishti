@@ -91,6 +91,7 @@ public class GenUiToolController {
         limits.put("pages", check.limits().pages());
         limits.put("panels_per_page", check.limits().panels());
         limits.put("files", check.limits().files());
+        limits.put("file_bytes", check.limits().fileBytes());           // review S15 R2: the largest file of an application folder
         limits.put("code_panels_per_page", check.limits().codePanels());
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("layers", on);

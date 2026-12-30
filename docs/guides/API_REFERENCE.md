@@ -3125,7 +3125,7 @@ codes, never a value or a script.
 
 | Method | Path | Notes |
 |---|---|---|
-| `GET` | `/genui/language` | the caller's card facts: `{layers[], kinds[], ai: on\|off, limits: {pages, panels_per_page, files, code_panels_per_page}, permissions[]}` (`permissions`: those the caller holds among the ones their applications name, and `genui:code`; a driven session's reader starts with these). A token needs `genui:use`. A layer that is not usable for the caller is absent. A read |
+| `GET` | `/genui/language` | the caller's card facts: `{layers[], kinds[], ai: on\|off, limits: {pages, panels_per_page, files, file_bytes, code_panels_per_page}, permissions[]}` (`permissions`: those the caller holds among the ones their applications name, and `genui:code`; a driven session's reader starts with these). A token needs `genui:use`. A layer that is not usable for the caller is absent. A read |
 | `GET` | `/genui/elements` | `query`, `limit` (1 to 25), `library`: `{results[{kind, label, library, doc, props[], events[], bind[], data[]}], count}`; with the elements layer not usable for the caller `{results: [], count: 0, error: {code: RGK-214}}`. A read |
 | `GET` | `/genui/elements/{kind}` | one offered kind: `{found: true, kind, label, library, tag, stability, doc, props{}, code_only[], events[], event_detail{}, bind{}, data[], alt, when, schema?}`; a kind not offered `404` naming the Core construct to write. A read |
 | `POST` | `/genui/streams` | body `{head, plan?, title?}`: opens a stream as the caller. `{board, accepted, state, streaming, problems[], held[]?}`, never an op. `403 RGK-215` with AI off; `429 RGK-196` beyond `drishti.genui.streams.max-open`. A token needs `genui:use` |

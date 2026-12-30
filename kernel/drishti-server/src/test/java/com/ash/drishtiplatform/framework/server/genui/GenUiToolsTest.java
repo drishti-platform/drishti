@@ -246,6 +246,28 @@ class GenUiToolsTest {
         assertThat(s.keptBytes()).isLessThanOrEqualTo(GenUiStreamsAccess.maxStreamBytes());
     }
 
+    @Test
+    void finishedStreamsGiveWayBeforeAnOpenOneLosesOps() {
+        GenUiStreams s = streams(2, true);                              // review S15 R2: the node's budget full of finished streams
+        inflate.set(400);
+        for (int k = 0; k < 10; k++) {
+            String id = String.valueOf(s.begin(ANA, head()).get("board"));
+            for (int i = 0; i < 10; i++) {
+                s.panel(ANA, id, panel("p" + i, "z".repeat(1000) + k + "-" + i));
+            }
+            s.end(ANA, id);
+        }
+        assertThat(s.openCount()).isZero();
+        String fresh = String.valueOf(s.begin(ANA, head()).get("board"));
+        for (int i = 0; i < 3; i++) {
+            s.panel(ANA, fresh, panel("q" + i, "w".repeat(1000) + i));
+        }
+        GenUiStreams.Ops ops = s.ops(ANA, fresh, 0);
+        assertThat(ops.from()).as("the open stream kept every op").isZero();
+        assertThat(ops.ops()).hasSize((int) ops.next());
+        assertThat(s.keptBytes()).isLessThanOrEqualTo(32L * 1024 * 1024);
+    }
+
     /** The bounds the tests read (package-private constants of the tools package). */
     static final class GenUiStreamsAccess {
         static long keepEndedMs() {

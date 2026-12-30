@@ -70,6 +70,7 @@ public final class GenUiStreams {
         long first;                                         // the number of the oldest op kept
         long bytes;
         long endedAt = -1;
+        boolean gone;                                       // forgotten: its bytes are no longer the node's
         String state = "open";
 
         Open(String id, String owner, StreamAssembler asm, String title) {
@@ -302,6 +303,12 @@ public final class GenUiStreams {
         for (Map<String, Object> op : step.ops()) {
             int size = size(op);
             synchronized (this) {
+                if (o.gone) {
+                    continue;
+                }
+                if (nodeBytes + size > MAX_NODE_BYTES) {
+                    dropEnded(o, size);                     // finished streams give way to open ones before an open one loses ops (review S15 R2)
+                }
                 while (!o.ops.isEmpty() && (o.ops.size() >= MAX_OPS || o.bytes + size > MAX_STREAM_BYTES || nodeBytes + size > MAX_NODE_BYTES)) {
                     o.ops.pollFirst();
                     int gone = o.sizes.pollFirst();
@@ -321,11 +328,30 @@ public final class GenUiStreams {
         }
     }
 
+    /** Forgets finished streams other than {@code keeping}, the longest finished first, until {@code size} more bytes fit; holds this lock. */
+    private void dropEnded(Open keeping, int size) {
+        List<Open> ended = new ArrayList<>(open.values().stream().filter(x -> x != keeping && x.endedAt >= 0 && !x.gone).toList());
+        ended.sort(java.util.Comparator.comparingLong(x -> x.endedAt));
+        for (Open x : ended) {
+            if (nodeBytes + size <= MAX_NODE_BYTES) {
+                return;
+            }
+            if (open.remove(x.id, x)) {
+                nodeBytes -= x.bytes;
+                x.bytes = 0;
+                x.gone = true;
+            }
+        }
+    }
+
     private void forget(Open o) {
         if (open.remove(o.id, o)) {
             synchronized (o) {
                 synchronized (this) {
-                    nodeBytes -= o.bytes;
+                    if (!o.gone) {
+                        nodeBytes -= o.bytes;
+                    }
+                    o.gone = true;
                 }
                 o.ops.clear();
                 o.sizes.clear();

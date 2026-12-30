@@ -75,6 +75,8 @@ class GenUiToolsFrontDoorTest {
         assertThat(card.path("kinds").size()).isZero();
         assertThat(card.path("ai").asText()).isEqualTo("off");
         assertThat(card.path("limits").path("pages").asInt()).isEqualTo(12);
+        assertThat(card.path("limits").path("file_bytes").asInt()).as("review S15 R2: the card says the largest file").isPositive();
+        assertThat(card.path("permissions").isArray()).isTrue();
 
         JsonNode search = call(get("/api/v1/genui/elements?query=chart"), maya, null, 200);
         assertThat(search.path("error").path("code").asText()).isEqualTo("RGK-214");

@@ -473,8 +473,10 @@ def module_packs_of(modules: list[str], resolution=None) -> dict[str, list[pathl
 def platform_checks(server: str, user: str, cmd, env=None, module_packs: dict | None = None, opener=None) -> list[dict]:
     """The platform's own state after a start or an upgrade, beyond what a module declares, asked of the server as the administrator:
     every pack loaded (Health's ``packsNotLoaded``); every connector of a loaded module's packs running (Health's ``connectorsDown`` and
-    ``connectorsOff`` of those packs); no open critical ``source-down`` alert for one of them; and one record of each kind of a loaded
-    module's packs, asked by its command word (a search ``<WORD>`` answers at least one row). One result per finding, or one ``ok`` per kind."""
+    ``connectorsOff`` of those packs), except one that is off in the settings or not configured (``off_reason``: a skip, never a fault, as
+    every module starts with no network or outside service); no open critical ``source-down`` alert for one of them; and one record of each
+    kind of a loaded module's packs, asked by its command word (a search ``<WORD>`` answers at least one row), except a kind whose every
+    connector is off that way. One result per finding, or one ``ok`` per kind."""
     import yaml
     op = opener or _opener()
     srv = server.rstrip("/")
@@ -502,6 +504,9 @@ def platform_checks(server: str, user: str, cmd, env=None, module_packs: dict | 
             return out + [_a("fail", "module packs", f"the loaded modules' packs could not be read: {str(e)[:200]}", cmd("build", "jar"))]
     manifests = {m: [yaml.safe_load(pathlib.Path(f).read_text(encoding="utf-8")) or {} for f in files] for m, files in module_packs.items()}
     rows = {str(r.get("name")): r for r in health.get("packs") or [] if isinstance(r, dict)}
+    code, listed = get("/api/v1/admin/connectors")                     # each connector's own state: Health's connectorsOff cannot tell off from failed
+    states = {str(c.get("name")): c for c in (listed.get("connectors") or [] if code == 200 and isinstance(listed, dict) else []) if isinstance(c, dict)}
+    off: dict[str, str] = {}                                         # {connector: why it is skipped}
     connectors: dict[str, str] = {}
     for module, docs in manifests.items():
         for doc in docs:
@@ -513,8 +518,14 @@ def platform_checks(server: str, user: str, cmd, env=None, module_packs: dict | 
                 continue
             for c in row.get("connectors") or []:
                 connectors[str(c)] = module
-            for c in [*(row.get("connectorsDown") or []), *(row.get("connectorsOff") or [])]:
-                out.append(_a("fail", f"connector {c}", f"of the module {module} (pack {pack}) is not running", status))
+            for c in dict.fromkeys([*(row.get("connectorsDown") or []), *(row.get("connectorsOff") or [])]):
+                why = off_reason(str(c), states.get(str(c)), row.get("connectorsNotConfigured") or [])
+                if why:
+                    off[str(c)] = why
+                    out.append(_a("skip", f"connector {c}", f"of the module {module} (pack {pack}): {why}"))
+                else:
+                    said = "" if states else " (its state could not be read: GET /api/v1/admin/connectors answered HTTP " + str(code) + ")"
+                    out.append(_a("fail", f"connector {c}", f"of the module {module} (pack {pack}) is not running{said}", status))
     code, alerts = get("/api/v1/alerts")
     for a in alerts if code == 200 and isinstance(alerts, list) else []:
         text = json.dumps(a)
@@ -527,9 +538,15 @@ def platform_checks(server: str, user: str, cmd, env=None, module_packs: dict | 
             for word, d in (doc.get("mnemonics") or {}).items():
                 if isinstance(d, dict) and d.get("kind"):
                     words.setdefault(str(d["kind"]), str(word))
+            carriers = kind_connectors(doc, states)
             for kind in doc.get("kinds") or []:
                 word = words.get(str(kind))
                 if not word:
+                    continue
+                by = carriers.get(str(kind)) or []
+                if by and all(c in off for c in by):                 # nothing that runs carries the kind: no record is asked
+                    out.append(_a("skip", f"{word} {kind}", "no record asked: its connector(s) " + ", ".join(f"{c} ({off[c]})" for c in by)
+                                  + f" of the module {module}"))
                     continue
                 code, found = get("/api/v1/search?q=" + urllib.parse.quote(word))
                 n = len(found.get("rows") or []) if code == 200 and isinstance(found, dict) else 0
@@ -542,6 +559,40 @@ def platform_checks(server: str, user: str, cmd, env=None, module_packs: dict | 
                               f"no record of the module {module}'s kind {kind} (search {word}{said}: HTTP {code}, no row"
                               + (f"; {found.get('matched')} listed, partial" if isinstance(found, dict) and found.get("partial") else "") + ")",
                               "" if n else status))
+    return out
+
+
+#: a connector's state (``GET /api/v1/admin/connectors``) that is off by the settings, never a fault: {state: what the skip line says}
+OFF_STATES = {"DISABLED": "off in the settings", "OFFLINE": "off in the settings (offline mode)", "IDLE": "not configured"}
+
+
+def off_reason(name: str, state: dict | None, not_configured: list) -> str:
+    """Why the connector ``name``, not running, is skipped rather than failed; "" when it counts as a failure. Skipped: one with nothing
+    defined (Health's ``connectorsNotConfigured`` of its pack), one whose state is DISABLED, OFFLINE or IDLE, or one not loaded whose
+    resolved ``enabled`` is false. Failed: one enabled that failed or did not start, one waiting for approval, and one whose state is unknown."""
+    if name in not_configured:
+        return "not configured"
+    if not isinstance(state, dict):
+        return ""
+    s = str(state.get("state") or "")
+    if s in OFF_STATES:
+        return OFF_STATES[s]
+    if s == "NOT_LOADED" and state.get("enabled") is False:
+        return OFF_STATES["DISABLED"]
+    return ""
+
+
+def kind_connectors(doc: dict, states: dict) -> dict[str, list[str]]:
+    """{kind: the connectors of the pack ``doc`` that carry it}: each connector's ``kinds`` as the pack declares them and as the server lists
+    them. A connector switched off whose kinds other connectors serve (the server's ``servedBy``) is left out: its stand-ins carry the kind."""
+    out: dict[str, list[str]] = {}
+    for name, d in (doc.get("connectors") or {}).items():
+        st = states.get(str(name)) or {}
+        if st.get("servedBy"):
+            continue
+        kinds = [*((d or {}).get("kinds") or [] if isinstance(d, dict) else []), *(st.get("kinds") or [])]
+        for k in dict.fromkeys(str(x) for x in kinds):
+            out.setdefault(k, []).append(str(name))
     return out
 
 
@@ -668,6 +719,6 @@ def render_acceptance(results: list[dict], say=print) -> None:
     got = {r["name"]: r["detail"] for r in results}
     who = next((d.split(" signed in")[0] for n, d in got.items() if n == "sign-in"), ACCEPT_USER)
     declared = [f"{r['name']} {r['detail']}" for r in results if r["name"] not in _KERNEL_STEPS and r["level"] == "ok"]
-    head = "PASS (kernel only; application check skipped)" if skips else "PASS"
+    head = "PASS (kernel only; application check skipped)" if any(r["name"] == "application check" for r in skips) else "PASS"   # an off connector is no gap
     say(f"{head}  Drishti acceptance: {' and '.join(declared) or 'the kernel steps'}; "
         f"{got.get('server', '')}, console {got.get('console', '')}, signed in as {who}")

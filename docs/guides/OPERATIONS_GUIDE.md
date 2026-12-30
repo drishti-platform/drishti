@@ -4434,7 +4434,10 @@ health checks above, `GET /api/v1/about` with an administrator's token, and an a
 With `DRISHTI_TOKEN_SECRET` set (the token secret the server runs with), `doctor --acceptance` also reads the platform's own state as the administrator and
 fails on: a pack that did not load (Health's *packs not loaded*, such as a field two modules declare apart); a connector of a loaded module's packs that is
 not running; an open critical `source-down` alert for one of those connectors; and a kind of a loaded module with no record (each kind is searched by its
-command word, `SACVA`, `CCRNS`, and must answer at least one row). The release's clean room and the drill run it after every start.
+command word, `SACVA`, `CCRNS`, and must answer at least one row). A connector that is off in the settings (a network feed whose `enabled` resolves to
+false, or offline mode) or not configured is no fault, as every module starts with no network or outside service: it shows as `connector <name> skipped:
+... off in the settings`, and a kind only such connectors carry is skipped with them named. A connector that is enabled and failed or did not start, or a
+store that cannot reach its lake, still fails. The release's clean room and the drill run it after every start.
 
 Operators who also work on the code: `drishti.py launchers --list` prints every IDE launcher with the exact command it runs and
 `launchers --run "<name>"` runs one (the whole name, or a prefix that names one); neither is needed to run production.

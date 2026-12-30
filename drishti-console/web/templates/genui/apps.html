@@ -1,0 +1,36 @@
+{#
+  Project Drishti · Any data. Any domain. One grammar.
+
+  Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+  All rights reserved.
+
+  PROPRIETARY AND CONFIDENTIAL.
+
+  This file is the confidential and proprietary property of Ashutosh Sinha.
+  Unauthorised copying, use, modification, distribution or disclosure of this
+  file, via any medium, is strictly prohibited except with the express prior
+  written permission of the copyright holder.
+
+  See the LICENSE file in the root of this repository for the full terms.
+#}
+{# Applications: what the person may see; proposals waiting for them first. #}
+{% extends "base.html" %}
+{% block title %}Applications · {{ PRODUCT }}{% endblock %}
+{% block screen %}genui-apps{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ BASE }}/static/css/drishti_generated.css?v={{ ASSET_V }}"><link rel="stylesheet" href="{{ BASE }}/static/css/drishti_genui-app.css?v={{ ASSET_V }}">{% endblock %}
+{% block content %}
+<section class="dg-page" aria-label="Applications">
+  <header class="dg-head"><h1>Applications</h1><p class="dg-sub">Approved ones for everyone who may open them; your drafts; proposals waiting for a second person.</p></header>
+  {% if failure %}<p class="dg-failed" role="alert">The applications could not be listed: {{ failure.code }} {{ failure.detail }}</p>
+  {% elif not apps %}<p class="dg-raw-note" data-genui-empty>There is no application you may see.</p>
+  {% else %}
+  <div class="ga-scroll"><table class="dg-list"><thead><tr><th>Application</th><th>Approved</th><th>Waiting for you</th><th>Yours</th></tr></thead><tbody>
+    {% for a in apps %}<tr data-genui-app="{{ a.app }}">
+      <td>{% if a.approved %}<a href="{{ BASE }}/genui/apps/{{ a.app }}">{{ a.app }}</a>{% else %}{{ a.app }}{% endif %}{% if a.source %} <span class="dg-chip">{{ a.source }}</span>{% endif %}</td>
+      <td>{% if a.approved %}<span class="dg-chip">{{ a.approved[:12] }}</span>{% else %}not yet{% endif %}</td>
+      <td>{% for v in a.waiting %}<a class="ga-ref" href="{{ BASE }}/genui/apps/{{ a.app }}/review/{{ v.version }}">Review {{ v.version[:12] }}</a> {% endfor %}</td>
+      <td>{% for v in a.mine %}<a class="ga-ref" href="{{ BASE }}/genui/apps/{{ a.app }}?version={{ v.version }}">{{ v.state }} {{ v.version[:12] }}</a> {% endfor %}</td></tr>{% endfor %}
+  </tbody></table></div>
+  {% endif %}
+</section>
+{% endblock %}

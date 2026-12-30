@@ -27,6 +27,9 @@ import httpx
 
 from core import asof, collab, edition
 
+# The shape of a code sandbox frame token (GenUI gate GB, bridge condition 3): payload.signature, base64url, 3 to 1024 characters.
+FRAME_TOKEN = re.compile(r"(?=.{3,1024}$)[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+")
+
 
 def drs_message(code: str, detail: str, sep: str = ": ") -> str:
     """``code`` once in front of ``detail``: no prefix when the detail already starts with it, and no repeat of it
@@ -226,6 +229,20 @@ class BackendClient:
                 return err
             raise err
         raise BackendError(503, "DRS-5003", "backend unreachable")
+
+    async def sandbox_status(self, ident) -> dict:
+        """The code sandbox's status (GenUI L3 contract 4.5), asked as the console's service identity for the sandbox host filter
+        (core/sandbox_edge.py); never a person's answer."""
+        return await self._send("GET", "/genui/sandbox/status", ident)
+
+    async def sandbox_frame(self, token: str, facts: dict) -> tuple[int, list, bytes]:
+        """One frame document of the code sandbox (GenUI L3 contract 4.4): asked with **no identity** (no person, no service token, no
+        cookie) and the facts the console saw; the server's status, headers and body as they came, never raised (core/sandbox_edge.py relays
+        them)."""
+        if not FRAME_TOKEN.fullmatch(token or ""):          # payload.signature, base64url: no "..", no "/", never another path of the server
+            return 404, [("content-type", "text/plain")], b"not found"
+        r = await self._client.request("GET", self._base() + "/api/v1/genui/sandbox/frame/" + token, headers=dict(facts))
+        return r.status_code, list(r.headers.multi_items()), r.content
 
     async def open_download(self, path: str, ident, read_timeout: float | None = None) -> httpx.Response:
         """A large answer opened for streaming (the compliance export's zip): the server's refusal is raised before a byte is read; the caller

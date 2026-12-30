@@ -30,6 +30,8 @@
   <dependencies>
     <!-- the named roots (com.ash.drishtiplatform.api.pluginkit.Roots): a default folder is under the install folder, never the working folder -->
     <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-plugin-api</artifactId></dependency>
+    <!-- the action contracts of a manifest (actions:) are the kernel API's ActionContract: one reader for the registry and the module verifier -->
+    <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-kernel-api</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-common</artifactId></dependency>
     <dependency><groupId>com.fasterxml.jackson.core</groupId><artifactId>jackson-databind</artifactId></dependency>
     <dependency><groupId>com.fasterxml.jackson.dataformat</groupId><artifactId>jackson-dataformat-yaml</artifactId></dependency>

@@ -37,6 +37,88 @@
   pack's name, so it stands beside another pack's field of the same name, scoped or not. A record follows the definition of the pack that owns
   its kind, else the definition for every kind, else the value is plain data. Two definitions for every kind that name different kinds are still
   refused, and the message says to give the field `scope: pack`. Packs that set no scope behave as before.
+- **GenUI applications: one Elements source, layers judged at every draw.** One Elements source: the kind manifest named by
+  `drishti.genui.elements.manifest`, held to `drishti.genui.elements.offered`, read once by Rachana's reader; the compiler and the tools' card
+  read the same object, so a kind not offered does not compile (`RCH-2021`). The bridge keeps a page's compiled form under the compile's stamp
+  (modules, contracts, manifest) and never keeps a null; the page view judges the layers at every draw (`RGK-214`); a nesting that overflows the
+  compiler is `RCH-2001`, and a page's `version` is a whole number only; staged tables hold a row budget per node
+  (`drishti.genui.code.bridge.max-staged-rows`, default 100000; `max-rows` default 20000) and two first reads stage once; `compiled` is true only
+  when the compile ran; one's own draft sent again with a newer base takes that base; application pages hold `RGK-130`, `RGK-134`, `RGK-135`
+  (page routes allowed), `RGK-211`, the ladder `RGK-210`, and `RGK-212` for a code panel whose stored bundle draws without interaction (read
+  from `check_code`'s report, whose facts, declaration hash and ladder the server's checker now keeps). The frame document inlines the Elements node
+  builder (`drishti_sandbox_nodes.js`, checked against its manifest entry) before the frame runtime and names both hashes in `script-src`;
+  an Elements release without it serves no frame. An application's or a
+  page's `requires` that is not text is refused (`RCH-2140`, `RCH-2141`; a list was read as none and opened the page to all), and so is a
+  `requires` name no role can store; the compile's stamp is made from the action contracts' content, so a compiled page is kept. In the console, application names and version hashes are matched before any call
+  to the server, and the sandbox host filter answers `503` until the sandbox status is known (the stop and the liveness path `/healthz` excepted).
+
+- **An approved application can ship in a module.** An approver exports the approved version as a folder (its files, the lock, a review
+  record of who proposed and decided, never a row; code bundles by hash), `drishti.py module app-add` puts it into a module's `apps/<name>/`
+  and names it in `apps:` of `module.yaml`, and the one module packager packs it. Every installation then serves it with the AI layer off,
+  and refuses it with the reason when a file is not the reviewed one or an action, kind or layer it was reviewed against has changed; the
+  module still loads. An agent may request a promotion (scope `genui:drive`); the export is a person's. New routes `POST
+  /api/v1/genui/apps/{app}/versions/{version}/promotion`, `.../export`, `GET /api/v1/genui/promotions`, `POST
+  /api/v1/genui/promotions/{id}/decline`, `GET /api/v1/genui/promoted`.
+
+- **Applications are driven and tested over synthetic rows.** A driven session (scope `genui:drive`) opens a version with its scenarios,
+  read in the one scenario format, and rows made from the data contracts' samples for the tables offered to the caller, never from a lake;
+  every write is a dry run of the checks only, never submitted. New routes `GET /api/v1/genui/drive/{app}/versions/{version}` and `POST
+  /api/v1/genui/drive/{app}/versions/{version}/actions/{action}`.
+
+- **Generated applications are kept as reviewed, versioned folders.** An application (several pages, Rachana level 1.10) is stored as a
+  folder of text: its application document, its pages, its scenarios and an `app.lock` the server writes (levels, file hashes, layers, the
+  pins of its actions, kinds and code bundles, provenance). Every version is named by the hash of its content and never changes; it moves
+  draft → proposed → approved → retired. Drafts are their author's alone; a proposal on a stale base is refused; a second person approves;
+  the approved version is served with the AI layer off. `drishti.genui.layers` (`sutra` by default, `elements`, `code`) is enforced at
+  check, store, propose and approval; the code layer also needs a healthy sandbox site (`drishti.genui.sandbox.origin`), `genui:code` to
+  author and `genui:code-approve` to approve, with four eyes always. The review reads a capability diff (pages, tables, actions, layers,
+  kinds, code panels). Rows never enter an application. New routes under `/api/v1/genui/apps` (check and drafts for `genui:use` tokens;
+  propose and every decision a person's), events of kind `genui-app`, settings `drishti.genui.apps.max-pages`, `max-panels`, `max-files`.
+
+- **Code panels run in their own sandbox site, through a bridge that decides as the person.** `/api/v1/genui/sandbox` (`status`,
+  `mount`, `bridge`, `confirm`, `bundles`) and the frame document at `frame/<token>` (signed, 60 s, served once on any node: a mount ledger
+  in the identity database; no cookie or identity accepted; the contract's fixed content security policy). Reads and actions come from the
+  stored version and the person's rights, never from the frame; a change is a confirmation approved once and submitted through the action
+  front door; rates per person and panel; audit kind `genui-code` without values. The console serves the sandbox host's frame path, relays
+  the four calls and opens `frame-src` to the sandbox only while it is healthy. Health row `genui.sandbox`. New tables
+  `drishti_genui_bundle`, `drishti_genui_bundle_check`, `drishti_genui_sandbox_mount`; settings `drishti.genui.sandbox.token.ttl`,
+  `confirm.ttl`, `harness`, `drishti.genui.code.browsers`, `bundle.max-bytes`, `limit.*`, `bridge.*-per-minute`.
+
+- **A bundle is stored only after Rachana's `check_code`.** The server's check of a code panel's bundle is Rachana's one implementation
+  (the tools run the same code): the script is parsed, never run, and refused for a barred or undeclared name, a way past the SDK, a
+  name it cannot see, a tag, attribute, style, class or event outside the render vocabulary the frames are served with, or a canvas
+  without `alt` and `onCanvas` (`RCH-2190`..`2196`, each with its line and column). The declaration hash the store records is Rachana's
+  canonical form of the stored declaration, the bytes the compiler hashes for approval.
+
+- **Applications in the console.** *GenUI › Applications* lists the applications a person may see; each opens in a shell of its own
+  (its pages down the left, drawn from the server's compiled view, a "generated, not reviewed" banner until a second person approves), and a
+  proposed version is reviewed on one page: new rights first, custom code with its reason, script and static check (Approve waits for it),
+  the changes page by page and line by line, the decision. New server routes `GET /api/v1/genui/apps/{app}/pages/{page}/view[?version=]`
+  and `GET /api/v1/genui/apps/{app}/versions/{version}/code`.
+
+- **The server compiles every application.** Rachana's `checkApp` runs at check and again at propose and at approval (the code panels'
+  rules `RCH-2180`..`2189`, the output taint); a version that uses the `elements` or `code` layer is never proposed or approved where it
+  does not compile. The bridge serves a code panel in the stored form the compile wrote. The code layer is refused while sign-in is off; a
+  sign-in secret shorter than 32 bytes with `code` in `drishti.genui.layers` stops the start. A code panel's windows are cut from one
+  staged table per version of the read (`drishti.genui.code.bridge.max-rows`, `BR-413` above it). While an application has no approved
+  version a draft may leave its base out and any draft may be proposed. A promoted application's name is checked before its folder is
+  read; a module ships at most 64. `checkApp` reads each installed action as a write contract made in one place from its form: the record
+  key `id`, the action's fields, and `reason` (required where the form's `save:` requires one). A page's `requires` holds on every read of
+  an application (a version, the diff, a driven session, the view, the code report); a module's application is offered only where the site
+  has no approved version of that name; `app.lock` and `review.json` end each line with `\n`; a module's shipped bundle is served only after
+  this server's `check_code` passes it against the compile's stored form. Each pass of `check_code` is recorded with the facts it reports
+  (`drishti_genui_bundle_check.facts`). The frame token has one shape (`payload.signature`) at the server and the console; the sandbox's
+  loopback test reads an address, never a name; the `genui.sandbox` health row is UNKNOWN while the sandbox is stopped or refused its last
+  frame.
+
+- **Screens ask for changes through declared actions.** A module declares action contracts in its manifest (`actions:`: id, title, record
+  kind, the Sutra form with `save:` it goes through, the fields it takes, the roles it needs, the words a person confirms, its approvals). The
+  server offers an action only to a person whose rights allow it (module, editing, edit power, kind, role, every field editable and unmasked),
+  checks every request against the action, the form and the write-back front door, and answers the one form answer. New routes
+  `GET /api/v1/genui/actions`, `GET /api/v1/genui/actions/{id}`, `POST /api/v1/genui/actions/{id}/dry-run` (scope `genui:use`: every check, nothing
+  submitted, no stored value) and `POST /api/v1/genui/actions/{id}` (never a token's call). Four eyes, reasons and audit are write-back's; each
+  call is one access-log event of kind `genui-action` without values. A manifest whose `actions:` is malformed is refused (V1).
+
 
 ## 2.9.11.i14 (2026-12-30; tag `v2.9.11.i_14`)
 

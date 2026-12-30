@@ -1,0 +1,491 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "genui-l3-contract/http-1.schema.json",
+ "$comment": "Copyright (c) 2026 Ashutosh Sinha. Proprietary. All rights reserved. L3 contract 1.0. Bodies of the four console-origin calls and the frame token's payload. The paths are in the contract, section 4.",
+ "$defs": {
+  "refusal": {
+   "type": "object",
+   "properties": {
+    "ok": {
+     "const": false
+    },
+    "code": {
+     "type": "string",
+     "pattern": "^(BR|HOST|REN|SBX|FRAME)-[A-Z0-9]{3,8}$"
+    },
+    "error": {
+     "type": "string",
+     "maxLength": 200
+    }
+   },
+   "required": [
+    "ok",
+    "code",
+    "error"
+   ],
+   "additionalProperties": false
+  },
+  "statusAnswer": {
+   "type": "object",
+   "properties": {
+    "ok": {
+     "type": "boolean"
+    },
+    "code": {
+     "type": "string",
+     "pattern": "^(BR|HOST|REN|SBX|FRAME)-[A-Z0-9]{3,8}$"
+    },
+    "reason": {
+     "type": "string",
+     "maxLength": 200
+    },
+    "contract": {
+     "type": "string"
+    },
+    "origin": {
+     "type": "string",
+     "$comment": "the sandbox origin; empty when none is set"
+    },
+    "browsers": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "family": {
+        "enum": [
+         "chromium",
+         "firefox"
+        ]
+       },
+       "min": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "family",
+       "min"
+      ],
+      "additionalProperties": false
+     }
+    }
+   },
+   "required": [
+    "ok",
+    "contract",
+    "origin",
+    "browsers"
+   ],
+   "additionalProperties": false
+  },
+  "mountRequest": {
+   "type": "object",
+   "properties": {
+    "app": {
+     "type": "string",
+     "pattern": "^[a-z][a-z0-9-]{0,59}$"
+    },
+    "version": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9._-]{1,60}$"
+    },
+    "page": {
+     "type": "string",
+     "pattern": "^[a-z][a-z0-9-]{0,59}$"
+    },
+    "panel": {
+     "type": "string",
+     "pattern": "^[a-z][a-z0-9-]{0,39}$"
+    }
+   },
+   "required": [
+    "app",
+    "version",
+    "page",
+    "panel"
+   ],
+   "additionalProperties": false
+  },
+  "bridgeRequest": {
+   "oneOf": [
+    {
+     "type": "object",
+     "properties": {
+      "app": {
+       "type": "string",
+       "pattern": "^[a-z][a-z0-9-]{0,59}$"
+      },
+      "version": {
+       "type": "string",
+       "pattern": "^[A-Za-z0-9._-]{1,60}$"
+      },
+      "page": {
+       "type": "string",
+       "pattern": "^[a-z][a-z0-9-]{0,59}$"
+      },
+      "panel": {
+       "type": "string",
+       "pattern": "^[a-z][a-z0-9-]{0,39}$"
+      },
+      "mid": {
+       "type": "string"
+      },
+      "call": {
+       "const": "read"
+      },
+      "name": {
+       "type": "string",
+       "pattern": "^[a-z][a-z0-9-]{0,39}$"
+      },
+      "window": {
+       "type": "object",
+       "properties": {
+        "start": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 100000000
+        },
+        "size": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 500
+        }
+       },
+       "required": [
+        "start",
+        "size"
+       ],
+       "additionalProperties": false
+      },
+      "bind": {
+       "type": "object",
+       "maxProperties": 64,
+       "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z][a-zA-Z0-9_-]{0,39}$"
+       },
+       "additionalProperties": {
+        "oneOf": [
+         {
+          "type": "string",
+          "maxLength": 2000
+         },
+         {
+          "type": "number"
+         },
+         {
+          "type": "boolean"
+         },
+         {
+          "type": "null"
+         },
+         {
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+           "type": "string",
+           "maxLength": 200
+          }
+         }
+        ]
+       },
+       "$comment": "the page's current state values, sent by the host library from the painter's store, never taken from the frame"
+      }
+     },
+     "required": [
+      "app",
+      "version",
+      "page",
+      "panel",
+      "mid",
+      "call",
+      "name",
+      "window",
+      "bind"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "app": {
+       "type": "string",
+       "pattern": "^[a-z][a-z0-9-]{0,59}$"
+      },
+      "version": {
+       "type": "string",
+       "pattern": "^[A-Za-z0-9._-]{1,60}$"
+      },
+      "page": {
+       "type": "string",
+       "pattern": "^[a-z][a-z0-9-]{0,59}$"
+      },
+      "panel": {
+       "type": "string",
+       "pattern": "^[a-z][a-z0-9-]{0,39}$"
+      },
+      "mid": {
+       "type": "string"
+      },
+      "call": {
+       "const": "request"
+      },
+      "action": {
+       "type": "string",
+       "pattern": "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*){1,5}$",
+       "maxLength": 80
+      },
+      "input": {
+       "type": "object",
+       "maxProperties": 40
+      }
+     },
+     "required": [
+      "app",
+      "version",
+      "page",
+      "panel",
+      "mid",
+      "call",
+      "action",
+      "input"
+     ],
+     "additionalProperties": false
+    }
+   ]
+  },
+  "bridgeAnswer": {
+   "oneOf": [
+    {
+     "type": "object",
+     "properties": {
+      "ok": {
+       "const": true
+      },
+      "rows": {
+       "type": "array",
+       "maxItems": 500,
+       "items": {
+        "type": "object"
+       }
+      },
+      "total": {
+       "type": "integer",
+       "minimum": 0
+      }
+     },
+     "required": [
+      "ok",
+      "rows",
+      "total"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "ok": {
+       "const": true
+      },
+      "confirm": {
+       "type": "object",
+       "properties": {
+        "token": {
+         "type": "string",
+         "pattern": "^[A-Za-z0-9_-]{32,64}$"
+        },
+        "summary": {
+         "type": "string",
+         "maxLength": 500
+        },
+        "action": {
+         "type": "string",
+         "pattern": "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*){1,5}$",
+         "maxLength": 80
+        },
+        "label": {
+         "type": "string",
+         "maxLength": 120
+        },
+        "expires": {
+         "type": "integer",
+         "$comment": "seconds"
+        }
+       },
+       "required": [
+        "token",
+        "summary",
+        "action",
+        "label",
+        "expires"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "ok",
+      "confirm"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "$ref": "#/$defs/refusal"
+    }
+   ]
+  },
+  "confirmRequest": {
+   "type": "object",
+   "properties": {
+    "token": {
+     "type": "string"
+    },
+    "decision": {
+     "enum": [
+      "approve",
+      "cancel"
+     ]
+    }
+   },
+   "required": [
+    "token",
+    "decision"
+   ],
+   "additionalProperties": false
+  },
+  "confirmAnswer": {
+   "oneOf": [
+    {
+     "type": "object",
+     "properties": {
+      "ok": {
+       "const": true
+      },
+      "done": {
+       "type": "boolean"
+      },
+      "status": {
+       "enum": [
+        "done",
+        "cancelled",
+        "pending-approval"
+       ]
+      }
+     },
+     "required": [
+      "ok",
+      "done",
+      "status"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "$ref": "#/$defs/refusal"
+    }
+   ]
+  },
+  "requestReplyValue": {
+   "type": "object",
+   "properties": {
+    "done": {
+     "type": "boolean"
+    },
+    "status": {
+     "enum": [
+      "done",
+      "cancelled",
+      "pending-approval"
+     ]
+    }
+   },
+   "required": [
+    "done",
+    "status"
+   ],
+   "additionalProperties": false
+  },
+  "readReplyValue": {
+   "type": "object",
+   "properties": {
+    "rows": {
+     "type": "array"
+    },
+    "total": {
+     "type": "integer"
+    }
+   },
+   "required": [
+    "rows",
+    "total"
+   ],
+   "additionalProperties": false
+  },
+  "frameTokenPayload": {
+   "type": "object",
+   "properties": {
+    "v": {
+     "const": 1
+    },
+    "mid": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9_-]{22}$",
+     "$comment": "16 random bytes, base64url: the mount id and the single-use nonce"
+    },
+    "sub": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9_-]{22}$",
+     "$comment": "first 16 bytes of SHA-256 over the principal's user id, base64url"
+    },
+    "sid": {
+     "type": "string",
+     "pattern": "^([A-Za-z0-9_-]{22})?$",
+     "$comment": "first 16 bytes of the stored session hash, base64url; empty only where the server knows no session"
+    },
+    "app": {
+     "type": "string",
+     "pattern": "^[a-z][a-z0-9-]{0,59}$"
+    },
+    "ver": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9._-]{1,60}$"
+    },
+    "page": {
+     "type": "string",
+     "pattern": "^[a-z][a-z0-9-]{0,59}$"
+    },
+    "panel": {
+     "type": "string",
+     "pattern": "^[a-z][a-z0-9-]{0,39}$"
+    },
+    "bundle": {
+     "type": "string",
+     "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "anc": {
+     "type": "string",
+     "format": "uri",
+     "$comment": "the console page's origin: frame-ancestors and the frame's postMessage target"
+    },
+    "iat": {
+     "type": "integer"
+    },
+    "exp": {
+     "type": "integer"
+    }
+   },
+   "required": [
+    "v",
+    "mid",
+    "sub",
+    "sid",
+    "app",
+    "ver",
+    "page",
+    "panel",
+    "bundle",
+    "anc",
+    "iat",
+    "exp"
+   ],
+   "additionalProperties": false
+  }
+ }
+}

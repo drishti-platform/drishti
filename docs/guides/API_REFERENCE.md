@@ -3077,6 +3077,60 @@ The view opens **in place of the page you were on** (Back returns to it), under 
 
 What each outcome of the question looks like: **published** opens the board; **fallback** opens a plain table of the data that fits the question (every column you may read, nothing computed) with the same banner and a line saying so; **declined** shows the server's sentence (the data is not there, or the request is not a view, or it is a total of a figure that cannot be added up); **ask** shows the model's question back, with a button that puts your question in the command line to finish; **refused** and **switched-off** show the words (a role, a rate, the daily cost cap, no model or prompt card). Another person cannot open your board: the link is the console's not-found page, the same as for a board that never was.
 
+
+#### Actions: the changes a screen may ask for
+
+A module declares its **action contracts** in its manifest (`actions:`, [KERNEL_AND_MODULES.md section 3.3](../architecture/KERNEL_AND_MODULES.md#33-the-manifest-moduleyaml)): each names
+one Sutra form with `save:` of the module's packs, the fields it takes, the roles it needs, the words a person confirms and its approvals. These routes
+answer only the actions **offered to the caller**: the module on and theirs, editing on, the edit power, the kind open to them, one of the action's
+roles, and every input field editable by them and not masked. Any other action, and an unknown one, answers `404 DRS-404 action not found`.
+
+| Method | Path | Notes |
+|---|---|---|
+| `GET` | `/genui/actions` | `{actions[], count}`: per action `{id, module, title, about?, kind, target, approval (none, one, two), four_eyes, reason (required or optional), confirm, requires[], input[{id, label, type, required, min?, max?, max_length?, pattern?, options?}], dry_run}`. Names and shapes only, never a value. A read |
+| `GET` | `/genui/actions/{id}` | one offered action, the same fields |
+| `POST` | `/genui/actions/{id}/dry-run` | body `{entity, input: {field: value}, seen?: {field: value}, reason?, basedOn?}`. Every check as the caller (the contract: only its fields and these keys; the form: types, limits, required, rules; the write-back front door: rights, masks, reason, dates) and **nothing submitted**: `{action, dry_run: true, ok, problems[{field?, message, severity}], changes[{kind, entity, target, where, approvals, reason_required, fields[]}], confirm}`. No stored value is answered. A token needs `genui:use` |
+| `POST` | `/genui/actions/{id}` | the same body: the submit a person confirmed, through the write-back front door (the change is named `via: action:<id>`). `202 {action, answer, changes[]}` where `answer` is the one form answer: `outcome: sent`, an effect per change `{do: action, action, change, state}` (`queued`, or `awaiting` approval by another person) and the host's words; `422` with `outcome: refused` and the problems, nothing submitted. **Never a token's call** (`token-never`): an agent gets the dry run |
+
+Every call is one access-log event of kind `genui-action` (`genui.actions`, `genui.action.dry-run`, `genui.action.submit`, the last recorded at
+once) with the module, kind, record id, the fields named and the verdict, never a value; the change itself is audited by write-back as every change is.
+
+```bash
+curl -s -X POST $B/genui/actions/var-limit.explain-breach/dry-run -H 'Content-Type: application/json' -H "Authorization: Bearer $TOKEN" \
+  -d '{"entity":"VL-LL~LL-0003","input":{"explanation":"A late hedge; flat by noon"}}'
+```
+
+#### Applications: promotion, drive and test
+
+An approved application (the application routes are in [GENUI_GUIDE.md section 13](GENUI_GUIDE.md#13-applications-a-folder-of-pages-versions-review))
+goes into a module by a request and an export, and is driven and tested over synthetic rows. Promotion:
+[GENUI_GUIDE.md section 14](GENUI_GUIDE.md#14-promotion-an-application-in-a-module); drive and test:
+[section 15](GENUI_GUIDE.md#15-drive-and-test-synthetic-rows-dry-runs-only).
+
+| Method | Path | Notes |
+|---|---|---|
+| `POST` | `/genui/apps/{app}/versions/{version}/promotion` | body `{module, note?}`: asks that the approved version go into the module. `{id, app, version, module, note, state: requested, requested_by, requested_at}`. A token needs `genui:drive`; nothing changes until a person exports |
+| `GET` | `/genui/promotions` | `{requests[], count}`: an approver sees every request, anyone else their own; each with `state` `requested`, `exported` or `declined` and who decided |
+| `POST` | `/genui/promotions/{id}/decline` | body `{comment}` (required): an approver declines an open request. **Never a token's call** |
+| `POST` | `/genui/apps/{app}/versions/{version}/export` | an approver (and `genui:code-approve` for a version with code panels) takes the **approved** version as the folder a module ships: `{app, version, folder: "apps/<app>/", files: {path: text}}` with the application's files, `app.lock`, `review.json` (who proposed and decided, when, the decision's words, the capability; never a row) and `bundles/<sha-256>.js` for code panels. Deterministic. Closes the version's open requests as `exported`. **Never a token's call** |
+| `GET` | `/genui/promoted` | `{apps[], count, refused[]?}`: the promoted applications of the installed modules the caller may open (`source: module <id>`), and for an approver the refused ones with their reasons. A token needs `genui:use` |
+| `GET` | `/genui/drive/{app}/versions/{version}` | a driven session of a version the caller may see (their draft, a proposal they review, the approved one or a promoted one): `{app, version, source, driven: true, dry_run: true, files, capability, scenarios[{file, name, steps, ok, problems}], data: {table: {table, synthetic: true, source, columns, rows}}, not_offered[]}`. The rows are made from the data contracts' samples, never read from a lake; a table not offered to the caller is named, never filled. A token needs `genui:drive` |
+| `POST` | `/genui/drive/{app}/versions/{version}/actions/{action}` | the action call body (as the dry run): the checks of the call against the contract and the form only, **never the front door and never a submit**: `{action, app, version, dry_run: true, driven: true, ok, problems[], fields[], confirm}`. Only for an action the application lists. A token needs `genui:drive` |
+
+Reads for the review and application screens:
+
+| Method | Path | Notes |
+|---|---|---|
+| `GET` | `/genui/apps/{app}/pages/{page}/view[?version=]` | the compiled view (ViewModel) of one page for the caller: the page compiled as a page of its application and drawn as the caller (row rules, masks, links they may open), as any Drishti screen. Without `version`: the site's approved version, or a module's promoted one only when the site has none; with it, a version the caller may see (a draft only its author's; a proposal its author's and the approvers'). A page whose `requires` the caller lacks is `404`; a page that does not compile here `422 RGK-172`. A token needs `genui:use` |
+| `GET` | `/genui/apps/{app}/versions/{version}/code` | `{app, version, panels: [{file, panel, script, report: {ok, checker, problems: [{code, line, column, message}]}}]}`: each code panel, its bundle's script and the installed `check_code`'s report against the stored form the compile wrote (`BR-404` when the bundle is not stored here; `RGK-172` when the page does not compile). The version's author and the approvers only, in a session (a token's call is refused); anyone else `404` |
+
+Each is one access-log event of kind `genui-app` (`genui.app.view`, `genui.app.code`) with the version, the page or panels and the verdict
+codes, never a value or a script.
+
+`GET /genui/apps/{app}` answers the promoted application of that name when the site has no approved version of its own. Each call is one
+access-log event of kind `genui-app` (`genui.app.promotion-request`, `.promotion-decline`, `.export`, `.drive`) or `genui-action`
+(`genui.action.driven`), never a file's text, a row or a value.
+
 ## 42. Routes for the console (stability `console`)
 
 The console calls these server routes and no route this reference does not list. Their stability is `console`: they serve the console

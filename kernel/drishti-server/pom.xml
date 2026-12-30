@@ -129,6 +129,25 @@
         <includes><include>drishti-themes.json</include></includes>
         <targetPath>elements</targetPath>
       </resource>
+      <!-- the code sandbox's frame files (GenUI L3 contract 4.4): the vendored Elements release's drishti-sandbox (its manifest, the node builder, the frame runtime, sheet,
+           worker prelude and audit script, and the vocabulary), checked by the manifest at start; absent in an Elements release without it, and then the
+           code layer says so (status, health) and serves no frame -->
+      <resource>
+        <directory>${project.basedir}/../../vendor/drishti-elements/${drishti.elements.version}/elements/drishti-sandbox</directory>
+        <includes><include>drishti_sandbox_manifest.json</include></includes>
+        <targetPath>elements/sandbox</targetPath>
+      </resource>
+      <resource>
+        <directory>${project.basedir}/../../vendor/drishti-elements/${drishti.elements.version}/elements/drishti-sandbox/frame</directory>
+        <includes><include>drishti_sandbox_nodes.js</include><include>drishti_sandbox_frame.js</include><include>drishti_sandbox_frame.css</include><include>drishti_sandbox_worker.js</include>
+          <include>drishti_sandbox_audit.js</include></includes>
+        <targetPath>elements/sandbox</targetPath>
+      </resource>
+      <resource>
+        <directory>${project.basedir}/../../vendor/drishti-elements/${drishti.elements.version}/elements/drishti-sandbox/contract</directory>
+        <includes><include>drishti_render-vocabulary-1.json</include></includes>
+        <targetPath>elements/sandbox</targetPath>
+      </resource>
       <!-- the one list of profile names (config/profiles/profile-names.json), read by the server, the console and the upgrade check -->
       <resource>
         <directory>${project.basedir}/../../config/profiles</directory>

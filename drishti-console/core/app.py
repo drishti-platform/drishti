@@ -335,7 +335,11 @@ class SecurityHeaders(BaseHTTPMiddleware):
     async def dispatch(self, request, call_next):
         response = await call_next(request)
         path = request.url.path
-        policy = worker_csp(request.headers.get("host", ""), _base_path.of(request)) if path == WORKER else PLAYGROUND_CSP if path == PLAYGROUND_FRAME else CSP
+        from core import sandbox_edge
+
+        # the page policy names the code sandbox's frames only while the server's status is ok (GenUI L3 contract 4.6)
+        policy = (worker_csp(request.headers.get("host", ""), _base_path.of(request)) if path == WORKER else PLAYGROUND_CSP if path == PLAYGROUND_FRAME
+                  else sandbox_edge.page_csp(request.app, CSP))
         response.headers.setdefault("Content-Security-Policy", policy)
         if path.startswith(PYODIDE) and response.status_code == 200:
             response.headers["Cache-Control"] = "public, max-age=31536000, immutable"   # the URL names the version
@@ -380,7 +384,7 @@ def create_app(settings: Settings) -> FastAPI:
     from routes import quality_routes
     from routes import data_out_routes
     from routes import elements_routes, render_routes
-    from routes import explain_routes, genui_routes
+    from routes import explain_routes, genui_app_routes, genui_routes
     from routes import admin_commands_routes, admin_engines_routes, artifact_routes, changes_routes, live_routes, compute_admin_routes, data_routes, datamap_routes, drafts_routes, functions_routes, history_routes, phone_routes, lake_maint_routes, lake_routes, net_routes
 
     def _warm_help(app) -> None:
@@ -428,6 +432,13 @@ def create_app(settings: Settings) -> FastAPI:
             if default is not None and _real_backend(app):
                 await asyncio.wait_for(app.state.backend_watch.check(default), 5)
         except Exception:  # noqa: BLE001 - the server is not up yet: the watch learns it later
+            pass
+        try:                                                 # the code sandbox's origin before the first request (core/sandbox_edge.py)
+            if _real_backend(app):
+                from core import sandbox_edge
+
+                await sandbox_edge.refresh(app, wait=True)
+        except Exception:  # noqa: BLE001 - not known yet: asked again in the background
             pass
         backend_task = asyncio.create_task(app.state.backend_watch.run()) if app.state.backend_watch.enabled else None
         app.state.help_warm = asyncio.ensure_future(asyncio.to_thread(_warm_help, app))   # kept, so it is not collected; a thread, not cancelled
@@ -733,7 +744,10 @@ def create_app(settings: Settings) -> FastAPI:
     app.add_middleware(_base_path.BasePath, base=base)   # the URL sub-path off what comes in, onto Location and cookie paths
     from core.launcher_stop import LauncherStop
 
-    app.add_middleware(LauncherStop)                     # outermost: the launcher's stop (POST /launcher/stop with the pid file's key) needs nothing else
+    app.add_middleware(LauncherStop)                     # the launcher's stop (POST /launcher/stop with the pid file's key) needs nothing else
+    from core.sandbox_edge import SandboxHost
+
+    app.add_middleware(SandboxHost, owner=app)           # outermost: the code sandbox's host answers its frame route only (core/sandbox_edge.py)
     app.add_exception_handler(BodyError, problem)
     app.add_exception_handler(ClientDisconnect, gone)
     from core.notfound import not_found
@@ -825,6 +839,10 @@ def create_app(settings: Settings) -> FastAPI:
     from routes import module_word_routes
     app.include_router(module_word_routes.router)      # the word MODULE, My modules, a module's commands, /view/<kind> (i9f module model)
     app.include_router(genui_routes.router)            # the board page and My boards: only while the server's drishti.genui.enabled answers (API_REFERENCE.md section 41)
+    app.include_router(genui_app_routes.router)        # applications: their shell and review (GENUI_GUIDE applications), behind the same switch
+    from routes import sandbox_routes
+
+    app.include_router(sandbox_routes.router)          # GenUI code panels: the four calls of the sandbox host library, forwarded as the person (L3 contract 4.1)
     app.include_router(explain_routes.router)          # Explain: one for every number, the preview, the drawer and the page (THIN_CONSOLE_DESIGN.md 8.3)
     app.include_router(lake_maint_routes.router)
     app.include_router(form_routes.router)

@@ -1,0 +1,403 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "genui-l3-contract/declaration-1.schema.json",
+ "$comment": "Copyright (c) 2026 Ashutosh Sinha. Proprietary. All rights reserved. L3 contract 1.0. codePanel: a `kind: code` panel as the server STORES it (normal form; the Sutra's surface forms are level 1.12's business and must reduce to this). mountAnswer: what the host library learns about a panel, from the server only.",
+ "$defs": {
+  "codePanel": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string",
+     "pattern": "^[a-z][a-z0-9-]{0,39}$"
+    },
+    "kind": {
+     "const": "code"
+    },
+    "bundle": {
+     "type": "string",
+     "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "why": {
+     "type": "string",
+     "minLength": 10,
+     "maxLength": 300
+    },
+    "alt": {
+     "type": "string",
+     "minLength": 3,
+     "maxLength": 300
+    },
+    "reads": {
+     "type": "object",
+     "maxProperties": 8,
+     "propertyNames": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,39}$"
+     },
+     "additionalProperties": {
+      "type": "string",
+      "pattern": "^[a-z][a-zA-Z0-9_-]{0,39}$",
+      "$comment": "the id of a data entry of the page"
+     }
+    },
+    "state": {
+     "type": "object",
+     "properties": {
+      "in": {
+       "type": "array",
+       "maxItems": 16,
+       "uniqueItems": true,
+       "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-zA-Z0-9_-]{0,39}$"
+       }
+      },
+      "out": {
+       "type": "array",
+       "maxItems": 8,
+       "uniqueItems": true,
+       "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-zA-Z0-9_-]{0,39}$"
+       }
+      }
+     },
+     "required": [
+      "in",
+      "out"
+     ],
+     "additionalProperties": false
+    },
+    "emits": {
+     "type": "object",
+     "maxProperties": 8,
+     "propertyNames": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,39}$"
+     },
+     "additionalProperties": {
+      "type": "object",
+      "maxProperties": 12,
+      "propertyNames": {
+       "type": "string",
+       "pattern": "^[a-z][a-z0-9-]{0,39}$"
+      },
+      "additionalProperties": {
+       "enum": [
+        "text",
+        "number",
+        "boolean",
+        "date"
+       ]
+      }
+     }
+    },
+    "actions": {
+     "type": "array",
+     "maxItems": 4,
+     "uniqueItems": true,
+     "items": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*){1,5}$",
+      "maxLength": 80
+     }
+    },
+    "on": {
+     "type": "object",
+     "propertyNames": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,39}$"
+     },
+     "additionalProperties": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+       "type": "object",
+       "$comment": "effects of the Sutra, as level 1.12 allows them (contract 6.4); the host never reads this field: the painter runs it"
+      }
+     }
+    },
+    "height": {
+     "type": "integer",
+     "minimum": 60,
+     "maximum": 2000
+    }
+   },
+   "required": [
+    "id",
+    "kind",
+    "bundle",
+    "why",
+    "alt",
+    "reads",
+    "state",
+    "emits",
+    "actions"
+   ],
+   "additionalProperties": false
+  },
+  "hostLimits": {
+   "type": "object",
+   "properties": {
+    "startMs": {
+     "type": "integer"
+    },
+    "beatMs": {
+     "type": "integer"
+    },
+    "messageBytes": {
+     "type": "integer"
+    },
+    "messagesPerSecond": {
+     "type": "integer"
+    },
+    "floodDrops": {
+     "type": "integer"
+    },
+    "oversizeStop": {
+     "type": "integer"
+    },
+    "minHeight": {
+     "type": "integer"
+    },
+    "maxHeight": {
+     "type": "integer"
+    },
+    "gestureMs": {
+     "type": "integer"
+    },
+    "approveDelayMs": {
+     "type": "integer"
+    }
+   },
+   "required": [
+    "startMs",
+    "beatMs",
+    "messageBytes",
+    "messagesPerSecond",
+    "floodDrops",
+    "oversizeStop",
+    "minHeight",
+    "maxHeight",
+    "gestureMs",
+    "approveDelayMs"
+   ],
+   "additionalProperties": false
+  },
+  "mountAnswer": {
+   "oneOf": [
+    {
+     "type": "object",
+     "properties": {
+      "ok": {
+       "const": true
+      },
+      "contract": {
+       "type": "string",
+       "pattern": "^1\\.[0-9]+$"
+      },
+      "mid": {
+       "type": "string",
+       "pattern": "^[A-Za-z0-9_-]{22}$"
+      },
+      "frame": {
+       "type": "string",
+       "format": "uri",
+       "$comment": "<sandbox origin>/frame/v1/<token>; the only source of the frame address"
+      },
+      "panel": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string",
+         "pattern": "^[a-z][a-z0-9-]{0,39}$"
+        },
+        "alt": {
+         "type": "string",
+         "minLength": 3,
+         "maxLength": 300
+        },
+        "why": {
+         "type": "string",
+         "minLength": 10,
+         "maxLength": 300
+        },
+        "bundle": {
+         "type": "string",
+         "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "reads": {
+         "type": "array",
+         "items": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{0,39}$"
+         },
+         "$comment": "the local names only"
+        },
+        "state": {
+         "type": "object",
+         "properties": {
+          "in": {
+           "type": "object",
+           "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-z][a-zA-Z0-9_-]{0,39}$"
+           },
+           "additionalProperties": {
+            "enum": [
+             "text",
+             "number",
+             "boolean",
+             "date",
+             "list"
+            ]
+           }
+          },
+          "out": {
+           "type": "object",
+           "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-z][a-zA-Z0-9_-]{0,39}$"
+           },
+           "additionalProperties": {
+            "enum": [
+             "text",
+             "number",
+             "boolean",
+             "date",
+             "list"
+            ]
+           }
+          }
+         },
+         "required": [
+          "in",
+          "out"
+         ],
+         "additionalProperties": false
+        },
+        "emits": {
+         "type": "object",
+         "maxProperties": 8,
+         "propertyNames": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{0,39}$"
+         },
+         "additionalProperties": {
+          "type": "object",
+          "maxProperties": 12,
+          "propertyNames": {
+           "type": "string",
+           "pattern": "^[a-z][a-z0-9-]{0,39}$"
+          },
+          "additionalProperties": {
+           "enum": [
+            "text",
+            "number",
+            "boolean",
+            "date"
+           ]
+          }
+         }
+        },
+        "actions": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*){1,5}$",
+            "maxLength": 80
+           },
+           "label": {
+            "type": "string",
+            "maxLength": 120
+           }
+          },
+          "required": [
+           "name",
+           "label"
+          ],
+          "additionalProperties": false
+         }
+        },
+        "height": {
+         "type": "integer"
+        }
+       },
+       "required": [
+        "id",
+        "alt",
+        "why",
+        "bundle",
+        "reads",
+        "state",
+        "emits",
+        "actions",
+        "height"
+       ],
+       "additionalProperties": false
+      },
+      "review": {
+       "enum": [
+        "approved",
+        "not-reviewed"
+       ]
+      },
+      "limits": {
+       "$ref": "#/$defs/hostLimits"
+      }
+     },
+     "required": [
+      "ok",
+      "contract",
+      "mid",
+      "frame",
+      "panel",
+      "review",
+      "limits"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "$ref": "http-1.schema.json#/$defs/refusal"
+    }
+   ]
+  },
+  "frameConfig": {
+   "type": "object",
+   "properties": {
+    "contract": {
+     "type": "string"
+    },
+    "mid": {
+     "type": "string"
+    },
+    "hostOrigin": {
+     "type": "string",
+     "format": "uri"
+    },
+    "bundle": {
+     "type": "string",
+     "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "limits": {
+     "type": "object",
+     "$comment": "the `limits` object of render-vocabulary-1.json with the site's values, plus beatMs, startMs, gestureMs"
+    },
+    "harness": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "contract",
+    "mid",
+    "hostOrigin",
+    "bundle",
+    "limits"
+   ],
+   "additionalProperties": false
+  }
+ }
+}

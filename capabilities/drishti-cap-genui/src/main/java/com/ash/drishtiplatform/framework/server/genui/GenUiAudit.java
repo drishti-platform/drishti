@@ -32,6 +32,8 @@ import java.util.function.Supplier;
 public final class GenUiAudit {
 
     public static final String KIND = "genui-board";
+    /** The kind of the action registry's events: the record is the action's id. */
+    public static final String ACTION_KIND = "genui-action";
     private static final int DETAIL = 480;
 
     private final Consumer<AccessLog.Event> durable;
@@ -88,8 +90,43 @@ public final class GenUiAudit {
         durable.accept(event(who.user(), "genui.ask", boardId, "outcome=" + outcome + " " + detail));
     }
 
+    /**
+     * A read or a check of the action registry ({@code genui.actions}, {@code genui.action.dry-run}): the action, and in the detail the module, kind,
+     * record id, the fields named and the verdict. Never a value. Queued, as every other read.
+     */
+    public void actions(Principal who, String action, String actionId, String detail) {
+        queued.accept(event(who.user(), action, ACTION_KIND, actionId, detail));
+    }
+
+    /** A submitted action ({@code genui.action.submit}): as {@link #actions}, recorded now (a submit is never left unrecorded). */
+    public void actionWritten(Principal who, String action, String actionId, String detail) {
+        durable.accept(event(who.user(), action, ACTION_KIND, actionId, detail));
+    }
+
+    /** The kind of the application store's events: the record is the application's name. */
+    public static final String APP_KIND = "genui-app";
+
+    /**
+     * A step of the application store ({@code genui.app.check}, {@code .store}, {@code .read}, {@code .propose}, {@code .approve}, {@code .reject},
+     * {@code .withdraw}, {@code .retire}, {@code .delete}): the application's name, and in the detail the version hash, the state, the tables,
+     * actions and layers named and the verdict codes. Never a file's text, never a row. A change is recorded now (and fails the call if it cannot
+     * be); a read or a check is queued.
+     */
+    public void app(Principal who, String action, String app, String detail, boolean change) {
+        AccessLog.Event e = event(who.user(), action, APP_KIND, app, detail);
+        if (change) {
+            durable.accept(e);
+        } else {
+            queued.accept(e);
+        }
+    }
+
     private AccessLog.Event event(String user, String action, String id, String detail) {
-        return new AccessLog.Event(clock.get(), user, action, KIND, id, detail.length() > DETAIL ? detail.substring(0, DETAIL) : detail, null);
+        return event(user, action, KIND, id, detail);
+    }
+
+    private AccessLog.Event event(String user, String action, String kind, String id, String detail) {
+        return new AccessLog.Event(clock.get(), user, action, kind, id, detail.length() > DETAIL ? detail.substring(0, DETAIL) : detail, null);
     }
 
     private static String detail(GenUiBoards.Board b) {

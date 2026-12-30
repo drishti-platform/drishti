@@ -665,6 +665,90 @@ CREATE TABLE IF NOT EXISTS drishti_genui_board (
 CREATE INDEX IF NOT EXISTS drishti_genui_board_owner ON drishti_genui_board (owner_user);
 CREATE INDEX IF NOT EXISTS drishti_genui_board_expiry ON drishti_genui_board (expires_ms);
 
+-- GenUI applications (docs/guides/GENUI_GUIDE.md, applications): a folder of text per version, never a row. A version is named by the SHA-256
+-- of its files and lock and never changes; its state moves draft -> proposed -> approved -> retired. approved_hash is the version served.
+CREATE TABLE IF NOT EXISTS drishti_genui_app (
+    app_name      VARCHAR(64)  NOT NULL,
+    owner_user    VARCHAR(255) NOT NULL,
+    approved_hash VARCHAR(64),
+    created_ms    BIGINT       NOT NULL,
+    updated_ms    BIGINT       NOT NULL,
+    PRIMARY KEY (app_name)
+);
+CREATE TABLE IF NOT EXISTS drishti_genui_app_version (
+    app_name     VARCHAR(64)  NOT NULL,
+    version_hash VARCHAR(64)  NOT NULL,
+    base_hash    VARCHAR(64),
+    author_user  VARCHAR(255) NOT NULL,
+    state        VARCHAR(16)  NOT NULL,
+    capability   TEXT         NOT NULL,
+    note         TEXT         NOT NULL,
+    created_ms   BIGINT       NOT NULL,
+    proposed_by  VARCHAR(255),
+    proposed_ms  BIGINT,
+    decided_by   VARCHAR(255),
+    decided_ms   BIGINT,
+    decision     TEXT,
+    PRIMARY KEY (app_name, version_hash)
+);
+CREATE INDEX IF NOT EXISTS drishti_genui_app_version_author ON drishti_genui_app_version (author_user);
+CREATE INDEX IF NOT EXISTS drishti_genui_app_version_state ON drishti_genui_app_version (state);
+CREATE TABLE IF NOT EXISTS drishti_genui_app_file (
+    app_name     VARCHAR(64)  NOT NULL,
+    version_hash VARCHAR(64)  NOT NULL,
+    path         VARCHAR(255) NOT NULL,
+    body         TEXT         NOT NULL,
+    PRIMARY KEY (app_name, version_hash, path)
+);
+-- Promotion requests (docs/guides/GENUI_GUIDE.md, promotion): an agent or a person asks that an approved version go into a module; a person
+-- who may approve exports it (state exported) or declines it (state declined) with words. Names and hashes only, never a file or a row.
+CREATE TABLE IF NOT EXISTS drishti_genui_app_promotion (
+    request_id   VARCHAR(36)  NOT NULL,
+    app_name     VARCHAR(64)  NOT NULL,
+    version_hash VARCHAR(64)  NOT NULL,
+    module_id    VARCHAR(64)  NOT NULL,
+    note         TEXT         NOT NULL,
+    state        VARCHAR(16)  NOT NULL,
+    requested_by VARCHAR(255) NOT NULL,
+    requested_ms BIGINT       NOT NULL,
+    decided_by   VARCHAR(255),
+    decided_ms   BIGINT,
+    decision     TEXT,
+    PRIMARY KEY (request_id)
+);
+CREATE INDEX IF NOT EXISTS drishti_genui_app_promotion_app ON drishti_genui_app_promotion (app_name, version_hash);
+
+-- GenUI code bundles (L3 contract 1.0, section 6.3): one script per bundle, named by the SHA-256 of its bytes, immutable; each pass of
+-- check_code for one declaration (the canonical JSON hash of the stored code panel) with the checker's version and the facts it reported
+-- (names only: inputEvents, interactive, capture, canvas, measure; addendum A3). Served only inside a frame.
+CREATE TABLE IF NOT EXISTS drishti_genui_bundle (
+    bundle      VARCHAR(80)  NOT NULL PRIMARY KEY,
+    body        TEXT         NOT NULL,
+    author_user VARCHAR(255) NOT NULL,
+    stored_ms   BIGINT       NOT NULL
+);
+CREATE TABLE IF NOT EXISTS drishti_genui_bundle_check (
+    bundle      VARCHAR(80)  NOT NULL,
+    declaration VARCHAR(64)  NOT NULL,
+    checker     VARCHAR(64)  NOT NULL,
+    checked_ms  BIGINT       NOT NULL,
+    facts       TEXT         NOT NULL DEFAULT '{}',
+    PRIMARY KEY (bundle, declaration)
+);
+-- GenUI code panel mounts (L3 contract addendum A2): one row per frame token minted (its mount id, person and names, no value); the frame
+-- service takes a row once (served_ms), so a token is used once across the cluster. Rows past their end are removed at the next mount.
+CREATE TABLE IF NOT EXISTS drishti_genui_sandbox_mount (
+    mid        VARCHAR(32)  NOT NULL PRIMARY KEY,
+    user_name  VARCHAR(255) NOT NULL,
+    app_name   VARCHAR(64)  NOT NULL,
+    version    VARCHAR(64)  NOT NULL,
+    page       VARCHAR(64)  NOT NULL,
+    panel      VARCHAR(64)  NOT NULL,
+    created_ms BIGINT       NOT NULL,
+    expires_ms BIGINT       NOT NULL,
+    served_ms  BIGINT
+);
+
 -- Data quality (docs/guides/DATA_QUALITY.md): the result of each rule of each run, the data holds, and the one issue per kind, date and
 -- rule. Counts and at most 20 sample keys, never a row of data. Holds and issues are never deleted (released and closed ones are history);
 -- results older than drishti.quality.results.keep-days are removed. Every node reads the same tables, so every node answers the same state.

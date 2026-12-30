@@ -428,6 +428,7 @@ drishti:
       - /api/v1/admin/settings/secret-keys   # which of the console's own setting keys are secrets (keys only, no values): reads, writes nothing
       - /api/v1/genui/check              # GenUI: a posted Sutra compiled as the caller (problems and names only, no row): reads, writes nothing
       - /api/v1/genui/fragments/search   # GenUI: the fragment catalogue's search by words and table shape (names only, as the caller sees them): reads, writes nothing
+      - /api/v1/genui/apps/check         # GenUI: an application folder checked as the caller (problems, names and hashes, no row): reads, writes nothing
       - /api/v1/modules/word             # the MODULE word of the command line: a person's modules, their commands and landings as they see them: reads, writes nothing
       - /api/v1/modules/needs            # which saved items need a switched-off or removed module ("needs module X"): reads, writes nothing
       - /api/v1/pivot/query              # the pivot engine (rupaka/PIVOT.md): a view's answer, its estimate, a node opened, two dates compared,
@@ -681,7 +682,7 @@ drishti:
           - POST /api/v1/ai/mcp/*/tools/*
           - POST /api/v1/bi/ai/*
       "[genui:use]":
-        description: "GenUI for outside agents (with read): search and read the fragment catalogue and describe the tables you may open. List, read, view, store, replace and delete your own boards (a board is a Sutra text, never a row; without this scope a token does not see boards at all). Names and shapes only, never a row; needs drishti.genui.enabled."
+        description: "GenUI for outside agents (with read): search and read the fragment catalogue and describe the tables you may open, and dry-run the actions you are offered (every check, nothing submitted). List, read, view, store, replace and delete your own boards (a board is a Sutra text, never a row; without this scope a token does not see boards at all), and store and read application drafts (proposing and deciding stay a person's). Names and shapes only, never a row; needs drishti.genui.enabled."
         allow:
           - GET /api/v1/genui/boards            # a read the scope opens: without it a token gets not found (a person's boards are theirs to hand over)
           - GET /api/v1/genui/boards/*
@@ -691,12 +692,37 @@ drishti:
           - PUT /api/v1/genui/boards/*
           - DELETE /api/v1/genui/boards/*
           - POST /api/v1/genui/ask
+          - POST /api/v1/genui/actions/*/dry-run   # an action's every check as the token's user; submits nothing, answers no stored value
+          - GET /api/v1/genui/apps              # applications: the versions the token's user sees (a draft is its author's only)
+          - GET /api/v1/genui/apps/*
+          - GET /api/v1/genui/apps/*/versions
+          - GET /api/v1/genui/apps/*/versions/*
+          - GET /api/v1/genui/apps/*/diff
+          - GET /api/v1/genui/apps/*/pages/*/view   # one page's compiled view, drawn as the token's user (row rules, masks)
+          - POST /api/v1/genui/apps              # store a checked folder as the user's draft (proposing it is a person's step)
+          - DELETE /api/v1/genui/apps/*/versions/*   # the user's own draft only
+          - GET /api/v1/genui/promoted          # the promoted applications of the installed modules the token's user may open
+      "[genui:drive]":
+        description: "GenUI drive and test for outside agents: open a version the token's user may see as a driven session (its files, its scenarios, synthetic rows made from the data contracts' samples for the tables offered to the user, never a lake row), make its writes as dry runs of the checks only (never submitted), and request that an approved version be promoted into a module (a person exports it). Needs drishti.genui.enabled."
+        allow:
+          - GET /api/v1/genui/drive/*/versions/*
+          - POST /api/v1/genui/drive/*/versions/*/actions/*   # always a dry run of the checks: no front door, no submit, no record read
+          - POST /api/v1/genui/apps/*/versions/*/promotion    # a request (a proposal); the export is a person's
+          - GET /api/v1/genui/promotions
       "[ai:admin]":
         description: "Send a test call to a configured model (Admin -> AI). Needs the admin role."
         allow:
           - POST /api/v1/admin/ai/test
     token-never:                       # never for a token, whatever its scopes: tokens, users, sign-in, personal and collaboration state
       - POST /api/v1/genui/boards/*/save   # Save as Sutra: a person proposes in the console (an agent's board becomes a Sutra only by a person's decision)
+      - POST /api/v1/genui/actions/*       # an action's submit: a person confirms the host's summary (an agent gets the dry run only)
+      - POST /api/v1/genui/apps/*/versions/*/propose    # sharing an application: a person proposes it (an agent prepares the draft)
+      - POST /api/v1/genui/apps/*/versions/*/approve    # four eyes: a second person decides
+      - POST /api/v1/genui/apps/*/versions/*/reject
+      - POST /api/v1/genui/apps/*/versions/*/withdraw
+      - POST /api/v1/genui/apps/*/retire
+      - POST /api/v1/genui/apps/*/versions/*/export     # promotion: a person who may approve takes the approved version into a module
+      - POST /api/v1/genui/promotions/*/decline
       - PUT /api/v1/homes/me             # the caller's own start Home: a person's choice in the console
       - POST /api/v1/homes/state         # the person's Home layout state (what they moved, hid or collapsed): personal state, saved from the console
       - POST /api/v1/homes/admin/snapshot   # Role Homes: take the snapshot now (an administrator in the console)
@@ -842,6 +868,37 @@ drishti:
     board-versions: ${DRISHTI_GENUI_BOARD_VERSIONS:10}  # versions kept per board; older ones are removed when a new one is stored
     board-sweep-minutes: ${DRISHTI_GENUI_BOARD_SWEEP_MINUTES:10}  # how often each node removes the boards whose time passed and records genui.expire
     board-url: ${DRISHTI_GENUI_BOARD_URL:}  # the link answered for a board, with {id} in it (the console page that draws it); empty: this server's /genui/boards/{id}
+    layers: ${DRISHTI_GENUI_LAYERS:sutra}  # the GenUI layers this site offers: sutra (always), elements, code (comma list); a layer that is off is refused at check, store, propose and approve (RGK-214) and left out of the tools' language card
+    sandbox:
+      origin: ${DRISHTI_GENUI_SANDBOX_ORIGIN:}  # the separate site that runs code panels (https://...); empty: the code layer is refused whatever drishti.genui.layers says
+      console:
+        origin: ${DRISHTI_GENUI_SANDBOX_CONSOLE_ORIGIN:}  # the console's public origins (comma list), required with sandbox.origin; empty: the code layer is refused
+      token:
+        ttl: ${DRISHTI_GENUI_SANDBOX_TOKEN_TTL:60}  # seconds a frame token lives, 10 to 300; a token is used once (on any node)
+      confirm:
+        ttl: ${DRISHTI_GENUI_SANDBOX_CONFIRM_TTL:60}  # seconds a code panel's confirmation of a change stays open, 15 to 300
+      harness: ${DRISHTI_GENUI_SANDBOX_HARNESS:false}  # test builds only: frames carry the containment audit script; refused on a site whose profile is production
+    apps:                            # applications (a folder of Sutras with app.lock, versions by content hash, draft -> proposed -> approved -> retired)
+      max-pages: ${DRISHTI_GENUI_APPS_MAX_PAGES:12}  # pages an application may have (RGK-202)
+      max-panels: ${DRISHTI_GENUI_APPS_MAX_PANELS:60}  # panels a page of an application may have (RGK-202)
+      max-files: ${DRISHTI_GENUI_APPS_MAX_FILES:64}  # files in an application's folder (each at most 64 KB)
+    elements:                        # the one Elements source: the compiler of applications and the tools' card (search_elements, get_element) read it
+      manifest: ${DRISHTI_GENUI_ELEMENTS_MANIFEST:}  # the kind manifest of Drishti Elements (its drishti_kinds.json or that file's folder); empty: no element panel compiles and the card offers none
+      offered: ${DRISHTI_GENUI_ELEMENTS_OFFERED:}  # the kinds this site offers (comma list of el.<name>); empty: every kind its manifest marks offered. Any other kind does not compile (RCH-2021)
+    code:
+      panels-per-page: ${DRISHTI_GENUI_CODE_PANELS_PER_PAGE:3}  # code panels a page may have, 1 to 3 (RGK-202); each needs a written why: (RGK-213)
+      browsers: ${DRISHTI_GENUI_CODE_BROWSERS:chromium>=156,firefox>=157}  # the browsers code panels run in (families the release's containment run passed); any other browser draws the panel's alt text
+      bundle:
+        max-bytes: ${DRISHTI_GENUI_CODE_BUNDLE_MAX_BYTES:262144}  # the largest bundle of a code panel, 4096 to 262144 bytes
+      limit:
+        nodes: ${DRISHTI_GENUI_CODE_LIMIT_NODES:5000}  # elements and text nodes a code panel may draw, 100 to 5000
+        start-ms: ${DRISHTI_GENUI_CODE_LIMIT_START_MS:3000}  # ms a code panel has to start before it is stopped, 1000 to 10000
+        height-max: ${DRISHTI_GENUI_CODE_LIMIT_HEIGHT_MAX:480}  # the tallest a code panel may draw itself, 120 to 2000 px
+      bridge:
+        reads-per-minute: ${DRISHTI_GENUI_CODE_BRIDGE_READS_PER_MINUTE:120}  # reads per person, application version and code panel a minute, 10 to 600 (BR-429)
+        requests-per-minute: ${DRISHTI_GENUI_CODE_BRIDGE_REQUESTS_PER_MINUTE:6}  # change requests per person, application version and code panel a minute, 1 to 30 (BR-429)
+        max-rows: ${DRISHTI_GENUI_CODE_BRIDGE_MAX_ROWS:20000}  # the most rows of one table a code panel reads; a larger table is refused (BR-413), never cut short
+        max-staged-rows: ${DRISHTI_GENUI_CODE_BRIDGE_MAX_STAGED_ROWS:100000}  # rows all staged tables of this node hold together; the oldest go first past it
     ask:                             # Ask: a question becomes a board, the loop on the server (needs drishti.ai.enabled and a model; feature genui of the AI policy); off = POST /api/v1/genui/ask does not exist
       card: ${DRISHTI_GENUI_ASK_CARD:}  # a file with a site's own prompt card (the text between the card markers, or the whole file); empty: the built-in card. Held to the built-in card's checks; a card that fails switches Ask off
       rounds: ${DRISHTI_GENUI_ASK_ROUNDS:8}  # model turns one question may take (design D10); the last one has no tools and must end in words

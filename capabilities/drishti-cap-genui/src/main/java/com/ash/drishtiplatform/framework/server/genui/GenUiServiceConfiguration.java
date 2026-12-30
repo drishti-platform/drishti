@@ -74,10 +74,15 @@ public class GenUiServiceConfiguration {
             GenUiConfirmations confirmations, GenUiAudit audit, Principals principals) {
         Map<String, ActionHandler> installed = byId(handlers.orderedStream().toList());
         return new GenUiServiceActions(id -> Optional.ofNullable(installed.get(id)), moduleOpen(visibility), requests, confirmations, audit,
-                user -> {
-                    principals.invalidate(user);                       // the requester's rights as they are now, never the minute-old cache
-                    return principals.user(user).isPresent() ? principals.of(user) : null;
-                });
+                fresh(principals));
+    }
+
+    /** A person as they are now, for a decision: the minute-old cache is dropped first; null for a user who no longer exists. */
+    static GenUiServiceActions.People fresh(Principals principals) {
+        return user -> {
+            principals.invalidate(user);
+            return principals.user(user).isPresent() ? principals.of(user) : null;
+        };
     }
 
     @Bean

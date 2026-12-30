@@ -103,6 +103,7 @@ sections:
       title: 'Elements: API reference'
       domain: core
       summary: 'Generated from the libraries'' typed JSDoc: every public symbol, one page per library; the index lists them all.'
+      section: '@intro'
       children:
       - slug: elements-api-app
         doc: products/elements/v5.0.0/docs/api/drishti-app.md

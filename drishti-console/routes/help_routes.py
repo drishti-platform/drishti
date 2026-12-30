@@ -469,13 +469,13 @@ def _screen_link(request, href: str) -> str:
 def framed_page(request, lib, g, page: dict, template: str = "help/guide.html", **more):
     """A guide in the inner-page frame: the rail, the breadcrumb, the release label, the screen it is about, previous and next, related."""
     head = "analyse" if g.category.startswith("module-") else ("glossary" if g.category == help_face.GLOSSARY else g.category)
-    model = _offered(request, lib, g, page_model(request, lib, g.slug) or {})
+    model = offered(request, lib, g, page_model(request, lib, g.slug) or {})
     pdf = model.get("pdf") or (f"/help/pdf/{g.slug}" if _pdf_of(request, g) is not None else "")
     return render(request, template, guide=g, page=page, model=model, pdf=pdf, open_screen=_screen_link(request, model.get("screen") or ""),
                   screen="help", **_frame(request, lib, head, g.slug), **more)
 
 
-def _offered(request, lib, g, model: dict) -> dict:
+def offered(request, lib, g, model: dict) -> dict:
     """The page model for a person who may open the page: previous, next and related only where the head is offered to them, and the
     crumbs of a head that is not (Administer) named without a link, for its own page answers 404."""
     if not model:
@@ -523,7 +523,7 @@ async def help_peek(request: Request, screen: str):
     target = found.headers["location"][len("/help/"):]
     slug, _, anchor = target.partition("#")
     g = lib.guides.get(slug)
-    if g is None or not visible(request, g):
+    if g is None or not visible(request, g) or under_construction.of(request).help_hidden(slug):
         return Response(status_code=404)
     page = await asyncio.to_thread(lib.render, slug)
     return render(request, "help/_peek.html", guide=g, body=_section_of(page["html"], anchor), href=target, screen="help")

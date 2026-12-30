@@ -192,7 +192,7 @@ def test_a_help_page_has_one_h1_whatever_the_guide_headings_are(client):
 
 
 def test_the_help_centre_has_the_nine_heads_and_the_glossary():
-    """The decided structure (the S15 Help centre): the nine heads and the Glossary, Administer for administrators; an application's
+    """Help's structure: the nine heads and the Glossary, Administer for administrators; an application's
     module adds its own section through its plugin's help.yaml (none ships with the framework)."""
     from core import menus, modules
     core_catalogue = yaml.safe_load((CONSOLE / "config" / "help.yaml").read_text())

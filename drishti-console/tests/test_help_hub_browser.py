@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""The Help home, a head's page, an inner page and the Tutorials head in a real browser (the S15 Help centre; help/index.html,
+"""The Help home, a head's page, an inner page and the Tutorials head in a real browser (help/index.html,
 section.html, guide.html, tutorials.html, static/js/drishti_help.js and drishti_help-drawer.js), dark and light:
 - the home: the search box, the tasks, the modules, the heads to browse, with no script error;
 - a head opens its page; its rows filter as you type (a group with none left folds away), Enter searches that head only;

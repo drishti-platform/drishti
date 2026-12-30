@@ -200,6 +200,8 @@ def listing(name: str, p: dict, pages: dict[str, bytes | None], assets: list[str
         for key in ("track", "roles"):
             if meta.get(key) or rule.get(key):
                 row[key] = meta.get(key) or rule.get(key)
+        if rule.get("section") and not rule.get("parent"):            # a page shown from one part (``@intro``: up to its first heading)
+            row["section"] = str(rule["section"])
         head = str(meta.get("head") or rule["head"])
         if path.lower().endswith(".pdf"):
             downloads.append({"slug": row["slug"], "file": row["doc"], "title": re.sub(r"^[^:]+: ", "", row["title"]),

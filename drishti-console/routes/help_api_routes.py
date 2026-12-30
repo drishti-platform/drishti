@@ -69,7 +69,11 @@ async def help_word(request: Request, word: str = ""):
 async def api_page(request: Request, slug: str):
     """A page's model (core/help_meta.py page_model), or 404 when the person may not see it."""
     from core.help_meta import page_model
-    m = page_model(request, await library(request), slug)
+    from routes.help_routes import offered
+    lib = await library(request)
+    m = page_model(request, lib, slug)
+    g = lib.guides.get(slug)
+    m = offered(request, lib, g, m) if m and g is not None else m
     return JSONResponse(m) if m else JSONResponse({"slug": slug}, status_code=404)
 
 
@@ -130,7 +134,7 @@ def keys_page(request, lib) -> dict:
                  '<code>HELP &lt;word&gt;</code> opens the page about that command; <code>HELP</code> alone opens Help; '
                  '<code>HELP KEYS</code> opens this page.</p>\n<div class="tbl-wrap"><table class="tbl help-tbl"><thead><tr><th>Word</th><th>Help</th></tr></thead><tbody>')
     for w in data.get("words") or []:
-        r = resolve(request, lib, w)
+        r = resolve(request, lib, w, offered=True)
         if r is None and w != "HELP":
             continue
         cell = f'<a href="{e(r["href"])}">{e(r["title"])}</a>' if r else ""

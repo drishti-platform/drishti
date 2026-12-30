@@ -14,7 +14,7 @@
  * See the LICENSE file in the root of this repository for the full terms.
  */
 (function (g) { g.Drishti = g.Drishti || {}; })(typeof window !== 'undefined' ? window : globalThis);
-/* The F1 panel (S15 Help centre): the guide's section about this screen beside the work, with "Open in Help". drishti_app.js calls
+/* The F1 panel: the guide's section about this screen beside the work, with "Open in Help". drishti_app.js calls
    Drishti.helpPeek.open(screen, full); F1 again (the panel open) or a screen with no section runs full(), which opens the guide. Escape
    or the close button shuts it and gives the focus back. */
 (function (g) {

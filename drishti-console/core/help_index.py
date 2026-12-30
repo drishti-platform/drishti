@@ -23,6 +23,7 @@ the text, keeps the best heading of each page with up to three more, and returns
 from __future__ import annotations
 
 import bisect
+from array import array
 import re
 import threading
 from pathlib import Path
@@ -31,7 +32,6 @@ _WORD = re.compile(r"[^\W_]+", re.U)
 _LINK_URL = re.compile(r"\]\([^)]*\)")
 _TAGS = re.compile(r"<[^>]+>")
 _MARKS = re.compile(r"[`*_>#|~\[\]!]+")
-_FILES: dict = {}                 # path -> (stamp, chunks): a document's chunks, read once per version
 _LOCK = threading.Lock()
 _NOT_SEARCHED = ("CHANGELOG", "DECISIONS")   # history, not help: reachable by link, never a search hit
 PARTIAL = 0.4                     # an entry that holds the last word only as the start of a longer word
@@ -52,27 +52,23 @@ def plain(md: str) -> str:
 def _chunks(lib, path: Path) -> tuple[list, list, list]:
     """A document's headings, anchors and chunks: chunk k (k = -1 the opening) is the text under heading k down to the next heading."""
     heads, lines, ids = lib._anchors(path)
-    st = path.stat()
-    hit = _FILES.get(path)
-    if hit and hit[0] == (st.st_mtime_ns, st.st_size):
-        return heads, ids, hit[1]
     bounds = [h[0] for h in heads] + [len(lines)]
     text = {-1: "\n".join(lines[: bounds[0]])}
     for k in range(len(heads)):
         text[k] = "\n".join(lines[bounds[k] + 1: bounds[k + 1]])
-    _FILES[path] = ((st.st_mtime_ns, st.st_size), text)
     return heads, ids, text
 
 
 class HelpIndex:
-    """The index of one library: ``entries`` (slug, anchor, heading, plain text, title flag) and ``postings`` word -> entry numbers."""
+    """The index of one library: ``entries`` (slug, anchor, heading, plain text, title flag) and ``postings`` word -> entry numbers (a
+    compact sorted array per word once built: a set per word would take about as much memory again as the text)."""
 
     def __init__(self, lib):
         from core.guides import INTRO, _span
         from core.search import in_history
         from core.help_meta import meta
         self.entries: list[tuple[str, str, str, str]] = []
-        self.postings: dict[str, set[int]] = {}
+        self.postings: dict = {}                      # word -> entry numbers: lists while building (ascending), then arrays
         self.title_words: dict[str, set[str]] = {}
         self.kinds: dict[str, str] = {}
         self.unlisted: set[str] = set()
@@ -107,7 +103,8 @@ class HelpIndex:
                 n = len(self.entries)
                 self.entries.append((g.slug, anchor, heading, plain(body)))
                 for w in set(words(heading + " " + body)):
-                    self.postings.setdefault(w, set()).add(n)
+                    self.postings.setdefault(w, []).append(n)
+        self.postings = {w: array("I", ns) for w, ns in self.postings.items()}
         self.vocabulary = sorted(self.postings)
 
     def _starting(self, prefix: str) -> set[int]:
@@ -115,7 +112,7 @@ class HelpIndex:
         out: set[int] = set()
         i = bisect.bisect_left(self.vocabulary, prefix)
         while i < len(self.vocabulary) and self.vocabulary[i].startswith(prefix):
-            out |= self.postings[self.vocabulary[i]]
+            out.update(self.postings[self.vocabulary[i]])
             i += 1
         return out
 
@@ -127,11 +124,11 @@ class HelpIndex:
             return []
         sets = []
         for i, w in enumerate(ws):
-            exact = self.postings.get(w, set())
+            exact = set(self.postings.get(w, ()))
             sets.append(exact | self._starting(w) if i == len(ws) - 1 else exact)
         by_title = {s for s, tw in self.title_words.items() if all(w in tw or (i == len(ws) - 1 and any(t.startswith(w) for t in tw)) for i, w in enumerate(ws))}
         found = set.intersection(*sets) if sets else set()
-        whole = self.postings.get(ws[-1], set())                         # the last word as a whole word ranks above a word it only starts
+        whole = set(self.postings.get(ws[-1], ()))                         # the last word as a whole word ranks above a word it only starts
         pages: dict[str, list] = {}
         for n in found:
             slug, anchor, heading, body = self.entries[n]

@@ -48,7 +48,7 @@ products:
     exclude: [docs/ROADMAP.md, docs/BENCHMARK.md]
     help:
       - {glob: "docs/tutorials/*.md", head: tutorials, group: "Elements", kind: tutorial, track: build-apps}
-      - {glob: docs/API.md, head: reference, group: "Elements API reference"}
+      - {glob: docs/API.md, head: reference, group: "Elements API reference", section: "@intro"}
       - {glob: "docs/api/*.md", head: reference, group: "Elements API reference", parent: docs/API.md}
       - {glob: "docs/components/*.md", head: build-apps, group: "Elements components", parent: docs/LIBRARIES.md}
       - {glob: "docs/features/*.md", head: build-apps, group: "Elements features", parent: docs/LIBRARIES.md}

@@ -98,9 +98,11 @@ def _allowed(request, word: str) -> bool:
         return True
 
 
-def resolve(request, lib, word: str, sources: list | None = None) -> dict | None:
-    """``{"word", "href", "title", "source"}`` for ``HELP <word>``; None when no page explains it for this person."""
-    from routes.help_routes import visible
+def resolve(request, lib, word: str, sources: list | None = None, offered: bool = False) -> dict | None:
+    """``{"word", "href", "title", "source"}`` for ``HELP <word>``; None when no page explains it for this person. With ``offered`` (a
+    list: search's Commands, Keys and commands), also None when the page's head is not offered to them (Administer); the redirect of
+    ``HELP <word>`` itself is a direct link and opens it."""
+    from routes.help_routes import head_open, visible
     w = str(word or "").strip().upper()
     if not w:
         return {"word": "", "href": "/help", "title": "Help", "source": "kernel"}
@@ -116,7 +118,7 @@ def resolve(request, lib, word: str, sources: list | None = None) -> dict | None
             continue
         slug, _, anchor = target.partition("#")
         g = lib.guides.get(slug)
-        if g is None or not visible(request, g):
+        if g is None or not visible(request, g) or (offered and not head_open(request, lib, g)):
             continue
         where = lib.address(target) if anchor else slug
         return {"word": w, "href": f"/help/{where}", "title": g.title, "source": source}
@@ -145,7 +147,7 @@ def word_hits(request, lib, q: str, limit: int = 5) -> list[dict]:
     chosen = [x for x in words if x == w] + [x for x in words if x != w and x.startswith(w)]
     out = []
     for x in chosen:
-        r = resolve(request, lib, x, src)
+        r = resolve(request, lib, x, src, offered=True)
         if r:
             out.append({"title": x, "heading": r["title"], "href": r["href"], "snippet": f"HELP {x} <GO> opens this page", "head": "",
                         "kind": "command", "score": 0})

@@ -175,7 +175,7 @@
   .help-article h2 > a, .help-article h3 > a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
 }
 
-/* ---- S15 Help centre: the home, the rail and the inner pages' frame, the Tutorials head and the F1 panel ----------------------- */
+/* ---- Help: the home, the rail and the inner pages' frame, the Tutorials head and the F1 panel ----------------------- */
 .hc-ver { display: inline-block; font-size: var(--d-fs-12); font-weight: 600; color: var(--d-muted); border: 1px solid var(--d-border); border-radius: var(--d-radius-pill); padding: 0 var(--d-sp-9_6); vertical-align: middle; }
 .hc-home .hc-ask { max-width: none; border-color: var(--d-accent); padding: var(--d-sp-12_8) var(--d-sp-16); margin-bottom: var(--d-sp-8); }
 .hc-often { display: flex; flex-wrap: wrap; align-items: center; gap: var(--d-sp-8); margin-bottom: var(--d-sp-19_2); }

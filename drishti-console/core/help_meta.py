@@ -165,6 +165,12 @@ def _visible(request, g) -> bool:
     return visible(request, g)
 
 
+def _offered_head(request, lib, g) -> bool:
+    """Whether the guide's head is offered to this person (a head with roles:, such as Administer, is listed only for those roles)."""
+    from routes.help_routes import head_open
+    return head_open(request, lib, g)
+
+
 def _order(request, lib, guide) -> list:
     """The reading order of the guide's head: each listed page then its subpages, only pages this person sees."""
     sec = lib.section(guide.category) or {"guides": []}
@@ -249,7 +255,7 @@ def tutorials_for(request, lib) -> list[dict]:
         if g.slug in seen or g.parent:
             continue
         m = meta(g, lib)
-        if m["kind"] != "tutorial" or not _visible(request, g):
+        if m["kind"] != "tutorial" or not _visible(request, g) or not _offered_head(request, lib, g):
             continue
         seen.add(g.slug)
         st = needs_state(request, m["needs"])

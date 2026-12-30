@@ -468,6 +468,34 @@ class LookupSourcePluginTest {
     }
 
     @Test
+    void theOfferSaysWhereTheNameGoesAndWhyNotInWordsAndAsksNothing() {
+        LookupSourcePlugin.Offer o = plugin.offer(q("TSLA"), ADMIN);
+        assertThat(o.offered()).isTrue();
+        assertThat(o.notice()).isEqualTo("Looking QUOTE-TSLA up sends \"TSLA\" to query1.finance.yahoo.com (the quotes source).");
+        assertThat(plugin.offer(new EntityRef("news", "NEWS-Federal_Reserve"), ADMIN).notice()).contains("sends \"Federal Reserve\" to news.google.com");
+        assertThat(plugin.offer(q("TSLA"), READER)).satisfies(r -> {
+            assertThat(r.offered()).isFalse();
+            assertThat(r.why()).isEqualTo("Live lookup needs the permission data:lookup.");
+        });
+        host.offline = true;
+        assertThat(plugin.offer(q("TSLA"), ADMIN).why()).contains("runs offline");
+        host.offline = false;
+        host.functionOff = "there is no compute pool 'lookup'";
+        assertThat(plugin.offer(q("TSLA"), ADMIN).why()).isEqualTo("Live lookup cannot run: there is no compute pool 'lookup'.");
+        assertThat(plugin.offer(new EntityRef("trade", "T-1"), ADMIN).offered()).isFalse();
+        assertThat(host.calls.get()).isZero();
+        Map<String, String> st = settings();
+        st.put("notice.quotes", "Yahoo's terms forbid redistribution: the answer is for internal use only.");
+        LookupSourcePlugin worded = new LookupSourcePlugin(hub, clock);
+        worded.start(context(st));
+        try {
+            assertThat(worded.offer(q("TSLA"), ADMIN).notice()).endsWith("(the quotes source). Yahoo's terms forbid redistribution: the answer is for internal use only.");
+        } finally {
+            worded.close();
+        }
+    }
+
+    @Test
     void aPersonHasALimitPerMinute() {
         host.answers.put("QUOTE-ACME", ok("ACME", 10));
         for (int i = 0; i < 5; i++) {

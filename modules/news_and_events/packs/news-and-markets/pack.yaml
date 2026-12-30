@@ -177,6 +177,8 @@ connectors:
       quotes.range: 6mo
       quotes.interval: 1d
       quotes.user-agent: Drishti lookup (internal)
+      notice.quotes: "Yahoo's terms forbid redistribution: the answer is for internal use only."
+      notice.news: "Headlines belong to their publishers: the answer is for internal use only."
       note.off: "Live lookup is off on this site (an administrator turns it on: DRISHTI_NEWS_LOOKUP_ENABLED). To keep it loaded: `feed run news-and-markets -- --scope {name}`."
       note.offline: "This site runs offline (DRISHTI_OFFLINE): nothing is fetched."
   # the lookup's cache tables in newslake (kinds lookup-news and lookup-quote, never in the news or quote chain): read by news-lookup only

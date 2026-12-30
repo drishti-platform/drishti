@@ -521,6 +521,48 @@ public final class LookupSourcePlugin implements SourcePlugin, NotHeldNote {
 
     // ------------------------------------------------------------------------------------------------ why not held, health, the doctor
 
+    /**
+     * What a person is offered for one id (the console's Look up live and LOOKUP): whether a lookup may run for them now, the words of
+     * why not, and the notice of where the typed name goes (the source's hosts and its terms). Asks nothing outside; never throws.
+     */
+    public Offer offer(EntityRef ref, Viewer person) {
+        KindConf k = kinds.get(ref.kind());
+        if (k == null || cache == null) {
+            return new Offer(false, "Live lookup does not look up kind " + ref.kind() + ".", "", "");
+        }
+        LookupHost host = hub.host();
+        String notice = notice(k, ref.id());
+        if (host.offline()) {
+            return new Offer(false, "This site runs offline (DRISHTI_OFFLINE): nothing is fetched.", notice, k.source());
+        }
+        if (person == null || !host.mayLookup(person)) {
+            return new Offer(false, "Live lookup needs the permission " + LookupHost.PERMISSION + ".", notice, k.source());
+        }
+        Optional<String> off = host.functionOff(function);
+        if (off.isPresent()) {
+            return new Offer(false, "Live lookup cannot run: " + off.get() + ".", notice, k.source());
+        }
+        WebGet web = host.web();
+        Optional<String> paused = web == null ? Optional.empty() : web.paused(pack, k.source());
+        if (paused.isPresent()) {
+            return new Offer(false, "The " + k.source() + " service is paused: " + paused.get() + ".", notice, k.source());
+        }
+        return new Offer(true, "", notice, k.source());
+    }
+
+    /** The offer of {@link #offer}: {@code why} is empty when offered; {@code notice} always says where the name would go. */
+    public record Offer(boolean offered, String why, String notice, String source) {}
+
+    /** "Looking QUOTE-TSLA up sends TSLA to query1.finance.yahoo.com (the quotes source). <the source's notice.<source> words>" */
+    String notice(KindConf k, String id) {
+        String prefix = k.kind().toUpperCase(Locale.ROOT) + "-";
+        String typed = (id.regionMatches(true, 0, prefix, 0, prefix.length()) ? id.substring(prefix.length()) : id).replace('_', ' ');
+        List<String> hosts = sources.stream().filter(x -> x.name().equals(k.source())).flatMap(x -> x.hosts().stream()).toList();
+        String terms = context == null ? "" : context.setting("notice." + k.source(), "").strip();
+        return "Looking " + id + " up sends \"" + typed + "\" to " + (hosts.isEmpty() ? "an outside service" : String.join(" or ", hosts))
+                + " (the " + k.source() + " source)." + (terms.isEmpty() ? "" : " " + terms);
+    }
+
     @Override
     public Optional<String> whyNotHeld(String kind, String id) {
         KindConf k = kinds.get(kind);
@@ -545,7 +587,7 @@ public final class LookupSourcePlugin implements SourcePlugin, NotHeldNote {
         if (v.isPresent() && !hub.host().mayLookup(v.get())) {
             return Optional.of("Live lookup needs the permission " + LookupHost.PERMISSION + ".");
         }
-        return Optional.of("It can be looked up live: Look up live on this page, or POST /api/v1/lookup/" + kind + "/" + id + ".");
+        return Optional.of("It can be looked up live: Look up live on this page (or LOOKUP " + id + "), or POST /api/v1/lookup/" + kind + "/" + id + ".");
     }
 
     @Override

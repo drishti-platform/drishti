@@ -3289,7 +3289,7 @@ $ drishti.py bi catalogue publish bi-27def70913 --note x
 drishti: the server said 403 DRS-9002: DRS-9002 cat does not hold the bi-author power (an administrator grants it on a role)
 ```
 
-`drishti.py pack check` also refuses a pack that defines a mnemonic named `BI`, `RUPAKA`, `FORM`, `FUNC`, `WHAT`, `DATAMAP`, `DATA`, `EXPORT`, `MODULE` or `ADMIN` (reserved command words).
+`drishti.py pack check` also refuses a pack that defines a mnemonic named `BI`, `RUPAKA`, `FORM`, `FUNC`, `WHAT`, `DATAMAP`, `DATA`, `EXPORT`, `MODULE`, `ADMIN` or `LOOKUP` (reserved command words).
 
 ### `bi expr`, `bi sql`: the BI languages
 

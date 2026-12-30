@@ -38,6 +38,11 @@
 - **The live lookup runs in its own bounded compute pool, `lookup`.** It has 2 workers (`DRISHTI_COMPUTE_LOOKUP_WORKERS`), 256 MB and
   10 s, apart from the pack functions' `functions` pool. The connector runs at most `max-inflight` (4) fetches at once on a node, and
   refuses one more in words.
+- **Look up live in the console: the button on a not-held page and the reserved word `LOOKUP <id>`.** Both are drawn only when the server
+  offers the lookup to the person (`GET /api/v1/lookup/offer`: the connector running, `data:lookup`, not offline, the function on, the
+  source not paused). Otherwise the server's own words say why. The notice of where the typed name goes (hosts and terms,
+  `notice.<source>`) is shown first, and the person ticks it before their first lookup. `LOOKUP` is reserved: no pack or module may use
+  it as a mnemonic.
 - **The server no longer fetches news or quotes: the two Java connectors are removed.** The `news` and `yfinance` plugins (and the
   packs' connectors `news`, `yfinance` and `us-equities-prices`) are gone; headlines, quotes and prices are worked out only by the
   Python sources of the feeds (`tools/loaders/news/headlines.py`, `quotes.py`) and read from the lake by the packs' stores. What

@@ -803,6 +803,8 @@ def create_app(settings: Settings) -> FastAPI:
     app.include_router(admin_commands_routes.router)    # the command switches' JSON; /admin/commands redirects to /func
     app.include_router(functions_routes.router)         # Functions: FUNC, the command directory for everyone (docs/guides/ADMIN_GUIDE.md)
     app.include_router(datamap_routes.router)           # Data map: DATAMAP, the packs' kinds and joins, checked against the data (USER_GUIDE.md)
+    from routes import lookup_routes
+    app.include_router(lookup_routes.router)            # Look up live: LOOKUP <id>, the button on a not-held page (WORLD_DATA_GUIDE.md "Live lookup")
     app.include_router(data_routes.router)              # Export data: DATA, every dataset and a day as .jsonl.gz (DATA_GUIDE.md)
     from routes import mydata_routes
     app.include_router(mydata_routes.router)            # My data: declared tables, refresh, delete and the Add data drawer (DATA_GUIDE.md "Declared tables")

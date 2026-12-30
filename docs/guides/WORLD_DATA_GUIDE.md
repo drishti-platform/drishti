@@ -1398,8 +1398,20 @@ DRISHTI_COMPUTE_ENABLED=true              # the pack's Python function runs in a
 ```
 
 **Who and how.** A lookup needs the permission `data:lookup` (administrators as shipped; grant it to a role in Admin → Roles). It is
-asked explicitly, never by a read: `POST /api/v1/lookup/quote/QUOTE-TSLA` (or `/news/NEWS-Bitcoin`), or
-`python3 tools/drishti.py doctor --server <url> --lookup-probe QUOTE-TSLA`. No assistant or AI tool triggers a lookup.
+asked explicitly, never by a read. You can ask in four ways:
+
+- **Look up live** on a not-held page (`/v/quote/QUOTE-TSLA`);
+- the command word `LOOKUP QUOTE-TSLA <GO>`;
+- `POST /api/v1/lookup/quote/QUOTE-TSLA` (or `/news/NEWS-Bitcoin`);
+- `python3 tools/drishti.py doctor --server <url> --lookup-probe QUOTE-TSLA`.
+
+The console shows the button and the word's page only when the server offers a lookup to you (`GET /api/v1/lookup/offer?id=...`):
+the connector runs, you hold `data:lookup`, the site is not offline, the function is on and the source is not paused. Otherwise it
+shows the server's own words of why not.
+
+Above the button is the notice of where the name goes. It names the source's hosts and its terms (`notice.<source>` of the
+connector). Before your first lookup you tick a box to say you have read it. The console remembers this for you alone (a cookie
+that carries a digest of your name). No assistant or AI tool triggers a lookup.
 
 **What a read sees.** The `news-lookup` connector sits after `news-feed-store` and before the snapshot in the `news` and `quote`
 chains. A read answers from what earlier lookups fetched: memory first, then the cache tables `news.lookup-news` and

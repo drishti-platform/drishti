@@ -74,6 +74,53 @@ public class LookupController {
         return out;
     }
 
+    /**
+     * What this person is offered for one id ({@code GET /api/v1/lookup/offer?id=QUOTE-TSLA[&kind=quote]}): the console's Look up live and
+     * LOOKUP draw it. Without a kind, the kind whose ids start {@code <KIND>-} among the running lookup connectors'. {@code lookup: false}
+     * (with the words of why) when no lookup takes the id; else {@code offered}, the words of why not, and the notice of where the name goes.
+     * Fetches nothing.
+     */
+    @GetMapping("/lookup/offer")
+    public Map<String, Object> offer(@org.springframework.web.bind.annotation.RequestParam String id,
+            @org.springframework.web.bind.annotation.RequestParam(required = false, defaultValue = "") String kind,
+            @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
+        String k = kind.isBlank() ? inferred(id) : kind.strip();
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("id", id);
+        java.util.Optional<LookupSourcePlugin> c = k == null ? java.util.Optional.empty() : hub.forKind(k);
+        if (c.isEmpty()) {
+            out.put("lookup", false);
+            out.put("why", k == null
+                    ? "No live lookup takes " + id + " on this site (a quote is QUOTE-<ticker>, headlines NEWS-<name>; an administrator turns lookup on: "
+                            + "DRISHTI_NEWS_LOOKUP_ENABLED with DRISHTI_NEWS_LOOKUP_INTERNAL_OK)."
+                    : "Live lookup is off on this site for " + k + " (an administrator turns it on: DRISHTI_NEWS_LOOKUP_ENABLED with DRISHTI_NEWS_LOOKUP_INTERNAL_OK).");
+            return out;
+        }
+        out.put("lookup", true);
+        out.put("kind", k);
+        out.put("connector", c.get().name());
+        LookupSourcePlugin.Offer o = c.get().offer(new EntityRef(k, id), ReactiveHostImpl.viewerOf(p));
+        boolean open = entitlements.mayOpen(p, k);
+        out.put("offered", o.offered() && open);
+        out.put("why", open ? o.why() : "You may not open " + k + ".");
+        out.put("notice", o.notice());
+        out.put("source", o.source());
+        return out;
+    }
+
+    /** The kind of an id among the running lookup connectors' kinds: QUOTE-TSLA is quote's; null when none takes it. */
+    private String inferred(String id) {
+        for (LookupSourcePlugin c : hub.connectors()) {
+            for (String k : new java.util.TreeSet<>(c.manifest().kinds())) {
+                String prefix = k.toUpperCase(java.util.Locale.ROOT) + "-";
+                if (id.regionMatches(true, 0, prefix, 0, prefix.length()) && id.length() > prefix.length()) {
+                    return k;
+                }
+            }
+        }
+        return null;
+    }
+
     @GetMapping("/lookup")
     public Map<String, Object> status(@RequestAttribute(Principal.ATTRIBUTE) Principal p) {
         entitlements.requireAdmin(p);

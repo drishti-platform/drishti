@@ -577,6 +577,7 @@ plugins:
       - { name: "rate.*", desc: "rate.<source>.per-minute and .per-day (per node), rate.per-user-minute (per person)", group: tuning }
       - { name: "max-bytes.*", type: int, desc: "Per source: the largest answer read (quotes 262144, news 1048576)", group: tuning }
       - { name: "write.*", desc: "write.every (30s) and write.rows (50): the cache rows are written behind in one commit", group: tuning }
+      - { name: "notice.*", desc: "Per source: its terms, said in the notice a person reads before a lookup (after where the typed name goes)", group: general }
       - { name: "note.*", desc: "note.off and note.offline: the line a not-held answer carries while the connector is off or offline ({id} and {name} filled in)", group: general }
   rest:
     tls: true

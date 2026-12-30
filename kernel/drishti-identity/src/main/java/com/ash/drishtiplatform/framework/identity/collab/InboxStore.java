@@ -42,8 +42,16 @@ public interface InboxStore {
     /** The highest sequence number stored (0 when none). */
     long maxSeq();
 
-    /** Keeps only the user's newest {@code keep} rows. */
-    void prune(String username, int keep);
+    /** Keeps only the user's newest {@code keep} rows of the collaboration layer (module notices are counted apart: {@link #prune(String, int, boolean)}). */
+    default void prune(String username, int keep) {
+        prune(username, keep, false);
+    }
+
+    /**
+     * Keeps only the user's newest {@code keep} rows of one family: module notices ({@code module} true: type {@value Notice#MODULE}) or the
+     * rest. A flood of one family never pushes the other's rows out.
+     */
+    void prune(String username, int keep, boolean module);
 
     /** Removes every user's rows older than the instant (inbox.keep-days); returns how many. */
     int purgeBefore(Instant before);

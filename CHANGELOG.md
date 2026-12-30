@@ -17,6 +17,11 @@
 
 ## 2.9.11.i14 (2026-12-29; tag `v2.9.11.i_14`)
 
+- **BI catalogue Clear and run Promote work with Elements 5.0.0's form fields.** In Elements 5.0.0 a `<drishti-select>` is itself the form's
+  field under its name, with no hidden input. The catalogue's Clear now resets every filter by its name, so the Endorsement filter clears
+  as well and every report shows again. The BI Select helper puts the name on the element only, so Promote sends the target you choose.
+  A quick file check (`test_form_associated_guard.py`) fails when a console script gives a Select its name twice, or resets a form through
+  its native inputs only.
 - **Console test records follow the capability statement and Elements 5.0.0.** The committed page captures of the shadow comparison
   (`drishti-console/tests/fixtures/pages`) carry the Help menu's *Capability statement* entry, the Internal section's blurb and its guide
   where they still held the earlier internal page; the world snapshots are recorded again for the gallery and playground of the Elements

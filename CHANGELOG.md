@@ -17,6 +17,13 @@
 
 ## 2.9.11.i14 (unreleased)
 
+- **Arrow answers are streamed in batches.** Every Arrow table answer is written to the response as record batches of at most 65,536
+  rows (chunked, no `Content-Length`), from one capped, reused set of off-heap buffers per answer, so a large answer no longer sits whole on
+  the heap; a fixed-size list of doubles is a column type. Answers of up to 65,536 rows are byte-identical to before; VaR contributions and
+  the scenario matrix are bit-equal (`ArrowAnswersBitEqualTest`). Server VaR and every server computation are unchanged.
+- **Forwarded answers are byte-safe.** The placement guard and a BI run's forwarding ask the node that runs the work with the caller's own
+  `Accept` and body type and pass its answer back byte for byte with its `Content-Type` and `Content-Encoding`; before, the placement guard
+  re-labelled every forwarded answer as JSON text, which corrupted a binary (Arrow) answer.
 - **A worker engine is handed the host's whole hot file only when the caller sees every node.** Besides no row rule, no site `where` and no
   masked field, the caller's node grants on the engine must be absent or `all`; a caller limited by node grants alone gets a written copy of
   their own rows, as a caller with a row rule does.

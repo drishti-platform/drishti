@@ -400,14 +400,20 @@ final class GenUiServiceActions {
             verdict = "refused";
         } else if (a.mode().equals("write") && approval > 0) {
             String entity = h.handler().entity(c.input());
-            List<String> subjects = h.handler().subjects(c.input());
-            String busy = waitingFor(h, subjects);
+            List<String> subjects = lower(h.handler().subjects(c.input()));
+            String busy;
+            String id = null;
+            synchronized (filing) {                                   // the look and the filing in one step (this node; see filing)
+                busy = waitingFor(h, subjects);
+                if (busy == null) {
+                    id = requests.add(a.id(), a.handler(), h.declared().module(), entity, subjects, c.input().plain(), c.reason(), p.user(), approval);
+                }
+            }
             if (busy != null) {
                 code = "ACT-409";
                 c.problems().add(new FormAnswer.FormProblem(null, "a request for " + busy + " is already waiting for approval", "error"));
                 verdict = "refused";
             } else {
-                String id = requests.add(a.id(), a.handler(), h.declared().module(), entity, subjects, c.input().plain(), c.reason(), p.user(), approval);
                 Map<String, Object> e = effect(a, "awaiting");
                 e.put("request", id);
                 effects.add(e);
@@ -443,6 +449,16 @@ final class GenUiServiceActions {
         out.put("changes", effects);
         audit.actionWritten(p, "genui.action.submit", a.id(), detail(h, c, verdict));
         return out;
+    }
+
+    /**
+     * Held while a request is looked for and filed, so two submits naming one user cannot both wait. Per node: two nodes filing for one user at
+     * the same instant can still both file (S16 accepts it; the identity database's lock comes with the cross-node confirmation store).
+     */
+    private final Object filing = new Object();
+
+    private static List<String> lower(List<String> names) {
+        return names.stream().map(n -> n.strip().toLowerCase(java.util.Locale.ROOT)).distinct().toList();
     }
 
     /** What a handler's apply came to: its outcome, and whether it failed (threw something other than the service's refusal). */
@@ -520,7 +536,7 @@ final class GenUiServiceActions {
                 if (!holds(p, h.contract().approveRequires())) {
                     throw new GenUiException(404, "ACT-404", "no such request");      // a request one may not decide is absent
                 }
-                if (action.equals("approve") && subjects(h, r).contains(p.user())) {
+                if (action.equals("approve") && subjects(h, r).contains(p.user().strip().toLowerCase(java.util.Locale.ROOT))) {
                     audit.actionWritten(p, "genui.action.subject-approval-refused", r.action(), "request=" + id);
                     throw new GenUiException(403, "ACT-412", "the approver cannot be a person the request changes");
                 }
@@ -550,7 +566,7 @@ final class GenUiServiceActions {
         } catch (RuntimeException e) {
             // a kept request the contract no longer reads: its subject alone (and it will be closed as stale)
         }
-        return out;
+        return lower(out);
     }
 
     private void approve(Principal approver, GenUiActionRequests.Request r, Handled h, String note) {

@@ -141,7 +141,7 @@ class GenUiServiceActionsTest {
              input: {username: {type: text, required: true}, password: {type: secret, required: true, max-length: 64}}}""");
     static final ActionContract MANY = contract("""
             {id: kernel.users.set-roles-many, title: Many, handler: identity.users.set-roles-many, requires: [admin], confirm: Change many,
-             approval: one, input: {changes: {type: records, required: true, max: 3, of: {username: {type: text, required: true}, roles: {type: list}}}}}""");
+             approval: one, input: {changes: {type: records, required: true, max: 200, of: {username: {type: text, required: true}, roles: {type: list}}}}}""");
 
     @TempDir
     Path dir;
@@ -421,5 +421,21 @@ class GenUiServiceActionsTest {
         assertThat(many.applied).isEmpty();
         assertThat(actions.decideRequest(DOT, id, "approve", "ok", false).state()).isEqualTo(ChangeRequests.APPROVED);
         assertThat(many.applied).hasSize(1);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void twoHundredSubjectsRoundTripThroughTheStore() {
+        List<Map<String, Object>> changes = new ArrayList<>();
+        for (int i = 0; i < 200; i++) {
+            changes.add(in("username", String.format("u%03d", i), "roles", List.of("viewer")));
+        }
+        Map<String, Object> sent = run(ADA, "kernel.users.set-roles-many", in("changes", changes));
+        String id = (String) ((List<Map<String, Object>>) sent.get("changes")).get(0).get("request");
+        List<String> kept = new GenUiActionRequests(new ChangeRequests(ds)).get(id).orElseThrow().subjects();   // re-read from the database
+        assertThat(kept).hasSize(200).startsWith("u000").endsWith("u199");
+        assertThatThrownBy(() -> actions.decideRequest(new Principal("U199", List.of("admin")), id, "approve", "me", false))
+                .as("the 200th user may not approve it, whatever the case of the name").satisfies(t -> assertThat(code(t)).isEqualTo("ACT-412"));
+        assertThat(many.applied).isEmpty();
     }
 }

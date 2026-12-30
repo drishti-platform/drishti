@@ -315,7 +315,7 @@ public final class UserService {
         }
         guardLastAdmin(u, next);
         store.put(next);
-        audit.record(actor, "user-updated", u.username(), "roles " + next.roles() + ", enabled " + next.enabled());
+        recordWritten(actor, "user-updated", u.username(), "roles " + next.roles() + ", enabled " + next.enabled());
         return next;
     }
 
@@ -373,9 +373,21 @@ public final class UserService {
         List<User> written = List.copyOf(after.values());
         store.putAll(written);
         for (User u : written) {
-            audit.record(actor, "user-updated", u.username(), "roles " + u.roles() + ", enabled " + u.enabled() + " (batch of " + written.size() + ")");
+            recordWritten(actor, "user-updated", u.username(), "roles " + u.roles() + ", enabled " + u.enabled() + " (batch of " + written.size() + ")");
         }
         return written;
+    }
+
+    /**
+     * The audit event of a change already written: a failure of the audit does not turn a change that happened into a reported failure (the
+     * caller's follow-ups, such as forgetting cached packs and rights, must still run); it is logged as "written, audit incomplete".
+     */
+    private void recordWritten(String actor, String action, String subject, String detail) {
+        try {
+            audit.record(actor, action, subject, detail);
+        } catch (RuntimeException e) {
+            LOG.error("User {} changed by {}: written, audit incomplete ({}: {})", subject, actor, action, e.getClass().getName());
+        }
     }
 
     public User setEnabled(String actor, String username, boolean enabled) {

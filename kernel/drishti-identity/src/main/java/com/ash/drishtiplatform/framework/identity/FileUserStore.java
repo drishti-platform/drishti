@@ -126,7 +126,7 @@ public final class FileUserStore implements UserStore {
             }
             try {
                 flush();
-            } catch (IOException e) {
+            } catch (IOException | RuntimeException e) {
                 previous.forEach((name, was) -> {
                     if (was == null) {
                         users.remove(name);
@@ -134,7 +134,7 @@ public final class FileUserStore implements UserStore {
                         users.put(name, was);
                     }
                 });
-                throw new UncheckedIOException("cannot write users to " + file, e);
+                throw e instanceof IOException io ? new UncheckedIOException("cannot write users to " + file, io) : (RuntimeException) e;
             }
         } finally {
             lock.writeLock().unlock();

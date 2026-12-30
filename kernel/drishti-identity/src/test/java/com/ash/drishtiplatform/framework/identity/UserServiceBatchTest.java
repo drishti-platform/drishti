@@ -66,12 +66,28 @@ class UserServiceBatchTest {
     }
 
     Failing store;
+    boolean auditFails;
 
     private UserService service() {
         IdentityProperties p = new IdentityProperties(dir.resolve("users.json").toString(), dir.resolve("audit.jsonl").toString(),
                 1000, 10, 3, Duration.ofMinutes(15), true, null, null, null, false, false, dir.resolve("prefs").toString(), null, null, null, null, null);
         store = new Failing(Path.of(p.usersFile()));
-        return new UserService(store, new PasswordHasher(1000), new FileAuditLog(Path.of(p.auditFile())), p, Set.of("admin", "trader", "risk", "author"));
+        FileAuditLog file = new FileAuditLog(Path.of(p.auditFile()));
+        AuditLog audit = new AuditLog() {
+            @Override
+            public void record(String actor, String action, String subject, String detail) {
+                if (auditFails && action.equals("user-updated")) {
+                    throw new IllegalStateException("audit store down");
+                }
+                file.record(actor, action, subject, detail);
+            }
+
+            @Override
+            public List<Event> recent(int limit, String subject) {
+                return file.recent(limit, subject);
+            }
+        };
+        return new UserService(store, new PasswordHasher(1000), audit, p, Set.of("admin", "trader", "risk", "author"));
     }
 
     private static void user(UserService s, String name, String... roles) {
@@ -140,5 +156,16 @@ class UserServiceBatchTest {
         assertThat(roles(s, "ada")).containsExactly("admin");
         assertThat(s.setRolesMany("root", Map.of("ada", Set.of("trader")))).hasSize(1);
         assertThatThrownBy(() -> s.setRolesMany("root", Map.of("Eve", Set.of(), "eve", Set.of()))).isInstanceOf(DrishtiException.class);
+    }
+
+    @Test
+    void anAuditFailureAfterTheWriteDoesNotReportTheChangeAsFailed() {
+        UserService s = service();
+        user(s, "ada", "admin");
+        user(s, "eve", "trader");
+        auditFails = true;
+        assertThat(s.setRolesMany("ada", Map.of("eve", Set.of("risk")))).hasSize(1);        // written: the caller's follow-ups still run
+        assertThat(roles(s, "eve")).containsExactly("risk");
+        assertThat(s.update("ada", "eve", new UserService.Profile(null, null, null, Set.of("trader"), null, null)).roles()).containsExactly("trader");
     }
 }

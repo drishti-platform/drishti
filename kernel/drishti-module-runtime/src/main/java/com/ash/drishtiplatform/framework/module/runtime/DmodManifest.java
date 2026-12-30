@@ -69,6 +69,9 @@ public record DmodManifest(int format, String id, String version, String title, 
             "taint", "origin", "kernel-internals", "kernel-build", "dataload", "connectors", "mappings", "sections", "cli", "landing", "family",
             "standalone", "language", "libraries", "engines", "actions", "apps", "acceptance");
 
+    /** Why a module's {@code reads:} (drishti-api's reads.schema.json) is refused: only the kernel publishes reads in this release. */
+    public static final String READS_LATER = "`reads` of a module come with level 1.13: in this release only the kernel publishes reads";
+
     /** The languages a module's code is written in ({@code language:}); {@code none} is a module of content only. */
     public static final Set<String> LANGUAGES = Set.of("java", "python", "none");
 
@@ -258,6 +261,9 @@ public record DmodManifest(int format, String id, String version, String title, 
             }
             if ("bi".equals(k)) {
                 throw new ModuleRefusedException("V1", label + ": the field `bi` is retired: use `rupaka` (its folders: [rupaka]; the module's folder bi/ is now rupaka/ and its tables/ moves to the module's own tables/)");
+            }
+            if ("reads".equals(k)) {
+                throw new ModuleRefusedException("V1", label + ": " + READS_LATER);
             }
             if (!FIELDS.contains(k)) {
                 throw new ModuleRefusedException("V1", label + ": unknown field `" + k + "`");

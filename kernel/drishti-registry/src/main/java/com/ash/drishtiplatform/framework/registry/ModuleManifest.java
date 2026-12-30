@@ -83,6 +83,13 @@ public record ModuleManifest(String id, String domain, String title, String abou
         source = source == null ? "" : source;
     }
 
+    /** A module's {@code reads:} is refused, never ignored: only the kernel publishes reads in this release (no declared gap). */
+    static void refuseReads(Map<String, Object> m, String source) {
+        if (m.containsKey("reads")) {
+            throw new IllegalArgumentException(source + ": `reads` of a module come with level 1.13: in this release only the kernel publishes reads");
+        }
+    }
+
     /** The manifest a YAML map describes ({@code module: {id, domain, ...}} or the keys at the top). */
     @SuppressWarnings("unchecked")
     static ModuleManifest of(Map<String, Object> raw, boolean installed, String source) {
@@ -91,6 +98,7 @@ public record ModuleManifest(String id, String domain, String title, String abou
         if (id == null || String.valueOf(id).isBlank()) {
             throw new IllegalArgumentException(source + ": a module manifest needs an id");
         }
+        refuseReads(m, source);
         Map<String, Object> c = m.get("contributes") instanceof Map<?, ?> x ? (Map<String, Object>) x : Map.of();
         return new ModuleManifest(String.valueOf(id), str(m.get("domain")), str(m.get("title")), str(m.get("about")), str(m.get("version")),
                 list(m.get("requires")), str(m.get("feature")), !Boolean.FALSE.equals(bool(m.get("code"))), !Boolean.FALSE.equals(bool(m.get("enabled"))),
@@ -105,6 +113,7 @@ public record ModuleManifest(String id, String domain, String title, String abou
      */
     @SuppressWarnings("unchecked")
     static ModuleManifest ofDmod(Map<String, Object> m, boolean installed, String source) {
+        refuseReads(m, source);
         Object id = m.get("id");
         if (id == null || String.valueOf(id).isBlank()) {
             throw new IllegalArgumentException(source + ": a module manifest needs an id");

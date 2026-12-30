@@ -848,10 +848,7 @@ tools_part() {   # part: its tools files and folders in one pytest-xdist session
   part_resume "$part"
   export DRILL_ABORT_FILE="$PARTS_DIR/$part.abort" DRILL_SETUP_ERRORS_MAX="${DRILL_SETUP_ERRORS_MAX:-3}"
   if (( ${#files[@]} )); then run_tool_tests "${files[@]}" || rc=1; fi
-  local compute=() aws=()
-  for u in "${extras[@]}"; do if [[ $u == compute/* ]]; then compute+=("$u"); else aws+=("$u"); fi; done
-  if (( ${#compute[@]} )); then run_tool_extra "${compute[@]}" || rc=1; fi
-  if (( ${#aws[@]} )); then run_tool_extra "${aws[@]}" || rc=1; fi
+  if (( ${#extras[@]} )); then run_tool_extra "${extras[@]}" || rc=1; fi
   if [[ $part == N-tools ]]; then
     python3 tools/api_docs.py check-java || rc=1                # every public Java type and member of the gate's Javadoc has a comment
   fi

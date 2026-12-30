@@ -1,0 +1,395 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# This file is the confidential and proprietary property of Ashutosh Sinha.
+# Unauthorised copying, use, modification, distribution or disclosure of this
+# file, via any medium, is strictly prohibited except with the express prior
+# written permission of the copyright holder.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+
+
+# Repository path -> the slug (and title, summary) a product page already had, per product (tools/docs/product_docs.py): an address
+# that people, links and F1 maps use never changes when the listing is generated. Add a row only to keep an old address.
+rachana:
+  docs/WRITING_SUTRAS.md:
+    slug: rachana-writing-sutras
+    title: 'Rachana: writing Sutras'
+    summary: 'The Rachana language level by level: sources, panels, layout, controls, forms, recipes and Rachana-EL. The pinned release''s own guide, shown offline.'
+  docs/PANEL_KINDS.md:
+    slug: rachana-panel-kinds
+    title: 'Rachana: panel kinds'
+    summary: Every panel kind with its options and a worked example; choosing a kind, expressions, totals and limits.
+  docs/IN_YOUR_APP.md:
+    slug: rachana-in-your-app
+    title: 'Rachana: in your own application'
+    summary: Rachana and Elements in a Flask or FastAPI application; live tables, write-back, the Java launcher, the server.
+  docs/TUTORIAL.md:
+    slug: rachana-tutorial
+    title: 'Rachana: tutorial'
+    summary: A dashboard from a CSV file, a typed library, a live table with approvals and a live board in a Python app.
+  docs/ROADMAP.md:
+    slug: rachana-roadmap
+    title: 'Rachana: roadmap'
+    summary: Where the language and its tools are going.
+  spec/1/SPEC.md:
+    slug: rachana-spec
+    title: 'Rachana: language specification'
+    summary: 'The normative specification of the Sutra language, level 1: values, panels, formats and tones, the error model.'
+elements:
+  docs/topics/installing.md:
+    slug: elements-using
+    title: 'Elements: using them in your application'
+    summary: 'Plain JavaScript and CSS: the grid with a pivot, charts and maps, inputs and forms, the data client; nothing from a CDN.'
+  docs/VIEWS.md:
+    slug: elements-views
+    title: 'Elements: whole screens from a ViewModel'
+    summary: 'The drishti-views library: a ViewModel drawn as a whole screen, its panel kinds.'
+  docs/EVENTS.md:
+    slug: elements-events
+    title: 'Elements: events'
+    summary: 'One event model for the page, its tabs and a server: topics, request and reply, streams, routes.'
+  docs/CONTRACTS.md:
+    slug: elements-contracts
+    title: 'Elements: contracts with a server'
+    summary: The shapes a host server answers in when it configures the libraries' endpoints.
+  docs/POLICY.md:
+    slug: elements-policy
+    title: 'Elements: versions and support'
+    summary: What may change in which release, how a name is deprecated and how long it keeps working, what is supported, and the earlier spellings of grid names.
+  docs/WEB_COMPONENTS.md:
+    slug: elements-web-components
+    title: 'Elements: the web-component contract'
+    summary: 'Every custom element: the attributes it watches, its properties, methods and events, its shadow root, slots, parts and form association.'
+  docs/API.md:
+    slug: elements-api
+    title: 'Elements: API reference'
+    summary: 'Generated from the libraries'' typed JSDoc: every public symbol, one page per library; the index lists them all.'
+  docs/api/drishti-app.md:
+    slug: elements-api-app
+    title: 'Elements API: drishti-app'
+    summary: 'The application workbench: the API client, the route state, the command line, the as-of control, the application shell, the command palette, the dock.'
+  docs/api/drishti-kernel.md:
+    slug: elements-api-kernel
+    title: 'Elements API: drishti-kernel'
+    summary: 'What every library stands on: the base path, the element maker and escape, accessibility helpers, the event bus and topics, selection links, the theme and its tokens.'
+  docs/api/drishti-keys.md:
+    slug: elements-api-keys
+    title: 'Elements API: drishti-keys'
+    summary: The key registry, the key maps and the grid's keys.
+  docs/api/drishti-modules.md:
+    slug: elements-api-modules
+    title: 'Elements API: drishti-modules'
+    summary: 'The module model''s parts: the module switcher, My modules cards, the Admin tabs, drawer and node strip, the first-run setup and checklist.'
+  docs/api/drishti-resize.md:
+    slug: elements-api-resize
+    title: 'Elements API: drishti-resize'
+    summary: Resize handles for a page's panels and tables.
+  docs/api/drishti-values.md:
+    slug: elements-api-values
+    title: 'Elements API: drishti-values'
+    summary: 'Values and their meaning: the server''s number and date formats, business dates, parsing typed numbers, the CSV writer, the filter and sort model.'
+  docs/api/drishti-visual.md:
+    slug: elements-api-visual
+    title: 'Elements API: drishti-visual'
+    summary: 'Small drawings and the canvas theme: tone and ramp colours, blend and fade, the sparkline, Explain''s drawing, the figure tile and the formatter a spec''s format names.'
+  docs/api/drishti-inputs-approval.md:
+    slug: elements-api-inputs-approval
+    title: 'Elements API: drishti-inputs-approval'
+    summary: The approval panel for a proposed change.
+  docs/api/drishti-inputs-code.md:
+    slug: elements-api-inputs-code
+    title: 'Elements API: drishti-inputs-code'
+    summary: The code editor over the vendored CodeMirror (modes, completion, lint, diff) and a page's code areas made editors.
+  docs/api/drishti-inputs-core.md:
+    slug: elements-api-inputs-core
+    title: 'Elements API: drishti-inputs-core'
+    summary: 'The everyday controls: buttons, switch, select, multi-select, combobox, tree picker, field picker, file drop, tabs, split pane, lists; InputBase, Popover, Listbox.'
+  docs/api/drishti-inputs-dates.md:
+    slug: elements-api-inputs-dates
+    title: 'Elements API: drishti-inputs-dates'
+    summary: Business-date and range pickers with holiday calendars; time and date-and-time pickers.
+  docs/api/drishti-inputs-filters.md:
+    slug: elements-api-inputs-filters
+    title: 'Elements API: drishti-inputs-filters'
+    summary: The filter bar, the query builder and the what-if controls.
+  docs/api/drishti-inputs-forms.md:
+    slug: elements-api-inputs-forms
+    title: 'Elements API: drishti-inputs-forms'
+    summary: Forms from a schema with four eyes, the guarded action, column mapping, a page's own fields upgraded.
+  docs/api/drishti-grid-live.md:
+    slug: elements-api-grid-live
+    title: 'Elements API: drishti-grid-live'
+    summary: 'The live set: live rows over a server table (windows, patches, versions), the record panel, live editing with undo, write-back and four eyes.'
+  docs/api/drishti-grid-model.md:
+    slug: elements-api-grid-model
+    title: 'Elements API: drishti-grid-model'
+    summary: 'The grid without a look: columns, the client-side and server-side row models, tree data, the pivot and its answer, the wells model, selection, virtual scrolling.'
+  docs/api/drishti-grid-view.md:
+    slug: elements-api-grid-view
+    title: 'Elements API: drishti-grid-view'
+    summary: 'The grid''s look: Grid and <drishti-grid> in three layouts and three densities, the menus and the status bar, the wells UI, cell editors and cell drawings, Explain.'
+  docs/api/drishti-tables.md:
+    slug: elements-api-tables
+    title: 'Elements API: drishti-tables'
+    summary: 'Document tables: a page''s own tables sorted, filtered, selected and paged without a grid (docTable, docPivot, enhanceDocTables, consoleTables, rowSelection).'
+  docs/api/drishti-grid-columnar.md:
+    slug: elements-api-grid-columnar
+    title: 'Elements API: drishti-grid-columnar'
+    summary: 'The columnar row model: rows held by column (typed arrays, dictionary-encoded words), filtered and sorted by the data kernels, drawn as row views.'
+  docs/api/drishti-grid-server.md:
+    slug: elements-api-grid-server
+    title: 'Elements API: drishti-grid-server'
+    summary: 'The server-side row model, second form: blocks held as frame slices, full and partial level stores, select-all carried as all-except.'
+  docs/api/drishti-grid-window.md:
+    slug: elements-api-grid-window
+    title: 'Elements API: drishti-grid-window'
+    summary: 'Row models for a set the server keeps current and for pages: the window row model (the rows a viewer holds, merged by key and version from a server''s changes.'
+  docs/api/drishti-tree-core.md:
+    slug: elements-api-tree-core
+    title: 'Elements API: drishti-tree-core'
+    summary: 'The tree: hierarchies as an org chart, a sunburst and an icicle (the indented tree with measures is drawn by drishti-tree-grid); expand and collapse.'
+  docs/api/drishti-tree-decomposition.md:
+    slug: elements-api-tree-decomposition
+    title: 'Elements API: drishti-tree-decomposition'
+    summary: 'The decomposition tree: one measure split level by level by the dimension the reader picks.'
+  docs/api/drishti-tree-grid.md:
+    slug: elements-api-tree-grid
+    title: 'Elements API: drishti-tree-grid'
+    summary: The indented tree with measures, on drishti-grid's tree data, and the table tree (a server's tree table as the tree grid or the org chart).
+  docs/api/drishti-tree-sequence.md:
+    slug: elements-api-tree-sequence
+    title: 'Elements API: drishti-tree-sequence'
+    summary: 'Sequence diagrams: participants, lifelines, events, statuses.'
+  docs/api/drishti-tree-spans.md:
+    slug: elements-api-tree-spans
+    title: 'Elements API: drishti-tree-spans'
+    summary: 'Spans: a trace, a Gantt chart and a timeline of one shared time axis.'
+  docs/api/drishti-designer.md:
+    slug: elements-api-designer
+    title: 'Elements API: drishti-designer'
+    summary: 'The designer kit: the layout canvas over a layout model (grid or flow: place, move, resize with snap, multi-select, align, distribute, z-order, groups, copy and paste.'
+  docs/api/drishti-data-core.md:
+    slug: elements-api-data-core
+    title: 'Elements API: drishti-data-core'
+    summary: 'Data: one data-source contract (in memory, REST pages, server-side rows, Arrow, live: any feed, a drishti-events subscription among them).'
+  docs/api/drishti-data-rdp.md:
+    slug: elements-api-data-rdp
+    title: 'Elements API: drishti-data-rdp'
+    summary: 'The {product} Data Protocol client: a grid''s rows from a server that speaks it (pages, filters, sorts, Arrow or NDJSON, a followed change feed).'
+  docs/api/drishti-chart-core.md:
+    slug: elements-api-chart-core
+    title: 'Elements API: drishti-chart-core'
+    summary: 'The chart''s core: one engine-neutral spec over the vendored ECharts (the spec and its checks, the axis kinds, layers and the map kind, the card and studio modes.'
+  docs/api/drishti-chart-kinds.md:
+    slug: elements-api-chart-kinds
+    title: 'Elements API: drishti-chart-kinds'
+    summary: 'The other kinds of the chart: part-to-whole and flow (pie, donut, gauge, treemap, sankey), distribution (radar, violin, ridgeline, curve, density), sequence and generic.'
+  docs/api/drishti-chart-map.md:
+    slug: elements-api-chart-map
+    title: 'Elements API: drishti-chart-map'
+    summary: 'The painter''s map panel, moved out of the chart panels: drawMap draws a map panel with a map helper (world and region modes, shading, links, bubbles, drill with a crumb back to the world).'
+  docs/api/drishti-chart-map-zoom.md:
+    slug: elements-api-chart-map-zoom
+    title: 'Elements API: drishti-chart-map-zoom'
+    summary: 'The map''s drill and pick, moved out of drishti-chart-map: the crumb back to the world, the shading of a zoomed country''s regions and the report of a clicked place.'
+  docs/api/drishti-chart-maps.md:
+    slug: elements-api-chart-maps
+    title: 'Elements API: drishti-chart-maps'
+    summary: 'The chart''s map kind and its view: a choropleth of the world, then a country''s first-level regions, with the ranking and table modes, the breadcrumb.'
+  docs/api/drishti-chart-panels.md:
+    slug: elements-api-chart-panels
+    title: 'Elements API: drishti-chart-panels'
+    summary: 'The painter''s charts: what a ViewModel chart panel draws with (the option of each panel kind, its tokens, compact formats and tooltips.'
+  docs/api/drishti-chart-report.md:
+    slug: elements-api-chart-report
+    title: 'Elements API: drishti-chart-report'
+    summary: 'A report page''s visuals: the charts of a report drawn from the server''s answers, the map visual, the sparkline under a card''s figure, the option charts a host gives.'
+  docs/api/drishti-chart-vega.md:
+    slug: elements-api-chart-vega
+    title: 'Elements API: drishti-chart-vega'
+    summary: 'Vega-Lite translated into the chart''s spec: fromVegaLite, what it refuses, and the alternative it offers.'
+  docs/api/drishti-maps.md:
+    slug: elements-api-maps
+    title: 'Elements API: drishti-maps'
+    summary: 'Geography with no chart: the projections (Equal Earth, Albers, a fitted conic), the world''s continents and sub-regions, the loader of the vendored Natural Earth shapes.'
+  docs/api/drishti-graph-core.md:
+    slug: elements-api-graph-core
+    title: 'Elements API: drishti-graph-core'
+    summary: 'The graph: networks cyclic or acyclic on a canvas for thousands of nodes; force (seeded), layered (DAG), radial, circular and grouped layouts; zoom, pan.'
+  docs/api/drishti-graph-table.md:
+    slug: elements-api-graph-table
+    title: 'Elements API: drishti-graph-table'
+    summary: 'The graph''s tables, each a drishti-grid: the selection under the canvas, the Nodes, Edges and Path tabs of the table mode, and the adjacency table (the text alternative).'
+  docs/api/drishti-events-core.md:
+    slug: elements-api-events-core
+    title: 'Elements API: drishti-events-core'
+    summary: 'Events in the page and across tabs: topics with wildcards, publish and subscribe, request and reply, streams as async iterators, typed topics and checked kinds.'
+  docs/api/drishti-events-inspector.md:
+    slug: elements-api-events-inspector
+    title: 'Elements API: drishti-events-inspector'
+    summary: 'The events inspector: the live topics, the flow and the trace of a drishti-events Events, on drishti-grid (loaded on demand).'
+  docs/api/drishti-events-link.md:
+    slug: elements-api-events-link
+    title: 'Elements API: drishti-events-link'
+    summary: 'Events with a server: the connection (WebSocket or Server-Sent Events), reconnect with backoff and heartbeat, the outbox, the sequence, the status words and badge.'
+  docs/api/drishti-events-mock.md:
+    slug: elements-api-events-mock
+    title: 'Elements API: drishti-events-mock'
+    summary: The mock server of drishti-events and MockTabs (several Events in one page joined as if they were tabs), for tests and demos with no server.
+  docs/api/drishti-icons.md:
+    slug: elements-api-icons
+    title: 'Elements API: drishti-icons'
+    summary: 'The one icon library of {product} Elements: one set (Bootstrap Icons, MIT), drawn as aria-hidden SVG in the colour of the text beside it.'
+  docs/api/drishti-linked.md:
+    slug: elements-api-linked
+    title: 'Elements API: drishti-linked'
+    summary: 'Linked and live: one columnar frame per page (views over shared columns), typed selection contexts, the one coordinator that applies the other panels'' brushes and asks the server for every figure again, the page clock, and the partial, thinned and stale marks drawn as pills with popovers.'
+  docs/api/drishti-linked-brush.md:
+    slug: elements-api-linked-brush
+    title: 'Elements API: drishti-linked-brush'
+    summary: 'The brush of a linked panel: a range dragged on a line or area, a rectangle on a scatter, marks picked on bars, rows and points; touch and keys on every kind.'
+  docs/api/drishti-linked-chips.md:
+    slug: elements-api-linked-chips
+    title: 'Elements API: drishti-linked-chips'
+    summary: The chip strip of a linked page (one fixed row, undo and redo, per-panel effects), the Filtered-by badge and the re-asking state of a panel.
+  docs/api/drishti-linked-live.md:
+    slug: elements-api-linked-live
+    title: 'Elements API: drishti-linked-live'
+    summary: 'The live-delta adapter of a linked page: row-level changes applied to the held rows, every aggregate asked of the server again (never summed, throttled), Paused counts the updates waiting, and the server''s staleSince drives the stale mark.'
+  docs/api/drishti-views-core.md:
+    slug: elements-api-views-core
+    title: 'Elements API: drishti-views-core'
+    summary: 'The painter of views: paint and its handle, the title line, the strip, the freshness line and the function keys, the panels'' frames and their states, the layout.'
+  docs/api/drishti-views-kinds.md:
+    slug: elements-api-views-kinds
+    title: 'Elements API: drishti-views-kinds'
+    summary: 'The standard kinds of contract 1 beyond words: tables, ladders and pivots, tabs, the page kinds, charts and maps.'
+  docs/api/drishti-views-shell.md:
+    slug: elements-api-views-shell
+    title: 'Elements API: drishti-views-shell'
+    summary: The page chrome (the Shell and <elements-shell>) drawn from a host's shell model and a view's page asks.
+  docs/api/drishti-views-spec.md:
+    slug: elements-api-views-spec
+    title: 'Elements API: drishti-views-spec'
+    summary: 'The specification of views: the pinned copy of contract 1.x (drishti-rachana''s spec/1/viewmodel.schema.json), its validator (normal and strict, the bounds.'
+  docs/api/drishti-views-board.md:
+    slug: elements-api-views-board
+    title: 'Elements API: drishti-views-board'
+    summary: A board of cards in columns and lanes.
+  docs/api/drishti-views-dense.md:
+    slug: elements-api-views-dense
+    title: 'Elements API: drishti-views-dense'
+    summary: A table panel drawn as tiles, a line or chips (layout.place[panel].present).
+  docs/api/drishti-views-makers.md:
+    slug: elements-api-views-makers
+    title: 'Elements API: drishti-views-makers'
+    summary: The pivot kind, the drill table and the painters of the dataset kinds (grid, live, tree, chart) and of the flow kinds (spans, sequence, thread, board).
+  docs/api/drishti-views-overlays.md:
+    slug: elements-api-views-overlays
+    title: 'Elements API: drishti-views-overlays'
+    summary: Dialogs and drawers over the view (contract 1.5, part B), the form answer, the form fields of password, checklist, radio, file, code and hidden, and an action's menu.
+  docs/api/drishti-views-pages.md:
+    slug: elements-api-views-pages
+    title: 'Elements API: drishti-views-pages'
+    summary: The painters of contract 1.5's documents and states (group, prose, image, alert), the whole-page state and the actions of a table's rows.
+  docs/api/drishti-views-tabletools.md:
+    slug: elements-api-views-tabletools
+    title: 'Elements API: drishti-views-tabletools'
+    summary: 'The host''s tableTools: a table with children drawn as drishti-tree''s tree grid or org chart, and a table''s column menu (sort, hide, pin).'
+  docs/api/drishti-views-threads.md:
+    slug: elements-api-views-threads
+    title: 'Elements API: drishti-views-threads'
+    summary: Threaded discussion over a dataset.
+  docs/api/drishti-designer-graph.md:
+    slug: elements-api-designer-graph
+    title: 'Elements API: drishti-designer-graph'
+    summary: 'The graph canvas of a designer: nodes with typed ports and directed edges over a node and edge document, on the designer''s own command stack, selection and drag hub (connect by drag or by....'
+  docs/api/drishti-designer-rules.md:
+    slug: elements-api-designer-rules
+    title: 'Elements API: drishti-designer-rules'
+    summary: 'The rules editor of a designer''s Format pane: the conditional formatting a format schema holds under x-control rules and conditional, as a card per rule (a rule on a measure, a colour scale,....'
+  docs/api/drishti-events-agui.md:
+    slug: elements-api-events-agui
+    title: 'Elements API: drishti-events-agui'
+    summary: 'The AG-UI codec for drishti-events and a turn view: AG-UI''s events (run, step, text message, tool call, state snapshot and delta, custom, error) decoded from JSON or a server-sent-events stream,....'
+  docs/api/drishti-grid-charts.md:
+    slug: elements-api-grid-charts
+    title: 'Elements API: drishti-grid-charts'
+    summary: 'The grid''s charts: a chart docked beside or under the grid, linked to its last range or to its pivot, with a settings pane.'
+  docs/api/drishti-grid-chrome.md:
+    slug: elements-api-grid-chrome
+    title: 'Elements API: drishti-grid-chrome'
+    summary: 'The grid''s chrome beyond the rows: a side bar (Columns with search, show, hide and pin, Filters in words, the host''s own panes, autosize all, size to fit), status panels, the host''s items in the....'
+  docs/api/drishti-grid-clipboard.md:
+    slug: elements-api-grid-clipboard
+    title: 'Elements API: drishti-grid-clipboard'
+    summary: 'The clipboard''s HTML table form of a grid: a block of cells written as a table and a spreadsheet''s table read back as cells, a lazy part loaded by a grid on its first copy or paste.'
+  docs/api/drishti-grid-detail.md:
+    slug: elements-api-grid-detail
+    title: 'Elements API: drishti-grid-detail'
+    summary: 'The grid''s master-detail panels: a row''s detail as a Node, a promise (loaded when the row opens) or a nested grid of the row''s own rows, a fixed or automatic height, a panel kept while its row is open.'
+  docs/api/drishti-grid-export.md:
+    slug: elements-api-grid-export
+    title: 'Elements API: drishti-grid-export'
+    summary: 'Export of a grid II: a workbook writer with several sheets, fills, fonts, borders, merged headings and a title row, frozen panes, formulas and totals, outline levels, list validation and deflate.'
+  docs/api/drishti-grid-fill.md:
+    slug: elements-api-grid-fill
+    title: 'Elements API: drishti-grid-fill'
+    summary: 'The grid''s fill handle: a range dragged on as a series (numbers by their step, dates by days) or copied, in four directions, and Ctrl+D and Ctrl+R, one undo step.'
+  docs/api/drishti-grid-formula.md:
+    slug: elements-api-grid-formula
+    title: 'Elements API: drishti-grid-formula'
+    summary: 'The grid''s formulas: calculated columns and cell formulas, spreadsheet-style arithmetic over the values the grid was supplied (a parser and evaluator with no eval.'
+  docs/api/drishti-grid-groups.md:
+    slug: elements-api-grid-groups
+    title: 'Elements API: drishti-grid-groups'
+    summary: 'The group display of a grouped grid: sticky group rows (the group rows above the first row in view, one per level, kept under the headings.'
+  docs/api/drishti-grid-headings.md:
+    slug: elements-api-grid-headings
+    title: 'Elements API: drishti-grid-headings'
+    summary: 'The grid''s headings dragged and locked: a heading dragged to another place, into a pin zone at an edge (pin left, pin right) or onto the group well, locks (movable, fixedPlace, fixedPin), the....'
+  docs/api/drishti-grid-tools.md:
+    slug: elements-api-grid-tools
+    title: 'Elements API: drishti-grid-tools'
+    summary: 'The grid''s optional tools, moved out of the view: find in the grid, the batch editing bar, the set filter panel and the advanced filter builder.'
+  docs/api/drishti-grid-words.md:
+    slug: elements-api-grid-words
+    title: 'Elements API: drishti-grid-words'
+    summary: 'The grid''s words: the table of every fixed label the grid says (keyed by its English text), a pseudo-locale that marks what is not translated or does not fit, and sample French and Arabic locales.'
+  docs/api/drishti-grid-xlsx.md:
+    slug: elements-api-grid-xlsx
+    title: 'Elements API: drishti-grid-xlsx'
+    summary: 'The grid''s plain Excel writer, moved out of the grid model: one sheet, stored (numbers stay numbers with the column''s format, dates are dates, a bold frozen heading row, outline levels).'
+  docs/api/drishti-tree-compare.md:
+    slug: elements-api-tree-compare
+    title: 'Elements API: drishti-tree-compare'
+    summary: 'Run compare: two span waterfalls aligned by a matching the host gives (or by id), on one shared axis and window, with change tones, a changes-only filter, previous and next change, the deltas of duration and figures, and the table of pairs.'
+  docs/api/drishti-kits.md:
+    slug: elements-api-kits
+    title: 'Elements API: drishti-kits'
+    summary: 'The framework kits: a typed component per custom element for React and Vue 3, a typed directive for Angular and a typed component for Svelte'
+  docs/api/drishti-inputs-more.md:
+    slug: elements-api-inputs-more
+    title: 'Elements API: drishti-inputs-more'
+    summary: 'More controls: a number stepper, a slider, a masked input, a tags input, an accordion and a wizard'
+  docs/api/drishti-math.md:
+    slug: elements-api-math
+    title: 'Elements API: drishti-math'
+    summary: 'Maths in the browser for previews: statistics, linear algebra and interpolation, with the server maths'' names and definitions'
+  docs/api/drishti-math-finance.md:
+    slug: elements-api-math-finance
+    title: 'Elements API: drishti-math-finance'
+    summary: 'Finance maths in the browser for previews: the tail measures of a vector of results under the server''s rank rules, and their parametric forms'
+  docs/api/drishti-locale-hi.md:
+    slug: elements-api-locale-hi
+    title: 'Elements API: drishti-locale-hi'
+    summary: 'Hindi: the words of every fixed label the libraries and the grid say, loaded only when a page wants Hindi'
+  docs/DESIGN.md:
+    slug: elements-design
+    title: 'Elements: design'
+    summary: How {product} Elements is built and the rules it keeps.

@@ -706,11 +706,13 @@ def lake_empty(lake: str, state: dict, tables: list | None) -> bool:
         return True
     if tables is None:
         return False
-    for t in tables:
-        if isinstance(t, dict) and str(t.get("lake") or "") == lake:
-            err = str(t.get("error") or "")
-            if not (err.startswith("no ") and " table at " in err):
-                return False
+    rows = [t for t in tables if isinstance(t, dict) and str(t.get("lake") or "") == lake]
+    if not rows:            # no row of the lake at all proves nothing
+        return False
+    for t in rows:
+        err = str(t.get("error") or "")
+        if not (err.startswith("no ") and " table at " in err):
+            return False
     return True
 
 

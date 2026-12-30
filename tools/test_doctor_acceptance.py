@@ -768,3 +768,11 @@ def test_a_store_only_lake_feeds_fill_is_skipped_when_they_are_off_and_never_ran
     finally:
         s.shutdown()
         s.server_close()
+
+
+def test_a_lake_the_table_list_does_not_name_is_not_proven_empty():
+    """No row of the lake in the table list proves nothing: only the store's missing folder or every row of the lake saying no table."""
+    tables = [{"lake": "otherlake", "error": "no delta table at /x"}]
+    assert doctor.lake_empty("worldlake", {"health": "DOWN"}, tables) is False
+    assert doctor.lake_empty("worldlake", {"health": "DOWN"}, tables + [{"lake": "worldlake", "error": "no delta table at /y"}]) is True
+    assert doctor.lake_empty("worldlake", {"health": "DOWN: no such folder"}, []) is True

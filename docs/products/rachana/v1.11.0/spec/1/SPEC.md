@@ -1,7 +1,7 @@
 <!-- Copyright (c) 2026 Ashutosh Sinha. Specification licence: ../../LICENSE-SPEC.md. -->
 # The Rachana specification, `rachana: 1`
 
-**Normative.** This is the specification of `rachana: 1`, the language of Sutra files, at levels 1.0 to 1.8 (level 1.4 in [LEVEL-1.4.md](LEVEL-1.4.md), level 1.5 in [LEVEL-1.5.md](LEVEL-1.5.md), level 1.6 in [LEVEL-1.6.md](LEVEL-1.6.md), level 1.7 in [LEVEL-1.7.md](LEVEL-1.7.md), level 1.8 in [LEVEL-1.8.md](LEVEL-1.8.md)): the document model, Rachana-EL, the Core function catalogue, the error model, versions and what conformance pins. The conformance suite (`conformance/1/`) is its executable form; where a case and this text disagree, the case wins until the defect is fixed in one of them.
+**Normative.** This is the specification of `rachana: 1`, the language of Sutra files, at levels 1.0 to 1.9 (level 1.4 in [LEVEL-1.4.md](LEVEL-1.4.md), level 1.5 in [LEVEL-1.5.md](LEVEL-1.5.md), level 1.6 in [LEVEL-1.6.md](LEVEL-1.6.md), level 1.7 in [LEVEL-1.7.md](LEVEL-1.7.md), level 1.8 in [LEVEL-1.8.md](LEVEL-1.8.md), level 1.9 in [LEVEL-1.9.md](LEVEL-1.9.md)): the document model, Rachana-EL, the Core function catalogue, the error model, versions and what conformance pins. The conformance suite (`conformance/1/`) is its executable form; where a case and this text disagree, the case wins until the defect is fixed in one of them.
 
 Companion files in this folder (the end of this text, "Files of this folder", says which is generated and which is written):
 
@@ -13,6 +13,7 @@ Companion files in this folder (the end of this text, "Files of this folder", sa
 | [LEVEL-1.6.md](LEVEL-1.6.md) | section 2.14 of this text: language level 1.6, the `analytic` profile (a Sutra that reads a semantic model: pages, wells, filters, the lowering to model queries) |
 | [LEVEL-1.7.md](LEVEL-1.7.md) | section 2.15 of this text: language level 1.7, linked brushing (`interact`) and the page clock (a data entry's `as-of`) |
 | [LEVEL-1.8.md](LEVEL-1.8.md) | section 2.16 of this text: language level 1.8, a chart figure with its own format (`y: [ { field, fmt } ]`), a map's `drill`, a box's `outliers` and `count`, a live chart's `bucket`; ViewModel contract 1.8 |
+| [LEVEL-1.9.md](LEVEL-1.9.md) | section 2.17 of this text: language level 1.9, clearer names for seven grid layout words (`showWhen`, `fixedPlace`, `fixedPin`, `filterRow`, `statusItems`, `sidePanel`, `grandTotalAt`); the earlier spellings stay valid; ViewModel contract 1.9 |
 | [STREAMING.md](STREAMING.md) | framed streaming: a screen written while it is drawn (a host rule, no language change) |
 | [rachana-el.ebnf](rachana-el.ebnf) | expression syntax (ISO 14977) |
 | [functions.yaml](functions.yaml) | every Core function: signature, types, nulls, errors, examples |
@@ -633,6 +634,12 @@ host kinds (a module's kind manifest), 2.11.15 `requires` answered with a reason
 
 In [LEVEL-1.4.md](LEVEL-1.4.md): what a generated Sutra may use, and the
 refusals `RGK-131` to `RGK-134` every host of generated Sutras gives.
+
+### 2.17 Level 1.9: clearer names for seven grid layout words [since 1.9]
+
+The text of level 1.9 is in [LEVEL-1.9.md](LEVEL-1.9.md), normative as this text: seven layout words of a grid or live panel (2.15.11) get clearer
+names, the earlier spellings stay valid at every level (`RCH-2049`, a warning, at 1.9; both spellings written is `RCH-2050`), and ViewModel contract 1.9
+carries the new names. A Sutra of level 1.0 to 1.8 compiles as before, byte for byte.
 
 ## 3. Where expressions appear
 

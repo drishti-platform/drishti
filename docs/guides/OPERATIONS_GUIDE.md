@@ -4433,8 +4433,24 @@ health checks above, `GET /api/v1/about` with an administrator's token, and an a
 
 With `DRISHTI_TOKEN_SECRET` set (the token secret the server runs with), `doctor --acceptance` also reads the platform's own state as the administrator and
 fails on: a pack that did not load (Health's *packs not loaded*, such as a field two modules declare apart); a connector of a loaded module's packs that is
-not running; an open critical `source-down` alert for one of those connectors; and a kind of a loaded module with no record (each kind is searched by its
-command word, `SACVA`, `CCRNS`, and must answer at least one row). The release's clean room and the drill run it after every start.
+not running; and an open critical `source-down` alert for one of those connectors. Acceptance fails when a pack did not load, an enabled connector or a store is not running, or a declared check fails. It also asks one record of each kind and reports a kind that returned none as a warning; a warning does not fail acceptance. Each warning is a `[WARN] <check>: <detail>` line,
+said before the PASS line, which then reads `PASS (<n> kind check(s) to review)`, and beside any failure; `--json` carries it as level `warn`. A network feed that is off in the settings (one whose `enabled` resolves to
+false, or offline mode) or not configured is no fault, as every module starts with no network or outside service: it shows as `connector <name> skipped:
+... off in the settings`, and a kind only such connectors carry is skipped with them named. A connector that is enabled and failed or did not start, or a
+store (a `lake`, `delta`, `iceberg`, `postgres`, `aerospike`, `files`, `memory`, `duckdb` or `iceberg-external` connector) that is not running, in any state,
+including not configured or switched off, still fails, and the kinds it carries are always asked. A store that is running but whose health is degraded is
+down for Health and fails too, with its state and health text (`is RUNNING, health DEGRADED: <reason>`). The only store skipped is one whose every kind
+is a dataset of lake feeds on the store's lake that the server's feed list (Admin → Data loads → Feeds) shows off with no run, and whose lake the
+server shows empty (the store's health says `no such folder`, or Admin → Lakes lists no table of that lake that exists); a store that is running is
+never skipped: `its lake <lake> is filled only by the feed(s) <ids>, off in the settings: no data expected`. How each kind is asked follows what the server says about it: a kind no
+connector carries, on the server's list or in its pack (a result the module computes when asked), is skipped as `computed on demand:
+no stored record`, and a kind whose declared connector the server does not list is a warning; a kind its store indexes for
+search (`layout.<kind>.search: true`, or a type-ahead) is searched by its command word; any other stored kind (bulk data, or a layout that
+decides nothing) is asked of DATA (`GET /api/v1/data/<kind>` and its count on its latest day); a kind with no record is a warning.
+The release's clean room and the drill run it after every start.
+
+`doctor --acceptance` checks the node that holds the modules' stores. In a distributed placement, run it against that node (the main node); other
+members do not open the stores and are verified by `status` and the cluster health page.
 
 Operators who also work on the code: `drishti.py launchers --list` prints every IDE launcher with the exact command it runs and
 `launchers --run "<name>"` runs one (the whole name, or a prefix that names one); neither is needed to run production.

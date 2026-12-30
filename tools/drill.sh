@@ -609,18 +609,13 @@ tools_lane_b() {
   (( ${#files[@]} > 30 )) || { echo "drill: only ${#files[@]} tools test files found for lane b" >&2; return 1; }
   local rc=0
   run_tool_tests "${files[@]}" || rc=1
-  # outside tools/: the compute worker SDK and its engines (pure Python), and the AWS connectors' tool scripts (botocore's Stubber and
-  # an in-memory S3, no AWS account)
-  run_tool_extra compute/drishti-compute/src/test/python || rc=1
+  # outside tools/: the AWS connectors' tool scripts (botocore's Stubber and an in-memory S3, no AWS account)
   run_tool_extra deploy/aws/s3-tables deploy/aws/delta-s3 || rc=1
   return $rc
 }
-run_tool_extra() {   # folders outside tools/ with an environment of their own (drill_parts.TOOLS_EXTRA): the compute SDK, the AWS tool scripts
+run_tool_extra() {   # folders outside tools/ with an environment of their own (drill_parts.TOOLS_EXTRA): the AWS tool scripts
   local ex=0   # a resumed run whose tests all passed before exits 5
-  case $1 in
-    compute/*) timeout --kill-after=30 600 uv run -q --with pytest python -m pytest -q -rs -p no:cacheprovider -p drill_timings "$@" || ex=$? ;;
-    *) timeout --kill-after=30 600 uv run -q --with pytest --with boto3 --with pyarrow --with deltalake python -m pytest -q -rs -p no:cacheprovider -p drill_timings "$@" || ex=$? ;;
-  esac
+  timeout --kill-after=30 600 uv run -q --with pytest --with boto3 --with pyarrow --with deltalake python -m pytest -q -rs -p no:cacheprovider -p drill_timings "$@" || ex=$?
   (( ex == 5 )) && [[ -n "${DRILL_RESUME_FILE:-}" ]] && { echo "drill: ${DRILL_LANE:-tools}: nothing left to run at this commit"; ex=0; }
   (( ex == 0 ))
 }

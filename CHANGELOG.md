@@ -17,6 +17,7 @@
 
 ## 2.9.11.i14 (unreleased)
 
+- **Drill kit follows the engine API and the compute tree.** The drop-in check's recorded host engine API is 0.1.12, the version this host provides; the tools part no longer runs the compute folder, which holds test engines and no Python tests since the compute SDK moved out.
 - **BI catalogue Clear and run Promote work with Elements 5.0.0's form fields.** In Elements 5.0.0 a `<drishti-select>` is itself the form's
   field under its name, with no hidden input. The catalogue's Clear now resets every filter by its name, so the Endorsement filter clears
   as well and every report shows again. The BI Select helper puts the name on the element only, so Promote sends the target you choose.

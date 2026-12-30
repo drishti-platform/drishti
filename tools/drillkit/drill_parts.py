@@ -66,7 +66,7 @@ GATE_CONSOLE = ("test_docs_*.py", "test_help.py", "test_help_links.py", "test_he
 GATE_JAVA = ("TokenScopeGuardTest", "ArrowAnswersTest", "TestPathsGuardTest", "LakePathsGuardTest", "LaunchRootsTest")
 ANYWHERE = "drishti-console/tests/test_release_from_other_folder.py"
 #: outside tools/: the compute worker SDK's tests and the AWS connectors' tool scripts (their own uv environments; N-tools runs them)
-TOOLS_EXTRA = ("compute/drishti-compute/src/test/python", "deploy/aws/s3-tables", "deploy/aws/delta-s3")
+TOOLS_EXTRA = ("deploy/aws/s3-tables", "deploy/aws/delta-s3")
 OWN_CONSOLE = "drishti-console/tests/own-browser-servers.txt"
 OWN_TOOLS = "tools/test_own_tool_servers.py"
 OWN_JAVA = "testing/drishti-it/src/test/resources/own-test-servers.txt"

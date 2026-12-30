@@ -5,7 +5,7 @@ What is planned and not built. Everything here is a proposal: a name or syntax m
 [SPEC.md](../spec/1/SPEC.md) with a `since` level and conformance cases. Growth inside major 1 is additive: a Sutra valid today
 means the same in every later minor, and the names held for later minors are listed in `spec/1/reserved.yaml`.
 A proposal that would change the meaning of anything that works today is not built as an addition: it needs a new language
-level and the owner's decision first. Text is measured by code point in every runtime (SPEC, decided). What exists today is in
+level and an explicit decision first. Text is measured by code point in every runtime (SPEC, decided). What exists today is in
 [DESIGN.md](DESIGN.md); the decisions behind it in [DECISIONS.md](DECISIONS.md).
 
 ## 1. Language growth: Rachana-EL (expressions)
@@ -125,7 +125,7 @@ Generative UI is built on Rachana, not inside it: the language has no AI key and
 this is what it still has to deliver beyond them.
 
 - The kit's **MCP tools ship only as a sajhamcpserver plugin** (`tools/sajha/`: `search_fragments`, `get_fragment`, `check_sutra`,
-  `publish_ui`; owner decision, 2026-11-28). There is no standalone Rachana MCP server and no `drishti-rachana-mcp` package: the
+  `publish_ui`). There is no standalone Rachana MCP server and no `drishti-rachana-mcp` package: the
   governed tool catalogue is the one host, and what is still to build (`describe_table`, `update_dashboard`, a check of a Sutra against
   the host's table schemas without reading data, resources for the prompt kit, an MCP prompt carrying the system block) is added to that
   plugin. A host with its own MCP surface calls the same functions in process (`tools/sajha/drishti_rachana_genui`).

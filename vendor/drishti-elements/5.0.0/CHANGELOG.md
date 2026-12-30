@@ -232,6 +232,19 @@ One release carries the legal and contract work, the proof, the kits, the compon
   descriptor (the element, its attributes, properties and handlers, or a class and its create), drawn by one mounter through the kits' binding
   and printed in the five forms from that same descriptor, so the code shown is the code that runs. Each form has Copy, Open in playground
   and Edit the code (docs/EXAMPLES.md).
+- **The events and approval examples keep what they showed before they became descriptors.** The ticker has its status badge, an Open
+  the inspector button and its sent count; the offline example switches the network off and on, makes five edits and says how many wait;
+  the approval request again carries a review block and a field to check that is not in the request.
+- **The render census reads a live grid the same on every run.** A cell's change flash (`dg-flash-up` / `dg-flash-down`) is left out
+  of the record with its colour, and the numbers of the Connection example's live grid, which its mock feed moves, are masked (the census finds
+  the grid by its toolbar's label; the printed example carries nothing for the census). The Connection and Trade blotter pages are compared again; the masks are ten.
+- **The render census reads a page at rest**: an animation that ends (a fade, a value's highlight) is played to its end before the page
+  is read. The view, pivot, live chart, blotter and datasets pages were recorded again.
+- **The render census reads every page on the day it was recorded** (`CENSUS_DAY` in `tools/elements/census.py`; the page's clock
+  runs on from that moment), so a page that shows today's date (as-of, the app shell, datasets dated from today) draws the same on any later day.
+- **An example's editable page loads the libraries its code reaches.** A page whose create calls another library (`E.inputs_core.button`)
+  drew nothing in the sandbox; it now inlines that library as the printed code loads it (the Across tabs, Accessibility helpers, API
+  client, Live rows, Dialogs, drawers and toasts, and Tour pages draw again).
 - **A landing page for the gallery.** A card per demo with its picture, grouped by family, filtered by family, library and what is new in this
   release, with one search; showcases (whole applications made of the gallery's examples, each panel with its source) open full width.
 - **The gallery in high contrast, right to left and at phone width.** Buttons in the gallery's bar; the example frames and showcases take
@@ -252,6 +265,9 @@ One release carries the legal and contract work, the proof, the kits, the compon
   (`onChange` of `<drishti-select>` gets the select's change); other handlers keep `unknown`.
 - **Documentation coverage is checked.** `python3 tools/docs/elements_coverage.py --check` lists every element field without words or a type,
   every element or event no example shows and every library without a demo, against a baseline that only shrinks.
+- **The playground names the failing line in Firefox again.** Firefox names a script the sandbox writes `<frame> line N > injectedScript`,
+  not `about:srcdoc`, so an error in the code was reported as a library's without its line; and the reporter's pattern for a stack line
+  lost its backslashes in the page it writes, so it never matched. Both fixed in `gallery/drishti_gallery-page.js`.
 
 ## 4.2.1 (2026-12-29)
 

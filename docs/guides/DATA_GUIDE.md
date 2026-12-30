@@ -211,14 +211,14 @@ economy for 2026-12-04 reloaded: 213 rows; 0 alerts to look
 (On the quick-start server, the demo lakes' last business day; `DRISHTI_SERVER` and `DRISHTI_TOKEN` name the server and an
 administrator's token. Run it again and the line under `load` ends `(already announced: nothing ran again)`.)
 
-or `POST /api/v1/packs/{pack}/loads` ([section 4](#4-the-api-reference)); Drishti then records it, refreshes the caches, verifies that the rows are readable, checks alerts, runs a smoke test and tells people
+or `POST /api/v1/packs/{pack}/loads` ([section 4](#4-the-api-reference)); Drishti then records it, refreshes the caches, verifies that the rows are readable, queues the data quality checks, checks alerts, runs a smoke test and tells people
 ([section 7](#7-what-happens-step-by-step)). Reading the history is `data loads` ([section 5](#5-the-command-line-reference)); the expectations that make late data visible are [section 8](#8-expectations-and-late-data).
 
 **No ETL yet? Load a file from the browser.** For a pack whose kind is read by a File connector (as Create -> New pack makes it from data
 files), **Admin -> Packs -> the pack -> Load data** takes one JSON array or JSON Lines file of any size, streams it to the server
 (`POST /api/v1/admin/packs/{pack}/data?kind=K&date=YYYY-MM-DD`, token scope `packs:admin`, up to `drishti.loads.upload-max-mb`), writes it
 under its business date (or the day you choose, for a snapshot kind: `ingest: {snapshot: true}`), checks every row against the pack's Sutras
-(types with no Sutra, fields no Sutra shows), and then announces the load exactly as above, so the refresh, verify, alerts, smoke and notices
+(types with no Sutra, fields no Sutra shows), and then announces the load exactly as above, so the refresh, verify, quality, alerts, smoke and notices
 run and the pages built from that kind (a `derived` connector's pages per value) are rebuilt.
 
 ### 4. The API reference
@@ -410,6 +410,7 @@ Every setting of this part, with its type, default, environment variable, meanin
 | `record` | writes the announcement to the history (once per key) | always `ok`; the detail says `recorded`, `recorded as attempt N` or `recorded as a reload of an earlier ready load` |
 | `refresh` | calls `purgeCaches()` on every connector that serves the kind, and drops the engine's layout caches: the same machinery as Admin → Caches, scoped to the kind. A connector refreshed less than `drishti.loads.refresh-window` (5 s) ago, or being refreshed, is not purged again: the signal joins one more refresh at the end of the window, and the connector only looks for its newest table version now, so the steps below still see the new data. A backfill of 60 dates refreshes each connector once or twice, not 60 times | `ok` with the connectors named (`caches dropped: …`, and `merged with a refresh moments ago: … (their caches are dropped once more in N s)`); `failed` with the error if a purge threw |
 | `verify` | lists the kind's entities on the business date through the router and counts them | `ok` with the count; `warn` when none were found (`verified` becomes `not-found`) or when some sources could not answer (they are named); `failed` if the read threw |
+| `quality` | queues the data quality checks of the kind and date ([DATA_QUALITY.md](DATA_QUALITY.md), section 3); they run after the call returns | `ok` with what was queued; `skipped` when the data is not readable or no rules run for the kind; `failed` with the error. Present only when the data quality capability is in the server |
 | `alerts` | evaluates every enabled alert rule whose entity is of this kind against the entity **on that business date**, for every user, each as that user may see the data (field masks apply). A rule's remembered state is cleared first, so a condition that holds on the date fires once | `ok`: `N alerts fired`; `skipped` when the data is not readable for the date |
 | `smoke` | opens the first N entities of the verify listing as views on that date (N = the pack's `smoke`) | `ok`: `opened 2 of 2 sample entities`; `failed` names the first failures; `skipped` when `smoke` is 0 |
 | `late` | clears the late-data flag of this kind and date, if there was one | present only when a flag was cleared |

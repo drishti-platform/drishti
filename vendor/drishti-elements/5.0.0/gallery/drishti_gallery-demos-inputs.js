@@ -1017,10 +1017,10 @@
 
   dataset('limit-change', { words: 'a proposed limit change with its earlier approvals, as your server would give it (invented)', make: () => ({
     subject: 'Raise the limit of the Rates desk', hash: 'sha256:9f2c61d0a47be83c5a1f0d2e7b94c6a83e51d7f0b2a4c96e8d13f57a0c2b9e44',
-    payload: { desk: 'Rates', limit: { amount: 5000000, currency: 'USD' }, effective: '2026-12-02', owner: 'A. Rao', note: 'Seasonal increase' },
+    payload: { desk: 'Rates', limit: { amount: 5000000, currency: 'USD' }, effective: '2026-12-02', owner: 'A. Rao', review: { cadence: 'monthly', next: '2027-01-02' }, note: 'Seasonal increase' },
     schema: { type: 'object', properties: { desk: { type: 'string', title: 'Desk' }, limit: { type: 'object', title: 'Limit', properties: { amount: { type: 'money', title: 'Amount' }, currency: { type: 'string', title: 'Currency' } } },
       effective: { type: 'string', title: 'Effective' }, owner: { type: 'string', title: 'Owner' }, note: { type: 'string', title: 'Note' } } },
-    risky: ['limit.amount', 'effective'], context: [{ label: 'Current limit', text: '3,500,000 USD' }, { label: 'Used today', text: '82%', tone: 'warn' }],
+    risky: ['limit.amount', 'effective', 'limit.hedge'], context: [{ label: 'Current limit', text: '3,500,000 USD' }, { label: 'Used today', text: '82%', tone: 'warn' }],
     approvals: [{ who: 'M. Chen', at: '2026-11-05T14:00:00Z', state: 'approved', reason: 'within appetite' }, { who: 'J. Smith', at: '2026-11-05T16:30:00Z', state: 'void', reason: 'the amount changed' }] }) });
 
   demos.push({ id: 'approval', library: 'drishti-inputs-approval', title: 'Approval panel', about: 'drishti_approval.js', types: ['ApprovalOptions', 'ApprovalRequest', 'ApprovalEntry'], events: ['APPROVAL_EVENTS'], keys: [],

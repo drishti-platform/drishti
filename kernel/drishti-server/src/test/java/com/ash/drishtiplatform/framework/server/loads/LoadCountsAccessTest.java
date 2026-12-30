@@ -36,6 +36,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.ObjectProvider;
@@ -44,6 +45,7 @@ import org.springframework.beans.factory.ObjectProvider;
  * A load's row count is a count of every row of the kind and date: the loads list and one load show it to a reader no row rule or limit
  * touches on the kind, never to a row-ruled one; load notices go only to people who may open the kind whole.
  */
+@Tag("kernel")
 class LoadCountsAccessTest {
 
     private static final LocalDate D = LocalDate.of(2026, 12, 24);

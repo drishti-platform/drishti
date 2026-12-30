@@ -13,10 +13,10 @@
 
   See the LICENSE file in the root of this repository.
 -->
-# Using Drishti Elements in your own application
+# Installing and using Drishti Elements in your own application
 
 Drishti Elements are plain JavaScript and CSS: a grid with a pivot, charts and maps, inputs and forms, a data client, trees, graphs, events, whole
-screens from a ViewModel and a designer kit, in small independent libraries (the whole list, with sizes, is [LIBRARIES.md](LIBRARIES.md)). No
+screens from a ViewModel and a designer kit, in small independent libraries (the whole list, with sizes, is [LIBRARIES.md](../LIBRARIES.md)). No
 framework and no build step are needed. Every file is one you keep inside your own organisation: a copy of the release tree that your own web server
 serves. Nothing is loaded from a CDN.
 
@@ -33,6 +33,7 @@ drishti-elements-<version>/
   drishti-elements-<version>.tgz    the same libraries as a package a front-end project installs from the file (below)
   LICENSE  README.md  CHANGELOG.md  SECURITY.md  docs/POLICY.md   (the guides stay in the repository; the gallery is the tree's live documentation)
   THIRD-PARTY-NOTICES.txt      every vendored library with its version, licence and notice texts, and what was changed in it: ship it with your application
+  drishti-elements.cdx.json    the software bill of materials (CycloneDX 1.5): every library's bundle with its hashes and every vendored library
   elements/<library>/src/*.js  ES modules (tree-shakable)
   elements/<library>/drishti_<name>.js   the bundle: a classic script, registers Drishti.elements.<name>
   elements/<library>/drishti_<name>.min.js (+ .map)   the same, minified, with its source map
@@ -46,7 +47,7 @@ drishti-elements-<version>/
   tools/elements/  build.py and manifest.py (the build tool), with elements/drishti_train.json
 ```
 
-A two-file pack (below) carries the same `THIRD-PARTY-NOTICES.txt` beside its files.
+A two-file pack (below) carries the same `THIRD-PARTY-NOTICES.txt` beside its files, and a `drishti-elements.cdx.json` of what it holds.
 
 ## Install from the package file
 
@@ -109,7 +110,7 @@ design (a row, a host's own data); the release stops when a type cannot be writt
 dependency order; it resolves with the library's API (`Drishti.elements.grid_view` holds the same). The kernel bundle is the one script a page names. As ES
 modules, import only what you use: `import { Grid } from '/vendor/drishti/elements/drishti-grid-view/src/drishti_index.js'`; a page that imports modules and
 has no kernel script tag calls `configure({ base: '/vendor/drishti/elements/' })` first. As web components: `<drishti-grid>` with its options as a property.
-The options of every component are in the [reference](API.md) (a page per library) and live in the gallery.
+The options of every component are in the [reference](../API.md) (a page per library) and live in the gallery.
 
 **Module mode.** A host that is ES modules throughout (and one that adopts the style sheets into shadow roots itself) asks the loader for modules:
 `Drishti.elements.kernel.configure({ mode: 'module', styles: 'none' })`. `load('drishti-grid-view')` is then `import()` of the library's entry module (its
@@ -121,13 +122,13 @@ that writes `import { Grid } from '@drishti/elements/grid-view'` itself; a brows
 ## Pick libraries: two files
 
 A page asks for the libraries of the screen it draws; each brings what it requires (the sizes of the common screens are in
-[LIBRARIES.md](LIBRARIES.md#what-a-page-pays)).
+[LIBRARIES.md](../LIBRARIES.md#what-a-page-pays)).
 
 | You want | Libraries to ask for |
 |---|---|
 | a table of a page's own data, sorted and filtered, with no grid | `tables` |
 | a grid, a pivot, export, editing | `grid-view` (its engine is `grid-model`; live rows `grid-live`) |
-| a million rows: columns held as typed arrays (the default store for rows in the page once loaded), a window the server keeps current, a pager | `grid-columnar`, `grid-window` (`rowModel`: `'columnar'`, `'client'`, `'auto'`, `'window'`; option `pagination`; measured in [BENCHMARK.md](BENCHMARK.md)) |
+| a million rows: columns held as typed arrays (the default store for rows in the page once loaded), a window the server keeps current, a pager | `grid-columnar`, `grid-window` (`rowModel`: `'columnar'`, `'client'`, `'auto'`, `'window'`; option `pagination`; measured in [BENCHMARK.md](../BENCHMARK.md)) |
 | charts | `chart-core` (the other kinds: `chart-kinds`; Vega-Lite: `chart-vega`; a report's charts: `chart-report`) |
 | maps | `chart-maps` (and the shapes, see `--maps` below) |
 | date pickers, forms, the filter bar, the code editor, the approval panel | `inputs-dates`, `inputs-forms`, `inputs-filters`, `inputs-code`, `inputs-approval`; the everyday controls are `inputs-core` |
@@ -135,11 +136,11 @@ A page asks for the libraries of the screen it draws; each brings what it requir
 | hierarchies: an org chart, a sunburst; the indented tree with measures; spans, sequence diagrams | `tree-core`; `tree-grid`; `tree-spans`, `tree-sequence` |
 | networks | `graph-core` (an adjacency table: `graph-table`) |
 | the layout canvas, inspector and YAML pane of an editor | `designer` |
-| events in the page, across tabs and with a server | `events-core`, `events-link` ([EVENTS.md](EVENTS.md)) |
-| whole screens from a ViewModel | `views-core` and `views-kinds`, with `views-shell`, `views-pages`, `views-board` ... as the screens need ([VIEWS.md](VIEWS.md)) |
+| events in the page, across tabs and with a server | `events-core`, `events-link` ([EVENTS.md](../EVENTS.md)) |
+| whole screens from a ViewModel | `views-core` and `views-kinds`, with `views-shell`, `views-pages`, `views-board` ... as the screens need ([VIEWS.md](../VIEWS.md)) |
 | the application shell, command line, dock | `app` |
 
-A grid loads its lazy parts by name when an option or an action first needs them (a calculated column, a chart dock, a detail panel, a PDF, a word table); to ship them in the pack, add them to `--libs` or use `--with-uses`. The grid guide's table "[Which lazy part a feature loads](guides/grid.md#which-lazy-part-a-feature-loads)" says which part each feature brings. A grid reads right to left when its `dir` option says so, or when the page or an ancestor carries `dir="rtl"`; its labels follow `setLanguage` once a locale is defined.
+A grid loads its lazy parts by name when an option or an action first needs them (a calculated column, a chart dock, a detail panel, a PDF, a word table); to ship them in the pack, add them to `--libs` or use `--with-uses`. The grid guide's table "[Which lazy part a feature loads](../guides/grid.md#which-lazy-part-a-feature-loads)" says which part each feature brings. A grid reads right to left when its `dir` option says so, or when the page or an ancestor carries `dir="rtl"`; its labels follow `setLanguage` once a locale is defined.
 
 ```
 python3 tools/elements/cli.py pack --libs grid-view,chart-maps --maps world,USA,CAN --theme dark --out web/vendor/drishti
@@ -263,72 +264,12 @@ Where the server's side of a part is not built, show `M.unavailableState(documen
 
 ## Theming
 
-Every colour, size, radius, layer and density of every component is a CSS custom property of drishti-kernel's token set. The one file is
-`css/drishti_tokens.css`; `python3 tools/elements/build.py` writes the themes' table of drishti-kernel (`drishti_theme-table.js`) from it, and
-`tools/elements/dist.py` writes one complete sheet per theme to `themes/`.
-
-### The tokens
-
-| Family | Tokens | What they hold |
-|---|---|---|
-| Theme colours | `--d-bg` ... `--d-bad`, `--d-fill`, `--d-grad-*`, `--d-nav-*` | one block per theme (`data-theme` on `<html>`), the light fallback, and the print palette last; text colours read at 4.5:1 on every ground |
-| Fixed colours | `--d-on-color`, `--d-paper`, `--d-on-band`, `--d-band-*`, `--d-scrim*`, `--d-swatch-*` | the same in every theme: white labels on coloured fills, scrims under dialogs, a theme menu's swatches |
-| Elevation | `--d-shadow` (per theme), `--d-elev-*` | shadows by role: paper, raised, bar, pop, toast, panel, list, menu, sheet, dialog, drawer |
-| Type | `--d-fs-<px>`, `--d-fs-em-<percent>`, `--d-fs-display-<n>` | absolute steps written in px (a component draws the same size whatever the host page's root text size), relative steps, fluid display sizes |
-| Spacing | `--d-sp-<px>`, `--d-space-xs` ... `--d-space-xl` | padding, margin and gap steps |
-| Radius | `--d-radius`, `--d-radius-<px>`, `--d-radius-pill`, `--d-radius-control` | corner radii (`--d-radius-control`: buttons and text inputs; a pill, 6px in Simple and Simple dark) |
-| Layers | `--d-z-bar` ... `--d-z-confirm` | the stacking order of what floats over the page |
-| Breakpoints | `--d-bp-*` | the only widths an `@media` may use (a media query cannot read a custom property, so it repeats the number) |
-| Densities | `--d-density-data-*`, `--d-density-control-*` | the base text of the three densities (comfortable, compact, terminal) for data (grid, chart) and controls (inputs) |
-| Motion | `--d-dur-fast`, `--d-dur-base`, `--d-dur-slow`, `--d-dur-shimmer`, `--d-ease` | `prefers-reduced-motion` sets every duration to 0 |
-
-Components that draw something carry a `@media print` block and a `@media (forced-colors: active)` block.
-
-### Choosing a theme
-
-- **Every theme, switched at run time**: load `css/drishti_tokens.css` and set `data-theme` on `<html>`: `terminal` (the default, dark), `light`,
-  `blue`, `green`, `wallstreet`, `crimson`, `crimson-dark`, `terminal-green`, `terminal-crimson`, `terminal-blue`, `simple` (light) or `simple-dark` (flat, one blue accent, hairlines; chart colours `--d-series-1..8`). The list of themes is generated from the sheet: `themes/drishti-themes.json` in the release tree (`elements/drishti-kernel/drishti_themes.json` in the repository) (id, label, light or dark, menu order); a host reads it instead of keeping a list. Without the attribute the default
-  theme is used, and the light one when the reader's system prefers light. `Drishti.elements.kernel.setTheme('light')` does the same from code.
-- **One theme, fixed**: `themes/drishti-theme-<name>.css`, or `python3 tools/elements/cli.py pack --theme <name>` (`dark` and `light` name the
-  default dark and the first light theme): every token on `:root`, no attribute needed.
-
-### Switching themes: Elements owns it
-
-A host page only includes Elements; it never writes `data-theme` itself.
-
-- **First paint, no flash**: `<script src=".../themes/drishti-theme-boot.js">` in the `<head>` (generated from the theme list; no inline script, so a strict
-  CSP allows it) puts the theme in force. The page may carry the person's saved preference as `data-user-theme="<name>"` and its default as
-  `data-default-theme="<name>"` on `<html>`; `data-bs-theme` on `<html>` (Bootstrap's colour modes) is kept true when the host has it.
-- **One rule** (`Drishti.theme.choose()`, `chooseTheme()`): an explicit pick now, else the host's preference (`data-user-theme`), else the pick this
-  browser kept (`localStorage` `drishti.theme`), else the host's default (`data-default-theme`), else the sheet's default.
-- **The menu**: any element with `data-theme-choice="<name>"` switches the theme when pressed (the entry of the theme in force is marked `active` and
-  `aria-pressed`); from code, `Drishti.theme.set('simple')` (or `setTheme`).
-- **One event**: `drishti:theme` on `document`, detail `{theme, scheme}`, whoever switched.
-- **One optional hook**: `Drishti.theme.onThemeSaved(function (name) { ... })` (or `onThemeSaved`): called after a person picked a theme (never at page load),
-  so the host can keep the preference for the person (the console calls its settings API; a returned promise that rejects is ignored, the browser still
-  remembers the pick).
-
-### Your own theme
-
-An override after the sheet: set the tokens you change, on `:root` for the whole page or on any element for one part of it. The components follow
-at once, charts included.
-
-```css
-:root {
-  --d-accent: #0a7d5a;          /* buttons, emphasis, the selected cell */
-  --d-on-accent: #ffffff;       /* text on it */
-  --d-font-sans: "Inter", system-ui, sans-serif;
-}
-.my-sidebar { --d-surface: #f4f6f8; }   /* one region only */
-```
-
-Keep text tokens readable on their grounds (4.5:1, WCAG AA). The density (`comfortable`, `compact`, `terminal`) is each component's `density`
-option or `data-density` on an ancestor.
+Themes, design tokens and the first paint are in [Theming](theming.md).
 
 ## Connecting to a server
 
 The libraries compute and draw in the browser. A host with a server tells them where it is and answers in the shapes of
-[CONTRACTS.md](CONTRACTS.md): live sets and their change history, a pivot page, Arrow and Flight capabilities, Explain, and server pivots whose
+[CONTRACTS.md](../CONTRACTS.md): live sets and their change history, a pivot page, Arrow and Flight capabilities, Explain, and server pivots whose
 totals the browser never recomputes. A host that keeps its own libraries beside these registers them with `Drishti.elements.register(name, ...)`, builds
 them with `python3 tools/elements/build.py --root <dir> --manifest <file> --header <file> --elements <this tree's elements/>`, and the loader refuses or
 loads them by the same rules.
@@ -337,14 +278,14 @@ loads them by the same rules.
 
 Two libraries have a guide of their own:
 
-- **[EVENTS.md](EVENTS.md)**: the events libraries (`events-core`, `events-link`, `events-inspector`, `events-mock`): topics, publish and subscribe, a server over SSE or WebSocket, one connection for all tabs, the inspector, a queue that survives a reload.
-- **[VIEWS.md](VIEWS.md)**: the painter (`views-spec`, `views-core`, `views-kinds` and the page libraries): paint a ViewModel, the `<elements-view>` element, live frames, datasets, the builders, and maps.
+- **[EVENTS.md](../EVENTS.md)**: the events libraries (`events-core`, `events-link`, `events-inspector`, `events-mock`): topics, publish and subscribe, a server over SSE or WebSocket, one connection for all tabs, the inspector, a queue that survives a reload.
+- **[VIEWS.md](../VIEWS.md)**: the painter (`views-spec`, `views-core`, `views-kinds` and the page libraries): paint a ViewModel, the `<elements-view>` element, live frames, datasets, the builders, and maps.
 
 ## Versions and integrity
 
 What may change in which release, how long a deprecated name keeps working, the stability tier of each library and the browsers are in
-[POLICY.md](POLICY.md); how to report a security problem is in [SECURITY.md](../SECURITY.md). One semantic version for every library (`elements` in `elements/drishti_train.json`, carried by the generated `elements/drishti_elements.json`); what changed
-is in [../CHANGELOG.md](../CHANGELOG.md). The same sources make the same bytes, so a hash changes only with the code. `drishti-elements.json` holds each
+[POLICY.md](../POLICY.md); how to report a security problem is in [SECURITY.md](../../SECURITY.md). One semantic version for every library (`elements` in `elements/drishti_train.json`, carried by the generated `elements/drishti_elements.json`); what changed
+is in [../CHANGELOG.md](../../CHANGELOG.md). The same sources make the same bytes, so a hash changes only with the code. `drishti-elements.json` holds each
 file's integrity hash for subresource integrity:
 
 ```html
@@ -356,6 +297,41 @@ shipped in (`since`) and its `stability`, its bundle's `bundleBytes` and `bundle
 host that caches a library by its digest fetches it again only when one of its files moved. `python3 tools/elements/cli.py dist --since <an earlier
 release: its drishti-elements.json, its folder or its zip>` adds `changedSince`: the libraries `added`, `changed`, `unchanged` and `removed` since that
 release, worked out from the file hashes, so a host sees exactly which libraries moved.
+
+### Checking a download and signing your own builds
+
+Verify a release zip you downloaded with `SHA256SUMS.txt`, published beside it on the release page: `sha256sum -c SHA256SUMS.txt`
+(Linux), `shasum -a 256 -c SHA256SUMS.txt` (macOS) or `Get-FileHash drishti-elements-<version>.zip -Algorithm SHA256` (Windows, compared by eye).
+A line other than `OK` means the zip is not the published one: do not use it.
+
+You can sign your own builds with `cli.py sign`, for example a zip you build for your own users: `python3 tools/elements/cli.py sign --zip
+dist/drishti-elements-<version>.zip` writes a detached SSH signature (`<zip>.sig`) and the public key beside the zip. The private key's path comes
+from `--key`, else the `DRISHTI_ELEMENTS_SIGNING_KEY` environment variable, else `signing_key` in `config/release.json`, which stays empty in the
+repository; a key inside the repository is refused. Make a key (Ed25519) with `ssh-keygen -t ed25519 -C <your name for it> -f <a path outside the
+repository>`. Whoever receives the zip checks it with nothing but OpenSSH 8.1 or later:
+
+```bash
+python3 tools/elements/cli.py verify --zip drishti-elements-<version>.zip --pub <the public key>
+```
+
+or by hand, which is what the command runs:
+
+```bash
+printf 'drishti-elements namespaces="drishti-elements-release" %s\n' "$(cut -d' ' -f1,2 <the public key>)" > allowed_signers
+ssh-keygen -Y verify -f allowed_signers -I drishti-elements -n drishti-elements-release -s drishti-elements-<version>.zip.sig < drishti-elements-<version>.zip
+```
+
+`Good "drishti-elements-release" signature for drishti-elements` means the zip is the one that was signed; any other answer, or a non-zero exit, means
+it is not. The signature is made for the namespace `drishti-elements-release` only, so a signature the same key made for anything else does not pass.
+
+## Maths in the browser
+
+`load('drishti-math')` (or `import` its entry) gives statistics, distributions and time series with the names and definitions of the server's
+Drishti Math, checked against shared test vectors generated from it. A figure computed in the browser is a **preview**: anything stored, exported,
+reported or used for a limit comes from the server, and a page labels a browser figure with `markPreview(el)` (the word Preview). Every argument
+is named (`quantile(x, 0.99, 'R7')`, `variance(x, 1)`); NaN and empty input follow the server function by function. Large arrays run off the
+page's thread with `new MathRunner().run(name, args)`, which needs `worker-src 'self'` and falls back to the page's thread with the same
+function. The rules, the tolerances and the examples are in the [maths guide](../guides/math.md).
 
 ## Content-Security-Policy
 
@@ -370,10 +346,29 @@ Every library's entry module, and every part's, imports under Node with no `wind
 (`tests/elements/import-without-browser.test.mjs`), so a server-side render, a bundler or a test runner may import them. Drawing needs a
 browser: a component is made in the page (after hydration in a server-rendered application), not on the server.
 
+## Browser notes
+
+- **Strict Content-Security-Policy:** reading Arrow needs no `'unsafe-eval'`. The vendored Arrow library compiles code only when an
+  application *builds* Arrow data with null sentinels (`vectorFromArray` and the builders); no Drishti library does. A page under a strict
+  policy that builds Arrow data itself passes `nullValues: []` to `makeBuilder`.
+- **Firefox and "more contrast":** the setting is read when the page loads.
+- **Firefox and pasting in your own tests:** a `ClipboardEvent` made by a script carries no clipboard data in Firefox.
+
+## Languages and right to left
+
+Every fixed label is said through the kernel's words hook: `tx(text)` looks up `"ui:" + text` (the grid: `"grid:" + text`) in the language set
+with `setLanguage`, and falls back to the English text itself. A sentence built from values is one entry with places, filled from its second
+argument: `tx('Move {name} up', { name })`, `tg('Saved {n} changes', { n })`, so a language orders the words its own way. A locale is a table given to `defineWords(language, table)`;
+`drishti-locale-hi` is the complete sample (`Drishti.elements.locale_hi.use('hi')`). Set the language before a component is made: one already
+on the page draws its new words the next time it draws. Text a host passes in (a `label`, a title, row data) is shown as given.
+
+Set `dir="rtl"` on the page or an ancestor. The stylesheets use logical sides; the grid also takes a `dir` option. Resize handles, drag
+surfaces, charts and the designer's graph canvas are not mirrored.
+
 ## Earlier spellings
 
 Twenty-two grid options, methods and events have clearer names in 5.0.0. The earlier ones work, and warn once per page, until
-6.0.0; [POLICY.md](POLICY.md) says how earlier spellings are kept, and `tools/elements/migrate.py --scan` finds them in an application.
+6.0.0; [POLICY.md](../POLICY.md) says how earlier spellings are kept, and `tools/elements/migrate.py --scan` finds them in an application.
 
 <!-- earlier-spellings: generated by tools/elements/renamed.py --write -->
 | Earlier spelling | Write instead | Kind | Works until |
@@ -405,16 +400,47 @@ Twenty-two grid options, methods and events have clearer names in 5.0.0. The ear
 
 ## The web components
 
-[WEB_COMPONENTS.md](WEB_COMPONENTS.md) is the contract of every custom element (generated from the code): the attributes it watches and
+[WEB_COMPONENTS.md](../WEB_COMPONENTS.md) is the contract of every custom element (generated from the code): the attributes it watches and
 reads, its properties and events, whether it has a shadow root, slots, `::part` names or form association. The release tree carries the same
 list as `custom-elements.json` (a Custom Elements Manifest, schema 2.1.0) for editors and documentation tools.
 
+In React, Vue 3, Angular and Svelte the kits of `drishti-kits` bind the same contract ([KITS.md](../KITS.md)): a typed component per element in
+React and Vue (`reactKit(React)`, `vueKit(Vue)`, the application's own copy), a typed standalone directive per element in Angular, a typed
+component per element in Svelte 5 (an action in Svelte 4), and one binding for plain pages.
+
+## The docs site
+
+`tools/docs/render_site.py --tree dist --out _site --strict` builds the docs site from the release tree and every document; the pages workflow runs
+it at each release tag. Every asset is the site's own and the pages carry a strict Content-Security-Policy.
+
+### Versions
+
+The site keeps one folder per version, named by major.minor: `/5.0/`, `/4.2/`, and `/latest/`, a copy of the newest. The site's root sends a
+reader to `/latest/` and holds `versions.json`:
+
+```json
+{"latest": "5.0", "versions": [{"version": "5.0", "release": "5.0.0", "path": "5.0/"}, {"version": "4.2", "release": "4.2.1", "path": "4.2/"}]}
+```
+
+Every page has a version picker in its header (a plain disclosure with a link to each version, no script). Which earlier releases stay on the site is
+`earlier_versions` in `config/site.json`, a list of release tags (`v4.2.1`); one folder per major.minor, so list the last patch of each. The build reads
+each tag's documents with `git archive` (the checkout needs the tags) and draws them with the current renderer, so every version looks the same and
+loads nothing from elsewhere. Every page of an earlier version opens with a note that names its version and links to the latest. The newest
+version alone carries the release tree (the gallery, the libraries); an earlier version's links to files go to the repository at its tag.
+
+### The site's address
+
+The site is served at the repository's GitHub Pages address, `url` in `config/site.json` (an `https://` address ending in `/`; anything else stops
+the build). Every page names its canonical address under it, `<url>latest/...` for the newest version (both its folder and `/latest/`) and
+`<url><version>/...` for an earlier one, so a search engine lists one copy of each page; `sitemap.xml` lists every page under `/latest/`.
+
 ## More
 
-- [API.md](API.md): the reference of every library, generated from the typed JSDoc (and the `.d.ts` files).
-- [DESIGN.md](DESIGN.md): how the libraries are built and the rules they keep.
-- [WEB_COMPONENTS.md](WEB_COMPONENTS.md): the contract of every custom element.
-- [POLICY.md](POLICY.md): earlier spellings and how the documents are written.
-- [CONTRACTS.md](CONTRACTS.md): the shapes a host's server answers in.
-- [TUTORIALS.md](TUTORIALS.md): four hands-on tutorials with commands.
-- [../README.md](../README.md): the documentation map.
+- [API.md](../API.md): the reference of every library, generated from the typed JSDoc (and the `.d.ts` files).
+- [DESIGN.md](../DESIGN.md): how the libraries are built and the rules they keep.
+- [WEB_COMPONENTS.md](../WEB_COMPONENTS.md): the contract of every custom element.
+- [KITS.md](../KITS.md): the framework kits: a typed component or directive for every custom element in React, Vue 3, Angular and Svelte, starters.
+- [POLICY.md](../POLICY.md): earlier spellings and how the documents are written.
+- [CONTRACTS.md](../CONTRACTS.md): the shapes a host's server answers in.
+- [TUTORIALS.md](../TUTORIALS.md): four hands-on tutorials with commands.
+- [../README.md](../../README.md): the documentation map.

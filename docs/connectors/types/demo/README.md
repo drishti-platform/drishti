@@ -179,7 +179,7 @@ The folders are listed **most general pack first** (with `DRISHTI_PACKS=counterp
 a parent's sample by shipping the same kind and id; type-ahead keeps one entry per entity the same way. Only enabled packs
 (`DRISHTI_PACKS`) contribute; a pack switched off for users in Admin → Packs still has its samples loaded (that switch hides kinds, it
 does not restart connectors). Setting `dirs` by hand replaces what the packs put there, which is how a site serves a folder of its own
-samples. How the banking samples are generated, and loaded into every real store, is in the bank data guide of Drishti Banking (section 9, the demo data); the format from a pack author's side is in
+samples. How the bank samples are generated, and loaded into every real store, is in the bank data guide that ships with the domain application (section 9, the demo data); the format from a pack author's side is in
 [the pack developer's guide](../../../guides/BUILD_GUIDE.md#54-samples).
 
 ## Reads and what each costs
@@ -280,7 +280,7 @@ the headline becomes the 10-year point and the 2s10s slope is recomputed. Other 
 
 The specs are never written by hand: `tools/packgen/common/walks.py` builds each kind's walk from the finished sample and every generator
 calls it; `python3 tools/packgen/<domain>/make_data.py --check` fails when the samples differ from what the generators write. What stays
-still on purpose (coupon schedules, trade terms, end-of-day risk) is listed per kind in `walks.py` and in the bank data guide of Drishti Banking (section 9); `DemoPackWalksTest` fails on a walked headline whose declared
+still on purpose (coupon schedules, trade terms, end-of-day risk) is listed per kind in `walks.py` and in the bank data guide of the domain application (section 9); `DemoPackWalksTest` fails on a walked headline whose declared
 dependents never move and on a walk naming a path its sample lacks.
 
 ## Its place in routing

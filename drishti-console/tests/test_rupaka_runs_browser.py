@@ -433,6 +433,7 @@ def test_promote_asks_name_title_and_kind_then_links_the_drafts(ctx, stack):
     assert "taken by another person's promotion: choose another name." in page.inner_text("[data-run-drawer]")
     page.fill(form + ' [name="name"]', "desk-notional")
     page.fill(form + ' [name="title"]', "Desk notional, end of September")
+    assert page.evaluate("(s) => { const t = document.querySelector(s).elements.to; return [t.tagName, t.value]; }", form) == ["DRISHTI-SELECT", "dataset"]   # one field of the name: the element
     page.select_option(form + ' [name="to"]', "report")
     page.click(form + ' [type="submit"]')
     page.wait_for_selector("[data-run-promoted-report]", timeout=10000)

@@ -197,39 +197,39 @@ The main documents also come as PDFs: [Deploy and verify](docs/DEPLOYMENT_AND_QA
 
 <!-- code-volume:begin -->
 
-*Measured 2026-12-15 from the files the repository tracks (`python3 tools/docs/code_volume.py`; sample data and vendored libraries not counted).*
+*Measured 2026-12-29 from the files the repository tracks (`python3 tools/docs/code_volume.py`; sample data and vendored libraries not counted).*
 
 | Language | Lines | Files |
 |---|---|---|
-| Java, product | 341k | 1,802 |
-| Java, tests | 169k | 1,106 |
-| Python, product (console, tools, loaders, feeds) | 146k | 724 |
-| Python, tests | 120k | 733 |
-| JavaScript, product (console and its own Elements libraries) | 198k | 808 |
+| Java, product | 355k | 1,879 |
+| Java, tests | 187k | 1,208 |
+| Python, product (console, tools, loaders, feeds) | 148k | 735 |
+| Python, tests | 125k | 761 |
+| JavaScript, product (console and its own Elements libraries) | 214k | 954 |
 | JavaScript, tests | 1.0k | 10 |
-| CSS | 18k | 162 |
-| HTML (templates and pages) | 33k | 294 |
-| YAML: configuration, Sutras, data contracts | 83k | 1,004 |
-| Markdown: guides, tutorials, design | 213k | 381 |
+| CSS | 19k | 171 |
+| HTML (templates and pages) | 34k | 308 |
+| YAML: configuration, Sutras, data contracts | 83k | 1,008 |
+| Markdown: guides, tutorials, design | 210k | 396 |
 
-About **736k lines of product code** and **290k lines of tests** (39% of the product code), with **213k lines of documentation**.
+About **770k lines of product code** and **313k lines of tests** (41% of the product code), with **210k lines of documentation**.
 
 | What | Count |
 |---|---|
-| Maven modules | 38 in 9 subject folders: `compute/`, `examples/`, `kernel/`, `lake/`, `modules/`, `net/`, `packaging/`, `plugins/`, `testing/` |
+| Maven modules | 37 in 9 subject folders: `compute/`, `examples/`, `kernel/`, `lake/`, `modules/`, `net/`, `packaging/`, `plugins/`, `testing/` |
 | Modules (`.dmod`) | 4: external_data, market_data, news_and_events, reference_data |
 | Lenses | 5: world, markets, publicsector, cio, oversight |
 | Functions a module declares | 85 (37 external_data, 21 market_data, 10 news_and_events, 17 reference_data); every other command word is the kernel's |
-| Console routes | 599 |
-| Server REST handlers | 704 |
+| Console routes | 610 |
+| Server REST handlers | 726 |
 | Drishti's own Elements libraries (Drishti Elements itself: vendored) | 1 libraries, 10 ES modules |
 | Domain packs | 13: external_data 7, market_data 1, news_and_events 3, reference_data 2 |
 | Sutras in the shipped packs | 87 |
-| Connectors | 12 plugins (a driver or native library each) and 11 built-in types |
+| Connectors | 11 plugins (a driver or native library each) and 13 built-in types |
 | Feeds | 13 |
 | Lake files | 6 |
-| Test files | 1,665: Java 1011, console 295, browser 150, tools 203, JavaScript 6 |
-| Documents under docs/ | 307 (20 guides, 19 tutorials) |
+| Test files | 1,791: Java 1109, console 307, browser 153, tools 216, JavaScript 6 |
+| Documents under docs/ | 320 (21 guides, 23 tutorials) |
 
 <!-- code-volume:end -->
 

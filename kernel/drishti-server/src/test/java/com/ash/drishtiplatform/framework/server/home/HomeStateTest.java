@@ -109,9 +109,9 @@ class HomeStateTest {
 
     @Test
     void aHomeTheAddressNamesIsShownWhateverIsViewedAsOrStarted() {
-        List<String> offered = List.of("risk-manager", "trader", "sa_cva_py", "sa_ccr_py", "large_exposures_py");
+        List<String> offered = List.of("risk-manager", "trader", "sample_one_py", "sample_two_py", "large_exposures_py");
         HomeState s = HomeState.empty().apply("viewas", "risk-manager", NOW, List.of(), List.of(), true, offered);
-        for (String module : List.of("sa_cva_py", "sa_ccr_py", "large_exposures_py")) {            // a module's landing, /home/<id>, from its menu entry
+        for (String module : List.of("sample_one_py", "sample_two_py", "large_exposures_py")) {            // a module's landing, /home/<id>, from its menu entry
             assertEquals(module, s.homeToShow(module, "trader", true, offered), "the module's own Home, not the Home viewed as");
             assertEquals(module, HomeState.empty().homeToShow(" " + module + " ", "trader", false, offered), "not the person's start Home");
         }

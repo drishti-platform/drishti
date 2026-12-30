@@ -27,9 +27,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The quality engine over an in-memory reader: each rule word passes, warns, holds and is not-run in words; one pass reads every row rule. */
+@Tag("kernel")
 class QualityEngineTest {
 
     private static final ObjectMapper YAML = new ObjectMapper(new YAMLFactory());
@@ -129,6 +131,25 @@ class QualityEngineTest {
         assertThat(unique.state()).isEqualTo(RuleResult.FAIL);
         assertThat(unique.sampleKeys()).contains("T2");
         out.forEach(r -> assertThat(r.words()).doesNotContain("100.0").doesNotContain("C9"));
+    }
+
+    /** A pattern is searched in the value: its own anchors decide whether it covers a prefix, any part or the whole value. */
+    @Test
+    void aPatternIsSearchedAndItsAnchorsDecide() throws Exception {
+        Rows rows = new Rows().add("counterparty", Map.of("CPTY_ID", "CP-0001")).add("counterparty", Map.of("CPTY_ID", "CP-0002"))
+                .add("counterparty", Map.of("CPTY_ID", "XCP-0003")).add("counterparty", Map.of("CPTY_ID", "CP-12AB"));
+        List<RuleResult> out = new QualityEngine(rows).run("counterparty", D, rules("""
+                validation:
+                  - { rule: pattern, name: prefix, field: CPTY_ID, pattern: "^CP-" }
+                  - { rule: pattern, name: anywhere, field: CPTY_ID, pattern: "CP-" }
+                  - { rule: pattern, name: whole, field: CPTY_ID, pattern: "^CP-[0-9]{4}$" }
+                """), ctx(null));
+        assertThat(named(out, "prefix").failing()).as("^CP- fails only the value that does not start with CP-").isEqualTo(1);
+        assertThat(named(out, "prefix").sampleKeys()).containsExactly("XCP-0003");
+        assertThat(named(out, "anywhere").failing()).as("an unanchored pattern passes a value that holds it anywhere").isZero();
+        assertThat(named(out, "anywhere").state()).isEqualTo(RuleResult.PASS);
+        assertThat(named(out, "whole").failing()).as("^...$ covers the whole value").isEqualTo(2);
+        assertThat(named(out, "whole").sampleKeys()).containsExactlyInAnyOrder("XCP-0003", "CP-12AB");
     }
 
     @Test

@@ -18,7 +18,7 @@
 
 The approval panel for a proposed change
 
-Bundle `elements/drishti-inputs-approval/drishti_inputs_approval.js`, global `Drishti.elements.inputs_approval`, declarations `elements/drishti-inputs-approval/drishti-inputs-approval.d.ts`; layer 5, stability [stable](../POLICY.md#stability-tiers), since 3.7.0, bundle 25,626 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-inputs-approval/drishti_inputs_approval.js`, global `Drishti.elements.inputs_approval`, declarations `elements/drishti-inputs-approval/drishti-inputs-approval.d.ts`; layer 5, stability [stable](../POLICY.md#stability-tiers), since 3.7.0, bundle 25,838 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|

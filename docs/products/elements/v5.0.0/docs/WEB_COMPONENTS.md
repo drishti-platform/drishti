@@ -17,7 +17,7 @@
 
 # The web components
 
-Elements defines **39 custom elements** in 18 libraries. Each library's `install` defines its own when the library loads in a page; `define({ tag })` (or the library's own define function) registers one under another name. The release tree carries the same list as a Custom Elements Manifest, `custom-elements.json` (schema 2.1.0), for editors and documentation tools.
+Elements defines **45 custom elements** in 19 libraries. Each library's `install` defines its own when the library loads in a page; `define({ tag })` (or the library's own define function) registers one under another name. The release tree carries the same list as a Custom Elements Manifest, `custom-elements.json` (schema 2.1.0), for editors and documentation tools. The framework kits (drishti-kits: React, Vue 3, Svelte, Angular) are generated from the same reading of the code ([KITS.md](KITS.md)).
 
 ## The contract
 
@@ -26,13 +26,17 @@ Elements defines **39 custom elements** in 18 libraries. Each library's `install
 - **Shadow DOM.** `elements-view` draws into an open shadow root; every other element draws in the light DOM, so the page's theme tokens and the library's style sheet reach it.
 - **Slots.** No element has slots: an element draws its content from its properties and options; child content is not projected (`<elements-view>` reads an inline `<script type="application/json">` child as its ViewModel).
 - **`::part`.** No element exposes `::part` names. Styling goes through the theme tokens (`css/drishti_tokens.css`) and the documented class names of each library.
-- **Forms.** No element is form-associated (no `ElementInternals`): an input element is not submitted by a surrounding `<form>`. Read `el.value` and listen for `drishti:change`; `<drishti-form>` gathers its own fields.
+- **Forms.** `<drishti-combobox>`, `<drishti-date-range>`, `<drishti-date>`, `<drishti-datetime>`, `<drishti-masked>`, `<drishti-multiselect>`, `<drishti-number>`, `<drishti-select>`, `<drishti-slider>`, `<drishti-switch>`, `<drishti-tags>`, `<drishti-time>`, `<drishti-tree-picker>` are form-associated.
 
 ## Every element
+
+Each element has a page of its own under [components/](components/README.md); the tables below are the contract in brief.
 
 ### drishti-chart-core
 
 #### `<drishti-chart>`
+
+[Its page](components/drishti-chart.md): a live example, every attribute, property, option, event and method with its type and words, and accessibility.
 
 | | |
 |---|---|
@@ -49,6 +53,8 @@ Elements defines **39 custom elements** in 18 libraries. Each library's `install
 
 #### `<drishti-designer-shell>`
 
+[Its page](components/drishti-designer-shell.md): a live example, every attribute, property, option, event and method with its type and words, and accessibility.
+
 | | |
 |---|---|
 | Watched attributes | none |
@@ -61,6 +67,8 @@ Elements defines **39 custom elements** in 18 libraries. Each library's `install
 | Form-associated | no |
 
 #### `<drishti-inspector>`
+
+[Its page](components/drishti-inspector.md): a live example, every attribute, property, option, event and method with its type and words, and accessibility.
 
 | | |
 |---|---|
@@ -75,6 +83,8 @@ Elements defines **39 custom elements** in 18 libraries. Each library's `install
 
 #### `<drishti-layout-canvas>`
 
+[Its page](components/drishti-layout-canvas.md): a live example, every attribute, property, option, event and method with its type and words, and accessibility.
+
 | | |
 |---|---|
 | Watched attributes | none |
@@ -87,6 +97,8 @@ Elements defines **39 custom elements** in 18 libraries. Each library's `install
 | Form-associated | no |
 
 #### `<drishti-outline>`
+
+[Its page](components/drishti-outline.md): a live example, every attribute, property, option, event and method with its type and words, and accessibility.
 
 | | |
 |---|---|
@@ -101,6 +113,8 @@ Elements defines **39 custom elements** in 18 libraries. Each library's `install
 
 #### `<drishti-palette>`
 
+[Its page](components/drishti-palette.md): a live example, every attribute, property, option, event and method with its type and words, and accessibility.
+
 | | |
 |---|---|
 | Watched attributes | none |
@@ -113,6 +127,8 @@ Elements defines **39 custom elements** in 18 libraries. Each library's `install
 | Form-associated | no |
 
 #### `<drishti-yaml-pane>`
+
+[Its page](components/drishti-yaml-pane.md): a live example, every attribute, property, option, event and method with its type and words, and accessibility.
 
 | | |
 |---|---|
@@ -129,6 +145,8 @@ Elements defines **39 custom elements** in 18 libraries. Each library's `install
 
 #### `<drishti-turn>`
 
+[Its page](components/drishti-turn.md): a live example, every attribute, property, option, event and method with its type and words, and accessibility.
+
 | | |
 |---|---|
 | Watched attributes | none |
@@ -143,6 +161,8 @@ Elements defines **39 custom elements** in 18 libraries. Each library's `install
 ### drishti-graph-core
 
 #### `<drishti-graph>`
+
+[Its page](components/drishti-graph.md): a live example, every attribute, property, option, event and method with its type and words, and accessibility.
 
 | | |
 |---|---|
@@ -159,6 +179,8 @@ Elements defines **39 custom elements** in 18 libraries. Each library's `install
 
 #### `<drishti-grid>`
 
+[Its page](components/drishti-grid.md): a live example, every attribute, property, option, event and method with its type and words, and accessibility.
+
 | | |
 |---|---|
 | Watched attributes | `density`, `layout` |
@@ -174,10 +196,12 @@ Elements defines **39 custom elements** in 18 libraries. Each library's `install
 
 #### `<drishti-code>`
 
+[Its page](components/drishti-code.md): a live example, every attribute, property, option, event and method with its type and words, and accessibility.
+
 | | |
 |---|---|
 | Watched attributes | none |
-| Read attributes | `action`, `as-of`, `calendar`, `disabled`, `help`, `label`, `mode`, `name`, `options-json`, `placeholder`, `readonly`, `value`, `variant` |
+| Read attributes | `action`, `as-of`, `calendar`, `disabled`, `help`, `label`, `mask`, `max`, `min`, `mode`, `name`, `options-json`, `placeholder`, `readonly`, `required`, `step`, `value`, `variant` |
 | Properties | `disabled (read and write)`, `options (read and write)`, `value (read and write)` |
 | Methods | `focus` |
 | Events | `drishti:change`, `drishti:completed`, `drishti:cursor`, `drishti:lint`, `drishti:ready` |
@@ -187,10 +211,12 @@ Elements defines **39 custom elements** in 18 libraries. Each library's `install
 
 #### `<drishti-code-diff>`
 
+[Its page](components/drishti-code-diff.md): a live example, every attribute, property, option, event and method with its type and words, and accessibility.
+
 | | |
 |---|---|
 | Watched attributes | none |
-| Read attributes | `action`, `as-of`, `calendar`, `disabled`, `help`, `label`, `mode`, `name`, `options-json`, `placeholder`, `readonly`, `value`, `variant` |
+| Read attributes | `action`, `as-of`, `calendar`, `disabled`, `help`, `label`, `mask`, `max`, `min`, `mode`, `name`, `options-json`, `placeholder`, `readonly`, `required`, `step`, `value`, `variant` |
 | Properties | `disabled (read and write)`, `options (read and write)`, `value (read and write)` |
 | Methods | `focus` |
 | Events | none |
@@ -202,10 +228,12 @@ Elements defines **39 custom elements** in 18 libraries. Each library's `install
 
 #### `<drishti-button>`
 
+[Its page](components/drishti-button.md): a live example, every attribute, property, option, event and method with its type and words, and accessibility.
+
 | | |
 |---|---|
 | Watched attributes | none |
-| Read attributes | `action`, `as-of`, `calendar`, `disabled`, `help`, `label`, `mode`, `name`, `options-json`, `placeholder`, `readonly`, `value`, `variant` |
+| Read attributes | `action`, `as-of`, `calendar`, `disabled`, `help`, `label`, `mask`, `max`, `min`, `mode`, `name`, `options-json`, `placeholder`, `readonly`, `required`, `step`, `value`, `variant` |
 | Properties | `disabled (read and write)`, `options (read and write)`, `value (read and write)` |
 | Methods | `focus` |
 | Events | `drishti:change`, `drishti:click` |
@@ -215,10 +243,12 @@ Elements defines **39 custom elements** in 18 libraries. Each library's `install
 
 #### `<drishti-button-group>`
 
+[Its page](components/drishti-button-group.md): a live example, every attribute, property, option, event and method with its type and words, and accessibility.
+
 | | |
 |---|---|
 | Watched attributes | none |
-| Read attributes | `action`, `as-of`, `calendar`, `disabled`, `help`, `label`, `mode`, `name`, `options-json`, `placeholder`, `readonly`, `value`, `variant` |
+| Read attributes | `action`, `as-of`, `calendar`, `disabled`, `help`, `label`, `mask`, `max`, `min`, `mode`, `name`, `options-json`, `placeholder`, `readonly`, `required`, `step`, `value`, `variant` |
 | Properties | `disabled (read and write)`, `options (read and write)`, `value (read and write)` |
 | Methods | `focus` |
 | Events | `drishti:change` |
@@ -228,23 +258,27 @@ Elements defines **39 custom elements** in 18 libraries. Each library's `install
 
 #### `<drishti-combobox>`
 
+[Its page](components/drishti-combobox.md): a live example, every attribute, property, option, event and method with its type and words, and accessibility.
+
 | | |
 |---|---|
 | Watched attributes | none |
-| Read attributes | `action`, `as-of`, `calendar`, `disabled`, `help`, `label`, `mode`, `name`, `options-json`, `placeholder`, `readonly`, `value`, `variant` |
+| Read attributes | `action`, `as-of`, `calendar`, `disabled`, `help`, `label`, `mask`, `max`, `min`, `mode`, `name`, `options-json`, `placeholder`, `readonly`, `required`, `step`, `value`, `variant` |
 | Properties | `disabled (read and write)`, `options (read and write)`, `value (read and write)` |
 | Methods | `focus` |
 | Events | `drishti:change`, `drishti:error`, `drishti:search` |
 | Shadow root | none |
 | Slots, `::part` | none |
-| Form-associated | no |
+| Form-associated | yes |
 
 #### `<drishti-file-drop>`
+
+[Its page](components/drishti-file-drop.md): a live example, every attribute, property, option, event and method with its type and words, and accessibility.
 
 | | |
 |---|---|
 | Watched attributes | none |
-| Read attributes | `action`, `as-of`, `calendar`, `disabled`, `help`, `label`, `mode`, `name`, `options-json`, `placeholder`, `readonly`, `value`, `variant` |
+| Read attributes | `action`, `as-of`, `calendar`, `disabled`, `help`, `label`, `mask`, `max`, `min`, `mode`, `name`, `options-json`, `placeholder`, `readonly`, `required`, `step`, `value`, `variant` |
 | Properties | `disabled (read and write)`, `options (read and write)`, `value (read and write)` |
 | Methods | `focus` |
 | Events | `drishti:cancel`, `drishti:done`, `drishti:file`, `drishti:pick`, `drishti:progress`, `drishti:refused` |
@@ -254,23 +288,27 @@ Elements defines **39 custom elements** in 18 libraries. Each library's `install
 
 #### `<drishti-multiselect>`
 
+[Its page](components/drishti-multiselect.md): a live example, every attribute, property, option, event and method with its type and words, and accessibility.
+
 | | |
 |---|---|
 | Watched attributes | none |
-| Read attributes | `action`, `as-of`, `calendar`, `disabled`, `help`, `label`, `mode`, `name`, `options-json`, `placeholder`, `readonly`, `value`, `variant` |
+| Read attributes | `action`, `as-of`, `calendar`, `disabled`, `help`, `label`, `mask`, `max`, `min`, `mode`, `name`, `options-json`, `placeholder`, `readonly`, `required`, `step`, `value`, `variant` |
 | Properties | `disabled (read and write)`, `options (read and write)`, `value (read and write)` |
 | Methods | `focus` |
 | Events | `drishti:change`, `drishti:close`, `drishti:invalid`, `drishti:open` |
 | Shadow root | none |
 | Slots, `::part` | none |
-| Form-associated | no |
+| Form-associated | yes |
 
 #### `<drishti-nav-list>`
+
+[Its page](components/drishti-nav-list.md): a live example, every attribute, property, option, event and method with its type and words, and accessibility.
 
 | | |
 |---|---|
 | Watched attributes | none |
-| Read attributes | `action`, `as-of`, `calendar`, `disabled`, `help`, `label`, `mode`, `name`, `options-json`, `placeholder`, `readonly`, `value`, `variant` |
+| Read attributes | `action`, `as-of`, `calendar`, `disabled`, `help`, `label`, `mask`, `max`, `min`, `mode`, `name`, `options-json`, `placeholder`, `readonly`, `required`, `step`, `value`, `variant` |
 | Properties | `disabled (read and write)`, `options (read and write)`, `value (read and write)` |
 | Methods | `focus` |
 | Events | `drishti:change`, `drishti:expand`, `drishti:search` |
@@ -280,23 +318,27 @@ Elements defines **39 custom elements** in 18 libraries. Each library's `install
 
 #### `<drishti-select>`
 
+[Its page](components/drishti-select.md): a live example, every attribute, property, option, event and method with its type and words, and accessibility.
+
 | | |
 |---|---|
 | Watched attributes | none |
-| Read attributes | `action`, `as-of`, `calendar`, `disabled`, `help`, `label`, `mode`, `name`, `native`, `options-json`, `placeholder`, `readonly`, `value`, `variant` |
+| Read attributes | `action`, `as-of`, `calendar`, `disabled`, `help`, `label`, `mask`, `max`, `min`, `mode`, `name`, `native`, `options-json`, `placeholder`, `readonly`, `required`, `step`, `value`, `variant` |
 | Properties | `disabled (read and write)`, `options (read and write)`, `value (read and write)` |
 | Methods | `focus` |
 | Events | `drishti:change`, `drishti:close`, `drishti:open`, `drishti:pick` |
 | Shadow root | none |
 | Slots, `::part` | none |
-| Form-associated | no |
+| Form-associated | yes |
 
 #### `<drishti-split>`
+
+[Its page](components/drishti-split.md): a live example, every attribute, property, option, event and method with its type and words, and accessibility.
 
 | | |
 |---|---|
 | Watched attributes | none |
-| Read attributes | `action`, `as-of`, `calendar`, `disabled`, `help`, `label`, `mode`, `name`, `options-json`, `placeholder`, `readonly`, `value`, `variant` |
+| Read attributes | `action`, `as-of`, `calendar`, `disabled`, `help`, `label`, `mask`, `max`, `min`, `mode`, `name`, `options-json`, `placeholder`, `readonly`, `required`, `step`, `value`, `variant` |
 | Properties | `disabled (read and write)`, `options (read and write)`, `value (read and write)` |
 | Methods | `focus` |
 | Events | `drishti:resize`, `drishti:resized` |
@@ -306,23 +348,27 @@ Elements defines **39 custom elements** in 18 libraries. Each library's `install
 
 #### `<drishti-switch>`
 
+[Its page](components/drishti-switch.md): a live example, every attribute, property, option, event and method with its type and words, and accessibility.
+
 | | |
 |---|---|
 | Watched attributes | none |
-| Read attributes | `action`, `as-of`, `calendar`, `disabled`, `help`, `label`, `mode`, `name`, `options-json`, `placeholder`, `readonly`, `value`, `variant` |
+| Read attributes | `action`, `as-of`, `calendar`, `disabled`, `help`, `label`, `mask`, `max`, `min`, `mode`, `name`, `options-json`, `placeholder`, `readonly`, `required`, `step`, `value`, `variant` |
 | Properties | `disabled (read and write)`, `options (read and write)`, `value (read and write)` |
 | Methods | `focus` |
 | Events | `drishti:change` |
 | Shadow root | none |
 | Slots, `::part` | none |
-| Form-associated | no |
+| Form-associated | yes |
 
 #### `<drishti-tabs>`
+
+[Its page](components/drishti-tabs.md): a live example, every attribute, property, option, event and method with its type and words, and accessibility.
 
 | | |
 |---|---|
 | Watched attributes | none |
-| Read attributes | `action`, `as-of`, `calendar`, `disabled`, `help`, `label`, `mode`, `name`, `options-json`, `placeholder`, `readonly`, `value`, `variant` |
+| Read attributes | `action`, `as-of`, `calendar`, `disabled`, `help`, `label`, `mask`, `max`, `min`, `mode`, `name`, `options-json`, `placeholder`, `readonly`, `required`, `step`, `value`, `variant` |
 | Properties | `disabled (read and write)`, `options (read and write)`, `value (read and write)` |
 | Methods | `focus` |
 | Events | `drishti:change`, `drishti:close` |
@@ -332,79 +378,91 @@ Elements defines **39 custom elements** in 18 libraries. Each library's `install
 
 #### `<drishti-tree-picker>`
 
+[Its page](components/drishti-tree-picker.md): a live example, every attribute, property, option, event and method with its type and words, and accessibility.
+
 | | |
 |---|---|
 | Watched attributes | none |
-| Read attributes | `action`, `as-of`, `calendar`, `disabled`, `help`, `label`, `mode`, `name`, `options-json`, `placeholder`, `readonly`, `value`, `variant` |
+| Read attributes | `action`, `as-of`, `calendar`, `disabled`, `help`, `label`, `mask`, `max`, `min`, `mode`, `name`, `options-json`, `placeholder`, `readonly`, `required`, `step`, `value`, `variant` |
 | Properties | `disabled (read and write)`, `options (read and write)`, `value (read and write)` |
 | Methods | `focus` |
 | Events | `drishti:change`, `drishti:close`, `drishti:load-failed`, `drishti:open` |
 | Shadow root | none |
 | Slots, `::part` | none |
-| Form-associated | no |
+| Form-associated | yes |
 
 ### drishti-inputs-dates
 
 #### `<drishti-date>`
 
+[Its page](components/drishti-date.md): a live example, every attribute, property, option, event and method with its type and words, and accessibility.
+
 | | |
 |---|---|
 | Watched attributes | none |
-| Read attributes | `action`, `as-of`, `calendar`, `disabled`, `help`, `label`, `mode`, `name`, `options-json`, `placeholder`, `readonly`, `value`, `variant` |
+| Read attributes | `action`, `as-of`, `calendar`, `disabled`, `help`, `label`, `mask`, `max`, `min`, `mode`, `name`, `options-json`, `placeholder`, `readonly`, `required`, `step`, `value`, `variant` |
 | Properties | `disabled (read and write)`, `options (read and write)`, `value (read and write)` |
 | Methods | `focus` |
 | Events | `drishti:change`, `drishti:close`, `drishti:invalid`, `drishti:open` |
 | Shadow root | none |
 | Slots, `::part` | none |
-| Form-associated | no |
+| Form-associated | yes |
 
 #### `<drishti-date-range>`
 
+[Its page](components/drishti-date-range.md): a live example, every attribute, property, option, event and method with its type and words, and accessibility.
+
 | | |
 |---|---|
 | Watched attributes | none |
-| Read attributes | `action`, `as-of`, `calendar`, `disabled`, `help`, `label`, `mode`, `name`, `options-json`, `placeholder`, `readonly`, `value`, `variant` |
+| Read attributes | `action`, `as-of`, `calendar`, `disabled`, `help`, `label`, `mask`, `max`, `min`, `mode`, `name`, `options-json`, `placeholder`, `readonly`, `required`, `step`, `value`, `variant` |
 | Properties | `disabled (read and write)`, `options (read and write)`, `value (read and write)` |
 | Methods | `focus` |
 | Events | `drishti:change`, `drishti:close`, `drishti:invalid`, `drishti:open` |
 | Shadow root | none |
 | Slots, `::part` | none |
-| Form-associated | no |
+| Form-associated | yes |
 
 #### `<drishti-datetime>`
 
+[Its page](components/drishti-datetime.md): a live example, every attribute, property, option, event and method with its type and words, and accessibility.
+
 | | |
 |---|---|
 | Watched attributes | none |
-| Read attributes | `action`, `as-of`, `calendar`, `disabled`, `help`, `label`, `mode`, `name`, `options-json`, `placeholder`, `readonly`, `value`, `variant` |
+| Read attributes | `action`, `as-of`, `calendar`, `disabled`, `help`, `label`, `mask`, `max`, `min`, `mode`, `name`, `options-json`, `placeholder`, `readonly`, `required`, `step`, `value`, `variant` |
 | Properties | `disabled (read and write)`, `options (read and write)`, `value (read and write)` |
 | Methods | `focus` |
 | Events | `drishti:change`, `drishti:invalid` |
 | Shadow root | none |
 | Slots, `::part` | none |
-| Form-associated | no |
+| Form-associated | yes |
 
 #### `<drishti-time>`
 
+[Its page](components/drishti-time.md): a live example, every attribute, property, option, event and method with its type and words, and accessibility.
+
 | | |
 |---|---|
 | Watched attributes | none |
-| Read attributes | `action`, `as-of`, `calendar`, `disabled`, `help`, `label`, `mode`, `name`, `options-json`, `placeholder`, `readonly`, `value`, `variant` |
+| Read attributes | `action`, `as-of`, `calendar`, `disabled`, `help`, `label`, `mask`, `max`, `min`, `mode`, `name`, `options-json`, `placeholder`, `readonly`, `required`, `step`, `value`, `variant` |
 | Properties | `disabled (read and write)`, `options (read and write)`, `value (read and write)` |
 | Methods | `focus` |
 | Events | `drishti:change`, `drishti:invalid` |
 | Shadow root | none |
 | Slots, `::part` | none |
-| Form-associated | no |
+| Form-associated | yes |
 
 ### drishti-inputs-filters
 
 #### `<drishti-filter-bar>`
 
+[Its page](components/drishti-filter-bar.md): a live example, every attribute, property, option, event and method with its type and words, and accessibility.
+
 | | |
 |---|---|
 | Watched attributes | none |
-| Read attributes | `action`, `as-of`, `calendar`, `disabled`, `help`, `label`, `mode`, `name`, `options-json`, `placeholder`, `readonly`, `value`, `variant` |
+| Read attributes | `action`, `as-of`, `calendar`, `disabled`, `help`, `label`, `mask`, `max`, `min`, `mode`, `name`, `options-json`, `placeholder`, `readonly`, `required`, `step`, `value`, `variant` |
 | Properties | `disabled (read and write)`, `options (read and write)`, `value (read and write)` |
 | Methods | `focus` |
 | Events | `drishti:change` |
@@ -416,10 +474,12 @@ Elements defines **39 custom elements** in 18 libraries. Each library's `install
 
 #### `<drishti-column-map>`
 
+[Its page](components/drishti-column-map.md): a live example, every attribute, property, option, event and method with its type and words, and accessibility.
+
 | | |
 |---|---|
 | Watched attributes | none |
-| Read attributes | `action`, `as-of`, `calendar`, `disabled`, `help`, `label`, `mode`, `name`, `options-json`, `placeholder`, `readonly`, `value`, `variant` |
+| Read attributes | `action`, `as-of`, `calendar`, `disabled`, `help`, `label`, `mask`, `max`, `min`, `mode`, `name`, `options-json`, `placeholder`, `readonly`, `required`, `step`, `value`, `variant` |
 | Properties | `disabled (read and write)`, `options (read and write)`, `value (read and write)` |
 | Methods | `focus` |
 | Events | `drishti:change` |
@@ -429,10 +489,12 @@ Elements defines **39 custom elements** in 18 libraries. Each library's `install
 
 #### `<drishti-form>`
 
+[Its page](components/drishti-form.md): a live example, every attribute, property, option, event and method with its type and words, and accessibility.
+
 | | |
 |---|---|
 | Watched attributes | none |
-| Read attributes | `action`, `as-of`, `calendar`, `disabled`, `help`, `label`, `mode`, `name`, `options-json`, `placeholder`, `readonly`, `value`, `variant` |
+| Read attributes | `action`, `as-of`, `calendar`, `disabled`, `help`, `label`, `mask`, `max`, `min`, `mode`, `name`, `options-json`, `placeholder`, `readonly`, `required`, `step`, `value`, `variant` |
 | Properties | `disabled (read and write)`, `options (read and write)`, `value (read and write)` |
 | Methods | `focus` |
 | Events | `drishti:cancel`, `drishti:change`, `drishti:invalid`, `drishti:proposed`, `drishti:reset`, `drishti:step`, `drishti:submitted` |
@@ -440,9 +502,103 @@ Elements defines **39 custom elements** in 18 libraries. Each library's `install
 | Slots, `::part` | none |
 | Form-associated | no |
 
+### drishti-inputs-more
+
+#### `<drishti-accordion>`
+
+[Its page](components/drishti-accordion.md): a live example, every attribute, property, option, event and method with its type and words, and accessibility.
+
+| | |
+|---|---|
+| Watched attributes | none |
+| Read attributes | `action`, `as-of`, `calendar`, `disabled`, `help`, `label`, `mask`, `max`, `min`, `mode`, `name`, `options-json`, `placeholder`, `readonly`, `required`, `step`, `value`, `variant` |
+| Properties | `disabled (read and write)`, `options (read and write)`, `value (read and write)` |
+| Methods | `focus` |
+| Events | `drishti:change` |
+| Shadow root | none |
+| Slots, `::part` | none |
+| Form-associated | no |
+
+#### `<drishti-masked>`
+
+[Its page](components/drishti-masked.md): a live example, every attribute, property, option, event and method with its type and words, and accessibility.
+
+| | |
+|---|---|
+| Watched attributes | none |
+| Read attributes | `action`, `as-of`, `calendar`, `disabled`, `help`, `label`, `mask`, `max`, `min`, `mode`, `name`, `options-json`, `placeholder`, `readonly`, `required`, `step`, `value`, `variant` |
+| Properties | `disabled (read and write)`, `options (read and write)`, `value (read and write)` |
+| Methods | `focus` |
+| Events | `drishti:change`, `drishti:input`, `drishti:invalid` |
+| Shadow root | none |
+| Slots, `::part` | none |
+| Form-associated | yes |
+
+#### `<drishti-number>`
+
+[Its page](components/drishti-number.md): a live example, every attribute, property, option, event and method with its type and words, and accessibility.
+
+| | |
+|---|---|
+| Watched attributes | none |
+| Read attributes | `action`, `as-of`, `calendar`, `disabled`, `help`, `label`, `mask`, `max`, `min`, `mode`, `name`, `options-json`, `placeholder`, `readonly`, `required`, `step`, `value`, `variant` |
+| Properties | `disabled (read and write)`, `options (read and write)`, `value (read and write)` |
+| Methods | `focus` |
+| Events | `drishti:change`, `drishti:invalid` |
+| Shadow root | none |
+| Slots, `::part` | none |
+| Form-associated | yes |
+
+#### `<drishti-slider>`
+
+[Its page](components/drishti-slider.md): a live example, every attribute, property, option, event and method with its type and words, and accessibility.
+
+| | |
+|---|---|
+| Watched attributes | none |
+| Read attributes | `action`, `as-of`, `calendar`, `disabled`, `help`, `label`, `mask`, `max`, `min`, `mode`, `name`, `options-json`, `placeholder`, `readonly`, `required`, `step`, `value`, `variant` |
+| Properties | `disabled (read and write)`, `options (read and write)`, `value (read and write)` |
+| Methods | `focus` |
+| Events | `drishti:change`, `drishti:input` |
+| Shadow root | none |
+| Slots, `::part` | none |
+| Form-associated | yes |
+
+#### `<drishti-tags>`
+
+[Its page](components/drishti-tags.md): a live example, every attribute, property, option, event and method with its type and words, and accessibility.
+
+| | |
+|---|---|
+| Watched attributes | none |
+| Read attributes | `action`, `as-of`, `calendar`, `disabled`, `help`, `label`, `mask`, `max`, `min`, `mode`, `name`, `options-json`, `placeholder`, `readonly`, `required`, `step`, `value`, `variant` |
+| Properties | `disabled (read and write)`, `options (read and write)`, `value (read and write)` |
+| Methods | `focus` |
+| Events | `drishti:change`, `drishti:invalid` |
+| Shadow root | none |
+| Slots, `::part` | none |
+| Form-associated | yes |
+
+#### `<drishti-wizard>`
+
+[Its page](components/drishti-wizard.md): a live example, every attribute, property, option, event and method with its type and words, and accessibility.
+
+| | |
+|---|---|
+| Watched attributes | none |
+| Read attributes | `action`, `as-of`, `calendar`, `disabled`, `help`, `label`, `mask`, `max`, `min`, `mode`, `name`, `options-json`, `placeholder`, `readonly`, `required`, `step`, `value`, `variant` |
+| Properties | `disabled (read and write)`, `options (read and write)`, `value (read and write)` |
+| Methods | `focus` |
+| Events | `drishti:cancel`, `drishti:finish`, `drishti:refused`, `drishti:step` |
+| Shadow root | none |
+| Slots, `::part` | none |
+| Form-associated | no |
+
 ### drishti-tree-compare
 
 #### `<drishti-spans-compare>`
+
+[Its page](components/drishti-spans-compare.md): a live example, every attribute, property, option, event and method with its type and words, and accessibility.
 
 | | |
 |---|---|
@@ -459,6 +615,8 @@ Elements defines **39 custom elements** in 18 libraries. Each library's `install
 
 #### `<drishti-tree>`
 
+[Its page](components/drishti-tree.md): a live example, every attribute, property, option, event and method with its type and words, and accessibility.
+
 | | |
 |---|---|
 | Watched attributes | `density`, `mode` |
@@ -473,6 +631,8 @@ Elements defines **39 custom elements** in 18 libraries. Each library's `install
 ### drishti-tree-sequence
 
 #### `<drishti-sequence>`
+
+[Its page](components/drishti-sequence.md): a live example, every attribute, property, option, event and method with its type and words, and accessibility.
 
 | | |
 |---|---|
@@ -489,6 +649,8 @@ Elements defines **39 custom elements** in 18 libraries. Each library's `install
 
 #### `<drishti-spans>`
 
+[Its page](components/drishti-spans.md): a live example, every attribute, property, option, event and method with its type and words, and accessibility.
+
 | | |
 |---|---|
 | Watched attributes | `density`, `mode` |
@@ -503,6 +665,8 @@ Elements defines **39 custom elements** in 18 libraries. Each library's `install
 ### drishti-views-board
 
 #### `<drishti-board>`
+
+[Its page](components/drishti-board.md): a live example, every attribute, property, option, event and method with its type and words, and accessibility.
 
 | | |
 |---|---|
@@ -519,6 +683,8 @@ Elements defines **39 custom elements** in 18 libraries. Each library's `install
 
 #### `<drishti-inert>`
 
+[Its page](components/drishti-inert.md): a live example, every attribute, property, option, event and method with its type and words, and accessibility.
+
 | | |
 |---|---|
 | Watched attributes | `label`, `markup`, `max`, `text` |
@@ -531,6 +697,8 @@ Elements defines **39 custom elements** in 18 libraries. Each library's `install
 | Form-associated | no |
 
 #### `<elements-view>`
+
+[Its page](components/elements-view.md): a live example, every attribute, property, option, event and method with its type and words, and accessibility.
 
 | | |
 |---|---|
@@ -547,6 +715,8 @@ Elements defines **39 custom elements** in 18 libraries. Each library's `install
 
 #### `<elements-shell>`
 
+[Its page](components/elements-shell.md): a live example, every attribute, property, option, event and method with its type and words, and accessibility.
+
 | | |
 |---|---|
 | Watched attributes | `mode` |
@@ -561,6 +731,8 @@ Elements defines **39 custom elements** in 18 libraries. Each library's `install
 ### drishti-views-threads
 
 #### `<drishti-threads>`
+
+[Its page](components/drishti-threads.md): a live example, every attribute, property, option, event and method with its type and words, and accessibility.
 
 | | |
 |---|---|

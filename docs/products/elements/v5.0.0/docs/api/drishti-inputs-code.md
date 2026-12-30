@@ -18,7 +18,7 @@
 
 The code editor over the vendored CodeMirror (modes, completion, lint, diff) and a page's code areas made editors
 
-Bundle `elements/drishti-inputs-code/drishti_inputs_code.js`, global `Drishti.elements.inputs_code`, declarations `elements/drishti-inputs-code/drishti-inputs-code.d.ts`; layer 3, stability [stable](../POLICY.md#stability-tiers), since 3.7.0, bundle 51,845 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-inputs-code/drishti_inputs_code.js`, global `Drishti.elements.inputs_code`, declarations `elements/drishti-inputs-code/drishti-inputs-code.d.ts`; layer 3, stability [stable](../POLICY.md#stability-tiers), since 3.7.0, bundle 52,615 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|
@@ -520,10 +520,10 @@ A lint problem.
 
 | Name | Type | Meaning |
 |---|---|---|
-| `[value]` | `string` |  |
+| `[value]` | `string` | the text when the editor is made |
 | `[mode='rachana']` | `('rachana'\|'yaml'\|'json'\|'python'\|'javascript'\|'html'\|'text')` | a built-in language, or the name of one the host added with registerMode |
-| `[readOnly=false]` | `boolean` |  |
-| `[lineNumbers=true]` | `boolean` |  |
+| `[readOnly=false]` | `boolean` | the text is shown and selectable but cannot be edited |
+| `[lineNumbers=true]` | `boolean` | a numbered gutter beside the text |
 | `[height=200]` | `(number\|'auto')` | px, or 'auto': the editor grows with its text (a formula bar), between minHeight and maxHeight |
 | `[minHeight]` | `number` | px, with height 'auto' |
 | `[maxHeight]` | `number` | px, with height 'auto' (past it the editor scrolls) |
@@ -532,12 +532,12 @@ A lint problem.
 | `[lint]` | `function(string): (Promise&lt;LintProblem[]&gt;\|LintProblem[])` | the lint hook (mode json without one: parse errors, and with jsonSchema the schema's problems) |
 | `[jsonSchema]` | `Object` | a JSON Schema for mode json: completion offers the property names valid at the cursor's path (with the schema's description) and, with Ctrl+Space after a colon, the enum values; lint reports type, required, enum and additionalProperties: false, with line numbers. Read: type, properties, required, enum, items, additionalProperties, description and a local $ref (#/$defs/name); every other word is ignored and a remote $ref is never fetched |
 | `[lintDelay=400]` | `number` | ms after typing stops |
-| `[label]` | `string` |  |
+| `[label]` | `string` | the editor's accessible name, read by a screen reader |
 | `[indentUnit=2]` | `number` | spaces an indent is (Python: 4) |
 | `[keys]` | `Object&lt;string, function(): *&gt;` | the page's own keys in the editor, CodeMirror's names ('Ctrl-Enter': run, Esc: close); Tab and Shift-Tab indent and dedent a selection |
 | `[CodeMirror]` | `Object` | a CodeMirror to use (default: the vendored one) |
 | `[completeAfter]` | `function(string): boolean` | also opens the completions when the text before the cursor passes this test (a YAML key's "kind: ", a path's "$.") |
-| `[lineWrapping=false]` | `boolean` |  |
+| `[lineWrapping=false]` | `boolean` | long lines wrap inside the editor instead of scrolling sideways |
 | `[tabLeaves=false]` | `boolean` | Tab and Shift+Tab move the focus out of the editor (a small box in a form) instead of indenting |
 | `[singleLine=false]` | `boolean` | one line, as a form's text field (a formula, a filter): Enter adds no line (the page's Enter key still runs), a line break pasted or set becomes a space; with height 'auto' it grows as the line wraps |
 

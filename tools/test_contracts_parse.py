@@ -25,7 +25,7 @@ from pathlib import Path
 import yaml
 
 REPO = Path(__file__).resolve().parents[1]
-#: folders that hold no shipped contract: build output, caches, and the runtime data folder at the top
+#: folders that hold no shipped contract: build output, caches, and the runtime data folder at the top (an IGNORE pattern)
 SKIP = {".git", "target", "node_modules", "__pycache__", ".pytest_cache", ".venv"}
 
 

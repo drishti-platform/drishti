@@ -43,10 +43,6 @@ sections:
       domain: core
   - title: Rachana and Sutras
     guides:
-    - slug: rachana-decisions
-      doc: products/rachana/v1.11.0/docs/DECISIONS.md
-      title: 'Rachana: Decisions'
-      domain: core
     - slug: rachana-in-your-app
       doc: products/rachana/v1.11.0/docs/IN_YOUR_APP.md
       title: 'Rachana: in your own application'
@@ -173,7 +169,6 @@ sections:
         domain: core
 downloads: []
 files:
-- docs/DECISIONS.md
 - docs/FRAGMENT_LIBRARIES.md
 - docs/GENUI_AGENT_GUIDE.md
 - docs/GENUI_KIT.md

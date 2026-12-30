@@ -30,7 +30,7 @@ products:
     tag: v1.11.0
     pom: drishti.rachana.version
     include: [docs/*.md, docs/fragments/*.md, spec/1/*.md]
-    exclude: [docs/ROADMAP.md, docs/DESIGN.md, docs/DEVELOPING.md, docs/GENUI_ARCHITECTURE.md, docs/AI_GENUI.md]
+    exclude: [docs/ROADMAP.md, docs/DESIGN.md, docs/DEVELOPING.md, docs/GENUI_ARCHITECTURE.md, docs/AI_GENUI.md, docs/DECISIONS.md]
     help:
       - {glob: docs/TUTORIAL.md, head: tutorials, group: "Rachana", kind: tutorial, track: build-apps}
       - {glob: "docs/GENUI_*.md", head: build-apps, group: "GenUI"}

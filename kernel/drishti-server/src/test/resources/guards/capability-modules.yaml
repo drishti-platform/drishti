@@ -18,7 +18,7 @@
 # Java package names do not change in the split; a package moves with its directory. Every module below has its own jar, capabilities/drishti-cap-<module> (live-tables, analytics-items, pivot and genui since the W7b carve; api, with the console answers it serves, since the i10b carve); host_app (the owner's name for the shell) is the wiring that stays in kernel/drishti-server (home, admin, capacity, settings, playground, kernelapi and the application class), above the capabilities; the assembly that packs it is packaging/drishti-app (HostAppIsThinAssemblyTest).
 modules:
   entitlements: { packages: [security, edition, admission, profile, http], depends: [] }
-  cluster: { packages: [net, node, shard, placement, engines, switches, nativelib], depends: [entitlements] }
+  cluster: { packages: [net, node, shard, placement, engines, switches, nativelib, jobs], depends: [entitlements] }
   collab: { packages: [collab, approvals, notify, issues], depends: [entitlements] }
   links: { packages: [links, embed], depends: [entitlements] }
   lake-access: { packages: [loads, lakes, memlake, dataload, datamap, feeds, data, caches, disk, connectors, metrics, hot], depends: [entitlements, cluster, collab] }

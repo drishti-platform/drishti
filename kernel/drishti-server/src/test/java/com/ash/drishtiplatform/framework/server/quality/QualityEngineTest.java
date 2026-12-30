@@ -131,6 +131,25 @@ class QualityEngineTest {
         out.forEach(r -> assertThat(r.words()).doesNotContain("100.0").doesNotContain("C9"));
     }
 
+    /** A pattern is searched in the value: its own anchors decide whether it covers a prefix, any part or the whole value. */
+    @Test
+    void aPatternIsSearchedAndItsAnchorsDecide() throws Exception {
+        Rows rows = new Rows().add("counterparty", Map.of("CPTY_ID", "CP-0001")).add("counterparty", Map.of("CPTY_ID", "CP-0002"))
+                .add("counterparty", Map.of("CPTY_ID", "XCP-0003")).add("counterparty", Map.of("CPTY_ID", "CP-12AB"));
+        List<RuleResult> out = new QualityEngine(rows).run("counterparty", D, rules("""
+                validation:
+                  - { rule: pattern, name: prefix, field: CPTY_ID, pattern: "^CP-" }
+                  - { rule: pattern, name: anywhere, field: CPTY_ID, pattern: "CP-" }
+                  - { rule: pattern, name: whole, field: CPTY_ID, pattern: "^CP-[0-9]{4}$" }
+                """), ctx(null));
+        assertThat(named(out, "prefix").failing()).as("^CP- fails only the value that does not start with CP-").isEqualTo(1);
+        assertThat(named(out, "prefix").sampleKeys()).containsExactly("XCP-0003");
+        assertThat(named(out, "anywhere").failing()).as("an unanchored pattern passes a value that holds it anywhere").isZero();
+        assertThat(named(out, "anywhere").state()).isEqualTo(RuleResult.PASS);
+        assertThat(named(out, "whole").failing()).as("^...$ covers the whole value").isEqualTo(2);
+        assertThat(named(out, "whole").sampleKeys()).containsExactlyInAnyOrder("XCP-0003", "CP-12AB");
+    }
+
     @Test
     void aToleranceTurnsAFewFailuresIntoAPass() throws Exception {
         List<RuleResult> out = new QualityEngine(sample()).run("trade", D, rules("""

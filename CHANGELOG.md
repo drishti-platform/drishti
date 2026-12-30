@@ -17,6 +17,10 @@
 
 ## 2.9.11.i14 (unreleased)
 
+- **A quality `pattern` rule searches the value.** The pattern's own anchors decide how much of the value it covers: `^CP-` checks a
+  prefix, `^[A-Z]{2}$` the whole value, an unanchored pattern any part, as a contract's JSON Schema `pattern` and the contract tools
+  read it. The data quality guide's examples use the shipped `counterparty` kind, and its limitations say how `unique` meets copies of a
+  key within one load.
 - **A worker engine is handed the host's whole hot file only when the caller sees every node.** Besides no row rule, no site `where` and no
   masked field, the caller's node grants on the engine must be absent or `all`; a caller limited by node grants alone gets a written copy of
   their own rows, as a caller with a row rule does.

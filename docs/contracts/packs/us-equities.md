@@ -907,7 +907,7 @@ A company's quote and a year of daily prices, loaded by the yahoo-prices feed: o
 
 **Notes**
 
-- ANALYTICS is computed by the yahoo-prices feed from the history it has just read (tools/loaders/news/quotes.py, docs/guides/rupaka/README.md, section 17): the figures are internal use only like the prices; the feed and its store are off as shipped.
+- ANALYTICS is computed by the yahoo-prices feed from the history it has just read (modules/news_and_events/python/quotes.py, docs/guides/rupaka/README.md, section 17): the figures are internal use only like the prices; the feed and its store are off as shipped.
 
 **To review (3)**
 

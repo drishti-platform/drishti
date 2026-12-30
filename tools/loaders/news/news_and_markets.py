@@ -21,7 +21,7 @@
     python3 tools/drishti.py feed run news-and-markets --snapshot -- quote --years 5 --scope TSLA,NVDA,NEWS-TESLA
 
 It wraps tools/testdata/capture_market.py: the documents are worked out by the pack's two Python sources (quotes.py and
-headlines.py in this folder), so they have exactly the shape the pack's Sutras read; no server and no Java are needed. Their settings are the feed
+headlines.py, the news_and_events module's Python part: modules/news_and_events/python), so they have exactly the shape the pack's Sutras read; no server and no Java are needed. Their settings are the feed
 file's (config/feeds/news-and-markets.yaml, options.news and options.quotes). Both sources forbid redistribution
 (Yahoo's terms; headlines belong to their publishers), so they are internal only: the committed data/testdata is written only
 with --internal-ok (the owner chose a committed snapshot for the offline demo machine, 2026-10-17). After a refresh into

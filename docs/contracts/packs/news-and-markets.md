@@ -402,7 +402,7 @@ A quote and recent price history for a ticker, as the news-and-markets feed load
 | `PROVENANCE` | record | required |  | Where the quote comes from, one object: FEED (Yahoo Finance's public chart endpoint), FETCHED (ISO-8601 UTC), CACHED_FOR, TERMS and SNAPSHOT. |  |  |
 | `SNAPSHOT` | text | required |  | Says the document is a committed snapshot: when it was captured and from where (tools/testdata/capture_market.py). | `Snapshot captured 2026-10-18 03:24 UTC from Yahoo Finance` |  |
 | `SNAPSHOT_CAPTURED_AT` | timestamp | required |  | When the snapshot was captured, ISO-8601 UTC. | `2026-10-18T03:24:33Z` |  |
-| `ANALYTICS` | record | required |  | The figures computed from HISTORY's closes when the snapshot was captured (tools/loaders/news/quotes.py): one object. |  |  |
+| `ANALYTICS` | record | required |  | The figures computed from HISTORY's closes when the snapshot was captured (modules/news_and_events/python/quotes.py): one object. |  |  |
 
 **Nested `HISTORY[]`**
 

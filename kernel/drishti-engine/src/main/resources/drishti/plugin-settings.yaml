@@ -558,6 +558,25 @@ plugins:
       - { name: user-agent, desc: "The `User-Agent` header; the pack sets `<product> public data feed connector`", group: connection, default: "public-data-feed-connector" }
       - { name: refresh-minutes, type: int, desc: "Minutes between the end of one fetch and the start of the next (a whole number); the first fetch is at start", group: tuning, default: "60" }
       - { name: timeout-seconds, type: int, desc: "The request timeout of each HTTP request (a whole number); the connect timeout is a fixed 10 s", group: tuning, default: "20" }
+  lookup:
+    settings:
+      - { name: internal-ok, type: boolean, required: true, desc: "The terms acknowledgement: without true the connector does not start, and says why (the news-and-markets pack: DRISHTI_NEWS_LOOKUP_INTERNAL_OK)", group: general }
+      - { name: function, required: true, desc: "The pack function that looks one id up, <pack>/<name>@<version> (news-and-markets/lookup@1); it runs as the pack's own code in a compute pool", group: connection }
+      - { name: cache-lake, required: true, desc: "The lake the host writes the looked-up documents into (newslake)", group: connection }
+      - { name: "cache-kind.*", desc: "Per kind: the kind its cache table is read as through the routing (cache-kind.quote: lookup-quote)", group: mapping }
+      - { name: "cache-table.*", desc: "Per kind: its cache table, <domain>.<kind> of the cache lake (cache-table.quote: news.lookup-quote)", group: mapping }
+      - { name: "source.*", desc: "Per kind: the source its pack function asks (source.quote: quotes); the source's own settings are <source>.* (base-url, language, ...)", group: mapping }
+      - { name: "fresh.*", type: duration, default: "10m", desc: "Per kind: an answer this young is served without asking again (quote 60s, news 10m)", group: tuning }
+      - { name: "stale-max.*", type: duration, default: "7d", desc: "Per kind: an older answer is served marked STALE with its age, never past this (quote 1d)", group: tuning }
+      - { name: keep, type: duration, default: "7d", desc: "The stale-max of a kind that names none", group: tuning }
+      - { name: budget, type: duration, default: "8s", desc: "A whole lookup; then the person reads why not", group: tuning }
+      - { name: memory-size, type: int, default: "500", desc: "Documents kept in memory on each node", group: tuning }
+      - { name: not-found, type: duration, default: "10m", desc: "An id the service does not know is not asked again for this long", group: tuning }
+      - { name: "hosts.*", type: list, desc: "Per source: the allow-list of host/web-get@1 (default: the host of <source>.base-url)", group: connection }
+      - { name: "rate.*", desc: "rate.<source>.per-minute and .per-day (per node), rate.per-user-minute (per person)", group: tuning }
+      - { name: "max-bytes.*", type: int, desc: "Per source: the largest answer read (quotes 262144, news 1048576)", group: tuning }
+      - { name: "write.*", desc: "write.every (30s) and write.rows (50): the cache rows are written behind in one commit", group: tuning }
+      - { name: "note.*", desc: "note.off and note.offline: the line a not-held answer carries while the connector is off or offline ({id} and {name} filled in)", group: general }
   rest:
     tls: true
     proxy: true

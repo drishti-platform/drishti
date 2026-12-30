@@ -531,6 +531,8 @@ def build_parser(h) -> argparse.ArgumentParser:
     dr.add_argument("--wait", type=int, default=0, metavar="SECONDS", help="--acceptance: wait up to this long for the console to answer")
     dr.add_argument("--expect", action="append", default=[], metavar="CHECK=VALUE", help="--acceptance: a figure to find instead of the declared one, "
                     "by the name the check prints (e.g. 'about version=1.2.3'); repeatable")
+    dr.add_argument("--lookup-probe", metavar="ID", help="with --server: fetch this ONE id through the live lookup (QUOTE-MSFT, NEWS-Bitcoin or kind/id), "
+                    "on request only: the name leaves the site; without it the doctor checks the lookup without fetching anything")
     dr.set_defaults(func=h.cmd_doctor, cmd=None)
     # bi (Rupaka phase 1) ------------------------------------------------------------------------------------
     bi = group("bi", "Business intelligence (Rupaka) over REST: workspaces and the catalogue, as the token's user sees them (a write needs the bi:write scope)")

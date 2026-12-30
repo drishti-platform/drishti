@@ -1175,7 +1175,8 @@ def cmd_doctor(a, extra) -> int:
     keys = javacmd.settings()[1]
     mods = (keys.get("drishti.modules.home") or "").strip() or str(ROOT / "modules")
     results = doctor.run(os.environ, ROOT, javacmd.server_jar, javacmd.find_java, api, a.java, scratch,
-                         modules=pathlib.Path(mods).expanduser(), python=(keys.get("drishti.python") or "").strip() or None)
+                         modules=pathlib.Path(mods).expanduser(), python=(keys.get("drishti.python") or "").strip() or None,
+                         lookup_probe_id=getattr(a, "lookup_probe", None))
     say_json({"ok": doctor.exit_code(results) == 0, "checks": results}) if a.json else doctor.render(results)
     return doctor.exit_code(results)
 

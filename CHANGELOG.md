@@ -17,6 +17,18 @@
 
 ## 2.9.11.i15 (unreleased)
 
+- **Live lookup of one quote or one name's headlines (off as shipped, internal use only).** A person holding the new permission
+  `data:lookup` (administrators as shipped) asks for one id: `POST /api/v1/lookup/quote/QUOTE-TSLA`, or
+  `doctor --server <url> --lookup-probe QUOTE-TSLA`. The news-and-markets pack's Python function `news-and-markets/lookup@1` fetches it
+  through the host's new catalogue function `host/web-get@1`. That function enforces the allow-list, the per-node limits and a pause
+  after a 429 or 403, and only a pack's own code may call it. The answer is cached in memory and in `newslake`
+  (`news.lookup-news`, `news.lookup-quote`, kept 7 days). The kernel connector `news-lookup` (plugin `lookup`) sits after
+  `news-feed-store` and before the snapshot. It serves only what earlier lookups fetched: a read never reaches the web and never fails
+  because of it. A name that is not held now says why (lookup off, offline, unknown, failed). It needs
+  `DRISHTI_NEWS_LOOKUP_ENABLED`, `DRISHTI_NEWS_LOOKUP_INTERNAL_OK` and compute. Offline mode's plugin list is now `feed,lookup`. The
+  typed name goes to Yahoo or Google (WORLD_DATA_GUIDE.md, "Live lookup"). The doctor checks the lookup without fetching anything.
+  `headlines.py`, `quotes.py` and `webread.py` move to `modules/news_and_events/python/`, the module's Python part, shared by the
+  feed and the lookup. A module's pack may name its module's `python/` folder as its `python.dir`.
 - **The server no longer fetches news or quotes: the two Java connectors are removed.** The `news` and `yfinance` plugins (and the
   packs' connectors `news`, `yfinance` and `us-equities-prices`) are gone; headlines, quotes and prices are worked out only by the
   Python sources of the feeds (`tools/loaders/news/headlines.py`, `quotes.py`) and read from the lake by the packs' stores. What

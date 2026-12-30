@@ -89,6 +89,27 @@ columns:
     - SECTOR
     - EXCHANGE
     - COUNTRY
+# The live lookup's Python function (docs/guides/FUNCTION_CATALOGUE.md): the module's Python part (modules/news_and_events/python, one copy of
+# headlines.py and quotes.py for the feed and the lookup). Called only by the news-lookup connector, as this pack's own code (people: false).
+python:
+  dir: ../../python
+  requires:
+    - { name: pyarrow, range: ">=15" }
+  functions:
+    - name: lookup
+      version: 1
+      entry: news_lookup.entry:lookup
+      title: Live lookup of one quote or one name's headlines
+      kind: table
+      people: false
+      pool: functions
+      timeout: 10s
+      memory: 256MB
+      params:
+        kind: { type: utf8 }
+        id: { type: utf8 }
+        settings: { type: utf8, default: "{}" }
+      output: { columns: { STATUS: utf8, DOC: utf8, WHY: utf8, SOURCE: utf8 } }
 # The pack's stores. Quotes and headlines are data of the lake, never fetched by the server: the news-and-markets feed
 # (config/feeds/news-and-markets.yaml; `drishti.py feed run news-and-markets`) reads Yahoo Finance and Google News and loads newslake,
 # and the committed snapshot is in the demo lake. A name or a ticker outside the feed's list is not held until it is added to the feed's
@@ -108,6 +129,68 @@ connectors:
       lake-tables: news.news,news.quote
       mode.news: effective
       mode.quote: effective
+  # live lookup (docs/guides/WORLD_DATA_GUIDE.md, "Live lookup"): asked after what the feed loaded and before the snapshot. It answers from
+  # what earlier lookups fetched (memory, then its cache tables in newslake, read through news-lookup-cache), never from the web on a read;
+  # the web is reached only when a person holding data:lookup (administrators as shipped) asks for ONE id (Look up live, or
+  # POST /api/v1/lookup/<kind>/<id>), by this pack's Python function news-and-markets/lookup@1 through the host's host/web-get@1 (allow-list,
+  # limits, the pause after a 429). Off as shipped: it needs DRISHTI_NEWS_LOOKUP_ENABLED=true AND the terms acknowledgement
+  # DRISHTI_NEWS_LOOKUP_INTERNAL_OK=true (Yahoo's terms forbid redistribution, headlines belong to their publishers, and the typed name goes to
+  # Google or Yahoo), and compute on (DRISHTI_COMPUTE_ENABLED). Offline mode (DRISHTI_OFFLINE) never starts it. Internal use only.
+  news-lookup:
+    plugin: lookup
+    enabled: ${DRISHTI_NEWS_LOOKUP_ENABLED:false}
+    kinds: [news, quote]
+    settings:
+      internal-ok: ${DRISHTI_NEWS_LOOKUP_INTERNAL_OK:false}
+      function: news-and-markets/lookup@1
+      cache-lake: newslake
+      cache-kind.news: lookup-news
+      cache-kind.quote: lookup-quote
+      cache-table.news: news.lookup-news
+      cache-table.quote: news.lookup-quote
+      source.news: news
+      source.quote: quotes
+      fresh.news: 10m                  # served without asking again
+      fresh.quote: 60s
+      stale-max.news: 7d               # an older answer is served marked STALE with its age, never past this
+      stale-max.quote: 1d
+      budget: 8s                       # a whole lookup, then the words of why not
+      memory-size: 500                 # documents kept in memory on each node
+      not-found: 10m                   # an unknown ticker is not asked again for this long
+      rate.per-user-minute: 10
+      rate.quotes.per-minute: 30       # per node (three nodes can reach three times as much)
+      rate.quotes.per-day: 2000
+      rate.news.per-minute: 20
+      rate.news.per-day: 1000
+      max-bytes.quotes: 262144
+      max-bytes.news: 1048576
+      write.every: 30s                 # the cache rows are written behind: one commit per 30 s or 50 rows
+      write.rows: 50
+      news.base-url: ${DRISHTI_NEWS_URL:https://news.google.com/rss/search}
+      news.language: en
+      news.country: US
+      news.max-items: 15
+      news.relevance: title
+      news.user-agent: Drishti lookup (internal)
+      quotes.base-url: ${DRISHTI_YFINANCE_URL:https://query1.finance.yahoo.com/v8/finance/chart}
+      quotes.range: 6mo
+      quotes.interval: 1d
+      quotes.user-agent: Drishti lookup (internal)
+      note.off: "Live lookup is off on this site (an administrator turns it on: DRISHTI_NEWS_LOOKUP_ENABLED). To keep it loaded: `feed run news-and-markets -- --scope {name}`."
+      note.offline: "This site runs offline (DRISHTI_OFFLINE): nothing is fetched."
+  # the lookup's cache tables in newslake (kinds lookup-news and lookup-quote, never in the news or quote chain): read by news-lookup only
+  news-lookup-cache:
+    plugin: lake
+    enabled: ${DRISHTI_NEWS_LOOKUP_ENABLED:false}
+    kinds: [lookup-news, lookup-quote]
+    settings:
+      layout:
+        lookup-news: { search: true }
+        lookup-quote: { search: true }
+      lake: newslake
+      lake-tables: news.lookup-news,news.lookup-quote
+      mode.lookup-news: effective
+      mode.lookup-quote: effective
   # the topics and companies with business-date history, from the demo lake (`drishti.py lake demo` builds news/news-topic and
   # news/listed-company from this pack's samples); without a lake the samples answer as before. It also serves the captured market
   # snapshot (news/quote and news/news from data/testdata/news-and-markets, written by `drishti.py testdata capture-market`): quotes
@@ -138,3 +221,5 @@ lake:
     news.listed-company: null
     news.news: {id: NEWS_ID}
     news.quote: {id: QUOTE_ID}
+    news.lookup-news: {id: NEWS_ID}
+    news.lookup-quote: {id: QUOTE_ID}

@@ -208,6 +208,54 @@ def server_check(api) -> list[dict]:
     return out
 
 
+def lookup_check(api) -> list[dict]:
+    """The live lookup's connectors (docs/guides/WORLD_DATA_GUIDE.md, "Live lookup"), checked WITHOUT fetching anything: the terms
+    acknowledgement, the allow-list against the sources' addresses, the pack function and compute, the cache tables, offline mode. A site
+    with the lookup off (as shipped) gets one green line: nothing it serves reaches outside."""
+    try:
+        doc = api.json("GET", "/api/v1/lookup")
+    except Exception as e:                       # noqa: BLE001
+        status = getattr(e, "status", None)
+        if status in (401, 403):
+            return [item("ok", "lookup", "not checked: the live lookup's checks need an administrator token")]
+        if status == 404:
+            return [item("ok", "lookup", "this server has no live lookup")]
+        return [item("warn", "lookup", f"its checks could not be read: {str(e)[:120]}")]
+    running = doc.get("running") or []
+    if not running:
+        return [item("ok", "lookup", "live lookup is off (DRISHTI_NEWS_LOOKUP_ENABLED): nothing this site serves is fetched from outside")]
+    out = []
+    for name in running:
+        c = (doc.get("connectors") or {}).get(name) or {}
+        for chk in c.get("checks") or []:
+            level = chk.get("level", "warn")
+            out.append(item(level if level in ("ok", "warn", "fail") else "warn", chk.get("name", "lookup"), chk.get("detail", ""),
+                            "" if level == "ok" else "Admin -> Connectors, " + name + "; docs/guides/WORLD_DATA_GUIDE.md, Live lookup"))
+        health = c.get("health", "UNKNOWN")
+        if health != "UP":
+            out.append(item("warn" if health == "DEGRADED" else "fail", "lookup health " + name, f"{health}: {'; '.join(c.get('reasons') or [])}"))
+    return out
+
+
+def lookup_probe(api, ref: str) -> list[dict]:
+    """``doctor --lookup-probe QUOTE-MSFT``: fetches ONE id, on request only (the typed name leaves the site). ``kind/id`` names the kind;
+    QUOTE- and NEWS- ids name theirs."""
+    import urllib.parse
+    kind, sep, ident = ref.partition("/")
+    if not sep:
+        ident = ref
+        kind = "quote" if ref.upper().startswith("QUOTE-") else "news" if ref.upper().startswith("NEWS-") else ""
+    if not kind or not ident:
+        return [item("fail", "lookup probe", f"{ref}: name the kind (quote/QUOTE-MSFT), or give a QUOTE- or NEWS- id")]
+    try:
+        res = api.json("POST", f"/api/v1/lookup/{urllib.parse.quote(kind)}/{urllib.parse.quote(ident)}")
+    except Exception as e:                       # noqa: BLE001
+        return [item("fail", "lookup probe", f"{kind} {ident}: {str(e)[:200]}", "an administrator token; the lookup on (DRISHTI_NEWS_LOOKUP_ENABLED, DRISHTI_NEWS_LOOKUP_INTERNAL_OK)")]
+    status = res.get("status")
+    detail = f"{kind} {ident}: {status}" + (" (fetched)" if res.get("fetched") else " (from the cache)") + (f": {res.get('why')}" if res.get("why") else "")
+    return [item("ok" if status == "ok" else "warn" if status == "unknown" else "fail", "lookup probe", detail)]
+
+
 def host_library_check(env, modules: pathlib.Path | None, python: str | None = None) -> list[dict]:
     """A row per installed module that declares ``python.host-requires``: the node's Python (DRISHTI_PYTHON, else ``drishti.python``, else this
     Python) has the libraries, or the exact pip command to run yourself. Nothing is installed (hostlibs)."""
@@ -219,8 +267,9 @@ def host_library_check(env, modules: pathlib.Path | None, python: str | None = N
 
 
 def run(env, root: pathlib.Path, find_jar, find_java, api=None, java: str | None = None, scratch: bool = False,
-        modules: pathlib.Path | None = None, python: str | None = None) -> list[dict]:
-    """``scratch``: the run is on a scratch data folder (not this checkout's own): no server is probed unless one is named (``api``, or
+        modules: pathlib.Path | None = None, python: str | None = None, lookup_probe_id: str | None = None) -> list[dict]:
+    """``lookup_probe_id``: fetch that one id through the live lookup (on request only; with --server).
+    ``scratch``: the run is on a scratch data folder (not this checkout's own): no server is probed unless one is named (``api``, or
     DRISHTI_DOCTOR_PORTS for the ports); the default ports are another instance's, not this run's to touch."""
     try:
         found = java_check(find_java(java))
@@ -234,6 +283,11 @@ def run(env, root: pathlib.Path, find_jar, find_java, api=None, java: str | None
     out += host_library_check(env, modules, python)
     if api is not None:
         out += server_check(api)
+        out += lookup_check(api)
+        if lookup_probe_id:
+            out += lookup_probe(api, lookup_probe_id)
+    elif lookup_probe_id:
+        out.append(item("fail", "lookup probe", "--lookup-probe needs --server (and an administrator token)"))
     return out
 
 

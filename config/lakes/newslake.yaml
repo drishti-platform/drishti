@@ -59,3 +59,17 @@ tables:
     id: QUOTE_ID
     promote: [SYMBOL, NAME, AS_OF, PRICE, CURRENCY]
     retention: 90
+  # the live lookup's cache (news-and-markets pack, connector news-lookup): what a person looked up, written by the host behind (one commit per
+  # 30 s or 50 rows), kept 7 days. INTERNAL ONLY (Yahoo's terms; headlines belong to their publishers): never committed, bundled or exported.
+  news.lookup-news:
+    uri: "${lake.root}/news/lookup-news"
+    format: delta
+    id: NEWS_ID
+    promote: [FETCHED_AT]
+    retention: 7
+  news.lookup-quote:
+    uri: "${lake.root}/news/lookup-quote"
+    format: delta
+    id: QUOTE_ID
+    promote: [FETCHED_AT]
+    retention: 7

@@ -180,7 +180,7 @@ fields:
 - name: ANALYTICS
   type: record
   presence: required
-  description: 'The figures computed from HISTORY''s closes when the snapshot was captured (tools/loaders/news/quotes.py): one object.'
+  description: 'The figures computed from HISTORY''s closes when the snapshot was captured (modules/news_and_events/python/quotes.py): one object.'
 nested:
   HISTORY[]:
   - name: DATE

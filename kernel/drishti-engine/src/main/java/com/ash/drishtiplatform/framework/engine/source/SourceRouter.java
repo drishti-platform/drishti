@@ -22,6 +22,7 @@ import com.ash.drishtiplatform.api.EntityDocument;
 import com.ash.drishtiplatform.api.EntityHit;
 import com.ash.drishtiplatform.api.EntityRef;
 import com.ash.drishtiplatform.api.SourcePlugin;
+import com.ash.drishtiplatform.framework.common.support.NotHeldNote;
 import com.ash.drishtiplatform.api.Subscription;
 import com.ash.drishtiplatform.api.UnreadableData;
 import com.ash.drishtiplatform.api.error.DrishtiException;
@@ -775,7 +776,7 @@ public final class SourceRouter implements com.ash.drishtiplatform.framework.com
             }
             if (coverage == DateCoverage.HELD) {
                 throw new DrishtiException(ErrorCode.ENTITY_NOT_FOUND, name + " holds " + ref.kind()
-                        + (asOf.businessDate() == null ? "" : " for " + asOf.businessDate()) + " and does not list " + ref);
+                        + (asOf.businessDate() == null ? "" : " for " + asOf.businessDate()) + " and does not list " + ref + notes(ref));
             }
         }
         if (heldBy != null) {
@@ -796,12 +797,48 @@ public final class SourceRouter implements com.ash.drishtiplatform.framework.com
             String off = status == null ? "is not configured" : "is " + status.state().toLowerCase(java.util.Locale.ROOT);
             throw new DrishtiException(ErrorCode.ENTITY_NOT_FOUND, "no source holds " + ref + " (asked "
                     + String.join(", ", candidates.stream().map(p -> p.manifest().name()).toList()) + "; " + routed + ", which kind '"
-                    + ref.kind() + "' is routed to, " + off + ")");
+                    + ref.kind() + "' is routed to, " + off + ")" + notes(ref));
         }
         // what was asked, where and for which date: an input kind's data comes from its source system, so the answer says what was not found
         throw new DrishtiException(ErrorCode.ENTITY_NOT_FOUND, "no source holds " + ref + (candidates.isEmpty() ? ""
                 : " (asked " + String.join(", ", candidates.stream().map(p -> p.manifest().name()).toList())
-                        + (asOf.businessDate() == null ? "" : " for " + asOf.businessDate()) + ")"));
+                        + (asOf.businessDate() == null ? "" : " for " + asOf.businessDate()) + ")") + notes(ref));
+    }
+
+    /**
+     * The "why not held" lines of the kind's connectors (docs/guides/WORLD_DATA_GUIDE.md, "Live lookup"), each after a space, appended to
+     * DRS-1001: a running connector whose plugin implements {@link NotHeldNote} says its own (no right to look up, the service failed, an
+     * unknown symbol); a connector of the kind that is not running says its file's {@code note.offline} (offline mode) or {@code note.off}
+     * (any other state), with {@code {id}} and {@code {name}} (the id after its prefix) filled in. Empty when none has anything to say.
+     */
+    String notes(EntityRef ref) {
+        StringBuilder out = new StringBuilder();
+        for (SourcePlugin p : registry.plugins()) {
+            SourcePlugin d = p instanceof ConnectorInstance ci ? ci.delegate() : p;
+            if (d instanceof NotHeldNote n && p.manifest().serves(ref.kind())) {
+                try {
+                    n.whyNotHeld(ref.kind(), ref.id()).filter(x -> !x.isBlank()).ifPresent(x -> out.append(' ').append(x.strip()));
+                } catch (RuntimeException e) {
+                    // a note is a courtesy: one that fails adds nothing, and the read still says what it says
+                }
+            }
+        }
+        String name = ref.id().indexOf('-') > 0 ? ref.id().substring(ref.id().indexOf('-') + 1) : ref.id();
+        registry.connectorStatuses().forEach((connector, st) -> {
+            if (registry.plugin(connector).isPresent()) {
+                return;
+            }
+            registry.applied(connector).ifPresent(c -> {
+                if (c.kinds() == null || !c.kinds().contains(ref.kind()) || c.settings() == null) {
+                    return;
+                }
+                String words = c.settings().get(OfflineMode.STATE.equals(st.state()) ? "note.offline" : "note.off");
+                if (words != null && !words.isBlank()) {
+                    out.append(' ').append(words.strip().replace("{id}", ref.id()).replace("{name}", name));
+                }
+            });
+        });
+        return out.toString();
     }
 
     /**
@@ -823,7 +860,7 @@ public final class SourceRouter implements com.ash.drishtiplatform.framework.com
         return new StandInNotHeld("no source holds " + ref + ": connector " + routed + " reaches the internet and is "
                 + off + ", so kind '" + ref.kind() + "' is served by " + names + (noTable
                         ? ", which has no table for it yet (build it, for a pack's demo data with drishti.py lake demo)"
-                        : ", which does not hold it"));
+                        : ", which does not hold it") + notes(ref));
     }
 
     /**

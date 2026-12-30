@@ -1356,7 +1356,7 @@ The pictures are made by `tools/docs/shots/realdata.py` (`python3 tools/docs/scr
 **Sources:** `quote` and `news`, both **internal only** (section 19.11). The topics and listed companies are hand-written reference data (`modules/news_and_events/packs/news-and-markets/tools/make_samples.py`), committed as `data/testdata/news-and-markets/{news-topic,listed-company}` and built into the lake by `drishti.py lake demo`.
 
 `drishti.py feed run news-and-markets` wraps `tools/testdata/capture_market.py` (also `drishti.py testdata capture-market`): the
-documents are worked out by the pack's two Python sources (`tools/loaders/news/quotes.py` and `headlines.py`), so they have exactly
+documents are worked out by the pack's two Python sources (`modules/news_and_events/python/quotes.py` and `headlines.py`), so they have exactly
 the shape the Sutras read; no server is started. Both sources are internal only.
 
 ```bash
@@ -1379,6 +1379,47 @@ python3 tools/drishti.py lake demo                                   # then rebu
 demo serves; the server never fetches a quote or a headline. A name or ticker outside the feed's list is **not held** until you add it
 to the feed's scope (`feed run news-and-markets -- --scope TSLA,NEWS-Bitcoin`); turn on `news-feed-store`
 (`DRISHTI_NEWS_FEED_ENABLED=true`) to read what the feed loaded before the snapshot.
+
+##### Live lookup
+
+The live lookup fetches **one** quote or **one** name's headlines that the feed does not hold, when a person asks for it. It is
+off as shipped, and it is for internal use only.
+
+> **Your typed name leaves the site.** A lookup sends the ticker or the name you type to Yahoo Finance (`query1.finance.yahoo.com`)
+> or Google News (`news.google.com`). Yahoo's terms forbid redistribution, and headlines belong to their publishers. Do not type
+> anything you would not send to those services.
+
+**Turn it on** (all three are needed; offline mode, `DRISHTI_OFFLINE`, never starts it):
+
+```bash
+DRISHTI_NEWS_LOOKUP_ENABLED=true          # the news-lookup connector and its cache tables
+DRISHTI_NEWS_LOOKUP_INTERNAL_OK=true      # the terms acknowledgement: without it the connector does not start, and says why
+DRISHTI_COMPUTE_ENABLED=true              # the pack's Python function runs in a compute pool
+```
+
+**Who and how.** A lookup needs the permission `data:lookup` (administrators as shipped; grant it to a role in Admin → Roles). It is
+asked explicitly, never by a read: `POST /api/v1/lookup/quote/QUOTE-TSLA` (or `/news/NEWS-Bitcoin`), or
+`python3 tools/drishti.py doctor --server <url> --lookup-probe QUOTE-TSLA`. No assistant or AI tool triggers a lookup.
+
+**What a read sees.** The `news-lookup` connector sits after `news-feed-store` and before the snapshot in the `news` and `quote`
+chains. A read answers from what earlier lookups fetched: memory first, then the cache tables `news.lookup-news` and
+`news.lookup-quote` in `newslake` (kept 7 days). A quote younger than 60 s (a headline list, 10 min) is served as is. An older one is
+served marked `STALE` with its age, up to a day (headlines, 7 days). Each document's `PROVENANCE` carries `SOURCE`, `FETCHED_AT`
+and `VIA: lookup`. A read never reaches the web and never fails because of the lookup. A name that is not held gets one line of why:
+the lookup is off, the site is offline, the service does not know the name, or the lookup was refused or failed.
+
+**Limits on each node:** quotes 30 a minute and 2000 a day, headlines 20 a minute and 1000 a day, one person 10 a minute. A 429 or
+403 pauses the source for its `Retry-After`, or else for 15 minutes, doubling up to 2 hours. Only the hosts of each source's
+address are allowed (`hosts.<source>`), with at most two redirects inside that list. A quote answer is at most 256 KB and a
+headline answer 1 MB, within 4 s. The web call is the host's catalogue function `host/web-get@1`. Only a pack's own Python code
+may call it, never a person. Every GET writes one audit line (host and status, never the query). Every lookup writes one
+`data.lookup` line with the person's name. No person's name goes into a cache row, a key or a document.
+
+**Check it.** `python3 tools/drishti.py doctor --server <url>` lists the lookup's checks without fetching anything: the
+acknowledgement, the allow-list against each source's address, the function and compute, the cache tables, and a paused source.
+`GET /api/v1/lookup` (administrators) gives the same checks with health and the cache counts. The settings are in
+[CONFIGURATION](../admin/CONFIGURATION.md) (`lookup` plugin, `DRISHTI_NEWS_LOOKUP_*`). The Python is
+`modules/news_and_events/python/news_lookup/entry.py`; it shares `quotes.py` and `headlines.py` with the feed.
 
 #### market_data
 
@@ -1464,7 +1505,7 @@ python3 tools/drishti.py feed run us-equities --snapshot -- prices --server http
   `YEARS` and `CONCEPT`, the Wikidata members for `INDEX`). `--into-pack` writes a widened build over the committed pack, on
   purpose only; without it `--out modules/external_data/packs/us-equities` with a scope is refused.
 - **Prices are internal only.** The pack ships no prices; the `prices` source works out `price-history/PX-<ticker>` itself
-  (`tools/loaders/news/quotes.py`, with the settings in `config/feeds/yahoo-prices.yaml`, `options.quotes`; `--delay` at least 2 s,
+  (`modules/news_and_events/python/quotes.py`, with the settings in `config/feeds/yahoo-prices.yaml`, `options.quotes`; `--delay` at least 2 s,
   `--limit N`). It is the feed `yahoo-prices` (internal only, off as shipped), loads the `capitalmarket` lake, which the pack's
   `us-equities-price-store` reads once you turn it on (`DRISHTI_US_EQUITIES_PRICES_ENABLED=true`), and writes
   `<data>/datafeeds/sources/us-equities/prices/price-history/price-history.<date>.jsonl.gz`, each document stamped as a snapshot; into a

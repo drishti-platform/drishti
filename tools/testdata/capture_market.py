@@ -17,7 +17,7 @@
     python3 tools/drishti.py testdata capture-market                      fetch, write data/testdata
     python3 tools/drishti.py testdata capture-market --only quote --dry-run
 
-Run it on a machine WITH internet. Every document is worked out by the pack's two Python sources (tools/loaders/news/quotes.py and
+Run it on a machine WITH internet. Every document is worked out by the pack's two Python sources (modules/news_and_events/python/quotes.py and
 headlines.py), with the settings in the feed file (config/feeds/news-and-markets.yaml, options.news and options.quotes; quote
 history over --range, default 1y of daily bars), so it has
 exactly the shape the pack's Sutras read (UPPER_SNAKE). No server, no jar and no Java are needed. It fetches:
@@ -56,7 +56,7 @@ ROOT = HERE.parents[1]
 if str(ROOT / "tools") not in sys.path:
     sys.path.insert(0, str(ROOT / "tools"))
 from resolved import pack_dir as _pack_dir  # noqa: E402  (where a pack is: the Java resolver's answer, tools/resolved.py)
-NEWS_SOURCES = ROOT / "tools" / "loaders" / "news"          # quotes.py and headlines.py: the pack's two live sources
+NEWS_SOURCES = ROOT / "modules" / "news_and_events" / "python"   # quotes.py and headlines.py: the pack's two live sources (the module's Python part)
 PACK = "news-and-markets"
 CONNECTOR = "news-store"                     # the pack's Delta connector that serves the snapshot
 KINDS = {"quote": ("QUOTE_ID", "Yahoo Finance (quotes.py)"), "news": ("NEWS_ID", "Google News (headlines.py)")}

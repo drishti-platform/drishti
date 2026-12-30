@@ -27,7 +27,7 @@ import java.util.Map;
 import java.util.function.Predicate;
 
 /**
- * Service-action requests in the one Approvals queue (KV-D1 D1-7): the requests of {@link GenUiActionRequests} beside record changes, Sutra
+ * Service-action requests in the one Approvals queue: the requests of {@link GenUiActionRequests} beside record changes, Sutra
  * proposals and the rest. Who sees one: its requester, and those who may decide it (one of the action's {@code approve-requires}, never the
  * requester). A decision goes through {@link GenUiActions#decideRequest}, which checks the request again with the requester's rights as they are
  * now before the handler runs. The diff lists the inputs by name and value as the request holds them (a request never holds a secret).

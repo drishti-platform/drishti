@@ -561,7 +561,7 @@ public final class EditService {
 
     /**
      * A record change of the queue, never a service-action request ({@link #ACTION_REQUEST}): those share the change store and are decided in
-     * the Approvals queue through the action pipeline, which checks them again with the requester's rights (KV-D1 D1-7).
+     * the Approvals queue through the action pipeline, which checks them again with the requester's rights.
      */
     private static Optional<ChangeRequests.Request> record(Optional<ChangeRequests.Request> r) {
         return r.filter(x -> !ACTION_REQUEST.equals(x.change().kind()));

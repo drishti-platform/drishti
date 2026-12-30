@@ -30,7 +30,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 
 /**
- * KG-P fix 5: at a decision the requester is judged by their rights as they are now. A role removed after they asked counts at once, though
+ * At a decision the requester is judged by their rights as they are now. A role removed after they asked counts at once, though
  * the principals cache (one minute) still holds the old roles; a user deleted meanwhile is nobody.
  */
 @Tag("kernel")

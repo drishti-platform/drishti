@@ -38,7 +38,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Service actions ({@code handler:} targets, KV-D1 D1-3 to D1-7): the one pipeline that runs an {@link ActionHandler}, called only by
+ * Service actions ({@code handler:} targets): the one pipeline that runs an {@link ActionHandler}, called only by
  * {@link GenUiActions} (the one class that runs an action). In order, for every mode:
  * <ol>
  *   <li>resolve the action, offered to this person (module open and theirs, one of {@code requires}, the handler installed): else {@code ACT-404};</li>
@@ -97,17 +97,17 @@ final class GenUiServiceActions {
     private volatile GenUiUploads uploads;
     private volatile GenUiJobs jobs;
 
-    /** The upload mode: a {@code file} input's handles are checked at every read and resolved to files at apply (KV-D1 D1-11). */
+    /** The upload mode: a {@code file} input's handles are checked at every read and resolved to files at apply. */
     void uploads(GenUiUploads u) {
         this.uploads = u;
     }
 
-    /** The job mode: a {@code job} starts a run instead of applying now (KV-D1 D1-10). */
+    /** The job mode: a {@code job} starts a run instead of applying now. */
     void jobs(GenUiJobs j) {
         this.jobs = j;
     }
 
-    /** Whether a person confirms the action with the server's words and a token (D1-6 step 5): a {@code write}, and a {@code job} that changes. */
+    /** Whether a person confirms the action with the server's words and a token: a {@code write}, and a {@code job} that changes. */
     static boolean confirmed(ActionContract a) {
         return a.mode().equals("write") || (a.isJob() && a.job() != null && a.job().changes());
     }
@@ -137,7 +137,7 @@ final class GenUiServiceActions {
     boolean offered(Principal p, Handled h) {
         ActionContract a = h.contract();
         if (a.isJob() && (jobs == null || jobs.refusal() != null)) {
-            return false;                                           // a job is offered only where runs can be kept for every node (KG-2 fix 12)
+            return false;                                           // a job is offered only where runs can be kept for every node
         }
         return moduleOpen.test(p, h.declared().module()) && holds(p, a.requires());
     }
@@ -552,7 +552,7 @@ final class GenUiServiceActions {
             ActionHandler.Outcome o = ran.outcome();
             if (o.done() && a.isJob()) {
                 Map<String, Object> e = effect(a, "running");
-                e.put("job", o.words());                              // D1-10: the answer is {job: <id>} and nothing else
+                e.put("job", o.words());                              // the answer is {job: <id>} and nothing else
                 effects.add(e);
                 jobId = o.words();
                 verdict = "started job=" + o.words() + policy(h);
@@ -597,7 +597,7 @@ final class GenUiServiceActions {
 
     /**
      * Held while a request is looked for and filed, so two submits naming one user cannot both wait. Per node: two nodes filing for one user at
-     * the same instant can still both file (S16 accepts it; the identity database's lock comes with the cross-node confirmation store).
+     * the same instant can still both file (accepted for now; the identity database's lock comes with the cross-node confirmation store).
      */
     private final Object filing = new Object();
 
@@ -636,7 +636,7 @@ final class GenUiServiceActions {
     }
 
     /**
-     * A job's start (D1-10): the run accepted by {@link GenUiJobs}, its id as the outcome's words; a refusal (the limits, a cluster without the
+     * A job's start: the run accepted by {@link GenUiJobs}, its id as the outcome's words; a refusal (the limits, a cluster without the
      * shared folder, a used handle) is a refusal with nothing started.
      */
     private Ran start(Principal p, Handled h, ActionHandler.Input in) {

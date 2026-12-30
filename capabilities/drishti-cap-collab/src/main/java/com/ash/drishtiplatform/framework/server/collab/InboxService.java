@@ -104,7 +104,7 @@ public final class InboxService {
     /** The row for this reader, now. */
     public Row render(Notice n, Principal reader) {
         if (n.module()) {
-            // a module's notice (KV-D1 D1-12): kind = the module, entityId = the notice kind, fields = its declared facts; the reader must hold
+            // a module's notice: kind = the module, entityId = the notice kind, fields = its declared facts; the reader must hold
             // the kind's requires now, as when it was raised
             ModuleKinds k = kinds;
             boolean may = k != null && k.mayRead(reader, n.noticeKind());

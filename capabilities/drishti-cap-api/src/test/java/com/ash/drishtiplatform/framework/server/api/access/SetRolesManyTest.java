@@ -39,7 +39,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 
 /**
- * {@code kernel.users.set-roles-many} (KV-D1 amended 12-29, ruling 2; pulled into S16 12-30): checked as a whole, one call of the one
+ * {@code kernel.users.set-roles-many}: checked as a whole, one call of the one
  * transactional service method (never single writes), every user a subject, owned by the core, at least one approval, 200 records at most.
  */
 @Tag("kernel")

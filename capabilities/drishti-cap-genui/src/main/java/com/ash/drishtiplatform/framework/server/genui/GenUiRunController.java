@@ -33,7 +33,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * The runs of job actions (KV-D1 D1-10; docs/guides/API_REFERENCE.md, GenUI runs). {@code GET /runs} lists the runs the caller sees (their own,
+ * The runs of job actions (docs/guides/API_REFERENCE.md, GenUI runs). {@code GET /runs} lists the runs the caller sees (their own,
  * an administrator's every run, and the runs of contracts whose {@code watch} roles they hold), newest first, filtered by {@code action} and
  * {@code state}; {@code GET /runs/{id}} answers one ({@code 404 ACT-404} for a run the caller does not see, as for an unknown one).
  * {@code POST /runs/{id}/cancel/confirm} answers the server's words and a single-use token; {@code POST /runs/{id}/cancel} with

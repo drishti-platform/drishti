@@ -29,7 +29,7 @@ import org.springframework.boot.env.YamlPropertySourceLoader;
 import org.springframework.core.io.ClassPathResource;
 
 /**
- * No API token decides a service-action request (KG-P fix 1; owner ruling: no unattended API-token admin action): the last approval runs the
+ * No API token decides a service-action request (no unattended API-token administration): the last approval runs the
  * change, so {@code POST /api/v1/approvals/action/**} is token-never whatever {@code [approve]} allows; record changes stay a token's to decide.
  * Also the person-only routes of service actions and reads.
  */

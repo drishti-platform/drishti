@@ -42,7 +42,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Notices a module raises (KV-D1 D1-12, KG-2 fixes 13 and 14): one store, the inbox. {@link #raise} takes the kind from the calling module's own
+ * Notices a module raises: one store, the inbox. {@link #raise} takes the kind from the calling module's own
  * manifest (a module cannot raise another's kind), checks the fields against the kind's declaration (keys and small facts of the declared types,
  * at most 4 KB, never a row value), checks that the person holds one of the kind's {@code requires}, and stores one inbox row of type
  * {@value Notice#MODULE}; a person reads theirs as the live table {@code kernel.notices} ({@link #rows}) and marks only their own

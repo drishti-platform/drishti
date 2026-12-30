@@ -39,7 +39,7 @@ public record Notice(long seq, String username, Instant at, String type, String 
         String threadId, String commentId, String actor, Instant readAt, String noticeKind, String fields) {
 
     public static final String SHARE = "share";
-    /** The type of a notice a module raised (KV-D1 D1-12): its rows are kept apart from the shares' ({@code inbox.keep} counts them apart). */
+    /** The type of a notice a module raised: its rows are kept apart from the shares' ({@code inbox.keep} counts them apart). */
     public static final String MODULE = "module";
 
     /** A share, mention, reply or other row of the collaboration layer (no module kind, no fields). */

@@ -62,7 +62,7 @@ import org.slf4j.LoggerFactory;
  *       verdict, never a value.</li>
  *   <li><b>Resolved against the form, not trusted.</b> An action whose form is missing, saves to another kind, lacks an input field or asks for
  *       other approvals than the contract says is not offered, and says why once in the log.</li>
- *   <li><b>Service actions</b> ({@code handler:} targets, KV-D1) run through {@link GenUiServiceActions}, reached only from here: typed
+ *   <li><b>Service actions</b> ({@code handler:} targets) run through {@link GenUiServiceActions}, reached only from here: typed
  *       inputs, the handler's checks as the person, the server's words and a single-use confirmation ({@link #confirm}), approvals on the same
  *       change store, one audit line. Their refusals carry the {@code ACT-} codes.</li>
  * </ul>
@@ -132,7 +132,7 @@ public final class GenUiActions {
         return declared.get();
     }
 
-    /** The upload mode's door (KV-D1 D1-11): its contracts are described with the rest. */
+    /** The upload mode's door: its contracts are described with the rest. */
     void uploads(GenUiUploads u) {
         this.uploads = u;
     }
@@ -402,7 +402,7 @@ public final class GenUiActions {
     }
 
     /**
-     * A service action's confirmation (KV-D1 D1-6 step 5): every check as the person, then the server's words and a single-use token for exactly
+     * A service action's confirmation: every check as the person, then the server's words and a single-use token for exactly
      * this request ({@link GenUiServiceActions#confirm}). A form action has no such step here: its host confirms it ({@code ACT-404}).
      */
     public Map<String, Object> confirm(Principal p, String id, JsonNode body) {

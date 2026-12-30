@@ -23,7 +23,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * The generated path's rule for {@code secret} inputs ({@code RGK-230}, KV-D1 D1-5 (d); level 1.13 makes it a language rule): a secret input of
+ * The generated path's rule for {@code secret} inputs ({@code RGK-230}; level 1.13 makes it a language rule): a secret input of
  * an action is fed only from a {@code password} field of the form that submits it, written {@code with: {<input>: event.<field>}} in that form
  * panel's {@code on.submit}. Refused: a secret given a literal, a state or row value, any other field, from anywhere but the submitting form's
  * {@code submit}, or an action with a secret named by {@code form.action} or {@code flow.action} (an editable table or a flow has no password
@@ -31,7 +31,7 @@ import java.util.regex.Pattern;
  */
 final class GenUiSecretInputRule {
 
-    /** The code of this rule (the S16 range of the generated path). */
+    /** The code of this rule (the generated path's range for service actions). */
     static final String CODE = "RGK-230";
     private static final String WORDS = "a secret input is fed only from a password field of the form that submits it (with: {%s: event.<field>})";
     private static final Pattern EVENT = Pattern.compile("^event\\.([A-Za-z0-9_-]{1,64})$");

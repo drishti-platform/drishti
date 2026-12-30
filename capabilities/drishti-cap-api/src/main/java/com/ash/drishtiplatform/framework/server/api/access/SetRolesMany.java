@@ -37,7 +37,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * {@code kernel.users.set-roles-many} (KV-D1 amended 12-29, ruling 2): the roles of up to 200 users in one request, one confirmation naming
+ * {@code kernel.users.set-roles-many}: the roles of up to 200 users in one request, one confirmation naming
  * the count and each change, one approval request, all or nothing. Checks each record with the single-user rules ({@link
  * UserActionHandlers.SetRoles}) and the last-administrator rule over the whole batch; the change is one atomic write of the user store
  * ({@link UserAdministration#setRolesMany}), never a run of single writes. As every access change: owned by the core, at least one approval

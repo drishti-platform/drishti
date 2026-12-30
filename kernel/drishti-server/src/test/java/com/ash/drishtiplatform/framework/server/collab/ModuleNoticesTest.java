@@ -37,7 +37,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
- * Notices modules raise (KV-D1 D1-12, KG-2 fixes 13 and 14): a module raises only its own declared kinds, with declared fields only, to a person
+ * Notices modules raise: a module raises only its own declared kinds, with declared fields only, to a person
  * who holds the kind's roles; the reader reads them again with their rights as they are now; a flood is capped per module per person per hour;
  * module notices are kept apart from shares; a person turns a kind off.
  */

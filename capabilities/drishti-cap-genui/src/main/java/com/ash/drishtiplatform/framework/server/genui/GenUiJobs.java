@@ -31,7 +31,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * The job mode (KV-D1 D1-10, KG-2 fixes 1 to 6): a {@code job} action's start, its runs as the live read {@code kernel.job-runs}, and cancel.
+ * The job mode: a {@code job} action's start, its runs as the live read {@code kernel.job-runs}, and cancel.
  *
  * <p>A start is the pipeline of {@link GenUiServiceActions} (resolve, read, check, the confirmation for a job that changes, approval); then here:
  * refused on a node of a cluster whose data folder is not the shared one ({@code ACT-503}: the run journal and the uploads must be where every

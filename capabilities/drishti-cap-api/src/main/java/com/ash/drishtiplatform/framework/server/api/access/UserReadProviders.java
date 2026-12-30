@@ -45,8 +45,8 @@ import org.springframework.context.annotation.Configuration;
  * an administrator only (others get no row, though the read's {@code requires} already keeps them out), {@code self} marks the reader's own row.
  * Filters, search, sort and the window run here, on the server, over the declared columns.
  *
- * <p><b>Stale</b> (KV-D1 amended 12-29, ruling 5): no sign-in for {@value #STALE_DAYS} days or never, or disabled while holding a role or a
- * pack. <b>Reviewed</b> (ruling 4): the newest {@code identity.access.confirmed} audit event about the user, read by subject for the rows of the
+ * <p><b>Stale</b>: no sign-in for {@value #STALE_DAYS} days or never, or disabled while holding a role or a
+ * pack. <b>Reviewed</b>: the newest {@code identity.access.confirmed} audit event about the user, read by subject for the rows of the
  * window only (no store of its own); so {@code reviewedAt} and {@code reviewedBy} can be neither sorted nor filtered.
  */
 @Configuration(proxyBeanMethods = false)

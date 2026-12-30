@@ -22,7 +22,7 @@ import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
-/** A module's {@code reads:} is refused V1 with its words, never ignored: only the kernel publishes reads in this release (KG-P fix 9). */
+/** A module's {@code reads:} is refused V1 with its words, never ignored: only the kernel publishes reads in this release. */
 @Tag("kernel")
 class DmodManifestReadsTest {
 

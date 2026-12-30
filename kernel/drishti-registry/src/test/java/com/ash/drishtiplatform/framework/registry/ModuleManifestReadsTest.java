@@ -22,7 +22,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
-/** The registry refuses a module's {@code reads:} rather than ignore it (KG-P fix 9): both manifest forms. */
+/** The registry refuses a module's {@code reads:} rather than ignore it: both manifest forms. */
 @Tag("kernel")
 class ModuleManifestReadsTest {
 

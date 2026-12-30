@@ -1,5 +1,5 @@
 # Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved.
-# The kernel's own published contracts (KV-D1 sections 3, 6 and 7, amended 12-29 and 12-30): user administration, the runs of jobs and notices; the reads and actions a
+# The kernel's own published contracts: user administration, the runs of jobs and notices; the reads and actions a
 # generated application may bind to. Read by KernelContracts (module core, tables kernel.*), in the shape of a module's actions: and reads:
 # (drishti-api spec/module/actions.schema.json, reads.schema.json). Every action runs through the one action pipeline: typed inputs, the
 # person's checks, the server's confirmation words, approvals with four eyes where written, one audit event without values.

@@ -33,7 +33,7 @@ import org.junit.jupiter.api.Test;
 import org.yaml.snakeyaml.Yaml;
 
 /**
- * Published reads (KV-D1 D1-8: a provider SPI, not a virtual table) answer only what is declared, as the person, masks applied; and RGK-230: a
+ * Published reads (a provider SPI, not a virtual table) answer only what is declared, as the person, masks applied; and RGK-230: a
  * generated page feeds a secret input only from a password field of the form that submits it.
  */
 @Tag("kernel")

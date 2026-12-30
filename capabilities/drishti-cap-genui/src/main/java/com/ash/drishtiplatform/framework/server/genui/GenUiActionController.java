@@ -38,7 +38,7 @@ import org.springframework.web.bind.annotation.RestController;
  * {@code POST /actions/{id}} submits through the write-back front door and answers the one {@code FormAnswer} (token-never: a person
  * confirms it). An action that is not offered to the caller answers {@code 404 DRS-404}, as an unknown one does.
  *
- * <p>A service action ({@code handler:}, KV-D1) is confirmed first: {@code POST /actions/{id}/confirm} runs every check as the person and
+ * <p>A service action ({@code handler:}) is confirmed first: {@code POST /actions/{id}/confirm} runs every check as the person and
  * answers the server's words and a single-use token; {@code POST /actions/{id}} with {@code confirmation: <token>} then runs it (or files the
  * request for approval). Both are person only (token-never). Refusals carry {@code ACT-} codes: 400, 404, 409, 410, 412, 422, 423, 428, 429, 503.
  * A {@code job} answers {@code 202} with {@code job: <run id>} ({@link GenUiRunController} follows it); an {@code upload} contract's door is

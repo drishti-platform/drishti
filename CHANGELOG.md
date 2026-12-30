@@ -17,7 +17,7 @@
 
 ## 2.9.11.i16 (unreleased)
 
-- **Service actions and published reads (KV-D1).** An action contract may name a service handler (`handler:`) instead of a form; its inputs are
+- **Service actions and published reads.** An action contract may name a service handler (`handler:`) instead of a form; its inputs are
   typed (`secret` and `records` among them) and every call runs one pipeline in `GenUiActions`: offered to the person, inputs against the
   declaration, the handler's checks as the person, the server's words and a single-use confirmation (`POST /api/v1/genui/actions/{id}/confirm`,
   person only), approvals as entries of the existing change store shown in the Approvals queue (kind `action`, never the requester, checked again
@@ -32,7 +32,7 @@
   store, all or nothing) and `set-packs` (a second administrator approves; a one-administrator
   site may set `drishti.identity.access-change.approval: none`), `set-enabled`, `reset-password`, `delete` and `confirm-access` (an audit event).
   They change accounts through the same service as the admin routes, which are unchanged. No console screen changes.
-- **Jobs, uploads and notices (KV-D1 D1-10 to D1-12).** A `job` action starts a run through the same pipeline (a job that changes is
+- **Jobs, uploads and notices.** A `job` action starts a run through the same pipeline (a job that changes is
   confirmed by a person) and answers `{job: <id>}`; runs are kept in a journal under `<data>/jobs/journal` (one file per node and month, no
   table), checked again as they leave the queue, never repeated, ended as failed after their timeout or when their node stops; the live read
   `kernel.job-runs` and `GET /api/v1/genui/runs` show a run to its starter, an administrator and the contract's `watch` roles; cancel

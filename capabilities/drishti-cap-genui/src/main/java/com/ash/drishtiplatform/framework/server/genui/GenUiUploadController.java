@@ -31,7 +31,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * The door of an {@code upload} contract (KV-D1 D1-11; docs/guides/API_REFERENCE.md, GenUI uploads): {@code POST /actions/{id}/upload?name=<the
+ * The door of an {@code upload} contract (docs/guides/API_REFERENCE.md, GenUI uploads): {@code POST /actions/{id}/upload?name=<the
  * file's name>} with the file's raw bytes as the body (any content type; the server decides the type by content and ending, never by the header).
  * The length is checked before a byte is read when the client sends it, and again while reading. Answers {@code 201} with
  * {@code {handle, name, bytes, mediaType, checks, sha256}}; refusals 404, 409 (another file of yours is travelling to it), 413, 415, 422, 429, 503

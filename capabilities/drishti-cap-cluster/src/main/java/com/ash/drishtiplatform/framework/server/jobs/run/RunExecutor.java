@@ -30,7 +30,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Runs what a person started (the run layer of Drishti Jobs, KG-2 fixes 1 to 6): each run on its own virtual thread, admitted by the limits per
+ * Runs what a person started (the run layer of Drishti Jobs): each run on its own virtual thread, admitted by the limits per
  * person and per contract ({@link JobSettings}; over them a start is refused in words, {@code ACT-429}, never queued silently), with its timeout
  * and cooperative cancel. Every state change is one row of the {@link RunJournal}; a poll every second reads the other nodes' rows (a cancel asked
  * there reaches a run here within two seconds), writes this node's beat every ten seconds, ends runs past their timeout and starts queued runs

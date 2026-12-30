@@ -37,7 +37,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
 
 /**
- * The kernel's user-administration handlers (KV-D1 sections 3 and 6, amended 12-29): the self and last-administrator guards, a new user with
+ * The kernel's user-administration handlers: the self and last-administrator guards, a new user with
  * no roles and no packs, role and pack changes approved by a second administrator unless the site lowers it, confirm-access as one audit event.
  */
 @Tag("kernel")

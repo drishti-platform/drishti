@@ -36,7 +36,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * {@link RunExecutor}: limits ({@code ACT-429}), cooperative cancel from another node, the timeout, rights checked again at the start, a run
- * never repeated after a restart, output limited to its declared keys, and no value in the journal (KG-2 fixes 1 to 6, invariants 13, 15, 16).
+ * never repeated after a restart, output limited to its declared keys, and no value in the journal.
  */
 @Tag("kernel")
 class RunExecutorTest {

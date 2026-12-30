@@ -34,14 +34,14 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Published reads ({@code reads:}, KV-D1 D1-8): tables in the one table name space whose rows come from a service ({@link ReadProvider}),
+ * Published reads ({@code reads:}): tables in the one table name space whose rows come from a service ({@link ReadProvider}),
  * answered as the person. The virtual tables of the server (V1 to V5) read lake kinds through their connectors and serve no service-backed
  * table, so a read is its own declaration over this SPI. A read is offered while its module is open to the person, they hold one of its
  * {@code requires} and its provider is installed; one that is not offered is absent ({@code ACT-404}). Each window is checked against the
  * declaration before the provider is asked: a window of 1 to {@value ReadProvider#MAX_WINDOW} rows, sort and equality filters on declared
  * columns, search only where {@code search:} names columns; the rows carry the declared columns only, a column whose mask the person is masked
  * for answers null. Offered reads join {@code describe_data} ({@link #tables}). One audit line per window (the read, the row count, never a
- * value). Rows travel as JSON until the one columnar transport serves service reads (D1-9).
+ * value). Rows travel as JSON until the one columnar transport serves service reads.
  */
 public final class GenUiReads {
 

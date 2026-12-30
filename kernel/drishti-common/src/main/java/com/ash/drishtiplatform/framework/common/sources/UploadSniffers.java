@@ -24,7 +24,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * The content sniffers of the upload door, one per file ending (KG-2 fix 8): a contract's {@code accept} names only endings this table holds (the
+ * The content sniffers of the upload door, one per file ending: a contract's {@code accept} names only endings this table holds (the
  * kernel API's {@code ActionContract.SNIFFED} is the same list; a test compares the two). Each sniffer reads the first bytes and answers the media
  * type or refuses in words: an ending says what the content must be, and content that is something else (a program, an archive under a text
  * name, binary under a text name) is refused. Nothing is decided by the name alone.

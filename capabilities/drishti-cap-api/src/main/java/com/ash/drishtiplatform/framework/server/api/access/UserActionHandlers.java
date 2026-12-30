@@ -36,9 +36,9 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * The handlers of the kernel's user-administration actions ({@code kernel-contracts.yaml}, KV-D1 section 7 step 4, amended 12-29). Each
+ * The handlers of the kernel's user-administration actions ({@code kernel-contracts.yaml}). Each
  * changes accounts only through {@link UserAdministration}, the one service the admin routes of {@code IdentityController} also call, so both
- * doors leave the same state and the same follow-ups (D1-16). Each check is the service's rule said before the change, as the person: an
+ * doors leave the same state and the same follow-ups. Each check is the service's rule said before the change, as the person: an
  * administrator only; not oneself for delete, disable and removing one's own {@code admin}; never the last enabled administrator; known roles
  * and installed packs. A summary names the user and the change in words, never a password.
  */

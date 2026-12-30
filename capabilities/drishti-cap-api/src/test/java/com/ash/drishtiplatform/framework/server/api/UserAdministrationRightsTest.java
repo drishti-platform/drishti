@@ -32,7 +32,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 
-/** Every change of roles, enabled or existence tells the principals cache at once, single and batch alike (KG-P, before merge 5). */
+/** Every change of roles, enabled or existence tells the principals cache at once, single and batch alike. */
 @Tag("kernel")
 class UserAdministrationRightsTest {
 

@@ -31,7 +31,7 @@ import java.util.Set;
 import java.util.function.Supplier;
 
 /**
- * The kernel's reads and handlers of the job and notice modes (KV-D1 D1-10, D1-12), declared in the kernel's contracts: the live reads
+ * The kernel's reads and handlers of the job and notice modes, declared in the kernel's contracts: the live reads
  * {@code kernel.job-runs} (the runs the reader sees) and {@code kernel.notices} (the reader's own notices of kinds they may read now), and the
  * actions {@code kernel.job-runs.cancel}, {@code kernel.notices.mark-read} and {@code kernel.notices.subscribe}. Each answers as the person;
  * a value is never put in a log or an audit line.

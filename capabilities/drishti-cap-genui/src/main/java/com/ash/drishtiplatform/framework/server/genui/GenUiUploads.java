@@ -33,7 +33,7 @@ import java.util.function.BiPredicate;
 import java.util.function.Supplier;
 
 /**
- * The upload mode (KV-D1 D1-11, KG-2 fixes 7 to 12): the door of an {@code upload} contract and the {@code file} inputs that name what it kept.
+ * The upload mode: the door of an {@code upload} contract and the {@code file} inputs that name what it kept.
  * A person sends the raw bytes of one file to {@code POST /api/v1/genui/actions/{id}/upload} (the console edge streams them, the length first);
  * the server refuses before a byte is read when the contract is not offered to them ({@code ACT-404}), when the node is one of a cluster whose
  * data folder is not the shared one ({@code ACT-503}, in words), when another file of theirs to the same contract is still travelling

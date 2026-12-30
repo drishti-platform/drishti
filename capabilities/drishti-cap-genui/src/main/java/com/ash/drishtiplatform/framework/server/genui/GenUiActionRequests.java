@@ -27,7 +27,7 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Service-action requests that wait for approval (KV-D1 D1-7), kept as entries of the <b>existing</b> approvals queue of the write-back front
+ * Service-action requests that wait for approval, kept as entries of the <b>existing</b> approvals queue of the write-back front
  * door: the change store {@link ChangeRequests} (table {@code drishti_edit_request}), no second table. An entry is a {@link Change} of the
  * reserved kind {@value #KIND} (no record kind can carry the {@code @}): entity = the handler's subject ({@code alice}), target = the action
  * id, command = the handler id, params = the checked inputs (a contract with a {@code secret} input never waits, so none is kept), origin =

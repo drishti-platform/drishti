@@ -37,7 +37,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * The contract-upload area (KG-2 fixes 7 to 12, invariants 6, 12 and 15): refused by size while reading (never buffered whole), by content
+ * The contract-upload area: refused by size while reading (never buffered whole), by content
  * against the ending, without a scanner when one is required, past the person's quota; handles of 192 bits kept only as a hash, bound to person
  * and contract, consumed once, pinned against the sweep; never listed with the person's own files.
  */

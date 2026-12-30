@@ -94,7 +94,7 @@ public record RunRecord(String runId, String job, String trigger, String by, Str
     }
 
     /**
-     * The row of the read {@code kernel.job-runs} (KV-D1 D1-10; the names the progress panel reads): id, action, by, state, step, of, percent,
+     * The row of the read {@code kernel.job-runs} (the names the progress panel reads): id, action, by, state, step, of, percent,
      * words, started, ended, result.
      */
     public Map<String, Object> row() {

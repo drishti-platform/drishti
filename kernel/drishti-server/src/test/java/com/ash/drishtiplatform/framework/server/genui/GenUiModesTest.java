@@ -55,7 +55,7 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 
 /**
- * The job and upload modes through the one action pipeline (KV-D1 D1-10, D1-11; KG-2 fixes 1 to 12): an upload answers a handle and never the
+ * The job and upload modes through the one action pipeline: an upload answers a handle and never the
  * hash to the page; a job takes it as a {@code file} input, is answered {@code {job: id}}, runs the handler with the file and is seen and
  * cancelled only by whom the contract allows; a used handle is refused; a cluster without the shared folder offers no job and takes no upload.
  */

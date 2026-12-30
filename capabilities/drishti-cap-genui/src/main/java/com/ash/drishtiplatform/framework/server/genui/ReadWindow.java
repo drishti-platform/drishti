@@ -29,7 +29,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * The window of a published read over rows a provider has built (KV-D1 D1-8): equality filters, free-text search on the read's {@code search:}
+ * The window of a published read over rows a provider has built: equality filters, free-text search on the read's {@code search:}
  * columns, sort on declared columns (empty cells last), then the window. The one place every service-backed read uses.
  */
 public final class ReadWindow {

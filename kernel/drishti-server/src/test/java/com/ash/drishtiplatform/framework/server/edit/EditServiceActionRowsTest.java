@@ -38,7 +38,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.mockito.Mockito;
 
 /**
- * KV-D1 D1-7 (KG-P ruling B): service-action requests share the change store, and no write-back path reads them: approve, reject, withdraw,
+ * Service-action requests share the change store, and no write-back path reads them: approve, reject, withdraw,
  * get, known and the lists answer as if there were no such change.
  */
 @Tag("kernel")

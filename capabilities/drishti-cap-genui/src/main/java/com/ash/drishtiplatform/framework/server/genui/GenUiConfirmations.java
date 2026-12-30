@@ -27,7 +27,7 @@ import java.util.Map;
 import java.util.function.LongSupplier;
 
 /**
- * The confirmations of service actions (KV-D1 D1-6 step 5): a person reads the server's words for one request and gets a single-use token bound
+ * The confirmations of service actions: a person reads the server's words for one request and gets a single-use token bound
  * to them, to the action and to the request's digest (its inputs other than secrets, and the reason); the change runs only when that token comes
  * back with the same request, once, before it expires. A token is 192 random bits, kept on the node that gave it (the console's session stays on
  * its node), never logged. At most {@link #PER_PERSON} wait per person; the oldest gives way.

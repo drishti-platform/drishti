@@ -239,7 +239,7 @@ public final class UploadSpace {
     }
 
     /**
-     * THE one way Drishti writes uploaded bytes (the personal space and the contract uploads alike, KG-2 fix 7): {@code in} is read once in
+     * THE one way Drishti writes uploaded bytes (the personal space and the contract uploads alike): {@code in} is read once in
      * 64 KB pieces into {@code part} (created new; never held whole in memory), the first piece handed to {@code first} (the content sniff),
      * every piece to {@code digest} when given, and the running total to {@code total} before the piece is written. Answers the bytes written;
      * a refusal leaves {@code part} for the caller to delete.

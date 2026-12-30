@@ -51,7 +51,7 @@ public class GenUiConfiguration {
             org.springframework.beans.factory.ObjectProvider<GenUiReads> reads) {
         Set<String> packs = Set.copyOf(riskPacks.stream().map(String::strip).filter(x -> !x.isEmpty()).toList());
         GenUiData live = new GenUiLiveData(tables, data, entitlements, () -> packs, links, name -> feedOf(mcp.getIfAvailable(), name));
-        return who -> {                                             // the lake's tables, then the published reads offered to the person (KV-D1 D1-8)
+        return who -> {                                             // the lake's tables, then the published reads offered to the person
             GenUiReads r = reads.getIfAvailable();
             if (r == null) {
                 return live.tables(who);

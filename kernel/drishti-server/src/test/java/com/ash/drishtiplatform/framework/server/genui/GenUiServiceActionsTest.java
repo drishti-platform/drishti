@@ -49,7 +49,7 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 
 /**
- * Service actions through the one action class (KV-D1 D1-3 to D1-7, invariants 1, 2, 4, 5, 8, 9 and 10 of section 5): typed inputs read
+ * Service actions through the one action class: typed inputs read
  * against the declaration, the handler's checks as the person, a single-use confirmation before any change, approvals on the existing change
  * store with four eyes and a check again at the decision, a secret that appears nowhere, and form actions untouched beside them.
  */
@@ -225,7 +225,7 @@ class GenUiServiceActionsTest {
         assertThat(actions.describe(CAL)).as("an analyst holds no role the actions require").noneMatch(m -> String.valueOf(m.get("id")).startsWith("kernel."));
         assertThatThrownBy(() -> actions.describe(CAL, "kernel.users.set-roles")).satisfies(t -> assertThat(code(t)).isEqualTo("ACT-404"));
         assertThatThrownBy(() -> actions.dryRun(CAL, "kernel.users.set-roles", body("input", in("username", "x"))))
-                .as("two sessions, two answers to one body (invariant 1)").satisfies(t -> assertThat(code(t)).isEqualTo("ACT-404"));
+                .as("two sessions, two answers to one body").satisfies(t -> assertThat(code(t)).isEqualTo("ACT-404"));
         assertThat(actions.pins(ADA)).containsKeys("kernel.users.set-roles", "var-limit.explain-breach");
     }
 
@@ -285,7 +285,7 @@ class GenUiServiceActionsTest {
         assertThat(countRows()).as("one entry of the existing change store, no other table").isEqualTo(1);
         Map<String, Object> again = run(ADA, "kernel.users.set-roles", input);
         assertThat(again.get("code")).as("one waiting request per action and subject").isEqualTo("ACT-409");
-        assertThatThrownBy(() -> actions.decideRequest(ADA, id, "approve", "ok", true)).as("never the requester (invariant 5)")
+        assertThatThrownBy(() -> actions.decideRequest(ADA, id, "approve", "ok", true)).as("never the requester")
                 .satisfies(t -> assertThat(code(t)).isEqualTo("ACT-412"));
         assertThatThrownBy(() -> actions.decideRequest(CAL, id, "approve", "ok", false)).as("an approver without the right")
                 .satisfies(t -> assertThat(code(t)).isEqualTo("ACT-404"));

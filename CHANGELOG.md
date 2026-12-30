@@ -15,7 +15,7 @@
 -->
 # Changelog
 
-## 2.9.11.i14 (2026-12-29; tag `v2.9.11.i_14`)
+## 2.9.11.i14 (2026-12-30; tag `v2.9.11.i_14`)
 
 - **`doctor --acceptance` treats a connector that is off in the settings as skipped, not failed.** A module network feed or other non-store connector that is disabled (its resolved `enabled` false, or offline mode) or not configured shows as `connector <name> skipped: ... off in the settings` (or `not configured`), and a module kind carried only by such feeds is skipped with the connector named; each connector's state is read from `GET /api/v1/admin/connectors`. A store (plugin `lake`, `delta`, `iceberg`, `postgres`, `aerospike`, `files`, `memory`, `duckdb` or `iceberg-external`) is never skipped, whatever its state: one not configured (IDLE) or switched off (for example `DRISHTI_LAKE_ENABLED` false) fails, and the kinds it carries are asked. A connector enabled that failed or did not start, and a connector whose state cannot be read, still fail. The `PASS (kernel only; application check skipped)` label stays for the missing token secret only.
 - **Drill kit follows the engine API and the compute tree.** The drop-in check's recorded host engine API is 0.1.12, the version this host provides; the tools part no longer runs the compute folder, which holds test engines and no Python tests since the compute SDK moved out.

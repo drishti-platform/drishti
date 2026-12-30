@@ -906,8 +906,8 @@ def render_acceptance(results: list[dict], say=print) -> None:
     got = {r["name"]: r["detail"] for r in results}
     who = next((d.split(" signed in")[0] for n, d in got.items() if n == "sign-in"), ACCEPT_USER)
     declared = [f"{r['name']} {r['detail']}" for r in results if r["name"] not in _KERNEL_STEPS and r["level"] == "ok"]
-    head = "PASS (kernel only; application check skipped)" if any(r["name"] == "application check" for r in skips) else "PASS"   # an off connector is no gap
-    if warns:
-        head = f"PASS ({len(warns)} kind check(s) to review)"
+    notes = ["kernel only; application check skipped"] if any(r["name"] == "application check" for r in skips) else []   # an off connector is no gap
+    notes += [f"{len(warns)} kind check(s) to review"] if warns else []
+    head = f"PASS ({'; '.join(notes)})" if notes else "PASS"
     say(f"{head}  Drishti acceptance: {' and '.join(declared) or 'the kernel steps'}; "
         f"{got.get('server', '')}, console {got.get('console', '')}, signed in as {who}")

@@ -13,6 +13,12 @@
 
   See the LICENSE file in the root of this repository for the full terms.
 -->
+<!-- help
+kind: tutorial
+track: start
+minutes: 45
+level: intermediate
+-->
 # Tutorial 10 · The AI assistant
 
 > **Parked: not in this release.** This release's console has no AI page or button, so the steps below that use them cannot be followed. The AI

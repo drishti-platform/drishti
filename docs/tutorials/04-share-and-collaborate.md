@@ -13,6 +13,12 @@
 
   See the LICENSE file in the root of this repository for the full terms.
 -->
+<!-- help
+kind: tutorial
+track: start
+minutes: 15
+level: beginner
+-->
 # Tutorial 4 · Share and collaborate
 
 Send a colleague exactly what you are looking at, date included, and talk about it where the numbers are. In this tutorial you share a currency pair's view as of a past day with a second person, who sees it with **her own** access, write in the view's discussion and mention her, and watch her answer arrive in your inbox.

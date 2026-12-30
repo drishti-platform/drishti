@@ -13,6 +13,12 @@
 
   See the LICENSE file in the root of this repository for the full terms.
 -->
+<!-- help
+kind: tutorial
+track: start
+minutes: 25
+level: beginner
+-->
 # Tutorial 5 · An entity over time
 
 Add a range after an id and the screen becomes that entity over time: `FX FX-EURUSD 30 <GO>` shows the pair's last 30 business days with data, one row per day. What moved is tinted, and you can open any day as it was. `EQ EQ-CSCA 3M <GO>` adds a price chart and the headline numbers. This tutorial walks through a currency pair and an equity, changes only and DIFF, opening a day, exporting, the `history:` block that shapes a kind's screen, and the limits. The references are [USER_GUIDE › History](../guides/USER_GUIDE.md#history-an-entity-over-time), [CLI_REFERENCE › history](../guides/CLI_REFERENCE.md#history-an-entity-over-time) and the design, [DATA_ARCHITECTURE.md](../architecture/DATA_ARCHITECTURE.md#2-history-queries-an-entity-over-time).

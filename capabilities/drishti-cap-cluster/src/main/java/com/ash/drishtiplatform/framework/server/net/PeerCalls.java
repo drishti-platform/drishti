@@ -39,20 +39,43 @@ import java.util.function.Supplier;
 public final class PeerCalls {
 
     /**
-     * What one member answered: its id, the HTTP status (0: not reached), the body's bytes exactly as they came, and their content type and
-     * content encoding (null when the member sent none). A forwarded answer is written back from these unchanged (data-transport design
+     * What one member answered: its id, the HTTP status (0: not reached), the body's bytes exactly as they came, and the headers it sent
+     * (lower-case names). A forwarded answer is written back from these unchanged (data-transport design
      * TR15-3): an Arrow stream or a compressed body is never read as text.
      */
-    public record Answer(String node, int status, byte[] bytes, String contentType, String contentEncoding) {
+    public record Answer(String node, int status, byte[] bytes, Map<String, List<String>> headers) {
+
+        public Answer {
+            bytes = bytes == null ? new byte[0] : bytes;
+            headers = headers == null ? Map.of() : headers;
+        }
 
         /** An answer in words (a refusal, an error, a test's stand-in): UTF-8 text. */
         public Answer(String node, int status, String body) {
-            this(node, status, body.getBytes(StandardCharsets.UTF_8), "text/plain;charset=UTF-8", null);
+            this(node, status, body.getBytes(StandardCharsets.UTF_8), Map.of("content-type", List.of("text/plain;charset=UTF-8")));
         }
 
-        /** A member's whole answer as it came. */
+        /** A member's whole answer as it came (headers by lower-case name). */
         public static Answer of(String node, PeerHttp.Answer a) {
-            return new Answer(node, a.status(), a.body() == null ? new byte[0] : a.body(), a.header("Content-Type"), a.header("Content-Encoding"));
+            return new Answer(node, a.status(), a.body(), a.headers());
+        }
+
+        /** A header the member sent (any case), or null. */
+        public String header(String name) {
+            for (Map.Entry<String, List<String>> e : headers.entrySet()) {
+                if (e.getKey() != null && e.getKey().equalsIgnoreCase(name) && !e.getValue().isEmpty()) {
+                    return e.getValue().get(0);
+                }
+            }
+            return null;
+        }
+
+        public String contentType() {
+            return header("Content-Type");
+        }
+
+        public String contentEncoding() {
+            return header("Content-Encoding");
         }
 
         /** The body as text, for answers in words (JSON, a refusal); never for forwarding. */
@@ -69,18 +92,9 @@ public final class PeerCalls {
             return m;
         }
 
-        /** Writes the answer back to a caller unchanged: status, content type, content encoding and the bytes. */
+        /** Writes the answer back to a caller unchanged ({@link ForwardedAnswers}: status, the answer's headers, the bytes). */
         public void writeTo(jakarta.servlet.http.HttpServletResponse res) throws java.io.IOException {
-            res.setStatus(status);
-            if (contentType != null) {
-                res.setContentType(contentType);
-            }
-            if (contentEncoding != null) {
-                res.setHeader("Content-Encoding", contentEncoding);
-            }
-            res.setContentLength(bytes.length);
-            res.getOutputStream().write(bytes);
-            res.getOutputStream().flush();
+            ForwardedAnswers.write(res, status, headers, bytes);
         }
     }
 

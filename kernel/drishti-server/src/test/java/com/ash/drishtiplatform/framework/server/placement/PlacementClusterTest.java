@@ -71,17 +71,37 @@ class PlacementClusterTest {
         public byte[] table(@PathVariable int n) {
             return arrowTable(n);
         }
+
+        /** The same table streamed batch by batch (chunked, no Content-Length), as every Arrow answer of the server is sent. */
+        @GetMapping(value = "/api/v1/sample/compute/streamed/{n}")
+        public org.springframework.http.ResponseEntity<Object> streamed(@PathVariable int n) {
+            return org.springframework.http.ResponseEntity.ok().contentType(org.springframework.http.MediaType.parseMediaType(ArrowIpcWriter.ARROW))
+                    .header("Cache-Control", "no-store").header("Vary", "Accept").body(ArrowIpcWriter.stream(columns(n), n));
+        }
+
+        /** A streamed answer that fails in its second batch (a cell of the wrong type at row 70,000): broken off, never ended. */
+        @GetMapping(value = "/api/v1/sample/compute/broken")
+        public org.springframework.http.ResponseEntity<Object> broken() {
+            Object[] bad = new Object[70_001];
+            java.util.Arrays.fill(bad, "ok");
+            bad[70_000] = 42L;
+            return org.springframework.http.ResponseEntity.ok().contentType(org.springframework.http.MediaType.parseMediaType(ArrowIpcWriter.ARROW))
+                    .body(ArrowIpcWriter.stream(List.of(new ArrowIpcWriter.Column("x", ArrowIpcWriter.Kind.TEXT, bad)), bad.length));
+        }
     }
 
     static byte[] arrowTable(int n) {
+        return ArrowIpcWriter.write(columns(n), n);
+    }
+
+    static List<ArrowIpcWriter.Column> columns(int n) {
         Object[] desk = new Object[n];
         Object[] pnl = new Object[n];
         for (int i = 0; i < n; i++) {
             desk[i] = i % 3 == 0 ? null : "DESK-" + (i % 7);
             pnl[i] = i % 5 == 0 ? null : -1.0e9 + i * 0.37;
         }
-        return ArrowIpcWriter.write(List.of(new ArrowIpcWriter.Column("desk", ArrowIpcWriter.Kind.TEXT, desk),
-                new ArrowIpcWriter.Column("pnl", ArrowIpcWriter.Kind.FLOAT64, pnl)), n);
+        return List.of(new ArrowIpcWriter.Column("desk", ArrowIpcWriter.Kind.TEXT, desk), new ArrowIpcWriter.Column("pnl", ArrowIpcWriter.Kind.FLOAT64, pnl));
     }
 
     /** A GET read as bytes (an Arrow answer), as a browser asks for it. */
@@ -203,6 +223,22 @@ class PlacementClusterTest {
             assertThat(f.headers().firstValue(PlacementGuardFilter.HEADER)).contains(id("b"));
             assertThat(f.body()).as(via + ": forwarded bytes equal the direct answer").isEqualTo(direct.body());
         }
+        // a streamed answer (chunked, two batches) forwarded: the same bytes, its own headers
+        HttpResponse<byte[]> streamed = bytes("b", "/api/v1/sample/compute/streamed/70000", ArrowIpcWriter.ARROW);
+        assertThat(streamed.statusCode()).isEqualTo(200);
+        assertThat(streamed.headers().firstValue("Content-Length")).isEmpty();
+        assertThat(streamed.body()).isEqualTo(arrowTable(70_000));
+        for (String via : List.of("a", "c")) {
+            HttpResponse<byte[]> f = bytes(via, "/api/v1/sample/compute/streamed/70000", ArrowIpcWriter.ARROW);
+            assertThat(f.body()).as(via).isEqualTo(streamed.body());
+            assertThat(f.headers().firstValue("Cache-Control")).as(via).contains("no-store");
+            assertThat(f.headers().allValues("Vary").toString()).as(via).contains("Accept");
+        }
+        // an answer that fails half way is broken off: the caller gets an error, never a valid shorter table; forwarded, a 503
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> bytes("b", "/api/v1/sample/compute/broken", ArrowIpcWriter.ARROW))
+                .isInstanceOf(java.io.IOException.class);
+        HttpResponse<byte[]> brokenVia = bytes("a", "/api/v1/sample/compute/broken", ArrowIpcWriter.ARROW);
+        assertThat(brokenVia.statusCode()).isEqualTo(503);
         assertThat(cluster.node("a").bean(SampleCompute.class).ran.get()).isZero();
         assertThat(cluster.node("c").bean(SampleCompute.class).ran.get()).isZero();
 

@@ -102,6 +102,12 @@ class ForwardedAnswerBytesTest {
             h.put("content-encoding", List.of(encoding));
         }
         h.put("x-drishti-trace", List.of("from-b"));
+        h.put("vary", List.of("Accept"));
+        h.put("cache-control", List.of("no-store"));
+        h.put("content-disposition", List.of("attachment; filename=\"t.arrow\""));
+        h.put("retry-after", List.of("5"));
+        h.put("transfer-encoding", List.of("chunked"));
+        h.put("x-drishti-net-node", List.of("node-b"));
         return new PeerHttp.Answer(200, h, body);
     }
 
@@ -140,6 +146,15 @@ class ForwardedAnswerBytesTest {
         assertThat(res.getContentType()).isEqualTo(ARROW);
         assertThat(res.getHeader(PlacementGuardFilter.HEADER)).isEqualTo("node-b");
         assertThat(sent.get()).as("the peer is asked as the caller asked").containsEntry("Accept", ARROW);
+        // one header copier: the answer's headers pass, the connection's do not
+        assertThat(res.getHeader("Vary")).isEqualTo("Accept");
+        assertThat(res.getHeader("Cache-Control")).isEqualTo("no-store");
+        assertThat(res.getHeader("Content-Disposition")).contains("t.arrow");
+        assertThat(res.getHeader("Retry-After")).isEqualTo("5");
+        assertThat(res.getHeader("X-Drishti-Trace")).isEqualTo("from-b");
+        assertThat(res.getHeader("Transfer-Encoding")).isNull();
+        assertThat(res.getHeader("X-Drishti-Net-Node")).isNull();
+        assertThat(res.getContentLength()).isEqualTo(direct.length);
     }
 
     @Test

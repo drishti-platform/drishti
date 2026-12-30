@@ -25,7 +25,8 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 /**
  * Writes an {@link ArrowIpcWriter.Stream} answer body to the response as it goes (data-transport design 3.3, TR15-2): batch by batch, no
  * {@code Content-Length}, never a whole {@code byte[]} on the heap. Any controller (a module's too) answers Arrow with
- * {@code ResponseEntity.ok().contentType(ARROW).body(stream)}; {@link ArrowAnswers#negotiate} does. Write only.
+ * {@code ResponseEntity.ok().contentType(ARROW).body(stream)}; {@link ArrowAnswers#negotiate} does. Write only. Admission (busy) is decided
+ * before the first byte and answered in words; a failure after it breaks the connection off (the stream never gets its end marker).
  */
 public final class ArrowStreamConverter extends AbstractHttpMessageConverter<ArrowIpcWriter.Stream> {
 
@@ -55,6 +56,61 @@ public final class ArrowStreamConverter extends AbstractHttpMessageConverter<Arr
 
     @Override
     protected void writeInternal(ArrowIpcWriter.Stream table, HttpOutputMessage output) throws IOException {
-        table.writeTo(output.getBody());
+        Lazy body = new Lazy(output);
+        try {
+            table.writeTo(body);
+        } catch (IOException | RuntimeException | Error e) {
+            if (!body.started) {
+                throw e;                                               // nothing sent (a busy refusal): the error handlers answer it in words
+            }
+            // bytes are out: the stream was broken off without its end marker; an IOException no handler maps reaches the container,
+            // which closes the connection on a committed answer, so the reader sees an error and never a shorter valid table
+            throw e instanceof Aborted a ? a : new Aborted(e);
+        }
+    }
+
+    /** An Arrow answer broken off after its first byte. */
+    public static final class Aborted extends IOException {
+        private static final long serialVersionUID = 1L;
+
+        Aborted(Throwable cause) {
+            super("the Arrow answer was broken off: " + cause, cause);
+        }
+    }
+
+    /** The response body, taken (and its headers sent) only when the first byte is written. */
+    private static final class Lazy extends java.io.OutputStream {
+        private final HttpOutputMessage output;
+        private java.io.OutputStream body;
+        boolean started;
+
+        Lazy(HttpOutputMessage output) {
+            this.output = output;
+        }
+
+        private java.io.OutputStream body() throws IOException {
+            if (body == null) {
+                started = true;
+                body = output.getBody();
+            }
+            return body;
+        }
+
+        @Override
+        public void write(int b) throws IOException {
+            body().write(b);
+        }
+
+        @Override
+        public void write(byte[] b, int off, int len) throws IOException {
+            body().write(b, off, len);
+        }
+
+        @Override
+        public void flush() throws IOException {
+            if (body != null) {
+                body.flush();
+            }
+        }
     }
 }

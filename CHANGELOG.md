@@ -21,9 +21,14 @@
   rows (chunked, no `Content-Length`), from one capped, reused set of off-heap buffers per answer, so a large answer no longer sits whole on
   the heap; a fixed-size list of doubles is a column type. Answers of up to 65,536 rows are byte-identical to before; VaR contributions and
   the scenario matrix are bit-equal (`ArrowAnswersBitEqualTest`). Server VaR and every server computation are unchanged.
+  Batches are sized by row width (about 16 MiB each); one answer holds at most 64 MiB off-heap and all answers being sent 256 MiB (over it a
+  new answer is refused before its first byte, `503`); a reader slower than 10 minutes is cut off; an answer that fails after its first byte
+  is broken off without its end marker (the connection closes), never sent as a valid shorter table.
 - **Forwarded answers are byte-safe.** The placement guard and a BI run's forwarding ask the node that runs the work with the caller's own
   `Accept` and body type and pass its answer back byte for byte with its `Content-Type` and `Content-Encoding`; before, the placement guard
-  re-labelled every forwarded answer as JSON text, which corrupted a binary (Arrow) answer.
+  re-labelled every forwarded answer as JSON text, which corrupted a binary (Arrow) answer. An engine's forwarding asks the same way, and the three forwarders pass the
+  answer's headers back through one copier (`Vary`, `Cache-Control`, `Content-Disposition`, `Location`, `Retry-After` included; the
+  connection's own headers never).
 - **A worker engine is handed the host's whole hot file only when the caller sees every node.** Besides no row rule, no site `where` and no
   masked field, the caller's node grants on the engine must be absent or `all`; a caller limited by node grants alone gets a written copy of
   their own rows, as a caller with a row rule does.

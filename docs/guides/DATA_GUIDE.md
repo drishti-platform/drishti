@@ -835,9 +835,12 @@ and **the search page**.
   is sent as JSON, with `200`: the caller reads the `Content-Type`.
 
 **The stream on the wire.** One writer makes every Arrow answer of the server: schema (with the metadata above), the dictionaries once,
-then **record batches of at most 65,536 rows**, then the end of stream. It writes to the response as it goes: the answer is chunked (no
-`Content-Length`), and the server holds one batch of off-heap buffers at a time (a capped share of the process's Arrow memory, reused and
-zeroed from batch to batch, given back when the answer ends or the caller goes away), whatever the row count. A table of 200,000 rows
+then **record batches of at most 65,536 rows** (fewer when rows are wide: a batch aims at 16 MiB), then the end of stream. It writes to the
+response as it goes: the answer is chunked (no `Content-Length`), and the server holds one batch of off-heap buffers at a time, whatever the
+row count (reused and zeroed from batch to batch, given back when the answer ends or the caller goes away). One answer may hold at most
+64 MiB and all answers being sent together 256 MiB: an answer that would not fit is refused before its first byte (`503`, busy, in words), and
+a caller that takes more than 10 minutes to read one is cut off. An answer that fails after its first byte is **broken off**: the connection
+is closed without the end-of-stream marker, so the reader sees an error, never a valid table with fewer rows. A table of 200,000 rows
 is four batches; every Arrow reader (Arrow JS, pyarrow, Arrow Java, DuckDB) reads them as one table. Besides the cell types above, a column
 may be a **fixed-size list of doubles** (a vector a row, such as a P&L path). Values are delivered, never changed: a VaR contribution or a
 scenario matrix answer is bit for bit the figure the server computed, in Arrow as in JSON.

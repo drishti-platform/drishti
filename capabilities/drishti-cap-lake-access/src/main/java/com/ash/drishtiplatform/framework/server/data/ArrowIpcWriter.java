@@ -52,7 +52,8 @@ import org.apache.arrow.vector.types.pojo.Schema;
  *
  * <p>Columns are text, 64-bit integers, doubles, booleans and fixed-size lists of doubles (a vector a row: a P&amp;L path,
  * {@link Column#vectors}), each with nulls.
- * Buffers come from a child of {@link ArrowMemory} capped at {@link #MAX_BYTES} (off-heap), allocated once for the first batch and reset
+ * Buffers come from a child of {@link ArrowMemory} capped at {@link #MAX_BYTES} (off-heap; all answers together at {@link #TOTAL_BYTES},
+ * checked before the first byte), batches sized by row width ({@link #BATCH_BYTES}), allocated once for the first batch and reset
  * (zeroed) for every batch after it, so the memory of an answer is one batch and its dictionaries whatever its row count; everything is
  * closed in {@code finally}, also when the caller goes away half way (the bytes still to come are dropped and the error is rethrown).
  *
@@ -71,8 +72,24 @@ public final class ArrowIpcWriter {
     /** The most rows in one record batch. */
     public static final int BATCH_ROWS = 65_536;
 
-    /** The most off-heap bytes one answer may hold at once (a batch and its dictionaries): 512 MiB. */
-    public static final long MAX_BYTES = 512L << 20;
+    /** The body a batch aims at: rows a batch are {@link #batchRows} (at most {@link #BATCH_ROWS}, fewer for wide rows). */
+    public static final long BATCH_BYTES = 16L << 20;
+
+    /** The most off-heap bytes one answer may hold at once (its batch and its dictionaries): 64 MiB. */
+    public static final long MAX_BYTES = 64L << 20;
+
+    /**
+     * The most off-heap bytes every answer being written holds together: 256 MiB, half the launchers' default Arrow budget
+     * ({@code tools/lake/memory_caps.py}), so slow readers can never take the exchange's or Flight's share. An answer that would not fit
+     * is refused before its first byte (busy, as a download is); a batch that would pass it fails the answer, which is then aborted.
+     */
+    public static final long TOTAL_BYTES = 256L << 20;
+
+    /** How long one answer may take to write: a caller that reads slower than this is cut off (the stream is aborted, never ended). */
+    public static final java.time.Duration WRITE_DEADLINE = java.time.Duration.ofMinutes(10);
+
+    /** The parent of every answer's allocator (capped at {@link #TOTAL_BYTES}): what admission counts. */
+    private static final BufferAllocator ANSWERS = ArrowMemory.child("arrow-answers", TOTAL_BYTES);
 
     /** The column kinds of an engine result. */
     public enum Kind { TEXT, INT64, FLOAT64 }
@@ -249,24 +266,53 @@ public final class ArrowIpcWriter {
     public static void run(OutputStream target, List<Field> fields, Map<String, String> metadata, DictionaryProvider provider, BufferAllocator alloc,
             BatchFiller filler) throws IOException {
         Guarded out = new Guarded(target);
+        long deadline = System.nanoTime() + WRITE_DEADLINE.toNanos();
         try (VectorSchemaRoot root = VectorSchemaRoot.create(new Schema(fields, metadata == null || metadata.isEmpty() ? null : metadata), alloc);
                 ArrowStreamWriter writer = new ArrowStreamWriter(root, provider, java.nio.channels.Channels.newChannel(out))) {
-            writer.start();
-            for (int batch = 0; ; batch++) {
-                int n = filler.fill(root, batch);
-                if (n < 0) {
-                    break;
+            try {
+                writer.start();
+                for (int batch = 0; ; batch++) {
+                    int n = filler.fill(root, batch);
+                    if (n < 0) {
+                        break;
+                    }
+                    if (n > BATCH_ROWS) {
+                        throw new IllegalStateException("a batch holds at most " + BATCH_ROWS + " rows, not " + n);
+                    }
+                    root.setRowCount(n);
+                    writer.writeBatch();
+                    out.flush();
+                    if (System.nanoTime() - deadline > 0) {
+                        throw new IOException("the answer took longer than " + WRITE_DEADLINE.toMinutes() + " minutes to write: the caller reads too slowly");
+                    }
                 }
-                if (n > BATCH_ROWS) {
-                    throw new IllegalStateException("a batch holds at most " + BATCH_ROWS + " rows, not " + n);
-                }
-                root.setRowCount(n);
-                writer.writeBatch();
-                out.flush();
+                writer.end();
+            } catch (Throwable t) {
+                // any failure (a filler, the allocator's cap, the caller gone, the deadline): nothing more goes out, the end marker included,
+                // so the reader sees a broken stream and never a valid one with fewer rows; closing the writer then only gives buffers back
+                out.abort(t);
+                throw t;
             }
-            writer.end();
         }
         out.rethrow();
+    }
+
+    /**
+     * Rows a batch for columns of these kinds: the body of one batch stays near {@link #BATCH_BYTES} (text counted at 32 bytes, as the
+     * compute exchange's {@code ArrowIpc.batchRows} does), at least 1 and at most {@link #BATCH_ROWS}.
+     */
+    public static int batchRows(List<Column> columns, Set<Integer> booleans, Set<Integer> dictionaries) {
+        return (int) Math.max(1, Math.min(BATCH_ROWS, BATCH_BYTES / rowBytes(columns, booleans, dictionaries)));
+    }
+
+    /** The bytes one row of these columns takes in a batch, as {@link #batchRows} counts them. */
+    static long rowBytes(List<Column> columns, Set<Integer> booleans, Set<Integer> dictionaries) {
+        long rowBytes = 1;
+        for (int c = 0; c < columns.size(); c++) {
+            Column col = columns.get(c);
+            rowBytes += booleans.contains(c) ? 1 : col.listSize() > 0 ? 8L * col.listSize() : col.kind() == Kind.TEXT ? dictionaries.contains(c) ? 4 : 32 : 8;
+        }
+        return rowBytes;
     }
 
     /** The one counting sink: counts the bytes written to it and keeps none (an exact length before sending). */
@@ -288,12 +334,32 @@ public final class ArrowIpcWriter {
         }
     }
 
-    /** The heap front end on the core: the columns' cells, in slices of {@link #BATCH_ROWS}, from a capped child of {@link ArrowMemory}. */
+    /**
+     * Admission: refused (busy, before a byte is written) when the answers being written hold so much that this one's first batch would not
+     * fit under {@link #TOTAL_BYTES}.
+     */
+    static void admit(long firstBatchBytes) {
+        long held = ANSWERS.getAllocatedMemory();
+        if (held + firstBatchBytes > TOTAL_BYTES) {
+            throw new com.ash.drishtiplatform.api.error.DrishtiException(com.ash.drishtiplatform.api.error.ErrorCode.BUSY_DOWNLOAD,
+                    "The server is very busy right now: the table answers being sent hold " + (held >> 20) + " MiB of the " + (TOTAL_BYTES >> 20)
+                            + " MiB they may share. Try again in a few seconds");
+        }
+    }
+
+    /** Bytes in use by the answers being written now (all of them, off-heap). */
+    public static long answersAllocated() {
+        return ANSWERS.getAllocatedMemory();
+    }
+
+    /** The heap front end on the core: the columns' cells, in slices of {@link #batchRows} rows, from a capped child of {@link ArrowMemory}. */
     static void writeTo(OutputStream target, Stream s) throws IOException {
         List<Column> columns = s.columns();
         int rows = s.rows();
+        int step = batchRows(columns, s.booleans(), s.dictionaries());
+        admit(Math.min(Math.max(rows, 1), step) * rowBytes(columns, s.booleans(), s.dictionaries()));
         List<FieldVector> dictVectors = new ArrayList<>();
-        BufferAllocator alloc = ArrowMemory.child("arrow-answer", MAX_BYTES);
+        BufferAllocator alloc = ANSWERS.newChildAllocator("arrow-answer", 0, MAX_BYTES);
         try {
             DictionaryProvider.MapDictionaryProvider provider = new DictionaryProvider.MapDictionaryProvider();
             List<Field> fields = new ArrayList<>(columns.size());
@@ -326,11 +392,12 @@ public final class ArrowIpcWriter {
                 }
             }
             run(target, fields, s.metadata(), provider, alloc, (root, batch) -> {
-                int from = batch * BATCH_ROWS;
-                if (batch > 0 && from >= rows) {
+                long at = (long) batch * step;
+                if (batch > 0 && at >= rows) {
                     return -1;
                 }
-                int n = Math.min(BATCH_ROWS, rows - from);
+                int from = (int) at;
+                int n = Math.min(step, rows - from);
                 for (int c = 0; c < columns.size(); c++) {
                     FieldVector v = root.getVector(c);
                     if (batch == 0) {
@@ -501,6 +568,13 @@ public final class ArrowIpcWriter {
         @Override
         public void close() {
             // never closes the caller's stream
+        }
+
+        /** Nothing more goes out: the stream is broken off where it is (no end marker). */
+        void abort(Throwable t) {
+            if (failed == null) {
+                failed = t instanceof IOException e ? e : new IOException("the answer failed while it was written: " + t, t);
+            }
         }
 
         void rethrow() throws IOException {

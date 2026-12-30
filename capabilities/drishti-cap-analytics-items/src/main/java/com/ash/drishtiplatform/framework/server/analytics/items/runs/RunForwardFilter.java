@@ -31,7 +31,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -48,7 +47,6 @@ public final class RunForwardFilter extends OncePerRequestFilter {
     private static final String PREFIX = "/api/v1/bi/runs/";
     /** Paths under /runs/ that are not a run's id. */
     private static final Set<String> RESERVED = Set.of("events", "estimate", "settings", "schedules");
-    private static final Set<String> DROP = Set.of("connection", "keep-alive", "transfer-encoding", "content-length", "date", "server", "upgrade", "vary");
     private static final int MAX_BODY = 16 * 1024 * 1024;
 
     private final RunCluster cluster;
@@ -102,15 +100,7 @@ public final class RunForwardFilter extends OncePerRequestFilter {
             return;
         }
         log.record(node, "bi-run", "run", ForwardLog.outcome(a.status()), (System.nanoTime() - t0) / 1_000_000, path);
-        res.setStatus(a.status());
-        a.headers().forEach((k, v) -> {
-            String name = k.toLowerCase(Locale.ROOT);
-            if (!DROP.contains(name) && !name.startsWith("x-drishti-net") && !name.startsWith(":")) {
-                v.forEach(x -> res.addHeader(k, x));
-            }
-        });
-        res.getOutputStream().write(a.body() == null ? new byte[0] : a.body());
-        res.getOutputStream().flush();
+        com.ash.drishtiplatform.framework.server.net.ForwardedAnswers.write(res, a.status(), a.headers(), a.body());
     }
 
     /** A node this node has heard of (a dead one is still known: its runs answer "unknown", not "no such run"). */

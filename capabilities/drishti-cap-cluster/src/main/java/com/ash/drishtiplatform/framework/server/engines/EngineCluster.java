@@ -131,6 +131,16 @@ public final class EngineCluster implements EngineGateFilter.Peers {
         return c.call(node, method, pathAndQuery, body, p, c.timeout());
     }
 
+    @Override
+    public PeerHttp.Answer forward(String node, String method, String pathAndQuery, byte[] body, String contentType, String accept, Principal p)
+            throws IOException {
+        RunCluster c = cluster.get();
+        if (c == null) {
+            throw new IOException("no cluster");
+        }
+        return c.call(node, method, pathAndQuery, body, contentType, accept, p, c.timeout());
+    }
+
     /**
      * The about answers' {@code engines} ({@code /public/about}, {@code /api/v1/about}): each engine {@code {id, title, here, cluster}}; {@code
      * here} it runs on this node, {@code cluster} here or on another reachable node (the console offers it when {@code cluster} is true).

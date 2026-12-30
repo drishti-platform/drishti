@@ -25,10 +25,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.LinkedHashMap;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
@@ -39,7 +37,6 @@ import org.springframework.web.filter.OncePerRequestFilter;
  */
 public final class EngineGateFilter extends OncePerRequestFilter {
 
-    private static final Set<String> DROP = Set.of("connection", "keep-alive", "transfer-encoding", "content-length", "date", "server", "upgrade", "vary");
     private static final int MAX_BODY = 16 * 1024 * 1024;
     private static final ObjectMapper JSON = new ObjectMapper();
 
@@ -53,6 +50,12 @@ public final class EngineGateFilter extends OncePerRequestFilter {
 
         /** One forwarded call; IOException when the node cannot be reached. */
         PeerHttp.Answer call(String node, String method, String pathAndQuery, byte[] body, Principal p) throws IOException;
+
+        /** A request forwarded whole: the body labelled {@code contentType}, the answer asked as {@code accept} (the caller's own; null: JSON). */
+        default PeerHttp.Answer forward(String node, String method, String pathAndQuery, byte[] body, String contentType, String accept, Principal p)
+                throws IOException {
+            return call(node, method, pathAndQuery, body, p);
+        }
 
         /** No cluster: nothing is forwarded. */
         Peers NONE = new Peers() {
@@ -134,21 +137,13 @@ public final class EngineGateFilter extends OncePerRequestFilter {
         String path = req.getRequestURI() + (req.getQueryString() == null ? "" : "?" + req.getQueryString());
         PeerHttp.Answer a;
         try {
-            a = peers.call(node.get(), req.getMethod(), path, body, p);
+            a = peers.forward(node.get(), req.getMethod(), path, body, req.getContentType(), req.getHeader("Accept"), p);
         } catch (IOException e) {
             problem(res, 502, "DRS-5052", unreachable(registry, node.get(), id), id);
             return;
         }
-        res.setStatus(a.status());
-        a.headers().forEach((k, v) -> {
-            String name = k.toLowerCase(Locale.ROOT);
-            if (!DROP.contains(name) && !name.startsWith("x-drishti-net") && !name.startsWith(":")) {
-                v.forEach(x -> res.addHeader(k, x));
-            }
-        });
         res.setHeader("X-Drishti-Engine-Node", node.get());
-        res.getOutputStream().write(a.body() == null ? new byte[0] : a.body());
-        res.getOutputStream().flush();
+        com.ash.drishtiplatform.framework.server.net.ForwardedAnswers.write(res, a.status(), a.headers(), a.body());
     }
 
     private void off(HttpServletResponse res, String id) throws IOException {

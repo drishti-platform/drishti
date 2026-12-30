@@ -233,6 +233,59 @@ class ArrowBatchedWriterTest {
         assertThat(occurrences(ArrowAnswers.encode(masked, "records", "rows").orElseThrow(), le(CANARY_D))).as("masked cells only").isZero();
     }
 
+    static final byte[] EOS = {-1, -1, -1, -1, 0, 0, 0, 0};
+
+    static boolean ended(byte[] b) {
+        return b.length >= 8 && java.util.Arrays.equals(java.util.Arrays.copyOfRange(b, b.length - 8, b.length), EOS);
+    }
+
+    @Test
+    void aFailureInTheSecondBatchBreaksTheStreamOffWithoutItsEndMarker() {
+        Object[] bad = new Object[70_001];
+        java.util.Arrays.fill(bad, "ok");
+        bad[70_000] = 42L;                                              // a cell of the wrong type: the filler throws in batch 2
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        long before = ArrowMemory.allocated();
+        assertThatThrownBy(() -> ArrowIpcWriter.stream(List.of(new ArrowIpcWriter.Column("x", ArrowIpcWriter.Kind.TEXT, bad)), bad.length).writeTo(out))
+                .isInstanceOf(ClassCastException.class);
+        byte[] b = out.toByteArray();
+        assertThat(batches(b)).as("only the first batch went out").containsExactly(65_536L);
+        assertThat(ended(b)).as("no end-of-stream marker after a failure").isFalse();
+        assertThat(ArrowMemory.allocated()).isEqualTo(before);
+        assertThat(ended(ArrowIpcWriter.write(table(70_000), 70_000))).as("a whole stream ends with it").isTrue();
+    }
+
+    @Test
+    void theConverterAnswersABusyRefusalInWordsAndBreaksOffAFailureAfterTheFirstByte() throws Exception {
+        ArrowStreamConverter conv = new ArrowStreamConverter();
+        org.springframework.mock.web.MockHttpServletResponse res = new org.springframework.mock.web.MockHttpServletResponse();
+        Object[] bad = new Object[70_001];
+        java.util.Arrays.fill(bad, "ok");
+        bad[70_000] = 42L;
+        assertThatThrownBy(() -> conv.write(ArrowIpcWriter.stream(List.of(new ArrowIpcWriter.Column("x", ArrowIpcWriter.Kind.TEXT, bad)), bad.length),
+                org.springframework.http.MediaType.parseMediaType(ArrowIpcWriter.ARROW), new org.springframework.http.server.ServletServerHttpResponse(res)))
+                .isInstanceOf(ArrowStreamConverter.Aborted.class);
+        assertThat(ended(res.getContentAsByteArray())).isFalse();
+        // admission: refused before a byte is written, so the error handlers can still answer it (503, in words)
+        assertThatThrownBy(() -> ArrowIpcWriter.admit(ArrowIpcWriter.TOTAL_BYTES + 1)).isInstanceOf(com.ash.drishtiplatform.api.error.DrishtiException.class)
+                .hasMessageContaining("very busy");
+        assertThat(ArrowIpcWriter.answersAllocated()).isZero();
+    }
+
+    @Test
+    void wideRowsMakeSmallerBatches() {
+        double[][] v = new double[70_000][];
+        for (int i = 0; i < v.length; i++) {
+            v[i] = new double[500];
+        }
+        List<ArrowIpcWriter.Column> wide = List.of(ArrowIpcWriter.Column.vectors("path", 500, v));
+        int step = ArrowIpcWriter.batchRows(wide, Set.of(), Set.of());
+        assertThat(step).isEqualTo((int) (ArrowIpcWriter.BATCH_BYTES / (1 + 8 * 500)));
+        assertThat(ArrowIpcWriter.batchRows(table(10), Set.of(), Set.of(1))).isEqualTo(ArrowIpcWriter.BATCH_ROWS);
+        assertThat(batches(ArrowIpcWriter.stream(wide.stream().map(c -> new ArrowIpcWriter.Column(c.name(), c.kind(),
+                java.util.Arrays.copyOf(c.values(), 10_000), 500)).toList(), 10_000).bytes())).allMatch(n -> n <= step).hasSize((10_000 + step - 1) / step);
+    }
+
     @Test
     void theMemoryIsGivenBackWhenTheCallerGoesAwayHalfWay() {
         long before = ArrowMemory.allocated();

@@ -70,5 +70,11 @@ class TokenScopeGuardTest {
         assertThat(mappings.getHandlerMethods().keySet().stream().flatMap(i -> i.getPathPatternsCondition().getPatternValues().stream()))
                 .as("the GenUI controllers are conditional: this guard runs with them on").contains("/api/v1/genui/boards", "/api/v1/genui/ask");
         assertThat(props.tokenNever()).noneMatch(p -> p.matches("\\S+ /api/v1/\\*\\*"));   // no blanket never
+        // review S15 R1 3.10: a stream's ops are never a token's (a GET in token-never is refused, whatever the scopes)
+        assertThat(scopes.check(List.of("read", "genui:use"), "GET", "/api/v1/genui/streams/s1/ops")).isEqualTo(TokenScopes.Verdict.NEVER);
+        assertThat(scopes.check(List.of("genui:use"), "GET", "/api/v1/genui/language")).isEqualTo(TokenScopes.Verdict.ALLOWED);
+        assertThat(scopes.check(List.of("read"), "GET", "/api/v1/genui/language")).as("the card is genui:use's").isEqualTo(TokenScopes.Verdict.NEEDS_SCOPE);
+        assertThat(scopes.check(List.of("read"), "GET", "/api/v1/me/settings")).as("a never of every method keeps its meaning for writes only")
+                .isEqualTo(TokenScopes.Verdict.ALLOWED);
     }
 }

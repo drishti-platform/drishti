@@ -52,6 +52,18 @@
   `requires` name no role can store; the compile's stamp is made from the action contracts' content, so a compiled page is kept. In the console, application names and version hashes are matched before any call
   to the server, and the sandbox host filter answers `503` until the sandbox status is known (the stop and the liveness path `/healthz` excepted).
 
+- **The agent's tools on Drishti** (GENUI_GUIDE section 16). `GET /api/v1/genui/language` answers the card's facts for the caller:
+  the usable layers, the offered Elements kinds, AI on or off, the limits. `GET /api/v1/genui/elements` and `/elements/{kind}` answer the
+  offered kinds from the server's one Elements source (`drishti.genui.elements.manifest`, `.offered`). Framed streaming runs on the server:
+  `POST /api/v1/genui/streams`, `/streams/{id}/panels`, `/streams/{id}/end`. Every frame is compiled as the caller, the agent gets the
+  problems only, and the end stores the caller's board (`drishti.genui.streams.max-open`, `.quiet-seconds`, `.total-seconds`).
+  A scenario's `expect: { rows: ... }` is an assertion and is no longer refused as held data.
+  Review S15 R1 (3.9 to 3.11, 3.6): the card and the compiler read one Elements source; a stream's ops are numbered (a reader never skips
+  or repeats one; `from` says what was dropped), bounded per stream (2000 ops, 4 MiB) and per node (32 MiB), a finished stream stays
+  readable a minute, a frame that throws is `RCH-2001`, and the open count is taken with the place; `GET /genui/streams/{id}/ops` is never
+  a token's (a `GET` in `token-never` is now refused) and the card and elements routes are `genui:use`'s; the card says the caller's
+  `permissions` (those their applications name), which a driven session's reader starts with.
+
 - **An approved application can ship in a module.** An approver exports the approved version as a folder (its files, the lock, a review
   record of who proposed and decided, never a row; code bundles by hash), `drishti.py module app-add` puts it into a module's `apps/<name>/`
   and names it in `apps:` of `module.yaml`, and the one module packager packs it. Every installation then serves it with the AI layer off,
@@ -118,7 +130,6 @@
   `GET /api/v1/genui/actions`, `GET /api/v1/genui/actions/{id}`, `POST /api/v1/genui/actions/{id}/dry-run` (scope `genui:use`: every check, nothing
   submitted, no stored value) and `POST /api/v1/genui/actions/{id}` (never a token's call). Four eyes, reasons and audit are write-back's; each
   call is one access-log event of kind `genui-action` without values. A manifest whose `actions:` is malformed is refused (V1).
-
 
 ## 2.9.11.i14 (2026-12-30; tag `v2.9.11.i_14`)
 

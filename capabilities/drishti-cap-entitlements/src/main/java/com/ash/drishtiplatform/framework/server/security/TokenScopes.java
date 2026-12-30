@@ -95,6 +95,15 @@ public final class TokenScopes {
     }
 
     /**
+     * Whether a GET or HEAD is never a token's: {@code token-never} names that very route with {@code GET ...} (a pattern of every method,
+     * {@code * ...}, keeps its meaning for writes only). GenUI's stream ops: they carry panels' datasets and are the owner's board page's.
+     */
+    public boolean neverRead(String method, String path) {
+        return ("GET".equals(method) || "HEAD".equals(method)) && p().tokenNever().stream()
+                .anyMatch(a -> a.startsWith("GET ") && matches(List.of(a), "GET", path));
+    }
+
+    /**
      * Whether a GET or HEAD is a read that needs a scope: some scope declares that very route (a {@code GET ...} pattern in its {@code allow}), so the route
      * is no longer a free read (GenUI boards: a person's boards are theirs to hand to an agent by a scope, not to every read token).
      */
@@ -105,6 +114,9 @@ public final class TokenScopes {
 
     public Verdict check(Collection<String> granted, String method, String path) {
         if (reads(method, path)) {
+            if (neverRead(method, path)) {
+                return Verdict.NEVER;
+            }
             if (scopedRead(method, path)) {
                 for (String g : granted) {
                     SecurityProperties.TokenScope s = p().tokenScopes().get(g);

@@ -1,0 +1,47 @@
+{#
+  Project Drishti · Any data. Any domain. One grammar.
+
+  Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+  All rights reserved.
+
+  PROPRIETARY AND CONFIDENTIAL.
+
+  This file is the confidential and proprietary property of Ashutosh Sinha.
+  Unauthorised copying, use, modification, distribution or disclosure of this
+  file, via any medium, is strictly prohibited except with the express prior
+  written permission of the copyright holder.
+
+  See the LICENSE file in the root of this repository for the full terms.
+#}
+{# The Tutorials head (S15 Help centre, the paths mock-up): a path for each kind of work, then every tutorial by track with its
+   minutes, level and whether what it needs is ready. #}
+{% extends "base.html" %}
+{% from "help/_rail.html" import rail_nav %}
+{% block title %}Tutorials · Help · {{ PRODUCT }}{% endblock %}
+{% block body_class %}terminal help-page{% endblock %}
+{% block nav %}{% include "help/_nav.html" %}{% endblock %}
+{% block content %}
+<div class="help-wrap hc-frame hc-two">
+  {{ rail_nav(rail) }}
+  <div class="hc-main">
+    <nav class="crumbs help-crumbs" aria-label="Breadcrumb"><a href="{{ BASE }}/help">Help</a><span class="sep">/</span><span>Tutorials</span></nav>
+    <header class="hub-head"><h1>Tutorials <span class="hc-ver" data-help-release>{{ release }}</span></h1>
+      <p class="hub-sub">Pick the path that fits what you do, or choose a track. Every tutorial is hands-on, one worked example each.</p></header>
+    <h2 class="hub-h">Paths</h2>
+    <div class="hc-paths" data-help-paths>
+      {% for p in paths %}<section class="hc-card" data-path="{{ p.id }}">
+        <span class="hub-tile-ic"><i class="bi bi-{{ p.icon }}" aria-hidden="true"></i></span>
+        <h3>{{ p.title | product }}</h3><p>{{ p.blurb | product }}</p>
+        <ol class="hc-steps">{% for g in p.steps %}<li><a href="{{ BASE }}/help/{{ g.slug }}">{{ g.title | product }}</a></li>{% endfor %}</ol>
+      </section>{% endfor %}
+    </div>
+    <h2 class="hub-h">By track</h2>
+    {% for t in tracks %}<section class="sec-group" data-track="{{ t.track }}"><h3 class="sec-gh">{{ t.name }}</h3>
+      <div class="hc-tuts">{% for c in t.cards %}<a class="hc-card hc-tut" href="{{ BASE }}/help/{{ c.slug }}">
+        <h4>{{ c.title | product }}</h4><p>{{ c.summary | product }}</p>
+        <span class="hc-facts">{% if c.minutes %}<span>{{ c.minutes }} min</span>{% endif %}{% if c.level %}<span>{{ c.level }}</span>{% endif %}{% if not c.ready %}<span class="hc-need">needs setting up</span>{% endif %}</span></a>{% endfor %}</div>
+    </section>{% endfor %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ BASE }}/static/js/drishti_command.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}/static/js/drishti_help.js?v={{ ASSET_V }}"></script>{% endblock %}

@@ -13,19 +13,22 @@
 
   See the LICENSE file in the root of this repository for the full terms.
 #}
-{# A help section's own page: its pages grouped (config/help.yaml groups:), each guide on a row
-   with its tutorial beside it (pair:), a search of this section only (/help/search?section=<id>; the rows also filter as you type,
-   static/js/drishti_help.js), and for an administrator the pages of an engine that runs on no server, greyed and never links. #}
+{# A head's (or a module's) own page: its pages grouped (config/help.yaml groups:), each guide on a row with its tutorial beside it
+   (pair:), a search of this head only (/help/search?section=<id>; the rows also filter as you type, static/js/drishti_help.js), and for
+   an administrator the pages of an engine that runs on no server, greyed and never links. Analyse lists each module's pages too. #}
 {% extends "base.html" %}
+{% from "help/_rail.html" import rail_nav %}
 {% block title %}{{ section.name }} · Help · {{ PRODUCT }}{% endblock %}
 {% block body_class %}terminal help-page{% endblock %}
 {% block nav %}{% include "help/_nav.html" %}{% endblock %}
 {% block content %}
-<div class="help-wrap help-section" data-help-section="{{ section.id }}">
+<div class="help-wrap help-section hc-frame hc-two" data-help-section="{{ section.id }}">
+  {{ rail_nav(rail) }}
+  <div class="hc-main">
   <nav class="crumbs help-crumbs" aria-label="Breadcrumb"><a href="{{ BASE }}/help">Help</a><span class="sep">/</span><span>{{ section.name }}</span></nav>
   <header class="hub-head">
-    <h1><span class="hub-tile-ic"><i class="bi bi-{{ section.icon }}" aria-hidden="true"></i></span> {{ section.name }}</h1>
-    <p class="hub-sub">{{ count }} page{{ '' if count == 1 else 's' }}{% if paired %} · each guide beside its tutorial{% endif %}
+    <h1><span class="hub-tile-ic"><i class="bi bi-{{ section.icon }}" aria-hidden="true"></i></span> {{ section.name }} <span class="hc-ver" data-help-release>{{ release }}</span></h1>
+    <p class="hub-sub">{{ section.blurb | product }}{% if paired %} · each guide beside its tutorial{% endif %}
       {%- if engines_line.on or engines_line.off %} · {% if engines_line.on %}this server runs {{ engines_line.on | join(', ') }}{% endif %}{% if engines_line.on and engines_line.off %}; {% endif %}{% if engines_line.off %}{{ engines_line.off | join(', ') }} {{ 'is' if engines_line.off | length == 1 else 'are' }} off{% endif %}{% endif %}</p>
   </header>
   <form class="help-search sec-search" action="{{ BASE }}/help/search" method="get" role="search">
@@ -59,7 +62,10 @@
     </ul>
   </section>
   {% endfor %}
+  {% if mods %}<section class="sec-group"><h2 class="sec-gh">Modules</h2>
+    <ul class="sec-rows">{% for s in mods %}<li class="sec-row"><div class="sec-titles"><a class="sec-link" href="{{ BASE }}/help/section/{{ s.id }}"><i class="bi bi-puzzle" aria-hidden="true"></i> {{ s.name }}</a></div><p class="sec-sum">{{ s.blurb | product }}</p></li>{% endfor %}</ul></section>{% endif %}
   <p class="help-none" data-help-none hidden>No page of {{ section.name }} matches. <a href="#" data-help-fulltext>Search inside every page of this section</a>.</p>
+  </div>
 </div>
 {% endblock %}
 {% block scripts %}<script src="{{ BASE }}/static/js/drishti_command.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}/static/js/drishti_help.js?v={{ ASSET_V }}"></script>{% endblock %}

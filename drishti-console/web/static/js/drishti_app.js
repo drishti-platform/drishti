@@ -211,9 +211,14 @@ document.addEventListener('click', function (e) {
   // A view's About this page takes F1 first (drishti_about.js); a screen may register its own F1 (Capacity's section of the guide).
   window.Drishti.keys.register({ id: 'help.context', keys: ['F1', 'Alt+Shift+1'], scope: 'global', group: 'Help', description: 'Help for the screen you are on',
     typing: true, run: function () {
-      var go = function () { window.location.href = drishti_url('/help/context/' + encodeURIComponent(document.body.getAttribute('data-screen') || 'landing')); };
-      var held = window.Drishti.beforeLeave ? window.Drishti.beforeLeave() : null;      // a page with an edit waiting sends it first (UX-22)
-      if (held && held.then) { held.then(go, go); } else { go(); }
+      var screen = document.body.getAttribute('data-screen') || 'landing';
+      var go = function () { window.location.href = drishti_url('/help/context/' + encodeURIComponent(screen)); };
+      var leave = function () {
+        var held = window.Drishti.beforeLeave ? window.Drishti.beforeLeave() : null;      // a page with an edit waiting sends it first (UX-22)
+        if (held && held.then) { held.then(go, go); } else { go(); }
+      };
+      // the screen's section in a panel beside the work (drishti_help-drawer.js); F1 again, on a Help page, or a page with edits to send first, the guide
+      if (screen !== 'help' && !window.Drishti.beforeLeave && window.Drishti.helpPeek) { window.Drishti.helpPeek.open(screen, leave); } else { leave(); }
     } });
 
 })();

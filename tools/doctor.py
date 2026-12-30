@@ -482,6 +482,9 @@ def module_doors(console: str, server: str, user: str, password: str, env=None, 
            for r in reds[:DOORS_SHOWN]]
     if len(reds) > DOORS_SHOWN:
         out.append(_a("fail", "module doors", f"{len(reds) - DOORS_SHOWN} more doors are red", "python tools/drishti.py doors --json doors.json"))
+    for w in (t.warnings() if hasattr(t, "warnings") else []):          # told, never a red (a lens the lens list leaves out)
+        out.append(_a("warn", f"door {w['module']} {w['kind']} {w['door']}", f"{w['person']}: {w['address']}: {w['state']}"[:400],
+                      "name the lens in the lens list (drishti.lenses, or the distribution's lenses: offered) to offer it"))
     people = sorted({r["person"] for r in t.rows})
     if not reds:
         out.append(_a("ok", "module doors", f"{len(t.rows)} doors of {len({r['module'] for r in t.rows})} modules open for {', '.join(people)}"))

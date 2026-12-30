@@ -29,7 +29,9 @@ the running stack, as each person, for the doors it offers and then OPENS every 
 People: the administrator (the development administrator, or DRISHTI_SEED_USERNAME / DRISHTI_SEED_PASSWORD), and with the token secret two
 short-lived check accounts it makes and removes again: one with an ordinary role (``--role``) and one entitled to no module, so a door a person
 may not use is proved to answer the gate's words and never a blank or a dead click. Module-agnostic: it enumerates what the server answers, no
-per-module list. Any red fails the run (exit 1); ``--json`` writes the whole table (module x kind x person x state x HTTP).
+per-module list. Any red fails the run (exit 1); ``--json`` writes the whole table (module x kind x person x state x HTTP) and its warnings.
+A lens of a module that is on which the lens list leaves out (``drishti.lenses``, a distribution's ``lenses: offered``) is a warning, never a
+red: the list wins, so the lens is not offered (read from the bootstrap with the token secret; skipped without it).
 Standard library only (the browser half, ``--browser``, needs Playwright and says skipped when it is not there).
 """
 from __future__ import annotations
@@ -162,6 +164,10 @@ class Table:
 
     def reds(self) -> list[dict]:
         return [r for r in self.rows if not r["ok"]]
+
+    def warnings(self) -> list[dict]:
+        """The rows that are told, never a red: a lens of a module that is on which the lens list leaves out."""
+        return [r for r in self.rows if r["ok"] and str(r["state"]).startswith("warning")]
 
 
 def dead_end(url: str, asked: str = "/home") -> str:
@@ -399,8 +405,8 @@ def make_person(admin: Opener, user: str, roles: list[str]) -> str:
     return pw
 
 
-def lens_specs(o: Opener) -> dict:
-    """{lens: its file as the server resolves it} (the console's own bootstrap, read with the service identity), or {} without the token secret."""
+def distribution(o: Opener) -> dict:
+    """The distribution as the console's own bootstrap has it (read with the service identity), or {} without the token secret."""
     if not o.secret:
         return {}
     sys.path.insert(0, str(HERE))
@@ -410,7 +416,24 @@ def lens_specs(o: Opener) -> dict:
         d = json.loads(b) if c == 200 else {}
     except ValueError:
         d = {}
-    return ((d.get("distribution") or {}).get("lenses") or {}).get("specs") or {}
+    return d.get("distribution") or {} if isinstance(d, dict) else {}
+
+
+def lens_specs(o: Opener, dist: dict | None = None) -> dict:
+    """{lens: its file as the server resolves it}, or {} without the token secret."""
+    return (((distribution(o) if dist is None else dist).get("lenses") or {}).get("specs")) or {}
+
+
+def hidden_lenses(t: Table, dist: dict, secret: bool) -> None:
+    """A lens of a module that is on which the lens list (drishti.lenses, a distribution's lenses: offered) leaves out: the list wins, so the lens
+    is not offered and a direct /lens/<name> answers as for any lens the server does not offer. A warning row each, never a red."""
+    if not secret:
+        t.add("admin", "core", "lens-list", "hidden lenses", "-", True, 0, state="skipped: no token secret, so the lenses the list hides are not read")
+        return
+    did = str(dist.get("id") or "")
+    source = f"drishti.lenses (distribution {did})" if did and not dist.get("all") else "drishti.lenses"
+    for name in ((dist.get("lenses") or {}).get("hidden") or []):
+        t.add("admin", str(name), "lens", str(name), "/lens/" + urllib.parse.quote(str(name)), True, 0, state=f"warning: hidden by the lens list {source}")
 
 
 def help_pass(o: Opener, who: Who, t: Table, everyone: dict | None) -> dict | None:
@@ -433,7 +456,9 @@ def run(console: str, server: str, role: str = "", secret: str = "", password: s
     if why:
         t.add("admin", "core", "sign-in", admin.user, "/login", False, 0, why)
         return t
-    specs = lens_specs(admin)
+    dist = distribution(admin)
+    specs = lens_specs(admin, dist)
+    hidden_lenses(t, dist, bool(secret))
     role = site_role(admin, role) if secret else role
     made = []
     try:
@@ -517,14 +542,24 @@ def site_role(admin: Opener, wanted: str) -> str:
 
 
 def render(t: Table) -> str:
-    reds = t.reds()
+    reds, warns = t.reds(), t.warnings()
     lines = []
     for r in reds:
         lines.append(f"[RED] {r['person']:<18} {r['module']:<20} {r['kind']:<10} {r['door']:<28} {r['why']}")
+    if warns:
+        lines.append(f"warnings ({len(warns)}, not red):")
+        for r in warns:
+            lines.append(f"[WARN] {r['person']:<17} {r['module']:<20} {r['kind']:<10} {r['door']:<28} {r['state']}")
     n = len(t.rows)
     lines.append(("PASS" if not reds else "FAIL") + f" doors: {n - len(reds)} of {n} open"
-                 + (f", {len(reds)} red" if reds else "") + f" ({len({r['module'] for r in t.rows})} modules, people: {', '.join(sorted({r['person'] for r in t.rows}))})")
+                 + (f", {len(reds)} red" if reds else "") + (f", {len(warns)} warning{'s' if len(warns) != 1 else ''}" if warns else "")
+                 + f" ({len({r['module'] for r in t.rows})} modules, people: {', '.join(sorted({r['person'] for r in t.rows}))})")
     return "\n".join(lines)
+
+
+def as_json(t: Table) -> dict:
+    """The whole table and its warnings (the --json file)."""
+    return {"rows": t.rows, "warnings": t.warnings(), "reds": len(t.reds())}
 
 
 def main(argv=None) -> int:
@@ -548,7 +583,7 @@ def main(argv=None) -> int:
     t = run(a.console, a.server, a.role or role_of(), (os.environ.get("DRISHTI_TOKEN_SECRET") or "").strip(), pw, (os.environ.get("DRISHTI_SEED_USERNAME") or "").strip(),
             a.measure, tuple(x.strip() for x in a.people.split(",") if x.strip()), a.keep, a.hot)
     if a.json:
-        pathlib.Path(a.json).write_text(json.dumps(t.rows, indent=1), encoding="utf-8")
+        pathlib.Path(a.json).write_text(json.dumps(as_json(t), indent=1), encoding="utf-8")
     print(render(t))
     return 1 if t.reds() else 0
 

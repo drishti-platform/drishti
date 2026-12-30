@@ -104,12 +104,6 @@ public class EditionConfiguration {
             }
 
             @Override
-            public String owner(String name) {
-                String module = lensFiles == null ? null : lensFiles.files().get(name);
-                return module == null ? "" : module;
-            }
-
-            @Override
             public boolean offDefault(String name) {
                 java.util.Map<String, Object> f = lensFiles == null ? null : lensFiles.lens(name);
                 return f != null && "false".equalsIgnoreCase(String.valueOf(f.get("offered-by-default")));

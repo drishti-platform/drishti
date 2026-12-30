@@ -27,8 +27,9 @@
 - **A module's own Home is offered to everyone the module is offered to.** A Home named like its one module (`market_data`, `sa_cva_py`) follows
   the person's role Homes for every person entitled to that module while it is on; before, only an administrator or a role listed in
   `drishti.homes.roles` was offered it. The module's landing, `MODULE <id>` and the Home picker now open it for an ordinary role.
-- **A module's own lens comes with the module.** A lens file named like its module is offered while the module is on, whatever the site's
-  lens list or distribution names (a distribution written before the module was installed), unless the file says `offered-by-default: false`.
+- **A lens the lens list leaves out is a warning in the doors check.** The site's `drishti.lenses` or the distribution's lens list wins: a lens
+  of a module that is on which the list leaves out is not offered (as before), and `drishti.py doors` lists it under warnings
+  (`warning: hidden by the lens list ...`), never as a red; `doctor --acceptance` shows it as a warning line. Name the lens in the list to offer it.
 - **`PLAY <MEASURE>` opens any module's playground.** A plugin route declares `playground: <MEASURE>` (or a list); a module's older word
   `<MEASURE>PLAY` (`CVAPLAY`, `CCRPLAY`) declares its measure and stays its alias. `PLAY` with nothing to open lists the playgrounds open to the
   person (`/playgrounds`), never a word search.

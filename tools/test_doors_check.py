@@ -121,7 +121,7 @@ def _fake_stack(monkeypatch, delete_status):
         raise RuntimeError("a check person's pass failed")
 
     monkeypatch.setattr(d, "Opener", FakeOpener)
-    monkeypatch.setattr(d, "lens_specs", lambda o: {})
+    monkeypatch.setattr(d, "distribution", lambda o: {})
     monkeypatch.setattr(d, "site_role", lambda o, wanted: "viewer")
     monkeypatch.setattr(d, "make_person", lambda admin, user, roles: "pw")
     monkeypatch.setattr(d, "page_lenses", lambda page: [])
@@ -147,3 +147,38 @@ def test_a_check_account_that_is_not_deleted_is_a_red_row(monkeypatch):
     red = [r for r in t.reds() if r["kind"] == "cleanup"]
     assert {r["door"] for r in red} == {d.CHECK_PREFIX + n for n in ("admin", "role", "none")}
     assert all(r["http"] == 500 for r in red)
+
+
+def test_a_lens_the_list_hides_is_a_warning_never_a_red():
+    t = d.Table()
+    d.hidden_lenses(t, {"id": "drishti.banking", "all": False, "lenses": {"offered": ["risk"], "hidden": ["sa_cva_py", "sa_ccr_py"]}}, True)
+    t.add("admin", "banking", "home", "risk", "/home/risk", True, 200)
+    assert not t.reds() and [r["door"] for r in t.warnings()] == ["sa_cva_py", "sa_ccr_py"]
+    assert all(r["ok"] and r["state"] == "warning: hidden by the lens list drishti.lenses (distribution drishti.banking)" for r in t.warnings())
+    out = d.render(t)
+    assert "warnings (2, not red):" in out and "[WARN] admin" in out and "[RED]" not in out
+    assert out.splitlines()[-1].startswith("PASS doors: 3 of 3 open, 2 warnings")
+    j = d.as_json(t)
+    assert j["reds"] == 0 and [r["door"] for r in j["warnings"]] == ["sa_cva_py", "sa_ccr_py"] and len(j["rows"]) == 3
+    none = d.Table()
+    d.hidden_lenses(none, {}, False)
+    assert not none.warnings() and none.rows[0]["state"].startswith("skipped: no token secret")
+
+
+def test_doctor_does_not_count_a_warning_as_a_red():
+    import doctor
+
+    class Runner:
+        @staticmethod
+        def role_of(env):
+            return ""
+
+        @staticmethod
+        def run(*a, **k):
+            t = d.Table()
+            d.hidden_lenses(t, {"id": "drishti.banking", "lenses": {"hidden": ["sa_cva_py"]}}, True)
+            return t
+
+    out = doctor.module_doors("http://c", "http://s", "admin", "p", env={}, runner=Runner)
+    assert not [a for a in out if a["level"] == "fail"] and any(a["level"] == "ok" for a in out)
+    assert [a["name"] for a in out if a["level"] == "warn"] == ["door sa_cva_py lens sa_cva_py"]

@@ -1512,8 +1512,10 @@ for a person it is meant for, and say in the gate's words why not for anyone els
 - **One name rule.** A Home and a lens are named by `HomeIds` (letters, digits, `_` and `-`, starting with a letter): a role's name
   (`risk-manager`) or a module's own, named like the module (`market_data`, `sa_cva_py`). A module id is `ModuleIds`. No other pattern judges
   these names, in the server or the console (`core/ids.py` is the console's one mirror); the guard tests fail on any other.
-- **A module's own Home and lens come with it.** A Home named like its one module is offered to everyone the module is offered to; a lens named
-  like its module is offered while the module is on (unless its file says `offered-by-default: false`).
+- **A module's own Home comes with it; its lens follows the list.** A Home named like its one module is offered to everyone the module is
+  offered to. A lens is offered as `drishti.lenses` (or the distribution's `lenses: offered`) says: with `default`, every lens of the modules
+  that are on; with a list, only the lenses it names. A lens of a module that is on which the list leaves out is not offered; the check shows
+  it as a warning (name it in the list to offer it).
 - **Playgrounds: `PLAY <MEASURE>`.** A route of `plugin.yaml` declares `playground: <MEASURE>` (or a list, `[SACVA, CVA]`); a page route whose
   word is `<MEASURE>PLAY` declares that measure. `PLAY <MEASURE>` opens it for anyone the module is drawn for; `PLAY` with nothing to open
   lists the playgrounds (`/playgrounds`).
@@ -1521,6 +1523,7 @@ for a person it is meant for, and say in the gate's words why not for anyone els
   run them, and no pack or module may take them.
 - **The check.** `python tools/drishti.py doors [--json FILE]` opens every door the running stack offers, as the administrator, an ordinary
   role and a person with no role (short-lived check accounts it makes and removes; needs `DRISHTI_TOKEN_SECRET`), and exits 1 on any red.
+  A lens the lens list hides is a warning row (`warning: hidden by the lens list ...`), listed apart and never a red.
   It enumerates what the server answers: a module declares nothing for it. `doctor --acceptance` runs it as the kernel step "module doors".
 
 ## 8. The Module SDK and the developer path

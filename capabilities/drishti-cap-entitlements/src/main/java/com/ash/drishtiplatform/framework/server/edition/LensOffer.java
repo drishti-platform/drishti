@@ -24,14 +24,21 @@ import java.util.Set;
 /**
  * The lenses a server offers (docs/architecture/LENSES.md): {@code drishti.lenses}, where the word {@value #DEFAULT_WORD} stands for every
  * lens of the modules that are on (a lens file {@code config/lenses/<module>/<lens>.yaml} whose module is on, offered by the registry when
- * it declares the lens, and not marked {@code offered-by-default: false} in that file). A module's own lens (named like the module) is offered
- * whenever its module is on, whatever the list names. A lens named that cannot be offered never stops
+ * it declares the lens, and not marked {@code offered-by-default: false} in that file). A lens named that cannot be offered never stops
  * the start: it is left out, and each one is a problem in words (why, and how to fix it) for the start-up log (ERROR) and Admin → Health.
+ * The list wins: a lens of a module that is on, which the list leaves out, is not offered; it is told in {@code hidden} (the doors check
+ * shows it as a warning), never offered behind the list's back.
  *
  * @param names    the lenses offered, in order, each once
  * @param problems one line per lens named that is not offered
+ * @param hidden   the lenses the default word would offer that the list leaves out, in name order (empty when the list holds the word)
  */
-public record LensOffer(List<String> names, List<String> problems) {
+public record LensOffer(List<String> names, List<String> problems, List<String> hidden) {
+
+    /** The lenses offered and the problems, nothing hidden. */
+    public LensOffer(List<String> names, List<String> problems) {
+        this(names, problems, List.of());
+    }
 
     /** The value of {@code drishti.lenses} that means "the lenses of the modules that are on" (application.yaml's default). */
     public static final String DEFAULT_WORD = "default";
@@ -57,11 +64,6 @@ public record LensOffer(List<String> names, List<String> problems) {
 
         /** Whether its file says {@code offered-by-default: false} (a lens a distribution or a profile names, not the default). */
         boolean offDefault(String name);
-
-        /** The module whose folder holds the lens file ({@code config/lenses/<module>/}, or the module's own {@code lenses/}); empty for none. */
-        default String owner(String name) {
-            return "";
-        }
     }
 
     /** Whether a lens can be offered: the registry offers it, or (declared nowhere) its file's module is on. */
@@ -97,9 +99,8 @@ public record LensOffer(List<String> names, List<String> problems) {
                         + " or leave drishti.lenses at 'default' (the lenses of the modules that are on)");
             }
         }
-        // a module's own lens (named like the module, in its own folder) comes with the module: offered whenever the module is on, whatever the
-        // list names (a distribution written before the module was installed), unless its file says offered-by-default: false
-        c.files().stream().filter(n -> n.equals(c.owner(n)) && c.fileModuleOn(n) && available(n, c) && !c.offDefault(n)).forEach(out::add);
-        return new LensOffer(List.copyOf(out), List.copyOf(problems));
+        // what the list leaves out of the lenses the default word would offer: told, not offered
+        List<String> hidden = c.files().stream().filter(n -> !out.contains(n) && c.fileModuleOn(n) && available(n, c) && !c.offDefault(n)).toList();
+        return new LensOffer(List.copyOf(out), List.copyOf(problems), hidden);
     }
 }

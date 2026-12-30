@@ -44,7 +44,7 @@
   {% for h in page.holds %}
   <div class="dq-banner" role="alert" data-dq-hold="{{ h.id }}">
     <p><b>⛔ Held</b> since {{ h.placedAtLocal or h.placedAt }} by {{ ('the rule ' ~ h.rule) if h.rule else h.placedBy }}: {{ h.reason }}.
-      Pages and VaR builds still work and carry the Held mark; official results of this date wait.
+      Pages and engine builds still work and carry the Held mark; official results of this date wait.
       {% if h.state == 'releasing' %}<br><span class="st-warn">⚠ A release is waiting for approval in <a href="{{ BASE }}/approvals?group=data">Approvals</a>.</span>{% endif %}</p>
     {% if h.state == 'held' %}<button type="button" class="dq-btn danger" data-dq-release="{{ h.id }}" data-dq-hold-words="Placed {{ h.placedAtLocal or h.placedAt }} by {{ ('the rule ' ~ h.rule) if h.rule else h.placedBy }} ({{ h.reason }})">Release…</button>{% endif %}
   </div>

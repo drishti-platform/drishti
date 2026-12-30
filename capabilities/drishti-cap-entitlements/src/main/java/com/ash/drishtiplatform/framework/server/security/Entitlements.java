@@ -72,7 +72,8 @@ public final class Entitlements {
 
     /**
      * Whether a person's node grants limit what they see of a kind: true when an engine that reads the kind gives them grants that are not
-     * every node (the engine host registers it; none: no engine, so no grants).
+     * every node (the engine host registers it; none: no engine, so no grants). Set once, from KernelEngines' constructor: there is one engine
+     * host per server, so one writer; a second call replaces the first (last writer wins).
      */
     public void nodeLimits(java.util.function.BiPredicate<Principal, String> limits) {
         this.nodeLimits = limits;

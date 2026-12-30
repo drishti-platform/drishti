@@ -18,7 +18,7 @@
 
 The chart's map kind and its view: a choropleth of the world, then a country's first-level regions, with the ranking and table modes, the breadcrumb, the drill and Explain on a place
 
-Bundle `elements/drishti-chart-maps/drishti_chart_maps.js`, global `Drishti.elements.chart_maps`, declarations `elements/drishti-chart-maps/drishti-chart-maps.d.ts`; layer 5, stability [stable](../POLICY.md#stability-tiers), since 3.7.0, bundle 36,852 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-chart-maps/drishti_chart_maps.js`, global `Drishti.elements.chart_maps`, declarations `elements/drishti-chart-maps/drishti-chart-maps.d.ts`; layer 5, stability [stable](../POLICY.md#stability-tiers), since 3.7.0, bundle 37,108 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|

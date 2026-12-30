@@ -1,6 +1,6 @@
 {
   "bytes": {
-    "css": 208570,
+    "css": 208601,
     "js": 119086,
     "js_gzip": 44083
   },
@@ -13,8 +13,8 @@
       "integrity": "sha384-pOTatvyunmHjfwFn4q1cf/7PB0ZzoLd/cLyE8Uh3O1qWsCELlOwY2qAPi3YCKvDl"
     },
     "drishti-render.css": {
-      "bytes": 208570,
-      "integrity": "sha384-k1g6/iaHHFQbQ0QsOpbrNrCQEJ6ZgM7XHZdVKuGmM2vlBfACyv8xzwYW/UapNQQ1"
+      "bytes": 208601,
+      "integrity": "sha384-SvNVm4ecEFNep3YAgqIMegRlG+QfLfJci2vqQWwgB8BIglRNkId5nT7acDn4a/uP"
     },
     "drishti-render.d.ts": {
       "bytes": 12315,

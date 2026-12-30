@@ -18,7 +18,7 @@
 
 The tree: hierarchies as an org chart, a sunburst and an icicle (the indented tree with measures is drawn by drishti-tree-grid); expand and collapse, search with breadcrumbs, measures on nodes with non-additive ones (◆) asked of the server and never summed, Explain, re-parenting in an edit mode that proposes the move for four eyes, the outline of an authoring screen (marks, a hiding filter, a designer's selection followed both ways, moves by drag or Alt+arrows), export, keyboard and ARIA
 
-Bundle `elements/drishti-tree-core/drishti_tree_core.js`, global `Drishti.elements.tree_core`, declarations `elements/drishti-tree-core/drishti-tree-core.d.ts`; layer 3, stability [stable](../POLICY.md#stability-tiers), since 3.7.0, bundle 94,210 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-tree-core/drishti_tree_core.js`, global `Drishti.elements.tree_core`, declarations `elements/drishti-tree-core/drishti-tree-core.d.ts`; layer 3, stability [stable](../POLICY.md#stability-tiers), since 3.7.0, bundle 94,546 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|
@@ -1030,16 +1030,16 @@ What a drawing needs: the model, the theme, the formatter of each measure, the v
 
 | Name | Type | Meaning |
 |---|---|---|
-| `model` | `import('./drishti_tree-model.js').HierarchyModel` |  |
-| `theme` | `import('../../drishti-visual/src/drishti_index.js').VisualTheme` |  |
+| `model` | `import('./drishti_tree-model.js').HierarchyModel` | the hierarchy and its figures |
+| `theme` | `import('../../drishti-visual/src/drishti_index.js').VisualTheme` | the colours of the page |
 | `text` | `function(string, *): string` | a measure's figure as text (field, value) |
-| `selected` | `?string` |  |
+| `selected` | `?string` | the id of the selected node, or null |
 | `hits` | `Set&lt;string&gt;` | the search's matches |
 | `colourBy` | `?string` | the measure whose bar's status colours a node (else its kind) |
 | `shown` | `string[]` | the measures a box shows |
 | `sizeBy` | `?string` | the additive measure of the partition |
 | `focus` | `?string` | the partition's centre |
-| `editing` | `boolean` |  |
+| `editing` | `boolean` | true while a move proposal is being made |
 | `[status]` | `{field: string, tones: Object&lt;string, string&gt;}` | where a node's status word is and its tones (the chip beside the label) |
 | `[sizes]` | `Object` | OrgSizes |
 
@@ -1065,8 +1065,8 @@ What the host's loadChildren hook is given.
 | Name | Type | Meaning |
 |---|---|---|
 | `id` | `string` | the node's id |
-| `label` | `string` |  |
-| `kind` | `string` |  |
+| `label` | `string` | the node's words |
+| `kind` | `string` | the node's type |
 | `path` | `string[]` | the ids from the top |
 | `data` | `Object` | the node's own row |
 
@@ -1087,10 +1087,10 @@ A slice of the partition: a node's share of the whole, from a0 up to (not includ
 
 | Name | Type | Meaning |
 |---|---|---|
-| `id` | `string` |  |
-| `a0` | `number` |  |
-| `a1` | `number` |  |
-| `depth` | `number` |  |
+| `id` | `string` | the node's id |
+| `a0` | `number` | where the slice starts |
+| `a1` | `number` | where the slice ends |
+| `depth` | `number` | the ring: 0 for the focus |
 | `value` | `number` | the node's size (its leaves' figures added up) |
 
 ### `TreeMeasure` : `Object`
@@ -1114,11 +1114,11 @@ A node of the hierarchy.
 
 | Name | Type | Meaning |
 |---|---|---|
-| `id` | `string` |  |
-| `label` | `string` |  |
+| `id` | `string` | a unique name for the node |
+| `label` | `string` | the words shown |
 | `kind` | `string` | its type (a level's name: division, desk, book ...) |
-| `parent` | `?TreeNode` |  |
-| `children` | `TreeNode[]` |  |
+| `parent` | `?TreeNode` | the node above, or null at a root |
+| `children` | `TreeNode[]` | the nodes below |
 | `also` | `string[]` | further parents' ids (a DAG), shown, never walked |
 | `depth` | `number` | 0 at the root |
 | `values` | `Object&lt;string, *&gt;` | the measures' figures by field (the data's, the host's answers and the roll-ups) |
@@ -1135,15 +1135,15 @@ How a hierarchy is read.
 |---|---|---|
 | `[rows]` | `Object[]` | rows naming their parent (parentField), or each with a path (pathField or getPath) |
 | `[root]` | `Object` | nested: a node with its children (childrenField) |
-| `[idField='id']` | `string` |  |
-| `[parentField='parent']` | `string` |  |
-| `[labelField='label']` | `string` |  |
-| `[kindField='kind']` | `string` |  |
-| `[childrenField='children']` | `string` |  |
+| `[idField='id']` | `string` | the row field holding the node's id |
+| `[parentField='parent']` | `string` | the row field naming the parent's id |
+| `[labelField='label']` | `string` | the row field holding the words shown |
+| `[kindField='kind']` | `string` | the row field holding the node's type |
+| `[childrenField='children']` | `string` | the field of a nested node holding its children |
 | `[alsoField='also']` | `string` | further parents' ids (a DAG) |
 | `[getPath]` | `function(Object): string[]` | a row's path of ids or names from the top (instead of parentField) |
 | `[lazyField='lazy']` | `string` | a row's field that is true when the node has children the host gives later (addChildren) |
-| `[measures]` | `TreeMeasure[]` |  |
+| `[measures]` | `TreeMeasure[]` | the figures: field, words, format and how they add up |
 
 ### `OutlineNode` : `Object`
 
@@ -1151,11 +1151,11 @@ A nested node of an outline (OutlineOptions.nodes).
 
 | Name | Type | Meaning |
 |---|---|---|
-| `id` | `string` |  |
-| `label` | `string` |  |
+| `id` | `string` | a unique name for the node |
+| `label` | `string` | the words shown |
 | `[detail]` | `string` | a short note after the label (its kind, "opens on a click"): a muted mark |
 | `[icon]` | `string` | the classes of an icon before the label |
-| `[children]` | `OutlineNode[]` |  |
+| `[children]` | `OutlineNode[]` | the nodes below |
 | `[fixed]` | `boolean` | cannot be dragged (a heading, a "drop here" row: still a place to drop on) |
 | `[cls]` | `string` | more classes on its row (the host's look: a drop row, a heading) |
 | `[attrs]` | `Object&lt;string, string&gt;` | the host's own data-* attributes on its row (its selectors: data-panel="trades"); other names are left out, the row's role and state stay the outline's |
@@ -1166,8 +1166,8 @@ A mark after a node's label.
 
 | Name | Type | Meaning |
 |---|---|---|
-| `text` | `string` |  |
-| `[tone='muted']` | `('muted'\|'accent'\|'link'\|'good'\|'warn'\|'bad')` |  |
+| `text` | `string` | the words of the mark |
+| `[tone='muted']` | `('muted'\|'accent'\|'link'\|'good'\|'warn'\|'bad')` | its colour |
 | `[badge=false]` | `boolean` | drawn as a pill (a role, a state) rather than plain words |
 | `[title]` | `string` | the words on hover (the reason, the whole text of a clipped mark) |
 | `[mono=false]` | `boolean` | in the monospace face (a type, an example value) |
@@ -1183,10 +1183,10 @@ A small button after a node's line.
 |---|---|---|
 | `label` | `string` | its words (a screen reader's name; the text when no icon) |
 | `[text]` | `string` | what it shows (default: the label) |
-| `[title]` | `string` |  |
-| `[disabled]` | `boolean` |  |
+| `[title]` | `string` | the words on hover |
+| `[disabled]` | `boolean` | drawn but not clickable |
 | `[attrs]` | `Object&lt;string, string&gt;` | the host's data-* attributes |
-| `run` | `function(import('./drishti_tree-model.js').TreeNode): void` |  |
+| `run` | `function(import('./drishti_tree-model.js').TreeNode): void` | what a click does, given the node |
 
 ### `OutlineOptions` : `Object`
 
@@ -1198,7 +1198,7 @@ The options of an outline.
 | `[nodes]` | `OutlineNode[]` | or the hierarchy as nested nodes (a designer's structure); neither: an empty outline (setNodes later) |
 | `[title='Node']` | `string` | the grid's heading |
 | `[label]` | `string` | its name for a screen reader (default: the title) |
-| `[density='compact']` | `('comfortable'\|'compact'\|'terminal')` |  |
+| `[density='compact']` | `('comfortable'\|'compact'\|'terminal')` | how tight the rows are |
 | `[labelWidth=480]` | `number` | the width of the node's column (its marks included); a narrower panel scrolls across |
 | `[openDepth=-1]` | `number` | nodes open down to this depth at the start (-1: all) |
 | `[fitRows=24]` | `number` | the tree as tall as its rows, up to this many (then it scrolls) |
@@ -1238,13 +1238,13 @@ The options of a tree.
 | Name | Type | Meaning |
 |---|---|---|
 | `data` | `import('./drishti_tree-model.js').HierarchySource` | the hierarchy (rows with parents, a nested root, or paths) and its measures |
-| `[mode='grid']` | `('grid'\|'org'\|'sunburst'\|'icicle')` |  |
-| `[density='compact']` | `('comfortable'\|'compact'\|'terminal')` |  |
+| `[mode='grid']` | `('grid'\|'org'\|'sunburst'\|'icicle')` | how the hierarchy is drawn: tree grid, org chart, sunburst or icicle |
+| `[density='compact']` | `('comfortable'\|'compact'\|'terminal')` | how tight the rows are |
 | `[title]` | `string` | the tree's name (the grid's first heading, the status line) |
 | `[label]` | `string` | its name for a screen reader (default: the title) |
 | `[modes]` | `string[]` | the modes the toolbar offers (default all four; one: no switch) |
 | `[serverMeasures]` | `function(Array&lt;{id: string, path: string[], fields: string[]}&gt;): Promise&lt;Array&lt;{id: string, values: Object}&gt;&gt;` | the non-additive figures of the nodes that lack them, asked of the host (debounced), never computed here |
-| `[serverDebounceMs=60]` | `number` |  |
+| `[serverDebounceMs=60]` | `number` | how long to wait before asking the host for figures, in milliseconds |
 | `[explain]` | `function(Object): Promise&lt;*&gt;` | the Explain hook: given a node's context ({id, label, kind, path, field, measure, value, text, additive, values, childSum}), the explanation (drishti-core's ExplainResult, words or a node) |
 | `[link]` | `{channel: string, bus: Object}` | share the selection on drishti-core's bus (a grid, a chart, a graph on the channel) |
 | `[editable=false]` | `boolean` | offer the edit mode (✎ Edit (propose)): moves become one proposal for four eyes |

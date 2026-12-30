@@ -35,7 +35,10 @@ import java.util.function.Function;
 public final class NodeGrants {
 
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(NodeGrants.class);
-    /** The roles already logged as listed without a usable node ({@code <from>.<role>}): one line each, not one per request. */
+    /**
+     * The roles already logged as listed without a usable node ({@code <from>.<role>}): one line each, not one per request. It only grows, one
+     * entry per such role of the site's settings (a handful at most), for the life of the process; a role fixed in the settings is not told again.
+     */
     private static final java.util.Set<String> TOLD = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     private NodeGrants() {

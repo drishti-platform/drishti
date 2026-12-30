@@ -70,7 +70,15 @@
       const E = Drishti.elements;
       const server = new E.events_mock.MockServer({ address: null });
       const events = E.events_link.connect(server);
+      const badge = host.appendChild(document.createElement('span'));
+      const stopBadge = E.events_link.statusBadge(badge, events);
+      let inspector = null;
+      host.appendChild(E.inputs_core.button(document, { label: 'Open the inspector', action: 'inspect', onClick: () => {
+        if (inspector && !inspector.closed) { inspector.close(); }
+        events.inspect().then((i) => { inspector = i; });
+      } }));
       const figures = host.appendChild(document.createElement('p'));
+      figures.setAttribute('data-figures', '');
       const box = host.appendChild(document.createElement('div'));
       const rows = Array.from({ length: 500 }, (unused, i) => ({ ID: 'I' + (1000 + i), BID: 10 + (i % 97), N: 0 }));
       let stop = null;
@@ -94,9 +102,13 @@
             server.publish('ticks.' + r.ID, { type: 'transaction', update: [Object.assign({}, r)] }, { key: r.ID, retain: false });
           }
         });
-        timer = setInterval(() => { figures.textContent = 'Sent ' + sent.toLocaleString('en-US') + ' messages'; }, 500);
+        timer = setInterval(() => { figures.textContent = 'Sent ' + sent.toLocaleString('en-US') + ' messages'; figures.setAttribute('data-sent', String(sent)); }, 500);
       });
-      return { ready, destroy: () => { gone = true; clearInterval(timer); if (stop) { stop(); } if (pipe) { pipe.stop(); } events.destroy(); server.close(); host.textContent = ''; } };
+      return { ready, destroy: () => {
+        gone = true; clearInterval(timer); stopBadge();
+        if (inspector && !inspector.closed) { inspector.close(); }
+        if (stop) { stop(); } if (pipe) { pipe.stop(); } events.destroy(); server.close(); host.textContent = '';
+      } };
     })]));
 
   demos.push(ev('events-chat', 'Chat', 'drishti_events-hub.js',
@@ -158,17 +170,20 @@
       const badge = add(host, 'span');
       const stopBadge = E.events_link.statusBadge(badge, events);
       const bar = add(host, 'p');
+      const waiting = document.createElement('output');
+      waiting.setAttribute('data-waiting', '');
       const took = add(host, 'ol');
       took.setAttribute('aria-label', 'What the server took');
       events.on('notes.>', (m) => { add(took, 'li', m.data.text); });
       let n = 0;
-      [['Network off', () => { server.partition(1e12); }], ['Network on', () => { server.partition(0); events.reconnect(); }],
-        ['Make an edit', () => { n += 1; events.publish('notes.edit', { text: 'edit ' + n }, { queue: 'persist' }).catch(() => undefined); /* silent: the badge shows what waits */ }]].forEach((b) => {
-        const button = add(bar, 'button', b[0]);
-        button.type = 'button';
-        button.addEventListener('click', b[1]);
+      const edit = () => { n += 1; events.publish('notes.edit', { text: 'edit ' + n }, { queue: 'persist' }).catch(() => undefined); /* silent: the badge shows what waits */ };
+      [['Network off', 'off', () => { server.partition(1e12); }], ['Network on', 'on', () => { server.partition(0); events.reconnect(); }],
+        ['Make five edits', 'edits', () => { for (let i = 0; i < 5; i += 1) { edit(); } }]].forEach((b) => {
+        bar.appendChild(E.inputs_core.button(document, { label: b[0], action: b[1], onClick: b[2] }));
       });
-      return { destroy: () => { stopBadge(); events.destroy(); server.close(); host.textContent = ''; } };
+      bar.appendChild(waiting);
+      const tick = setInterval(() => { const m = events.metrics(); waiting.textContent = ((m.outbox && m.outbox.count) || 0) + ' waiting'; }, 250);
+      return { destroy: () => { clearInterval(tick); stopBadge(); events.destroy(); server.close(); host.textContent = ''; } };
     })]));
 
   demos.push(ev('events-faults', 'Unreliable network', 'drishti_sequence.js',

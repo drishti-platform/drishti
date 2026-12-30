@@ -18,11 +18,11 @@
 
 The grid's optional tools, moved out of the view: find in the grid, the batch editing bar, the set filter panel and the advanced filter builder; a lazy part the grid asks for the first time each is used
 
-Bundle `elements/drishti-grid-tools/drishti_grid_tools.js`, global `Drishti.elements.grid_tools`, declarations `elements/drishti-grid-tools/drishti-grid-tools.d.ts`; layer 3, stability [stable](../POLICY.md#stability-tiers), since 4.0.0, bundle 35,723 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-grid-tools/drishti_grid_tools.js`, global `Drishti.elements.grid_tools`, declarations `elements/drishti-grid-tools/drishti-grid-tools.d.ts`; layer 3, stability [stable](../POLICY.md#stability-tiers), since 4.0.0, bundle 36,165 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|
-| Requires | [`drishti-kernel`](drishti-kernel.md), [`drishti-grid-model`](drishti-grid-model.md) |
+| Requires | [`drishti-kernel`](drishti-kernel.md), [`drishti-grid-model`](drishti-grid-model.md), [`drishti-kits`](drishti-kits.md) |
 | Provides | `grid.tools`: `find`, `batch`, `setfilter`, `advanced`, `spans`, `align`, `frameworks` |
 
 ## drishti_tools-find.js
@@ -169,18 +169,18 @@ Returns `?string`: the event name, or null when the prop is no event handler.
 
 ### `bindGrid(el, s)`
 
-Binds &lt;drishti-grid&gt; to options, attributes and event handlers (the one place the three adapters share).
+Binds the drishti-grid element to options, attributes and event handlers. Earlier spelling of bindElement (drishti-kits); works until 6.0.0.
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `el` | `HTMLElement` | the &lt;drishti-grid&gt; element |
+| `el` | `HTMLElement` | the drishti-grid element |
 | `[s]` | `{options: Object, layout: string, density: string, on: Object&lt;string, Function&gt;}` | the state to show |
 
 Returns `{set: function(Object): void, release: function(): void}`: set(state) applies a changed state (listeners are swapped, options are set only when they changed).
 
 ### `reactGrid(React)`
 
-The React component: reactGrid(React) gives a function component taking options, layout, density, className, style and onCellClicked, onSelectionChanged ... (every on + grid event name); a ref gives the &lt;drishti-grid&gt; element (its .grid once drishti:ready fired).
+The React component of the drishti-grid element. Earlier spelling of reactKit(React).DrishtiGrid (drishti-kits); works until 6.0.0.
 
 | Parameter | Type | Meaning |
 |---|---|---|
@@ -190,7 +190,7 @@ Returns `Function`.
 
 ### `vueGrid(Vue, events)`
 
-The Vue 3 component: vueGrid(Vue) gives a component with props options, layout, density; it re-emits every grid event under its kebab name (@cell-clicked) with the event's detail.
+The Vue 3 component of the drishti-grid element, re-emitting the given grid events under their kebab names (@cell-clicked) with the detail; it exposes element() and grid(). Earlier spelling of vueComponent(Vue, tag, { events }) (drishti-kits); works until 6.0.0.
 
 | Parameter | Type | Meaning |
 |---|---|---|
@@ -201,7 +201,7 @@ Returns `Object`.
 
 ### `angularGrid(el, zoneRun)`
 
-The Angular binding: an Angular directive cannot be written without Angular's decorators, so this gives the function the application's own directive calls: angularGrid(elementRef.nativeElement, zoneRun) returns {set(state), release()}. In a standalone component: add CUSTOM_ELEMENTS_SCHEMA, put &lt;drishti-grid #g&gt;&lt;/drishti-grid&gt; in the template and call set in ngAfterViewInit and ngOnChanges; zoneRun wraps each handler (NgZone.run) when given.
+The Angular binding of the drishti-grid element: angularGrid(elementRef.nativeElement, zoneRun) returns {set(state), release()}; zoneRun wraps each handler (NgZone.run) when given. Earlier spelling of bindElement(el, values, { run }) (drishti-kits); works until 6.0.0.
 
 | Parameter | Type | Meaning |
 |---|---|---|

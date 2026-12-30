@@ -153,6 +153,11 @@ public final class TableBuilder {
                 }
                 if (types == null) {
                     create(c, stage, cols, cols.stream().map(x -> ColumnBatch.Type.TEXT).toList(), false);       // no rows: an empty partition
+                } else {
+                    int fixed = correct(c, stage, cols, types, sources.overrides(t.kind(), cols.stream().map(Dataset.Column::path).toList(), resolved));
+                    if (fixed > 0) {
+                        how += " with " + fixed + " corrected cell" + (fixed == 1 ? "" : "s") + " (write-back)";
+                    }
                 }
             } else {
                 how = "records";
@@ -244,6 +249,64 @@ public final class TableBuilder {
     }
 
     // ---- staging -----------------------------------------------------------------------------------------------------
+
+    /**
+     * Write-back's corrections laid into a table staged from a scan (a scan reads the source's files, as they are): one update per corrected
+     * cell, by the row's id, so the partition holds the values every other route shows. Returns the cells set.
+     */
+    static int correct(Connection c, String stage, List<Dataset.Column> cols, List<ColumnBatch.Type> types,
+            com.ash.drishtiplatform.framework.engine.source.Overrides laid) throws java.sql.SQLException {
+        if (laid.isEmpty()) {
+            return 0;
+        }
+        int n = 0;
+        for (int i = 0; i < cols.size(); i++) {
+            String path = com.ash.drishtiplatform.framework.engine.source.Overrides.plain(cols.get(i).path());
+            ColumnBatch.Type type = types.get(i);
+            try (java.sql.PreparedStatement u = c.prepareStatement("UPDATE " + stage + " SET c" + i + " = ? WHERE \"id\" = ?")) {
+                boolean any = false;
+                for (Map.Entry<String, Map<String, Object>> e : laid.values().entrySet()) {
+                    if (!e.getValue().containsKey(path)) {
+                        continue;
+                    }
+                    Object v = e.getValue().get(path);
+                    switch (type) {
+                        case NUMBER -> {
+                            Double d = v instanceof Number x ? x.doubleValue() : null;
+                            if (d == null && v != null) {
+                                try {
+                                    d = Double.valueOf(String.valueOf(v).trim());
+                                } catch (NumberFormatException ex) {
+                                    d = null;                 // text that is not a number: no value, as a scan writes it
+                                }
+                            }
+                            if (d == null) {
+                                u.setNull(1, java.sql.Types.DOUBLE);
+                            } else {
+                                u.setDouble(1, d);
+                            }
+                        }
+                        case BOOLEAN -> {
+                            if (v == null) {
+                                u.setNull(1, java.sql.Types.BOOLEAN);
+                            } else {
+                                u.setBoolean(1, v instanceof Boolean x ? x : Boolean.parseBoolean(String.valueOf(v)));
+                            }
+                        }
+                        case TEXT -> u.setString(1, com.ash.drishtiplatform.framework.engine.source.Overrides.text(v));
+                    }
+                    u.setString(2, e.getKey());
+                    u.addBatch();
+                    any = true;
+                    n++;
+                }
+                if (any) {
+                    u.executeBatch();
+                }
+            }
+        }
+        return n;
+    }
 
     private static void create(Connection c, String stage, List<Dataset.Column> cols, List<ColumnBatch.Type> types, boolean each) throws java.sql.SQLException {
         StringBuilder sql = new StringBuilder("CREATE TABLE " + stage + " (\"id\" VARCHAR");

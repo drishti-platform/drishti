@@ -301,8 +301,14 @@ public class DataViewService {
             RowSink sink) throws IOException {
         Set<String> numeric = new LinkedHashSet<>();
         ds.columns().stream().filter(Column::numeric).forEach(c -> numeric.add(c.name()));
+        // write-back's corrections: the scan reads the source's files, so each corrected row is patched by its id, and a line on a corrected
+        // field is checked on each row here (never pushed to the source, which would test the source's value)
+        com.ash.drishtiplatform.framework.engine.source.Overrides laid = router.overrides(ds.kind(), paths,
+                date == null ? com.ash.drishtiplatform.api.AsOf.LATEST : com.ash.drishtiplatform.api.AsOf.of(date));
+        java.util.Set<String> corrected = laid.paths();
         // a line on the key when the key is not a column is checked on each row only (the read gives the key as the row's id)
-        List<ScanRequest.Filter> filters = push ? sel.pushable(numeric).stream().filter(f -> paths.contains(f.path())).toList() : List.of();
+        List<ScanRequest.Filter> filters = push ? sel.pushable(numeric).stream().filter(f -> paths.contains(f.path()))
+                .filter(f -> !corrected.contains(com.ash.drishtiplatform.framework.engine.source.Overrides.plain(f.path()))).toList() : List.of();
         ScanRequest req = new ScanRequest(ds.kind(), paths, filters, date, date, batchRows);
         Optional<ArrowScan> opened;
         try {
@@ -333,6 +339,13 @@ public class DataViewService {
                     }
                     if (ds.key() != null && !row.containsKey(ds.key())) {
                         row.put(ds.key(), b.ids()[r]);
+                    }
+                    if (!corrected.isEmpty() && laid.has(b.ids()[r])) {
+                        for (Map.Entry<String, Object> e : laid.of(b.ids()[r]).entrySet()) {
+                            if (row.containsKey(e.getKey())) {
+                                row.put(e.getKey(), e.getValue());
+                            }
+                        }
                     }
                     if (!sel.matches(row::get)) {
                         continue;

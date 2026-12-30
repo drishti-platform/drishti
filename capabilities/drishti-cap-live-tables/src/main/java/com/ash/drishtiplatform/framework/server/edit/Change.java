@@ -51,11 +51,13 @@ import java.util.Map;
  * @param origin where it was made: {@code sutra}, {@code panel}, {@code draft}, the page's {@code pageKind}/{@code pageId}, the rows'
  *     path {@code rows} and key field {@code rowKey} (a form's record shown as a row of another page), {@code mode}
  * @param override true when the person chose "Apply mine anyway" on a conflict (needs the override role)
+ * @param approvedBy who approved it and when, in order, copied in when the last approval releases it to its lane (empty for a change
+ *     that needed none): what a form's {@code save.stamp} writes, read from the change itself, so a replay or a forwarded apply writes the same
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record Change(String id, String key, String kind, String entity, LocalDate businessDate, List<Item> items, Long basedOn,
         String target, String connector, String command, Map<String, Object> params, String reason, String by, Instant at, int approvals,
-        Map<String, String> origin, boolean override) {
+        Map<String, String> origin, boolean override, @JsonInclude(JsonInclude.Include.NON_EMPTY) List<Approval> approvedBy) {
 
     static final ObjectMapper JSON = new ObjectMapper().registerModule(new JavaTimeModule())
             .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
@@ -69,7 +71,18 @@ public record Change(String id, String key, String kind, String entity, LocalDat
      */
     public record Item(String path, Object from, Object to) {}
 
+    /** One approval as the change carries it: who, and when. */
+    public record Approval(String by, Instant at) {}
+
+    /** A change with no approvals copied in (one being submitted, or one that needs none). */
+    public Change(String id, String key, String kind, String entity, LocalDate businessDate, List<Item> items, Long basedOn,
+            String target, String connector, String command, Map<String, Object> params, String reason, String by, Instant at, int approvals,
+            Map<String, String> origin, boolean override) {
+        this(id, key, kind, entity, businessDate, items, basedOn, target, connector, command, params, reason, by, at, approvals, origin, override, null);
+    }
+
     public Change {
+        approvedBy = approvedBy == null ? List.of() : List.copyOf(approvedBy);
         items = items == null ? List.of() : List.copyOf(items);
         params = params == null ? Map.of() : java.util.Collections.unmodifiableMap(new LinkedHashMap<>(params));
         origin = origin == null ? Map.of() : java.util.Collections.unmodifiableMap(new LinkedHashMap<>(origin));
@@ -90,7 +103,14 @@ public record Change(String id, String key, String kind, String entity, LocalDat
     }
 
     public Change withApprovals(int n) {
-        return new Change(id, key, kind, entity, businessDate, items, basedOn, target, connector, command, params, reason, by, at, n, origin, override);
+        return new Change(id, key, kind, entity, businessDate, items, basedOn, target, connector, command, params, reason, by, at, n, origin, override,
+                approvedBy);
+    }
+
+    /** The change with its approvals copied in (when the last one releases it to its lane). */
+    public Change withApprovedBy(List<Approval> list) {
+        return new Change(id, key, kind, entity, businessDate, items, basedOn, target, connector, command, params, reason, by, at, approvals, origin, override,
+                list);
     }
 
     public String json() {

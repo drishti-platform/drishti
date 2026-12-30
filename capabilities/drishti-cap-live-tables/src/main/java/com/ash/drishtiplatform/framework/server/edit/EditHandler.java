@@ -19,6 +19,8 @@ import com.ash.drishtiplatform.api.AsOf;
 import com.ash.drishtiplatform.api.DataNode;
 import com.ash.drishtiplatform.api.EntityDocument;
 import com.ash.drishtiplatform.api.EntityRef;
+import com.ash.drishtiplatform.api.error.ErrorCode;
+import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.framework.engine.source.SourceRouter;
 import com.ash.drishtiplatform.framework.identity.AuditLog;
 import com.ash.drishtiplatform.rachana.model.Form;
@@ -36,6 +38,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.CompletionException;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import org.slf4j.Logger;
@@ -111,7 +114,13 @@ public final class EditHandler implements Lanes.Applier {
             end(row, node, epoch, EditLog.REFUSED, refusal, 0);
             return;
         }
-        DataNode now = current(c);
+        DataNode now;
+        try {
+            now = current(c);
+        } catch (DrishtiException e) {
+            end(row, node, epoch, EditLog.REFUSED, e.getMessage(), 0);
+            return;
+        }
         List<Map<String, Object>> moved = moved(c, now);
         if (!moved.isEmpty() && !c.override()) {
             end(row, node, epoch, EditLog.CONFLICTED, conflictWords(moved), 0);
@@ -125,9 +134,12 @@ public final class EditHandler implements Lanes.Applier {
         Instant at = Instant.now();
         boolean source = "source".equals(c.target());
         long[] version = {0};
+        // the form's save.stamp (who approved, when) as ordinary items of the same target, in the same transaction; never conflict-checked
+        List<Change.Item> writes = new ArrayList<>(c.items());
+        writes.addAll(stamps(c, rules));
         log.finish(row, node, epoch, EditLog.APPLIED, moved.isEmpty() ? null : "applied over a newer value (Apply mine anyway): " + conflictWords(moved),
                 source ? EditLog.CMD_PENDING : null, cn -> {
-                    for (Change.Item it : c.items()) {
+                    for (Change.Item it : writes) {
                         Object was = now == null ? null : EditPaths.get(now, it.path()).unwrap();
                         if ("owned".equals(c.target())) {
                             records.owned(cn, new EditRecords.Owned(c.kind(), c.entity(), it.path(), it.to(), c.id(), c.by(), at));
@@ -149,6 +161,31 @@ public final class EditHandler implements Lanes.Applier {
         audit.record(c.by(), "edit-applied", c.key(), c.id() + " lane " + row.lane() + " seq " + row.seq() + ": " + c.target()
                 + (source ? " (command " + c.command() + " pending at " + c.connector() + ")" : "") + ", " + itemsWords(c, p) + (c.override() ? ", over a newer value" : ""));
         tell(row, EditLog.APPLIED, null, version[0]);
+    }
+
+    /**
+     * The items a form's {@code save.stamp} adds when the change was approved: {@code by} the approvers in order (joined by {@code , }),
+     * {@code at} the instant of the last approval, {@code status} its approved value (C-2: never a client's). Read from the change ({@link Change#approvedBy}), so a replay writes the same; none when
+     * the change needed no approval or the form stamps nothing.
+     */
+    static List<Change.Item> stamps(Change c, List<EditableFields.Rule> rules) {
+        if (c.approvedBy().isEmpty() || rules.isEmpty() || rules.get(0).save() == null || rules.get(0).save().stamp() == null) {
+            return List.of();
+        }
+        Form.Stamp stamp = rules.get(0).save().stamp();
+        List<Change.Item> out = new ArrayList<>();
+        if (stamp.by() != null) {
+            out.add(new Change.Item(EditPaths.ofField(stamp.by()), null,
+                    String.join(", ", c.approvedBy().stream().map(Change.Approval::by).filter(Objects::nonNull).toList())));
+        }
+        Instant last = c.approvedBy().stream().map(Change.Approval::at).filter(Objects::nonNull).max(Instant::compareTo).orElse(null);
+        if (stamp.at() != null && last != null) {
+            out.add(new Change.Item(EditPaths.ofField(stamp.at()), null, last.toString()));
+        }
+        if (stamp.status() != null && stamp.statusValue() != null) {
+            out.add(new Change.Item(EditPaths.ofField(stamp.status()), null, stamp.statusValue()));   // the status an approval gives: server-set
+        }
+        return out;
     }
 
     /**
@@ -256,7 +293,20 @@ public final class EditHandler implements Lanes.Applier {
         return out;
     }
 
-    /** The record as it is now, overlays and owned values laid over it; null when no source holds it. */
+    /** Whether a failed read says only that the record is not there to read, not that it could not be read. */
+    private static boolean notHeld(RuntimeException e) {
+        Throwable t = e instanceof CompletionException && e.getCause() != null ? e.getCause() : e;
+        if (!(t instanceof DrishtiException d) || "StandInNotHeld".equals(t.getClass().getSimpleName())) {
+            return false;
+        }
+        return d.errorCode() == ErrorCode.ENTITY_NOT_FOUND || d.errorCode() == ErrorCode.CONNECTOR_NOT_CONFIGURED
+                || d.errorCode() == ErrorCode.NO_SOURCE_FOR_KIND && String.valueOf(d.getMessage()).contains("no source serves kind");
+    }
+
+    /**
+     * The record as it is now, overlays and owned values laid over it; null when no source holds it. A record that cannot be read is
+     * refused: a rule with an empty operand would hold, and a change must not pass on values nobody saw.
+     */
     DataNode current(Change c) {
         AsOf asOf = c.businessDate().equals(today.get()) ? AsOf.LATEST : AsOf.of(c.businessDate());
         String rows = c.origin("rows");
@@ -282,7 +332,11 @@ public final class EditHandler implements Lanes.Applier {
                 return d.data();
             }
         } catch (RuntimeException e) {
-            LOG.debug("write-back: {} is not readable from a source ({}); checking against the overlays and owned values", c.key(), e.getMessage());
+            if (!notHeld(e)) {
+                LOG.warn("write-back: {} could not be read: {}", c.key(), e.getMessage());
+                throw new DrishtiException(ErrorCode.EDIT_REFUSED, c.key() + " could not be read, so the change cannot be checked: try again");
+            }
+            LOG.debug("write-back: {} is not held by a source ({}); checking against the overlays and owned values", c.key(), e.getMessage());
         }
         Map<String, Object> mine = new LinkedHashMap<>();
         DataNode out = DataNode.of(mine);

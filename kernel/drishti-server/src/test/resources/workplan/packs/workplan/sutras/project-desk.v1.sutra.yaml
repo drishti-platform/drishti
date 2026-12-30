@@ -61,6 +61,7 @@ panels:
         target: overlay
         approval: one
         reason: required
+        stamp: { by: APPROVED_BY, at: APPROVED_AT }   # who approved, and when: set by the server as the change is released
       steps: [ { id: who, label: Who }, { id: what, label: What }, { id: check, label: Check } ]
       fields:
         - { id: task_id, label: Task, bind: TASK_ID, readonly: true, reason: "set by the tracker", new: false }

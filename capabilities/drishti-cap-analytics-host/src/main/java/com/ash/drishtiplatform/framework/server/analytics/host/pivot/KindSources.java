@@ -228,6 +228,10 @@ public final class KindSources implements TabularSource.Resolver {
         List<String> dates = d.dated() ? data.dates(source).stream().map(LocalDate::toString).toList() : List.of();
         boolean memoryOnly = com.ash.drishtiplatform.framework.server.security.RetentionHolder.current().memoryOnly(source);
         com.ash.drishtiplatform.api.LakeFiles lake = memoryOnly ? null : lake(d, day, fields, p);
+        // write-back's corrections of the fields read: the direct lake route reads the files as they are, so they are laid over in its SQL
+        com.ash.drishtiplatform.framework.engine.source.Overrides laid = lake == null ? com.ash.drishtiplatform.framework.engine.source.Overrides.NONE
+                : router.overrides(d.kind(), fields.stream().map(PivotProvider.Field::name).toList(),
+                        day == null ? com.ash.drishtiplatform.api.AsOf.LATEST : com.ash.drishtiplatform.api.AsOf.of(day));
         long estimate = -1;
         if (lake == null) {
             try {
@@ -250,7 +254,7 @@ public final class KindSources implements TabularSource.Resolver {
         if (!docs.isEmpty()) {
             fields.addAll(DocView.engineFields(docs, docTypes));
         }
-        return new Kind(d, day, fields, maskedNames.size(), fullVersion, table, dates, memoryOnly, p, lake, estimate, docs, promoted);
+        return new Kind(d, day, fields, maskedNames.size(), fullVersion, table, dates, memoryOnly, p, lake, estimate, docs, promoted, laid);
     }
 
     /**
@@ -317,10 +321,13 @@ public final class KindSources implements TabularSource.Resolver {
         final long estimate;
         final Map<String, DocPath> docs;
         final java.util.Set<String> promoted;
+        /** Write-back's corrections of the fields, laid over the lake files' columns in the relation's SQL (empty: none). */
+        final com.ash.drishtiplatform.framework.engine.source.Overrides laid;
 
         Kind(DataViewService.Dataset d, LocalDate day, List<PivotProvider.Field> fields, int masked, String version, String table,
                 List<String> dates, boolean memoryOnly, Principal p, com.ash.drishtiplatform.api.LakeFiles lake, long estimate, Map<String, DocPath> docs,
-                java.util.Set<String> promoted) {
+                java.util.Set<String> promoted, com.ash.drishtiplatform.framework.engine.source.Overrides laid) {
+            this.laid = laid;
             this.docs = docs;
             this.promoted = promoted;
             this.lake = lake;
@@ -426,7 +433,8 @@ public final class KindSources implements TabularSource.Resolver {
         /** A plan is read file by file only on the direct lake route and only when it reads no document path (those are staged whole). */
         @Override
         public boolean parted(com.ash.drishtiplatform.api.analytics.preview.AggregationPlan plan) {
-            return lake != null && !readsDocuments(plan);
+            // a part's rollup is kept per file; corrections change no file, so a corrected kind is read whole, with them laid over
+            return lake != null && laid.isEmpty() && !readsDocuments(plan);
         }
 
         private boolean readsDocuments(com.ash.drishtiplatform.api.analytics.preview.AggregationPlan plan) {
@@ -537,7 +545,7 @@ public final class KindSources implements TabularSource.Resolver {
          */
         @Override
         public List<com.ash.drishtiplatform.engines.analytics.rollup.RollupSource.Part> parts() {
-            if (lake == null) {
+            if (lake == null || !laid.isEmpty()) {
                 return List.of();
             }
             List<com.ash.drishtiplatform.engines.analytics.rollup.RollupSource.Part> out = new ArrayList<>();
@@ -577,14 +585,17 @@ public final class KindSources implements TabularSource.Resolver {
         }
 
         private Relation lakeRelation(List<String> paths) {
-            List<String> cols = new ArrayList<>();
+            List<CorrectedColumns.Col> cols = new ArrayList<>();
             for (PivotProvider.Field f : fields) {
                 String phys = f.name().equals(d.key()) && !lake.columns().containsKey(f.name()) ? lake.idColumn() : lake.columns().get(f.name());
-                cols.add(DuckDbExecutor.quote(phys) + " AS " + DuckDbExecutor.quote(f.name()));
+                cols.add(new CorrectedColumns.Col(f.name(), phys));
             }
             List<String> files = paths.stream().map(x -> "'" + x.replace("'", "''") + "'").toList();
-            return new Relation("(SELECT " + (cols.isEmpty() ? "1 AS \"_\"" : String.join(", ", cols)) + " FROM read_parquet([" + String.join(", ", files)
-                    + "], union_by_name = true))", List.of(), null, List.of());
+            String from = "read_parquet([" + String.join(", ", files) + "], union_by_name = true)";
+            // write-back's corrections joined by the row's id, each cast to its column's own type in the files (a date stays a date)
+            List<CorrectedColumns.Col> fixed = CorrectedColumns.corrected(cols, d.key(), laid);
+            Map<String, String> types = fixed.isEmpty() ? Map.of() : CorrectedColumns.types(exec, fixed, from);
+            return new Relation(CorrectedColumns.select(cols, d.key(), lake.idColumn(), from, laid, types), List.of(), null, List.of());
         }
 
         private void stage(DuckDbExecutor e) {

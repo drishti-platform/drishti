@@ -60,7 +60,24 @@ public interface SourceGateway extends com.ash.drishtiplatform.framework.server.
             }
             v.add(p.manifest().name() + "=" + d.get());
         }
-        return v.isEmpty() ? null : String.join(",", v);
+        if (v.isEmpty()) {
+            return null;
+        }
+        String edits = editRevision(kind);
+        if ("?".equals(edits)) {
+            return null;                                       // the corrections cannot be read: a stored layer is not trusted
+        }
+        return String.join(",", v) + (edits.isEmpty() ? "" : ",edits=" + edits);
+    }
+
+    /** The kind's write-back revision (empty while nothing was ever written to it): a stored layer built before a correction is stale. */
+    default String editRevision(String kind) {
+        return "";
+    }
+
+    /** The values write-back lays over the kind on the date for these paths (null: all), patched into a table built from a scan. */
+    default com.ash.drishtiplatform.framework.engine.source.Overrides overrides(String kind, java.util.Collection<String> paths, LocalDate date) {
+        return com.ash.drishtiplatform.framework.engine.source.Overrides.NONE;
     }
 
     /**

@@ -46,6 +46,8 @@ import java.util.concurrent.atomic.AtomicReference;
  */
 public final class SourceRouter implements com.ash.drishtiplatform.framework.common.LiveSettings {
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(SourceRouter.class);
+
     private final SourceRegistry registry;
     private final SourcesProperties props;
     /** Kind to connector, as the site and the loaded packs set it; swapped whole when packs change their routes. */
@@ -445,6 +447,43 @@ public final class SourceRouter implements com.ash.drishtiplatform.framework.com
     }
 
     private volatile DocumentLayer layer = DocumentLayer.NONE;
+
+    /**
+     * The values write-back lays over the kind on the date, for a route that reads columns, vectors, files or the whole kind's documents
+     * ({@link Overrides}); the {@code paths} asked only (null: every path). {@link Overrides#NONE} while nothing is laid over the kind.
+     * When the layer cannot be read the read is refused ({@link CorrectionsUnreadable}): such a route never computes on the source's
+     * uncorrected values. Only a single record's read ({@link #fetch}) falls back to the source's values, and its note says so.
+     */
+    public Overrides overrides(String kind, java.util.Collection<String> paths, AsOf asOf) {
+        DocumentLayer l = layer;
+        if (l == DocumentLayer.NONE) {
+            return Overrides.NONE;
+        }
+        try {
+            Overrides o = l.overrides(kind, paths, asOf == null ? AsOf.LATEST : asOf);
+            return o == null ? Overrides.NONE : o;
+        } catch (CorrectionsUnreadable e) {
+            throw e;
+        } catch (RuntimeException e) {
+            log.warn("write-back: the corrections of {} could not be read ({}); the read is refused", kind, e.getMessage());
+            throw new CorrectionsUnreadable(kind, e);
+        }
+    }
+
+    /** The kind's write-back revision ({@link DocumentLayer#revision}): empty while nothing was ever written to it. */
+    public String editRevision(String kind) {
+        DocumentLayer l = layer;
+        if (l == DocumentLayer.NONE) {
+            return "";
+        }
+        try {
+            String r = l.revision(kind);
+            return r == null ? "" : r;
+        } catch (RuntimeException e) {
+            log.warn("write-back: the revision of {} could not be read: {}", kind, e.getMessage());
+            return "?";
+        }
+    }
 
     /** Installs what is laid over every document read and every tick (write-back's overlays); {@link DocumentLayer#NONE} removes it. */
     public void layer(DocumentLayer l) {
@@ -1233,11 +1272,16 @@ public final class SourceRouter implements com.ash.drishtiplatform.framework.com
      * having given nothing, when the first source cannot read so; a later one that cannot is an {@link IllegalStateException}
      * (some documents were given: the caller starts again entity by entity).
      */
-    public boolean documents(String kind, AsOf asOf, java.util.function.Consumer<EntityDocument> sink) {
+    public boolean documents(String kind, AsOf asOf, java.util.function.Consumer<EntityDocument> reader) {
         List<SourcePlugin> sources = wholeKindSources(kind, asOf);
         if (sources.isEmpty()) {
             return false;
         }
+        // write-back's corrections, as on every read route: only the records that have one are laid over (one read of the kind's rows)
+        DocumentLayer l = layer;
+        Overrides laid = overrides(kind, null, asOf);
+        java.util.function.Consumer<EntityDocument> sink = laid.isEmpty() ? reader
+                : d -> reader.accept(d != null && laid.has(d.ref().id()) ? l.apply(d, asOf) : d);
         boolean given = false;
         for (SourcePlugin p : sources) {
             if (refusesKnownAt(p, asOf, coverage(p, kind, asOf))) {
@@ -1291,7 +1335,8 @@ public final class SourceRouter implements com.ash.drishtiplatform.framework.com
      */
     /**
      * The kind's data files on a date when one source holds the whole kind and can hand them over (the pivot engine's direct lake route,
-     * docs/architecture/ARCHITECTURE.md section 26.4); empty otherwise. Reads no data file.
+     * docs/architecture/ARCHITECTURE.md section 26.4); empty otherwise. Reads no data file. The files hold the source's values: the
+     * consumer lays {@link #overrides} over them by key after the scan (the pivot does so in its SQL).
      */
     public Optional<com.ash.drishtiplatform.api.LakeFiles> lakeFiles(String kind, AsOf asOf) {
         List<SourcePlugin> sources = wholeKindSources(kind, asOf);
@@ -1338,6 +1383,13 @@ public final class SourceRouter implements com.ash.drishtiplatform.framework.com
             }
             out.append(out.isEmpty() ? "" : "|").append(p.manifest().name()).append('=').append(v.get());
         }
+        String edits = editRevision(kind);
+        if ("?".equals(edits)) {
+            return Optional.empty();                          // the corrections cannot be read: no version, so nothing cached is trusted
+        }
+        if (!edits.isEmpty()) {
+            out.append("|edits=").append(edits);             // an applied or withdrawn correction is a new version of the data read
+        }
         return Optional.of(out.toString());
     }
 
@@ -1354,6 +1406,16 @@ public final class SourceRouter implements com.ash.drishtiplatform.framework.com
      * that is only slow is not: documents are read instead, which may still answer exactly).
      */
     public Optional<com.ash.drishtiplatform.api.ColumnSet> columns(String kind, java.util.Collection<String> paths, AsOf asOf, Duration budget,
+            SourceFailures failures) {
+        Optional<com.ash.drishtiplatform.api.ColumnSet> got = columnsRead(kind, paths, asOf, budget, failures);
+        if (got.isEmpty()) {
+            return got;
+        }
+        Overrides laid = overrides(kind, paths, asOf);       // write-back's corrections, patched cell by cell (the set stays columnar)
+        return laid.isEmpty() ? got : Optional.of(laid.patch(got.get()));
+    }
+
+    private Optional<com.ash.drishtiplatform.api.ColumnSet> columnsRead(String kind, java.util.Collection<String> paths, AsOf asOf, Duration budget,
             SourceFailures failures) {
         List<SourcePlugin> candidates = candidates(kind);
         if (candidates.isEmpty()) {
@@ -1631,7 +1693,11 @@ public final class SourceRouter implements com.ash.drishtiplatform.framework.com
      * files its statistics show hold none; the caller checks every row it is given.
      */
     public boolean vectors(String kind, String column, List<String> texts, AsOf asOf, com.ash.drishtiplatform.api.KeyRange range,
-            com.ash.drishtiplatform.api.VectorSink sink) throws Exception {
+            com.ash.drishtiplatform.api.VectorSink given) throws Exception {
+        // write-back's corrections of the text columns (a corrected book or desk), patched row by row; engines compute on corrected values
+        Overrides laid = overrides(kind, texts, asOf);
+        com.ash.drishtiplatform.api.VectorSink sink = laid.isEmpty() ? given
+                : (id, values, length, t) -> given.row(id, values, length, laid.patchTexts(id, texts, t));
         for (SourcePlugin p : candidates(kind)) {
             if (p.vectorColumns(kind).contains(column)
                     && (range == null ? p.vectors(kind, column, texts, asOf, sink) : p.vectors(kind, column, texts, asOf, range, sink))) {
@@ -1643,7 +1709,8 @@ public final class SourceRouter implements com.ash.drishtiplatform.framework.com
 
     /**
      * One date of the kind as the engine API's views ({@link com.ash.drishtiplatform.api.BulkRead}: columns and vector columns, mapped on a hot
-     * date) from the first source in routing order that answers; the reader closes it. Empty when none does.
+     * date) from the first source in routing order that answers; the reader closes it. Empty when none does. The views hold the source's
+     * values: the reader lays {@link #overrides} over them by key.
      */
     public Optional<com.ash.drishtiplatform.api.BulkRead> bulk(com.ash.drishtiplatform.api.BulkRequest request) throws Exception {
         for (SourcePlugin p : candidates(request.kind())) {
@@ -1690,7 +1757,10 @@ public final class SourceRouter implements com.ash.drishtiplatform.framework.com
         return Optional.empty();
     }
 
-    /** Column batches of the kind over a date range from the first source in routing order that answers as columns (ARCHITECTURE.md §28 6.1). */
+    /**
+     * Column batches of the kind over a date range from the first source in routing order that answers as columns (ARCHITECTURE.md §28 6.1).
+     * The batches hold the source's values: the reader lays {@link #overrides} over each row by its id, and pushes no filter on a corrected field.
+     */
     public Optional<com.ash.drishtiplatform.api.ArrowScan> scan(com.ash.drishtiplatform.api.ScanRequest request) throws Exception {
         for (SourcePlugin p : candidates(request.kind())) {
             Optional<com.ash.drishtiplatform.api.ArrowScan> s = p.scan(request);

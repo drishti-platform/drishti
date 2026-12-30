@@ -86,11 +86,13 @@ public final class EditRuntime implements AutoCloseable {
         this.records = new EditRecords(ds);
         this.requests = new ChangeRequests(ds);
         this.layer = new EditLayer(records, settings.enabled(), today);
+        layer.changes(id -> log.get(id).map(EditLog.Row::change));     // "How this view was built" names the approvers from the change
         router.layer(layer);
         EditCluster.Plan plan = EditCluster.plan(settings, log.postgres(), clustered, node);
         this.cluster = new EditCluster(runCluster, plan, settings.lanes());
         this.handler = new EditHandler(log, records, fields, principals, entitlements, router, () -> settings, today, audit);
         this.service = new EditService(records, log, requests, fields, entitlements, drafts, audit, () -> settings, today);
+        service.records(handler::current);
         this.feed = new EditFeed(entitlements, service::approver);
         this.triggers = new EditTriggers(log, EditTriggers.hub(), n -> {
             feed.publish(n);

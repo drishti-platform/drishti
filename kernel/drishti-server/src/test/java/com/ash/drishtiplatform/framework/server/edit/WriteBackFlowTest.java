@@ -161,6 +161,18 @@ class WriteBackFlowTest {
         call("POST", "/api/v1/approvals/change/" + id + "/approve", kim, Map.of("comment", "checked against the ticket"), 200);
         JsonNode applied = waitFor(id, "applied", tia);
         assertThat(applied.path("lane").asInt()).isBetween(0, 63);
+        // save.stamp: the approver and the time of the approval written with the change, read back as every route reads corrections
+        com.ash.drishtiplatform.framework.engine.source.Overrides laid = router.overrides("task", null, com.ash.drishtiplatform.api.AsOf.LATEST);
+        assertThat(laid.of(task)).containsEntry("APPROVED_BY", "kim").containsKey("APPROVED_AT").containsKey("ESTIMATE");
+        assertThat(java.time.Instant.parse(String.valueOf(laid.of(task).get("APPROVED_AT")))).isBeforeOrEqualTo(java.time.Instant.now());
+        assertThat(laid.changes()).contains(id);
+        assertThat(router.editRevision("task")).isNotEmpty();
+        // a change that carries a stamped field is refused: the server sets it, never a person; review 4.6: the refusal says why (the stamp
+        // check comes before the form's rule is looked up: a stamp field is bound by no form, so a lookup first answered "not editable")
+        JsonNode stampedRefusal = call("POST", "/api/v1/changes", kim, Map.of("kind", "task", "entity", task, "sutra", "project-desk", "panel", "trades",
+                "reason", "x", "items", List.of(Map.of("field", "APPROVED_BY", "from", "kim", "to", "me"))), 403);
+        assertThat(stampedRefusal.path("code").asText()).isEqualTo("DRS-9302");
+        assertThat(stampedRefusal.path("detail").asText()).contains("APPROVED_BY is set by the server when a change is approved (save.stamp)");
 
         JsonNode rowNow = null;
         for (JsonNode r : tasksForm(as("rae", "reader")).path("rows")) {
@@ -229,6 +241,8 @@ class WriteBackFlowTest {
         String id = sent.path("id").asText();
         call("POST", "/api/v1/approvals/change/" + id + "/approve", kim, Map.of(), 200);
         waitFor(id, "applied", tia);
+        String revisionApplied = router.editRevision("task");
+        assertThat(router.overrides("task", null, com.ash.drishtiplatform.api.AsOf.LATEST).changes()).contains(id);
         assertThat(call("GET", "/api/v1/admin/edits/overlays", ada, null, 200).path("overlays").findValuesAsText("change")).contains(id);
         // refused: not an administrator, and no reason; the overlay stays
         assertThat(call("POST", "/api/v1/admin/edits/overlays/" + id + "/withdraw", tia, Map.of("reason", "x"), 403).path("code").asText()).isEqualTo("DRS-5002");
@@ -240,6 +254,9 @@ class WriteBackFlowTest {
         assertThat(done.path("change").asText()).isEqualTo(id);
         assertThat(done.path("withdrawn").asInt()).isGreaterThanOrEqualTo(1);
         assertThat(call("GET", "/api/v1/admin/edits/overlays", ada, null, 200).path("overlays").findValuesAsText("change")).doesNotContain(id);
+        // the withdrawal moves the kind's revision (so its data version: nothing cached with the correction is served) and lays nothing over
+        assertThat(router.editRevision("task")).isNotEmpty().isNotEqualTo(revisionApplied);
+        assertThat(router.overrides("task", null, com.ash.drishtiplatform.api.AsOf.LATEST).changes()).doesNotContain(id);
         JsonNode after = null;
         for (JsonNode r : tasksForm(rae()).path("rows")) {
             if (task.equals(r.path("key").asText())) {
@@ -253,6 +270,40 @@ class WriteBackFlowTest {
         // a second withdrawal has nothing to withdraw
         JsonNode again = call("POST", "/api/v1/admin/edits/overlays/" + id + "/withdraw", ada, Map.of("reason", "again"), 404);
         assertThat(again.path("code").asText()).startsWith("DRS-");
+    }
+
+    @Test
+    void aChangeNamedFieldByFieldThatBreaksTheFormsRulesIsRefusedAtSubmit() throws Exception {
+        String tia = as("tia", "planner");
+        JsonNode row = tasksForm(tia).path("rows").get(0);
+        Map<String, Object> over = Map.of("kind", "task", "entity", row.path("key").asText(), "reason", "x", "sutra", "project-desk", "panel", "trades",
+                "items", List.of(Map.of("field", "ESTIMATE", "from", row.path("values").path("estimate").decimalValue(), "to", 40_000),
+                        Map.of("field", "COMMENT", "to", "")));
+        var refused = mvc.perform(post("/api/v1/changes").header("Authorization", tia).contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(over))).andReturn().getResponse();
+        assertThat(refused.getStatus()).isEqualTo(422);
+        assertThat(refused.getContentAsString(StandardCharsets.UTF_8)).contains("above the project ceiling");
+    }
+
+    /** The draft says the task has a comment; the record has none: the rules read the record. */
+    @Test
+    void aDraftCannotPassTheRulesOnWhatItSaysTheRecordHeld() throws Exception {
+        String tia = as("tia", "planner");
+        JsonNode row = null;
+        for (JsonNode r : tasksForm(tia).path("rows")) {
+            if (row == null && r.path("values").path("comment").asText("").isBlank()) {
+                row = r;
+            }
+        }
+        assertThat(row).isNotNull();
+        String task = row.path("key").asText();
+        JsonNode draft = call("POST", "/api/v1/drafts", tia, Map.of("kind", "project-tasks", "id", "PRJ-ATLAS", "sutra", "project-desk",
+                "panel", "trades", "mode", "edit", "records", List.of(Map.of("record", task, "values", Map.of("estimate", 40_000),
+                        "was", Map.of("task_id", task, "comment", "agreed", "estimate", row.path("values").path("estimate").decimalValue())))), 201);
+        var refused = mvc.perform(post("/api/v1/changes").header("Authorization", tia).contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("draft", draft.path("draft").asText(), "reason", "x")))).andReturn().getResponse();
+        assertThat(refused.getStatus()).isEqualTo(422);
+        assertThat(refused.getContentAsString(StandardCharsets.UTF_8)).contains("above the project ceiling");
     }
 
     @Test

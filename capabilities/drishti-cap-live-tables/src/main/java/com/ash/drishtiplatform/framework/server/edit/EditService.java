@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.edit;
 
+import com.ash.drishtiplatform.api.DataNode;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.framework.identity.AuditLog;
@@ -35,6 +36,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
@@ -70,6 +72,7 @@ public final class EditService {
     }
 
     private final EditRecords records;
+    private Function<Change, DataNode> now;
     private final EditLog log;
     private final ChangeRequests requests;
     private final EditableFields fields;
@@ -94,6 +97,11 @@ public final class EditService {
         this.audit = audit;
         this.settings = settings;
         this.today = today;
+    }
+
+    /** The record a change is about, as it is now: what the form's rules of a change named field by field are checked on. */
+    void records(Function<Change, DataNode> now) {
+        this.now = now;
     }
 
     public void appender(Appender a) {
@@ -188,6 +196,9 @@ public final class EditService {
         List<Change> out = body.hasNonNull("draft") ? fromDraft(p, body) : List.of(explicit(p, body));
         for (Change c : out) {
             check(p, c);
+            if (!"new".equals(c.origin("mode"))) {
+                formRules(c);                // on the record itself: a draft's "was" is the client's word
+            }
         }
         return out;
     }
@@ -213,6 +224,9 @@ public final class EditService {
                 throw new DrishtiException(ErrorCode.BAD_REQUEST, "an item names a field (NOTIONAL) or a path ($.NOTIONAL), not '" + path + "'");
             }
             String bind = EditPaths.field(path);
+            if (fields.stamped(kind).contains(bind)) {
+                throw refused(p, kind + ":" + entity, stampedWords(bind));
+            }
             EditableFields.Rule r = fields.find(kind, bind, sutra, panel).orElseThrow(() -> refused(p, kind + ":" + entity,
                     bind + " of " + kind + " is not editable: no Sutra's form with save: names it"));
             if (first == null) {
@@ -350,6 +364,26 @@ public final class EditService {
                 text(body, "reason"), p.user(), Instant.now(), needed, origin, body.path("override").asBoolean(false));
     }
 
+    private static String stampedWords(String field) {
+        return field + " is set by the server when a change is approved (save.stamp): a change never carries it";
+    }
+
+    /** The form's rules on the record with the change applied: refused now, not after somebody has approved it. */
+    private void formRules(Change c) {
+        if (now == null) {
+            return;
+        }
+        List<EditableFields.Rule> rules = c.items().stream()
+                .map(i -> fields.find(c.kind(), EditPaths.field(i.path()), c.origin("sutra"), c.origin("panel")).orElseThrow()).toList();
+        if (rules.get(0).form().rules().isEmpty()) {
+            return;                          // nothing needs the record
+        }
+        String invalid = EditHandler.invalid(c, rules, now.apply(c), today.get());
+        if (invalid != null) {
+            throw new DrishtiException(ErrorCode.FORM_INVALID, invalid);
+        }
+    }
+
     /** The submit-time checks (they run again at apply time). */
     private void check(Principal p, Change c) {
         EditSettings s = settings.get();
@@ -361,7 +395,13 @@ public final class EditService {
                     throw refused(p, c.key(), f + " is hidden for you: a change can never carry a masked field");
                 }
             }
-            EditableFields.Rule r = fields.find(c.kind(), EditPaths.field(it.path()), c.origin("sutra"), c.origin("panel")).orElseThrow();
+            // a stamp field is bound by no form: refused before the form's rule is looked up, so the caller gets this, not "no such field"
+            if (fields.stamped(c.kind()).contains(EditPaths.field(it.path()))) {
+                throw refused(p, c.key(), stampedWords(EditPaths.field(it.path())));
+            }
+            String bound = EditPaths.field(it.path());
+            EditableFields.Rule r = fields.find(c.kind(), bound, c.origin("sutra"), c.origin("panel")).orElseThrow(() -> refused(p, c.key(),
+                    bound + " of " + c.kind() + " is not editable: no Sutra's form with save: names it"));
             if (isNew ? !r.form().enterableBy(r.field(), held) : !r.form().editableBy(r.field(), held)) {
                 throw refused(p, c.key(), r.field().label() + " is " + (r.field().readonly() ? "read-only" : "locked: you can view, not change"));
             }
@@ -452,6 +492,14 @@ public final class EditService {
 
     // ------------------------------------------------------------------------------------------------------------ approval
 
+    private static Instant instant(String at) {
+        try {
+            return at == null ? null : Instant.parse(at);
+        } catch (java.time.format.DateTimeParseException e) {
+            return null;
+        }
+    }
+
     /** Approves a change awaiting approval (never your own unless the policy allows it); the last approval needed enqueues it. */
     public Map<String, Object> approve(Principal p, String id, String note) {
         ChangeRequests.Request r = requests.get(id).orElseThrow(() -> new DrishtiException(ErrorCode.EDIT_NOT_FOUND, "no change " + id + " awaits approval"));
@@ -463,7 +511,8 @@ public final class EditService {
         audit.record(p.user(), "edit-approved", r.change().key(), id + ": " + now.approvals().size() + " of " + now.needed());
         Map<String, Object> out = answer(r.change(), now.state());
         if (ChangeRequests.APPROVED.equals(now.state()) && ChangeRequests.AWAITING.equals(r.state())) {
-            long[] at = enqueue(p, r.change());
+            // the approvals go into the change as it is released: a form's save.stamp writes them from the change, never from this table
+            long[] at = enqueue(p, r.change().withApprovedBy(now.approvals().stream().map(a -> new Change.Approval(a.by(), instant(a.at()))).toList()));
             out.put("state", EditLog.QUEUED);
             out.put("lane", at[0]);
             out.put("seq", at[1]);

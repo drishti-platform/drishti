@@ -148,6 +148,8 @@ final class RouterKindData implements KindData {
                     docs.add(d);
                 }
             });
+        } catch (com.ash.drishtiplatform.framework.engine.source.CorrectionsUnreadable e) {
+            throw e;                                                // never an engine input on uncorrected values
         } catch (RuntimeException e) {
             return Optional.empty();
         }
@@ -177,6 +179,8 @@ final class RouterKindData implements KindData {
                 var refs = listing.hits().stream().map(h -> h.ref()).toList();
                 router.fetchAll(refs, budget, asOf(date)).forEach((ref, d) -> docs.put(ref.id(), d));
             }
+        } catch (com.ash.drishtiplatform.framework.engine.source.CorrectionsUnreadable e) {
+            throw e;                                                // never an engine input on uncorrected values
         } catch (RuntimeException e) {
             LOG.warn("engine input: reading {} as documents (field {}) failed: {}", kind, field, e.toString());
             return Optional.empty();
@@ -272,6 +276,12 @@ final class RouterKindData implements KindData {
 
     @Override
     public Optional<HostFile> hostFile(String kind, java.util.List<String> paths, java.util.List<String> vectors, LocalDate date) {
+        if (router.overrides(kind, paths, asOf(date)).touches(paths)) {
+            // the engine would read the source's file as it is: with write-back corrections on the fields it reads, it takes the routes that
+            // lay them over (columns, vectors) instead
+            LOG.info("engine input: {} on {} has write-back corrections on the fields read; no host file (read as columns and vectors)", kind, date);
+            return Optional.empty();
+        }
         try {
             return router.hotFile(new com.ash.drishtiplatform.api.BulkRequest(kind, asOf(date), paths, vectors, null, null, true))
                     .map(f -> new HostFile(f.file(), f.numbers(), f.texts(), f.paths(), f.rows(), f.businessDate(), f::close));
@@ -348,6 +358,8 @@ final class RouterKindData implements KindData {
         if (got.isEmpty()) {
             return false;
         }
+        // write-back's corrections of the text columns, patched row by row (the mapped entry holds the source's values)
+        com.ash.drishtiplatform.framework.engine.source.Overrides laid = router.overrides(kind, texts, asOf(date));
         try (com.ash.drishtiplatform.api.BulkRead b = got.get()) {
             com.ash.drishtiplatform.api.engine.DoubleVectors v = b.doubles(column);
             if (v == null) {
@@ -368,7 +380,7 @@ final class RouterKindData implements KindData {
                 for (int k = 0; k < out.length; k++) {
                     out[k] = b.columns().text(texts.get(k), i);
                 }
-                sink.row(b.id(i), values, n, out);
+                sink.row(b.id(i), values, n, laid.isEmpty() ? out : laid.patchTexts(b.id(i), texts, out));
             }
         }
         return true;

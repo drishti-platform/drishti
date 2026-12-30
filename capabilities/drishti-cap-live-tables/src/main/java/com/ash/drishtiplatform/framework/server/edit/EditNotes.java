@@ -29,6 +29,11 @@ import java.util.List;
 public final class EditNotes {
 
     public static final String LABEL = "Edited here";
+    /**
+     * The line when the corrections could not be read: a single record's read is the one route that falls back to the source's values
+     * (every route that computes on a kind is refused instead), and the page must say so.
+     */
+    public static final String UNREADABLE = "write-back corrections could not be read: the source's values are shown, without any correction";
 
     private EditNotes() {}
 
@@ -41,12 +46,13 @@ public final class EditNotes {
         try {
             line = runtime.layer().note(ref, asOf == null ? null : asOf.businessDate());
         } catch (RuntimeException e) {
-            return v;
+            line = UNREADABLE;                                  // the record read fell back to the source's values: the page says so
         }
         if (line == null) {
             return v;
         }
-        List<ViewModel.PanelView> panels = v.panels().stream().map(pv -> annotate(pv, line)).toList();
+        String said = line;
+        List<ViewModel.PanelView> panels = v.panels().stream().map(pv -> annotate(pv, said)).toList();
         return com.ash.drishtiplatform.framework.engine.rachana.ViewCopies.withPanels(v, panels);
     }
 

@@ -28,6 +28,9 @@
   A generated Troubleshooting page gathers every guide's symptoms. The documents of Rachana, Elements, Modules, the engine API, Lake,
   Tools, Math and the overview decks are copied and listed by their own generated listings under their heads (old addresses kept);
   `config/help.yaml` no longer lists product pages by hand.
+- **A form's rules are checked when a change is submitted, not only when it is applied** (breaking: the answer is 422 at submit). Both a
+  change named field by field and a form's draft are checked on the record as it is now; a change that would be valid only after another,
+  still queued, change is refused. A record that cannot be read is refused.
 
 ## 2.9.11.i14 (2026-12-30; tag `v2.9.11.i_14`)
 

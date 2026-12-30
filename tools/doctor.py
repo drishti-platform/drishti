@@ -643,6 +643,8 @@ def down_words(state: dict | None) -> str:
 
 #: the plugins whose kinds are indexed for search by the connector's layout (the server's SearchScope: the lake plugin and its names, the file store)
 SCOPED_PLUGINS = frozenset({"lake", "delta", "iceberg", "postgres", "aerospike", "files", "memory"})
+
+
 def indexed(kind: str, settings: dict) -> bool | None:
     """The server's SearchScope.indexed over a connector's effective (flattened) settings, as far as the settings decide it:
     ``layout.<kind>.search`` decides when present; a non-empty ``layout.<kind>.type-ahead`` indexes; a layout that names some other kind

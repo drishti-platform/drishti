@@ -23,6 +23,7 @@ import gzip
 import json
 import shutil
 import sys
+import os
 import tempfile
 import threading
 import unittest
@@ -163,9 +164,82 @@ class CaptureMarketTest(unittest.TestCase):
         self.assertEqual(d["SNAPSHOT"], "Snapshot captured 2026-10-17 14:05 UTC from Yahoo Finance")
 
     def test_placeholders_of_a_pack_template_resolve_to_their_defaults(self):
+        os.environ.pop("DRISHTI_NEWS_URL", None)
         self.assertEqual(CM.resolve("${DRISHTI_NEWS_URL:https://news.google.com/rss/search}"), "https://news.google.com/rss/search")
         self.assertEqual(CM.resolve("${drishti.branding.product:Drishti} news connector (sample)"), "Drishti news connector (sample)")
         self.assertEqual(CM.resolve(10), 10)
+        os.environ["DRISHTI_NEWS_URL"] = "https://mirror.example/rss"       # a site's mirror, named in the environment, wins
+        try:
+            self.assertEqual(CM.resolve("${DRISHTI_NEWS_URL:https://news.google.com/rss/search}"), "https://mirror.example/rss")
+        finally:
+            del os.environ["DRISHTI_NEWS_URL"]
+
+
+class DirectCaptureTest(unittest.TestCase):
+    """Without --server the documents come straight from the two Python sources (tools/loaders/news), here against a local stand-in
+    for the web: no server, no jar, no Java."""
+
+    def setUp(self):
+        sys.path.insert(0, str(HERE.parent / "loaders" / "news" / "tests"))
+        import fakeweb
+        self.fake = fakeweb.FakeWeb()
+        self.tmp = Path(tempfile.mkdtemp(prefix="capture-direct-test-"))
+        pack = self.tmp / "packs" / CM.PACK
+        pack.mkdir(parents=True)
+        (pack / "pack.yaml").write_text(
+            "pack: news-and-markets\nconnectors:\n"
+            "  news:\n    plugin: news\n    settings:\n      base-url: ${DRISHTI_NEWS_URL:http://127.0.0.1:9/none}\n      max-items: 2\n"
+            "      retries: 0\n      aliases.Acme: Acme Corp\n"
+            "  yfinance:\n    plugin: yfinance\n    settings:\n      base-url: ${DRISHTI_YFINANCE_URL:http://127.0.0.1:9/none}\n      range: 6mo\n"
+            "      retries: 0\n      timeout-seconds: 1\n", encoding="utf-8")
+        self.td = self.tmp / "testdata"
+        import publicsnap
+        companies = [{"COMPANY_ID": "CO-ACME", "QUOTE_ID": "QUOTE-ACME", "NEWS_ID": "NEWS-Acme", "NEWS_ALL_ID": "NEWS-Acme~all"},
+                     {"COMPANY_ID": "CO-FLAKY", "QUOTE_ID": "QUOTE-FLAKY"}, {"COMPANY_ID": "CO-NOPE", "QUOTE_ID": "QUOTE-NOPE"},
+                     {"COMPANY_ID": "CO-ODD", "QUOTE_ID": "QUOTE-ODD"}]
+        publicsnap.write(self.td, CM.PACK, {"listed-company": {d["COMPANY_ID"]: d for d in companies},
+                                            "news-topic": {"TOPIC-RATES": {"TOPIC_ID": "TOPIC-RATES", "NEWS_ID": "NEWS-interest_rates"}}})
+        os.environ["DRISHTI_NEWS_URL"], os.environ["DRISHTI_YFINANCE_URL"] = self.fake.news_url, self.fake.quote_url
+
+    def tearDown(self):
+        os.environ.pop("DRISHTI_NEWS_URL", None)
+        os.environ.pop("DRISHTI_YFINANCE_URL", None)
+        self.fake.close()
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def test_a_capture_without_a_server_reads_the_python_sources(self):
+        slept: list[float] = []
+        out: list[str] = []
+        a = CM.build_parser().parse_args(["--testdata", str(self.td), "--packs", str(self.tmp / "packs"), "--range", "1y"])
+        code = CM.run(a, say=out.append, sleep=slept.append)
+        text = "\n".join(out)
+        self.assertEqual(code, 2, text)                                    # NOPE is unknown and ODD unreadable: the rest is written
+        self.assertIn("quote QUOTE-NOPE", out[-2] + out[-1] + text)
+        self.assertIn("quote QUOTE-ODD: not captured (the response is not a Yahoo chart answer)", text)
+        self.assertEqual(self.fake.calls["ODD"], 1, "an unreadable answer is not asked for again")
+        self.assertEqual(self.fake.calls["FLAKY"], 3)                      # two 503s: tried again after 5 and 10 s, then captured
+        self.assertEqual([s for s in slept if s in (5, 10, 20)], [5, 10])
+        self.assertTrue(all(s <= 2.0 or s in (5, 10) for s in slept), slept)
+        self.assertIn("health quote: down", text)                          # the last quote asked was the unreadable one
+        self.assertIn("health news: up", text)
+        quotes = [json.loads(x) for x in gzip.decompress(next((self.td / CM.PACK / "quote").glob("quote.*.jsonl.gz")).read_bytes()).decode().splitlines()]
+        self.assertEqual([q["QUOTE_ID"] for q in quotes], ["QUOTE-ACME", "QUOTE-FLAKY"])
+        q = quotes[0]
+        self.assertEqual((q["PRICE"], q["PREVIOUS_CLOSE"], q["HISTORY_RANGE"], q["DAY_RANGE"]), (191.5, 189.0, "1y", "188.90 – 192.30"))
+        self.assertEqual(q["PROVENANCE"]["CACHED_FOR"], "3600 s")
+        self.assertIn("(snapshot captured ", q["AS_OF"])
+        self.assertTrue(q["SNAPSHOT"].endswith("UTC from Yahoo Finance") and "not live" in q["PROVENANCE"]["SNAPSHOT"])
+        news = [json.loads(x) for x in gzip.decompress(next((self.td / CM.PACK / "news").glob("news.*.jsonl.gz")).read_bytes()).decode().splitlines()]
+        self.assertEqual([n["NEWS_ID"] for n in news], ["NEWS-Acme", "NEWS-Acme~all", "NEWS-interest_rates"])
+        self.assertEqual(news[2]["ENTITY"], "interest rates")
+        self.assertEqual((news[0]["COUNT"], news[0]["ALIASES"], news[0]["RELEVANCE_FILTER"], news[1]["RELEVANCE_FILTER"]), (2, ["Acme Corp"], "on", "off"))
+        self.assertEqual(self.fake.calls["Acme"], 1, "the filtered and the unfiltered read share one web call")
+        self.assertTrue(all("(snapshot captured " in n["FETCHED_AT"] and "Google News" in n["SNAPSHOT"] for n in news))
+
+    def test_the_settings_are_the_packs_template(self):
+        s = CM.live_settings(self.tmp / "packs" / CM.PACK, "quote", "5y")
+        self.assertEqual((s["base-url"], s["range"], s["cache-ttl-seconds"], s["retries"]), (self.fake.quote_url, "5y", 3600, 0))
+        self.assertEqual(CM.live_settings(self.tmp / "packs" / CM.PACK, "news")["max-items"], 2)
 
 
 if __name__ == "__main__":

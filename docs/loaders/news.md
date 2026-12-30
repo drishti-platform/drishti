@@ -19,19 +19,20 @@ On Linux write `python3`; on Windows `py -3.13` and `\` in paths. `PY` below sta
 | Feed | What it pulls | Lake | Tables written | Runs (local) | Licence / use |
 |---|---|---|---|---|---|
 | `official-news` | press releases of central banks and regulators (Fed, SEC, US Federal Register, ECB, Bank of Canada, Bank of England, OSFI, Canada Gazette) by RSS or API | `newslake` | `release-source`, `press-release` | daily 19:00 | per publisher, see below |
-| `news-and-markets` | Google News headlines and Yahoo quotes with daily history, through the news and yfinance connectors | `newslake` | `quote`, `news` | daily 07:30 | **internal only** |
+| `news-and-markets` | Google News headlines and Yahoo quotes with daily history, worked out by `headlines.py` and `quotes.py` | `newslake` | `quote`, `news` | daily 07:30 | **internal only** |
 | `gdelt-events` | GDELT 1.0 daily event files reduced to events and tone by country and CAMEO category (about 7 MB zipped a day, streamed, never kept) | `newslake` | `event-country` | daily 04:30 | free with a citation |
 
-Source code: `official_news.py`, `news_and_markets.py`, `gdelt_events.py` in this folder (`countries.json`: ISO3 to country name, Natural
+Source code: `official_news.py`, `news_and_markets.py` (with its two sources `headlines.py` and `quotes.py`, and their shared reader `webread.py`), `gdelt_events.py` in this folder (`countries.json`: ISO3 to country name, Natural
 Earth, public domain). The shared helpers for the public-sector feeds are in [common/](common.md) (`publicsector.py`).
 Each feed is declared in `config/feeds/<feed>.yaml` with a generated page `config/feeds/<feed>.md`.
 
 ## Prerequisites (once)
 
 Python, the server jar and Java 25, and the contact in `DRISHTI_FEEDS_USER_AGENT`: exactly as in
-[external/README.md](external.md#prerequisites-once). No key is needed. `news-and-markets` starts a scratch server from the built
-jar (`options.server: ""`) or talks to a running server whose news and yfinance connectors are on; if that server is secured, set
-`DRISHTI_TOKEN` in the environment.
+[external/README.md](external.md#prerequisites-once). No key is needed. `news-and-markets` reads the web itself with
+`headlines.py` and `quotes.py`: no server is started. Their settings (address, edition, limits, aliases) are the pack's connector
+templates (`pack.yaml`, `connectors.news.settings` and `connectors.yfinance.settings`); `DRISHTI_NEWS_URL` and `DRISHTI_YFINANCE_URL`
+name a mirror. Each source answers `health()` (up, or down with the reason), said at the end of a run.
 
 ## The daily routine
 

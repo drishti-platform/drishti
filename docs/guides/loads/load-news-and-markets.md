@@ -43,7 +43,7 @@ dry run: feed news-and-markets (Listed companies' quotes and headlines (Yahoo Fi
 2026-11-27T19:40:48-05:00 feed dry-run exit=0 feed=news-and-markets date=2026-11-27 files=0 rows=0 seconds=0.2
 ```
 
-The run makes about 90 requests at least 2 seconds apart (3 to 4 minutes) and starts a scratch server from the jar for the connectors (or uses a running server whose news and yfinance connectors are on). The real run therefore was not repeated for this page; it ends with the same closing line as every feed, with the counts of the day:
+The run makes about 90 requests at least 2 seconds apart (3 to 4 minutes) straight from the two Python sources (`quotes.py`, `headlines.py`); no server is started. The real run therefore was not repeated for this page; it ends with the same closing line as every feed, with the counts of the day:
 
 ```text
   loaded quote 2026-11-27: 20 rows into lake newslake (java)

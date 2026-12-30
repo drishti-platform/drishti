@@ -14,14 +14,13 @@
 
 # config/feeds/news-and-markets.yaml: listed companies' quotes (Yahoo Finance) and headlines (Google News). INTERNAL USE ONLY: Yahoo's
 # terms forbid redistributing its prices and the headlines belong to their publishers (docs/guides/WORLD_DATA_GUIDE.md).
-#   python3 tools/drishti.py feed run news-and-markets                        pull through a scratch server, load into newslake
-#   python3 tools/drishti.py feed run news-and-markets --set server=http://localhost:18480    through a running server instead
+#   python3 tools/drishti.py feed run news-and-markets                        pull (tools/loaders/news/quotes.py, headlines.py), load into newslake
 #   python3 tools/drishti.py feed run news-and-markets --snapshot --internal-ok    replace the committed offline snapshot (data/testdata)
 feed: news-and-markets
 title: Listed companies' quotes and headlines (Yahoo Finance, Google News; internal use only)
 description: >-
   Quotes and daily price history of the listed companies the news-and-markets pack follows, and the headlines about them and its
-  topics, captured through Drishti's own live connectors (yfinance, news) so the documents have exactly the pack's shape.
+  topics, worked out by the pack's two Python sources (quotes.py, headlines.py) so the documents have exactly the pack's shape.
 class: news_and_markets.NewsAndMarketsFeed   # tools/loaders/news/news_and_markets.py
 source:
   provider: Yahoo Finance, Google News
@@ -43,7 +42,7 @@ datasets:
   quote: {pack: news-and-markets, kind: quote, key: QUOTE_ID, description: "a listed company's quote and daily history"}
   news:  {pack: news-and-markets, kind: news, key: NEWS_ID, description: "the headlines of a company or topic"}
 options:
-  server: ""                           # empty: a scratch server from the built jar; or a running server's URL
+  server: ""                           # empty: the Python sources; a URL asks that running server's live connectors instead
   args: []
 snapshot:
   note: with --internal-ok, replaces data/testdata/news-and-markets (the committed offline snapshot)

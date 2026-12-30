@@ -188,12 +188,11 @@ python3 tools/drishti.py testdata capture-market            # about four minutes
 python3 tools/drishti.py testdata capture-market --dry-run  # what it would fetch: 20 quotes, 71 news ids
 ```
 
-It starts a scratch server from the jar (its own port, 18977 by default, and folders under `<data>/build/capture-market`, removed at
-the end) with only this pack, the two live connectors on (quote history `--range 1y`) and the lake off, then fetches each document
-through the server's raw endpoint, two seconds apart (`--delay`, never less), trying again after 5, 10, 20 and 40 s on a 429 or a
-server error. `--server URL` uses a server you run instead. It replaces the older snapshot, updates `testdata.yaml` and prints the
+It works each document out with the pack's two Python sources (`tools/loaders/news/quotes.py` and `headlines.py`; no server, no
+jar), with the settings of the pack's connector templates and the quote history over `--range 1y`, two seconds apart (`--delay`,
+never less), trying again after 5, 10, 20 and 40 s on a 429 or a server error, and says each source's health at the end. It replaces the older snapshot, updates `testdata.yaml` and prints the
 sizes; then run `lake demo` and commit `data/testdata`. Exit 0 all captured, 2 some ids missing (the rest written), 1 nothing.
-Guarded by `tools/testdata/test_capture_market.py` (a stub server, never the internet) and `test_testdata.py`.
+Guarded by `tools/testdata/test_capture_market.py` and `tools/loaders/news/tests` (local stand-ins, never the internet) and `test_testdata.py`.
 
 <a id="public-data-us-equities-and-gleif"></a>
 

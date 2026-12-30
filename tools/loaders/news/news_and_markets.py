@@ -20,8 +20,9 @@
     python3 tools/drishti.py feed run news-and-markets --snapshot --internal-ok  replace the committed snapshot in data/testdata
     python3 tools/drishti.py feed run news-and-markets --snapshot -- quote --years 5 --scope TSLA,NVDA,NEWS-TESLA
 
-It wraps tools/testdata/capture_market.py: the documents are fetched through Drishti's own live connectors (a scratch server
-from the built jar, or --server), so they have exactly the shape the pack's Sutras read. Both sources forbid redistribution
+It wraps tools/testdata/capture_market.py: the documents are worked out by the pack's two Python sources (quotes.py and
+headlines.py in this folder), so they have exactly the shape the pack's Sutras read; no server and no Java are needed (--server URL
+asks a running server's live connectors instead). Both sources forbid redistribution
 (Yahoo's terms; headlines belong to their publishers), so they are internal only: the committed data/testdata is written only
 with --internal-ok (the owner chose a committed snapshot for the offline demo machine, 2026-10-17). After a refresh into
 data/testdata, run `python3 tools/drishti.py lake demo`. Guide: docs/guides/WORLD_DATA_GUIDE.md.
@@ -45,11 +46,11 @@ import capture_market as CM  # noqa: E402
 
 PACK = CM.PACK
 COMMITTED = B.ROOT / "data" / "testdata"
-RANGES = (1, 2, 5, 10)          # the history ranges the yfinance connector accepts (years)
+RANGES = (1, 2, 5, 10)          # the history ranges the quote source accepts (years)
 
 
 class Quotes(B.Source):
-    name, title, pack = "quote", "Yahoo Finance quotes and daily history (yfinance connector)", PACK
+    name, title, pack = "quote", "Yahoo Finance quotes and daily history (quotes.py)", PACK
     url, licence = "https://finance.yahoo.com", "Yahoo terms of service: personal use, no redistribution"
     licence_url, use = "https://legal.yahoo.com/us/en/yahoo/terms/otos/index.html", B.INTERNAL
     why_internal = "Yahoo's terms forbid redistributing its prices; kept as a dated demo snapshot only"
@@ -60,7 +61,7 @@ class Quotes(B.Source):
 
 
 class News(B.Source):
-    name, title, pack = "news", "Google News RSS headlines (news connector)", PACK
+    name, title, pack = "news", "Google News RSS headlines (headlines.py)", PACK
     url, licence = "https://news.google.com", "Headlines and links belong to their publishers"
     licence_url, use = "https://policies.google.com/terms", B.INTERNAL
     why_internal = "the headlines belong to their publishers; shown for demonstration only"
@@ -111,7 +112,9 @@ def refresh(a, log=print) -> int:
     if not a.out and not a.internal_ok:
         log(f"note: quotes and headlines may not be redistributed, so the snapshot goes to {out}; --internal-ok replaces data/testdata")
     extra = {s.name: s.ids(run) for s in selected}
-    cap = argparse.Namespace(server=a.server, jar=a.jar, port=a.port, range=history_range(run), delay=a.delay,
+    if getattr(a, "offline", False) and not a.dry_run:
+        raise B.Refusal("refused: offline. Quotes and headlines are read from the web; the lake keeps serving the last snapshot")
+    cap = argparse.Namespace(server=a.server, range=history_range(run), delay=a.delay,
                              only=",".join(s.name for s in selected), testdata=str(out), packs=str(B.ROOT / "config" / "packs"),
                              token_file=a.token_file, dry_run=a.dry_run, quiet=False, extra=extra)
     if a.dry_run:
@@ -124,7 +127,8 @@ def refresh(a, log=print) -> int:
     bad = []
     for s in selected:
         f, n, problems = counts.get(s.name, (None, 0, ["nothing written"]))
-        man.record(s, [f"{a.server or 'scratch server'} /api/v1/entities/{s.name}/<id>/raw"], {"rows": n, "range": cap.range}, out)
+        where = f"{a.server}/api/v1/entities/{s.name}/<id>/raw" if a.server else f"{s.url} ({'quotes' if s.name == 'quote' else 'headlines'}.py)"
+        man.record(s, [where], {"rows": n, "range": cap.range}, out)
         bad += [f"{s.name}: {p}" for p in problems] if not a.no_check else []
         log(f"{s.name}: {n} documents in {f}")
     man.finish(out, [c[0] for c in counts.values()], sys.argv[1:], rc == 0 and not bad)
@@ -136,9 +140,7 @@ def refresh(a, log=print) -> int:
 
 
 def extra_args(r: argparse.ArgumentParser) -> None:
-    r.add_argument("--server", help="a running server with the live connectors on (default: a scratch server from the built jar)")
-    r.add_argument("--jar", help="the exec jar for the scratch server (default: the newest in <home>/lib)")
-    r.add_argument("--port", type=int, default=18977, help="the scratch server's port (default 18977)")
+    r.add_argument("--server", help="ask a running server whose live connectors are on, instead of the Python sources")
     r.add_argument("--delay", type=float, default=2.0, help="seconds between calls, at least 2 (default 2)")
     r.add_argument("--token-file", help="an API token for --server with security on (default DRISHTI_TOKEN)")
 
@@ -164,7 +166,7 @@ import packscript as PS  # noqa: E402
 
 class NewsAndMarketsFeed(PS.PackFeed):
     """`drishti.py feed run news-and-markets`: listed companies' quotes (Yahoo) and headlines (Google News), INTERNAL USE ONLY,
-    captured through Drishti's own live connectors (a scratch server from the built jar, or options.server) and loaded into newslake.
+    worked out by the pack's Python sources (quotes.py, headlines.py; options.server asks a running server instead) and loaded into newslake.
     `--snapshot --internal-ok` replaces the committed offline snapshot in data/testdata."""
     module, pack, prog = sys.modules[__name__], PACK, "news_and_markets.py"
     data_subdir = None

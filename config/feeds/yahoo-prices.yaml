@@ -14,12 +14,12 @@
 
 # config/feeds/yahoo-prices.yaml: daily prices of the US equities companies from Yahoo Finance. INTERNAL USE ONLY: Yahoo's terms forbid
 # redistributing its prices, so this feed is off as shipped and nothing it pulls is ever committed (docs/guides/WORLD_DATA_GUIDE.md).
-#   python3 tools/drishti.py feed run yahoo-prices --set server=http://localhost:18480
-# The prices are read through a running server's us-equities-prices connector (DRISHTI_US_EQUITIES_PRICES_ENABLED=true).
+#   python3 tools/drishti.py feed run yahoo-prices
+# The prices are worked out by tools/loaders/news/quotes.py with the settings of the pack's us-equities-prices template.
 feed: yahoo-prices
 title: Yahoo Finance daily prices of the US equities companies (internal use only)
 description: >-
-  The daily price history of every us-equities company, read through Drishti's own us-equities-prices connector so the documents have
+  The daily price history of every us-equities company, worked out by Drishti's own quotes source so the documents have
   exactly the pack's shape. For internal use only.
 class: us_equities.YahooPricesFeed     # tools/loaders/external/us_equities.py
 source:
@@ -42,5 +42,5 @@ keys:
 datasets:
   price-history: {pack: us-equities, kind: price-history, description: "a company's daily prices"}
 options:
-  server: http://localhost:18480       # the server whose us-equities-prices connector is on
+  server: ""                           # empty: the Python source; a URL asks that running server's connector instead
   args: []

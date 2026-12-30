@@ -113,7 +113,7 @@ feeds:
       - ["--snapshot --internal-ok", "refresh the committed dataset and pack instead (they carry IMF data: internal demos only)"]
   news-and-markets:
     examples:
-      - ["--set server=http://localhost:18480", "through a running server's live connectors instead of a scratch server"]
+      - ["--set server=http://localhost:18480", "through a running server's live connectors instead of the Python sources"]
       - ["--snapshot --internal-ok", "replace the committed snapshot in data/testdata instead (internal demos only), then lake demo"]
   market_data:
     examples:

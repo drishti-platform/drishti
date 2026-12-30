@@ -9,7 +9,7 @@
 
 Yahoo Finance daily prices of the US equities companies (internal use only).
 
-The daily price history of every us-equities company, read through Drishti's own us-equities-prices connector so the documents have exactly the pack's shape. For internal use only.
+The daily price history of every us-equities company, worked out by Drishti's own quotes source so the documents have exactly the pack's shape. For internal use only.
 
 | | |
 |---|---|

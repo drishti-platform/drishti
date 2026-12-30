@@ -17,6 +17,15 @@
 
 ## 2.9.11.i14 (unreleased)
 
+- **News and quotes are worked out in Python.** The headlines of a name (Google News RSS) and the quote and price history of a symbol
+  (Yahoo Finance's chart endpoint) now have Python sources, `tools/loaders/news/headlines.py` and `quotes.py`, with one shared reader
+  (`webread.py`: time and size limits, retries on 429 and 5xx, a small cache, `health()`). They give the documents the
+  news-and-markets and us-equities packs have always had, field for field: the five steps of the headlines (relevance, sources, order,
+  duplicates, limit), the quote, its history, and the returns, volatility, drawdown, beta and correlation. `feed run news-and-markets`,
+  `feed run yahoo-prices` and `testdata capture-market` use them directly, so they start no server and need no built jar for the
+  fetch; `DRISHTI_NEWS_URL` and `DRISHTI_YFINANCE_URL` name a mirror. `--server URL` still asks a running server's connectors.
+  The tests run against local stand-ins for both sites, and check every figure of the committed snapshot (20 quotes, 71 headline
+  documents) against what the Python rules give.
 - **`doctor --acceptance` treats a connector that is off in the settings as skipped, not failed.** A module network feed or other non-store connector that is disabled (its resolved `enabled` false, or offline mode) or not configured shows as `connector <name> skipped: ... off in the settings` (or `not configured`), and a module kind carried only by such feeds is skipped with the connector named; each connector's state is read from `GET /api/v1/admin/connectors`. A store (plugin `lake`, `delta`, `iceberg`, `postgres`, `aerospike`, `files`, `memory`, `duckdb` or `iceberg-external`) is never skipped, whatever its state: one not configured (IDLE) or switched off (for example `DRISHTI_LAKE_ENABLED` false) fails, and the kinds it carries are asked. A connector enabled that failed or did not start, and a connector whose state cannot be read, still fail. The `PASS (kernel only; application check skipped)` label stays for the missing token secret only.
 - **Drill kit follows the engine API and the compute tree.** The drop-in check's recorded host engine API is 0.1.12, the version this host provides; the tools part no longer runs the compute folder, which holds test engines and no Python tests since the compute SDK moved out.
 - **BI catalogue Clear and run Promote work with Elements 5.0.0's form fields.** In Elements 5.0.0 a `<drishti-select>` is itself the form's

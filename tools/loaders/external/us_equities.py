@@ -34,7 +34,8 @@ an index's current members, FILINGS:<n> keeps more recent filings a company, YEA
 CONCEPT:<NAME>=<XBRL tag>[|<tag>...][@<unit>][@instant] another annual XBRL concept. A widened build goes to the data folder;
 --into-pack writes it over the committed pack instead (on purpose only).
 
-Prices (Yahoo Finance, read through the pack's us-equities-prices connector of a running server with it on, --server) are
+Prices (Yahoo Finance, worked out by tools/loaders/news/quotes.py with the settings of the pack's us-equities-prices template;
+--server URL asks a running server's connector instead) are
 internal only: Yahoo's terms forbid redistribution, so they are never written into a committed folder without --internal-ok.
 They are a separate source, never part of the default refresh. Guide: docs/guides/WORLD_DATA_GUIDE.md.
 """
@@ -203,7 +204,7 @@ class Gleif(_Company):
 
 
 class Prices(B.Source):
-    name, title, pack = "prices", "Yahoo Finance daily prices (the pack's us-equities-prices connector)", PACK
+    name, title, pack = "prices", "Yahoo Finance daily prices (quotes.py, the pack's us-equities-prices settings)", PACK
     url, licence = "https://finance.yahoo.com", "Yahoo terms of service: personal use, no redistribution"
     licence_url, use = "https://legal.yahoo.com/us/en/yahoo/terms/otos/index.html", B.INTERNAL
     why_internal = "Yahoo's terms forbid redistributing its prices; the pack ships none and keeps the connector off (internal demos only)"
@@ -217,16 +218,23 @@ class Prices(B.Source):
         return sorted(d.get("PRICE_HISTORY") or f"PX-{d['TICKER']}" for d in _companies(run.pack_dir))
 
     def plan(self, run: B.Run) -> list[str]:
-        server = run.a.server or "<--server>"
-        return [f"{server}/api/v1/entities/{PRICE_KIND}/{i}/raw" for i in self.ids(run)]
+        if not run.a.server:
+            return [f"https://query1.finance.yahoo.com/v8/finance/chart/{i[3:]} (quotes.py)" for i in self.ids(run)]
+        return [f"{run.a.server}/api/v1/entities/{PRICE_KIND}/{i}/raw" for i in self.ids(run)]
 
     def fetch(self, run: B.Run) -> None:
-        if not run.a.server and not run.a.offline:
-            raise B.Refusal("refused: prices are read through the us-equities-prices connector of a running server; start one with "
-                            "DRISHTI_US_EQUITIES_PRICES_ENABLED=true (internal use only) and pass --server URL")
         import capture_market as CM
-        token = Path(run.a.token_file).expanduser().read_text(encoding="utf-8").strip() if run.a.token_file else os.environ.get("DRISHTI_TOKEN")
-        getter = None if run.a.offline else (run.price_getter or CM.Fetcher(run.a.server, max(2.0, run.a.delay), token, say=run.log).get)
+        getter = None
+        if run.a.offline:
+            pass                                             # the cache only
+        elif run.price_getter:
+            getter = run.price_getter
+        elif run.a.server:                                   # a running server's us-equities-prices connector
+            token = Path(run.a.token_file).expanduser().read_text(encoding="utf-8").strip() if run.a.token_file else os.environ.get("DRISHTI_TOKEN")
+            getter = CM.Fetcher(run.a.server, max(2.0, run.a.delay), token, say=run.log).get
+        else:                                                # the Python source, with the settings of the pack's prices template
+            settings = CM.live_settings(COMMITTED, "quote", template="us-equities-prices")
+            getter = CM.Direct({PRICE_KIND: CM.live_source("quote", settings)}, max(2.0, run.a.delay), say=run.log).get
         ids = self.ids(run)
         run.prices = []
         for n, id_ in enumerate(ids[:run.a.limit] if run.a.limit else ids, 1):
@@ -241,7 +249,7 @@ class Prices(B.Source):
             body = json.dumps(d, ensure_ascii=False, sort_keys=True).encode("utf-8")
             dest.parent.mkdir(parents=True, exist_ok=True)
             dest.write_bytes(body)
-            run.cache.record(dest, f"{run.a.server}/api/v1/entities/{PRICE_KIND}/{id_}/raw", body)
+            run.cache.record(dest, f"{run.a.server or 'https://finance.yahoo.com'}/{PRICE_KIND}/{id_}", body)
             run.prices.append(d)
             run.log(f"  [{n}/{len(ids)}] {id_}: {len(d.get('HISTORY') or [])} bars")
 
@@ -571,7 +579,7 @@ def _restore(moved: list[tuple[Path, Path]]) -> None:
 def extra_args(r) -> None:
     r.set_defaults(max_age=None)
     r.add_argument("--into-pack", action="store_true", help="write a widened (--scope, --years) build over the committed pack, on purpose")
-    r.add_argument("--server", help="prices: a running server with the us-equities-prices connector on (internal use only)")
+    r.add_argument("--server", help="prices: ask a running server's us-equities-prices connector instead of the Python source")
     r.add_argument("--token-file", help="prices: an API token for --server with security on (default DRISHTI_TOKEN)")
     r.add_argument("--delay", type=float, default=2.0, help="prices: seconds between calls, at least 2 (default 2)")
     r.add_argument("--limit", type=int, help="prices: the first N tickers only (a quick try)")
@@ -605,8 +613,8 @@ class UsEquitiesFeed(PS.PackFeed):
 
 
 class YahooPricesFeed(PS.PackFeed):
-    """`drishti.py feed run yahoo-prices`: the companies' daily prices read through a running server's us-equities-prices connector
-    (Yahoo Finance; INTERNAL USE ONLY), loaded into capitalmarket. options.server names the server (or --set server=URL)."""
+    """`drishti.py feed run yahoo-prices`: the companies' daily prices from Yahoo Finance (INTERNAL USE ONLY), worked out by
+    tools/loaders/news/quotes.py and loaded into capitalmarket. options.server, when set, asks that server's connector instead."""
     module, pack, prog = sys.modules[__name__], PACK, "us_equities.py"
 
     def argv(self, run, out):

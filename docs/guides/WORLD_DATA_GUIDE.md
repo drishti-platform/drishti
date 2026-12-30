@@ -1356,8 +1356,8 @@ The pictures are made by `tools/docs/shots/realdata.py` (`python3 tools/docs/scr
 **Sources:** `quote` and `news`, both **internal only** (section 19.11). The topics and listed companies are hand-written reference data (`modules/news_and_events/packs/news-and-markets/tools/make_samples.py`), committed as `data/testdata/news-and-markets/{news-topic,listed-company}` and built into the lake by `drishti.py lake demo`.
 
 `drishti.py feed run news-and-markets` wraps `tools/testdata/capture_market.py` (also `drishti.py testdata capture-market`): the
-documents come through Drishti's own live connectors, so they have exactly the shape the Sutras read. It starts a scratch server
-from the built jar (`mvn -q -DskipTests package` first), or uses `--server URL`. Both sources are internal only.
+documents are worked out by the pack's two Python sources (`tools/loaders/news/quotes.py` and `headlines.py`), so they have exactly
+the shape the Sutras read; no server is started. Both sources are internal only.
 
 ```bash
 python3 tools/drishti.py feed status news-and-markets                  # also shows the committed snapshot

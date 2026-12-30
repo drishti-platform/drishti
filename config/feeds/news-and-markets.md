@@ -9,7 +9,7 @@
 
 Listed companies' quotes and headlines (Yahoo Finance, Google News; internal use only).
 
-Quotes and daily price history of the listed companies the news-and-markets pack follows, and the headlines about them and its topics, captured through Drishti's own live connectors (yfinance, news) so the documents have exactly the pack's shape.
+Quotes and daily price history of the listed companies the news-and-markets pack follows, and the headlines about them and its topics, worked out by the pack's two Python sources (quotes.py, headlines.py) so the documents have exactly the pack's shape.
 
 | | |
 |---|---|

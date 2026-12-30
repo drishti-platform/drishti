@@ -1150,6 +1150,8 @@ A grid drawn without its toolbar on a phone gets an **Export to Excel** row unde
 
 At 640 pixels and below the top bar is **one slim row, 52 pixels high**: the **menu button** and the **command button** (`>`) at the left, the **page** and its as-of line (`Views › Compare`, then `Live · 2026-12-11` or `As of 2026-12-09`) beside it, the **Live chip** and the **more button** at the right. The desktop bar is not changed.
 
+![The phone top bar at 390 pixels: the menu button, Views › Terminal with Live · 2026-12-11 under it, the Live chip and the more button](img/phonebar/01-the-row.jpg)
+
 | Control | What it does |
 |---|---|
 | Menu button | opens the **navigation sheet**: every menu with its items in finger-sized 44 px rows, the page you are on marked |
@@ -1158,7 +1160,13 @@ At 640 pixels and below the top bar is **one slim row, 52 pixels high**: the **m
 | Live chip | a link: tap to pause live updates, tap again to resume (it says *Live* or *Paused*) |
 | More button | opens the **more sheet**: the **As of** date with **Go** and **Previous day** (the server rolls a weekend or holiday back), the **theme**, **Search** and your account (My account, Settings, Sign out when sign-in is on) |
 
-One sheet is open at a time, over a scrim. A tap on the scrim, `Esc` or a choice closes it and the focus goes back to the button you used; `Tab` stays inside the open sheet and its button, and each button tells a screen reader whether its sheet is expanded. Turning the phone to a wide width closes the sheet. The step-by-step is [tutorial 28](../tutorials/28-the-phone-top-bar.md).
+One sheet is open at a time, over a scrim. A tap on the scrim, `Esc` or a choice closes it and the focus goes back to the button you used; `Tab` stays inside the open sheet and its button, and each button tells a screen reader whether its sheet is expanded. Turning the phone to a wide width closes the sheet.
+
+![The navigation sheet: the Views menu as a heading with its items in tall rows, Terminal marked as the current page, the rest of the page dimmed under a scrim](img/phonebar/02-navigation-sheet.jpg)
+
+![The more sheet: the As of date with Go and Previous day, one button per theme, Search, and the account with My account, Settings and Sign out](img/phonebar/03-more-sheet.jpg)
+
+A past business day chosen there is not live: the Live chip says *Paused* ([Business dates](#business-dates-live-or-a-day-in-the-past)).
 
 **The Domains menu on a phone** opens as a list with a heading per column (Markets, Economies ...); each entry runs its command as on a desktop (44 px rows, the command on the right), and an entry ending in `…` puts its words in the command line for you to finish.
 
@@ -2668,12 +2676,15 @@ The form says where (the site's policy may only make it stricter):
 
 | Target | What is written | Who sees it |
 |---|---|---|
-| **Correction** (`overlay`) | a correction kept in the Drishti database beside the source's value; the source is not changed | every page that reads the record (and the page row the form edited) shows the corrected value; *How this view was built* says **Edited here** with the change id, the field and who made it; Admin → Edits lists it under *Open overlays* with the source's value |
-| **Owned** (`owned`) | the record's value itself, in the Drishti database (Drishti is its system of record) | every page that reads the record |
+| **Correction** (`overlay`) | a correction kept in the Drishti database beside the source's value; the source is not changed | live pages of the record (and the page row the form edited) show the corrected value; *How this view was built* says **Edited here** with the change id, the field and who made it; Admin → Edits lists it under *Open overlays* with the source's value |
+| **Owned** (`owned`) | the record's value itself, in the Drishti database (Drishti is its system of record) | live pages of the record |
 | **Source** (`source`) | a command of the connector's `writes:`, sent to the source system in its own transaction ([Writing to a source](ADMIN_GUIDE.md#284-writing-to-a-source-writes)) | the page shows the value as pending until the source confirms it; a refusal withdraws it and the page shows the source's value again |
 
 The lake's tables (in any store) are never written per change: pages read the correction from the Drishti database and lay it over the
 source's record.
+
+A corrected or owned value shows on **live pages**, those that fetch or subscribe to records: record pages, forms and blotters. Table
+snapshots, search, the Data view, BI and pivot, Impact and engine inputs show the source's value.
 
 ### The Approvals queue
 

@@ -3495,7 +3495,7 @@ The pivot engine as the token's user sees it (`tools/pivotcli.py`; [PIVOT.md](ru
 - `pivot whatif [view flags] [--exclude FIELD=V1,V2] [--scale FIELD=X@DIM=V] [--set FIELD=X@DIM=V] [--add-json ROWS.json]`: the cells
   that change, what-if minus original.
 - `pivot run`, `live`, `estimate`, `export`, `save`, `explain`, `whatif` and `mr` take `--option KEY=V` (repeatable), a provider option of the
-  source (for the VaR source: `scope`, `horizon`, `method`, `confidence`, `esConfidence`, `set`, `ccy`). `pivot mr ladder` takes `--grid NAME`;
+  source (for a risk source: `scope`, `horizon`, `method`, `confidence`, `esConfidence`, `set`, `ccy`). `pivot mr ladder` takes `--grid NAME`;
   `pivot mr whatif` takes `--copy TRADE` and `--factor F` (default -1: unwind).
 - `pivot mr headline|cell|versions|explain|ladder|heat|whatif`: the lens of a cube a domain application brings (`/api/v1/risk/mr`): the view's headline, a
   cell's figures and versions, its explanation, a ladder, a heat map and a what-if; the application's guide names the sources it serves.
@@ -3669,7 +3669,7 @@ that re-runs is safe; the details are in `tools/storeload.py`. The connectors' g
 | `tools/packgen/module_from_jsonl.py` | `drishti.py pack new` as a content module: the plan, the binding, the load, the checked `.dmod`, `--deploy` |
 | `tools/packgen/packprofile.py` | reads every record of the files (parallel with `--workers`): kinds, fields, combinations, dates, id check |
 | `tools/packgen/childkinds.py` | child kinds: an array of records as a kind of its own (the plan, the one explode the full pass and the loader share, the BI tables and model relating it to its parent) |
-| `tools/contracts.py` | the data contract of every command (`drishti.py contract`, [section 14](#contract-data-contracts-and-the-command-catalog)): drafts one from a pack and its data, checks them all, writes `docs/contracts/packs`; the schema `tools/contracts.schema.json` and the product owner's decisions `tools/contracts.policy.yaml` beside it |
+| `tools/contracts.py` | the data contract of every command (`drishti.py contract`, [section 14](#contract-data-contracts-and-the-command-catalog)): drafts one from a pack and its data, checks them all, writes `docs/contracts/packs`; the schema `tools/contracts.schema.json` and the policy decisions `tools/contracts.policy.yaml` beside it |
 | `tools/knowledge.py` | the Knowledge pages' glossaries (`docs/knowledge/`): writes each page's terms and the home's A to Z from `docs/knowledge/glossary.yaml`; `--check` fails when a page differs or the glossary is invalid (`tools/test_knowledge_pages.py`) |
 | `tools/tmpguard.py` | gives each test session a private temp folder, removed at the end (`tools/conftest.py` and the console tests' `conftest.py` install it); `DRISHTI_TMP_STRICT=1` fails a session that leaves its own paths in `/tmp` |
 | `tools/lane_servers.py` | one Drishti server and console per test lane, shared by every pytest worker: the first worker starts them under a lock, the others attach through a state file, a watchdog stops them when no worker is left (`DRILL_TEST_SERVER_HEAP`, default 12g); docs/architecture/TEST_HARNESS.md section 3.32 |

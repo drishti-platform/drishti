@@ -56,7 +56,7 @@ Elements section 11, and what happens when a module is removed section 12.
 
 ### 1.1 The three building blocks
 
-**Decided by the owner on 2026-11-08.** Drishti is built from three blocks, and every later section of this document hangs off one of
+Drishti is built from three blocks, and every later section of this document hangs off one of
 them or off the glue between them. The names below are used throughout; *the kernel*, *the console* and *a module* are their short forms.
 
 ![The three building blocks: the Drishti Kernel (Data & BI Kernel), the Drishti Console (Data & BI Console) in front of one or many kernels, and Drishti modules whose server parts the kernel hosts and whose console parts the console hosts; the glue: the shared module runtime, the distribution file, the Module SDK and placement](kernel-and-modules/diagrams/building-blocks.svg)
@@ -71,10 +71,10 @@ them or off the glue between them. The names below are used throughout; *the ker
 
 - **`drishti-module-runtime`**: one Java library that reads and verifies a `.dmod`, builds a class loader per module, keeps the live route
   table and runs the unload and absence machinery. **One implementation, two hosts**: the kernel uses it for server parts, the console for
-  console parts ([the console plan](../plans/CONSOLE_ON_SPRING_BOOT.md)). No dual machinery.
-- **The distribution file** (white label, section 6): which modules, brand, theme, lenses, Home and docs; it may differ per console ([the console plan](../plans/CONSOLE_ON_SPRING_BOOT.md)).
+  console parts. No dual machinery.
+- **The distribution file** (white label, section 6): which modules, brand, theme, lenses, Home and docs; it may differ per console.
 - **The Module SDK** (section 8): the kernel API jar, the console API jar, the Elements typings, the harness, the conformance suite.
-- **Placement** (section 4.11): which nodes run which part of a module; consoles are nodes with the role `console` ([the console plan](../plans/CONSOLE_ON_SPRING_BOOT.md)).
+- **Placement** (section 4.11): which nodes run which part of a module; consoles are nodes with the role `console`.
 
 ### 1.2 Goals
 
@@ -173,7 +173,7 @@ the whole surface, `kernelApi: MAJOR.MINOR`, separate from the product version (
 
 - **Semver on the kernel API**, not on the product: a MINOR adds (a new SPI, a new optional method with a default, a new event); a MAJOR
   removes or changes. The product version and the kernel API version are both printed on About, Health and `drishti.py module list`.
-- **Deprecation over one release** (the owner's rule): a deprecated element keeps working for one product release, logged once per start
+- **Deprecation over one release** (the rule): a deprecated element keeps working for one product release, logged once per start
   and listed on Admin → Modules against each module that still uses it ("market_data 1.0.0 uses `HealthFigures.contribute(Map)`, deprecated,
   gone in the next release"); the next release removes it and bumps MAJOR.
 - **Compatibility range**: the kernel declares `kernelApi: MAJOR.MINOR` and `serves: [previous minor, current minor]` (the current minor and the one before it within
@@ -329,7 +329,7 @@ says so in its data needs (`formats: [xyz]`), and Admin → Data bindings shows 
 | `/m/<module>/static/<version>/…` | console: a module's static files (section 4.7) |
 | `/m/<module>/…` pages | console: a module's pages (declared routes, section 9.8); a declared `alias:` keeps a current address (an old address kept for a moved page), checked against the reserved names, refused on clash |
 | `/m/<module>/api/…` | console: the console's API proxy to the owning kernel's `/api/v1/<api>/…`, declared endpoints only, as the person (section 9.5) |
-| `/k/<kernel>/…` | console: a kernel page on a named kernel when the console fronts several ([the console plan](../plans/CONSOLE_ON_SPRING_BOOT.md)); absent with one kernel |
+| `/k/<kernel>/…` | console: a kernel page on a named kernel when the console fronts several; absent with one kernel |
 
 ### 2.6 Events
 
@@ -443,7 +443,7 @@ the registry (other kernel parts ask the registry). Every field:
 | `packs` | no | its packs (folders under `packs/`) and which are on by default |
 | `data` | no | `needs:` file (`data/needs.yaml`, section 5); `sources:` a list of `public`, `customer`, `synthetic` |
 | `api` | no | `prefix:` (its REST namespace), `tokens:` |
-| `console` | no | `plugin:` (`console/plugin.yaml`, format 2: routes, aliases, words, menus; section 9), `handlers:` the context-builder jar under `console/java/` (Java, [the console plan](../plans/CONSOLE_ON_SPRING_BOOT.md)), `elements:` libraries it ships |
+| `console` | no | `plugin:` (`console/plugin.yaml`, format 2: routes, aliases, words, menus; section 9), `handlers:` the context-builder jar under `console/java/` (Java), `elements:` libraries it ships |
 | `functions` | no | `functions: functions.yaml` (the file form) or an inline list of words. The file is the module's one command catalogue, with the sections `functions` (words), `pivot-words`, `cli`, `api`, `calc`, `engines`, `tools`; an unknown section is refused (V6) |
 | `landing` | yes (required from kernel API 1.0) | where the module opens: `home:<home id>`, `route:<route id>` or `sutra:<kind>`, one of its own package (conformance C17) |
 | `family`, `standalone`, `language` | no | for the catalogue: `family:` one lower-case word (`energy`, `cross-domain`); `standalone:` true when useful alone, false for an add-on; `language:` `java`, `python` or `none`, checked against the package (an id ending `_py` is `python`) |
@@ -490,7 +490,7 @@ never switched off, active for everyone whatever `drishti.modules.<id>.activatio
 everyone (section 19.3.1). What a required module `requires` is required too. `required: true` with `enabled: false` stops the start (*a required module is always in the
 application, so it cannot also be left out*). `GET /api/v1/admin/modules` reports each module's `required`, and a person's attempt to turn one off, an administrator's switch-off of it and a deny of it to a role are refused in words (*<title> is part of <application> and cannot be turned off*, *…is for everyone: it cannot be denied to a role*).
 
-**First-party modules, like in-tree Linux drivers** (product owner, 2026-11-10). The manifest's `origin:` says `first-party` (built and
+**First-party modules, like in-tree Linux drivers**. The manifest's `origin:` says `first-party` (built and
 shipped by the Drishti product, like a driver built in the kernel tree) or `third-party` (the default, like an out-of-tree driver). The
 claim is **verified, never trusted**: the kernel ships `first-party.yaml`, the ids and content hashes of its own
 modules, and a `.dmod` is first-party only when its id and its `DMOD.MF` hash match (a publisher signature is not built). Only
@@ -499,7 +499,7 @@ only shrink; the list is in the allowance file); conformance check C1 honours th
 module. Health and `drishti.py module list` show the origin; a third-party module, or a first-party claim that does not verify, loads as
 third-party and, where it needs more than the public API, is refused with the reason. `drishti.py module inspect` prints the origin and why.
 
-**Exact kernel version for an allowance** (product owner, 2026-11-10). A first-party module that uses a `kernel-internals:` allowance is
+**Exact kernel version for an allowance**. A first-party module that uses a `kernel-internals:` allowance is
 built for **one exact kernel build** (its manifest's `kernel-build:`, the kernel's version and build id, like a Linux in-tree driver's
 vermagic) and loads only on that build; on any other the kernel refuses it with "built for kernel X, this is Y: install the matching
 module". First-party modules without an allowance, and every third-party module, keep the ordinary `kernel-api` version range. The product's
@@ -879,7 +879,7 @@ repackaging. `KernelLibraries` compares each jar of a module's `java/` and `lib/
 It is a **warning, never a refusal**: logged (WARN) when the module loads, in the module's Health notes, and in `module verify`, which
 prints `N library warnings (M kernel libraries compared)` (`--json`: `libraryWarnings`). The first-party modules carry none.
 
-**Where every library comes from** (product owner, 2026-11-17):
+**Where every library comes from**:
 
 | Library | Lives in | Loaded by | Seen by |
 |---|---|---|---|
@@ -943,12 +943,12 @@ prefix.
 
 - **Where**: the console never reads the kernel's module folders: it receives the **console part** of each module (`console/`,
   `elements/`, `docs/` with the signed hash list) from the kernel once the kernel reports the module active. The Python
-  console reads the part the kernel has verified and hosts it **declaratively** (section 4.7). A Spring Boot console would load it with the shared `drishti-module-runtime` ([the console plan](../plans/CONSOLE_ON_SPRING_BOOT.md)).
+  console reads the part the kernel has verified and hosts it **declaratively** (section 4.7). A Spring Boot console would load it with the shared `drishti-module-runtime`.
 - **`plugin.yaml` format 2**: everything the console shows for a module is declared (routes, the API proxy list, words, menus, Home
   cards, slots, settings page); format 1's `routers:` (FastAPI routers included at import) and the shared template loader go. Section 9
   is the design; format 1 is refused.
 - **Java context builders** (optional, small; a module with none installs fully hot): `console/java/<id>-console.jar`, in the console's class loader for the module, which sees only
-  `drishti-console-api`; a builder returns plain values and registers nothing ([the console plan](../plans/CONSOLE_ON_SPRING_BOOT.md)). No Python runs in the console.
+  `drishti-console-api`; a builder returns plain values and registers nothing. No Python runs in the console.
 - **Templates**: one sandboxed Jinjava instance per module, namespace `<id>:`, which sees only the kernel's public layouts and its own
   files; a kernel template never includes a module's (rule 1) and a module never overrides a kernel template (section 9.2, 9.3).
 - **Static files**: served from `/m/<id>/static/<version>/…` with a year-long cache (the version busts it) and SRI, only to people for
@@ -1376,7 +1376,7 @@ one place, **as the one way**: a deprecated key is read and named on Health as d
 
 **Kernel and console.** The same file format serves both blocks. On a kernel it decides **what is loaded** (modules, default bindings); on
 a Drishti Console it decides **the presentation** (brand, theme, lenses, Home, the modules shown, docs). A console in front of several
-kernels shows the intersection of its distribution and the modules active on those kernels ([the console plan](../plans/CONSOLE_ON_SPRING_BOOT.md)), so one estate can run
+kernels shows the intersection of its distribution and the modules active on those kernels, so one estate can run
 differently branded consoles over the same kernels. Brand and theme are always tokens, never module CSS (section 11.6).
 
 ### 6.2 Fields
@@ -1519,7 +1519,7 @@ command at every step.
 | `drishti-module-parent` executions | `exec-maven-plugin` runs `drishti.py module verify --manifest-only` (validate), `module pack` (package) and `module verify --conformance` (verify); signing and publishing are not built |
 | `drishti-module-archetype` | the Maven archetype that creates a module project (8.3) |
 | `@drishti/elements-*` `.d.ts` | the Elements core typings (from ELEMENTS.md's distribution channels), the plugin.yaml format 2 schema, the kernel templates' macro reference |
-| `drishti-console-api-<v>.jar` | the Drishti Console's half: the context-builder interface (`PageContext.Builder`), the page context and the `ModuleApi` client types; scope `provided` ([the console plan](../plans/CONSOLE_ON_SPRING_BOOT.md)) |
+| `drishti-console-api-<v>.jar` | the Drishti Console's half: the context-builder interface (`PageContext.Builder`), the page context and the `ModuleApi` client types; scope `provided` |
 | `drishti_kernel` Python | the compute SDK's types and a local sandbox runner for tests (Python runs only on the kernel's workers) |
 | schemas | `module.schema.json`, `needs.schema.json`, `contract.schema.json`, `plugin.schema.json` (format 2), `distribution.schema.json` (editors validate as you type) |
 | `drishti.py module …` | the command line of section 7.1 |
@@ -1758,7 +1758,7 @@ routes, read the raw request, set cookies or keep state (no mutable fields: an a
 
 - The browser calls **`/m/<id>/api/<path>`** on the console's own origin; the console's proxy forwards to the server's
   **`/api/v1/<prefix>/<path>`** on **the kernel that owns the module** **as the person** (the console's `KernelClient` for that kernel, with
-  that kernel's token only: [the console plan](../plans/CONSOLE_ON_SPRING_BOOT.md)), adds the request id and
+  that kernel's token only), adds the request id and
   `Drishti-Module: <id>`, and streams the answer back (JSON, JSON Lines, Arrow, xlsx keep their media types).
 - **Only declared endpoints** pass: `api.proxy` in `plugin.yaml` lists `METHOD /path` lines (`{name}` is one path segment; a line may be a map with
   `timeout`, `max-body` and `where`, a regular expression a named variable must match whole); anything else is 404 at the console, before the server
@@ -1857,11 +1857,11 @@ the server's word resolver answers it (Java, in the module).
 
 ## 10. The Drishti Console
 
-The console is a Python (FastAPI) tier in front of one or many kernels; see ARCHITECTURE section 17. A later move of the console to a Spring Boot application is planned: [CONSOLE_ON_SPRING_BOOT.md](../plans/CONSOLE_ON_SPRING_BOOT.md).
+The console is a Python (FastAPI) tier in front of one or many kernels; see ARCHITECTURE section 17. A later move of the console to a Spring Boot application is planned.
 
 ## 11. Drishti Elements: the controlled UI statics
 
-**Decided by the owner on 2026-11-08:** Drishti Elements is **the one set of UI statics**, and it is tightly controlled. The libraries
+Drishti Elements is **the one set of UI statics**, and it is tightly controlled. The libraries
 themselves, their APIs and their packaging are [ELEMENTS.md](https://github.com/drishti-platform/drishti-elements/blob/v5.0.0/docs/DESIGN.md). This section says only who serves Elements, what a module may
 and may not ship, and how that is enforced.
 
@@ -2047,9 +2047,9 @@ removal and asserts neither sees the other's data or a broken page.
   the placement still names it; change the placement to move the work.
 - Every node's **module fingerprint** (section 4.11.6) changes with its modules; a node that starts with a `.dmod` the placement does not
   name shows **amber** (*present but not placed*) in the node × module matrix and serves nothing of it.
-- Consoles are placement nodes ([the console plan](../plans/CONSOLE_ON_SPRING_BOOT.md)): each console holding the console part follows the server's module list
+- Consoles are placement nodes: each console holding the console part follows the server's module list
   (`GET /public/modules/console`) and drops a module's cached console bundle when the server no longer lists it; a console in front of
-  several kernels drops only that kernel's entries from its route table ([the console plan](../plans/CONSOLE_ON_SPRING_BOOT.md)).
+  several kernels drops only that kernel's entries from its route table.
 
 ### 12.10 What people see: the not-available page, 404
 
@@ -2329,7 +2329,7 @@ A connector is asked for a kind only when one of these steps names it; the route
 resolution puts in DEMO. The guess of earlier releases, *any lake connector whose lake holds the kind's table*, is gone. Every kind of
 every shipped pack is named by a template or a route, so nothing shipped depended on it, and a kind the guess served on an upgraded site
 is read from the connectors that declare it at once: the state `AUTO` (*found by convention: confirm*) is no longer produced, so an
-upgrade needs no administrator's click (owner, 2026-11-14). A binding that names only a write path (`write: {connectors: …}`) leaves the
+upgrade needs no administrator's click. A binding that names only a write path (`write: {connectors: …}`) leaves the
 read to steps 2 to 4.
 
 **Live**: the site binding's `live`, else the effective connectors that name the kind and can push.
@@ -2704,7 +2704,7 @@ country pages; series charts; Pivot and BI over fundamentals and series; Admin �
 - **Help per distribution:** each shows only its modules' guides and tutorials, titled "Drishti Finance Help" etc.; kernel guides in all.
 - **Commands not in a distribution's modules do not exist there** (not greyed out): they are not in the command bar, menus, Help or AI.
 - **Several distributions on one estate:** one kernel cluster with the modules of all placed, and one console per distribution
-  ([the console plan](../plans/CONSOLE_ON_SPRING_BOOT.md)), each showing the intersection of its distribution and the kernels' modules. Or separate stacks; the file decides.
+ , each showing the intersection of its distribution and the kernels' modules. Or separate stacks; the file decides.
 
 ### 20.4 Drishti All
 

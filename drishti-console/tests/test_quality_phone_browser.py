@@ -117,7 +117,7 @@ def test_the_data_quality_page_fits_a_phone_and_release_asks_a_reason(url, brows
         assert "Held" in pg.inner_text("[data-dq-hold='H-1']")
         _no_side_scroll(pg)
         pg.click("tr[data-dq-rule]")                                    # a rule opens its words in place
-        assert pg.is_visible("tr.dq-more") and "outside your access" in pg.inner_text("tr.dq-more")
+        assert pg.is_visible("tr.dq-more") and "not shown for your access" in pg.inner_text("tr.dq-more")
         pg.click("[data-dq-release='H-1']")
         assert pg.is_visible("[data-dq-dialog]") and pg.is_visible("[data-dq-four-eyes]")
         assert pg.inner_text("[data-dq-ok]") == "Ask for release"
@@ -143,7 +143,7 @@ def test_an_issue_opens_full_screen_on_a_phone_with_a_way_back(url, browser, the
         pg.click("[data-iq-open='I-1']")
         pg.wait_for_selector("[data-iq-drawer]:not([hidden])")
         assert not pg.is_visible("[data-iq-table]")                     # full screen: the list steps aside
-        assert "outside your access" in pg.inner_text("[data-iq-facts]") and "overdue" in pg.inner_text("[data-iq-badges]")
+        assert "not shown for your access" in pg.inner_text("[data-iq-facts]") and "overdue" in pg.inner_text("[data-iq-badges]")
         assert pg.is_visible("[data-iq-act='acknowledge']") and not pg.is_visible("[data-iq-act='reopen']")
         _no_side_scroll(pg)
         pg.click(".iq-back")

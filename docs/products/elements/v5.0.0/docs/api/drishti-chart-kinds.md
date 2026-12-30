@@ -18,7 +18,7 @@
 
 The other kinds of the chart: part-to-whole and flow (pie, donut, gauge, treemap, sankey), distribution (radar, violin, ridgeline, curve, density), sequence and generic (lollipop, the 3D trace, segmented, matrix) and the calendar heatmap
 
-Bundle `elements/drishti-chart-kinds/drishti_chart_kinds.js`, global `Drishti.elements.chart_kinds`, declarations `elements/drishti-chart-kinds/drishti-chart-kinds.d.ts`; layer 4, stability [stable](../POLICY.md#stability-tiers), since 3.7.0, bundle 37,119 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-chart-kinds/drishti_chart_kinds.js`, global `Drishti.elements.chart_kinds`, declarations `elements/drishti-chart-kinds/drishti-chart-kinds.d.ts`; layer 4, stability [stable](../POLICY.md#stability-tiers), since 3.7.0, bundle 37,238 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|

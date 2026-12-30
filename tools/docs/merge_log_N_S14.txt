@@ -1,0 +1,40 @@
+# Items of merged sources that lived on in a design not built; those designs are kept outside the repository (public documents describe what is built).
+# <old path> | <heading or first line of the block> | <the place that already says it>
+docs/architecture/SHARED_SCREENS.md | 5. Build checklist | a design not built, removed from the repository
+docs/architecture/SHARED_SCREENS.md | 6.4 Build checklist | a design not built, removed from the repository
+docs/architecture/SHARED_SCREENS.md | 7.8 Build checklist | a design not built, removed from the repository
+docs/guides/AI_GUIDE.md | Browser (Calc, a Valuation panel, the what-if drawer) | a design not built, removed from the repository
+docs/guides/AI_GUIDE.md | quant: | a design not built, removed from the repository
+docs/guides/AI_GUIDE.md | 11. Caching and performance | a design not built, removed from the repository
+docs/guides/AI_GUIDE.md | 12. Failure and operations | a design not built, removed from the repository
+docs/guides/AI_GUIDE.md | 14. Phases | a design not built, removed from the repository
+docs/guides/AI_GUIDE.md | 15. Risks and open questions | a design not built, removed from the repository
+docs/guides/AI_GUIDE.md | 16. Pricing in Python items (design only) | a design not built, removed from the repository
+docs/guides/AI_GUIDE.md | 17. Reconciled with the compute workers | a design not built, removed from the repository
+docs/guides/AI_GUIDE.md | 1. What it is for | a design not built, removed from the repository
+docs/guides/AI_GUIDE.md | 1. Where we are | a design not built, removed from the repository
+docs/guides/AI_GUIDE.md | 3. Admin → AI, rebuilt (administrators; `ai:admin`) | a design not built, removed from the repository
+docs/guides/AI_GUIDE.md | 3. Why a separate service | a design not built, removed from the repository
+docs/guides/AI_GUIDE.md | 4. Review → AI drafts (authors and approvers) | a design not built, removed from the repository
+docs/guides/AI_GUIDE.md | 4. What the Drishti server does | a design not built, removed from the repository
+docs/guides/AI_GUIDE.md | 5. For everyone: My AI (new, in the user menu) | a design not built, removed from the repository
+docs/guides/AI_GUIDE.md | 5. What the quant service does | a design not built, removed from the repository
+docs/guides/AI_GUIDE.md | 6. APIs (new; `ai:admin` unless noted) | a design not built, removed from the repository
+docs/guides/AI_GUIDE.md | 6. Packs declare how products are priced | a design not built, removed from the repository
+docs/guides/AI_GUIDE.md | 7. Build plan (console lane with its server endpoints) | a design not built, removed from the repository
+docs/guides/AI_GUIDE.md | 7. Market data for a business date | a design not built, removed from the repository
+docs/guides/AI_GUIDE.md | 8. How it reaches the screen | a design not built, removed from the repository
+docs/lenses/mockups/bi-depth/README.md | Build checklist | a design not built, removed from the repository
+docs/lenses/mockups/pivot-fields/README.md | Recommendation | a design not built, removed from the repository
+docs/lenses/mockups/ready-upload/README.md | Build checklist | a design not built, removed from the repository
+docs/lenses/mockups/ready-upload/README.md | Recommendation | a design not built, removed from the repository
+docs/lenses/mockups/var-matured/README.md | Recommendation | a design not built, removed from the repository
+docs/strategy/COMPETITIVE_ANALYSIS.md | 1. Summary | a design not built, removed from the repository
+docs/strategy/COMPETITIVE_ANALYSIS.md | 7. Sources | a design not built, removed from the repository
+docs/strategy/COMPETITIVE_LANDSCAPE.md | 7. Sources | a design not built, removed from the repository
+# Headings named by digest (their words name products of other companies), and an example whose output changed: the text is kept under its current wording.
+# A command holding a pipe is written without it (the log's separator).
+docs/guides/EMBED_GUIDE.md | sha256:bcbdd9154b7b253f | docs/guides/INTEGRATION_GUIDE.md, the grid page section
+docs/guides/FLIGHT_GUIDE.md | sha256:3b0da080473f09ae | docs/guides/INTEGRATION_GUIDE.md, ODBC (spreadsheets and BI tools)
+docs/guides/bi/MODELS_AND_DATASETS_FOR_REPORTS.md | sha256:0c2e9798856bd8d7 | a product comparison, removed from the repository
+docs/tutorials/21-run-it-in-production.md | $ curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" localhost:18480/api/v1/admin/health python3 -c "import json,sys; print(json.load(sys.stdin)['server']['version'])" | docs/DEPLOYMENT_AND_QA_GUIDE.md, the health and readiness checks

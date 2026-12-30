@@ -18,7 +18,7 @@
 
 Spans: a trace, a Gantt chart and a timeline of one shared time axis
 
-Bundle `elements/drishti-tree-spans/drishti_tree_spans.js`, global `Drishti.elements.tree_spans`, declarations `elements/drishti-tree-spans/drishti-tree-spans.d.ts`; layer 4, stability [stable](../POLICY.md#stability-tiers), since 3.7.0, bundle 39,050 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-tree-spans/drishti_tree_spans.js`, global `Drishti.elements.tree_spans`, declarations `elements/drishti-tree-spans/drishti-tree-spans.d.ts`; layer 4, stability [stable](../POLICY.md#stability-tiers), since 3.7.0, bundle 39,150 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|
@@ -452,7 +452,7 @@ One span.
 
 | Name | Type | Meaning |
 |---|---|---|
-| `id` | `string` |  |
+| `id` | `string` | a unique name for the span |
 | `[parent]` | `?string` | the id of the span it is under (mode tree and gantt) |
 | `label` | `(string\|Object)` | its words (a restricted value draws the restricted chip) |
 | `[kind]` | `string` | what it is (a call, a load, a task); the kind is the host's word |
@@ -470,9 +470,9 @@ A figure of a span.
 | Name | Type | Meaning |
 |---|---|---|
 | `field` | `string` | the key in span.values |
-| `[label]` | `string` |  |
+| `[label]` | `string` | the column heading |
 | `[additive=true]` | `boolean` | false: never summed, marked with a lozenge, empty on a parent that has none of its own |
-| `[format]` | `function(*): string` |  |
+| `[format]` | `function(*): string` | a figure as text |
 
 ### `SpansModelOptions` : `Object`
 
@@ -480,9 +480,9 @@ The options of the spans model.
 
 | Name | Type | Meaning |
 |---|---|---|
-| `rows` | `Span[]` |  |
-| `[mode='tree']` | `('tree'\|'gantt'\|'timeline')` |  |
-| `[measures]` | `SpanMeasure[]` |  |
+| `rows` | `Span[]` | the spans |
+| `[mode='tree']` | `('tree'\|'gantt'\|'timeline')` | how the spans are arranged |
+| `[measures]` | `SpanMeasure[]` | the figures shown beside each span |
 | `[now]` | `function(): number` | the clock open spans grow to (default: Date.now; a number in the host's unit) |
 | `[tones]` | `Object&lt;string, string&gt;` | status word to tone, added to the defaults |
 | `[openDepth=1]` | `number` | spans open down to this depth at the start (-1: all) |
@@ -495,7 +495,7 @@ The options of the spans component.
 |---|---|---|
 | `rows` | `import('./drishti_spans-model.js').Span[]` | the spans |
 | `[mode='tree']` | `('tree'\|'gantt'\|'timeline')` | trace (parents above children), gantt (plus dependencies), timeline (parents ignored) |
-| `[density='compact']` | `('comfortable'\|'compact'\|'terminal')` |  |
+| `[density='compact']` | `('comfortable'\|'compact'\|'terminal')` | how tight the rows are |
 | `[label]` | `string` | the name for a screen reader (default "Spans") |
 | `[measures]` | `import('./drishti_spans-model.js').SpanMeasure[]` | the figures shown as columns (non-additive ones marked with a lozenge) |
 | `[height=360]` | `number` | the rows' viewport in pixels |

@@ -18,7 +18,7 @@
 
 A report page's visuals: the charts of a report drawn from the server's answers, the map visual, the sparkline under a card's figure, the option charts a host gives, and the option of Chart any table. Loaded on demand
 
-Bundle `elements/drishti-chart-report/drishti_chart_report.js`, global `Drishti.elements.chart_report`, declarations `elements/drishti-chart-report/drishti-chart-report.d.ts`; layer 4, stability [stable](../POLICY.md#stability-tiers), since 3.7.0, bundle 84,640 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-chart-report/drishti_chart_report.js`, global `Drishti.elements.chart_report`, declarations `elements/drishti-chart-report/drishti-chart-report.d.ts`; layer 4, stability [stable](../POLICY.md#stability-tiers), since 3.7.0, bundle 84,729 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|
@@ -510,7 +510,7 @@ The host's adapter: how the report's page reads, formats and colours what a char
 | `[styler]` | `function(Object): ({point: function(string, *, Array): (string\|null)}\|null)` | the conditional colours over a table (reportTable) |
 | `[label]` | `function(string): string` | a field's words |
 | `[selected]` | `{visual: string, values: Array}` | the report's selection |
-| `[interactive]` | `boolean` |  |
+| `[interactive]` | `boolean` | true when marks can be clicked and brushed |
 | `[update]` | `boolean` | a live redraw (the chart is replaced in place) |
 | `[rolling]` | `Object&lt;string, Object&gt;` | where a live visual keeps its points |
-| `[rollingKey]` | `string` |  |
+| `[rollingKey]` | `string` | the name a live chart keeps its points under (default the visual's id) |

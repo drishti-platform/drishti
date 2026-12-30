@@ -18,7 +18,7 @@
 
 Data: one data-source contract (in memory, REST pages, server-side rows, Arrow, live: any feed, a drishti-events subscription among them), the Arrow client with rows as views over the columns, the compute kernels and the data worker
 
-Bundle `elements/drishti-data-core/drishti_data_core.js`, global `Drishti.elements.data_core`, declarations `elements/drishti-data-core/drishti-data-core.d.ts`; layer 2, stability [stable](../POLICY.md#stability-tiers), since 3.7.0, bundle 60,296 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-data-core/drishti_data_core.js`, global `Drishti.elements.data_core`, declarations `elements/drishti-data-core/drishti-data-core.d.ts`; layer 2, stability [stable](../POLICY.md#stability-tiers), since 3.7.0, bundle 60,428 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|
@@ -910,15 +910,15 @@ A request for rows (the grid's BlockRequest).
 
 | Name | Type | Meaning |
 |---|---|---|
-| `startRow` | `number` |  |
+| `startRow` | `number` | the first row wanted (from 0) |
 | `endRow` | `number` | exclusive |
-| `[sortModel]` | `Array&lt;{colId: string, sort: string}&gt;` |  |
-| `[filterModel]` | `Object&lt;string, Object&gt;` |  |
-| `[quickFilter]` | `string` |  |
-| `[rowGroupCols]` | `string[]` |  |
-| `[groupKeys]` | `string[]` |  |
+| `[sortModel]` | `Array&lt;{colId: string, sort: string}&gt;` | the columns sorted, in order |
+| `[filterModel]` | `Object&lt;string, Object&gt;` | the filter of each column |
+| `[quickFilter]` | `string` | the words every row must contain |
+| `[rowGroupCols]` | `string[]` | the columns grouped by, in order |
+| `[groupKeys]` | `string[]` | the group values above the rows wanted |
 | `[valueCols]` | `Array&lt;{colId: string, agg: string}&gt;` | the figures of a group (`agg`; the earlier key `aggFunc` is sent beside it until 6.0.0) |
-| `[signal]` | `AbortSignal` |  |
+| `[signal]` | `AbortSignal` | aborted when the answer is no longer wanted |
 
 ### `DataSource` : `Object`
 
@@ -926,6 +926,6 @@ A data source.
 
 | Name | Type | Meaning |
 |---|---|---|
-| `getRows` | `function(RowRequest): Promise&lt;{rows: Object[], rowCount: number}&gt;` |  |
-| `capabilities` | `{sort: boolean, filter: boolean, group: boolean, pivot: boolean, live: boolean}` |  |
+| `getRows` | `function(RowRequest): Promise&lt;{rows: Object[], rowCount: number}&gt;` | answers one block of rows and the total count |
+| `capabilities` | `{sort: boolean, filter: boolean, group: boolean, pivot: boolean, live: boolean}` | what the source can do; the component offers only that |
 | `[subscribe]` | `function(function(Object): void): function(): void` | live messages (a liveSource) |

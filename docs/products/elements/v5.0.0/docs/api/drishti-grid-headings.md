@@ -18,7 +18,7 @@
 
 The grid's headings dragged and locked: a heading dragged to another place, into a pin zone at an edge (pin left, pin right) or onto the group well, locks (movable, fixedPlace, fixedPin), the keyboard (Alt+Shift+arrows, Home, End) and the group well above the grid; a lazy part loaded by a grid whose headingDrag or groupWell option is on
 
-Bundle `elements/drishti-grid-headings/drishti_grid_headings.js`, global `Drishti.elements.grid_headings`, declarations `elements/drishti-grid-headings/drishti-grid-headings.d.ts`; layer 1, stability [stable](../POLICY.md#stability-tiers), since 4.0.0, bundle 17,150 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-grid-headings/drishti_grid_headings.js`, global `Drishti.elements.grid_headings`, declarations `elements/drishti-grid-headings/drishti-grid-headings.d.ts`; layer 1, stability [stable](../POLICY.md#stability-tiers), since 4.0.0, bundle 17,455 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|

@@ -88,7 +88,7 @@ panels:
   on:
     submit:
     - host: kernel.users.update-profile
-      with: {username: args.user, displayName: event.display_name, email: event.email, desk: event.desk}
+      with: {username: args.user, display_name: event.display_name, email: event.email, desk: event.desk}
     - fire: user-changed
       with: {user: args.user}
 - id: roles

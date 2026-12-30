@@ -41,7 +41,7 @@ overlays:
       on:
         submit:
         - host: kernel.users.create
-          with: {username: event.username, displayName: event.display_name, email: event.email, desk: event.desk, enabled: event.enabled, password: event.password, mustChangePassword: event.must_change_password}
+          with: {username: event.username, display_name: event.display_name, email: event.email, desk: event.desk, enabled: event.enabled, password: event.password, must_change_password: event.must_change_password}
         - fire: user-changed
           with: {user: event.username}
         - close: new

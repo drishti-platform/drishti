@@ -474,9 +474,9 @@ def platform_checks(server: str, user: str, cmd, env=None, module_packs: dict | 
     """The platform's own state after a start or an upgrade, beyond what a module declares, asked of the server as the administrator:
     every pack loaded (Health's ``packsNotLoaded``); every connector of a loaded module's packs running (Health's ``connectorsDown`` and
     ``connectorsOff`` of those packs), except one that is off in the settings or not configured (``off_reason``: a skip, never a fault, as
-    every module starts with no network or outside service); no open critical ``source-down`` alert for one of them; and one record of each
+    every module starts with no network or outside service; a store is never skipped, ``is_store``); no open critical ``source-down`` alert for one of them; and one record of each
     kind of a loaded module's packs, asked by its command word (a search ``<WORD>`` answers at least one row), except a kind whose every
-    connector is off that way. One result per finding, or one ``ok`` per kind."""
+    connector is a network feed off that way (a kind a store carries is always asked). One result per finding, or one ``ok`` per kind."""
     import yaml
     op = opener or _opener()
     srv = server.rstrip("/")
@@ -519,7 +519,7 @@ def platform_checks(server: str, user: str, cmd, env=None, module_packs: dict | 
             for c in row.get("connectors") or []:
                 connectors[str(c)] = module
             for c in dict.fromkeys([*(row.get("connectorsDown") or []), *(row.get("connectorsOff") or [])]):
-                why = off_reason(str(c), states.get(str(c)), row.get("connectorsNotConfigured") or [])
+                why = "" if is_store(str(c), doc, states) else off_reason(str(c), states.get(str(c)), row.get("connectorsNotConfigured") or [])
                 if why:
                     off[str(c)] = why
                     out.append(_a("skip", f"connector {c}", f"of the module {module} (pack {pack}): {why}"))
@@ -562,12 +562,25 @@ def platform_checks(server: str, user: str, cmd, env=None, module_packs: dict | 
     return out
 
 
+#: the plugins of a store (the one ``lake`` plugin and its names, PluginAliases; duckdb; iceberg-external): a module's own data, never skipped
+STORE_PLUGINS = frozenset({"lake", "delta", "iceberg", "postgres", "aerospike", "files", "memory", "duckdb", "iceberg-external"})
+
+
+def is_store(name: str, doc: dict, states: dict) -> bool:
+    """Whether the connector ``name`` is a store (its plugin, as its pack declares it or the server lists it, is one of STORE_PLUGINS). A store
+    not running always fails, whatever its state: a store left without its root, lake or format is IDLE (not configured), and with
+    ``DRISHTI_LAKE_ENABLED`` false every module store is DISABLED; either way the module has no data, which is no PASS."""
+    d = (doc.get("connectors") or {}).get(name)
+    plugins = {str(d.get("plugin") or "") if isinstance(d, dict) else "", str((states.get(name) or {}).get("plugin") or "")}
+    return bool(plugins & STORE_PLUGINS)
+
+
 #: a connector's state (``GET /api/v1/admin/connectors``) that is off by the settings, never a fault: {state: what the skip line says}
 OFF_STATES = {"DISABLED": "off in the settings", "OFFLINE": "off in the settings (offline mode)", "IDLE": "not configured"}
 
 
 def off_reason(name: str, state: dict | None, not_configured: list) -> str:
-    """Why the connector ``name``, not running, is skipped rather than failed; "" when it counts as a failure. Skipped: one with nothing
+    """Why the connector ``name`` (a network feed or other non-store connector: a store is never asked, ``is_store``), not running, is skipped rather than failed; "" when it counts as a failure. Skipped: one with nothing
     defined (Health's ``connectorsNotConfigured`` of its pack), one whose state is DISABLED, OFFLINE or IDLE, or one not loaded whose
     resolved ``enabled`` is false. Failed: one enabled that failed or did not start, one waiting for approval, and one whose state is unknown."""
     if name in not_configured:

@@ -541,6 +541,25 @@ def test_a_connector_off_in_the_settings_or_not_configured_is_skipped_and_one_th
         said = run()
         assert said["connector sample_py_store"][0] == "fail" and said["SMPL sample-capital"][0] == "fail", "a local store that fails, fails"
 
+        idle = {**listed, "connectors": [{**c, "state": "IDLE", "enabled": True} if c["name"] == "sample_py_store" else c for c in listed["connectors"]]}
+        _Platform.answers = {**good, "/api/v1/admin/health": {**health, "packs": [{**health["packs"][0], "connectorsOff": [*health["packs"][0]["connectorsOff"], "sample_py_store"]}]},
+                             "/api/v1/admin/connectors": idle, "/api/v1/search?q=SMPL": {"rows": []}}
+        said = run()
+        assert said["connector sample_py_store"][0] == "fail", "a store left without its root, lake or format is IDLE: never skipped"
+        assert said["SMPL sample-capital"][0] == "fail", "the kind a store carries is asked"
+
+        lake_off = {"connectors": [{**c, "state": "DISABLED", "enabled": False} for c in listed["connectors"]]}   # DRISHTI_LAKE_ENABLED=false: every store off
+        _Platform.answers = {**good, "/api/v1/admin/health": {**health, "packs": [{**health["packs"][0], "connectorsOff": refs}]},
+                             "/api/v1/admin/connectors": lake_off, "/api/v1/search?q=SMPL": {"rows": []}}
+        res = doctor.platform_checks(f"http://127.0.0.1:{s.server_port}", "drishti-dev-admin", lambda *a: "drishti.py " + " ".join(a),
+                                     env={"DRISHTI_TOKEN_SECRET": "t" * 40}, module_packs={"sample_py": [pack]})
+        said = {r["name"]: (r["level"], r["detail"]) for r in res}
+        assert said["connector sample_py_store"][0] == "fail" and said["SMPL sample-capital"][0] == "fail", "a store off in the settings is no PASS"
+        assert said["connector sample-feed"][0] == "skip" and said["SMPX sample-prices"][0] == "skip", "a feed off in the settings still is a skip"
+        out = []
+        doctor.render_acceptance(res, out.append)
+        assert not [x for x in out if x.startswith("PASS")], out
+
         _Platform.answers = {k: v for k, v in good.items() if k != "/api/v1/admin/connectors"}
         said = run()
         assert said["connector sample-feed"][0] == "fail" and "could not be read" in said["connector sample-feed"][1], "state unknown: a failure"
@@ -548,6 +567,13 @@ def test_a_connector_off_in_the_settings_or_not_configured_is_skipped_and_one_th
     finally:
         s.shutdown()
         s.server_close()
+
+
+def test_a_store_is_known_by_its_plugin():
+    doc = {"connectors": {"s": {"plugin": "delta"}, "f": {"plugin": "rest"}, "d": {"plugin": "duckdb"}}}
+    assert doctor.is_store("s", doc, {}) and doctor.is_store("d", doc, {}) and not doctor.is_store("f", doc, {})
+    assert doctor.is_store("x", doc, {"x": {"plugin": "iceberg"}}), "the server's list names the plugin of a connector the pack does not"
+    assert not doctor.is_store("y", doc, {})
 
 
 def test_off_reason_reads_the_state_and_the_switch():

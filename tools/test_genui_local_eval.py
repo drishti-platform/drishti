@@ -144,7 +144,7 @@ def test_one_of_server_and_replay(tmp_path):
 
 
 def test_every_planned_page_is_scored_a_missing_one_fails_the_task():
-    """Review S15 R1 7.8: a page the plan names and the draft lacks, a draft that does not compile, or a decline is a failure, never left out."""
+    """A page the plan names and the draft lacks, a draft that does not compile, or a decline is a failure, never left out."""
     task = {"id": "t", "request": "r", "expect": {"ending": "built"}}
     plan = {"recipe": "overview", "tables": ["limit_use"], "pages": [{"id": "a"}, {"id": "b"}, {"id": "c"}]}
     two = [{"id": "a", "outcome": "written", "tries": 1, "seconds": 1.0}, {"id": "b", "outcome": "written", "tries": 1, "seconds": 1.0}]

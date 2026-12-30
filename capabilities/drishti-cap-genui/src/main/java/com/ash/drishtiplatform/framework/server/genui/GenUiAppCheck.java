@@ -71,7 +71,7 @@ public final class GenUiAppCheck {
 
     /**
      * The verdict: ok, the problems, the folder that was read (null when it cannot stand), and for an ok folder its lock and version hash.
-     * {@code compiled} is true only when the compiler ran on this folder (review S15 R1 2.6); {@code compiler} whether this server has one.
+     * {@code compiled} is true only when the compiler ran on this folder; {@code compiler} whether this server has one.
      */
     public record Result(boolean ok, List<GenUiAppFolder.Problem> problems, GenUiAppFolder.Folder folder, String lock, String hash, boolean compiled,
             boolean compiler) {
@@ -209,7 +209,7 @@ public final class GenUiAppCheck {
     }
 
     /**
-     * The generated path's rules on every page and the application document (review S15 R1 3.6, {@link GenUiAppPageRules}): RGK-130, RGK-134,
+     * The generated path's rules on every page and the application document ({@link GenUiAppPageRules}): RGK-130, RGK-134,
      * RGK-135 with an application's page routes allowed, RGK-211 and the ladder RGK-210 while the elements layer is usable. Scenario files are not
      * Sutras and are not judged here.
      */
@@ -250,7 +250,7 @@ public final class GenUiAppCheck {
     }
 
     /**
-     * A {@code requires} name no role can store (review S15 R2, ruling B c): only an administrator would ever open the application or page, a
+     * A {@code requires} name no role can store: only an administrator would ever open the application or page, a
      * gate nobody can be given. The application's names are {@code RCH-2140}, a page's {@code RCH-2141}.
      */
     List<GenUiAppFolder.Problem> requiresProblems(GenUiAppFolder.Folder f) {
@@ -318,7 +318,7 @@ public final class GenUiAppCheck {
     }
 
     /**
-     * The layer problems of one page and its application document as this server judges them now (review S15 R1 2.3): a view asks this at every
+     * The layer problems of one page and its application document as this server judges them now: a view asks this at every
      * draw, so a layer switched off since the approval stops the page's panels of that layer. Only the two files are read: a page the caller may
      * not see is never needed. A file that is not readable YAML is a problem too.
      */

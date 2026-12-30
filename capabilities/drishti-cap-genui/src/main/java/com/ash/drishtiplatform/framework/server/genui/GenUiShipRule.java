@@ -99,7 +99,7 @@ final class GenUiShipRule {
         return judge(run, model, bars);
     }
 
-    /** The file's name only: an answer of the server never shows a path of the server (review S15 R1 7.8). */
+    /** The file's name only: an answer of the server never shows a path of the server. */
     static String label(String path) {
         try {
             Path f = Path.of(path.strip()).getFileName();
@@ -124,7 +124,7 @@ final class GenUiShipRule {
         if (model == null || model.isBlank() || !measured.equalsIgnoreCase(model.strip())) {
             return new Verdict("off", "the numbers were measured on the model '" + measured + "'; this server's local model is '" + (model == null ? "" : model.strip()) + "'", numbers);
         }
-        // the tasks that should build count (review S15 R1 7.8): a task whose right answer is a decline is not a task of compile_within_3
+        // the tasks that should build count: a task whose right answer is a decline is not a task of compile_within_3
         Double tasks = num(run.get("built_tasks"));
         if (tasks == null || tasks < bars.minTasks()) {
             return new Verdict("off", "the run has " + (tasks == null ? "no" : String.valueOf(tasks.intValue())) + " held-out tasks that should build (built_tasks; declines"

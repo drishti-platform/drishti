@@ -26,7 +26,7 @@ console carries two things for the code sandbox on the one listener it already h
 
 The sandbox origin is learned from the server's ``GET /genui/sandbox/status`` (asked as the console's service identity, kept a minute, never per
 person). Until the first answer the sandbox host is not known, so the filter cannot tell it from the console's: every request is then answered
-``503`` (review S15 R1 6.8), never handed to the console, whose pages, workers and module files the sandbox host must never serve. The first
+``503``, never handed to the console, whose pages, workers and module files the sandbox host must never serve. The first
 request asks at once (at most three seconds). The status is known once the server answered it, or answered that it has no such route (``404``:
 GenUI off, no sandbox); a console with no server to ask is itself. A later failure keeps the last answer. The launcher's stop is always passed.
 The session cookie is host-only (no ``Domain``), so a request on that host never carries the console's session either way. The four person
@@ -141,7 +141,7 @@ async def _answer(send, status: int, headers: list, body: bytes) -> None:
 
 
 # Paths answered while the server's status is not known yet: stopping the console, and its liveness (a supervisor that reads /healthz
-# must not restart a console that is only waiting for its server; review S15 R2). Readiness (/readyz) waits like every page.
+# must not restart a console that is only waiting for its server). Readiness (/readyz) waits like every page.
 UNKNOWN_PASSES = frozenset({"/launcher/stop", "/healthz"})
 
 

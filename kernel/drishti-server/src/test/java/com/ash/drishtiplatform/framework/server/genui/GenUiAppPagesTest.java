@@ -191,7 +191,7 @@ class GenUiAppPagesTest {
 
     @Test
     void aLayerSwitchedOffSinceTheApprovalStopsTheViewOfItsPages() {
-        layerWords = List.of("sutra", "elements");                     // review S15 R1 2.3: the view judges the layers at every draw
+        layerWords = List.of("sutra", "elements");                     // the view judges the layers at every draw
         GenUiApps apps = apps();
         String n = name();
         GenUiApps.Version v = apps.store(ANA, apps.checker().check(ANA, GenUiAppStoreTest.folder(n, GenUiAppStoreTest.ELEMENTS), Map.of()), null, "");

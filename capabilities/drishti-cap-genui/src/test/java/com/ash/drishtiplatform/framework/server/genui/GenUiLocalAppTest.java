@@ -320,7 +320,7 @@ class GenUiLocalAppTest {
         assertThat(d.message()).contains("did not answer in time");
     }
 
-    // ---- review S15 R1 7.7 and 7.8 ---------------------------------------------------------------------------------------------------
+    // ---- whole-draft compile and the task count -----------------------------------------------------------------------------------------
 
     @Test
     void builtOnlyWhenTheWholeDraftCompilesOnTheServer() throws Exception {

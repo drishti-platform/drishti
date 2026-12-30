@@ -273,7 +273,7 @@ public final class GenUiAppFolder {
         }
         Object req = doc.get("requires");
         if (req != null && !(req instanceof String) && !(req instanceof List<?> rl && rl.stream().allMatch(x -> x instanceof String))) {
-            // review S15 R2 2: a requires that is not text would read as none and open the application for all
+            // a requires that is not text would read as none and open the application for all
             out.add(new Problem("RCH-2140", "requires: is a list of permission names (text): the application opens to no one until it is", appFile, "/requires"));
         }
         List<String> requires = strs(req);
@@ -322,7 +322,7 @@ public final class GenUiAppFolder {
             layers.addAll(GenUiLayers.used(sutra));
             Object pr = page.get("requires");
             if (pr != null && !(pr instanceof String)) {
-                // review S15 R2 2: a page's requires is one permission name; a list or a mapping would read as none and open the page for all
+                // a page's requires is one permission name; a list or a mapping would read as none and open the page for all
                 out.add(new Problem("RCH-2141", "page '" + id + "': requires: is one permission name (text), not " + (pr instanceof List<?> ? "a list" : "'" + pr + "'"),
                         appFile, at + "/requires"));
             }

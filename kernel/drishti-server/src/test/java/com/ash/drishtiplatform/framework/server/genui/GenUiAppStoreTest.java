@@ -108,7 +108,7 @@ class GenUiAppStoreTest {
                 () -> Map.of("bi.report", "k1"), layers, language, GenUiAppFolder.Limits.defaults()).storable(GenUiAppStoreTest.SITE_ROLES);
     }
 
-    /** The permission names this test site's roles can store (the app check refuses any other, review S15 R2 ruling B c). */
+    /** The permission names this test site's roles can store (the app check refuses any other). */
     static final java.util.function.Predicate<String> SITE_ROLES = n -> n.startsWith("limits.");
 
     /** What the compiler says of a folder (gate GB, X1); a stub: Rachana's own rules are proven in Rachana. */
@@ -360,7 +360,7 @@ class GenUiAppStoreTest {
 
     @Test
     void aDraftSentAgainFromTheNewlyApprovedBaseTakesThatBase() {
-        GenUiApps apps = apps();                                       // review S15 R1 2.7: no stale draft for ever
+        GenUiApps apps = apps();                                       // no stale draft for ever
         String n = name();
         GenUiApps.Version a = apps.store(ANA, ok(ANA, folder(n, PLAIN)), null, "");
         GenUiApps.Version b = apps.store(ANA, ok(ANA, folder(n, PLAIN.replace("id: t", "id: b"))), null, "");
@@ -377,7 +377,7 @@ class GenUiAppStoreTest {
 
     @Test
     void compiledIsTrueOnlyWhenTheCompilerRan() {
-        String n = name();                                             // review S15 R1 2.6
+        String n = name();
         GenUiAppCheck.Result refused = checker().check(RAE, folder(n, PLAIN), Map.of());
         assertThat(refused.ok()).isFalse();
         assertThat(refused.compiled()).as("the host's checks failed first: the compile never ran").isFalse();
@@ -392,7 +392,7 @@ class GenUiAppStoreTest {
 
     @Test
     void applicationPagesHoldTheGeneratedPathsTextLinkAndKindRules() {
-        String n = name();                                             // review S15 R1 3.6: RGK-130/134/135 on application pages, as the kit
+        String n = name();                                             // RGK-130/134/135 on application pages, as the kit
         String page = "pages/" + n + "-list.sutra.yaml";
         assertThat(codes(checker().check(ANA, folder(n, "title: { id: \"'<script>x</script>'\" }\n" + PLAIN), Map.of()))).contains("RGK-130");
         assertThat(checker().check(ANA, folder(n, PLAIN.replace("kind: table, rows: $.lim", "kind: table, rows: $.lim, link: { kind: trade, id: '@.ID' }")),
@@ -405,7 +405,7 @@ class GenUiAppStoreTest {
 
     @Test
     void theLadderRefusesAnElementCoreCoversAndAnElementNotOffered() {
-        layerWords.add("elements");                                    // review S15 R1 3.6: the ladder RGK-210 and RGK-211 on the server
+        layerWords.add("elements");                                    // the ladder RGK-210 and RGK-211 on the server
         String n = name();
         String grid = "data:\n  lim: { table: limits }\npanels:\n  - id: g\n    kind: el.grid\n    props: { columns: [ { field: LIMIT } ], title: Limits }\n"
                 + "    data: { rows: lim }\n    alt: Limits\n";
@@ -427,7 +427,7 @@ class GenUiAppStoreTest {
 
     @Test
     void aPageVersionIsAWholeNumber() {
-        String n = name();                                             // review S15 R1 2.4: version is taken as an integer only
+        String n = name();                                             // version is taken as an integer only
         Map<String, String> f = folder(n, PLAIN);
         f.put("pages/" + n + "-list.sutra.yaml", f.get("pages/" + n + "-list.sutra.yaml").replace("version: 1", "version: \"1\""));
         assertThat(codes(checker().check(ANA, f, Map.of()))).as("a quoted version names none").contains("RCH-2141");
@@ -437,7 +437,7 @@ class GenUiAppStoreTest {
 
     @Test
     void aRequiresThatIsNotTextNeverOpensThePageForAll() {
-        String n = name();                                             // review S15 R2 2: a list was dropped and the page opened for all
+        String n = name();                                             // a list was dropped and the page opened for all
         Map<String, String> f = folder(n, PLAIN);
         String app = n + ".app.yaml";
         f.put(app, f.get(app).replace("requires: limits.admin }", "requires: [ limits.admin ] }"));
@@ -455,7 +455,7 @@ class GenUiAppStoreTest {
 
     @Test
     void aRequiresNoRoleCanStoreIsRefused() {
-        String n = name();                                             // review S15 R2 ruling B c: a gate nobody can be given
+        String n = name();                                             // a gate nobody can be given
         GenUiAppCheck real = checker().storable(null);                 // the role catalogue's own rule (RoleDefinition.isPermission)
         GenUiAppCheck.Result r = real.check(ANA, folder(n, PLAIN), Map.of());
         assertThat(r.problems()).filteredOn(p -> p.code().startsWith("RCH-214")).extracting(GenUiAppFolder.Problem::path)

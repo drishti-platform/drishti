@@ -94,7 +94,7 @@ class GenUiSandboxReadsTest {
 
     @Test
     void theStagedTablesHoldARowBudgetTogetherTheOldestGoingFirst() {
-        SandboxReads reads = new SandboxReads(16, 30_000, 20_000, 25_000, now::get);       // review S15 R1 2.5: a total-rows budget per node
+        SandboxReads reads = new SandboxReads(16, 30_000, 20_000, 25_000, now::get);       // a total-rows budget per node
         reads.window(source, "a", "t", 0, 1);
         reads.window(source, "b", "t", 0, 1);
         assertThat(reads.kept()).isEqualTo(2);

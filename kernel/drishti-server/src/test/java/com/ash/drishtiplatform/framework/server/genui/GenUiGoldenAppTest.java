@@ -45,7 +45,7 @@ import org.yaml.snakeyaml.Yaml;
  * write forms ({@link GenUiActions#rachanaContract}: the record key {@code id} and {@code reason} added in one place), never hand-patched.
  * The modules are other repositories: {@code DRISHTI_BANKING_MODULE} (modules/banking) and {@code DRISHTI_LARGE_EXPOSURES_MODULE}
  * (modules/large_exposures_py) name their folders, else the clones beside this repository ({@code ../drishti-banking},
- * {@code ../drishti-modules}) are used. Both or neither (review S15 R2 G1: one module never left out in silence); with neither, the test
+ * {@code ../drishti-modules}) are used. Both or neither (one module never left out in silence); with neither, the test
  * is skipped on a desk and FAILS under the gate and the drill ({@code DRISHTI_GOLDEN_REQUIRED=1}, which tools/drill.sh sets). The {@code el.*} panels of
  * some applications need Drishti Elements' kind manifest: {@code DRISHTI_ELEMENTS_KINDS} names it (or its folder), else the vendored one.
  */

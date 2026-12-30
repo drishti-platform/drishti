@@ -732,7 +732,7 @@ class GenUiSandboxBridgeTest {
     }
 
     /**
-     * RGK-212 (review S15 R1, rint 119c0e01): the application check reads the ladder from Rachana's check_code report of the panel's stored
+     * RGK-212: the application check reads the ladder from Rachana's check_code report of the panel's stored
      * bundle; a bundle that draws without interaction is refused, one that hears an input event passes, one not stored is never judged.
      */
     @Test
@@ -889,7 +889,7 @@ class GenUiSandboxBridgeTest {
         java.util.concurrent.atomic.AtomicInteger asked = new java.util.concurrent.atomic.AtomicInteger();
         java.util.concurrent.atomic.AtomicReference<String> stamp = new java.util.concurrent.atomic.AtomicReference<>("modules-1");
         java.util.concurrent.atomic.AtomicBoolean compiles = new java.util.concurrent.atomic.AtomicBoolean(true);
-        CodePanels panels = new CodePanels(apps, (files, page) -> {             // review S15 R1 2.2
+        CodePanels panels = new CodePanels(apps, (files, page) -> {
             asked.incrementAndGet();
             return compiles.get() ? compiled(files, page) : null;
         }, stamp::get);
@@ -910,7 +910,7 @@ class GenUiSandboxBridgeTest {
 
     @Test
     void theRealStampHoldsStillWhileNothingChangesSoTheCacheHits() {
-        // review S15 R2 1: the host builds a new ActionContracts at each call; the stamp is its content, so two calls give one stamp
+        // the host builds a new ActionContracts at each call; the stamp is its content, so two calls give one stamp
         GenUiAppCompiler real = GenUiAppCompiler.drishti(actions::rachanaContracts, GenUiElementsSource.none());
         assertThat(actions.rachanaContracts()).isNotSameAs(actions.rachanaContracts());
         assertThat(actions.rachanaContracts().names()).isNotEmpty();

@@ -42,7 +42,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 
 /**
- * The tools' server parts without a server (review S15 R1 2.1, 3.9, 3.11): the card's kinds are the compiler's one Elements source; a stream is
+ * The tools' server parts without a server: the card's kinds are the compiler's one Elements source; a stream is
  * its owner's alone, the open count holds, a quiet stream ends and its end op stays readable for a short time, AI off streams nothing, the end
  * stores a board only after its own check, a frame that throws is refused in words, and the ops are numbered and bounded.
  */
@@ -248,7 +248,7 @@ class GenUiToolsTest {
 
     @Test
     void finishedStreamsGiveWayBeforeAnOpenOneLosesOps() {
-        GenUiStreams s = streams(2, true);                              // review S15 R2: the node's budget full of finished streams
+        GenUiStreams s = streams(2, true);                              // the node's budget full of finished streams
         inflate.set(400);
         for (int k = 0; k < 10; k++) {
             String id = String.valueOf(s.begin(ANA, head()).get("board"));

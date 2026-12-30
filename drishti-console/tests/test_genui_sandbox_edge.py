@@ -112,7 +112,7 @@ def test_without_a_known_sandbox_the_console_is_itself(client, backend, monkeypa
 
 
 def test_until_the_status_is_known_every_request_is_503_never_the_console(client, backend, monkeypatch):
-    """Review S15 R1 6.8: before the first status answer the sandbox host cannot be told from the console's, so nothing is the console's."""
+    """Before the first status answer the sandbox host cannot be told from the console's, so nothing is the console's."""
     asked = []
 
     async def down(ident):
@@ -127,7 +127,7 @@ def test_until_the_status_is_known_every_request_is_503_never_the_console(client
                 assert r.status_code == 503 and r.text.startswith("SANDBOX-503"), (host, path)
         assert asked, "the first request asks the server at once"
         assert client.post("/launcher/stop").status_code != 503            # the launcher's stop is always passed
-        assert client.get("/healthz").status_code != 503                    # review S15 R2: liveness is passed (no supervisor restart)
+        assert client.get("/healthz").status_code != 503                    # liveness is passed (no supervisor restart)
         assert client.get("/readyz").status_code == 503                     # readiness waits with every page
 
         async def none(ident):

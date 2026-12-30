@@ -125,7 +125,7 @@ public class GenUiConfiguration {
      * The local-model application (S16-10): present only with GenUI, AI and {@code drishti.genui.local-app.enabled} on; it still answers switched off until the ship
      * rule passes on the numbers of a held-out run for the configured model. The card is the direct profile's ({@code drishti.genui.ask.direct.card}); each page is
      * checked alone by the server's check, the plan offers the caller's actions from the installed modules' contracts, and the whole draft (application
-     * document and pages) is compiled by the server's compiler with those contracts: only a draft that compiles is answered {@code built} (review S15 R1 7.7).
+     * document and pages) is compiled by the server's compiler with those contracts: only a draft that compiles is answered {@code built}.
      */
     @Bean
     @ConditionalOnProperty(name = {"drishti.genui.enabled", "drishti.ai.enabled", "drishti.genui.local-app.enabled"}, havingValue = "true")
@@ -247,7 +247,7 @@ public class GenUiConfiguration {
     }
 
     /**
-     * The one source of the Elements kinds this server offers (review S15 R1 2.1): the compiler and the tools' card read it, so they never
+     * The one source of the Elements kinds this server offers: the compiler and the tools' card read it, so they never
      * disagree. A manifest that cannot be read or cannot stand stops the start.
      */
     @Bean
@@ -287,7 +287,7 @@ public class GenUiConfiguration {
     }
 
     /**
-     * RGK-212 from check_code's report (Rachana rint 119c0e01: the report's {@code ladder}): the panel's stored declaration from the compile,
+     * RGK-212 from check_code's report (the report's {@code ladder}): the panel's stored declaration from the compile,
      * its stored bundle, and the ladder of a passing check of the two. Looked up at each call, so a checker or a store installed later counts.
      */
     static GenUiAppCheck.Ladder ladder(

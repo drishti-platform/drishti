@@ -220,7 +220,7 @@ def test_the_table_and_the_files_of_the_active_modules(tmp_path, python_on):
 
 
 def test_the_real_hosted_shown_decides_what_is_offered(tmp_path, python_on, monkeypatch):
-    """Review S15 R2 6.5(3): no stub of _shown: core/menus.py hosted_shown with the server's module list and the person's listing."""
+    """No stub of _shown: core/menus.py hosted_shown with the server's module list and the person's listing."""
     folder = _module(tmp_path)
     sha = hashlib.sha256((folder / "browser" / "var_preview.py").read_bytes()).hexdigest()
     saved = python_on.app.state.module_parts
@@ -349,7 +349,7 @@ def test_a_refused_function_is_left_out_of_the_table(tmp_path):
     ({"source": GOOD.replace("import math", "from operator import attrgetter")}, "imports attrgetter"),
     ({"source": GOOD.replace("import math", "import operator").replace("s = _sorted(pnl)", "f = operator.attrgetter('x'); s = _sorted(pnl)")}, "reaches attrgetter"),
     ({"source": GOOD + "\n\ndef other(x):\n    global RULE\n    return x\n"}, "global state"),
-    # review S15 R2 6.5: every listed route past the review
+    # every listed route past the review
     ({"source": GOOD + "\n\ndef other(x):\n    match x:\n        case object(real=m):\n            return m\n    return 0\n"}, "match"),
     ({"source": GOOD.replace("s = _sorted(pnl)", "b = (i for i in ()).gi_frame; s = _sorted(pnl)")}, "reaches gi_frame"),
     ({"source": GOOD.replace("s = _sorted(pnl)", "b = level.f_builtins; s = _sorted(pnl)")}, "reaches f_builtins"),

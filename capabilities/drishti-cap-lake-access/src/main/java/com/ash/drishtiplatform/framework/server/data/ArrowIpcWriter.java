@@ -196,7 +196,7 @@ public final class ArrowIpcWriter {
         return new Stream(columns, rows, metadata, dictionaries, booleans).bytes();
     }
 
-    // -- the one encode core (Fable GF1, s16-review.md): field factory, dictionary builder, run, counting sink; every Arrow stream of the
+    // -- the one encode core: field factory, dictionary builder, run, counting sink; every Arrow stream of the
     // -- server goes through run(): the heap front end (Stream) here, the desktop grants' off-heap accumulator (S16 BA-1) later
 
     /** Fills the root with the next batch: the rows it put there (at most {@link #BATCH_ROWS}), or -1 when there are no more. */

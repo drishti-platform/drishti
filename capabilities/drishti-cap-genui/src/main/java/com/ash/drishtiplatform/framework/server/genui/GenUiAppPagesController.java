@@ -97,7 +97,7 @@ public class GenUiAppPagesController {
             throw GenUiException.notFound("page");
         }
         List<GenUiAppFolder.Problem> layers = apps.checker().layerProblemsOfPage(o.files(), p.file());
-        if (!layers.isEmpty()) {                                // a layer switched off since the approval stops the page (review S15 R1 2.3)
+        if (!layers.isEmpty()) {                                // a layer switched off since the approval stops the page
             audit.app(who, "genui.app.view", app, "version=" + o.version() + " page=" + page + " verdict=RGK-214", false);
             throw new GenUiException(422, "RGK-214", layers.get(0).message() + " (" + layers.get(0).file() + ")");
         }

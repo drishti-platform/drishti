@@ -53,7 +53,7 @@ FORBIDDEN_NAMES = frozenset({"eval", "exec", "compile", "open", "__import__", "g
 #: ``sys.meta_path[-1].jsproxies``) or fetch an attribute by a computed name: refused as a name, an attribute and an imported name
 FORBIDDEN_REACH = frozenset({"sys", "os", "modules", "meta_path", "path_hooks", "path_importer_cache", "jsproxies", "js", "pyodide",
                              "builtins", "attrgetter", "methodcaller", "importlib", "loader", "__loader__", "__spec__",
-                             # review S15 R2 6.5: modules re-exported by allowed ones (dataclasses.inspect, numpy.ctypeslib) and string evaluation
+                             # modules re-exported by allowed ones (dataclasses.inspect, numpy.ctypeslib) and string evaluation
                              "inspect", "types", "gc", "pickle", "marshal", "ctypes", "ctypeslib", "weakref", "copyreg", "get_type_hints",
                              "ForwardRef", "subprocess", "socket", "threading", "io", "pathlib", "shutil", "tempfile", "linecache", "tokenize"})
 #: attributes of frames, tracebacks, generators and coroutines: each reaches a frame's builtins and globals ((i for i in ()).gi_frame.f_builtins)

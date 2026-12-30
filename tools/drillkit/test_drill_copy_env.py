@@ -50,7 +50,7 @@ pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getat
 
 
 class GoldenModulesNamed(unittest.TestCase):
-    """Review S15 R2 G1: the drill and the gate name both golden module folders and keep them through the scrub; GenUiGoldenAppTest fails without them."""
+    """The drill and the gate name both golden module folders and keep them through the scrub; GenUiGoldenAppTest fails without them."""
 
     def test_the_drill_names_both_and_the_scrub_keeps_them(self) -> None:
         text = (ROOT / "tools/drill.sh").read_text(encoding="utf-8")

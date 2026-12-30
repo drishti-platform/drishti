@@ -126,7 +126,7 @@ def score(task: dict, draft: dict) -> dict:
            "seconds": [float(p.get("seconds", 0)) for p in pages]}
     if want == "built":
         # every planned page is scored: a page the plan names and the draft lacks, a plain-table page, a decline or a draft that does not compile
-        # is a failure of the task, never left out (review S15 R1 7.8)
+        # is a failure of the task, never left out
         planned = plan.get("pages") if isinstance(plan.get("pages"), list) else None
         whole = planned is None or len(pages) >= len(planned)
         written = outcome == "built" and bool(pages) and whole and all(p.get("outcome") == "written" for p in pages)

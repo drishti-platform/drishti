@@ -31,7 +31,7 @@ import java.util.TreeSet;
 /**
  * The Elements kinds the {@code elements} layer offers (the tools' {@code search_elements} and {@code get_element}), answered from the server's
  * one Elements source ({@link GenUiElementsSource}: the manifest {@code drishti.genui.elements.manifest} names, held to
- * {@code drishti.genui.elements.offered}; review S15 R1 2.1). The compiler of applications reads the same object, so a kind offered here is a
+ * {@code drishti.genui.elements.offered}). The compiler of applications reads the same object, so a kind offered here is a
  * kind that compiles and no other kind does. A kind marked {@code not-offered} answers its {@code use} (the Core construct to write) and nothing
  * else. A manifest holds no row: names, words and shapes.
  *

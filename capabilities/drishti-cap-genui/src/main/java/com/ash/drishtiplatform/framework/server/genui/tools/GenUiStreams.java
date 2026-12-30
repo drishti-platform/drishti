@@ -50,7 +50,7 @@ import java.util.function.LongSupplier;
  *   (the stream id says which), and a node that stops ends its streams.</li>
  *   <li><b>Time.</b> Each call first ticks every open stream, so a quiet agent's stream ends ({@code RCH-5043}); a finished stream is kept
  *   {@link #KEEP_ENDED_MS} more so its board page reads the end op, then forgotten.</li>
- *   <li><b>Ops are numbered and bounded</b> (review S15 R1 3.9): op {@code n} keeps its number for the stream's life, so a reader that asks
+ *   <li><b>Ops are numbered and bounded</b>: op {@code n} keeps its number for the stream's life, so a reader that asks
  *   {@code after} never skips or repeats one; a reader that fell behind what was dropped is told ({@code from} past its {@code after}). A
  *   stream keeps at most {@link #MAX_OPS} ops and {@link #MAX_STREAM_BYTES} bytes of them, and the node at most {@link #MAX_NODE_BYTES}
  *   across every stream; the oldest go first.</li>
@@ -307,7 +307,7 @@ public final class GenUiStreams {
                     continue;
                 }
                 if (nodeBytes + size > MAX_NODE_BYTES) {
-                    dropEnded(o, size);                     // finished streams give way to open ones before an open one loses ops (review S15 R2)
+                    dropEnded(o, size);                     // finished streams give way to open ones before an open one loses ops
                 }
                 while (!o.ops.isEmpty() && (o.ops.size() >= MAX_OPS || o.bytes + size > MAX_STREAM_BYTES || nodeBytes + size > MAX_NODE_BYTES)) {
                     o.ops.pollFirst();

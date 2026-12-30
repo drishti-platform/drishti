@@ -23,7 +23,7 @@ import org.yaml.snakeyaml.nodes.MappingNode;
 import org.yaml.snakeyaml.nodes.Node;
 
 /**
- * The generated path's rules on a page of an application and its application document (review S15 R1 3.6; the kit's {@code app_page_check} and
+ * The generated path's rules on a page of an application and its application document (the kit's {@code app_page_check} and
  * {@code card.generated_check}, one verdict for both backends): RGK-130 text that looks like markup or script, RGK-134 a panel kind that is not
  * Core's, an Elements kind or {@code code} (a host kind), RGK-135 a link written by hand (an application's {@code link: {page, args}} route is
  * allowed), RGK-211 an Elements kind this server does not offer, and RGK-210 the ladder of LEVEL-1.11 2.19.10: an element panel whose every

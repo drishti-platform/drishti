@@ -73,7 +73,7 @@ class GenUiShipRuleTest {
         assertThat(GenUiShipRule.judge(open, "qwen3:8b", BARS).state()).isEqualTo("off");
         Map<String, Object> few = run(95, 5, "gpu", null);
         few.put("built_tasks", 40);
-        few.put("tasks", 140);                                          // review S15 R1 7.8: 100 declines do not make up the count
+        few.put("tasks", 140);                                          // 100 declines do not make up the count
         assertThat(GenUiShipRule.judge(few, "qwen3:8b", BARS).reason()).contains("40 held-out tasks that should build").contains("the rule needs 100");
         Map<String, Object> old = run(95, 5, "gpu", null);
         old.remove("built_tasks");

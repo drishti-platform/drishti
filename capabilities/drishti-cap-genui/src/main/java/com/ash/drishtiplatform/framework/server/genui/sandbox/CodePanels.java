@@ -122,7 +122,7 @@ public final class CodePanels {
     private final Declarations declarations;
     private final java.util.function.Supplier<String> stamp;
     /**
-     * The compile's answer per version and page, kept under the compile's stamp (review S15 R1 2.2): the files of a version never change, but the
+     * The compile's answer per version and page, kept under the compile's stamp: the files of a version never change, but the
      * grammar does (modules, their contracts, the Elements manifest), so a new stamp is a new entry. A null answer (the page does not compile) is
      * never kept: it is asked again. Bounded, oldest first.
      */

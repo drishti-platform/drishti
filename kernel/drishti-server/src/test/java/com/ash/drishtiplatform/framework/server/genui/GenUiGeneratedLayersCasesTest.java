@@ -31,7 +31,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * The generated-path cases every host of generated Sutras runs (Rachana {@code spec/1/genui/generated-layers-cases.json}, packaged with
- * rachana-core as {@code rachana/genui/generated-layers-cases.json}; review S15 R2): the server's page rules ({@link GenUiAppPageRules}) give
+ * rachana-core as {@code rachana/genui/generated-layers-cases.json}): the server's page rules ({@link GenUiAppPageRules}) give
  * exactly the expected problems of the codes they judge (RGK-210, RGK-211, RGK-134). RGK-212 and RGK-213 are the application check's (the
  * check_code report's ladder, the code permission) and RGK-214 the layers'; their cases are held to "no page-rule problem" here. Read from
  * the class path, else from {@code DRISHTI_RACHANA_HOME}'s spec folder; never skipped: a build without the file fails.

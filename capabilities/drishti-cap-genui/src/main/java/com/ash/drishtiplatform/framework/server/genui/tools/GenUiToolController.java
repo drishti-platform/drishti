@@ -91,7 +91,7 @@ public class GenUiToolController {
         limits.put("pages", check.limits().pages());
         limits.put("panels_per_page", check.limits().panels());
         limits.put("files", check.limits().files());
-        limits.put("file_bytes", check.limits().fileBytes());           // review S15 R2: the largest file of an application folder
+        limits.put("file_bytes", check.limits().fileBytes());           // the largest file of an application folder
         limits.put("code_panels_per_page", check.limits().codePanels());
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("layers", on);
@@ -104,7 +104,7 @@ public class GenUiToolController {
 
     /**
      * The permissions the caller holds among those the applications they see name (an application's {@code requires} and its pages'), and
-     * {@code genui:code} when held (review S15 R1 3.6): the reader a driven session starts as holds these and no more. Names only, sorted.
+     * {@code genui:code} when held: the reader a driven session starts as holds these and no more. Names only, sorted.
      */
     public List<String> permissions(Principal who) {
         java.util.TreeSet<String> named = new java.util.TreeSet<>();

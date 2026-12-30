@@ -35,7 +35,7 @@ import java.util.function.LongSupplier;
  *   <li>A table larger than {@code maxRows} is refused in words ({@code BR-413}), never cut short.</li>
  * </ul>
  *
- * Bounded (review S15 R1 2.5, minimal heap): at most {@code entries} staged tables, each for at most {@code ttlMs}, and at most {@code totalRows}
+ * Bounded (minimal heap): at most {@code entries} staged tables, each for at most {@code ttlMs}, and at most {@code totalRows}
  * rows across them all; the oldest goes first. Two first reads of one key stage once: the second waits for the first and shares its answer.
  */
 public final class SandboxReads {

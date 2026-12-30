@@ -146,7 +146,7 @@ public final class GenUiApps {
             if (same.isPresent()) {
                 Version had = same.get();
                 if (had.state().equals(DRAFT) && samePerson(had.author(), who.user())) {
-                    // one's own draft sent again from a newer base (review S15 R1 2.7): the draft takes that base, or it would stay stale for ever
+                    // one's own draft sent again from a newer base: the draft takes that base, or it would stay stale for ever
                     if (base != null && !base.equals(had.base())) {
                         if (version(c, name, base).filter(v -> visible(who, v)).isEmpty()) {
                             throw GenUiException.notFound("base version");

@@ -79,7 +79,7 @@ public final class GenUiLocalApp {
     }
 
     /**
-     * The server's compile of the whole draft as {@code who} (review S15 R1 7.7: Rachana's {@code checkApp} over the application document and
+     * The server's compile of the whole draft as {@code who} (Rachana's {@code checkApp} over the application document and
      * every page, with the installed modules' action contracts; {@link GenUiAppCompiler}): the problems in words, empty when it compiles.
      */
     @FunctionalInterface

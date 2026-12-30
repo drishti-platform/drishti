@@ -266,7 +266,7 @@ for v in $removed; do unset "$v"; done
 [[ -z "$removed" ]] || echo "drill: removed from the environment (the caller's product settings): $removed"
 pre_fail() { echo "drill: pre-check failed: $*" >&2; exit 1; }
 # the golden applications of the modules in their own repositories (GenUiGoldenAppTest): both folders named, from the clones beside this one
-# unless set already; the test fails when either is missing (never skipped in a gate or a drill: review S15 R2 G1)
+# unless set already; the test fails when either is missing (never skipped in a gate or a drill)
 export DRISHTI_GOLDEN_REQUIRED=1
 export DRISHTI_BANKING_MODULE="${DRISHTI_BANKING_MODULE:-$(cd .. && pwd -P)/drishti-banking/modules/banking}"
 export DRISHTI_LARGE_EXPOSURES_MODULE="${DRISHTI_LARGE_EXPOSURES_MODULE:-$(cd .. && pwd -P)/drishti-modules/modules/large_exposures_py}"

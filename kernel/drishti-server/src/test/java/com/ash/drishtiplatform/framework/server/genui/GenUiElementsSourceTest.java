@@ -29,7 +29,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * One Elements source for the compiler and the tools (review S15 R1 2.1): the manifest the setting names, read by Rachana's own reader and held to
+ * One Elements source for the compiler and the tools: the manifest the setting names, read by Rachana's own reader and held to
  * the site's list. A kind the source offers compiles; a kind the site does not offer is unknown to the compiler ({@code RCH-2021}).
  */
 class GenUiElementsSourceTest {
@@ -105,7 +105,7 @@ class GenUiElementsSourceTest {
         GenUiAppCompiler compiler = GenUiAppCompiler.drishti(null, GenUiElementsSource.none());
         Map<String, String> files = new TreeMap<>();
         files.put("dials.app.yaml", APP);
-        String deep = "(".repeat(20_000) + "1" + ")".repeat(20_000);           // review S15 R1 2.4
+        String deep = "(".repeat(20_000) + "1" + ")".repeat(20_000);
         files.put("pages/dials-home.sutra.yaml", "rachana: " + DrishtiRachana.LEVEL + "\nsutra: dials-home\nversion: 1\napp: dials\n"
                 + "panels:\n  - { id: m, kind: markdown, text: \"x\", when: \"" + deep + "\" }\n");
         files.put("pages/dials-home.sutra.yaml", "rachana: " + DrishtiRachana.LEVEL + "\nsutra: dials-home\nversion: 1\napp: dials\n"

@@ -88,7 +88,7 @@ public final class GenUiAppCompiler implements GenUiAppCheck.Language {
     }
 
     /**
-     * What a compile's answer depends on besides the files (review S15 R1 2.2): the host's grammar now (its modules' kinds and functions),
+     * What a compile's answer depends on besides the files: the host's grammar now (its modules' kinds and functions),
      * the modules' action contracts and the Elements manifest. Two calls answer the same stamp only while none of these changed; a reader that
      * keeps a compiled answer keys it on this.
      */
@@ -100,7 +100,7 @@ public final class GenUiAppCompiler implements GenUiAppCheck.Language {
     }
 
     /**
-     * The contracts' content, by name (review S15 R2 1): the host builds a new {@code ActionContracts} at each call and the class has no text of
+     * The contracts' content, by name: the host builds a new {@code ActionContracts} at each call and the class has no text of
      * its own, so the stamp is made from the records (their text is their content), never from the object's identity.
      */
     static String contractsText(com.ash.drishtiplatform.rachana.app.ActionContracts c) {

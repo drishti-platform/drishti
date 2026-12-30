@@ -29,7 +29,7 @@ import java.util.Set;
 import java.util.TreeSet;
 
 /**
- * The one source of the Elements kinds this server offers (review S15 R1 2.1): the kind manifest ({@code drishti_kinds.json} of Drishti Elements,
+ * The one source of the Elements kinds this server offers: the kind manifest ({@code drishti_kinds.json} of Drishti Elements,
  * format 1) that {@code drishti.genui.elements.manifest} names, read once at start through Rachana's own reader ({@link ElementsManifest#load}),
  * and held to the site's list {@code drishti.genui.elements.offered}. The compiler of applications ({@link GenUiAppCompiler}) and the tools'
  * {@code search_elements} / {@code get_element} read this one object, so a kind the card offers is a kind that compiles, and a kind the site does

@@ -17,10 +17,10 @@
 
 > Commands: Linux and macOS `python3 tools/drishti.py X`; Windows `py -3.13 tools\drishti.py X` (same arguments).
 
-Every load of a kind is checked against the rules of its data contract. In this tutorial you read the rules of the demo `trade` kind,
-make one of them hold in your site's override, announce a load whose trade ids repeat, watch the date become **held**, see an official
-publish refused, work the issue, and release the hold by a passing reload. Each step shows the UI, the command line and the YAML. The
-reference is [DATA_QUALITY.md](../guides/DATA_QUALITY.md).
+Every load of a kind is checked against the rules of its data contract. In this tutorial you read the rules of the demo `counterparty`
+kind, make one of them hold in your site's override, load a day in which one counterparty names an economy that does not exist, watch
+the date become **held**, work the issue and release the hold. Each step shows the UI, the command line and the YAML. The reference is
+[DATA_QUALITY.md](../guides/DATA_QUALITY.md).
 
 ## Time to complete
 
@@ -28,99 +28,158 @@ About 25 minutes.
 
 ## Before you start
 
-- The server running with the demo lakes ([tutorial 1, steps 1 and 2](01-first-15-minutes.md#step-2--start-the-server-and-the-console-with-sign-in-on)), signed in as an administrator; a token with administrator rights for the command line (`DRISHTI_TOKEN`).
-- A domain module that publishes an official result from the trades, for step 5 (without one, steps 1 to 4 and 6 still work).
+- The server and console running on the demo lakes (`drishti.py start all --demo`, [tutorial 1, steps 1 and 2](01-first-15-minutes.md#step-2--start-the-server-and-the-console-with-sign-in-on)), signed in as an administrator. The demo profile has the data inbox on ([tutorial 14](14-load-files-with-the-data-inbox.md)).
+- A personal token ([tutorial 1, step 9](01-first-15-minutes.md#step-9--make-a-token-for-the-command-line)) with the scopes `loads:write` and `quality:write`, in `DRISHTI_TOKEN`.
+- The newest business date of your demo lake, the one the date picker shows. The examples use `2026-12-29`; use yours.
+
+Loading the file of step 3 replaces that date's counterparties in the demo lake; step 6 puts them back.
 
 ## What you will learn
 
 - where the rules come from (the contract, the fields it implies, your override);
-- what the load's `quality` step does and the six states of a kind on a date;
+- that a load is checked by itself, and how a kind stands on a date;
 - what a data hold stops, and the two ways it is released;
 - the issue of a failed rule: acknowledge, assign, resolve or waive.
 
 ## Step 1 · Read the rules of a kind
 
-**In the UI.** Open **Watch → Data quality** (or the address `/quality?kind=trade`), type `trade` and choose the newest date. The rules table lists each rule in words, with
-`warn` beside every one: a pack only warns.
+**In the UI.** Open **Watch → Data quality** (or the address `/quality?kind=counterparty`), type `counterparty` and choose the newest
+date. The rules table lists each rule of the kind, with `warn` in **On fail**: a pack only warns. Choose a rule for its words.
 
 **On the command line.**
 
 ```bash
-python3 tools/drishti.py quality rules trade
+python3 tools/drishti.py quality rules counterparty
 ```
 
-You see one line per rule, implied ones marked `(implied)`, for example `unique:TRADE_ID  warn  the key TRADE_ID is unique per business date`.
+**The YAML.** The rules are the contract's `validation:` list and the ones its `fields:` imply
+(`modules/reference_data/packs/core/contracts/counterparty.contract.yaml`); you never edit it. The one used here is:
 
-**The YAML.** The rules are the contract's `validation:` list (`.../packs/<pack>/contracts/trade.contract.yaml`); you never edit it.
+```yaml
+validation:
+  - rule: link
+    field: ECONOMY
+    kind: economy
+```
+
+**You should see** one line for each rule, its on-fail word and its words, for example
+`link:ECONOMY   warn  ECONOMY names a known economy`; implied rules say `(implied)`.
 
 ## Step 2 · Make a rule hold
 
-**The YAML.** Create `<data>/quality/config/<pack>.yaml` (the pack that owns `trade`; `drishti.py quality rules trade --json` names it):
+**The YAML.** Create `data/quality/config/core.yaml` under the server's data folder (`core` is the pack that owns `counterparty`):
 
 ```yaml
 kinds:
-  trade:
-    owner: admin
+  counterparty:
+    owner: drishti-dev-admin
     rules:
-      unique:TRADE_ID: { on-fail: hold }
+      link:ECONOMY: { on-fail: hold }
 ```
 
-**In the UI.** Refresh the Data quality page: `unique:TRADE_ID` now says `hold`. **On the command line**, `quality rules trade` shows the same.
+**In the UI.** Refresh the Data quality page. **On the command line**, run `quality rules counterparty` again. The file is read when it
+changes; no restart.
 
-The file is read when it changes; no restart.
+![The rules of the counterparty kind: link:ECONOMY says hold, the others warn](img/t33/01-rules.jpg)
 
-## Step 3 · Announce a load and watch the checks
+**You should see** `link:ECONOMY` with `hold` and every other rule still with `warn`.
 
-Load a day whose file repeats one trade id (copy a trade line of the demo day and append it), then tell Drishti it landed:
+## Step 3 · Load a day and watch the checks
+
+**The file.** Take the newest day of the demo's counterparties, give the first one an economy that does not exist, and put the file in
+the data inbox under the date you chose:
 
 ```bash
-python3 tools/drishti.py data landed --pack <pack> --kind trade --date 2026-10-06 --rows 48214
+DAY=2026-12-29
+SOURCE=data/testdata/core/counterparty/counterparty.2026-09-30.jsonl.gz
+mkdir -p data/dataload/inbox
+gzip -dc $SOURCE | sed '1s/"ECONOMY":"ECON-[A-Z]*"/"ECONOMY":"ECON-XXX"/' > data/dataload/inbox/counterparty.$DAY.jsonl
 ```
 
-The load's steps end with `quality  ok  12 rules of trade 2026-10-06 queued`. A moment later:
+**On the command line.** Check the file, mark it ready and load it. The inbox waits until a file has been still for 30 seconds:
 
 ```bash
-python3 tools/drishti.py quality state trade 2026-10-06
-# trade 2026-10-06: held  (1 hold, 0 warn, 0 not run, 11 pass)
-#   held H-...: the rule unique:TRADE_ID failed: 1 of 48,214 rows: the key TRADE_ID is seen more than once
+python3 tools/drishti.py dataload ready --inbox counterparty.$DAY.jsonl --mode replace-date --push --yes-replace
+sleep 30
+python3 tools/drishti.py dataload run --wait
+python3 tools/drishti.py quality state counterparty $DAY
 ```
 
-**In the UI.** Every panel and grid of trades for that date shows the red **Held** pill; the Data quality page shows the hold banner.
-The pill opens the failed rule in words, who placed the hold and links to the issue.
+**In the UI.** **Admin → Data loads → Inbox** shows the file and its run ([tutorial 14](14-load-files-with-the-data-inbox.md)). Then
+open the Data quality page of the date and choose the failed rule.
+
+**The YAML.** The `.ready` marker that `dataload ready` writes beside the file says how to load it:
+
+```yaml
+table: counterparty
+mode: replace-date
+rows: 24
+```
+
+![The Data quality page: the red Held banner, the state of the date, and link:ECONOMY failed with the key of the failing row](img/t33/02-held.jpg)
+
+**You should see** `counterparty 2026-12-29: held`, with the line `held H-...: the rule link:ECONOMY failed: 1 of 24 rows: ECONOMY
+names no economy`, and on the page the red **Held** banner with **Release…** and the sample key of the failing row. Every answer of
+counterparties for that date now carries the **Held** mark.
 
 ## Step 4 · The issue
 
-**In the UI.** Open **Watch → Issues** (or the address `/issues`). The chosen issue opens in a drawer beside the table (on a phone, full screen with a way back). The issue `unique:TRADE_ID failed` is open, owned by `admin`, due the next business day.
-Acknowledge it with a note.
+**In the UI.** Open **Watch → Issues** (or the address `/issues?kind=counterparty`) and choose `link:ECONOMY failed`. It opens in a
+drawer beside the table (on a phone, full screen with a way back). Write a reason and choose **Acknowledge**.
 
-**On the command line.**
+![The issue of link:ECONOMY: acknowledged, severity hold, its due date, owner, the failing row and the actions](img/t33/03-issue.jpg)
+
+**On the command line.** Use the id that the list shows (here `Q-2`):
 
 ```bash
-python3 tools/drishti.py issues list --state open
-python3 tools/drishti.py issues acknowledge ISS-1 --reason "looking at the feed"
+python3 tools/drishti.py issues list --kind counterparty
+python3 tools/drishti.py issues acknowledge Q-2 --reason "looking at the feed"
 ```
 
-## Step 5 · An official publish is refused
+**The YAML.** The issue's owner is the `owner:` of the kind in your override (step 2); the due date is one business day for a hold rule
+and five for a warn rule (`drishti.quality.issue.due.hold` and `.warn`).
 
-Ask for the module's official result of the date (its capture action, or its `official` endpoint for `2026-10-06`). The
-record is captured; its `published` line says `not published: DRS-4091 trade 2026-10-06 is under a data hold (H-..., placed by the rule
-unique:TRADE_ID ...)`, and **Admin → Audit** records that the publish was refused.
+**You should see** the issue `ACKNOWLEDGED`, owned by `drishti-dev-admin`, with severity `hold`.
+
+## Step 5 · What the hold stops
+
+A data hold stops an **official publish** that reads the kind on that date. The framework on its own publishes no official result: a
+domain module does. Pages, grids and builds keep working.
+
+**In the UI.** With such a module, run its capture of the official result for the date, then open **Admin → Audit**.
+
+**On the command line.** The hold itself is listed with:
+
+```bash
+python3 tools/drishti.py quality holds --kind counterparty
+```
+
+**The YAML.** `drishti.quality.hold.enabled: false` turns holds off; leave it on.
+
+**You should see** the hold in the list as `held`. With a module that publishes, the result is captured, its record says
+`not published: DRS-4091 ...` with the hold, and the audit log records the refusal.
 
 ## Step 6 · Release the hold
 
-Either way works:
+**In the UI.** On the Data quality page choose **Release…**, give a reason and confirm.
 
-- **A passing reload.** Fix the file (remove the duplicate line) and announce again. The run passes, the hold is released by the load
-  and the issue resolves by itself.
-- **By a person.** On the Data quality page choose **Release**, give a reason. Or:
+![The Release dialog: what placed the hold, what releasing allows, and the reason](img/t33/04-release.jpg)
+
+**On the command line** (instead of the button; use your hold's id):
 
 ```bash
-python3 tools/drishti.py quality release H-... --reason "duplicate confirmed harmless with the desk"
+python3 tools/drishti.py quality release H-... --reason "the unknown economy was confirmed with the data owner"
 ```
 
-With `drishti.quality.release.four-eyes: true`, the release waits in **Approvals** for a second person.
+**The YAML.** With `drishti.quality.release.four-eyes: true`, the release waits in **Approvals** for a second person.
 
-Capture the official result again: it is published.
+![The history of the date: the check, the hold placed by the rule, and the release with its reason](img/t33/05-released.jpg)
+
+**You should see** the banner gone and, under **History**, the release with your reason.
+
+**Put the day right.** The other way to end a hold is a passing reload: load the file again without the change, as in step 3 but with
+`gzip -dc $SOURCE > data/dataload/inbox/counterparty.$DAY.jsonl`. The checks run, `link:ECONOMY` passes and its issue resolves by
+itself. A hold placed by a rule that is still standing is released by that load.
 
 ## Next steps
 
@@ -131,7 +190,9 @@ Capture the official result again: it is published.
 
 | You see | Why | What to do |
 |---|---|---|
-| `quality  skipped  no data quality rules run for trade` | The kind's contract has no rules, or `drishti.quality.enabled` is false | Check the contract and the setting |
+| `quality  skipped  no data quality rules run for counterparty` | The kind's contract has no rules, or `drishti.quality.enabled` is false | Check the contract and the setting |
+| `refused  ... required fields are missing` when you push a file | The inbox checks required fields before it takes a file | Correct the file and push it again |
+| `quality state` says `not-checked` after `dataload run` | The file had not been still for 30 seconds, so the cycle left it | Run `dataload run --wait` again |
 | A rule is `not-run` | It cannot run (a column the source lacks, the time limit, a field inside a record); the reason is in its words | Fix the source or the rule; a not-run rule never holds |
 | `the site's override names the rule 'x'` | A name in your override the contract does not have | `quality rules` lists the names |
-| `DRS-4092 four-eyes: admin placed H-... and cannot release it` | Four-eyes is on | Ask a second person with `quality:release` |
+| `DRS-4092 four-eyes: ... cannot release it` | Four-eyes is on | Ask a second person with `quality:release` |

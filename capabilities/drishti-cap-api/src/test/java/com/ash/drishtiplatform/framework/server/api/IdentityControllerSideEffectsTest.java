@@ -77,7 +77,7 @@ class IdentityControllerSideEffectsTest {
     }
 
     IdentityController controller() {
-        return new IdentityController(users, entitlements, preferences, packAccess, apiTokens, sessions, designs, inbox);
+        return new IdentityController(users, entitlements, new UserAdministration(users, packAccess, preferences, designs, inbox, apiTokens, sessions), packAccess);
     }
 
     @BeforeEach

@@ -1,0 +1,109 @@
+/*
+ * Project Drishti · Any data. Any domain. One grammar.
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY AND CONFIDENTIAL.
+ *
+ * This file is the confidential and proprietary property of Ashutosh Sinha.
+ * Unauthorised copying, use, modification, distribution or disclosure of this
+ * file, via any medium, is strictly prohibited except with the express prior
+ * written permission of the copyright holder.
+ *
+ * See the LICENSE file in the root of this repository for the full terms.
+ */
+package com.ash.drishtiplatform.framework.server.api;
+
+import com.ash.drishtiplatform.framework.identity.ApiTokenStore;
+import com.ash.drishtiplatform.framework.identity.PreferenceStore;
+import com.ash.drishtiplatform.framework.identity.SessionStore;
+import com.ash.drishtiplatform.framework.identity.User;
+import com.ash.drishtiplatform.framework.identity.UserService;
+import com.ash.drishtiplatform.framework.identity.collab.InboxStore;
+import com.ash.drishtiplatform.framework.identity.design.DesignService;
+import com.ash.drishtiplatform.framework.server.security.PackAccess;
+import java.util.Locale;
+import org.springframework.stereotype.Component;
+
+/**
+ * The one way an administrator changes a user account: the {@link UserService} change and everything that must follow it (the
+ * user's cached packs, sessions, preferences, Build designs, inbox and personal API tokens). The admin routes of
+ * {@link IdentityController} call it; any other caller that changes accounts calls it too, so none skips a follow-up.
+ * The caller checks that the actor is an administrator; this class does not.
+ *
+ * <p>It lives here and not in {@code UserService} because the pack cache ({@link PackAccess}) sits above the identity module.
+ */
+@Component
+public class UserAdministration {
+
+    private final UserService users;
+    private final PackAccess packAccess;
+    private final PreferenceStore preferences;
+    private final DesignService designs;
+    private final InboxStore inbox;
+    private final ApiTokenStore apiTokens;
+    private final SessionStore sessions;
+
+    public UserAdministration(UserService users, PackAccess packAccess, PreferenceStore preferences, DesignService designs, InboxStore inbox,
+            ApiTokenStore apiTokens, SessionStore sessions) {
+        this.users = users;
+        this.packAccess = packAccess;
+        this.preferences = preferences;
+        this.designs = designs;
+        this.inbox = inbox;
+        this.apiTokens = apiTokens;
+        this.sessions = sessions;
+    }
+
+    /**
+     * Creates a user after checking the packs named.
+     *
+     * @param mustChangePassword ask for a new password at first sign-in; {@code null}: the {@code force-password-change-on-create} setting
+     */
+    public User create(String actor, String username, UserService.Profile profile, String password, Boolean mustChangePassword) {
+        packAccess.validate(profile.packs());
+        return users.create(actor, username, profile, password, mustChangePassword == null ? users.forceChangeOnCreate() : mustChangePassword);
+    }
+
+    /** Changes a profile: the user's packs count as changed from the next request; a user now disabled is signed out everywhere. */
+    public User update(String actor, String username, UserService.Profile profile) {
+        packAccess.validate(profile.packs());
+        User u = users.update(actor, username, profile);
+        packAccess.forget(username);
+        if (!u.enabled()) {
+            sessions.endAll(u.username(), actor, "disabled");
+        }
+        return u;
+    }
+
+    /** Enables or disables sign-in; disabling signs the user out everywhere (enabling again needs a new sign-in). */
+    public User setEnabled(String actor, String username, boolean enabled) {
+        User u = users.setEnabled(actor, username, enabled);
+        if (!u.enabled()) {
+            sessions.endAll(u.username(), actor, "disabled");
+        }
+        return u;
+    }
+
+    /** Sets a password chosen by the administrator and signs the user out everywhere. */
+    public User resetPassword(String actor, String username, String password) {
+        User u = users.resetPassword(actor, username, password);
+        sessions.endAll(u.username(), actor, "password reset");
+        return u;
+    }
+
+    /**
+     * Deletes the account and what belongs to it: cached packs, preferences, Build designs and their samples, inbox (shares the user
+     * sent stay: they are the record), personal API tokens; then ends every session.
+     */
+    public void delete(String actor, String username) {
+        users.delete(actor, username);
+        packAccess.forget(username);
+        preferences.forget(username);
+        designs.forget(username);
+        inbox.forget(username);
+        apiTokens.forget(username);
+        sessions.endAll(username.trim().toLowerCase(Locale.ROOT), actor, "deleted");
+    }
+}

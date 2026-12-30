@@ -17,7 +17,6 @@ package com.ash.drishtiplatform.framework.server.data;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.ash.drishtiplatform.framework.server.analytics.host.query.ArrowTestReader;
 import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.HexFormat;

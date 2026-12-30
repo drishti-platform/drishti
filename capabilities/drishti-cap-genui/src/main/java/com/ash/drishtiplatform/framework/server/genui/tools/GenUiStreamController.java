@@ -18,7 +18,6 @@ package com.ash.drishtiplatform.framework.server.genui.tools;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.server.genui.GenUiController;
 import com.ash.drishtiplatform.framework.server.genui.GenUiException;
-import java.util.List;
 import java.util.Map;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.ResponseEntity;

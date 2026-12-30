@@ -1,0 +1,28 @@
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved.
+# Proprietary and confidential: see the LICENSE file at the root of this repository.
+rachana: 1.10
+sutra: access-review-requests
+version: 1
+app: access-review
+title: {id: '''Waiting changes'''}
+data:
+  requests: {table: kernel.role-requests, key: key}
+on:
+  user-changed:
+  - refresh:
+      data: [requests]
+panels:
+- id: how
+  kind: markdown
+  text: A change of roles or packs waits for a second administrator, who approves or rejects it in Approvals. The person who asked cannot decide it.
+- id: queue
+  kind: table
+  title: Waiting for a second administrator
+  rows: $.requests
+  search: true
+  columns:
+  - {label: User, bind: '@.username'}
+  - {label: Holds now, bind: '@.from'}
+  - {label: Asked for, bind: '@.to'}
+  - {label: Asked by, bind: '@.by'}
+  - {label: At, bind: '@.at', fmt: datetime}

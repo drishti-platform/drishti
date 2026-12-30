@@ -50,7 +50,7 @@ import urllib.request
 
 HERE = pathlib.Path(__file__).resolve().parent
 #: where a dead click lands: the product's Home after a refused Home, My modules, or the command line's refusal
-DEAD_ENDS = (re.compile(r"[?&]home=none\b"), re.compile(r"/modules\?open="), re.compile(r"/t\?error="))
+DEAD_ENDS = (re.compile(r"[?&]home=none\b"), re.compile(r"/modules\?open="), re.compile(r"/t\?error="), re.compile(r"/playgrounds\?missing="))   # the last: PLAY <MEASURE> nothing opens
 #: a console page that is the error page or the sign-in form, not the door's page
 ERROR_PAGE = re.compile(r"There is no page|data-error-page|<title>[^<]*(?:Error|Not found)[^<]*</title>", re.I)
 CHECK_PREFIX = "doors-check-"
@@ -413,9 +413,21 @@ def lens_specs(o: Opener) -> dict:
     return ((d.get("distribution") or {}).get("lenses") or {}).get("specs") or {}
 
 
+def help_pass(o: Opener, who: Who, t: Table, everyone: dict | None) -> dict | None:
+    """The Help rows (tools/doors_help.py) for one person; their targets, or None when this console offers none (said once, skipped)."""
+    import doors_help
+    c, doc = doors_help.targets(o)
+    if doc is None:
+        t.add(who.label, "help", "help-pages", "targets", "/help/api/targets", True, c, state=f"skipped: no Help targets here (HTTP {c})")
+        return None
+    doors_help.rows(o, who, t, doc, everyone)
+    return doc
+
+
 def run(console: str, server: str, role: str = "", secret: str = "", password: str = "", user: str = "", measures=(), people=("admin", "role", "none"),
-        keep: bool = False) -> Table:
+        keep: bool = False, hot: str = "") -> Table:
     t = Table()
+    everyone = None
     admin = Opener(console, server, user or ADMIN_USER, ("admin",), secret)
     why = admin.sign_in(password)
     if why:
@@ -442,6 +454,10 @@ def run(console: str, server: str, role: str = "", secret: str = "", password: s
             a = Who("admin", True)
             check_person(a_op, a, t, [x["id"] for x in page_lenses(page)], specs)
             playgrounds(a_op, a, t, list(measures))
+            everyone = help_pass(a_op, a, t, None)
+            if hot and everyone is not None:
+                import doors_help
+                doors_help.hot(admin, a_op, a, t, hot)
         for kind in people:
             if kind == "admin":
                 continue
@@ -462,6 +478,7 @@ def run(console: str, server: str, role: str = "", secret: str = "", password: s
             w = Who(label, False)
             check_person(o, w, t, [x["id"] for x in page_lenses(page)], specs)
             playgrounds(o, w, t, list(measures))
+            help_pass(o, w, t, everyone)
             # a door of a module this person does not have: the gate's words, never a blank page or a dead click
             theirs = {m["id"] for m in mine(o).get("modules") or []}
             for m in mine(admin).get("modules") or []:
@@ -517,6 +534,8 @@ def main(argv=None) -> int:
     ap.add_argument("--people", default="admin,role,none", help="who is asked: admin, role, none (comma list)")
     ap.add_argument("--json", help="write the whole doors table here")
     ap.add_argument("--keep", action="store_true", help="keep the check accounts (debugging)")
+    ap.add_argument("--hot", default="", help="help-module-hot: switch this module off and on again and check its Help leaves and comes back "
+                    "(changes the stack while it runs: a lane or clean-room stack, never a live one)")
     a = ap.parse_args(argv)
     sys.path.insert(0, str(HERE / "launch"))
     pw = (os.environ.get("DRISHTI_SEED_PASSWORD") or "").strip()
@@ -524,7 +543,7 @@ def main(argv=None) -> int:
         import devsecrets
         pw = devsecrets.DEV["DRISHTI_SEED_PASSWORD"]
     t = run(a.console, a.server, a.role or role_of(), (os.environ.get("DRISHTI_TOKEN_SECRET") or "").strip(), pw, (os.environ.get("DRISHTI_SEED_USERNAME") or "").strip(),
-            a.measure, tuple(x.strip() for x in a.people.split(",") if x.strip()), a.keep)
+            a.measure, tuple(x.strip() for x in a.people.split(",") if x.strip()), a.keep, a.hot)
     if a.json:
         pathlib.Path(a.json).write_text(json.dumps(t.rows, indent=1), encoding="utf-8")
     print(render(t))

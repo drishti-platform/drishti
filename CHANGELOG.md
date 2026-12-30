@@ -24,6 +24,20 @@
   fails when any other pattern judges a Home, lens or module name.
 - **A refused Home action is said on the page.** View as, a layout or a panel action the server refuses shows the server's sentence in the
   Home's notice row; it is never turned into nothing.
+- **A module's own Home is offered to everyone the module is offered to.** A Home named like its one module (`market_data`, `sa_cva_py`) follows
+  the person's role Homes for every person entitled to that module while it is on; before, only an administrator or a role listed in
+  `drishti.homes.roles` was offered it. The module's landing, `MODULE <id>` and the Home picker now open it for an ordinary role.
+- **A module's own lens comes with the module.** A lens file named like its module is offered while the module is on, whatever the site's
+  lens list or distribution names (a distribution written before the module was installed), unless the file says `offered-by-default: false`.
+- **`PLAY <MEASURE>` opens any module's playground.** A plugin route declares `playground: <MEASURE>` (or a list); a module's older word
+  `<MEASURE>PLAY` (`CVAPLAY`, `CCRPLAY`) declares its measure and stays its alias. `PLAY` with nothing to open lists the playgrounds open to the
+  person (`/playgrounds`), never a word search.
+- **Kernel page words.** `HEALTH`, `LOADS [kind]`, `FEEDS`, `ALERTS`, `APPROVALS` and `MODULES` open their pages; they are what the Homes' panels,
+  cards and alerts run, so those open for every module's Home. No pack or module may take them.
+- **A Home's layout never loses its shape.** When an area of a layout has nothing to show, a neighbour whose edge it matches takes its place, else
+  its cells stay empty: every area stays a rectangle and the layout always draws (before, the Banking quant Home's wall layout was refused).
+- **A live table the person may not read says so.** A module's menu entry to a live table (Trade blotter) answers "not available to you: ask
+  your administrator" (403) to someone who may not read it, not "There is no page".
 - **`drishti.py doors`: every door of every installed module is opened.** Landings, `MODULE <id>`, Homes, View as, layouts, lenses, the
   top-bar menus and cards, the commands a Home's panels run, every module's command words and `PLAY`, as the administrator, an ordinary role
   and a person with no role (short-lived check accounts it makes and removes). Any red is exit 1. `doctor --acceptance` runs it as the kernel

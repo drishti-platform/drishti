@@ -432,6 +432,26 @@ def test_the_doctor_holds_no_modules_figures():
     assert "/m/" + "banking" not in text and "167" + "_372" not in text and "VAR " + "BANK" not in text
 
 
+def test_a_module_proves_each_kind_it_declares_and_nothing_is_inferred_for_it(tmp_path):
+    from types import SimpleNamespace
+    (tmp_path / "m").mkdir()
+    (tmp_path / "m" / "module.yaml").write_text("id: m\nacceptance:\n  proofs:\n    - {kind: trade, query: search TRD}\n    - {kind: pv, data: true}\n"
+                                                "    - {kind: var, computed: from the positions}\n    - {kind: feed, query: search FD}\n", encoding="utf-8")
+    res = SimpleNamespace(modules={"m": SimpleNamespace(folder=tmp_path / "m", home=tmp_path / "m"), "n": SimpleNamespace(folder=None, home=tmp_path / "n")})
+    got = doctor.module_proofs(["m", "n"], res)
+    assert got["n"] is None and [p["kind"] for p in got["m"]] == ["trade", "pv", "var", "feed"]
+
+    def get(path):
+        if path.startswith("/api/v1/search"):
+            return 200, {"rows": [{"id": "T1"}]}
+        if path.endswith("/count") or "/count?" in path:
+            return 200, {"total": 3}
+        return 200, {"dates": ["2026-12-30"], "columns": [{"name": "id"}]}
+    levels = [doctor.proof_check(get, p, "m", "st", {"feed": "fd-conn"}, {"fd-conn": "off in the settings"})["level"] for p in got["m"]]
+    assert levels == ["ok", "ok", "skip", "skip"]
+    assert doctor.proof_check(get, {"kind": "x"}, "m", "st", {}, {})["level"] == "fail"
+
+
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']

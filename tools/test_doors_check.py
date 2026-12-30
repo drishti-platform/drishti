@@ -24,6 +24,8 @@ def test_a_dead_end_is_where_a_dead_click_lands():
     assert d.dead_end("http://c/t?error=cannot%20read%20command%20LOADS", "/go?q=LOADS")
     assert d.dead_end("http://c/modules?open=sa_cva_py", "/home/sa_cva_py")
     assert not d.dead_end("http://c/m/sa_cva_py/play", "/go?q=CVAPLAY")
+    assert d.dead_end("http://c/playgrounds?missing=SACVA", "/go?q=PLAY%20SACVA"), "a measure asked for, no playground opened"
+    assert not d.dead_end("http://c/playgrounds", "/go?q=PLAY"), "PLAY alone lists the playgrounds"
 
 
 def test_a_door_that_is_not_the_persons_must_say_so_in_the_gates_words():
@@ -62,6 +64,31 @@ def test_the_table_counts_reds_and_renders_one_line_each():
     t.add("admin", "sa_cva_py", "home", "sa_cva_py", "/home/sa_cva_py", True, 200)
     out = d.render(t)
     assert out.splitlines()[0].startswith("[RED] admin") and out.splitlines()[-1].startswith("FAIL doors: 1 of 2 open, 1 red")
+
+
+def test_help_rows_open_every_target_and_refuse_what_is_not_the_persons():
+    import doors_help as h
+
+    class O:
+        console = "http://c"
+        pages = {"/help/a": (200, '<a href="/help/b#x">x</a>'), "/help/b": (200, '<h2 id="y">'), "/help/keys": (200, "ok"),
+                 "/help/section/module-sa_cva_py": (404, ""), "/help/context/home": (200, "home")}
+
+        def page(self, p):
+            if p.startswith("/go?q="):
+                return 200, "http://c/help/var", ""
+            c, b = self.pages.get(p, (200, "") if p.startswith("/help/") and p.rsplit("/", 1)[-1] in h.ADMINISTER else (404, ""))
+            return c, "http://c" + p, b
+
+    t = d.Table()
+    mine = {"pages": ["/help/a", "/help/b"], "contextual": {"home": "/help/b#y"}, "words": {"VAR": "/help/var"}, "tools": ["/help/keys"]}
+    everyone = {"pages": mine["pages"] + ["/help/section/module-sa_cva_py", "/help/admin"]}
+    h.rows(O(), d.Who("role:market-risk", False), t, mine, everyone)
+    reds = [(r["kind"], r["door"]) for r in t.reds()]
+    assert reds == [("help-anchors", "/help/a -> /help/b#x")], reds          # /help/b has no id="x"
+    kinds = {r["kind"] for r in t.rows}
+    assert kinds == {"help-pages", "help-anchors", "help-f1", "help-words", "help-tools", "help-off", "help-admin"}
+    assert sum(1 for r in t.rows if r["kind"] == "help-admin") == len(h.ADMINISTER) + 2 and len(h.ADMINISTER) == 47
 
 
 # --- test tags (tools/test_tags.py) ---

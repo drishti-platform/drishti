@@ -362,13 +362,10 @@ public final class HomeComposer {
     }
 
     private static ArrayNode fixRows(JsonNode rows, List<String> droppedAreas, List<String> alive, ObjectMapper json) {
+        List<String> picture = new ArrayList<>();
+        rows.forEach(r -> picture.add(r.asText()));
         ArrayNode areas = json.createArrayNode();
-        for (JsonNode row : rows) {
-            String fixed = fixRow(row.asText(), droppedAreas, alive);
-            if (!fixed.isEmpty()) {
-                areas.add(fixed);
-            }
-        }
+        reflow(picture, droppedAreas, alive).forEach(areas::add);
         return areas;
     }
 
@@ -377,32 +374,102 @@ public final class HomeComposer {
         return i < 0 ? Integer.MAX_VALUE : i;
     }
 
-    /** One row of the layout picture without the areas of dropped panels: each such cell takes its neighbour's name; a row left with none is empty. */
-    static String fixRow(String row, List<String> droppedAreas, List<String> aliveAreas) {
-        String[] cells = row.trim().split("\\s+");
+    /**
+     * The layout picture without the areas of dropped panels, every area left still a rectangle: an emptied area is taken by a neighbour whose
+     * edge it matches whole (the one before it in the row, else after, else above, else below), so the neighbour grows to a larger rectangle;
+     * with no such neighbour its cells stay empty ({@code .}). An area that fills whole rows takes its rows with it: a row left with nothing but
+     * empty cells is left out.
+     */
+    static List<String> reflow(List<String> picture, List<String> droppedAreas, List<String> aliveAreas) {
+        List<String[]> grid = new ArrayList<>();
+        picture.forEach(r -> grid.add(r.trim().split("\\s+")));
+        java.util.LinkedHashSet<String> gone = new java.util.LinkedHashSet<>();
+        grid.forEach(r -> { for (String c : r) { if (droppedAreas.contains(c) && !aliveAreas.contains(c)) { gone.add(c); } } });
+        for (String a : gone) {
+            int[] box = box(grid, a);
+            String into = null;
+            boolean wholeRows = box[1] == 0 && java.util.stream.IntStream.rangeClosed(box[0], box[2]).allMatch(r -> box[3] == grid.get(r).length - 1);
+            for (int[] side : wholeRows ? new int[0][] : new int[][] {{0, -1}, {0, 1}, {-1, 0}, {1, 0}}) {   // whole rows of its own: the rows go
+                int r = side[0] < 0 ? box[0] - 1 : side[0] > 0 ? box[2] + 1 : box[0];
+                int c = side[1] < 0 ? box[1] - 1 : side[1] > 0 ? box[3] + 1 : box[1];
+                if (r < 0 || r >= grid.size() || c < 0 || c >= grid.get(r).length) {
+                    continue;
+                }
+                String n = grid.get(r)[c];
+                if (".".equals(n) || gone.contains(n)) {                     // an emptied area still to go takes nothing
+                    continue;
+                }
+                int[] nb = box(grid, n);
+                boolean fits = side[1] != 0 ? nb[0] == box[0] && nb[2] == box[2] : nb[1] == box[1] && nb[3] == box[3];
+                if (fits) {
+                    into = n;
+                    break;
+                }
+            }
+            if (into == null && !wholeRows && byRows(grid, box, gone)) {
+                continue;
+            }
+            String fill = into == null ? "." : into;
+            for (int r = box[0]; r <= box[2]; r++) {
+                for (int c = box[1]; c <= box[3]; c++) {
+                    grid.get(r)[c] = fill;
+                }
+            }
+        }
         List<String> out = new ArrayList<>();
-        for (String c : cells) {
-            if (!droppedAreas.contains(c) || aliveAreas.contains(c)) {
-                out.add(c);
+        for (String[] r : grid) {
+            if (java.util.Arrays.stream(r).anyMatch(c -> !".".equals(c))) {
+                out.add(String.join(" ", r));
             }
         }
-        if (out.isEmpty()) {
-            return "";
-        }
-        // keep the row's width: a gap takes the name of the nearest cell that remains (the one before it, else the one after)
-        List<String> filled = new ArrayList<>();
-        String last = null;
-        for (String c : cells) {
-            boolean gone = droppedAreas.contains(c) && !aliveAreas.contains(c);
-            if (gone) {
-                filled.add(last == null ? "" : last);
-            } else {
-                filled.add(c);
-                last = c;
+        return out;
+    }
+
+    /** Each row of an emptied area taken by its neighbour in that row (before, else after), kept only when every area is still a rectangle. */
+    private static boolean byRows(List<String[]> grid, int[] box, java.util.Set<String> gone) {
+        List<String[]> trial = new ArrayList<>();
+        grid.forEach(r -> trial.add(r.clone()));
+        for (int r = box[0]; r <= box[2]; r++) {
+            String[] row = trial.get(r);
+            String before = box[1] > 0 ? row[box[1] - 1] : null, after = box[3] + 1 < row.length ? row[box[3] + 1] : null;
+            String n = before != null && !".".equals(before) && !gone.contains(before) ? before
+                    : after != null && !".".equals(after) && !gone.contains(after) ? after : null;
+            if (n == null) {
+                return false;
+            }
+            for (int c = box[1]; c <= box[3]; c++) {
+                row[c] = n;
             }
         }
-        String first = out.get(0);
-        return String.join(" ", filled.stream().map(x -> x.isEmpty() ? first : x).toList());
+        java.util.Set<String> names = new java.util.HashSet<>();
+        trial.forEach(r -> names.addAll(List.of(r)));
+        for (String n : names) {
+            int[] b = box(trial, n);
+            for (int r = b[0]; r <= b[2] && !".".equals(n); r++) {
+                for (int c = b[1]; c <= b[3]; c++) {
+                    if (!trial.get(r)[c].equals(n)) {
+                        return false;
+                    }
+                }
+            }
+        }
+        for (int r = 0; r < grid.size(); r++) {
+            grid.set(r, trial.get(r));
+        }
+        return true;
+    }
+
+    /** An area's bounding box in the picture: top row, left column, bottom row, right column; null when it is not there. */
+    private static int[] box(List<String[]> grid, String area) {
+        int[] b = null;
+        for (int r = 0; r < grid.size(); r++) {
+            for (int c = 0; c < grid.get(r).length; c++) {
+                if (grid.get(r)[c].equals(area)) {
+                    b = b == null ? new int[] {r, c, r, c} : new int[] {Math.min(b[0], r), Math.min(b[1], c), Math.max(b[2], r), Math.max(b[3], c)};
+                }
+            }
+        }
+        return b;
     }
 
     private static ObjectNode action(ObjectMapper json, String id, String label, String action, String panel) {

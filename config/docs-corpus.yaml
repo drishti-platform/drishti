@@ -199,6 +199,7 @@ files:
   - {path: 'docs/bring-your-data/pack-world-economy.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
   - {path: 'docs/bring-your-data/party.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
   - {path: 'docs/bring-your-data/press-release.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
+  - {path: 'docs/bring-your-data/price-history.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
   - {path: 'docs/bring-your-data/quote.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
   - {path: 'docs/bring-your-data/rate-fixing.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}
   - {path: 'docs/bring-your-data/rate-series.md', class: generate, lane: A, tool: 'tools/docs/byd.py'}

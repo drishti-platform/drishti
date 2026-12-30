@@ -144,6 +144,40 @@ ends the question in words (the one panel such an answer still carries is never 
 The model's own decoding (temperature, answer length, its thinking mode) is in its provider file: Drishti AI's `config/ai/sutra-local.yaml.example`
 (off as shipped) is the reference one for a local model server. Every setting is in [CONFIGURATION.md](../admin/CONFIGURATION.md).
 
+**A local model that drafts an application.** A small local model writes applications of the plain Sutra layer (L1) only, and never plans
+one: the **server** makes the plan from a **recipe** (a page map: overview; list and breakdown; monitor; propose and approve; compare), the
+caller's tables the request names (at most `drishti.genui.local-app.tables`, 3) and the caller's actions by name (a page that needs an action
+is left out when the caller has none). The model then writes **one page at a time**, each as the direct profile writes an answer: the
+fragments the catalogue's search finds for that page's purpose, one JSON answer held to the page's own schema (the offered fragment ids, the
+plan's columns, and only that page's actions for a fragment's `action` parameter), the server's check, at most two repairs
+(`drishti.genui.local-app.repairs`), then the plain table for that page. `DECLINED:` or `ASK:` on the first page ends the request in words; on a
+later page only that page becomes the plain table. The server writes the application document (`<name>.app.yaml`, level 1.10) itself, then
+compiles the **whole draft** (the application document and every page) with the installed modules' action contracts, as the application store
+does: the answer is `built` only when it compiles, otherwise `not-compiled` with the problems in words (an action name no contract has fails
+here). One request may take at most `drishti.genui.local-app.rounds` model answers (24) and `drishti.genui.local-app.deadline-seconds` in all
+(300; past it no further call is made and the pages left are the plain table), and a node makes at most `drishti.genui.local-app.concurrent`
+requests at once (2; one per user).
+`POST /api/v1/genui/local-app` answers the draft (plan, application document, each page's Sutra, tries and seconds); keeping and proposing it
+are the application store's. The prompt card is the direct profile's (`drishti.genui.ask.direct.card`); a site's recipes file
+(`drishti.genui.local-app.recipes`) replaces the built-in recipes.
+
+It is **off** unless every one of these holds: `drishti.genui.local-app.enabled` is true, the Rachana level holds applications (1.10), and the
+**ship rule** passes on a measured run of the held-out tasks **for this very model** (`drishti.genui.local-app.ship-rule`, the result file of
+`python tools/genui_local_eval.py`). The rule: compile within three tries on at least 80 % of the held-out tasks, a GPU median of at most 10
+seconds a page, and within 10 points of a hosted model measured on the same tasks (with no hosted run that clause is pending and does not
+block): **on**. From 60 % with a bar missed: **experimental**, and every draft says so. Under 60 %, another model's numbers, fewer than 100
+held-out tasks that should build (`built_tasks`: tasks whose right answer is a decline are scored for their endings, not counted here), or no
+file: **off**. The evaluation scores every task: a draft that declines, does not compile, or lacks a page its plan names counts as a failure,
+never as skipped. Each bar is a setting (`drishti.genui.local-app.ship.*`). The numbers are taken on a measuring server,
+whose `ship-rule` is the word `measure` (offered for the run only, never on a server people use); the model runs on the operator's own model
+server, which Drishti never installs or starts:
+
+```bash
+export DRISHTI_TOKEN=...            # a token with scope genui:use; never printed
+python tools/genui_local_eval.py --server https://HOST:PORT --tasks heldout.jsonl --split heldout --device gpu \
+    --record runs/local --out ship-rule.json --report ship-rule.md
+```
+
 ## 4. Ask, step by step
 
 **Step 1: type the question.** In the console's command line type `ask` and a question, then press Enter. The line offers one row for it. Pressing Enter sends the question to the server (a form post, so it is in no address); a *link* to `/genui/ask?q=...` opens the page with the question and an **Ask** button and asks nothing until you press it. When

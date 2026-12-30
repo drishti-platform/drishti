@@ -38,6 +38,21 @@
   its kind, else the definition for every kind, else the value is plain data. Two definitions for every kind that name different kinds are still
   refused, and the message says to give the field `scope: pack`. Packs that set no scope behave as before.
 - **GenUI applications: one Elements source, layers judged at every draw.** One Elements source: the kind manifest named by
+- **A local model can draft an L1 application, one page at a time, off unless its numbers pass (S16-10).** The server plans the application from a
+  recipe (`genui/local-app-recipes.yaml`: overview, list and breakdown, monitor, propose and approve, compare; a site's file through
+  `drishti.genui.local-app.recipes`), the caller's tables the request names and the caller's actions by name; the model writes each page as the
+  direct profile writes an answer, held to that page's own answer schema (Rachana `AnswerSchema`; a fragment's `action` parameter held to the page's
+  actions), with at most two repairs, then the plain table; the server writes the application document (level 1.10). `GET`/`POST
+  /api/v1/genui/local-app`, scope `genui:use`, audit event `genui.local-app`. Off unless `drishti.genui.local-app.enabled`, Rachana level 1.10
+  and the ship rule (`GenUiShipRule`: the result file of a held-out run for this very model; on at 80 % compile within three tries with a GPU median
+  of 10 s a page and within 10 points of a hosted run, experimental from 60 %, off below; the hosted clause pending without a hosted run; `measure`
+  for a measuring server). `tools/genui_local_eval.py` runs the held-out tasks through the server against the operator's external model server
+  and writes the numbers. The whole draft is compiled (`GenUiAppCompiler`, the installed modules' action contracts from `GenUiActions`) and is
+  `built` only when it compiles (else `not-compiled`); a request is capped by `rounds`, `deadline-seconds` (300) and `concurrent` (2 a node); the
+  rule counts `built_tasks` (declines apart), the evaluation scores a declined, uncompiled or short draft as a failure, and the rule's answer names
+  the file, never a server path. Ask's direct profile and the pages share one composer (`GenUiAskDirect.compose`). Tests: `GenUiLocalAppTest`,
+  `GenUiShipRuleTest` (fake model), `tools/test_genui_local_eval.py` (fake server).
+- **GenUI applications, review S15 R1 (section 2 and the server half of 3.6).** One Elements source: the kind manifest named by
   `drishti.genui.elements.manifest`, held to `drishti.genui.elements.offered`, read once by Rachana's reader; the compiler and the tools' card
   read the same object, so a kind not offered does not compile (`RCH-2021`). The bridge keeps a page's compiled form under the compile's stamp
   (modules, contracts, manifest) and never keeps a null; the page view judges the layers at every draw (`RGK-214`); a nesting that overflows the

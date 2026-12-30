@@ -91,6 +91,14 @@ public final class GenUiAudit {
     }
 
     /**
+     * One draft of a local-model application (S16-10): user, and in the detail the card's hash, the model, the ship rule's state, the recipe, the application's
+     * name, the tables, pages written / shown as a plain table, model answers, tokens and cost. Never the request, the model's words or a row. Recorded now.
+     */
+    public void localApp(Principal who, String outcome, String detail) {
+        durable.accept(event(who.user(), "genui.local-app", null, "outcome=" + outcome + " " + detail));
+    }
+
+    /**
      * A read or a check of the action registry ({@code genui.actions}, {@code genui.action.dry-run}): the action, and in the detail the module, kind,
      * record id, the fields named and the verdict. Never a value. Queued, as every other read.
      */

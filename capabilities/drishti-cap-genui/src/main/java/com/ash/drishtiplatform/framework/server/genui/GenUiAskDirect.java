@@ -239,16 +239,41 @@ final class GenUiAskDirect {
      * The Sutra of an answer's panels: the header the server writes (level, name, doc that answers the question, the libraries the panels use, the offered
      * tables they read, all of them when none is named) and the panels as the model wrote them. Null when the panels cannot be written.
      */
-    @SuppressWarnings("unchecked")
     static String compose(String question, Prompt p, List<Object> panels) {
+        String q = GenUiAsk.flat(question).replace("\"", "'");
+        return compose(com.ash.drishtiplatform.framework.rachana.DrishtiRachana.level(), "ask-direct", null, GenUiAsk.cut(q, 118), "Answers the question: " + GenUiAsk.cut(q, 300), p.tables(), p.found(), panels);
+    }
+
+    /**
+     * The one composer of a Sutra from a model's panels (Ask's direct profile and a page of a local-model application, {@link GenUiLocalApp}): the level as given, {@code sutra}
+     * name, {@code app:} when {@code app} is not null, the doc ({@code summary}; {@code description} followed by the server's words on where figures come
+     * from), the libraries the panels use (from the offered fragments' {@code libraries_line}), the offered tables the panels read (all of them when none is
+     * named) and the panels as written. Null when the panels cannot be written.
+     */
+    static String compose(String level, String sutra, String app, String summary, String description, List<GenUiData.Table> tables, List<Map<String, Object>> found, List<Object> panels) {
         String body;
         try {
             body = YAML.writeValueAsString(Map.of("panels", panels));
         } catch (IOException e) {
             return null;
         }
+        Set<String> libraries = libraries(found, panels);
+        List<GenUiData.Table> read = tables.stream().filter(t -> body.contains("$." + t.name())).toList();
+        StringBuilder data = new StringBuilder();
+        for (GenUiData.Table t : read.isEmpty() ? tables : read) {
+            data.append("  ").append(t.name()).append(": { table: ").append(t.name()).append(" }\n");
+        }
+        return "rachana: " + level + "\nsutra: " + sutra + "\nversion: 1\n" + (app == null ? "" : "app: " + app + "\n")
+                + "doc:\n  summary: \"" + summary
+                + "\"\n  description: \"" + description + ". Figures are as supplied by "
+                + com.ash.drishtiplatform.framework.common.Branding.name("the server") + "; nothing is computed on the view beyond layout.\"\nlibraries: ["
+                + String.join(", ", libraries) + "]\ndata:\n" + data + body;
+    }
+
+    /** The {@code libraries:} lines of the offered fragments the panels use, in the panels' order. */
+    static Set<String> libraries(List<Map<String, Object>> found, List<Object> panels) {
         Map<String, String> lines = new LinkedHashMap<>();
-        for (Map<String, Object> f : p.found()) {
+        for (Map<String, Object> f : found) {
             lines.put(String.valueOf(f.get("id")), str(f.get("libraries_line")));
         }
         Set<String> libraries = new LinkedHashSet<>();
@@ -257,16 +282,7 @@ final class GenUiAskDirect {
                 libraries.add(l);
             }
         }
-        List<GenUiData.Table> read = p.tables().stream().filter(t -> body.contains("$." + t.name())).toList();
-        StringBuilder data = new StringBuilder();
-        for (GenUiData.Table t : read.isEmpty() ? p.tables() : read) {
-            data.append("  ").append(t.name()).append(": { table: ").append(t.name()).append(" }\n");
-        }
-        String q = GenUiAsk.flat(question).replace("\"", "'");
-        return "rachana: " + com.ash.drishtiplatform.framework.rachana.DrishtiRachana.level() + "\nsutra: ask-direct\nversion: 1\ndoc:\n  summary: \"" + GenUiAsk.cut(q, 118)
-                + "\"\n  description: \"Answers the question: " + GenUiAsk.cut(q, 300) + ". Figures are as supplied by "
-                + com.ash.drishtiplatform.framework.common.Branding.name("the server") + "; nothing is computed on the view beyond layout.\"\nlibraries: ["
-                + String.join(", ", libraries) + "]\ndata:\n" + data + body;
+        return libraries;
     }
 
     /** What goes back to the model after a refused answer: one line per error, with {@code code}, {@code message}, {@code range}, {@code expected} and {@code fix}. */

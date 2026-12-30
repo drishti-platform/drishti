@@ -122,6 +122,41 @@ public class GenUiConfiguration {
     }
 
     /**
+     * The local-model application (S16-10): present only with GenUI, AI and {@code drishti.genui.local-app.enabled} on; it still answers switched off until the ship
+     * rule passes on the numbers of a held-out run for the configured model. The card is the direct profile's ({@code drishti.genui.ask.direct.card}); each page is
+     * checked alone by the server's check, the plan offers the caller's actions from the installed modules' contracts, and the whole draft (application
+     * document and pages) is compiled by the server's compiler with those contracts: only a draft that compiles is answered {@code built} (review S15 R1 7.7).
+     */
+    @Bean
+    @ConditionalOnProperty(name = {"drishti.genui.enabled", "drishti.ai.enabled", "drishti.genui.local-app.enabled"}, havingValue = "true")
+    GenUiLocalApp genUiLocalApp(com.ash.drishtiplatform.ai.api.llm.LLMFactory factory, GenUiCatalogue catalogue, GenUiVisibility visibility, GenUiData data, GenUiCheck check,
+            GenUiAudit audit, GenUiActions actions, GenUiAppCompiler compiler,
+            @Value("${drishti.genui.local-app.deadline-seconds:300}") int deadlineSeconds, @Value("${drishti.genui.local-app.concurrent:2}") int concurrent, @Value("${drishti.genui.local-app.model:}") String model, @Value("${drishti.genui.local-app.ship-rule:}") String shipRule,
+            @Value("${drishti.genui.local-app.recipes:}") String recipes, @Value("${drishti.genui.local-app.repairs:2}") int repairs,
+            @Value("${drishti.genui.local-app.pages:12}") int pages, @Value("${drishti.genui.local-app.rounds:24}") int rounds,
+            @Value("${drishti.genui.local-app.fragments:5}") int fragments, @Value("${drishti.genui.local-app.shots:2}") int shots,
+            @Value("${drishti.genui.local-app.seed:-1}") int seed, @Value("${drishti.genui.local-app.tables:3}") int tables,
+            @Value("${drishti.genui.local-app.ship.on-percent:80}") double on, @Value("${drishti.genui.local-app.ship.experimental-percent:60}") double experimental,
+            @Value("${drishti.genui.local-app.ship.p50-seconds:10}") double p50, @Value("${drishti.genui.local-app.ship.hosted-gap:10}") double gap,
+            @Value("${drishti.genui.local-app.ship.min-tasks:100}") int minTasks, @Value("${drishti.genui.ask.direct.card:}") String directCard) {
+        GenUiLocalApp.Settings settings = new GenUiLocalApp.Settings(true, model, repairs, pages, rounds, fragments, shots, seed, tables, deadlineSeconds, concurrent);
+        String modelId;
+        try {
+            modelId = factory.gateway().registry().chat(model.isBlank() ? null : model.strip()).info().id();
+        } catch (RuntimeException e) {
+            modelId = "";                                                // no model resolves: the ship rule says so (another model's numbers)
+        }
+        GenUiShipRule.Verdict verdict = GenUiShipRule.read(shipRule, modelId, new GenUiShipRule.Bars(on, experimental, p50, gap, minTasks));
+        GenUiLocalApp app = new GenUiLocalApp(settings, GenUiLocalAppPlan.Recipes.load(recipes), GenUiAskDirect.Card.load(directCard), verdict,
+                com.ash.drishtiplatform.framework.rachana.DrishtiRachana.level(), data, GenUiLocalApp.fragments(catalogue, visibility), (who, appDocument, page) -> check.verify(who, page),
+                who -> new java.util.ArrayList<>(actions.pins(who).keySet()), audit, GenUiLocalApp.opener(factory, model), System::nanoTime,
+                (who, files) -> compiler.check(who, files).stream().map(p -> p.code() + " " + p.file() + ": " + p.message()).toList());
+        String off = app.off();
+        org.slf4j.LoggerFactory.getLogger(GenUiConfiguration.class).info("GenUI local-model applications: {}", off == null ? "offered (" + verdict.state() + ")" : "switched off: " + off);
+        return app;
+    }
+
+    /**
      * The action registry (GenUI design, action contracts): the actions every installed module's manifest declares, read from the registry on
      * each call (a module switched on or off changes the list at once), mapped onto the write-back front door.
      */

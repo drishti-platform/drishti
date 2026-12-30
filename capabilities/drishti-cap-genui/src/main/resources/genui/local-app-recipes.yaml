@@ -1,0 +1,101 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# This file is the confidential and proprietary property of Ashutosh Sinha.
+# Unauthorised copying, use, modification, distribution or disclosure of this
+# file, via any medium, is strictly prohibited except with the express prior
+# written permission of the copyright holder.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+#
+# The recipes of a local-model application (GenUiLocalAppPlan): the page maps the SERVER chooses from, so a small model never plans an application.
+# The model writes one page at a time, held to that page's answer schema. A site replaces this file with drishti.genui.local-app.recipes (same shape).
+#
+# recipe:  id ([a-z][a-z0-9-]{1,23}), title, doc, use-when (words of a request that pick it; the best score wins, ties in written order, none: the first recipe),
+#          pages (1 to 12)
+# page:    id ([a-z][a-z0-9-]{0,23}), title, purpose (told to the model, in words), search (words for the catalogue's fragment search, added to the request),
+#          actions (words: the page is offered the caller's actions whose names hold one of them), needs-action (true: the page is left out when no action matches)
+# Names only: a recipe never names a table, a column or a row; the tables come from the caller's request and rights.
+
+recipes:
+  - id: overview
+    title: Overview
+    doc: One page with the headline figures and the main breakdown of what the request names.
+    use-when: [overview, summary, dashboard, headline, picture, show]
+    pages:
+      - id: overview
+        title: Overview
+        purpose: The headline figures of the data the request names, then its main breakdown as bars or a table.
+        search: headline figures tiles breakdown
+
+  - id: list-and-breakdown
+    title: List and breakdown
+    doc: A page that lists the rows and a page that breaks the main figure down.
+    use-when: [list, every, each, breakdown, by, rows, all]
+    pages:
+      - id: list
+        title: List
+        purpose: Every row of the main table as a sortable table with its key columns.
+        search: table list rows
+      - id: breakdown
+        title: Breakdown
+        purpose: The main figure broken down by its main category, as ranked bars or a chart.
+        search: breakdown ranked bars chart
+
+  - id: monitor
+    title: Monitor
+    doc: Figures to watch, their trend over time and the rows that need attention.
+    use-when: [monitor, watch, trend, daily, time, history, track, limit, breach]
+    pages:
+      - id: today
+        title: Today
+        purpose: The figures to watch now, as tiles with their change.
+        search: tiles change headline
+      - id: trend
+        title: Trend
+        purpose: The main figure over time as a line or area chart.
+        search: trend over time chart
+      - id: exceptions
+        title: Exceptions
+        purpose: The rows that need attention (over a limit, the largest changes) as a table.
+        search: exceptions table largest
+
+  - id: propose-approve
+    title: Propose and approve
+    doc: A list to work from, a form that proposes a change through an action, and the approvals waiting for the reader.
+    use-when: [propose, approve, approval, request, workflow, submit, review]
+    pages:
+      - id: list
+        title: Work list
+        purpose: The rows to work on as a table.
+        search: table list rows
+      - id: propose
+        title: Propose
+        purpose: A form that sends a proposal through the action offered to this page.
+        search: form propose submit
+        actions: [propose, request, submit, create]
+        needs-action: true
+      - id: approve
+        title: Approvals
+        purpose: The proposals waiting for a decision as a table, approved or rejected through the actions offered to this page.
+        search: table approvals decision
+        actions: [approve, reject, decide]
+        needs-action: true
+
+  - id: compare
+    title: Compare
+    doc: Two groups or two dates side by side, then the rows behind the difference.
+    use-when: [compare, comparison, versus, vs, against, difference, change, between]
+    pages:
+      - id: compare
+        title: Compare
+        purpose: The main figure for the two groups or dates the request names, side by side, with the difference.
+        search: compare side by side difference
+      - id: rows
+        title: Rows
+        purpose: The rows behind the difference as a table.
+        search: table list rows

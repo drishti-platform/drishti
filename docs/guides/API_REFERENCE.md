@@ -3061,6 +3061,17 @@ Limits: at most `drishti.genui.ask.rounds` model turns (8) and `drishti.genui.as
 curl -s -X POST $B/genui/ask -H 'Content-Type: application/json' -H "Authorization: Bearer $TOKEN" -d '{"question":"GDP growth by country for the last 10 years"}'
 ```
 
+### A local model drafts an application
+
+`/genui/local-app` lets a small local model draft an L1 application one page at a time over a plan the server makes from a recipe ([GENUI_GUIDE.md](GENUI_GUIDE.md), section 3). The routes exist only while `drishti.genui.enabled`, `drishti.ai.enabled` and `drishti.genui.local-app.enabled` are all true (otherwise `404`); with them on, a draft still answers `switched-off` until the ship rule passes on the held-out numbers for the configured model. Nothing is stored.
+
+| Method | Path | Notes |
+|---|---|---|
+| `GET` | `/genui/local-app` | `{available, reason?, ship_rule: {state, reason, numbers}, experimental, recipes: [{id, title, doc, pages}], max_request}`. No model call, no event. `ship_rule.numbers.server_model` is the id of this server's local model, which a held-out run records |
+| `POST` | `/genui/local-app` | body `{request, recipe?}` (at most 400 characters; `recipe` one of the listed ids, else chosen by the request's words). One request per user at a time on a node. Answer `{outcome, message, experimental, plan?: {app, title, recipe, tables, pages: [{id, title, purpose, actions}], actions}, app?, pages: [{id, sutra, outcome, tries, seconds, fragments, text}], rounds, model, card}`. Needs scope `genui:use` for a token |
+
+`outcome` is `built` (`app` is the application document the server wrote; each page `written` by the model and passed by the check, or `fallback`, the plain table of the plan's first table), `declined` or `ask` (the first page's answer, in words), `refused` (the AI policy, the model server, an unknown recipe, or a second request in flight) or `switched-off` (the reason in `message`). Limits: two repairs a page, 12 pages, 24 model answers an application. One access-log event `genui.local-app` per draft records the user, the card's hash, the model, the ship rule's state, the recipe, the application's name, the tables, pages written and shown as plain tables, answers, tokens and cost; never the request, the model's words or a row.
+
 #### Ask in the console
 
 When Ask is available (`drishti.genui.enabled` and `drishti.ai.enabled` on, the person's AI policy allowing feature `genui`) the command line takes **`ask <question>`**: type `ask GDP growth by country for the last 10 years` and press Enter. The line offers one row for it; **when either switch is off the command line shows no `ask` row, no hint and no page**, and the words are not taken as a command.

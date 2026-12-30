@@ -369,6 +369,11 @@ decides where the change goes, the field types and roles, the masks, whether a r
 - **Four eyes stay.** An action that needs approval waits in the one Approvals queue, and the person who asked can never approve it.
 - **Audited without values.** Each list, dry run and submit is one access-log event (kind `genui-action`) naming the action, record and fields.
 
+**In an application.** The application compiler reads each offered action as a write contract made from its form: the input `id` (the
+record's key, required), each field the action takes with its form's type, required flag and bounds, and `reason` (required where the
+form's `save:` requires one, optional otherwise). A page's `host:` effect that gives another input, or leaves out a required one, is refused
+at check (`RCH-2154`).
+
 The routes are in [API_REFERENCE.md section 41](API_REFERENCE.md#41-genui-for-outside-agents-apiv1genui) (Actions). An action whose form is
 missing, saves to another kind, lacks one of its fields or says other approvals than its form is not offered, and the server log says why once.
 
@@ -405,16 +410,26 @@ new draft may leave the base out; another author's unseen draft never holds the 
 **What the server checks** (at check, store, propose and again at approval where it can change): the folder's shape (one application document;
 every page named resolves to a file of the folder, of this application; no stray file), no data entry with rows, a record or an address
 (`RGK-110`), the site's limits (`RGK-202`: `drishti.genui.apps.max-pages`, `max-panels`, `max-files`, `drishti.genui.code.panels-per-page`; 64 KB a file), a code panel without a written `why:` or a bundle (`RGK-213`), every table read is
-offered to you (`RGK-111`), every action listed is offered to you (`RGK-203`), and every layer used is on (`RGK-214`).
+offered to you (`RGK-111`), every action listed is offered to you (`RGK-203`), and every layer used is on (`RGK-214`). Every page and the
+application document are held to the generated path's rules, as a lone Sutra is: no text that looks like markup or script (`RGK-130`), no
+panel kind that is neither Core's, an Elements kind, `code` nor a host kind this server knows (`RGK-134`), no link written by hand
+(`RGK-135`; an application's `link: { page, args }` route to its own page is allowed), and, while the `elements` layer is usable, no Elements
+kind this server does not offer (`RGK-211`) and no element panel a Core kind covers (`RGK-210`, the ladder: an `el.grid`, `el.chart`,
+`el.graph` or `el.form` that sets only what `grid`, a chart kind, `graph`, `form` or `flow` says, with no `bind` and no `on`, names that kind).
+A page view judges the layers again at every draw: a layer switched off since the approval stops that page with `RGK-214`.
 
 **Layers.** `drishti.genui.layers` lists what this site offers: `sutra` (always), `elements` (Elements kinds, `kind: el.<name>`), `code`
-(code panels in the sandbox). Default: `sutra` only. A page uses a layer when it claims the profile (`profiles: [elements]`) or has a panel of
-that kind, whichever says more. The `code` layer needs more than the word: the sandbox site (`drishti.genui.sandbox.origin`) and the
+(code panels in the sandbox). Default: `sutra` only. The Elements kinds come from one source: the kind manifest of Drishti Elements that
+`drishti.genui.elements.manifest` names (its `drishti_kinds.json` or that file's folder), held to `drishti.genui.elements.offered` (empty:
+every kind the manifest marks offered). The compiler and the tools' card read that one source, so a kind the card offers compiles and any
+other kind does not (`RCH-2021`); with no manifest no element panel compiles. A manifest that cannot be read or cannot stand stops the start. A page uses a layer when it claims the profile (`profiles: [elements]`) or has a panel of
+that kind, whichever says more. The `code` layer needs more than the word: sign-in must be on (`drishti.security.enabled`; without it a person is only a header name and
+four eyes cannot be kept), the sandbox site (`drishti.genui.sandbox.origin`) and the
 console's origins (`drishti.genui.sandbox.console.origin`) must be set and the sandbox service healthy at that moment, or a code panel is
 refused with the reason.
 
 **Code panels: stricter review.** A version that uses the code layer needs the permission `genui:code` to be stored and proposed, and is
-approved only by someone with `genui:code-approve`, always by a second person (even where sign-in is off). The review shows each code
+approved only by someone with `genui:code-approve`, always by a second person. The review shows each code
 panel's bundle and written `why:`; the lock pins each bundle.
 
 **Code panels at run time.** A code panel runs in a frame of its own site (`drishti.genui.sandbox.origin`, another host than the console),
@@ -423,8 +438,12 @@ Every answer comes from the **stored** approved version (a draft for its author,
 person's rights now, never from what the frame sends: a read must be a name the panel declares and is read through the tables service as
 the person; a change is only a confirmation the person approves once, within `drishti.genui.sandbox.confirm.ttl` seconds, and goes through
 the one action front door, where the rights are checked again. Reads and requests are limited a minute per person and panel
-(`drishti.genui.code.bridge.reads-per-minute`, `requests-per-minute`). The frame document is served once, to a signed token of
-`drishti.genui.sandbox.token.ttl` seconds (signed with the site's sign-in secret), with a fixed content security policy; a bundle is
+(`drishti.genui.code.bridge.reads-per-minute`, `requests-per-minute`). A table is staged once for each version of the read (the data, the
+person) and each window is cut from it; a table of more than `drishti.genui.code.bridge.max-rows` rows (default 20000) is refused
+(`BR-413`), never cut short. Two first reads of one table stage it once, and the staged tables of a node hold at most
+`drishti.genui.code.bridge.max-staged-rows` rows together (default 100000; the oldest go first). The frame document is served once, to a signed token of
+`drishti.genui.sandbox.token.ttl` seconds (signed with the site's sign-in secret, which must be at least 32 bytes while `code` is in `drishti.genui.layers`, or the server
+does not start), with a fixed content security policy; a bundle is
 served only when the code checker passed it for that very declaration (`POST /api/v1/genui/sandbox/bundles`, `genui:code`). The audit
 (kind `genui-code`) names the mount, the panel, the bundle hash and each refusal code, never a row, an input value or a token.
 
@@ -450,10 +469,24 @@ and each changed file with its line diff.
 | `GET /api/v1/genui/apps`, `/{name}`, `/{name}/versions`, `/{name}/versions/{version}`, `/{name}/diff` | person or token (`genui:use`) | list, the approved application, versions, one version, the diff |
 | `POST /api/v1/genui/apps/{name}/versions/{version}/propose`, `/approve`, `/reject`, `/withdraw`; `POST /api/v1/genui/apps/{name}/retire` | a person only | the lifecycle |
 | `DELETE /api/v1/genui/apps/{name}/versions/{version}` | the author (or their token) | delete a draft |
+| `GET /api/v1/genui/apps/{name}/pages/{page}/view[?version=]` | person or token (`genui:use`) | one page's compiled view, drawn as the caller (approved by default) |
+| `GET /api/v1/genui/apps/{name}/versions/{version}/code` | the author or an approver, in a session | each code panel, its script and `check_code`'s report |
+
+**In the console.** *GenUI › Applications* (`/genui/apps`) lists the applications the person may see. An application opens in a shell of
+its own (`/genui/apps/{name}`, a page at `/genui/apps/{name}/pages/{page}`, a version with `?version=`): its pages down the left, each drawn
+from the server's compiled view, with a "generated, not reviewed" banner until a second person approves. A proposed version is reviewed on
+one page (`/genui/apps/{name}/review/{version}`), read top to bottom: what it may now do that it could not before, custom code with its
+written reason, its script and the static check (Approve waits until every code panel passes), what changed page by page and line by line,
+the server's check, and the decision (approve, reject with words, withdraw for its author). Every answer and every decision is the server's,
+asked as the person; the console compiles, computes and mounts nothing, and no screen of it loads the code-panel host library.
 
 Every step is one access-log event of kind `genui-app` naming the application, version, state, tables, actions and layers; never a file's
-text, never a row. The language of each page (expressions, routes, effects) is checked by the Rachana compiler of the application level; on
-a server without it the answer says `compiled: false` and the host's checks above are what ran.
+text, never a row. The whole application is compiled by Rachana (`checkApp`: every page as a page of its application, the code panels'
+declarations `RCH-2180`..`2189` and the output taint `RCH-2188`) at check and again at propose and at approval, as the person deciding. On a
+server without the compiler the answer says `compiled: false`, the host's checks above are what ran (`compiled` is true only when the compile
+ran: when the host's checks find problems first it is false and the note says so), and a version that uses the `elements`
+or `code` layer is not proposed or approved there. A code panel is served in the stored form the compile writes, hashed by Rachana's one
+writer; the server never rebuilds it from the text.
 
 ## 14. Promotion: an application in a module
 
@@ -483,6 +516,7 @@ stands on this server:
 | the files are the reviewed ones | a file not in the lock, a file whose hash differs from the lock, a file of the lock missing; the version is not the hash of files and lock; `review.json` does not record the approval of that version |
 | the installed contracts | an action it lists is not installed here, or its contract changed since the review (the lock pins the module and the contract's hash); a non-Core kind changed; a layer it uses is off or, for code, the sandbox is not healthy |
 | one name | two modules ship an application of the same name: neither is served |
+| the code | a shipped bundle is not passed by this server's `check_code` against the stored form its page compiles to here (the folder's own word is never taken) |
 
 A refused application never refuses its module: the module loads, and `GET /api/v1/genui/promoted` shows an approver each refused application
 with its reasons. A changed contract is fixed by reviewing the application again on a server that has the new contract and promoting the new
@@ -490,7 +524,8 @@ version. The actions, kinds and layers are judged at every call: a module switch
 
 **Who opens it.** A reader opens a promoted application when its module is on and theirs and they hold every permission in its `requires:`;
 a page with its own `requires:` is left out for a reader without it, as for a stored version. `GET /api/v1/genui/apps/{app}` answers the
-site's own approved version first, and the promoted one (`source: module <id>`) when the site has none. Nothing needs the AI layer.
+site's own approved version first, and the promoted one (`source: module <id>`) only when the site has no approved version of that name
+(whoever asks: a reader who may not open the site's version gets not found, never the module's). Nothing needs the AI layer.
 
 ## 15. Drive and test: synthetic rows, dry runs only
 

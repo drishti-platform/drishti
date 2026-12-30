@@ -59,7 +59,7 @@ public final class RachanaCodeCheck implements CodeCheck {
         CheckCode.Report r = CheckCode.check(scriptText, codePanel, maxBytes, vocabulary);
         List<Problem> problems = new ArrayList<>(r.problems().size());
         r.problems().forEach(p -> problems.add(new Problem(p.code(), p.line(), p.column(), p.message())));
-        return new Result(r.ok(), r.hash() == null ? "" : r.hash(), problems);
+        return new Result(r.ok(), r.hash() == null ? "" : r.hash(), problems, r.facts());
     }
 
     /** The report with its facts (the ladder's {@code RGK-212} is decided from them), for callers that need more than the verdict. */

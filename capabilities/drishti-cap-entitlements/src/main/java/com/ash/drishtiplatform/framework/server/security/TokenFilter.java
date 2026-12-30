@@ -80,7 +80,7 @@ public final class TokenFilter extends OncePerRequestFilter {
     }
 
     /** The one path of the code sandbox's frame documents (GenUI L3 contract 4.4, addendum A2 Q3): a GET whose capability is its signed token. */
-    static final java.util.regex.Pattern SANDBOX_FRAME = java.util.regex.Pattern.compile("/api/v1/genui/sandbox/frame/[A-Za-z0-9_.-]{1,1024}");
+    static final java.util.regex.Pattern SANDBOX_FRAME = java.util.regex.Pattern.compile("/api/v1/genui/sandbox/frame/(?=.{3,1024}$)[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+");
 
     /**
      * Whether a request is a frame document request of the code sandbox: GET, exactly {@code /api/v1/genui/sandbox/frame/<token>}. It carries no

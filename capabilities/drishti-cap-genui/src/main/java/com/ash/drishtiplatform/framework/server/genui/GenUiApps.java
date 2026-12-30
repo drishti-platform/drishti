@@ -125,7 +125,7 @@ public final class GenUiApps {
      * Stores a checked folder as a draft of the caller. {@code base} is the version it was made from: null while the application has no approved
      * version (a new name, a second draft before any approval, a name whose approved version was retired, a name another author holds only in a
      * draft the caller cannot see); otherwise a version the caller can see. The same folder stored again by its author answers the version that
-     * exists.
+     * exists; sent with another base the caller can see, that draft takes the new base (a draft made before the first approval can then be proposed).
      */
     public Version store(Principal who, GenUiAppCheck.Result checked, String base, String note) {
         if (!rights.mayAuthor(who)) {
@@ -144,8 +144,21 @@ public final class GenUiApps {
             Optional<String[]> app = app(c, name);
             Optional<Version> same = version(c, name, checked.hash());
             if (same.isPresent()) {
-                if (same.get().state().equals(DRAFT) && samePerson(same.get().author(), who.user()) || !same.get().state().equals(DRAFT) && visible(who, same.get())) {
-                    return same.get();
+                Version had = same.get();
+                if (had.state().equals(DRAFT) && samePerson(had.author(), who.user())) {
+                    // one's own draft sent again from a newer base (review S15 R1 2.7): the draft takes that base, or it would stay stale for ever
+                    if (base != null && !base.equals(had.base())) {
+                        if (version(c, name, base).filter(v -> visible(who, v)).isEmpty()) {
+                            throw GenUiException.notFound("base version");
+                        }
+                        update(c, "UPDATE drishti_genui_app_version SET base_hash = ? WHERE app_name = ? AND version_hash = ? AND state = ?", base, name, had.hash(), DRAFT);
+                        touch(c, name, now);
+                        return version(c, name, had.hash()).orElse(had);
+                    }
+                    return had;
+                }
+                if (!had.state().equals(DRAFT) && visible(who, had)) {
+                    return had;
                 }
                 throw new GenUiException(409, "DRS-409", "a version with exactly this content exists: change something and store again");
             }
@@ -240,6 +253,20 @@ public final class GenUiApps {
         return all;
     }
 
+    /**
+     * The files of a version as the person may read them: a page whose {@code requires} they lack is left out (gate GB, promote condition 2:
+     * the same on {@code apps/{app}}, {@code versions/{hash}}, the diff and a driven session).
+     */
+    public Map<String, String> filesFor(Principal who, Version v) {
+        Map<String, String> all = files(v);
+        for (GenUiAppFolder.Page p : v.capability().pages()) {
+            if (p.requires() != null && !rights.holds(who, p.requires())) {
+                all.remove(p.file());
+            }
+        }
+        return all;
+    }
+
     /** The lock of a version. */
     public String lock(Version v) {
         return inTx(c -> files(c, v.app(), v.hash())).getOrDefault(GenUiAppFolder.LOCK, "");
@@ -305,7 +332,7 @@ public final class GenUiApps {
         if (cur.usesCode() && !rights.holds(who, CODE_AUTHOR)) {
             throw new GenUiException(403, "RGK-214", "this version uses the code layer: proposing it needs the permission " + CODE_AUTHOR);
         }
-        layersNow(cur);
+        layersNow(who, cur);
         long now = clock.getAsLong();
         return inTx(c -> {
             String approved = app(c, app).map(a -> a[1]).orElse(null);
@@ -338,7 +365,7 @@ public final class GenUiApps {
         if ((rights.signInOn() || cur.usesCode()) && (samePerson(cur.author(), who.user()) || samePerson(cur.proposedBy(), who.user()))) {
             throw new GenUiException(403, "DRS-4003", "four eyes: " + who.user() + " made or proposed this version and cannot approve it");
         }
-        layersNow(cur);
+        layersNow(who, cur);
         long now = clock.getAsLong();
         return inTx(c -> {
             String approved = app(c, app).map(a -> a[1]).orElse(null);
@@ -436,10 +463,19 @@ public final class GenUiApps {
         });
     }
 
-    private void layersNow(Version v) {
-        List<GenUiAppFolder.Problem> p = check.layerProblemsOf(inTx(c -> files(c, v.app(), v.hash())));
+    private void layersNow(Principal who, Version v) {
+        Map<String, String> stored = inTx(c -> files(c, v.app(), v.hash()));
+        List<GenUiAppFolder.Problem> p = check.layerProblemsOf(stored);
         if (!p.isEmpty()) {
             throw new GenUiException(422, "RGK-214", p.get(0).message() + " (" + p.get(0).file() + ")");
+        }
+        // X1: every version is compiled again at this step where the server compiles; elements and code only where it does
+        if (check.compiles() || v.capability().layers().contains(GenUiLayers.ELEMENTS) || v.usesCode()) {
+            List<GenUiAppFolder.Problem> c = check.compileProblemsOf(who, stored);
+            if (!c.isEmpty()) {
+                GenUiAppFolder.Problem first = c.get(0);
+                throw new GenUiException(422, first.code(), first.message() + (first.file().isEmpty() ? "" : " (" + first.file() + ")"));
+            }
         }
     }
 
@@ -461,7 +497,7 @@ public final class GenUiApps {
         return com.ash.drishtiplatform.framework.server.governance.SutraGovernance.same(a, b);
     }
 
-    static boolean plausible(String app, String hash) {
+    public static boolean plausible(String app, String hash) {
         return app != null && GenUiAppFolder.NAME.matcher(app).matches() && (hash == null || hash.matches("[0-9a-f]{64}"));
     }
 

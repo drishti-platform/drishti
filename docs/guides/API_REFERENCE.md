@@ -3111,6 +3111,16 @@ goes into a module by a request and an export, and is driven and tested over syn
 | `GET` | `/genui/drive/{app}/versions/{version}` | a driven session of a version the caller may see (their draft, a proposal they review, the approved one or a promoted one): `{app, version, source, driven: true, dry_run: true, files, capability, scenarios[{file, name, steps, ok, problems}], data: {table: {table, synthetic: true, source, columns, rows}}, not_offered[]}`. The rows are made from the data contracts' samples, never read from a lake; a table not offered to the caller is named, never filled. A token needs `genui:drive` |
 | `POST` | `/genui/drive/{app}/versions/{version}/actions/{action}` | the action call body (as the dry run): the checks of the call against the contract and the form only, **never the front door and never a submit**: `{action, app, version, dry_run: true, driven: true, ok, problems[], fields[], confirm}`. Only for an action the application lists. A token needs `genui:drive` |
 
+Reads for the review and application screens:
+
+| Method | Path | Notes |
+|---|---|---|
+| `GET` | `/genui/apps/{app}/pages/{page}/view[?version=]` | the compiled view (ViewModel) of one page for the caller: the page compiled as a page of its application and drawn as the caller (row rules, masks, links they may open), as any Drishti screen. Without `version`: the site's approved version, or a module's promoted one only when the site has none; with it, a version the caller may see (a draft only its author's; a proposal its author's and the approvers'). A page whose `requires` the caller lacks is `404`; a page that does not compile here `422 RGK-172`. A token needs `genui:use` |
+| `GET` | `/genui/apps/{app}/versions/{version}/code` | `{app, version, panels: [{file, panel, script, report: {ok, checker, problems: [{code, line, column, message}]}}]}`: each code panel, its bundle's script and the installed `check_code`'s report against the stored form the compile wrote (`BR-404` when the bundle is not stored here; `RGK-172` when the page does not compile). The version's author and the approvers only, in a session (a token's call is refused); anyone else `404` |
+
+Each is one access-log event of kind `genui-app` (`genui.app.view`, `genui.app.code`) with the version, the page or panels and the verdict
+codes, never a value or a script.
+
 **The agent's tools** ([GENUI_GUIDE.md section 16](GENUI_GUIDE.md#16-the-agents-tools-on-drishti-the-card-elements-kinds-streaming)):
 
 | Method | Path | Notes |
@@ -3127,6 +3137,7 @@ Codes of the tools: `RGK-195` no open stream, `RGK-196` too many open streams, `
 off, `RGK-216` a token without `genui:drive`, `RGK-217` no such application or version (or a stale `base`), `RGK-218` promotion needs a
 Drishti server, `RGK-219` a scenario that cannot run. `RGK-216` to `RGK-219` are the kit's answers; the server answers its own codes and
 the kit maps them.
+
 
 `GET /genui/apps/{app}` answers the promoted application of that name when the site has no approved version of its own. Each call is one
 access-log event of kind `genui-app` (`genui.app.promotion-request`, `.promotion-decline`, `.export`, `.drive`) or `genui-action`

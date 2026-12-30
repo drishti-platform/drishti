@@ -25,8 +25,12 @@ console carries two things for the code sandbox on the one listener it already h
 2. **The page policy**: ``frame-src 'self' <sandbox origin>/frame/`` only while the server's ``status`` is ok; nothing else of the policy changes.
 
 The sandbox origin is learned from the server's ``GET /genui/sandbox/status`` (asked as the console's service identity, kept a minute, never per
-person). Until the first answer the sandbox host is not known; the session cookie is host-only (no ``Domain``), so a request on that host never
-carries the console's session either way. The four person routes are in ``routes/sandbox_routes.py``."""
+person). Until the first answer the sandbox host is not known, so the filter cannot tell it from the console's: every request is then answered
+``503`` (review S15 R1 6.8), never handed to the console, whose pages, workers and module files the sandbox host must never serve. The first
+request asks at once (at most three seconds). The status is known once the server answered it, or answered that it has no such route (``404``:
+GenUI off, no sandbox); a console with no server to ask is itself. A later failure keeps the last answer. The launcher's stop is always passed.
+The session cookie is host-only (no ``Domain``), so a request on that host never carries the console's session either way. The four person
+routes are in ``routes/sandbox_routes.py``."""
 from __future__ import annotations
 
 import asyncio
@@ -41,7 +45,7 @@ log = logging.getLogger(__name__)
 TTL = 60.0
 #: seconds before a failed status question is asked again
 RETRY = 10.0
-FRAME = re.compile(r"^/frame/v1/([A-Za-z0-9_.-]{1,1024})$")
+FRAME = re.compile(r"^/frame/v1/((?=.{3,1024}$)[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$")   # the token's shape: payload.signature, base64url, no ".."
 #: the headers of a served frame (contract 4.4): only these are relayed
 RELAYED = ("content-type", "cache-control", "referrer-policy", "x-content-type-options", "cross-origin-opener-policy", "permissions-policy",
            "content-security-policy")
@@ -67,6 +71,15 @@ def _host_header(raw: str, scheme: str = "") -> str:
         if raw.endswith(":" + p):
             return raw[: -len(p) - 1]
     return raw
+
+
+def known(app) -> bool:
+    """Whether the sandbox host is known (an answer, a definite "no such route", a pinned status, or no server to ask)."""
+    state = getattr(app.state, "sandbox_status", None) or {}
+    if state.get("known") or state.get("pinned"):
+        return True
+    backend = getattr(app.state, "backend", None)
+    return getattr(backend, "sandbox_status", None) is None or getattr(app.state, "auth", None) is None
 
 
 def status_of(app) -> dict:
@@ -100,14 +113,16 @@ async def refresh(app, wait: bool = False) -> None:
     app.state.sandbox_status = state
 
     async def run():
-        answer, ok = state.get("answer") or {}, False
+        answer, ok, was = state.get("answer") or {}, False, bool(state.get("known"))
         try:
             got = await asyncio.wait_for(ask(auth.service()), 3)
             if isinstance(got, dict) and isinstance(got.get("origin"), str):
                 answer, ok = got, True
         except Exception as e:  # noqa: BLE001 - the server is not up yet or has no sandbox route: no sandbox host, no frames
+            if getattr(e, "status", None) == 404:      # no such route on the server: known, and there is no sandbox
+                answer, ok = {}, True
             log.debug("sandbox status not known: %s", e)
-        app.state.sandbox_status = {"answer": answer, "next": time.monotonic() + (TTL if ok else RETRY), "asking": False}
+        app.state.sandbox_status = {"answer": answer, "next": time.monotonic() + (TTL if ok else RETRY), "asking": False, "known": was or ok}
 
     if wait:
         await run()
@@ -136,11 +151,19 @@ class SandboxHost:
         if scope["type"] not in ("http", "websocket"):
             return await self.app(scope, receive, send)
         owner = self.owner if self.owner is not None else scope.get("app")
-        await refresh(owner)
+        path = scope.get("path", "")
+        if not known(owner):
+            await refresh(owner, wait=True)              # the first request asks at once; while it stays unknown, nothing is the console's
+            if not known(owner) and path != "/launcher/stop":
+                if scope["type"] == "websocket":
+                    await send({"type": "websocket.close", "code": 1013})
+                    return
+                return await _answer(send, 503, _plain(503, "SANDBOX-503"), b"SANDBOX-503: the console is waiting for the server")
+        else:
+            await refresh(owner)
         headers = {k.decode("latin-1").lower(): v.decode("latin-1") for k, v in scope.get("headers") or []}
         sandbox = host_of(str(status_of(owner).get("origin") or ""))
         host = _host_header(headers.get("host", ""), scope.get("scheme", "http"))
-        path = scope.get("path", "")
         if sandbox and host == sandbox:
             if scope["type"] == "websocket":
                 await send({"type": "websocket.close", "code": 1008})

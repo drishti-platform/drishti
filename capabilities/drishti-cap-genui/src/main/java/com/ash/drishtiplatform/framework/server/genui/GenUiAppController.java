@@ -84,7 +84,7 @@ public class GenUiAppController {
             apps.deleteDraft(who, v.app(), v.hash());
             throw new GenUiException(500, "DRS-500", "the version could not be recorded in the audit log, so it was not stored; try again later");
         }
-        return ResponseEntity.ok(answer(v, false));
+        return ResponseEntity.ok(answer(who, v, false));
     }
 
     /** The applications in which the caller sees a version, each with those versions (no text). */
@@ -100,7 +100,7 @@ public class GenUiAppController {
             items.add(m);
         });
         for (com.ash.drishtiplatform.framework.server.genui.promote.GenUiPromoted.App a : promoted.now().apps().values()) {
-            if (!all.containsKey(a.name()) && promoted.mayOpen(who, a)) {     // a promoted application the site has no version of
+            if (!all.containsKey(a.name()) && apps.approvedHash(a.name()) == null && promoted.mayOpen(who, a)) {   // only where the site approved none
                 Map<String, Object> m = new LinkedHashMap<>();
                 m.put("app", a.name());
                 m.put("approved", a.version());
@@ -122,6 +122,9 @@ public class GenUiAppController {
     public Map<String, Object> approved(@PathVariable String app, @RequestAttribute(Principal.ATTRIBUTE) Principal who) {
         java.util.Optional<GenUiApps.Version> stored = apps.approved(who, app);
         if (stored.isEmpty()) {                                  // the site's own approved version first; else the one a module ships
+            if (apps.approvedHash(app) != null) {                // the site has one the caller may not open: never a module's in its place (GB promote 4)
+                throw GenUiException.notFound("application");
+            }
             com.ash.drishtiplatform.framework.server.genui.promote.GenUiPromoted.App a = promoted.open(who, app)
                     .orElseThrow(() -> GenUiException.notFound("application"));
             audit.app(who, "genui.app.read", a.name(), "version=" + a.version() + " source=module " + a.module(), false);
@@ -132,15 +135,7 @@ public class GenUiAppController {
         }
         GenUiApps.Version v = stored.get();
         audit.app(who, "genui.app.read", v.app(), detail(v), false);
-        Map<String, Object> out = answer(v, true);
-        Map<String, String> files = new TreeMap<>(apps.files(v));
-        for (GenUiAppFolder.Page p : v.capability().pages()) {
-            if (p.requires() != null && !apps.holds(who, p.requires())) {
-                files.remove(p.file());
-            }
-        }
-        out.put("files", files);
-        return out;
+        return answer(who, v, true);
     }
 
     /** The versions of an application the caller may see, newest first. */
@@ -150,7 +145,7 @@ public class GenUiAppController {
         if (vs.isEmpty()) {
             throw GenUiException.notFound("application");
         }
-        return Map.of("app", app, "versions", vs.stream().map(v -> answer(v, false)).toList());
+        return Map.of("app", app, "versions", vs.stream().map(v -> answer(who, v, false)).toList());
     }
 
     /** One version with its files and lock, when the caller may see it. */
@@ -158,7 +153,7 @@ public class GenUiAppController {
     public Map<String, Object> version(@PathVariable String app, @PathVariable String version, @RequestAttribute(Principal.ATTRIBUTE) Principal who) {
         GenUiApps.Version v = apps.get(who, app, version).orElseThrow(() -> GenUiException.notFound("version"));
         audit.app(who, "genui.app.read", v.app(), detail(v), false);
-        return answer(v, true);
+        return answer(who, v, true);
     }
 
     /**
@@ -176,7 +171,8 @@ public class GenUiAppController {
         out.put("app", app);
         out.put("from", before == null ? null : before.hash());
         out.put("to", after.hash());
-        out.putAll(GenUiAppFolder.diff(before == null ? null : apps.files(before), before == null ? null : before.capability(), apps.files(after), after.capability()));
+        out.putAll(GenUiAppFolder.diff(before == null ? null : apps.filesFor(who, before), before == null ? null : before.capability(), apps.filesFor(who, after),
+                after.capability()));
         return out;
     }
 
@@ -186,7 +182,7 @@ public class GenUiAppController {
             @RequestAttribute(Principal.ATTRIBUTE) Principal who) {
         GenUiApps.Version v = apps.propose(who, app, version, words(body, "note"));
         audit.app(who, "genui.app.propose", app, detail(v), true);
-        return answer(v, false);
+        return answer(who, v, false);
     }
 
     /** A second person approves (token-never; four eyes; refused on a stale base). */
@@ -195,7 +191,7 @@ public class GenUiAppController {
             @RequestAttribute(Principal.ATTRIBUTE) Principal who) {
         GenUiApps.Version v = apps.approve(who, app, version, words(body, "comment"));
         audit.app(who, "genui.app.approve", app, detail(v), true);
-        return answer(v, false);
+        return answer(who, v, false);
     }
 
     @PostMapping("/{app}/versions/{version}/reject")
@@ -203,14 +199,14 @@ public class GenUiAppController {
             @RequestAttribute(Principal.ATTRIBUTE) Principal who) {
         GenUiApps.Version v = apps.reject(who, app, version, words(body, "comment"));
         audit.app(who, "genui.app.reject", app, detail(v), true);
-        return answer(v, false);
+        return answer(who, v, false);
     }
 
     @PostMapping("/{app}/versions/{version}/withdraw")
     public Map<String, Object> withdraw(@PathVariable String app, @PathVariable String version, @RequestAttribute(Principal.ATTRIBUTE) Principal who) {
         GenUiApps.Version v = apps.withdraw(who, app, version);
         audit.app(who, "genui.app.withdraw", app, detail(v), true);
-        return answer(v, false);
+        return answer(who, v, false);
     }
 
     @PostMapping("/{app}/retire")
@@ -220,7 +216,7 @@ public class GenUiAppController {
         }
         GenUiApps.Version v = apps.retire(who, app, words(body, "comment"));
         audit.app(who, "genui.app.retire", app, detail(v), true);
-        return answer(v, false);
+        return answer(who, v, false);
     }
 
     /** The author deletes their own draft. */
@@ -235,10 +231,10 @@ public class GenUiAppController {
 
     // ---- helpers -------------------------------------------------------------------------------------------------------------
 
-    private Map<String, Object> answer(GenUiApps.Version v, boolean withFiles) {
+    private Map<String, Object> answer(Principal who, GenUiApps.Version v, boolean withFiles) {
         Map<String, Object> out = v.toMap();
         if (withFiles) {
-            out.put("files", apps.files(v));
+            out.put("files", apps.filesFor(who, v));
             out.put("lock", apps.lock(v));
         }
         return out;

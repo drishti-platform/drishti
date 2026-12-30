@@ -41,7 +41,7 @@ def sandbox_on(client, backend, monkeypatch):
 
     async def frame(token, facts):
         seen.append((token, dict(facts)))
-        if token == "used":
+        if token == "used.token":
             return 409, [("Content-Type", "text/plain; charset=utf-8"), ("Cache-Control", "no-store")], b"FRAME-409"
         return 200, FRAME_HEADERS, b"<!DOCTYPE html><html><body>frame</body></html>"
     monkeypatch.setattr(backend, "sandbox_frame", frame, raising=False)
@@ -70,7 +70,8 @@ def test_the_sandbox_host_serves_the_frame_exactly_and_adds_nothing(client, sand
 
 def test_the_sandbox_host_answers_nothing_else(client, sandbox_on):
     for path in ("/", "/login", "/static/js/drishti_calc-worker.js", "/api/genui/sandbox/status", "/frame/v1/", "/frame/v2/" + TOKEN, "/frame/" + TOKEN,
-                 "/frame/v1/a/b", "/api/v1/genui/sandbox/frame/" + TOKEN):
+                 "/frame/v1/a/b", "/api/v1/genui/sandbox/frame/" + TOKEN,
+                 "/frame/v1/nodot", "/frame/v1/a..b", "/frame/v1/..", "/frame/v1/.a", "/frame/v1/a.", "/frame/v1/a.b.c"):   # payload.signature only
         r = frame_get(client, path)
         assert r.status_code == 404 and r.text == "FRAME-404" and "set-cookie" not in r.headers, path
     for method in ("POST", "PUT", "DELETE", "HEAD", "OPTIONS"):
@@ -91,7 +92,7 @@ def test_a_frame_request_that_is_not_a_bare_cross_site_iframe_is_refused(client,
 
 
 def test_a_refusal_of_the_server_is_relayed_as_it_came(client, sandbox_on):
-    r = frame_get(client, "/frame/v1/used")
+    r = frame_get(client, "/frame/v1/used.token")
     assert r.status_code == 409 and r.text == "FRAME-409" and r.headers["content-type"].startswith("text/plain")
 
 
@@ -106,6 +107,37 @@ def test_without_a_known_sandbox_the_console_is_itself(client, backend, monkeypa
     try:
         assert client.get("/frame/v1/" + TOKEN).status_code == 404
         assert "frame-src 'self';" in client.get("/").headers["content-security-policy"]
+    finally:
+        client.app.state.sandbox_status = {}
+
+
+def test_until_the_status_is_known_every_request_is_503_never_the_console(client, backend, monkeypatch):
+    """Review S15 R1 6.8: before the first status answer the sandbox host cannot be told from the console's, so nothing is the console's."""
+    asked = []
+
+    async def down(ident):
+        asked.append(ident)
+        raise ConnectionError("the server is not up")
+    monkeypatch.setattr(backend, "sandbox_status", down, raising=False)
+    client.app.state.sandbox_status = {}
+    try:
+        for host in ("https://sbx.example.test", "http://testserver"):
+            for path in ("/", "/static/js/drishti_app.js", "/pyodide/314.0.7/pyodide.mjs", "/frame/v1/" + TOKEN):
+                r = client.get(host + path)
+                assert r.status_code == 503 and r.text.startswith("SANDBOX-503"), (host, path)
+        assert asked, "the first request asks the server at once"
+        assert client.post("/launcher/stop").status_code != 503            # the launcher's stop is always passed
+
+        async def none(ident):
+            from core.backend import BackendError
+            raise BackendError(404, "DRS-404", "not found")
+        monkeypatch.setattr(backend, "sandbox_status", none, raising=False)
+        client.app.state.sandbox_status = {}
+        assert client.get("/").status_code != 503                          # no such route: known, no sandbox, the console is itself
+        assert "frame-src 'self';" in client.get("/").headers["content-security-policy"]
+        monkeypatch.setattr(backend, "sandbox_status", down, raising=False)
+        client.app.state.sandbox_status = {**client.app.state.sandbox_status, "next": 0.0}
+        assert client.get("/").status_code != 503                          # a later failure keeps the known answer
     finally:
         client.app.state.sandbox_status = {}
 

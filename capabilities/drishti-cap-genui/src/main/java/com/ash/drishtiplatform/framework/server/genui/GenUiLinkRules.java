@@ -44,10 +44,29 @@ final class GenUiLinkRules {
 
     /** Says every RGK-135 problem of {@code root} into {@code out}. */
     static void check(Node root, GenUiProblems out) {
-        walk(root, "", false, out);
+        check(root, out, false);
     }
 
-    private static void walk(Node node, String path, boolean panel, GenUiProblems out) {
+    /**
+     * As {@link #check(Node, GenUiProblems)}; {@code appRoutes}: a page of an application, where {@code link: {page, args}} is a route the host
+     * addresses (level 1.10), never an address; any other key in it is still refused (the kit's {@code link_check(app_routes=True)}).
+     */
+    static void check(Node root, GenUiProblems out, boolean appRoutes) {
+        walk(root, "", false, out, appRoutes);
+    }
+
+    private static boolean route(MappingNode m) {
+        boolean page = false;
+        for (NodeTuple t : m.getValue()) {
+            if (!(t.getKeyNode() instanceof ScalarNode k) || !Set.of("page", "args").contains(k.getValue())) {
+                return false;
+            }
+            page |= k.getValue().equals("page");
+        }
+        return page;
+    }
+
+    private static void walk(Node node, String path, boolean panel, GenUiProblems out, boolean appRoutes) {
         if (node instanceof MappingNode m) {
             if (!panel && GenUiRules.get(m, "kind") instanceof ScalarNode k && isText(k) && GenUiRules.get(m, "id") != null && onlyLinkKeys(m)) {
                 out.error("RGK-135", "a mapping with kind and id writes a link by hand; " + FIX, path.isEmpty() ? "/" : path, null);
@@ -58,18 +77,20 @@ final class GenUiLinkRules {
                 }
                 String here = path + "/" + key.getValue().replace("~", "~0").replace("/", "~1");
                 Node v = t.getValueNode();
-                if (key.getValue().equals("link") && v instanceof MappingNode) {
+                if (key.getValue().equals("link") && v instanceof MappingNode lm && appRoutes && route(lm)) {
+                    // an application's route to one of its pages: allowed
+                } else if (key.getValue().equals("link") && v instanceof MappingNode) {
                     out.error("RGK-135", "'link:' as a mapping writes a link and its kind by hand; " + FIX, here, null);
                 } else if (key.getValue().equals("href") && v instanceof ScalarNode s && isText(s) && !(LITERAL_HREF.matcher(s.getValue().strip()).find()
                         && !EXPR.matcher(s.getValue()).find())) {
                     String text = s.getValue();
                     out.error("RGK-135", "'href:' writes an entity address ('" + (text.length() > 40 ? text.substring(0, 40) : text) + "'); " + FIX, here, null);
                 }
-                walk(v, here, false, out);
+                walk(v, here, false, out, appRoutes);
             }
         } else if (node instanceof SequenceNode s) {
             for (int i = 0; i < s.getValue().size(); i++) {
-                walk(s.getValue().get(i), path + "/" + i, path.endsWith("/panels"), out);
+                walk(s.getValue().get(i), path + "/" + i, path.endsWith("/panels"), out, appRoutes);
             }
         } else if (node instanceof ScalarNode s && isText(s)) {
             String v = s.getValue();

@@ -57,15 +57,22 @@ public final class GenUiAppCheck {
         };
     }
 
-    /** The verdict: ok, the problems, the folder that was read (null when it cannot stand), and for an ok folder its lock and version hash. */
-    public record Result(boolean ok, List<GenUiAppFolder.Problem> problems, GenUiAppFolder.Folder folder, String lock, String hash, boolean compiled) {
+    /**
+     * The verdict: ok, the problems, the folder that was read (null when it cannot stand), and for an ok folder its lock and version hash.
+     * {@code compiled} is true only when the compiler ran on this folder (review S15 R1 2.6); {@code compiler} whether this server has one.
+     */
+    public record Result(boolean ok, List<GenUiAppFolder.Problem> problems, GenUiAppFolder.Folder folder, String lock, String hash, boolean compiled,
+            boolean compiler) {
         public Map<String, Object> toMap() {
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("ok", ok);
             m.put("problems", problems.stream().map(GenUiAppFolder.Problem::toMap).toList());
             m.put("compiled", compiled);
-            if (!compiled) {
-                m.put("compiled_note", "the host's checks only: this server has no compiler of application levels yet");
+            if (!compiled && !compiler) {
+                m.put("compiled_note", "the host's checks only: this server has no compiler of applications; a version that uses the elements or code layer"
+                        + " is not proposed or approved here");
+            } else if (!compiled) {
+                m.put("compiled_note", "not compiled: the host's checks found the problems above first; fix them and check again");
             }
             if (folder != null) {
                 m.put("capability", folder.capability().toMap());
@@ -84,6 +91,7 @@ public final class GenUiAppCheck {
     private final GenUiLayers layers;
     private final Language language;
     private final GenUiAppFolder.Limits limits;
+    private final GenUiElementsSource elements;
 
     /**
      * @param tables    the names of the tables offered to a person
@@ -92,6 +100,13 @@ public final class GenUiAppCheck {
      */
     public GenUiAppCheck(Function<Principal, Set<String>> tables, Function<Principal, Map<String, Map<String, String>>> actions,
             Supplier<Map<String, String>> hostKinds, GenUiLayers layers, Language language, GenUiAppFolder.Limits limits) {
+        this(tables, actions, hostKinds, layers, language, limits, null);
+    }
+
+    /** @param elements the Elements kinds this server offers (its one source), for RGK-211; null: not judged by the check */
+    public GenUiAppCheck(Function<Principal, Set<String>> tables, Function<Principal, Map<String, Map<String, String>>> actions,
+            Supplier<Map<String, String>> hostKinds, GenUiLayers layers, Language language, GenUiAppFolder.Limits limits, GenUiElementsSource elements) {
+        this.elements = elements;
         this.tables = tables;
         this.actions = actions;
         this.hostKinds = hostKinds;
@@ -114,9 +129,10 @@ public final class GenUiAppCheck {
         Map<String, String> kinds = hostKinds.get();
         GenUiAppFolder.Folder f = GenUiAppFolder.read(sent, limits, kinds.keySet(), problems);
         if (f == null) {
-            return new Result(false, problems, null, null, null, false);
+            return new Result(false, problems, null, null, null, false, language.available());
         }
         problems.addAll(layerProblems(f));
+        problems.addAll(pageProblems(f, kinds.keySet()));
         problems.addAll(codeProblems(f));
         Set<String> mine = tables.apply(who);
         for (String t : f.capability().tables()) {
@@ -134,19 +150,21 @@ public final class GenUiAppCheck {
                         appFile(f), "/actions"));
             }
         }
-        boolean compiled = language.available();
-        if (compiled && problems.isEmpty()) {
+        boolean compiler = language.available();
+        boolean compiled = false;
+        if (compiler && problems.isEmpty()) {
             problems.addAll(language.check(who, f.files()));
+            compiled = true;
         }
         if (!problems.isEmpty()) {
-            return new Result(false, problems, f, null, null, compiled);
+            return new Result(false, problems, f, null, null, compiled, compiler);
         }
         Map<String, String> kindPins = new TreeMap<>();
         for (String k : f.capability().kinds()) {
             kindPins.put(k, kinds.get(k));
         }
         String lock = GenUiAppFolder.lock(f, pins, kindPins, provenance == null ? Map.of() : provenance);
-        return new Result(true, problems, f, lock, GenUiAppFolder.hash(f.files(), lock), compiled);
+        return new Result(true, problems, f, lock, GenUiAppFolder.hash(f.files(), lock), compiled, compiler);
     }
 
     /** A layer a file uses that cannot be used on this server now, one problem per file and layer, with the reason. */
@@ -155,6 +173,23 @@ public final class GenUiAppCheck {
         for (Map.Entry<String, Object> e : f.roots().entrySet()) {
             for (Map.Entry<String, String> r : layers.refused(GenUiLayers.used(e.getValue())).entrySet()) {
                 out.add(new GenUiAppFolder.Problem("RGK-214", "this page uses the " + r.getKey() + " layer: " + r.getValue(), e.getKey(), ""));
+            }
+        }
+        return out;
+    }
+
+    /**
+     * The generated path's rules on every page and the application document (review S15 R1 3.6, {@link GenUiAppPageRules}): RGK-130, RGK-134,
+     * RGK-135 with an application's page routes allowed, RGK-211 and the ladder RGK-210 while the elements layer is usable. Scenario files are not
+     * Sutras and are not judged here.
+     */
+    List<GenUiAppFolder.Problem> pageProblems(GenUiAppFolder.Folder f, Set<String> hostKinds) {
+        boolean usable = layers.why(GenUiLayers.ELEMENTS) == null;
+        List<String> offered = elements == null ? null : elements.offered();
+        List<GenUiAppFolder.Problem> out = new ArrayList<>();
+        for (String file : f.roots().keySet()) {
+            if (!file.startsWith("tests/")) {
+                out.addAll(GenUiAppPageRules.check(file, f.files().get(file), offered, usable, hostKinds));
             }
         }
         return out;
@@ -184,11 +219,59 @@ public final class GenUiAppCheck {
         return out;
     }
 
+    /** Whether this server compiles applications (a {@link Language} is installed). */
+    public boolean compiles() {
+        return language.available();
+    }
+
+    /**
+     * Why a stored version that uses the {@code elements} or {@code code} layer may not be proposed or approved now (gate GB, X1): this server
+     * has no compiler of applications, or the compile refuses it (judged again at each step, as the person deciding). Empty: it compiles.
+     */
+    public List<GenUiAppFolder.Problem> compileProblemsOf(Principal who, Map<String, String> files) {
+        if (!language.available()) {
+            return List.of(new GenUiAppFolder.Problem("RGK-214", "this server has no compiler of applications: a version that uses the elements or code layer"
+                    + " is proposed and approved only where it compiles", "", ""));
+        }
+        Map<String, String> plain = new TreeMap<>(files);
+        plain.remove(GenUiAppFolder.LOCK);
+        return language.check(who, plain);
+    }
+
     /** The layers problems of stored files (an approval judges the layers again: a site may have switched one off since the proposal). */
     public List<GenUiAppFolder.Problem> layerProblemsOf(Map<String, String> files) {
         List<GenUiAppFolder.Problem> problems = new ArrayList<>();
         GenUiAppFolder.Folder f = GenUiAppFolder.read(files, limits, hostKinds.get().keySet(), problems);
         return f == null ? problems : layerProblems(f);
+    }
+
+    /**
+     * The layer problems of one page and its application document as this server judges them now (review S15 R1 2.3): a view asks this at every
+     * draw, so a layer switched off since the approval stops the page's panels of that layer. Only the two files are read: a page the caller may
+     * not see is never needed. A file that is not readable YAML is a problem too.
+     */
+    public List<GenUiAppFolder.Problem> layerProblemsOfPage(Map<String, String> files, String pageFile) {
+        List<GenUiAppFolder.Problem> out = new ArrayList<>();
+        List<String> judged = new ArrayList<>();
+        files.keySet().stream().filter(k -> !k.contains("/") && k.endsWith(".app.yaml")).forEach(judged::add);
+        judged.add(pageFile);
+        for (String file : judged) {
+            String text = files.get(file);
+            if (text == null) {
+                continue;
+            }
+            Object root;
+            try {
+                root = GenUiYaml.load(text);
+            } catch (RuntimeException e) {
+                out.add(new GenUiAppFolder.Problem("RCH-2001", "'" + file + "' is not readable YAML", file, ""));
+                continue;
+            }
+            for (Map.Entry<String, String> r : layers.refused(GenUiLayers.used(root)).entrySet()) {
+                out.add(new GenUiAppFolder.Problem("RGK-214", "this page uses the " + r.getKey() + " layer: " + r.getValue(), file, ""));
+            }
+        }
+        return out;
     }
 
     private static String appFile(GenUiAppFolder.Folder f) {

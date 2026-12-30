@@ -140,11 +140,17 @@ class GenUiSandboxBridgeTest {
         }
     };
 
+    /** A compiler that accepts every folder (gate GB, X1: propose and approve need one; Rachana's rules are proven in Rachana). */
+    static final GenUiAppCheck.Language COMPILES = new GenUiAppCheck.Language() {
+        @Override public boolean available() { return true; }
+        @Override public List<GenUiAppFolder.Problem> check(Principal who, Map<String, String> files) { return List.of(); }
+    };
+
     GenUiAppCheck checker() {
-        GenUiLayers layers = new GenUiLayers(List.of("sutra", "code"), () -> new GenUiLayers.Sandbox(true, null));
+        GenUiLayers layers = new GenUiLayers(List.of("sutra", "code"), () -> new GenUiLayers.Sandbox(true, null), () -> true);
         Map<String, Map<String, String>> pins = Map.of("var-limit.explain-breach", Map.of("module", "banking", "contract", "c1"),
                 "var-limit.request-increase", Map.of("module", "banking", "contract", "c2"));
-        return new GenUiAppCheck(p -> Set.of("limits"), p -> pins, Map::of, layers, GenUiAppCheck.Language.NONE, GenUiAppFolder.Limits.defaults());
+        return new GenUiAppCheck(p -> Set.of("limits"), p -> pins, Map::of, layers, COMPILES, GenUiAppFolder.Limits.defaults());
     }
 
     static String bundleName(String script) {
@@ -238,9 +244,37 @@ class GenUiSandboxBridgeTest {
             @Override public String version() { return "test-1"; }
         };
         Map<String, Principal> people = Map.of("ana", ANA, "cod", COD, "ria", RIA, "rae", RAE);
-        return new SandboxService(settings, SandboxFiles.load(files, settings.harness()), tokens, new CodePanels(apps), new BundleStore(db(), now::get),
+        return new SandboxService(settings, SandboxFiles.load(files, settings.harness()), tokens, new CodePanels(apps, GenUiSandboxBridgeTest::compiled), new BundleStore(db(), now::get),
                 new MountLedger(db()), data(), actions, apps, check, user -> standing.contains(user) ? Optional.ofNullable(people.get(user)) : Optional.empty(),
                 events::add, now::get);
+    }
+
+    /**
+     * The compile's stored forms as Rachana's one writer makes them (CodeDeclarations.stored), for this test's level-1.10 fixtures; the
+     * server takes them from GenUiAppCompiler (gate GB, X2), proven end to end with the Rachana build that holds level 1.12.
+     */
+    @SuppressWarnings("unchecked")
+    static Map<String, Map<String, Object>> compiled(Map<String, String> files, String pageFile) {
+        Object root = new org.yaml.snakeyaml.Yaml().load(files.get(pageFile));
+        if (!(root instanceof Map<?, ?> page) || !(page.get("panels") instanceof List<?> panels)) {
+            return null;
+        }
+        Map<String, Map<String, Object>> out = new LinkedHashMap<>();
+        for (Object o : panels) {
+            if (o instanceof Map<?, ?> p && "code".equals(p.get("kind"))) {
+                for (Object k : p.keySet()) {
+                    if (!com.ash.drishtiplatform.rachana.app.CodeDeclarations.KEYS.contains(String.valueOf(k)) && !Set.of("height", "title").contains(String.valueOf(k))) {
+                        return null;                                       // as the compile: a key outside the form, the page does not compile
+                    }
+                }
+                Map<String, Object> state = p.get("state") instanceof Map<?, ?> st ? (Map<String, Object>) st : Map.of();
+                out.put(String.valueOf(p.get("id")), com.ash.drishtiplatform.rachana.app.CodeDeclarations.stored(String.valueOf(p.get("id")),
+                        String.valueOf(p.get("bundle")), String.valueOf(p.get("why")), String.valueOf(p.get("alt")), (Map<String, ?>) p.get("reads"),
+                        (List<String>) state.get("in"), (List<String>) state.get("out"), (Map<String, ?>) p.get("emits"), (List<String>) p.get("actions"),
+                        (Map<String, ?>) p.get("on")));
+            }
+        }
+        return out;
     }
 
     static SandboxSettings settings() {
@@ -397,7 +431,7 @@ class GenUiSandboxBridgeTest {
         ObjectNode m = names();
         m.put("app", n);
         m.put("version", apps.approvedHash(n).substring(0, 32));
-        assertThat(code(() -> sandbox.mount(RIA, m, CONSOLE))).as("a key outside codePanel is refused, never ignored").isEqualTo("SBX-107");
+        assertThat(code(() -> sandbox.mount(RIA, m, CONSOLE))).as("a page the compile refuses offers no panel").isEqualTo("SBX-107");
         assertThat(code(() -> sandbox.mount(RIA, names(), CONSOLE))).isEqualTo("ok");
         ObjectNode shortVer = names();
         shortVer.put("version", version.substring(0, 12));
@@ -683,7 +717,11 @@ class GenUiSandboxBridgeTest {
         SandboxService real = service(settings(), elementsFiles()::get, installed);
         String good = "(function () {\n  drishti.read(\"rows\").then((r) => drishti.render(drishti.h(\"span\", { class: \"dr-num\" }, String(r.total))));\n"
                 + "  drishti.ready();\n})();\n";
-        assertThat(real.publish(ANA, good, declaration(bundleName(good)))).containsEntry("ok", true);
+        assertThat(real.publish(ANA, good, declaration(bundleName(good)))).containsEntry("ok", true).containsKey("facts");
+        @SuppressWarnings("unchecked")
+        Map<String, Object> goodDecl = JSON.convertValue(declaration(bundleName(good)), Map.class);
+        assertThat(new BundleStore(db(), now::get).facts(bundleName(good), CodePanels.hash(goodDecl))).as("A3: the facts are recorded with the pass")
+                .hasValueSatisfying(f -> assertThat(f).startsWith("{").contains("inputEvents"));
         String hostile = "(function () {\n  drishti.read(\"positions\");\n  fetch(\"https://example.org/\");\n})();\n";
         Map<String, Object> out = real.publish(ANA, hostile, declaration(bundleName(hostile)));
         assertThat(out).containsEntry("ok", false);
@@ -763,7 +801,7 @@ class GenUiSandboxBridgeTest {
         assertThat(code(() -> broken.bridge(RIA, read("rows", 0, 1, Map.of())))).isEqualTo("BR-503");
         SandboxSettings prod = SandboxSettings.of(List.of("sutra", "code"), SANDBOX, CONSOLE, 60, 60, true, true, "chromium>=156", 3, 262_144, 5000, 3000, 480, 120, 6);
         assertThat(prod.problems()).contains("harness mode is on and the site is marked production");
-        GenUiLayers layers = new GenUiLayers(List.of("sutra", "code"), () -> broken.now(SANDBOX));
+        GenUiLayers layers = new GenUiLayers(List.of("sutra", "code"), () -> broken.now(SANDBOX), () -> true);
         assertThat(layers.why("code")).contains("does not match");
     }
 
@@ -802,6 +840,30 @@ class GenUiSandboxBridgeTest {
         assertThat(hex(resource("genui-l3-contract/declaration-1.schema.json"))).isEqualTo("27fdc9e43a1c8b3e085c8bbbfcfa7475991e09dbc2002842681c29065e8cb6d7");
         assertThat(hex(resource("genui-l3-contract/http-1.schema.json"))).isEqualTo("1e828a5651b3588ca5c2047c0be16cbdc6afda077056fa24f14360045902eb4b");
         assertThat(hex(resource("genui-l3-contract/messages-1.schema.json"))).isEqualTo("134a79769372b748db1bbff27be803bde6811fb163e6821cd39bb297ff2c057f");
-        assertThat(hex(resource("genui-l3-contract/render-vocabulary-1.json"))).isEqualTo("9453ddd60a46c4772724bc3aa566b7f52a4f7961fea3b971388d21fa32229fe9");
+        assertThat(hex(resource("genui-l3-contract/render-vocabulary-1.json"))).isEqualTo("7bb7da52743f97de357865c88ae663f42fb370e771289e5294488db9f030810d");
+    }
+
+    @Test
+    void theCompiledFormIsKeptUnderTheCompilesStampAndANullIsNeverKept() {
+        java.util.concurrent.atomic.AtomicInteger asked = new java.util.concurrent.atomic.AtomicInteger();
+        java.util.concurrent.atomic.AtomicReference<String> stamp = new java.util.concurrent.atomic.AtomicReference<>("modules-1");
+        java.util.concurrent.atomic.AtomicBoolean compiles = new java.util.concurrent.atomic.AtomicBoolean(true);
+        CodePanels panels = new CodePanels(apps, (files, page) -> {             // review S15 R1 2.2
+            asked.incrementAndGet();
+            return compiles.get() ? compiled(files, page) : null;
+        }, stamp::get);
+        assertThat(panels.find(ANA, app, version, "list", "curve")).isPresent();
+        assertThat(panels.find(ANA, app, version, "list", "curve")).isPresent();
+        assertThat(asked.get()).as("one compile while nothing it depends on changed").isEqualTo(1);
+        stamp.set("modules-2");                                                // a module or its contracts changed: compiled again
+        assertThat(panels.find(ANA, app, version, "list", "curve")).isPresent();
+        assertThat(asked.get()).isEqualTo(2);
+        stamp.set("modules-3");
+        compiles.set(false);
+        assertThat(panels.find(ANA, app, version, "list", "curve")).as("the page does not compile under this grammar").isEmpty();
+        assertThat(panels.find(ANA, app, version, "list", "curve")).isEmpty();
+        assertThat(asked.get()).as("a null is asked again, never kept").isEqualTo(4);
+        compiles.set(true);
+        assertThat(panels.find(ANA, app, version, "list", "curve")).as("once it compiles again it is served").isPresent();
     }
 }

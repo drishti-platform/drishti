@@ -33,7 +33,9 @@ class TokenFilterSandboxFrameTest {
         assertThat(TokenFilter.sandboxFrame("GET", "/api/v1/genui/sandbox/frame/A-b_c.1")).isTrue();
         for (String path : new String[] {"/api/v1/genui/sandbox/frame/", "/api/v1/genui/sandbox/frame", "/api/v1/genui/sandbox/frame/a/b",
                 "/api/v1/genui/sandbox/frame/a%2Fb", "/api/v1/genui/sandbox/bridge", "/api/v1/genui/sandbox/status", "/api/v1/genui/sandbox/framex/a",
-                "/api/v1/genui/sandbox/frame/a b", "/api/v1/genui/sandbox/frame/" + "a".repeat(1025), "/api/v1/genui/apps"}) {
+                "/api/v1/genui/sandbox/frame/a b", "/api/v1/genui/sandbox/frame/" + "a".repeat(1025), "/api/v1/genui/apps",
+                "/api/v1/genui/sandbox/frame/nodot", "/api/v1/genui/sandbox/frame/a..b", "/api/v1/genui/sandbox/frame/..", "/api/v1/genui/sandbox/frame/.a",
+                "/api/v1/genui/sandbox/frame/a.", "/api/v1/genui/sandbox/frame/a.b.c", "/api/v1/genui/sandbox/frame/" + "a".repeat(600) + "." + "b".repeat(600)}) {
             assertThat(TokenFilter.sandboxFrame("GET", path)).as(path).isFalse();
         }
         for (String method : new String[] {"POST", "PUT", "DELETE", "HEAD", "OPTIONS", "get"}) {

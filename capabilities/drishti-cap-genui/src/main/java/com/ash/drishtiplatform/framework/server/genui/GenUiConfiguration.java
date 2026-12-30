@@ -190,12 +190,13 @@ public class GenUiConfiguration {
     /**
      * The layers this site offers ({@code drishti.genui.layers}, default {@code sutra}); the code layer also needs its sandbox site
      * ({@code drishti.genui.sandbox.origin}), the console's origins ({@code drishti.genui.sandbox.console.origin}) and a sandbox service whose
-     * status is ok (the frame service's {@code status}), asked at every judgement.
+     * status is ok (the frame service's {@code status}), asked at every judgement, and sign-in ({@code drishti.security.enabled}).
      */
     @Bean
     @ConditionalOnProperty(name = "drishti.genui.enabled", havingValue = "true")
     GenUiLayers genUiLayers(@Value("${drishti.genui.layers:sutra}") List<String> layers, @Value("${drishti.genui.sandbox.origin:}") String origin,
-            @Value("${drishti.genui.sandbox.console.origin:}") String consoleOrigin, org.springframework.beans.factory.ObjectProvider<GenUiLayers.SandboxHealth> health) {
+            @Value("${drishti.genui.sandbox.console.origin:}") String consoleOrigin, org.springframework.beans.factory.ObjectProvider<GenUiLayers.SandboxHealth> health,
+            com.ash.drishtiplatform.framework.server.security.SecurityProperties security) {
         String site = origin == null ? "" : origin.strip();
         String console = consoleOrigin == null ? "" : consoleOrigin.strip();
         return new GenUiLayers(layers, () -> {
@@ -207,19 +208,41 @@ public class GenUiConfiguration {
             }
             GenUiLayers.SandboxHealth h = health.getIfAvailable();
             return h == null ? new GenUiLayers.Sandbox(false, "the sandbox site " + site + " is set, but no sandbox service on this server answers for it") : h.now(site);
-        });
+        }, security::enabled);
+    }
+
+    /**
+     * The one source of the Elements kinds this server offers (review S15 R1 2.1): the compiler and the tools' card read it, so they never
+     * disagree. A manifest that cannot be read or cannot stand stops the start.
+     */
+    @Bean
+    @ConditionalOnProperty(name = "drishti.genui.enabled", havingValue = "true")
+    GenUiElementsSource genUiElementsSource(@Value("${drishti.genui.elements.manifest:}") String manifest,
+            @Value("${drishti.genui.elements.offered:}") List<String> offered) {
+        GenUiElementsSource s = GenUiElementsSource.read(manifest, offered);
+        org.slf4j.LoggerFactory.getLogger(GenUiElementsSource.class).info("genui.elements: {}",
+                s.manifest() == null ? "no manifest (element panels do not compile)" : s.offered().size() + " kinds offered from Elements " + s.elementsVersion());
+        return s;
+    }
+
+    /** Rachana's compile of applications (gate GB, X1): propose and approve of the elements and code layers hold the language's rules. */
+    @Bean
+    @ConditionalOnProperty(name = "drishti.genui.enabled", havingValue = "true")
+    GenUiAppCompiler genUiAppCompiler(GenUiActions actions, GenUiElementsSource elements) {
+        return GenUiAppCompiler.drishti(actions::rachanaContracts, elements);
     }
 
     /** The check of an application folder as a person: the folder, the layers, the person's tables and actions, the lock. */
     @Bean
     @ConditionalOnProperty(name = "drishti.genui.enabled", havingValue = "true")
-    GenUiAppCheck genUiAppCheck(GenUiData data, GenUiActions actions, GenUiLayers layers,
+    GenUiAppCheck genUiAppCheck(GenUiData data, GenUiActions actions, GenUiLayers layers, GenUiElementsSource elements,
             org.springframework.beans.factory.ObjectProvider<GenUiAppCheck.Language> language,
             @Value("${drishti.genui.apps.max-pages:12}") int pages, @Value("${drishti.genui.apps.max-panels:60}") int panels,
             @Value("${drishti.genui.apps.max-files:64}") int files, @Value("${drishti.genui.code.panels-per-page:3}") int codePanels) {
         java.util.function.Supplier<java.util.Map<String, String>> kinds = GenUiConfiguration::hostKindPins;
         return new GenUiAppCheck(who -> GenUiAppCheck.names(data.tables(who)), actions::pins, kinds, layers, language.getIfAvailable(() -> GenUiAppCheck.Language.NONE),
-                new GenUiAppFolder.Limits(Math.max(1, pages), Math.max(1, panels), Math.max(2, files), GenUiCheck.MAX_BYTES, Math.min(3, Math.max(1, codePanels))));
+                new GenUiAppFolder.Limits(Math.max(1, pages), Math.max(1, panels), Math.max(2, files), GenUiCheck.MAX_BYTES, Math.min(3, Math.max(1, codePanels))),
+                elements);
     }
 
     /** The application store: versions by content hash, the lifecycle with four eyes, in the identity database. */
@@ -294,7 +317,22 @@ public class GenUiConfiguration {
     @Bean
     @ConditionalOnProperty(name = "drishti.genui.enabled", havingValue = "true")
     com.ash.drishtiplatform.framework.server.genui.promote.GenUiPromoted genUiPromoted(com.ash.drishtiplatform.framework.server.genui.promote.GenUiPromoted.Installed installed,
-            GenUiActions actions, GenUiLayers layers, GenUiAppCheck check, GenUiVisibility visibility, Entitlements entitlements) {
+            GenUiActions actions, GenUiLayers layers, GenUiAppCheck check, GenUiVisibility visibility, Entitlements entitlements, GenUiAppCompiler compiler,
+            org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.genui.sandbox.CodeCheck> codeCheck) {
+        com.ash.drishtiplatform.framework.server.genui.promote.GenUiPromoted.BundleVerdict verdict = (files, pageFile, panel, bundle, script) -> {
+            com.ash.drishtiplatform.framework.server.genui.sandbox.CodeCheck cc = codeCheck.getIfAvailable();
+            if (cc == null) {
+                return com.ash.drishtiplatform.framework.server.genui.promote.GenUiPromoted.BundleVerdict.NONE.why(files, pageFile, panel, bundle, script);
+            }
+            java.util.Map<String, java.util.Map<String, Object>> stored = compiler.declarations(files, pageFile);
+            java.util.Map<String, Object> decl = stored == null ? null : stored.get(panel);
+            if (decl == null || !bundle.equals(decl.get("bundle"))) {
+                return "the page does not compile here, or its stored form names another bundle";
+            }
+            com.ash.drishtiplatform.framework.server.genui.sandbox.CodeCheck.Result r = cc.check(script, decl);
+            return r.ok() && bundle.equals(r.hash()) ? null
+                    : "check_code refuses it (" + String.join(",", r.problems().stream().map(com.ash.drishtiplatform.framework.server.genui.sandbox.CodeCheck.Problem::code).distinct().toList()) + ")";
+        };
         return new com.ash.drishtiplatform.framework.server.genui.promote.GenUiPromoted(installed, actions::installedPins, GenUiConfiguration::hostKindPins,
                 layers, check.limits(), new com.ash.drishtiplatform.framework.server.genui.promote.GenUiPromoted.Access() {
                     @Override
@@ -306,7 +344,7 @@ public class GenUiConfiguration {
                     public boolean holds(Principal who, String permission) {
                         return entitlements.holds(who, permission);
                     }
-                });
+                }, verdict);
     }
 
     /** Promotion requests and the export of an approved version as a module's folder; the sandbox's bundle store when this server has one. */

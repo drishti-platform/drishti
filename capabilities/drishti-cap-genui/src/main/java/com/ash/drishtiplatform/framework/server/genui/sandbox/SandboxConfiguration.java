@@ -24,10 +24,7 @@ import com.ash.drishtiplatform.framework.server.security.Entitlements;
 import com.ash.drishtiplatform.framework.server.security.SecurityProperties;
 import com.ash.drishtiplatform.framework.server.tables.TablesService;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
@@ -61,22 +58,42 @@ public class SandboxConfiguration {
     }
 
     /**
-     * The frame token's key (addendum A2, Q2): derived from the one secret every node and the console already share ({@code drishti.security.secret});
-     * with sign-in off there is none, and a random key of this process is used (a frame is then served only by the node that minted it).
+     * The frame token's key (addendum A2, Q2): derived from the one secret every node and the console already share ({@code drishti.security.secret}).
+     * With the code layer on and sign-in on, a secret shorter than 32 bytes stops the start in words (gate GB, bridge condition 4): it is never
+     * replaced in silence by a key of this process. Otherwise (the code layer off, or sign-in off, where the code layer is refused anyway) a random
+     * key of this process signs nothing that is served.
      */
     @Bean
-    FrameToken sandboxFrameToken(SecurityProperties security) {
-        String secret = security.secret();
-        if (security.enabled() && secret != null && secret.getBytes(StandardCharsets.UTF_8).length >= 32) {
+    FrameToken sandboxFrameToken(SecurityProperties security, @Value("${drishti.genui.layers:sutra}") List<String> layers) {
+        return frameToken(security.enabled(), security.secret(), layers);
+    }
+
+    static FrameToken frameToken(boolean signIn, String secret, List<String> layers) {
+        int bytes = secret == null ? 0 : secret.getBytes(StandardCharsets.UTF_8).length;
+        if (signIn && bytes >= 32) {
             return new FrameToken(secret.getBytes(StandardCharsets.UTF_8));
         }
+        boolean code = layers != null && layers.stream().anyMatch(l -> l != null && com.ash.drishtiplatform.framework.server.genui.GenUiLayers.CODE.equalsIgnoreCase(l.strip()));
+        if (signIn && code) {
+            throw new IllegalStateException("drishti.genui.layers names code, but drishti.security.secret is " + bytes + " bytes: the frame token is signed with it"
+                    + " on every node, and it must be at least 32 bytes (set a longer secret, or take code out of drishti.genui.layers)");
+        }
         return FrameToken.random();
+    }
+
+    /** The code bundles, by the hash of their bytes, with each pass of {@code check_code} (identity database). */
+    @Bean
+    BundleStore sandboxBundleStore(com.zaxxer.hikari.HikariDataSource identityDataSource) {
+        return new BundleStore(identityDataSource, System::currentTimeMillis);
     }
 
     @Bean
     SandboxService sandboxService(SandboxSettings settings, FrameToken tokens, GenUiApps apps, GenUiActions actions, GenUiData tablesOffered, TablesService tables,
             Entitlements entitlements, com.zaxxer.hikari.HikariDataSource identityDataSource, com.ash.drishtiplatform.framework.identity.AccessLog accessLog,
-            SecurityProperties security, ObjectProvider<com.ash.drishtiplatform.framework.identity.UserService> users, ObjectProvider<CodeCheck> check) {
+            SecurityProperties security, ObjectProvider<com.ash.drishtiplatform.framework.identity.UserService> users, ObjectProvider<CodeCheck> check,
+            com.ash.drishtiplatform.framework.server.genui.GenUiAppCompiler compiler, BundleStore bundleStore,
+            @Value("${drishti.genui.code.bridge.max-rows:20000}") long maxRows,
+            @Value("${drishti.genui.code.bridge.max-staged-rows:100000}") long maxStagedRows) {
         SandboxService.Accounts accounts = user -> {
             if (!security.enabled()) {
                 return Optional.of(Principal.anonymous(user));
@@ -85,8 +102,9 @@ public class SandboxConfiguration {
             return u == null ? Optional.empty() : u.find(user).filter(com.ash.drishtiplatform.framework.identity.User::enabled)
                     .map(x -> new Principal(x.username(), List.copyOf(x.roles())));
         };
-        SandboxService s = new SandboxService(settings, SandboxFiles.fromClassPath(settings.harness()), tokens, new CodePanels(apps),
-                new BundleStore(identityDataSource, System::currentTimeMillis), new MountLedger(identityDataSource), data(tablesOffered, tables, entitlements), actions, apps,
+        SandboxService s = new SandboxService(settings, SandboxFiles.fromClassPath(settings.harness()), tokens, new CodePanels(apps, compiler::declarations, compiler::stamp),
+                bundleStore, new MountLedger(identityDataSource),
+                data(tablesOffered, tables, entitlements, new SandboxReads(16, 30_000L, maxRows, maxStagedRows, System::currentTimeMillis)), actions, apps,
                 check.getIfAvailable(() -> CodeCheck.NONE), accounts, accessLog::record, System::currentTimeMillis);
         LoggerFactory.getLogger(SandboxService.class).info("genui.sandbox: {}", s.healthWords());
         return s;
@@ -95,38 +113,51 @@ public class SandboxConfiguration {
     /**
      * A code panel's read through the one data service a Core panel uses: the table must be one the caller may use now (module switches,
      * visibility), and is read as the caller (row rules, masks, hidden columns). An entry is read whole by its {@code table}; it may name its
-     * rows' {@code key}; any other key is {@code BR-422} ({@link SandboxData#table}).
+     * rows' {@code key}; any other key is {@code BR-422} ({@link SandboxData#table}). The table is staged once per version of the read and each
+     * window is cut from it ({@link SandboxReads}); a table over {@code drishti.genui.code.bridge.max-rows} is {@code BR-413}.
      */
-    static SandboxData data(GenUiData offered, TablesService tables, Entitlements entitlements) {
+    static SandboxData data(GenUiData offered, TablesService tables, Entitlements entitlements, SandboxReads windows) {
+        SandboxReads.Source<ViewerContext> source = new SandboxReads.Source<>() {
+            @Override
+            public String version(ViewerContext v, String table) {
+                try {
+                    return tables.version(v, table, null);
+                } catch (RuntimeException e) {
+                    return null;
+                }
+            }
+
+            @Override
+            public SandboxReads.Staged read(ViewerContext v, String table) {
+                com.ash.drishtiplatform.framework.tables.read.TableReads.Read r;
+                try {
+                    r = tables.read(tables.reads(v), v, table, null, null, null);
+                } catch (RuntimeException e) {
+                    throw new SandboxData.Refused("BR-403", "the table could not be read as you");
+                }
+                return new SandboxReads.Staged(r.columns(), r.rows());
+            }
+        };
         return (who, entry, bind, start, size) -> {
             String table = SandboxData.table(entry);
             if (offered.tables(who).stream().noneMatch(t -> t.name().equals(table))) {
                 throw new SandboxData.Refused("BR-403", "the table is not yours");
             }
-            ViewerContext v = entitlements.viewer(who);
-            com.ash.drishtiplatform.framework.tables.read.TableReads.Read r;
-            try {
-                r = tables.read(tables.reads(v), v, table, null, null, null);
-            } catch (RuntimeException e) {
-                throw new SandboxData.Refused("BR-403", "the table could not be read as you");
-            }
-            List<Map<String, Object>> rows = new ArrayList<>();
-            int end = (int) Math.min(r.rows().size(), (long) start + size);
-            for (int i = start; i < end; i++) {
-                List<Object> row = r.rows().get(i);
-                Map<String, Object> m = new LinkedHashMap<>();
-                for (int c = 0; c < r.columns().size() && c < row.size(); c++) {
-                    m.put(r.columns().get(c), row.get(c));
-                }
-                rows.add(m);
-            }
-            return new SandboxData.Rows(rows, r.rows().size());
+            return windows.window(source, entitlements.viewer(who), table, start, size);
         };
     }
 
-    /** {@code /actuator/health}'s {@code genuiSandbox}: the row {@code genui.sandbox}, in the same words as {@code status.reason}; never down for the server. */
+    /**
+     * {@code /actuator/health}'s {@code genuiSandbox}: the row {@code genui.sandbox}, in the same words as {@code status.reason}. Up only while
+     * nothing stops the sandbox and the last frame was not refused; otherwise UNKNOWN, which says so on the row and never takes the server down
+     * (UNKNOWN ranks below UP in the aggregate).
+     */
     @Bean
     HealthIndicator genuiSandboxHealthIndicator(SandboxService sandbox) {
-        return () -> Health.up().withDetail("genui.sandbox", sandbox.healthWords()).build();
+        return () -> health(sandbox.healthy(), sandbox.healthWords());
+    }
+
+    static Health health(boolean healthy, String words) {
+        return (healthy ? Health.up() : Health.unknown()).withDetail("genui.sandbox", words).build();
     }
 }

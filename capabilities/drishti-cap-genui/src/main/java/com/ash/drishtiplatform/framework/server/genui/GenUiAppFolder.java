@@ -50,7 +50,7 @@ public final class GenUiAppFolder {
     /** The lock format. */
     public static final int LOCK_FORMAT = 1;
     /** An application's name (Rachana 2.18.1). */
-    static final Pattern NAME = Pattern.compile("[a-z][a-z0-9-]{1,63}");
+    public static final Pattern NAME = Pattern.compile("[a-z][a-z0-9-]{1,63}");
     private static final Pattern PATH = Pattern.compile("(?:([a-z][a-z0-9-]{1,63})\\.app\\.yaml|pages/([A-Za-z0-9][A-Za-z0-9_-]{0,63})\\.sutra\\.yaml"
             + "|tests/([A-Za-z0-9][A-Za-z0-9_-]{0,63})\\.scenario\\.yaml)");
     private static final Pattern PAGE_REF = Pattern.compile("([A-Za-z0-9][A-Za-z0-9_-]{0,63})@([1-9][0-9]{0,9})");
@@ -59,7 +59,13 @@ public final class GenUiAppFolder {
     private static final Set<String> SCREEN_KEYS = Set.of("panels", "controls", "data", "strip", "layout", "overlays", "page", "args", "let", "functions",
             "keys", "phone", "refresh", "on", "sutra");
     private static final Set<String> PANEL_LISTS = Set.of("panels", "overlays", "steps", "tabs");
-    private static final ObjectMapper LOCK_JSON = new ObjectMapper().enable(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS).enable(SerializationFeature.INDENT_OUTPUT);
+    /**
+     * The JSON writer of the lock and of a promoted folder's {@code review.json}: keys sorted, indented, and every line ended by {@code \n} on
+     * every platform (Jackson's default indenter ends lines with the system's separator, which would change a version's hash on Windows).
+     */
+    public static final com.fasterxml.jackson.databind.ObjectWriter LF_JSON = new ObjectMapper().enable(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS)
+            .writer(new com.fasterxml.jackson.core.util.DefaultPrettyPrinter().withObjectIndenter(new com.fasterxml.jackson.core.util.DefaultIndenter("  ", "\n")));
+    private static final com.fasterxml.jackson.databind.ObjectWriter LOCK_JSON = LF_JSON;
 
     /** The site's limits (design O13, as settings). */
     public record Limits(int pages, int panels, int files, int fileBytes, int codePanels) {
@@ -300,7 +306,8 @@ public final class GenUiAppFolder {
             }
             named.add(file);
             Object v = sutra.get("version") == null ? 1 : sutra.get("version");
-            if (!rm.group(1).equals(sutra.get("sutra")) || !rm.group(2).equals(String.valueOf(v))) {
+            boolean whole = v instanceof Integer || v instanceof Long || v instanceof java.math.BigInteger;   // a quoted or decimal version names none
+            if (!rm.group(1).equals(sutra.get("sutra")) || !whole || !rm.group(2).equals(String.valueOf(v))) {
                 out.add(new Problem("RCH-2141", file + " is " + sutra.get("sutra") + "@" + v + ", not " + ref, file, "/sutra"));
             }
             if (!name.equals(sutra.get("app"))) {

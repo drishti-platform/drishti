@@ -41,9 +41,9 @@ import org.yaml.snakeyaml.Yaml;
  */
 public final class CodePanels {
 
-    /** The keys of the stored form, and those that must be there. */
-    static final Set<String> KEYS = Set.of("id", "kind", "bundle", "why", "alt", "reads", "state", "emits", "actions", "on", "height");
-    static final List<String> REQUIRED = List.of("id", "kind", "bundle", "why", "alt", "reads", "state", "emits", "actions");
+    /** The keys of the stored form (Rachana's one list, {@code CodeDeclarations.KEYS}), and those that must be there ({@code on} may be left out). */
+    static final Set<String> KEYS = Set.copyOf(com.ash.drishtiplatform.rachana.app.CodeDeclarations.KEYS);
+    static final List<String> REQUIRED = com.ash.drishtiplatform.rachana.app.CodeDeclarations.KEYS.stream().filter(k -> !k.equals("on")).toList();
     static final Set<String> STATE_TYPES = Set.of("text", "number", "boolean", "date", "list");
     static final Set<String> DETAIL_TYPES = Set.of("text", "number", "boolean", "date");
     static final Pattern LOCAL = Pattern.compile("[a-z][a-z0-9-]{0,39}");
@@ -64,9 +64,10 @@ public final class CodePanels {
      * @param stateTypes  each declared state id (in and out) → its type
      * @param appActions  the application's {@code actions:}
      * @param pageState   every state the page and its application declare → its type (what a {@code bind} may carry)
+     * @param height      the panel's {@code height} as written (layout, not part of the declaration), or null
      */
     public record Found(GenUiApps.Version version, String ver, String page, Map<String, Object> panel, String declHash, Map<String, Object> data,
-            Map<String, String> stateTypes, List<String> appActions, Map<String, String> pageState) {
+            Map<String, String> stateTypes, List<String> appActions, Map<String, String> pageState, Integer height) {
 
         public String id() {
             return (String) panel.get("id");
@@ -106,10 +107,57 @@ public final class CodePanels {
         }
     }
 
-    private final GenUiApps apps;
+    /**
+     * The compile's stored forms of one page's code panels, by panel id (gate GB, X2: {@code GenUiAppCompiler#declarations}); null when the
+     * page does not compile as a page of its application.
+     */
+    @FunctionalInterface
+    public interface Declarations {
+        Map<String, Map<String, Object>> of(Map<String, String> files, String pageFile);
+    }
 
-    public CodePanels(GenUiApps apps) {
+    private static final int KEPT = 64;
+
+    private final GenUiApps apps;
+    private final Declarations declarations;
+    private final java.util.function.Supplier<String> stamp;
+    /**
+     * The compile's answer per version and page, kept under the compile's stamp (review S15 R1 2.2): the files of a version never change, but the
+     * grammar does (modules, their contracts, the Elements manifest), so a new stamp is a new entry. A null answer (the page does not compile) is
+     * never kept: it is asked again. Bounded, oldest first.
+     */
+    private final Map<String, Map<String, Map<String, Object>>> compiled = new LinkedHashMap<>(16, 0.75f, true);
+
+    public CodePanels(GenUiApps apps, Declarations declarations) {
+        this(apps, declarations, () -> "");
+    }
+
+    /** @param stamp what the compile depends on besides the files ({@code GenUiAppCompiler#stamp}) */
+    public CodePanels(GenUiApps apps, Declarations declarations, java.util.function.Supplier<String> stamp) {
         this.apps = apps;
+        this.declarations = declarations;
+        this.stamp = stamp == null ? () -> "" : stamp;
+    }
+
+    private Map<String, Map<String, Object>> compiled(GenUiApps.Version v, Map<String, String> files, String pageFile) {
+        String key = stamp.get() + "\u0000" + v.app() + "\u0000" + v.hash() + "\u0000" + pageFile;
+        synchronized (compiled) {
+            Map<String, Map<String, Object>> hit = compiled.get(key);
+            if (hit != null) {
+                return hit;
+            }
+        }
+        Map<String, Map<String, Object>> out = declarations.of(files, pageFile);
+        if (out == null) {
+            return null;
+        }
+        synchronized (compiled) {
+            compiled.put(key, out);
+            while (compiled.size() > KEPT) {
+                compiled.remove(compiled.keySet().iterator().next());
+            }
+        }
+        return out;
     }
 
     /** The panel, when the caller is offered it; empty for anything unknown, unseen or not standing (one answer for all, so nothing leaks). */
@@ -143,8 +191,9 @@ public final class CodePanels {
         if (found == null || !"code".equals(found.get("kind"))) {
             return Optional.empty();
         }
-        Map<String, Object> decl = stored(found);
-        if (decl == null) {
+        Map<String, Map<String, Object>> page0 = compiled(v, files, p.file());       // X2: the stored form is the compile's, never rebuilt here
+        Map<String, Object> decl = page0 == null ? null : page0.get(panel);
+        if (decl == null || !(decl.get("bundle") instanceof String b) || !BUNDLE.matcher(b).matches()) {
             return Optional.empty();
         }
         Map<String, Object> data = new LinkedHashMap<>();
@@ -191,7 +240,8 @@ public final class CodePanels {
                 }
             }
         }
-        return Optional.of(new Found(v, v.hash().substring(0, 32), page, decl, hash(decl), data, types, appActions, pageState));
+        Integer height = found.get("height") instanceof Integer h && h >= 60 && h <= 2000 ? h : null;
+        return Optional.of(new Found(v, v.hash().substring(0, 32), page, decl, hash(decl), data, types, appActions, pageState, height));
     }
 
     /** See the class comment: what a person may mount. */
@@ -234,7 +284,10 @@ public final class CodePanels {
         return null;
     }
 
-    /** The declaration in its stored form, or null when it does not stand (a key outside the form is refused, never ignored). */
+    /**
+     * A declaration a client sends in its stored form (a bundle's publish), or null when it does not stand (a key outside the form is refused,
+     * never ignored). A served panel's stored form is never read through here: it is the compile's ({@link Declarations}).
+     */
     @SuppressWarnings("unchecked")
     static Map<String, Object> stored(Map<?, ?> p) {
         for (Object k : p.keySet()) {
@@ -299,9 +352,6 @@ public final class CodePanels {
                 }
             }
         }
-        if (p.containsKey("height") && !(p.get("height") instanceof Integer h && h >= 60 && h <= 2000)) {
-            return null;
-        }
         Map<String, Object> out = new LinkedHashMap<>();
         p.forEach((k, v) -> out.put((String) k, v));
         return out;
@@ -319,11 +369,11 @@ public final class CodePanels {
     }
 
     /**
-     * SHA-256 hex of the declaration's canonical JSON: Rachana's one canonical form of a stored declaration (level 1.12, 2.20.6), the same
+     * SHA-256 hex of the declaration's canonical JSON: Rachana's one writer ({@code CodeDeclarations.hash}, level 1.12, 2.20.6), the same
      * bytes the compiler hashes for approval, without the {@code sha256:} prefix.
      */
     public static String hash(Map<String, Object> decl) {
-        return com.ash.drishtiplatform.rachana.code.CheckCode.declarationHash(decl).substring("sha256:".length());
+        return com.ash.drishtiplatform.rachana.app.CodeDeclarations.hash(decl).substring("sha256:".length());
     }
 
     @SuppressWarnings("unchecked")

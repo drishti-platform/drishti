@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
 /**
@@ -31,7 +32,7 @@ import java.util.function.Supplier;
  * ({@code RGK-214}), and the tools leave it out of the language card they hand a model. An unknown word stops the start (a defect of the site's
  * settings, never silently ignored).
  *
- * <p>The {@code code} layer needs more than the word: its sandbox (a separate site, {@code drishti.genui.sandbox.origin}) must be set and
+ * <p>The {@code code} layer needs more than the word: sign-in must be on (four eyes between real people), and its sandbox (a separate site, {@code drishti.genui.sandbox.origin}) must be set and
  * healthy now. Without it a code panel is refused with the sandbox's own reason, never accepted on the word alone.
  *
  * <p>Which layers a Sutra uses is read from its text: the profiles it claims ({@code profiles: [elements]}, {@code [code]}) and the kinds of its
@@ -62,18 +63,22 @@ public final class GenUiLayers {
 
     private final Set<String> on;
     private final Supplier<Sandbox> sandbox;
+    private final BooleanSupplier signIn;
 
     /** @param setting the words of {@code drishti.genui.layers}; {@code sutra} is always on, whatever the list says */
     public GenUiLayers(Collection<String> setting) {
-        this(setting, Sandbox::none);
+        this(setting, Sandbox::none, () -> false);
     }
 
     /**
      * @param setting the words of {@code drishti.genui.layers}
      * @param sandbox the code sandbox's state now, asked at every judgement (a sandbox that goes down refuses the next proposal)
+     * @param signIn whether sign-in is on now: without it the person comes from a header that any caller may set, so four eyes on code would
+     *     compare names only, and the code layer is refused
      */
-    public GenUiLayers(Collection<String> setting, Supplier<Sandbox> sandbox) {
+    public GenUiLayers(Collection<String> setting, Supplier<Sandbox> sandbox, BooleanSupplier signIn) {
         this.sandbox = sandbox == null ? Sandbox::none : sandbox;
+        this.signIn = signIn == null ? () -> false : signIn;
         Set<String> s = new LinkedHashSet<>();
         s.add(SUTRA);
         if (setting != null) {
@@ -116,6 +121,9 @@ public final class GenUiLayers {
             return "the " + layer + " layer is off on this server (drishti.genui.layers: " + String.join(", ", on()) + ")";
         }
         if (CODE.equals(layer)) {
+            if (!signIn.getAsBoolean()) {
+                return "the code layer needs sign-in (drishti.security.enabled): without it a person is a header name and four eyes cannot be kept";
+            }
             Sandbox s;
             try {
                 s = sandbox.get();

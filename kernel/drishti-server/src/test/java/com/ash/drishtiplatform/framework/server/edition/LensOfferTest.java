@@ -100,4 +100,21 @@ class LensOfferTest {
         assertThat(o.problems().get(0)).contains("lens 'research' is not offered", "module it needs is off", "Fix:");
         assertThat(o.problems().get(1)).contains("lens 'nosuch' is not offered", "no lens file", "Fix:");
     }
+
+    /** A module's own lens (sa_cva_py's sa_cva_py.yaml) comes with the module, even when the list (a distribution written before) names others. */
+    @Test
+    void aModulesOwnLensIsOfferedWhileTheModuleIsOn() {
+        java.util.Map<String, String> files = java.util.Map.of("risk", "banking", "sa_cva_py", "sa_cva_py", "sa_ccr_py", "sa_ccr_py", "other", "sa_cva_py");
+        java.util.function.Function<Set<String>, LensOffer.Catalogue> cat = on -> new LensOffer.Catalogue() {
+            public List<String> offered() { return List.of(); }
+            public boolean declared(String name) { return false; }
+            public List<String> files() { return new java.util.TreeSet<>(files.keySet()).stream().toList(); }
+            public boolean fileModuleOn(String name) { return on.contains(files.get(name)); }
+            public boolean offDefault(String name) { return name.equals("sa_ccr_py"); }
+            public String owner(String name) { return files.getOrDefault(name, ""); }
+        };
+        assertThat(LensOffer.of(List.of("risk"), cat.apply(Set.of("banking", "sa_cva_py", "sa_ccr_py"))).names())
+                .containsExactly("risk", "sa_cva_py");          // not "other" (named unlike its module), not sa_ccr_py (offered-by-default: false)
+        assertThat(LensOffer.of(List.of("risk"), cat.apply(Set.of("banking"))).names()).containsExactly("risk");
+    }
 }

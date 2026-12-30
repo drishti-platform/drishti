@@ -186,26 +186,15 @@ public final class UploadSpace {
         long n = 0;
         try {
             long room = limits.maxUserBytes() > 0 ? limits.maxUserBytes() - used(user) : Long.MAX_VALUE;
-            try (OutputStream out = Files.newOutputStream(part, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE)) {
-                byte[] buf = new byte[64 * 1024];
-                int r;
-                boolean first = true;
-                while ((r = in.read(buf)) > 0) {
-                    if (first) {
-                        sniff(name, buf, r);
-                        first = false;
-                    }
-                    n += r;
-                    if (limits.maxFileBytes() > 0 && n > limits.maxFileBytes()) {
-                        throw new DrishtiException(ErrorCode.PAYLOAD_TOO_LARGE, "'" + show(name) + "' is larger than the limit of " + mb(limits.maxFileBytes())
-                                + " MB for one file; split it or load only the columns and rows you need");
-                    }
-                    if (n > room) {
-                        throw tooMuch(user, name);
-                    }
-                    out.write(buf, 0, r);
+            n = stream(in, part, (b, len) -> sniff(name, b, len), null, total -> {
+                if (limits.maxFileBytes() > 0 && total > limits.maxFileBytes()) {
+                    throw new DrishtiException(ErrorCode.PAYLOAD_TOO_LARGE, "'" + show(name) + "' is larger than the limit of " + mb(limits.maxFileBytes())
+                            + " MB for one file; split it or load only the columns and rows you need");
                 }
-            }
+                if (total > room) {
+                    throw tooMuch(user, name);
+                }
+            });
             if (n == 0) {
                 throw bad("'" + show(name) + "' is empty");
             }
@@ -235,6 +224,46 @@ public final class UploadSpace {
             }
         }
         return get(user, name);
+    }
+
+    /** What the first bytes of a stream are checked with (they are refused by throwing). */
+    @FunctionalInterface
+    public interface FirstBytes {
+        void check(byte[] bytes, int length);
+    }
+
+    /** The running total of a stream, checked after each read (refused by throwing): the size is checked while reading, never after. */
+    @FunctionalInterface
+    public interface Total {
+        void check(long bytes);
+    }
+
+    /**
+     * THE one way Drishti writes uploaded bytes (the personal space and the contract uploads alike, KG-2 fix 7): {@code in} is read once in
+     * 64 KB pieces into {@code part} (created new; never held whole in memory), the first piece handed to {@code first} (the content sniff),
+     * every piece to {@code digest} when given, and the running total to {@code total} before the piece is written. Answers the bytes written;
+     * a refusal leaves {@code part} for the caller to delete.
+     */
+    public static long stream(InputStream in, Path part, FirstBytes first, java.security.MessageDigest digest, Total total) throws IOException {
+        long n = 0;
+        try (OutputStream out = Files.newOutputStream(part, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE)) {
+            byte[] buf = new byte[64 * 1024];
+            int r;
+            boolean firstPiece = true;
+            while ((r = in.readNBytes(buf, 0, buf.length)) > 0) {
+                if (firstPiece) {
+                    first.check(buf, r);
+                    firstPiece = false;
+                }
+                n += r;
+                total.check(n);
+                if (digest != null) {
+                    digest.update(buf, 0, r);
+                }
+                out.write(buf, 0, r);
+            }
+        }
+        return n;
     }
 
     private DrishtiException tooMuch(String user, String name) {

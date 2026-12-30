@@ -151,8 +151,14 @@ public final class HomeState {
         return layouts.get(home);
     }
 
-    /** The Home to show: the one viewed as (an administrator's, and a Home that is offered) or the person's start Home. */
-    public String homeToShow(String start, boolean admin, List<String> offered) {
+    /**
+     * The Home to show: the one the address names ({@code named}: {@code /home/<id>}, a module's landing; the caller refuses it when it is not
+     * offered), else the one viewed as (an administrator's, and a Home that is offered), else the person's start Home.
+     */
+    public String homeToShow(String named, String start, boolean admin, List<String> offered) {
+        if (named != null && !named.isBlank()) {
+            return named.trim();
+        }
         return admin && !viewAs.isEmpty() && offered.contains(viewAs) ? viewAs : start;
     }
 

@@ -99,8 +99,63 @@
   submitted, no stored value) and `POST /api/v1/genui/actions/{id}` (never a token's call). Four eyes, reasons and audit are write-back's; each
   call is one access-log event of kind `genui-action` without values. A manifest whose `actions:` is malformed is refused (V1).
 
-## 2.9.11.i14 (unreleased)
 
+## 2.9.11.i14 (2026-12-30; tag `v2.9.11.i_14`)
+
+- **`doctor --acceptance` asks each kind as the server stores it.** A kind no connector carries (a result the module computes when asked) is skipped as `computed on demand: no stored record` only when its pack declares no connector for it either (a declared connector the server does not list is a warning); a kind its store's layout indexes for search (`search: true` or a type-ahead) is searched; any other stored kind is asked of DATA (`GET /api/v1/data/<kind>` and its count). Searchability and carriers come from the server (its connector list, each connector's effective `layout.<kind>.search`, the DATA list), not from pack files. A store that is running but degraded still fails and now says so with its health text (`is RUNNING, health DEGRADED: <reason>`) instead of "is not running". A store not running is skipped only when every kind it carries is filled by lake feeds on its lake that the server's feed list shows off with no run, and the server shows that lake empty (the store's health says `no such folder`, or no table of the lake exists); a running store is never skipped; a down or empty store fails in every other case. Acceptance fails when a pack did not load, an enabled connector or a store is not running, or a declared check fails. It also asks one record of each kind and reports a kind that returned none as a warning; a warning does not fail acceptance. Each warning is a `[WARN] <check>: <detail>` line, said before the PASS line (`PASS (<n> kind check(s) to review)`) and beside any failure; `--json` carries it as level `warn`. The operations guide says this, and that acceptance is run against the node holding the stores in a distributed placement.
+- **`doctor --acceptance` treats a connector that is off in the settings as skipped, not failed.** A module network feed or other non-store connector that is disabled (its resolved `enabled` false, or offline mode) or not configured shows as `connector <name> skipped: ... off in the settings` (or `not configured`), and a module kind carried only by such feeds is skipped with the connector named; each connector's state is read from `GET /api/v1/admin/connectors`. A store (plugin `lake`, `delta`, `iceberg`, `postgres`, `aerospike`, `files`, `memory`, `duckdb` or `iceberg-external`) is never skipped, whatever its state: one not configured (IDLE) or switched off (for example `DRISHTI_LAKE_ENABLED` false) fails, and the kinds it carries are asked. A connector enabled that failed or did not start, and a connector whose state cannot be read, still fail. The `PASS (kernel only; application check skipped)` label stays for the missing token secret only.
+- **Drill kit follows the engine API and the compute tree.** The drop-in check's recorded host engine API is 0.1.12, the version this host provides; the tools part no longer runs the compute folder, which holds test engines and no Python tests since the compute SDK moved out.
+- **BI catalogue Clear and run Promote work with Elements 5.0.0's form fields.** In Elements 5.0.0 a `<drishti-select>` is itself the form's
+  field under its name, with no hidden input. The catalogue's Clear now resets every filter by its name, so the Endorsement filter clears
+  as well and every report shows again. The BI Select helper puts the name on the element only, so Promote sends the target you choose.
+  A quick file check (`test_form_associated_guard.py`) fails when a console script gives a Select its name twice, or resets a form through
+  its native inputs only.
+- **Console test records follow the capability statement and Elements 5.0.0.** The committed page captures of the shadow comparison
+  (`drishti-console/tests/fixtures/pages`) carry the Help menu's *Capability statement* entry, the Internal section's blurb and its guide
+  where they still held the earlier internal page; the world snapshots are recorded again for the gallery and playground of the Elements
+  5.0.0 release tree and the Help centre's new pages. The data quality guide names the API reference in a sentence, so its link is
+  a comfortable target on a phone.
+- **The embed route serves the minified bundles of Elements 5.0.0** (`drishti_<library>.min.js` beside each library), and the renderer's sheet
+  turns the high-contrast tokens' repeated `:root` into both host forms, so they outrank a theme inside an embedded view as on the page
+  (`tools/render_sheet.py` run again).
+- **A closed server leaves data quality's mark behind no more.** The quality mark source that data quality installs at start is taken out
+  again when its service closes, so a closed server context (a test's, or an embedded one) is collectable; before, the mark source kept
+  the last closed context reachable. A ready load's steps name the `quality` step between `verify` and `alerts` in the data guide.
+- **A quality `pattern` rule searches the value.** The pattern's own anchors decide how much of the value it covers: `^CP-` checks a
+  prefix, `^[A-Z]{2}$` the whole value, an unanchored pattern any part, as a contract's JSON Schema `pattern` and the contract tools
+  read it. The data quality guide's examples use the shipped `counterparty` kind, and its limitations say how `unique` meets copies of a
+  key within one load.
+- **A worker engine is handed the host's whole hot file only when the caller sees every node.** Besides no row rule, no site `where` and no
+  masked field, the caller's node grants on the engine must be absent or `all`; a caller limited by node grants alone gets a written copy of
+  their own rows, as a caller with a row rule does.
+- **Leasing several dates is a setting, off as shipped.** `drishti.engine-lib.lease-several-dates` (default `false`): on, an input read over
+  several dates is handed over as each date's hot file, all dates or none; off, it is written for the engine.
+- **A role listed under the node grants never sees more than its entries.** A role with an entry that names no usable node now sees no node
+  (the server log says why, once per role); before, it was treated as unlisted, which `access.grants.unlisted: all` made every node.
+- **Elements 5.0.0 is vendored** (`vendor/drishti-elements/5.0.0/`, replacing 4.2.1; the renderer folder is `static/render/5.0.0/`; the release
+  tree of commit d541b6e2, prepared, not tagged yet). The grid's compatibility adapter is gone from the tree (no console page loaded it); twenty-two grid
+  names are clearer, the earlier ones still work until 6.0.0 (no console page writes one); the tree adds the libraries `drishti-inputs-more`,
+  `drishti-kits`, `drishti-locale-hi`, `drishti-math` and `drishti-math-finance`, minified bundles with source maps and `THIRD-PARTY-NOTICES.txt`.
+  The filters library now draws its what-if slider and stepper with `drishti-inputs-more`, so every page that loads the filters bundle by hand
+  (the console's base page) loads `drishti_inputs_more.js` and its sheet before it; the renderer's sheet adopts that sheet too. Nothing else on a
+  page changes.
+- **A module's menu entry and landing link open the module's own Home.** `/home/<id>` (a module's landing from the module menu or a
+  landing-page link) shows that Home whatever the person's start Home is, and for an administrator whatever Home they view as; before, an
+  administrator viewing as Risk manager saw the Risk manager Home instead of the module's cards. A Home that is not offered is refused, never
+  replaced by another. Choosing View as on a module's landing moves the page to `/home`, and the pressed View as button is the Home shown.
+- **A Home that names an area after a row the page draws itself is refused when it loads.** The page draws the `status`, `kpis` and `launch`
+  rows of every templated Home; a layout whose own area had one of those names overlapped them, and the Home answered "sutra invalid"
+  (DRS-2059) each time it was opened. Such a Home file is now refused at load with the area named, under the Homes' faults.
+- **A search of an earlier day lists that day's records.** A lake table's listing came from its newest day whatever date was asked, then each
+  record was read on the date asked: for a table whose ids carry their day (a module's computed results, `SACVA-20261204-TOTAL`), a search
+  of an earlier day, or the "Search on <newest date>" offer when the newest date falls on a weekend, listed records it could then not read and
+  showed none. A date that reads an older partition now lists that partition's ids; a date no partition answers lists nothing.
+- **A pack that loads late starts its connectors.** A pack refused at the start and loaded on its retry, a pack folder added, or a module's pack that
+  comes back after it was switched on, starts the connectors it defines at once: before, they stayed "not started" until the next restart. Every
+  change of the pack set also brings the data bindings and source systems up to date.
+- **`doctor --acceptance` checks the platform's own state.** With the token secret set it fails on a pack that did not load, a connector of a loaded
+  module that is not running, and an open critical `source-down` alert for one; a kind of a loaded module with no record (searched by its command word,
+  on the kind's latest day when that is not the business date) is reported as a warning.
 - **The screens write the Elements grid's own names (Elements 5.0).** The pivot, the pack and connector designers, the formula editor, the
   notebook, the table charts and the tree rows give their grid columns `agg`, `canGroup`, `canPivot` and `canAggregate`, so the browser
   console shows no "earlier spelling" line. The pivot blocks API (`POST /api/v1/pivot/blocks`) reads a value column's function from `agg`;
@@ -136,6 +191,10 @@
   `/api/v1/quality/...` and `/api/v1/issues...`, the commands `drishti.py quality ...` and `drishti.py issues ...`, the permissions `quality:run`,
   `quality:hold`, `quality:release` and `issues:manage`, the settings `drishti.quality.*`, the tables `quality_result`, `quality_hold` and
   `data_issue` (created at start), and the capability module `drishti-cap-quality`. The contract check refuses a shipped `on-fail: hold`.
+  A reader with a row rule or limit on the kind, node grants short of every node on an engine that reads it, or with a column of the rule masked, sees a result's or issue's state, rule and columns with
+  `countsHidden: true`: no count, figure, limit or key (a run counts every row of the kind and date). The mark on every answer, the notices and a
+  rule's hold reason carry no count or figure for anyone: a rule's hold says the rule's name only. The loads list and a load leave out
+  a load's row counts for a row-ruled or limited reader; load notices go only to people who may open the kind whole.
 - **Data quality and Issues pages** (Watch → Data quality, Watch → Issues). The Data quality page of a kind and date: Check again, Place a hold,
   the hold banner with Release (a dialog with the reason and the four-eyes note; a sheet on a phone), the last ten business dates, one rules table with
   each rule's trend, the history. The Issues inbox: chips (open and acknowledged, mine, overdue, resolved, waived), one table overdue first, the chosen
@@ -303,7 +362,7 @@
 - **Rūpaka slicer tests follow the controls row (A9b, controls first).** The report page's slicers are one Elements controls row answered by the page view route (`panels: []`): the slicer browser cases (list, range, relative date, a sync group across two pages, bookmark, Reset, slicer with a cross-filter, slicer then drill-through, `?run=`, the export and alert state) pick in the row's controls (`rupaka_report_helpers.control`, `pick_in_control`, `control_values`, `row_settled`) with the same or stronger checks, and `test_rupaka_reports.py` guards that the page holds no writable slicer state. The docs shot `tools/docs/shots/t10.py` picks the relative-date window in the controls row.
 - **API reference: the Rūpaka page view `POST /api/v1/bi/reports/{id}/pages/{page}/view` (A9b).** One page of a report as one ViewModel (every visual by the same answer builder as `/query`, the slicers as its controls row); listed in the reports table with stability `console`.
 - **The console finds the pinned Drishti API wheel itself.** `run_drishti_web.py` loads `tools/sdkwheel.py` before any core import (the tools' one way: `lib/api-wheel.pin`, SHA-checked, nothing installed) through `_tool_file`, the start script's one loader of a tool file (`devsecrets()` uses it too; no tools/ in an image that installed `drishti-client`: the installed copy); the console test conftest imports `sdkwheel` as the tools conftest does; a start, a worker of `factory` and the tests need no PYTHONPATH, and the console boundary baseline is unchanged. Guard: `drishti-console/tests/test_sdk_wheel_start.py` (a start with `drishti_sdk` hidden from site-packages imports it from `lib/wheels`; no file of core/, routes/ or plugins/ names the hook; the hook runs before the first core import). PRODUCTION_STANDARD R1 names `fwsettings.named_server`.
-- **One settings reader: the Drishti API's Python SDK (Fable ruling 1, step 4).** The flat copies are gone: `tools/settingsfile.py`,
+- **One settings reader: the Drishti API's Python SDK (review ruling 1, step 4).** The flat copies are gone: `tools/settingsfile.py`,
   `tools/settings_layers.py`, `drishti-console/core/settings_ini.py` and `drishti-console/core/product_version.py`. The tools import
   `drishti_sdk.settings` (the file format, profiles, layers), `drishti_sdk._launcher` (`--settings`/`--profile`, the retired names, the
   trust rule of the launch roots) and `drishti_sdk.version` from the pinned wheel; `tools/drishti.py` and `tools/conftest.py` import
@@ -313,7 +372,7 @@
   (`drishti-client` in `run_drishti_web.py`'s `NEEDS`): install the wheel once, offline, from `lib/wheels`. The SDK's pin and wheel are
   always the checkout's own (`tools/sdkwheel.py` no longer follows `DRISHTI_HOME`). The loader image copies `lib/wheels/` and
   `lib/*.pin` (step 5, its own commit). Merges together with drishti-banking's, drishti-genomics' and drishti-rupaka's `i12/api-1-0`.
-- **The kernel API's `Freshness` is preview (Fable ruling 2).** drishti-api moves it to `api.kernel.preview` and removes
+- **The kernel API's `Freshness` is preview (review ruling 2).** drishti-api moves it to `api.kernel.preview` and removes
   `Kernel.freshness()`; `KernelServices` implements `preview.FreshnessSource`, and a module reads `Freshness.of(kernel)`
   (`KernelFreshnessTest`). Merges together with drishti-api's and drishti-rupaka's `i12/api-1-0`.
 - **API 1.0: the console calls no unlisted server route (R5 = 0; C3).** `docs/guides/API_REFERENCE.md` lists every server route the
@@ -330,11 +389,11 @@
   `drishti-plugin-api` artefact on the class path); `HttpSurfaceTest` holds the rule's cases. `python tools/api_surface.py --write|--check`
   writes the pin from the routes the guard found: a new route is `console` when section 42 lists it, `stable` when it is
   `/api/v1/version` or an entity, view, search, BI query or export route that sections 1 to 12 list and a Java test already calls, else
-  `preview` (today 14 stable, 695 preview, 6 console; `tools/test_api_surface.py`). Fable ruling 3a-c: `ask`, `explain`, `search/compare` and `bi/mq/subscribe` stay `preview` (`NOT_STABLE`), the `~` twin of an `{id}` route takes its promise (`GET /history/{kind}/~` is stable), and `HttpSurfaceGuardTest` also holds its `drishti-cap-*` list equal to `packaging/drishti-app`'s. A new server route therefore needs its line in
+  `preview` (today 14 stable, 695 preview, 6 console; `tools/test_api_surface.py`). Review ruling 3a-c: `ask`, `explain`, `search/compare` and `bi/mq/subscribe` stay `preview` (`NOT_STABLE`), the `~` twin of an `{id}` route takes its promise (`GET /history/{kind}/~` is stable), and `HttpSurfaceGuardTest` also holds its `drishti-cap-*` list equal to `packaging/drishti-app`'s. A new server route therefore needs its line in
   drishti-api first.
 - **API 1.0: `DRS-5333` is gone (item ap).** drishti-api removes the retired `ErrorCode.SIMM_NOT_INSTALLED`; the error code table loses
   its `DRS-5333` row. Drishti Risk removes `RSK-5333` and `FactorDictionary.Factor.simmBucket` in the same step.
-- **The Drishti API's Python wheel is pinned like Lake's (Fable ruling 1, steps 2 and 3).** `lib/api-wheel.pin` names the drishti-api ref,
+- **The Drishti API's Python wheel is pinned like Lake's (review ruling 1, steps 2 and 3).** `lib/api-wheel.pin` names the drishti-api ref,
   version 0.11.0 and the SHA-256 of the `drishti-client` wheel (drishti_client, drishti_flight and the SDK `drishti_sdk`; built
   reproducibly with `uv build --wheel --offline`); `requirements.txt` names `drishti-client==0.11.0` from `../lib/wheels`. One wheel
   finder, `tools/wheelpin.py`: `tools/lake/lakewheel.py` is now its caller (behaviour and messages unchanged) and `tools/sdkwheel.py` the
@@ -413,7 +472,7 @@
 
 - **`DRS-5611`, the end of a mapped hand-over (i12 S7).** Redeeming a mapped-file ticket through Flight (which releases the host's hold) answered `DRS-5603` like a real refusal; it now has its own code, and the hand-over answer carries it as `releaseCode`.
 
-- **No mapping is released under a reader (i12 H8, Fable batch 3).** `HotEntry.unmap()` released the file's mappings right after `view.close()`, while a module matrix only defers its unmap when a reader is inside: a reader inside could touch freed memory. The entry now releases from `HotView.closeThen`, so the release runs when the last reader leaves.
+- **No mapping is released under a reader (i12 H8, review batch 3).** `HotEntry.unmap()` released the file's mappings right after `view.close()`, while a module matrix only defers its unmap when a reader is inside: a reader inside could touch freed memory. The entry now releases from `HotView.closeThen`, so the release runs when the last reader leaves.
 
 - **Hand-over tickets over HTTP (i12 S7).** `POST /api/v1/sources/{kind}/handover` with `{on, columns, vectors}` issues the ticket (a mapped file for a worker the host launched, otherwise a Flight ticket served as the caller): bound to the calling user, redeemed once, 60 s; the caller must be allowed to open the kind; a kind no source serves, a missing date and a source that cannot hand over are refused in words. A token may ask (reads, writes nothing). The route inventory and token-scope guards now also list the hot admin routes.
 
@@ -442,7 +501,7 @@
 - **Hot memory warm-up (i12 H5).** `HotWarmup`: the clock trigger (`drishti.hot.warmup.at`, 06:00, in `drishti.hot.warmup.zone` or the business calendar's zone, plus up to 60 s random delay per node, re-armed after each run), the load-ready event of a table a target names (`warmup.after-load`; `HotMemoryConfiguration` hooks `LoadService.onReady`), once at start for targets with `warmAtStart` and a run missed while the server was down (the last run date is kept in `<hot.dir>/state/`). All triggers end in `roll` and the single-flight `warm(target, date)`: the second trigger of the morning is a no-op, a query during warm-up joins the build. Builders are `warmup.threads` (2) minimum-priority threads. `status` shows per target `warmed x of N`, the date in work, start and finish times and the last error; one audit line per run. `HotMemoryConfiguration` builds the node from the Spring environment (command line, environment variable, settings file, default), refuses a hot folder that overlaps a lake root, the data tmp or cache folder, and runs the server's timers on one daemon thread (the schedule and clean-up tick every 30 s, the keeper re-touch every `resident.retouch`).
 - **Hot memory freshness push (i12 L7).** `HotRefreshNotices` (analytics-host `query`) listens to `hot.refreshed` and publishes one `GenerationBus.Notice` of cause `refresh` and the event's date for every published model or dataset key that reads one of the event's changed tables (the lake kinds `Dataset.tablesOfKind` already maps; the same lookup a data-load signal uses); a refresh of a table nobody reads notifies nobody. Standing queries then re-answer only if they read that date, once, under the live-redraw rule. Registered in `BiQueryConfiguration` when hot memory is on. Tests: `HotRefreshNoticesTest`, `LiveStandingQueriesTest.aHotRefreshPushesTheNewAnswerOnce`.
 - **Hot memory freshness (i12 H6).** `HotMemoryService.check` / `checkAll` (every `drishti.hot.freshness.interval`, 15 min, by `tick()`; and on a load-ready event of a table a target names): the ONE version watcher's day stamps of each hot entry's inputs are compared with the entry's digest; unchanged moves `checkedAt`; changed rebuilds only that (target, date) through the single-flight `warm` and swaps atomically (a request in flight finishes on the old file), with one audit line naming the table ("... reloaded: trading.scenario-pv day stamp changed") and one `hot.refreshed` event (`HotRefreshed`: module, target, date, stamp, changed tables; `onRefreshed` listeners). A store that cannot be reached leaves the entry served, marks the target "unchecked since <time>" and turns health DEGRADED after two missed intervals. `lock` mode works on Java 22 and later (checked with a real `mlock` of a mapped file under the default 8 MB limit); Java 25 prints its restricted-methods warning unless the server starts with `--enable-native-access=ALL-UNNAMED`.
-- **Hot memory variants and the disk cap (i12, Fable rulings on H0).** The entry key is (target, date, variant): a currency or shard book is a variant of its date (`<hot.dir>/<module>/<target>/<date>/<variant>/<format>-<digest>.hot`, the base book `<date>/<format>-<digest>.hot`), not a separate target; the roll, pins, tier and `delete(date)` take every variant of a date together, `HotBuilder.variants(date)` says which variants warm-up builds, others are built on their first lease, a variant name is checked by `HotPaths`. `drishti.hot.disk.max-gb: 0` means no byte cap (the `min-free-pct` floor always applies). The branch pins drishti-api 0.12.0-SNAPSHOT.
+- **Hot memory variants and the disk cap (i12, review rulings on H0).** The entry key is (target, date, variant): a currency or shard book is a variant of its date (`<hot.dir>/<module>/<target>/<date>/<variant>/<format>-<digest>.hot`, the base book `<date>/<format>-<digest>.hot`), not a separate target; the roll, pins, tier and `delete(date)` take every variant of a date together, `HotBuilder.variants(date)` says which variants warm-up builds, others are built on their first lease, a variant name is checked by `HotPaths`. `drishti.hot.disk.max-gb: 0` means no byte cap (the `min-free-pct` floor always applies). The branch pins drishti-api 0.12.0-SNAPSHOT.
 
 ## 2.9.11.i11.3 (2026-12-17; tag `v2.9.11.i_11.3`)
 
@@ -559,7 +618,7 @@
 - **Report page painter setting.** `drishti.bi.report.painter` (`old` default, `sutra` preview; a wrong value refuses the start in words); the answer names `old:<TYPE>` for a visual the old painter draws. `ViewCopies.withDenied` names all 29 panel members and `SutraCopies` carries `srcLine` at the hand copies; the Build home's For you strip takes its element maker from the kernel; `/bi/studio` is in the sitemap.
 - **Docs: the Rupaka Studio routes in API_REFERENCE.** `check`, `preview`, `suggest`, `visuals`, `format-schemas`, `open` and `passage` under `/api/v1/bi/studio`.
 
-- **Docs: the phone top bar, the card of a mark and the bookmarks star.** The user guide's *On a phone* gains *The phone top bar* (the console help shows it), with [tutorial 28](docs/tutorials/28-the-phone-top-bar.md); the BI reports guide and the report-file reference describe the card (a tap or Enter, a sheet on a phone, no hover), the drill-through button and the star menu in place of the old popover and Bookmarks select, with a check step in the reports tutorial. Screenshots are listed in each document where they are still to be taken.
+- **Docs: the phone top bar, the card of a mark and the bookmarks star.** The user guide's *On a phone* gains *The phone top bar* (the console help shows it), with [tutorial 28](docs/guides/USER_GUIDE.md#the-phone-top-bar); the BI reports guide and the report-file reference describe the card (a tap or Enter, a sheet on a phone, no hover), the drill-through button and the star menu in place of the old popover and Bookmarks select, with a check step in the reports tutorial. Screenshots are listed in each document where they are still to be taken.
 - **The phone top bar (Elements-complete screen 1, option A).** On a phone (640 px and below) the console's top bar is one slim 52 px row: the menu button, the page and its as-of line, the Live chip (a link: tap to pause or resume) and the more button. Navigation (every menu's items, the current one marked) and as-of date (with Previous day), theme, search and account drop down as two sheets (`terminal/_topbar.html`, `css/drishti_phone-bar.css`, `js/drishti_phone-bar.js`): one sheet at a time, 44 px rows, a scrim under them, the buttons say whether they are expanded, Tab stays in the sheet and its button, Escape (the one keymap) and a tap on the scrim close it and give the focus back. The desktop bar is unchanged. The bar is the console's own markup, not Elements' shell bar (the console does not draw its top bar from the shell), so nothing reusable moves to Elements. The old phone wrap of the menus is gone (`test_topbar_menus_phone_browser.py` is now the phone bar's test; the Live toggle test is wide only). The report page's Bookmarks select is the star menu of Elements (E5-3, Rūpaka): `test_bi_reports_browser.py`, `test_bi_studio_browser.py` and the `t10` shots follow.
 - **The live grid shows the server's stale mark itself (Elements 3.9.0).** The live pages no longer draw a second `Stale since ...` line above the table: the grid's status chip says `STALE since <time> UTC` in the warn tone from the server's `staleSince` (one way). `drishti_live-feed.js` hands the mark to the grid's `stale` handler. Elements re-vendored (its docs wave: guides, tutorials, a searchable reference page, recipes) and the product document copies.
 
@@ -1012,7 +1071,7 @@ The structure release; pins: Rachana 1.7.0, Elements 3.8.1, Lake 0.9.5, Tools 1.
 ### GenUI Ask: the server loop (i9c/gk)
 
 - **`POST /api/v1/genui/ask`**: a question becomes a board, the loop in Java on the server (design D5): the model (through `LLMFactory`, feature `genui`, so the AI policy's roles, masks, limits, cost cap and audit apply) uses `describe_data`, `search_fragments`, `get_fragment`, `check_sutra` and `publish_ui` as the signed-in user; at most 8 rounds and 3 checks (`drishti.genui.ask.rounds`, `.checks`), `budget` on every tool result, the plain table when the budget runs out, declines and questions in words, `refused` for policy and cost-cap refusals, `switched-off` without a usable card or model. The route exists only with `drishti.genui.enabled` and `drishti.ai.enabled`. One `genui.ask` audit event per answer (card hash, model, rounds, checks, tokens, cost; no question, no rows).
-- **The prompt card** (Fable's) is a resource `genui/ask_card.md` (`drishti.genui.ask.card` for a site's own); at start-up it is held to a size cap and to the server's own check: every example compiles clean at level 1.3, writes no rows and answers a question; a failing card (also a site's) switches Ask off. `GenUiAskCardTest` pins it, including a fix row for every server code (the card's library row is now `RCH-2048`, the code the compiler gives).
+- **The prompt card** is a resource `genui/ask_card.md` (`drishti.genui.ask.card` for a site's own); at start-up it is held to a size cap and to the server's own check: every example compiles clean at level 1.3, writes no rows and answers a question; a failing card (also a site's) switches Ask off. `GenUiAskCardTest` pins it, including a fix row for every server code (the card's library row is now `RCH-2048`, the code the compiler gives).
 - **D7 gap closed**: `GenUiRules` reads a fragment's doc `aggregates:` (Rachana 1.4.0) and refuses (`RGK-114`) a fragment that sums or averages (or chooses sum for) a non-additive figure itself; min, max and count pass. The expression rule is now per column (a `group(..., sum(@.EXPOSURE_USD))` is judged by the column it adds up). A filter, sort or group on a masked column in a source expression or a data `where:` is refused (`RCH-9161`).
 
 
@@ -5599,7 +5658,7 @@ The release train ships 2.9.11.e, 2.9.11.f, 2.9.11.g and 2.9.11.h as one tag, v2
   show|parts --matrix|playground --measure parametric`, and the playground's workbook gains its Parametric tab (recalculated by LibreOffice
   equal to the engine to the cent; `NORM.S.INV` and `PI` join the common function set). Settings `drishti.var.parametric.*`.
 - Docs: [OPERATIONS.md section 2.1](docs/guides/OPERATIONS_GUIDE.md#149-native-libraries-blas) (server requirements, platforms,
-  verification, the fallback and the warning), [HIGH_PERFORMANCE_NATIVE.md section 6](docs/plans/HIGH_PERFORMANCE_NATIVE.md#6-blas)
+  verification, the fallback and the warning), HIGH_PERFORMANCE_NATIVE.md section 6
   as built, TROUBLESHOOTING, CONFIGURATION.md regenerated, THIRD-PARTY-NOTICES.
 - **Excel, SAS and MATLAB/Octave coverage (FUNCTION_CATALOGUE.md section 12).** Every family of Excel's functions, SAS's DATA-step
   functions and PROC MEANS/UNIVARIATE/FREQ/RANK statistics, and MATLAB's everyday data functions, marked covered (by which Drishti
@@ -6545,9 +6604,9 @@ The release train ships 2.9.11.e, 2.9.11.f, 2.9.11.g and 2.9.11.h as one tag, v2
   feed) and a basket shared with you have **Edit a copy**. The what-if trades, save with read-only sharing, Open without saving, Alt+B and
   the count on the link are kept.
 - **Designs: IFRS 9 expected credit loss and financial crime (docs only; product owner, 2026-11-02).**
-  [IFRS9_ECL.md](docs/plans/IFRS9_ECL.md) designs the impairment engine (staging with SICR, backstop, exemption and cure; PD from
+  IFRS9_ECL.md designs the impairment engine (staging with SICR, backstop, exemption and cure; PD from
   curves or migration matrices; LGD with collateral; EAD with CCF; EIR discounting; weighted scenarios; overlays with four eyes; POCI;
-  why the provision moved in exact steps; contracts, playground, hand-built cases). [FINANCIAL_CRIME.md](docs/plans/FINANCIAL_CRIME.md)
+  why the provision moved in exact steps; contracts, playground, hand-built cases). FINANCIAL_CRIME.md
   designs the FCU engines (trade surveillance, transaction monitoring with threshold tuning, network analytics, customer risk rating,
   sanctions and PEP screening, fraud scoring, alerts and cases, FINTRAC STR, LCTR and EFTR, rule effectiveness, data protection). The
   plan proposes 2.9.20 (IFRS 9) and 2.9.21 and 2.9.22 (financial crime, split in two), placement to confirm.
@@ -7057,7 +7116,7 @@ The release train ships 2.9.11.e, 2.9.11.f, 2.9.11.g and 2.9.11.h as one tag, v2
   repository (`docs/lenses/mockups/mr-cube/` and `docs/lenses/mockups/ccr-cube/`, self-contained HTML with a screenshot each), and each
   document's section 6.7, "Mock-ups: the screens to build", is the build checklist: every panel with its exact contents, data, interactions,
   phase, phone tier and states.
-- **The lenses' mock-ups, in the repository with a build checklist each** ([docs/lenses/README.md › Mock-ups](docs/plans/LENSES_PROPOSALS.md#mock-ups)):
+- **The lenses' mock-ups, in the repository with a build checklist each** (docs/lenses/README.md › Mock-ups):
   the product owner's mock-ups (the Risk, Trading, Market and World landings, the scenario matrix, the VaR horizon picker) copied into
   `docs/lenses/mockups/<lens>/`, self-contained (system fonts, nothing from a CDN), each with a screenshot; every lens document ends with
   *Mock-ups: the screens to build*, one row per panel (contents, data, interactions, phase, status) checked against the code: Risk 38
@@ -10489,7 +10548,7 @@ Delta stays the default lake format everywhere; Iceberg is chosen only by config
   202 requests/s, 0 failures, the new version served within a minute. [PERFORMANCE.md](docs/guides/CLUSTER_GUIDE.md#16-tuning).
 - **Designs for the next releases:** Drishti*net, several servers acting as one, for 2.5.0
   ([DRISHTI_NET.md](docs/guides/CLUSTER_GUIDE.md#1-several-servers-as-one-drishtinet)); GenUI ([GENUI.md](docs/architecture/ARCHITECTURE.md#30-the-client-renderer-and-drishti-elements)) and AI management
-  ([AI_MANAGEMENT.md](docs/plans/AI_MANAGEMENT.md)) for 2.7.0 (AI), sharing and integration with field parameters for 2.6.0; the release order in
+  (AI_MANAGEMENT.md) for 2.7.0 (AI), sharing and integration with field parameters for 2.6.0; the release order in
   [BI_DESIGN.md §12.2](docs/architecture/ARCHITECTURE.md#28-business-intelligence-on-the-table-layer).
 - **Python data prep, step by step (2.4.0, wave C).** A Python Transform's input may be a **pack kind read straight through a connector**, as the
   reader (`{kind, pack?, connector?, fields?, where?, limit?}`: the kind's entitlements, row rules and masks apply; checked on validate, in the lineage),
@@ -11452,7 +11511,7 @@ Delta stays the default lake format everywhere; Iceberg is chosen only by config
 - **Fixed (DATA-06):** JSON-lines rows whose `doc` is a JSON object and that carry no `columns` now have their promoted fields read from the document, as rows with `doc` as a string always had; searches, pick lists and derived kinds over such files were empty.
 - **Fixed (DATA-09):** an id on several lines of a JSON-lines day is one entity, its last line (as a reload leaves it): the view, searches, columns, derived kinds and reverse lookups agree and count it once. The ids repeated are counted (`duplicateIds`) and named in Health.
 - **Fixed (DATA-10):** a read racing an atomic replace of a JSON-lines file no longer fails (502) or reads with the old file's offsets: a day's index holds the file it read open, and a read that finds the file rewritten in place builds the index again and reads again.
-- **Roadmap: server-side pricing.** A design for a QuantLib pricing service behind the Drishti server ([QUANT_SERVICE.md](docs/plans/QUANT_SERVICE.md), [ADR-019](docs/architecture/DECISIONS.md), proposed), now first on the roadmap in IMPLEMENTATION_PLAN.md.
+- **Roadmap: server-side pricing.** A design for a QuantLib pricing service behind the Drishti server (QUANT_SERVICE.md, [ADR-019](docs/architecture/DECISIONS.md), proposed), now first on the roadmap in IMPLEMENTATION_PLAN.md.
 - **Fixed:** the server no longer opens an unused MongoDB client to `localhost:27017` at every start (and logs connection errors when no MongoDB runs). The MongoDB driver ships for the `mongodb` plugin, which makes its own client only when configured; Spring Boot's MongoDB auto-configuration is now excluded.
 - **Fixed (DATA-04):** loaders never leave a business day empty or half loaded for readers. `PostgresLoader` COPYs into a stage nobody reads and publishes each (kind, business date) in one transaction (delete, insert, `entity_dates`); `--recreate` builds a shadow schema swapped in in one transaction; a load that fails or is killed leaves every day as it was (the next load drops its stage), two loads of one day are serialised, and the table catalogue re-reads a day's columns that were loaded again while it read them. Reloads of 10,000 trades × 3 days cost about a tenth more (1.65–1.96 s against 1.52–1.81 s). `RedisLoader` journals each id before its document, so the next load (or the failing one) deletes documents a dead load wrote that no day's columns list, and gains `--replace` (merging, still the default, is documented). `MongoLoader` hides a new day in `<domain>_loading` until its load has finished. DuckDB, Iceberg and the JSON-lines files were already atomic per day (checked).
 - **Fixed (DATA-05):** one mis-dated row can no longer wipe a store's history. Every loader (PostgreSQL, DuckDB, MongoDB, Redis, Iceberg, Aerospike, JSON-lines files) quarantines rows dated after tomorrow in the business zone (`--future-days`, `--zone`) and ends with an error naming them; retention (`--keep-months`, `--keep-days`, `--ttl-days`, `IcebergMaintenance --keep-days`, `maintain.py keep-business-days`) counts back from `--as-of` (today), never from the newest date loaded; and a run that would drop more than `--max-drop-share` (0.5) of a table drops nothing unless `--force-drop` (`maintain.py`: `max-drop-share`, `--force-drop`, `--as-of`).

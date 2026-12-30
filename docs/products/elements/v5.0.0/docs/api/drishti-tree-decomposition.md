@@ -18,7 +18,7 @@
 
 The decomposition tree: one measure split level by level by the dimension the reader picks
 
-Bundle `elements/drishti-tree-decomposition/drishti_tree_decomposition.js`, global `Drishti.elements.tree_decomposition`, declarations `elements/drishti-tree-decomposition/drishti-tree-decomposition.d.ts`; layer 2, stability [stable](../POLICY.md#stability-tiers), since 3.7.0, bundle 11,684 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-tree-decomposition/drishti_tree_decomposition.js`, global `Drishti.elements.tree_decomposition`, declarations `elements/drishti-tree-decomposition/drishti-tree-decomposition.d.ts`; layer 2, stability [stable](../POLICY.md#stability-tiers), since 3.7.0, bundle 11,733 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|

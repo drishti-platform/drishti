@@ -18,7 +18,7 @@
 
 The indented tree with measures, on drishti-grid's tree data, and the table tree (a server's tree table as the tree grid or the org chart)
 
-Bundle `elements/drishti-tree-grid/drishti_tree_grid.js`, global `Drishti.elements.tree_grid`, declarations `elements/drishti-tree-grid/drishti-tree-grid.d.ts`; layer 6, stability [stable](../POLICY.md#stability-tiers), since 3.7.0, bundle 28,762 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
+Bundle `elements/drishti-tree-grid/drishti_tree_grid.js`, global `Drishti.elements.tree_grid`, declarations `elements/drishti-tree-grid/drishti-tree-grid.d.ts`; layer 6, stability [stable](../POLICY.md#stability-tiers), since 3.7.0, bundle 28,879 bytes. All libraries and what a page pays for each are in [LIBRARIES.md](../LIBRARIES.md).
 
 | | |
 |---|---|

@@ -165,4 +165,19 @@ class HomeTemplateTest {
         assertTrue(c.find("bb").isEmpty());
         assertEquals(1, c.faults().size());
     }
+
+    @ParameterizedTest(name = "an area named {0} is refused")
+    @CsvSource({"status", "kpis", "launch"})
+    void aLayoutMayNotNameAnAreaAfterARowThePageDrawsItself(String reserved) throws IOException {
+        Path f = Path.of("watch.home.yaml");
+        Map<String, Object> wall = Map.of("areas", List.of(reserved + " " + reserved + " attention", "days days health"),
+                "panels", Map.of(reserved, List.of("watchlist"), "attention", List.of("needs"), "days", List.of("table-days"), "health", List.of("health")));
+        IOException e = org.junit.jupiter.api.Assertions.assertThrows(IOException.class, () -> HomeFiles.layouts(Map.of("wall", wall), f));
+        assertTrue(e.getMessage().contains("names the area '" + reserved + "'"), e.getMessage());
+        Map<String, Object> wide = Map.of("areas", List.of("watch watch attention"), "panels", Map.of("watch", List.of("watchlist"), "attention", List.of("needs")),
+                "large", Map.of("areas", List.of("watch " + reserved + " attention")));
+        org.junit.jupiter.api.Assertions.assertThrows(IOException.class, () -> HomeFiles.layouts(Map.of("wall", wide), f), "the wide-screen picture is held to it too");
+        Map<String, Object> fine = Map.of("areas", List.of("watch watch attention"), "panels", Map.of("watch", List.of("watchlist"), "attention", List.of("needs")));
+        assertEquals(Set.of("wall"), HomeFiles.layouts(Map.of("wall", fine), f).keySet());
+    }
 }

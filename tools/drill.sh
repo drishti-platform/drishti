@@ -59,7 +59,7 @@
 #   DRILL_KNOWN_CHECKS          a file of tools quick-check tests the release accepts as known reds, with the figures it accepted (tools/drillkit/known_checks.py)
 #   DRILL_BROWSER_RERUNS        browser-lane files re-run at a time (default 1); DRILL_LANE_LIMIT a console lane's time limit in seconds
 #
-# Full drill (docs/architecture/TEST_HARNESS.md, "Parts and admission"; Fable's i9b drill design):
+# Full drill (docs/architecture/TEST_HARNESS.md, "Parts and admission"; the i9b drill design):
 # 1. The gate, a few minutes, every job at once; the first failure stops the drill with the list: licence headers; the generated documents
 #    and data that must be current; the docs and help console tests; the quick file checks (every test marked static); and one Java 25 build
 #    of the working tree (-P api-docs, Spotless) that runs only the rule tests and makes the server jar and the modules every later step uses.
@@ -609,18 +609,13 @@ tools_lane_b() {
   (( ${#files[@]} > 30 )) || { echo "drill: only ${#files[@]} tools test files found for lane b" >&2; return 1; }
   local rc=0
   run_tool_tests "${files[@]}" || rc=1
-  # outside tools/: the compute worker SDK and its engines (pure Python), and the AWS connectors' tool scripts (botocore's Stubber and
-  # an in-memory S3, no AWS account)
-  run_tool_extra compute/drishti-compute/src/test/python || rc=1
+  # outside tools/: the AWS connectors' tool scripts (botocore's Stubber and an in-memory S3, no AWS account)
   run_tool_extra deploy/aws/s3-tables deploy/aws/delta-s3 || rc=1
   return $rc
 }
-run_tool_extra() {   # folders outside tools/ with an environment of their own (drill_parts.TOOLS_EXTRA): the compute SDK, the AWS tool scripts
+run_tool_extra() {   # folders outside tools/ with an environment of their own (drill_parts.TOOLS_EXTRA): the AWS tool scripts
   local ex=0   # a resumed run whose tests all passed before exits 5
-  case $1 in
-    compute/*) timeout --kill-after=30 600 uv run -q --with pytest python -m pytest -q -rs -p no:cacheprovider -p drill_timings "$@" || ex=$? ;;
-    *) timeout --kill-after=30 600 uv run -q --with pytest --with boto3 --with pyarrow --with deltalake python -m pytest -q -rs -p no:cacheprovider -p drill_timings "$@" || ex=$? ;;
-  esac
+  timeout --kill-after=30 600 uv run -q --with pytest --with boto3 --with pyarrow --with deltalake python -m pytest -q -rs -p no:cacheprovider -p drill_timings "$@" || ex=$?
   (( ex == 5 )) && [[ -n "${DRILL_RESUME_FILE:-}" ]] && { echo "drill: ${DRILL_LANE:-tools}: nothing left to run at this commit"; ex=0; }
   (( ex == 0 ))
 }
@@ -853,10 +848,7 @@ tools_part() {   # part: its tools files and folders in one pytest-xdist session
   part_resume "$part"
   export DRILL_ABORT_FILE="$PARTS_DIR/$part.abort" DRILL_SETUP_ERRORS_MAX="${DRILL_SETUP_ERRORS_MAX:-3}"
   if (( ${#files[@]} )); then run_tool_tests "${files[@]}" || rc=1; fi
-  local compute=() aws=()
-  for u in "${extras[@]}"; do if [[ $u == compute/* ]]; then compute+=("$u"); else aws+=("$u"); fi; done
-  if (( ${#compute[@]} )); then run_tool_extra "${compute[@]}" || rc=1; fi
-  if (( ${#aws[@]} )); then run_tool_extra "${aws[@]}" || rc=1; fi
+  if (( ${#extras[@]} )); then run_tool_extra "${extras[@]}" || rc=1; fi
   if [[ $part == N-tools ]]; then
     python3 tools/api_docs.py check-java || rc=1                # every public Java type and member of the gate's Javadoc has a comment
   fi

@@ -137,12 +137,14 @@ public class QualityController {
     }
 
     /**
-     * One result as this reader may see it: the sample keys only when no row rule or mask of theirs touches the kind (the count then says
-     * some rows may be outside their access); the measured figure and the limit hidden when a column of the rule is masked for them.
+     * One result as this reader may see it. A reader no row rule or mask of whose touches the rule sees it whole: the counts, the measured
+     * figure, the limit, the words and the sample keys. A reader with a row rule on the kind (or limited on it, or by node grants: {@code Entitlements.limitedReader}) or with a column of the rule
+     * masked sees the state, the rule's name and its columns only: no count, no figure, no limit, no key. The run counts every row of the
+     * kind and date (not only theirs), and a figure over a masked column is that column's data.
      */
     Map<String, Object> result(Principal p, QualityStore.Stored s) {
         RuleResult r = s.result();
-        boolean limited = entitlements.rowRule(p, s.kind()).isPresent() || entitlements.limited(p, s.kind());
+        boolean limited = entitlements.limitedReader(p, s.kind());     // a row rule, a limited role or node grants short of every node
         boolean masked = r.fields().stream().anyMatch(f -> entitlements.masked(p, f));
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("runId", s.runId());
@@ -152,18 +154,32 @@ public class QualityController {
         m.put("ruleKind", r.word());
         m.put("onFail", r.onFail());
         m.put("state", r.state());
-        m.put("checked", r.checked());
-        m.put("failing", r.failing());
-        m.put("value", masked ? null : r.value());
-        m.put("limit", masked ? null : r.limit());
-        m.put("words", masked ? r.failing() + " failing (the figure is masked for you)" : r.words()
-                + (limited && r.failing() > 0 ? " (some may be outside your access)" : ""));
+        boolean whole = !limited && !masked;
+        m.put("checked", whole ? r.checked() : null);
+        m.put("failing", whole ? r.failing() : null);
+        m.put("value", whole ? r.value() : null);
+        m.put("limit", whole ? r.limit() : null);
+        m.put("words", whole ? r.words() : neutralWords(r.state(), masked));
         m.put("fields", r.fields());
-        m.put("sampleKeys", limited || masked ? List.of() : r.sampleKeys());
-        m.put("keysHidden", (limited || masked) && !r.sampleKeys().isEmpty());
+        m.put("sampleKeys", whole ? r.sampleKeys() : List.of());
+        m.put("keysHidden", !whole && !r.sampleKeys().isEmpty());
+        m.put("countsHidden", !whole);
         m.put("source", r.source());
         m.put("at", java.time.Instant.ofEpochMilli(s.atMs()).toString());
         return m;
+    }
+
+    /** A result's words for a reader who may not see its counts: the state in words and why there is no count. Never a digit. */
+    static String neutralWords(String state, boolean masked) {
+        String said = switch (state == null ? "" : state) {
+            case RuleResult.PASS -> "passes";
+            case RuleResult.WARN -> "fails (warn)";
+            case RuleResult.FAIL -> "fails (hold)";
+            case RuleResult.NOT_RUN -> "not run";
+            default -> state;
+        };
+        return said + (masked ? " (a column of the rule is masked for you: no count or figure is shown)"
+                : " (your access covers part of the rows: no count is shown)");
     }
 
     static LocalDate date(String s) {

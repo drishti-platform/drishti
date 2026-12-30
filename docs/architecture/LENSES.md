@@ -21,8 +21,7 @@ This is the internal product document of Drishti's lenses, for the people who pl
 Drishti on a full instance (`drishti.lenses`, shown in Views and Home); run as `drishti.edition`, the same lens turns a whole
 instance into a focused product. How an administrator sets lenses up, switches, customises and white-labels them is
 [ADMIN_GUIDE.md section 12 onwards](../guides/ADMIN_GUIDE.md#12-what-a-lens-is) and is not repeated here. This document holds, per lens, what it answers today (linking the guide that describes it), then the design of the lens mechanism itself
-([section 3](#3-the-lens-mechanism-the-design)). Who uses the Market and World lenses, their gaps and the panels not built yet are in
-[docs/plans/LENSES_PROPOSALS.md](../plans/LENSES_PROPOSALS.md); the Risk, Trading and cube lenses belong to a domain application and are documented there. A module that brings its own lenses documents them in that application's own documentation.
+([section 3](#3-the-lens-mechanism-the-design)). The Risk, Trading and cube lenses belong to a domain application and are documented there. A module that brings its own lenses documents them in that application's own documentation.
 
 ## Contents
 
@@ -35,8 +34,7 @@ instance into a focused product. How an administrator sets lenses up, switches, 
 | **Drishti Market** | the market-data team: curves, surfaces and fixings, and their quality | built | [1](#1-market-lens) |
 | **Drishti World** | macro, research and context users: economies, markets, companies and funds from public data | built | [2](#2-world-lens) |
 
-The lenses of the modules that are on are offered by default (`drishti.lenses: default`). Shared material is written once and referenced (the lens menus
-are in [LENSES_PROPOSALS.md](../plans/LENSES_PROPOSALS.md)).
+The lenses of the modules that are on are offered by default (`drishti.lenses: default`).
 
 ## 1. Market lens
 
@@ -169,7 +167,7 @@ code change. The administrator's view of the same mechanism (the two uses, the s
 - **Who sees a lens.** `lens.roles` in the console's configuration is read and is the hook for role-based access; grants and denials of
   lenses per role belong to the access model ([the access model](KERNEL_AND_MODULES.md#19-the-access-model-licence-module-lens-function-permission), the domain modules part section 8).
 
-### 3.3 Decisions (product owner)
+### 3.3 Decisions
 
 1. Lenses are lenses of modules: a lens is offered only while its modules are on, and a card or chip only while its function is.
 2. Branding: Drishti's name and eye kept; the product name is the lens's title; white-labelling through site configuration.

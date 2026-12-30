@@ -44,7 +44,7 @@ import org.junit.jupiter.api.Timeout;
 import org.mockito.Mockito;
 
 /**
- * The races of the Java port of the feed (A6 Fable gate, fixes 1 to 4 and 7): a fake tool server whose reads block on a latch the test opens, a real
+ * The races of the Java port of the feed (A6 review gate, fixes 1 to 4 and 7): a fake tool server whose reads block on a latch the test opens, a real
  * two-thread scheduler and a fixed clock. Nothing here is proved by a sleep: each case waits for the event it needs (a read entered, an answer given)
  * and then looks at what the feed did. The vectors run with no scheduler and cannot see any of this.
  */

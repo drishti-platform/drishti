@@ -41,7 +41,7 @@ Drishti Elements, the frame engines, and one installation: views, live updates, 
 8. [Measuring one installation](#8-measuring-one-installation)
 9. [Code volume by release](#9-code-volume-by-release)
 10. [Reading the numbers, and their limits](#10-reading-the-numbers-and-their-limits)
-11. [A large VaR book: one million positions](#11-a-large-var-book-one-million-positions)
+11. [A large book: one million positions](#11-a-large-book-one-million-positions)
 12. [Data quality checks on one business date](#12-data-quality-checks-on-one-business-date)
 
 ## 1. What is measured, and why
@@ -771,7 +771,7 @@ Lines of code at each release and now, **measured** from git by `python3 tools/c
 - **Live heap after a full GC is not `-Xmx`.** Size the heap from the heap with the data open, the working set and the cache share, not from a live-heap line.
 - **To be measured** cells are filled by the next full run with the commands of section 2; nothing in them is estimated.
 
-## 11. A large VaR book: one million positions
+## 11. A large book: one million positions
 
 Measured 2026-12-20 on the one workstation of section 3, Java 25, a 16 GB heap, the domain application with its engine as shipped and the launcher's own command, no setting changed, synthetic data:
 one million positions, 250 of 509 scenarios, 27,024 nodes. The engine answered every question.

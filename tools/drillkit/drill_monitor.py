@@ -47,7 +47,7 @@ from pathlib import Path
 
 KINDS = ("server_jvm", "other_jvm", "chromium", "console", "pytest", "other")
 FIELDS = ["t", "avail_gb", "load1"] + [f"{k}_{x}" for k in KINDS for x in ("n", "gb", "cpu")]
-#: the stop rules (Fable's i9b drill design): (load1 above, for seconds) or GB available below -> stop admission; the second -> stop a part
+#: the stop rules (the i9b drill design): (load1 above, for seconds) or GB available below -> stop admission; the second -> stop a part
 ADMIT_LOAD, ADMIT_SECS, ADMIT_FREE_GB = 26.0, 180.0, 12.0
 SHED_LOAD, SHED_SECS, SHED_FREE_GB = 32.0, 300.0, 8.0
 JVM_LIMIT = 5                    # 2 shared servers (S1, S2) + 3 own slots

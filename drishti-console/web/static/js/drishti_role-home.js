@@ -39,12 +39,21 @@
 
   function homeQuery() { return data && data.home ? '?home=' + encodeURIComponent(data.home) : ''; }   // the actions change the Home on the page (a module's landing is /home/<id>)
 
-  function send(action, panel, keys) {
-    return fetch(drishti_url('/api/home/state' + homeQuery()), {
+  function send(action, panel, keys, unnamed) {
+    return fetch(drishti_url('/api/home/state' + (unnamed ? '' : homeQuery())), {
       method: 'POST', credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf() },
       body: JSON.stringify({ action: action, panel: panel || '', keys: keys || [] })
     }).then(function (r) { return r.ok ? r.json() : null; });
+  }
+
+  /* "View as" picks the Home this page shows: sent with no Home named, and a module's landing address (/home/<id>, which names its Home) becomes
+     /home, so the Home viewed as is the one shown and kept by the next actions. */
+  function viewAs(d) {
+    send('viewas', d.value === OWN ? '' : d.value, [], true).then(function (next) {
+      if (next && /\/home\/[^/]+\/?$/.test(g.location.pathname) && g.history && g.history.replaceState) { g.history.replaceState(null, '', drishti_url('/home')); }
+      again(next);
+    });
   }
 
   function again(next) {
@@ -52,7 +61,7 @@
     data = next;
     root.setAttribute('data-role-home', next.home);
     root.querySelector('h1').textContent = next.title;
-    buttons(root.querySelector('[data-home-viewas]'), root.querySelector('[data-home-viewas-group]'), 'View as', viewAsButtons(next), function (d) { send('viewas', d.value === OWN ? '' : d.value).then(again); });
+    buttons(root.querySelector('[data-home-viewas]'), root.querySelector('[data-home-viewas-group]'), 'View as', viewAsButtons(next), viewAs);
     buttons(root.querySelector('[data-home-hidden]'), root.querySelector('[data-home-hidden-group]'), 'Hidden', hiddenButtons(next), function (d) { send('show', d.value).then(again); }, true);
     layoutButtons(next);
     paint(next.view);
@@ -100,8 +109,9 @@
   function viewAsButtons(d) {
     var v = d.viewAs || {};
     if (!v.allowed || (d.homes || []).length < 2) { return []; }
-    return [{ label: 'My Home', value: OWN, pressed: !v.value, title: 'Your own start Home' }].concat(d.homes.map(function (h) {
-      return { label: h.title, value: h.home, pressed: v.value === h.home, title: 'Show the Home of ' + h.title };
+    // pressed: the Home on the page (one named by the address, a module's landing, is shown whatever is viewed as)
+    return [{ label: 'My Home', value: OWN, pressed: !v.value && d.home === d.start, title: 'Your own start Home' }].concat(d.homes.map(function (h) {
+      return { label: h.title, value: h.home, pressed: d.home === h.home, title: 'Show the Home of ' + h.title };
     }));
   }
   function hiddenButtons(d) {
@@ -182,7 +192,7 @@
     }
   });
 
-  buttons(root.querySelector('[data-home-viewas]'), root.querySelector('[data-home-viewas-group]'), 'View as', viewAsButtons(data), function (d) { send('viewas', d.value === OWN ? '' : d.value).then(again); });
+  buttons(root.querySelector('[data-home-viewas]'), root.querySelector('[data-home-viewas-group]'), 'View as', viewAsButtons(data), viewAs);
   buttons(root.querySelector('[data-home-hidden]'), root.querySelector('[data-home-hidden-group]'), 'Hidden', hiddenButtons(data), function (d) { send('show', d.value).then(again); }, true);
   layoutButtons(data);
   paint(data.view).then(function () { send('visited'); });       /* one visit per half hour is kept: "Since you were here" */

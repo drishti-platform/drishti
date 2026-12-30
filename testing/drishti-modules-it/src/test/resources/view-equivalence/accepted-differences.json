@@ -7,5 +7,6 @@
     { "change": "FIELD_ADDED", "path": "$.state", "reason": "level 1.2: screen state" }
   ],
   "accepted": [
+    { "change": "VALUE_CHANGED", "path": "$.start", "views": "admin|home * page", "reason": "a Home named in the address (?home=, a module's landing) is shown as that Home and no longer taken for the reader's start Home: start stays the reader's own (administrator), the page shown is unchanged (module landings, S14)" }
   ]
 }

@@ -21,11 +21,13 @@ The sources are read from `REF` (default: the tag v2.9.11.i_7j) with `git show`;
 tools/docs/moved.yaml with how merge, rename or move; a deletion is outside the audit (the plan lists them). A heading is found when a
 heading of the same words exists in the row's new home, else in any other tracked Markdown document (reported as "elsewhere"). A fenced
 block is found when its whitespace-normalised text is a substring of any kept document. The log has one line per dropped item:
-`<old path> | <heading or first line of the block> | <the place that already says it>`.
+`<old path> | <heading or first line of the block> | <the place that already says it>`; a heading may be given as `sha256:<16 hex>` of its
+words (`digest(head_key(heading))`) where its words may not appear in a public file.
 Exit 0 when every item is found or logged, else 1 (a report of the first --show items follows).
 """
 from __future__ import annotations
 
+import hashlib
 import re
 import subprocess
 import sys
@@ -72,8 +74,16 @@ def parse_log(text: str) -> set[tuple[str, str]]:
     for line in text.splitlines():
         parts = [p.strip() for p in line.split("|")]
         if len(parts) >= 3 and parts[0] and not parts[0].startswith("#"):
-            out.add((parts[0], head_key(parts[1]) if not parts[1].startswith("```") else squash(parts[1]).strip("`")))
+            if parts[1].startswith("sha256:"):                     # a heading named by the digest of its words (words a public file may not carry)
+                out.add((parts[0], parts[1]))
+            else:
+                out.add((parts[0], head_key(parts[1]) if not parts[1].startswith("```") else squash(parts[1]).strip("`")))
     return out
+
+
+def digest(key: str) -> str:
+    """How a log names a heading by digest: sha256: and the first 16 hex digits of the sha256 of its head_key words."""
+    return "sha256:" + hashlib.sha256(key.encode()).hexdigest()[:16]
 
 
 def audit(sources: dict[str, str], homes: dict[str, str], docs: dict[str, str], log: set[tuple[str, str]] = frozenset()) -> list[str]:
@@ -86,7 +96,7 @@ def audit(sources: dict[str, str], homes: dict[str, str], docs: dict[str, str], 
         heads, blocks = items(text)
         for h in heads:
             k = head_key(h)
-            if not k or (old, k) in log:
+            if not k or (old, k) in log or (old, digest(k)) in log:
                 continue
             if k in dh.get(home, ()):
                 continue

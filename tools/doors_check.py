@@ -24,7 +24,12 @@ the running stack, as each person, for the doors it offers and then OPENS every 
 * every lens that names a Home shows it on ``/home``; the person's own lens is put back afterwards;
 * every link on each landing and Home page (menus, cards, tables) answers, and none is a dead ``#``;
 * every command word of every module, through the command line (``/go?q=<WORD> <GO>``), lands on a page and not on a refusal;
-* ``PLAY`` and ``PLAY <MEASURE>`` for the playgrounds the modules declare.
+* ``PLAY`` and ``PLAY <MEASURE>`` for the playgrounds the modules declare;
+* the server's doors table (``GET /api/v1/modules/doors``): a declared door with no address is red, two modules naming one playground measure
+  is red, a module's own lens a site's or distribution's lens list leaves out is a warning (the lists win).
+
+A door the server offered a person (their landing, Home, word, menu entry or card) that answers HTTP 403 is red. Without the token secret the
+administrator's pass runs as the real administrator and changes nothing of theirs: no View as, no Home layout, no lens switch (said, skipped).
 
 People: the administrator (the development administrator, or DRISHTI_SEED_USERNAME / DRISHTI_SEED_PASSWORD), and with the token secret two
 short-lived check accounts it makes and removes again: one with an ordinary role (``--role``) and one entitled to no module, so a door a person
@@ -163,6 +168,9 @@ class Table:
     def reds(self) -> list[dict]:
         return [r for r in self.rows if not r["ok"]]
 
+    def warnings(self) -> list[dict]:
+        return [r for r in self.rows if r["ok"] and str(r["state"]).startswith("warning")]
+
 
 def dead_end(url: str, asked: str = "/home") -> str:
     """The dead end a final URL is, or ''. The product's landing (``/?home=none``) is a dead end only for an address that asked for a Home."""
@@ -178,13 +186,18 @@ def dead_end(url: str, asked: str = "/home") -> str:
 GATE_WORDS = re.compile(r"may not open|not available to you|is not yours|not entitled|ask your administrator|There is no page for", re.I)
 
 
-def opened(o: Opener, address: str, want_home: str = "", person_admin: bool = True) -> tuple[bool, int, str]:
-    """Opens an address as a click would (redirects followed): (ok, status, why). For a person who is not an administrator, a refusal in the
-    gate's words is a door that is not theirs, said: ``why`` then starts with ``not-for-you:`` and ok is True."""
+def opened(o: Opener, address: str, want_home: str = "", person_admin: bool = True, offered: bool = True) -> tuple[bool, int, str]:
+    """Opens an address as a click would (redirects followed): (ok, status, why). For a person who is not an administrator, a command
+    refused in the gate's words is a door that is not theirs, said: ``why`` then starts with ``not-for-you:`` and ok is True. An HTTP 403 is
+    that only for a door the person was NOT offered (``offered=False``); a door the server offered them (a landing, Home, word, menu entry or
+    card of their own) that answers 403 is red: the offer and the gate disagree."""
     c, url, body = o.page(address)
     o.landed = url.replace(o.console, "")
-    if c == 403 and not person_admin:
-        return True, c, "not-for-you: " + re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", body))[:160].strip()
+    if c == 403:
+        words = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", body))[:160].strip()
+        if not offered and not person_admin:
+            return True, c, "not-for-you: " + words
+        return False, c, f"HTTP 403 on a door this person was offered: {words}"
     if address.startswith("/go?") and re.search(r"/s\?words=", url):
         return False, c, f"the command was not understood: it became a search of the words ({o.landed[:120]})"
     if c != 200:
@@ -251,8 +264,8 @@ def commands_in(node, out: list) -> list:
 class Who:
     """The person a pass is for: their label in the table and whether they are an administrator."""
 
-    def __init__(self, label: str, admin: bool):
-        self.label, self.admin = label, admin
+    def __init__(self, label: str, admin: bool, mutate: bool = True):
+        self.label, self.admin, self.mutate = label, admin, mutate     # mutate: may change their View as, layouts and lens (a check account)
 
 
 def add_open(o: Opener, t: Table, who: Who, module: str, kind: str, door: str, address: str, want_home: str = "") -> bool:
@@ -273,7 +286,7 @@ def check_person(o: Opener, who: Who, t: Table, lenses: list[str], lens_specs: d
         add_open(o, t, who, m["id"], "word", "MODULE " + m["id"], "/go?q=" + urllib.parse.quote(f"MODULE {m['id']} <GO>"))
     # home: every Home offered, its address, its layout, and the administrator's View as
     offered = homes(o)
-    viewas = who.admin and len(offered) > 1
+    viewas = who.admin and len(offered) > 1 and who.mutate
     clicks: dict[str, list[str]] = {}
     for h in offered:
         hid = h.get("home") or ""
@@ -292,7 +305,7 @@ def check_person(o: Opener, who: Who, t: Table, lenses: list[str], lens_specs: d
             got_home = ans.get("home") if isinstance(ans, dict) else None
             t.add(who.label, mod, "viewas", hid, "POST /api/home/state viewas " + hid, c == 200 and got_home == hid, c,
                   f"HTTP {c}: {(ans.get('detail') if isinstance(ans, dict) else '') or b[:160]}" if c != 200 else f"answered the Home {got_home}")
-        for lay in (data.get("layouts") or [])[:4]:
+        for lay in (data.get("layouts") or [])[:4] if who.mutate else []:
             c, _, b = o.call(o.console + "/api/home/state?home=" + urllib.parse.quote(hid), json.dumps({"action": "layout", "panel": lay, "keys": [hid]}).encode(),
                              {"Content-Type": "application/json", "X-CSRF-Token": o.csrf, "Origin": o.console})
             t.add(who.label, mod, "layout", f"{hid}:{lay}", "POST /api/home/state layout " + lay, c == 200, c, f"HTTP {c}: {b[:160]}")
@@ -309,6 +322,10 @@ def check_person(o: Opener, who: Who, t: Table, lenses: list[str], lens_specs: d
             if cmd not in ran:                     # a command many Homes share (a panel of the kernel's library) is asked once
                 ran.add(cmd)
                 add_open(o, t, who, home_owner(hid, ids), "card", f"{hid}: {cmd}", "/go?q=" + urllib.parse.quote(cmd))
+    if not who.mutate:
+        t.add(who.label, "core", "viewas", "(skipped)", "-", True, 0, state="skipped: no token secret, so no check administrator: the real "
+              "administrator's View as, Home layouts and lens are never changed (their Homes, links, words and playgrounds are still opened)")
+        lenses = []
     # lens: a lens whose file names a Home shows that Home on /home; the person's own lens is put back
     _, _, page = o.page("/home")
     before = next((x.get("id") for x in page_lenses(page) if x.get("current")), None)
@@ -358,6 +375,41 @@ def check_person(o: Opener, who: Who, t: Table, lenses: list[str], lens_specs: d
             ok, c, why = opened(o, href, "", who.admin)
             t.add(who.label, module_of(href, ids) or module_of(src, ids) or "core", "menu" if a["nav"] else "card", a["text"] or href, href, ok, c,
                   f"{why} (from {src})", "not-for-you" if ok and why.startswith("not-for-you") else "open", o.landed)
+
+
+def server_doors(o: Opener, who: Who, t: Table, offered_lenses: list[str]) -> None:
+    """The server's doors table as this person (``GET /api/v1/modules/doors``, ModuleDoors): a door a module declares that has no address
+    (``missing``) is red with the server's reason and fix; two modules naming one playground measure (``PLAY <MEASURE>`` cannot tell which)
+    is red; a module's own lens the person's top bar does not offer is a warning (a site's or distribution's lens list leaves it out on
+    purpose: the lists win). Skipped, said once, on a server without the table."""
+    c, d = o.api("/api/v1/modules/doors")
+    if c != 200 or not isinstance(d, dict):
+        t.add(who.label, "core", "doors-table", "/api/v1/modules/doors", "GET /api/v1/modules/doors", True, c, state=f"skipped: no doors table here (HTTP {c})")
+        return
+    rows = [r for r in d.get("doors") or [] if isinstance(r, dict)]
+    for r in rows:
+        if r.get("state") == "missing":
+            t.add(who.label, str(r.get("module")), str(r.get("kind")), str(r.get("id")), "GET /api/v1/modules/doors", False, c,
+                  f"declared but has no address: {r.get('reason') or ''}" + (f" (fix: {r['fix']})" if r.get("fix") else ""), "missing")
+    for measure, mods in play_clashes(rows).items():
+        t.add(who.label, ",".join(mods), "playground", "PLAY " + measure, "GET /api/v1/modules/doors", False, c,
+              f"PLAY {measure} is ambiguous: the modules {', '.join(mods)} each name the measure {measure}")
+    for r in rows:
+        if r.get("kind") == "lens" and r.get("state") == "open" and str(r.get("id") or "").split(":", 1)[-1] not in offered_lenses:
+            lens = str(r.get("id") or "").split(":", 1)[-1]
+            t.add(who.label, str(r.get("module")), "lens", lens, str(r.get("address") or ""), True, c,
+                  state=f"warning: the module's own lens {lens} is not offered here (a site's or distribution's lens list leaves it out)")
+
+
+def play_clashes(rows: list[dict]) -> dict[str, list[str]]:
+    """{measure: the modules naming it} for every playground measure more than one module declares (the doors table's playground rows)."""
+    by: dict[str, list[str]] = {}
+    for r in rows:
+        if r.get("kind") == "playground" and r.get("module") and r.get("id"):
+            mods = by.setdefault(str(r["id"]).upper(), [])
+            if str(r["module"]) not in mods:
+                mods.append(str(r["module"]))
+    return {m: sorted(v) for m, v in by.items() if len(v) > 1}
 
 
 def page_lenses(page: str) -> list[dict]:
@@ -451,8 +503,9 @@ def run(console: str, server: str, role: str = "", secret: str = "", password: s
                 a_op = admin
         if "admin" in people:
             _, _, page = a_op.page("/home")
-            a = Who("admin", True)
+            a = Who("admin", True, a_op is not admin)       # the real administrator (no token secret): nothing of theirs is changed
             check_person(a_op, a, t, [x["id"] for x in page_lenses(page)], specs)
+            server_doors(a_op, a, t, [x["id"] for x in page_lenses(page)])
             playgrounds(a_op, a, t, list(measures))
             everyone = help_pass(a_op, a, t, None)
             if hot and everyone is not None:
@@ -477,6 +530,7 @@ def run(console: str, server: str, role: str = "", secret: str = "", password: s
             _, _, page = o.page("/home")
             w = Who(label, False)
             check_person(o, w, t, [x["id"] for x in page_lenses(page)], specs)
+            server_doors(o, w, t, [x["id"] for x in page_lenses(page)])
             playgrounds(o, w, t, list(measures))
             help_pass(o, w, t, everyone)
             # a door of a module this person does not have: the gate's words, never a blank page or a dead click
@@ -515,12 +569,12 @@ def site_role(admin: Opener, wanted: str) -> str:
 
 def render(t: Table) -> str:
     reds = t.reds()
-    lines = []
+    lines = [f"[WARN] {r['person']:<18} {r['module']:<20} {r['kind']:<10} {r['door']:<28} {r['state'][len('warning: '):]}" for r in t.warnings()]
     for r in reds:
         lines.append(f"[RED] {r['person']:<18} {r['module']:<20} {r['kind']:<10} {r['door']:<28} {r['why']}")
     n = len(t.rows)
     lines.append(("PASS" if not reds else "FAIL") + f" doors: {n - len(reds)} of {n} open"
-                 + (f", {len(reds)} red" if reds else "") + f" ({len({r['module'] for r in t.rows})} modules, people: {', '.join(sorted({r['person'] for r in t.rows}))})")
+                 + (f", {len(reds)} red" if reds else "") + (f", {len(t.warnings())} warning(s)" if t.warnings() else "") + f" ({len({r['module'] for r in t.rows})} modules, people: {', '.join(sorted({r['person'] for r in t.rows}))})")
     return "\n".join(lines)
 
 

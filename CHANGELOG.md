@@ -23,7 +23,9 @@
   person only), approvals as entries of the existing change store shown in the Approvals queue (kind `action`, never the requester, checked again
   with the requester's rights at the decision), one audit event without values. Refusals carry `ACT-` codes. Published reads (`GET
   /api/v1/genui/reads/{table}`, person only) answer service-backed tables as the person and join `describe_data`. A generated page feeds a
-  secret input only from a password field of the form that submits it (`RGK-230`); the code layer's bridge refuses secret and records inputs.
+  secret input only from a password field of the form that submits it (`RGK-230`); the code layer's bridge runs no service write. A
+  handler belongs to one module (only its contracts may name it); nobody the request changes may approve it; deciding is never a token's call; a
+  module's `reads:` is refused at load (only the kernel publishes reads in this release).
 - **User administration as published contracts.** The kernel publishes `kernel.users` (with `stale`: no sign-in for 90 days or never, or
   disabled while holding access; `reviewedAt` from the audit trail), `kernel.roles`, `kernel.role-requests` and the actions
   `kernel.users.create` (no roles, no packs), `update-profile`, `set-roles` and `set-packs` (a second administrator approves; a one-administrator

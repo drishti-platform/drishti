@@ -37,4 +37,9 @@ public interface GenUiDeclarations {
 
     /** The reads, as {@code reads:} declares them. */
     List<ReadContract> reads();
+
+    /** The notice kinds, as {@code notices:} declares them (none by default). */
+    default List<com.ash.drishtiplatform.api.kernel.preview.NoticeContract> notices() {
+        return List.of();
+    }
 }

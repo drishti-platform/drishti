@@ -327,6 +327,20 @@ drishti:
       settle-seconds: 5              # after the drain, how long until no peer forwards work here (the flag reaches every peer by gossip)
       on-stop: ${DRISHTI_DRAIN_ON_STOP:true}   # the server drains itself when stopped (SIGTERM: a service stop, docker stop, Ctrl+C), then shuts down gracefully
       on-stop-wait-seconds: ${DRISHTI_DRAIN_WAIT:90}   # how long that drain waits for safeToStop before the stop goes on anyway
+  jobs:                              # the runs of job actions (GenUI job mode): kept in a journal under <data>/jobs/journal, one file per node
+    keep: 7d                         # how long an ended run is kept and listed
+    max-running-per-person: 2        # the most runs one person has running at once; more wait in the queue
+    max-queued-per-person: 10        # the most runs one person has waiting; one more is refused (ACT-429)
+    max-queued-per-contract: 20      # the most runs of one job action waiting; one more is refused (ACT-429)
+    max-timeout: 6h                  # the site's ceiling of a job's declared timeout: a run still going past it is ended as failed
+  uploads:                           # files sent to an upload action (GenUI upload mode): kept apart from the personal files, swept after the action's keep
+    max-live-mb: 1024                # the most one person's files waiting for an action may hold (the site ceiling of one file is drishti.sources.max-file-mb)
+    max-live-handles: 64             # the most files one person may have waiting for an action
+    scan:
+      required: false                # true: every upload is scanned whatever its action says (no scanner installed refuses every upload, ACT-415)
+      time-limit-seconds: 60         # how long the scanner may take on one file; longer refuses it (ACT-415)
+  notices:                           # notices modules raise (the inbox, read as kernel.notices)
+    max-per-hour: 60                 # the most notices one module raises to one person in an hour; more are refused (ACT-429) and said once in the log
   sources:
     # Longest a single source read may take before the view shows the entity as unavailable (DRS-1004), and a panel's own source
     # (another pack's data, for example) before the panel shows that it failed. 10 s: the first read of a business date on a large
@@ -735,6 +749,11 @@ drishti:
       - POST /api/v1/genui/boards/*/save   # Save as Sutra: a person proposes in the console (an agent's board becomes a Sutra only by a person's decision)
       - POST /api/v1/genui/actions/*       # an action's submit: a person confirms the host's summary (an agent gets the dry run only)
       - POST /api/v1/genui/actions/*/confirm   # a service action's confirmation: the server's words and a single-use token, for a person
+      - POST /api/v1/genui/actions/*/upload    # an upload contract's door: a person sends a file (no agent, no code panel sends bytes)
+      - GET /api/v1/genui/runs             # the runs of job actions: a person's, never a token's
+      - GET /api/v1/genui/runs/*
+      - POST /api/v1/genui/runs/*/cancel/confirm   # a cancel's confirmation and the cancel: a person's gesture
+      - POST /api/v1/genui/runs/*/cancel
       - GET /api/v1/genui/reads            # published reads (users, roles, waiting access changes): a person's, never a token's
       - GET /api/v1/genui/reads/*
       - POST /api/v1/approvals/action/**   # a decision on a service-action request runs the change: a person's, never a token's (whatever [approve] allows)

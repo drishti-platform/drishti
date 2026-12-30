@@ -43,11 +43,13 @@ public class KernelContracts implements GenUiDeclarations {
 
     private final List<ActionContract> actions;
     private final List<ReadContract> reads;
+    private final List<com.ash.drishtiplatform.api.kernel.preview.NoticeContract> notices;
 
     public KernelContracts() {
         Map<String, Object> doc = read();
         this.actions = ActionContract.listOf(doc.get("actions"), RESOURCE);
         this.reads = ReadContract.listOf(doc.get("reads"), RESOURCE);
+        this.notices = com.ash.drishtiplatform.api.kernel.preview.NoticeContract.listOf(doc.get("notices"), RESOURCE);
     }
 
     @SuppressWarnings("unchecked")
@@ -81,5 +83,10 @@ public class KernelContracts implements GenUiDeclarations {
     @Override
     public List<ReadContract> reads() {
         return reads;
+    }
+
+    @Override
+    public List<com.ash.drishtiplatform.api.kernel.preview.NoticeContract> notices() {
+        return notices;
     }
 }

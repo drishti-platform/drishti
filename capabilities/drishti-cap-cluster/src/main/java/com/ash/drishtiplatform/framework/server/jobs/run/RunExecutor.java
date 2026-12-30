@@ -242,6 +242,24 @@ public final class RunExecutor implements AutoCloseable {
         }
         journal.append(state, row);
         local.remove(l.id);
+        java.util.function.Consumer<RunRecord> e = ended;
+        if (e != null) {
+            journal.get(l.id).ifPresent(r -> {
+                try {
+                    e.accept(r);
+                } catch (RuntimeException x) {
+                    LOG.warn("run end listener: {}", x.getClass().getSimpleName());
+                }
+            });
+        }
+    }
+
+    private volatile java.util.function.Consumer<RunRecord> ended;
+
+    /** Told of each run this node ends (the audit's end event); never of another node's. */
+    public RunExecutor onEnd(java.util.function.Consumer<RunRecord> listener) {
+        this.ended = listener;
+        return this;
     }
 
     /** The declared keys of an output only, each of a plausible type; dropped whole past {@value #OUTPUT_MAX} bytes. */

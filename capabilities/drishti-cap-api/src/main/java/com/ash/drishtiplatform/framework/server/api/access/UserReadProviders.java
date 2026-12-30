@@ -15,8 +15,6 @@
  */
 package com.ash.drishtiplatform.framework.server.api.access;
 
-import com.ash.drishtiplatform.api.error.DrishtiException;
-import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.api.kernel.preview.ReadContract;
 import com.ash.drishtiplatform.api.kernel.preview.ReadProvider;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
@@ -24,14 +22,12 @@ import com.ash.drishtiplatform.framework.identity.AuditLog;
 import com.ash.drishtiplatform.framework.identity.User;
 import com.ash.drishtiplatform.framework.identity.UserService;
 import com.ash.drishtiplatform.framework.server.genui.GenUiActionRequests;
+import com.ash.drishtiplatform.framework.server.genui.ReadWindow;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
 import com.ash.drishtiplatform.framework.server.security.PackAccess;
-import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -65,81 +61,9 @@ public class UserReadProviders {
 
     // ------------------------------------------------------------------------------------------------------------ shared window logic
 
-    /** Filters, search, sort and the window over rows already built, on declared columns. */
+    /** Filters, search, sort and the window over rows already built, on declared columns ({@link ReadWindow}, the one place). */
     static ReadProvider.Page window(List<Map<String, Object>> all, ReadContract read, ReadProvider.Query q, Set<String> unsortable, String version) {
-        for (ReadProvider.Sort s : q.sort()) {
-            if (unsortable.contains(s.column())) {
-                throw new DrishtiException(ErrorCode.BAD_REQUEST, "the read " + read.name() + " cannot sort by " + s.column());
-            }
-        }
-        for (String f : q.filters().keySet()) {
-            if (unsortable.contains(f)) {
-                throw new DrishtiException(ErrorCode.BAD_REQUEST, "the read " + read.name() + " cannot filter on " + f);
-            }
-        }
-        String needle = q.search().toLowerCase(Locale.ROOT);
-        List<Map<String, Object>> rows = new ArrayList<>();
-        for (Map<String, Object> r : all) {
-            if (!needle.isEmpty() && read.search().stream().noneMatch(c -> r.get(c) != null && String.valueOf(r.get(c)).toLowerCase(Locale.ROOT).contains(needle))) {
-                continue;
-            }
-            if (q.filters().entrySet().stream().allMatch(f -> matches(r.get(f.getKey()), f.getValue()))) {
-                rows.add(r);
-            }
-        }
-        Comparator<Map<String, Object>> order = null;
-        for (ReadProvider.Sort s : q.sort()) {
-            Comparator<Map<String, Object>> c = (a, b) -> compare(sortKey(a.get(s.column())), sortKey(b.get(s.column())));
-            c = s.descending() ? c.reversed() : c;
-            order = order == null ? c : order.thenComparing(c);
-        }
-        if (order == null) {
-            order = Comparator.comparing(r -> String.valueOf(r.get(read.key())));
-        }
-        rows.sort(order);
-        int from = Math.min(q.start(), rows.size());
-        int to = Math.min(rows.size(), from + q.size());
-        return new ReadProvider.Page(new ArrayList<>(rows.subList(from, to)), rows.size(), version);
-    }
-
-    /** Equality: a list cell matches when it holds the value; a list filter means "any of". */
-    static boolean matches(Object cell, Object filter) {
-        if (filter instanceof List<?> any) {
-            return any.stream().anyMatch(f -> matches(cell, f));
-        }
-        if (cell instanceof Collection<?> c) {
-            return c.stream().anyMatch(x -> String.valueOf(x).equals(String.valueOf(filter)));
-        }
-        if (cell instanceof Number n && filter instanceof BigDecimal b) {
-            return new BigDecimal(n.toString()).compareTo(b) == 0;
-        }
-        return cell != null && String.valueOf(cell).equals(String.valueOf(filter));
-    }
-
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    private static int compare(Comparable x, Comparable y) {
-        if (x == null || y == null) {
-            return x == y ? 0 : x == null ? 1 : -1;                  // empty cells last
-        }
-        try {
-            return x.compareTo(y);
-        } catch (ClassCastException e) {
-            return String.valueOf(x).compareTo(String.valueOf(y));
-        }
-    }
-
-    @SuppressWarnings({"rawtypes"})
-    private static Comparable sortKey(Object v) {
-        if (v == null) {
-            return null;
-        }
-        if (v instanceof Collection<?> c) {
-            return String.join(",", c.stream().map(String::valueOf).sorted().toList());
-        }
-        if (v instanceof Number n) {
-            return new BigDecimal(n.toString());
-        }
-        return v instanceof Comparable cmp ? cmp : String.valueOf(v);
+        return ReadWindow.window(all, read, q, unsortable, version);
     }
 
     // ------------------------------------------------------------------------------------------------------------ kernel.users

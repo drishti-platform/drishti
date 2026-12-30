@@ -40,7 +40,9 @@ import org.springframework.web.bind.annotation.RestController;
  *
  * <p>A service action ({@code handler:}, KV-D1) is confirmed first: {@code POST /actions/{id}/confirm} runs every check as the person and
  * answers the server's words and a single-use token; {@code POST /actions/{id}} with {@code confirmation: <token>} then runs it (or files the
- * request for approval). Both are person only (token-never). Refusals carry {@code ACT-} codes: 400, 404, 409, 410, 412, 422, 428, 503.
+ * request for approval). Both are person only (token-never). Refusals carry {@code ACT-} codes: 400, 404, 409, 410, 412, 422, 423, 428, 429, 503.
+ * A {@code job} answers {@code 202} with {@code job: <run id>} ({@link GenUiRunController} follows it); an {@code upload} contract's door is
+ * {@code POST /actions/{id}/upload} ({@link GenUiUploadController}).
  */
 @RestController
 @RequestMapping("/api/v1/genui/actions")
@@ -89,7 +91,14 @@ public class GenUiActionController {
             @RequestAttribute(Principal.ATTRIBUTE) Principal who) {
         Map<String, Object> out = actions.submit(who, id, body);
         boolean sent = out.get("answer") instanceof Map<?, ?> a && "sent".equals(a.get("outcome"));
-        return ResponseEntity.status(sent ? 202 : "ACT-409".equals(out.get("code")) ? 409 : 422).body(out);
+        int refused = switch (String.valueOf(out.get("code"))) {
+            case "ACT-409" -> 409;
+            case "ACT-423" -> 423;
+            case "ACT-429" -> 429;
+            case "ACT-503" -> 503;
+            default -> 422;
+        };
+        return ResponseEntity.status(sent ? 202 : refused).body(out);
     }
 
     @ExceptionHandler(GenUiException.class)

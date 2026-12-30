@@ -125,6 +125,23 @@ public final class GenUiActions {
         this.services = s;
     }
 
+    private volatile GenUiUploads uploads;
+
+    /** Every declared action now (the kernel's first, then each installed module's), before ids are made unique. */
+    List<Declared> declaredNow() {
+        return declared.get();
+    }
+
+    /** The upload mode's door (KV-D1 D1-11): its contracts are described with the rest. */
+    void uploads(GenUiUploads u) {
+        this.uploads = u;
+    }
+
+    private List<GenUiActions.Declared> offeredUploads(Principal p) {
+        GenUiUploads u = uploads;
+        return u == null ? List.of() : u.contracts().stream().filter(d -> u.offered(p, d.contract().id()).isPresent()).toList();
+    }
+
     /** An action resolved against its form: the form's rules of the input fields, in the contract's order. */
     record Resolved(Declared declared, Form form, Map<String, EditableFields.Rule> fields) {
         ActionContract contract() {
@@ -148,7 +165,7 @@ public final class GenUiActions {
                 once(a.id() + "|twice|" + d.module(), "GenUI action {} of module {} is not offered: another module declares the same id", a.id(), d.module());
                 continue;
             }
-            if (!a.serviceAction()) {
+            if (!a.serviceAction() && !a.isUpload()) {             // an upload has no target: its door is GenUiUploads
                 resolve(d).ifPresent(out::add);
             }
         }
@@ -254,6 +271,7 @@ public final class GenUiActions {
                 out.add(s.describe(h));
             }
         }
+        offeredUploads(p).forEach(d -> out.add(uploads.describe(d)));
         audit.actions(p, "genui.actions", null, "offered=" + out.size());
         return out;
     }
@@ -276,6 +294,7 @@ public final class GenUiActions {
                 out.put(h.contract().id(), pin(h.declared().module(), s.describe(h)));
             }
         }
+        offeredUploads(p).forEach(d -> out.put(d.contract().id(), pin(d.module(), uploads.describe(d))));
         return out;
     }
 
@@ -367,6 +386,13 @@ public final class GenUiActions {
 
     /** One offered action, or not found (an action that is not offered is absent). */
     public Map<String, Object> describe(Principal p, String id) {
+        GenUiUploads u = uploads;
+        if (u != null) {
+            Optional<Declared> up = u.offered(p, id);
+            if (up.isPresent()) {
+                return u.describe(up.get());
+            }
+        }
         Optional<GenUiServiceActions.Handled> h = service(p, id);
         if (h.isPresent()) {
             return services.describe(h.get());

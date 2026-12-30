@@ -32,6 +32,18 @@
   store, all or nothing) and `set-packs` (a second administrator approves; a one-administrator
   site may set `drishti.identity.access-change.approval: none`), `set-enabled`, `reset-password`, `delete` and `confirm-access` (an audit event).
   They change accounts through the same service as the admin routes, which are unchanged. No console screen changes.
+- **Jobs, uploads and notices (KV-D1 D1-10 to D1-12).** A `job` action starts a run through the same pipeline (a job that changes is
+  confirmed by a person) and answers `{job: <id>}`; runs are kept in a journal under `<data>/jobs/journal` (one file per node and month, no
+  table), checked again as they leave the queue, never repeated, ended as failed after their timeout or when their node stops; the live read
+  `kernel.job-runs` and `GET /api/v1/genui/runs` show a run to its starter, an administrator and the contract's `watch` roles; cancel
+  (`/runs/{id}/cancel/confirm`, `/runs/{id}/cancel`, or the contract `kernel.job-runs.cancel`) is its starter's, an administrator's or the
+  contract's `cancel` roles'. Settings `drishti.jobs.*`. An `upload` action's door (`POST /api/v1/genui/actions/{id}/upload`, raw body, person
+  only) streams the file with its size checked, its type found by content, the site's scan hook run, and answers a handle a `job` or `write`
+  takes as a `file` input once; files are kept apart from the personal files under their own quota (`drishti.uploads.*`) and swept after the
+  contract's `keep`. A module declares `notices:` and raises its own kinds into the inbox (two new columns, `notice_kind` and `fields`),
+  read as `kernel.notices` with the reader's rights asked again, marked with `kernel.notices.mark-read`, turned off with
+  `kernel.notices.subscribe`; at most `drishti.notices.max-per-hour` per module per person, kept apart from shares by `inbox.keep`. On a cluster
+  jobs and uploads need the shared data folder (`drishti.sources.personal-shared`).
 
 ## 2.9.11.i15 (unreleased)
 

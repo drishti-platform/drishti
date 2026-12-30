@@ -94,6 +94,24 @@ final class GenUiServiceActions {
         this.people = people;
     }
 
+    private volatile GenUiUploads uploads;
+    private volatile GenUiJobs jobs;
+
+    /** The upload mode: a {@code file} input's handles are checked at every read and resolved to files at apply (KV-D1 D1-11). */
+    void uploads(GenUiUploads u) {
+        this.uploads = u;
+    }
+
+    /** The job mode: a {@code job} starts a run instead of applying now (KV-D1 D1-10). */
+    void jobs(GenUiJobs j) {
+        this.jobs = j;
+    }
+
+    /** Whether a person confirms the action with the server's words and a token (D1-6 step 5): a {@code write}, and a {@code job} that changes. */
+    static boolean confirmed(ActionContract a) {
+        return a.mode().equals("write") || (a.isJob() && a.job() != null && a.job().changes());
+    }
+
     // ------------------------------------------------------------------------------------------------------------ the registry
 
     /**
@@ -118,6 +136,9 @@ final class GenUiServiceActions {
     /** Offered while the module is open to the person and they hold one of {@code requires}. */
     boolean offered(Principal p, Handled h) {
         ActionContract a = h.contract();
+        if (a.isJob() && (jobs == null || jobs.refusal() != null)) {
+            return false;                                           // a job is offered only where runs can be kept for every node (KG-2 fix 12)
+        }
         return moduleOpen.test(p, h.declared().module()) && holds(p, a.requires());
     }
 
@@ -234,7 +255,7 @@ final class GenUiServiceActions {
     }
 
     /** Steps 2 and 3: the body against the declared inputs, types and limits. {@code dry}: a secret value is refused, a missing one not checked. */
-    private Call read(ActionContract a, JsonNode body, boolean dry) {
+    private Call read(Principal p, ActionContract a, JsonNode body, boolean dry) {
         if (body == null || !body.isObject()) {
             throw new GenUiException(400, "ACT-400", "an action call is {input: {name: value}, reason?, confirmation?}");
         }
@@ -280,12 +301,81 @@ final class GenUiServiceActions {
             }
             values.put(i.name(), v);
         }
+        if (!dry && problems.isEmpty()) {
+            files(p, a, values);
+        }
         String reason = body.path("reason").isTextual() ? body.path("reason").asText() : "";
         if (reason.length() > REASON) {
             problems.add(new FormAnswer.FormProblem(null, "the reason is at most " + REASON + " characters", "error"));
         }
         String token = body.path("confirmation").isTextual() ? body.path("confirmation").asText() : null;
         return new Call(new ActionHandler.Input(values, secrets), problems, reason, token);
+    }
+
+    /**
+     * Each {@code file} input's handles checked for the person: theirs, for one of the input's {@code from} contracts, alive and unused; else
+     * {@code ACT-423} with one set of words for every case. The handles stay in the input (the confirmation's digest and a waiting request name
+     * them); the handler is handed the files at apply ({@link #withFiles}).
+     */
+    private void files(Principal p, ActionContract a, Map<String, Object> values) {
+        for (ActionInput i : a.inputs().values()) {
+            Object v = values.get(i.name());
+            if (!"file".equals(i.type()) || v == null) {
+                continue;
+            }
+            GenUiUploads u = uploads;
+            if (p == null) {
+                continue;                                           // a kept request's subjects: no person to check for
+            }
+            if (u == null) {
+                throw new GenUiException(503, "ACT-503", "uploads are not available on this server");
+            }
+            try {
+                u.resolve(p, i, v);
+            } catch (com.ash.drishtiplatform.framework.common.sources.ContractUploads.Refused e) {
+                throw new GenUiException(423, "ACT-423", e.getMessage());
+            }
+        }
+    }
+
+    /** The input with each {@code file} value replaced by the files it names (the handler's view), for the person. */
+    ActionHandler.Input withFiles(Principal p, ActionContract a, ActionHandler.Input in) {
+        GenUiUploads u = uploads;
+        if (u == null || a.inputs().values().stream().noneMatch(i -> "file".equals(i.type()))) {
+            return in;
+        }
+        Map<String, Object> values = new LinkedHashMap<>();
+        in.names().forEach(n -> values.put(n, in.get(n)));
+        for (ActionInput i : a.inputs().values()) {
+            if ("file".equals(i.type()) && values.get(i.name()) != null) {
+                try {
+                    values.put(i.name(), u.resolve(p, i, values.get(i.name())));
+                } catch (com.ash.drishtiplatform.framework.common.sources.ContractUploads.Refused e) {
+                    throw new GenUiException(423, "ACT-423", e.getMessage());
+                }
+            }
+        }
+        return new ActionHandler.Input(values, new HashSet<>(a.secretInputs()));
+    }
+
+    /** The handles every {@code file} input of the request names. */
+    static List<String> handles(ActionContract a, ActionHandler.Input in) {
+        List<String> out = new ArrayList<>();
+        for (ActionInput i : a.inputs().values()) {
+            if ("file".equals(i.type())) {
+                out.addAll(GenUiUploads.handles(in.get(i.name())));
+            }
+        }
+        return out;
+    }
+
+    /** The first successful apply or job start uses the handles (every later use is {@code ACT-423}). */
+    void used(Principal p, ActionContract a, ActionHandler.Input in) {
+        GenUiUploads u = uploads;
+        List<String> hs = handles(a, in);
+        if (u != null && !hs.isEmpty()) {
+            u.consume(p, hs);
+        }
     }
 
     /** Step 4: the handler's checks as the person, added to the call's problems (only when steps 2 and 3 passed). */
@@ -308,7 +398,7 @@ final class GenUiServiceActions {
      */
     Map<String, Object> dryRun(Principal p, Handled h, JsonNode body) {
         ActionContract a = h.contract();
-        Call c = read(a, body, true);
+        Call c = read(p, a, body, true);
         check(p, h, c);
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("action", a.id());
@@ -327,7 +417,7 @@ final class GenUiServiceActions {
     /** A driven session's call: the contract's checks only (steps 2 and 3), never the handler, never a run. */
     Map<String, Object> drivenCall(Principal p, Handled h, JsonNode body) {
         ActionContract a = h.contract();
-        Call c = read(a, body, true);
+        Call c = read(p, a, body, true);
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("action", a.id());
         out.put("dry_run", true);
@@ -346,10 +436,10 @@ final class GenUiServiceActions {
      */
     Map<String, Object> confirm(Principal p, Handled h, JsonNode body) {
         ActionContract a = h.contract();
-        if (!a.mode().equals("write")) {
+        if (!confirmed(a)) {
             throw new GenUiException(400, "ACT-400", "a " + a.mode() + " action is not confirmed: it changes nothing");
         }
-        Call c = read(a, body, false);
+        Call c = read(p, a, body, false);
         check(p, h, c);
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("action", a.id());
@@ -374,13 +464,14 @@ final class GenUiServiceActions {
      */
     Map<String, Object> submit(Principal p, Handled h, JsonNode body) {
         ActionContract a = h.contract();
-        Call c = read(a, body, false);
+        Call c = read(p, a, body, false);
         check(p, h, c);
         int approval = approval(h);
         String verdict;
         List<Map<String, Object>> effects = new ArrayList<>();
         String code = null;
-        if (c.ok() && a.mode().equals("write")) {
+        String jobId = null;
+        if (c.ok() && confirmed(a)) {
             if (c.token() == null || c.token().isBlank()) {
                 audit.actionWritten(p, "genui.action.submit", a.id(), detail(h, c, "refused ACT-428"));
                 throw new GenUiException(428, "ACT-428", "this action must be confirmed by a person: ask for its confirmation first");
@@ -398,7 +489,7 @@ final class GenUiServiceActions {
         if (!c.ok()) {
             code = "ACT-422";
             verdict = "refused";
-        } else if (a.mode().equals("write") && approval > 0) {
+        } else if (confirmed(a) && approval > 0) {
             String entity = h.handler().entity(c.input());
             List<String> subjects = lower(h.handler().subjects(c.input()));
             String busy;
@@ -420,9 +511,15 @@ final class GenUiServiceActions {
                 verdict = "awaiting " + id + " needs=" + approval + policy(h);
             }
         } else {
-            Ran ran = run(p, h, c.input());
+            Ran ran = a.isJob() ? start(p, h, c.input()) : run(p, h, c.input());
             ActionHandler.Outcome o = ran.outcome();
-            if (o.done()) {
+            if (o.done() && a.isJob()) {
+                Map<String, Object> e = effect(a, "running");
+                e.put("job", o.words());                              // D1-10: the answer is {job: <id>} and nothing else
+                effects.add(e);
+                jobId = o.words();
+                verdict = "started job=" + o.words() + policy(h);
+            } else if (o.done()) {
                 Map<String, Object> e = effect(a, "done");
                 if (!o.words().isEmpty()) {
                     e.put("words", o.words());
@@ -434,7 +531,7 @@ final class GenUiServiceActions {
                 verdict = "done" + policy(h);
             } else {
                 o.problems().forEach(pr -> c.problems().add(new FormAnswer.FormProblem(pr.field(), pr.message(), "error")));
-                code = "ACT-422";
+                code = ran.code() == null ? "ACT-422" : ran.code();
                 verdict = ran.failed() ? "failed" : "refused";
             }
         }
@@ -444,6 +541,9 @@ final class GenUiServiceActions {
         out.put("action", a.id());
         if (code != null) {
             out.put("code", code);
+        }
+        if (jobId != null) {
+            out.put("job", jobId);
         }
         out.put("answer", plain(answer));
         out.put("changes", effects);
@@ -462,7 +562,11 @@ final class GenUiServiceActions {
     }
 
     /** What a handler's apply came to: its outcome, and whether it failed (threw something other than the service's refusal). */
-    private record Ran(ActionHandler.Outcome outcome, boolean failed) {}
+    private record Ran(ActionHandler.Outcome outcome, boolean failed, String code) {
+        Ran(ActionHandler.Outcome outcome, boolean failed) {
+            this(outcome, failed, null);
+        }
+    }
 
     /**
      * The handler's apply, never throwing: the service's refusal is a refusal; anything else is a failure, answered honestly and logged with the
@@ -470,7 +574,13 @@ final class GenUiServiceActions {
      */
     private Ran run(Principal p, Handled h, ActionHandler.Input in) {
         try {
-            return new Ran(h.handler().apply(p, in, ActionHandler.Run.NONE), false);
+            ActionHandler.Outcome o = h.handler().apply(p, withFiles(p, h.contract(), in), ActionHandler.Run.NONE);
+            if (o.done()) {
+                used(p, h.contract(), in);
+            }
+            return new Ran(o, false);
+        } catch (GenUiException e) {
+            return new Ran(ActionHandler.Outcome.refused(List.of(ActionHandler.Problem.of(null, e.getMessage()))), false, e.code());
         } catch (DrishtiException e) {
             return new Ran(ActionHandler.Outcome.refused(List.of(ActionHandler.Problem.of(null, e.getMessage()))), false);
         } catch (RuntimeException e) {
@@ -478,6 +588,22 @@ final class GenUiServiceActions {
                     e.getClass().getName());
             return new Ran(ActionHandler.Outcome.refused(List.of(ActionHandler.Problem.of(null,
                     "the service failed while making the change; it may be partly made: an administrator can see the server log"))), true);
+        }
+    }
+
+    /**
+     * A job's start (D1-10): the run accepted by {@link GenUiJobs}, its id as the outcome's words; a refusal (the limits, a cluster without the
+     * shared folder, a used handle) is a refusal with nothing started.
+     */
+    private Ran start(Principal p, Handled h, ActionHandler.Input in) {
+        GenUiJobs j = jobs;
+        if (j == null) {
+            return new Ran(ActionHandler.Outcome.refused(List.of(ActionHandler.Problem.of(null, "jobs are not available on this server"))), false);
+        }
+        try {
+            return new Ran(ActionHandler.Outcome.done(j.start(p, h, in)), false);
+        } catch (GenUiException e) {
+            return new Ran(ActionHandler.Outcome.refused(List.of(ActionHandler.Problem.of(null, e.getMessage()))), false, e.code());
         }
     }
 
@@ -562,7 +688,7 @@ final class GenUiServiceActions {
             out.add(r.entity());
         }
         try {
-            out.addAll(h.handler().subjects(read(h.contract(), JSON.valueToTree(Map.of("input", r.input())), false).input()));
+            out.addAll(h.handler().subjects(read(null, h.contract(), JSON.valueToTree(Map.of("input", r.input())), false).input()));
         } catch (RuntimeException e) {
             // a kept request the contract no longer reads: its subject alone (and it will be closed as stale)
         }
@@ -577,7 +703,7 @@ final class GenUiServiceActions {
         } else if (!offered(requester, h)) {
             stale = "the requester may no longer use this action";
         } else {
-            Call c = read(h.contract(), JSON.valueToTree(Map.of("input", r.input(), "reason", r.reason() == null ? "" : r.reason())), false);
+            Call c = read(requester, h.contract(), JSON.valueToTree(Map.of("input", r.input(), "reason", r.reason() == null ? "" : r.reason())), false);
             check(requester, h, c);
             if (!c.ok()) {
                 stale = c.problems().stream().map(FormAnswer.FormProblem::message).findFirst().orElse("it no longer holds");
@@ -595,8 +721,8 @@ final class GenUiServiceActions {
         String verdict = now.approvals().size() + " of " + now.needed();
         String notApplied = null;
         if (ChangeRequests.APPROVED.equals(now.state())) {
-            Call c = read(h.contract(), JSON.valueToTree(Map.of("input", r.input())), false);
-            Ran ran = run(requester, h, c.input());
+            Call c = read(requester, h.contract(), JSON.valueToTree(Map.of("input", r.input())), false);
+            Ran ran = h.contract().isJob() ? start(requester, h, c.input()) : run(requester, h, c.input());
             if (ran.outcome().done()) {
                 verdict += " done";
             } else {

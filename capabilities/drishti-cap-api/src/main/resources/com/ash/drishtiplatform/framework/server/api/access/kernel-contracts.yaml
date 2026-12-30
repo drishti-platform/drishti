@@ -1,5 +1,5 @@
 # Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved.
-# The kernel's own published contracts for user administration (KV-D1 sections 3, 6 and 7, amended 12-29): the reads and actions a
+# The kernel's own published contracts (KV-D1 sections 3, 6 and 7, amended 12-29 and 12-30): user administration, the runs of jobs and notices; the reads and actions a
 # generated application may bind to. Read by KernelContracts (module core, tables kernel.*), in the shape of a module's actions: and reads:
 # (drishti-api spec/module/actions.schema.json, reads.schema.json). Every action runs through the one action pipeline: typed inputs, the
 # person's checks, the server's confirmation words, approvals with four eyes where written, one audit event without values.
@@ -51,6 +51,44 @@ reads:
       to: {type: list, words: "what the request asks for"}
       by: {type: text, words: "who asked"}
       at: {type: timestamp}
+  - name: job-runs
+    title: Runs of jobs
+    about: One row per run of a job action the reader sees (their own; an administrator's every run; the runs of jobs whose watch roles they hold).
+    key: id
+    requires: []
+    provider: kernel.job-runs
+    live: true
+    search: [action, words]
+    columns:
+      id: {type: text, words: "the run"}
+      action: {type: text, words: "the job action"}
+      by: {type: text, words: "who started it"}
+      state: {type: text, words: "queued, running, done, failed or cancelled"}
+      step: {type: integer}
+      of: {type: integer}
+      percent: {type: integer}
+      words: {type: text, words: "what the job says it is doing, or why it ended"}
+      started: {type: timestamp}
+      ended: {type: timestamp}
+      result: {type: text, words: "the table that holds its result, when it names one"}
+      node: {type: text, words: "the server that runs it"}
+      cancel: {type: boolean, words: "the reader may cancel it now"}
+  - name: notices
+    title: Notices
+    about: The reader's own notices that modules raised, of kinds the reader may read now.
+    key: id
+    requires: []
+    provider: kernel.notices
+    live: true
+    search: [title]
+    columns:
+      id: {type: integer, words: "the notice"}
+      kind: {type: text, words: "the notice kind, as its module declares it"}
+      title: {type: text}
+      at: {type: timestamp}
+      read: {type: boolean}
+      fields: {type: text, words: "the notice's facts as JSON (keys and small facts, never a row value)"}
+      module: {type: text, words: "the module that raised it"}
 actions:
   - id: kernel.users.create
     title: Create a user
@@ -155,3 +193,33 @@ actions:
     confirm: "Change the roles of these users"
     approval: one
     audit: user-roles-many
+  - id: kernel.job-runs.cancel
+    title: Cancel a run
+    about: Asks a run of a job to stop at its next check; the work it has done is not undone.
+    handler: kernel.job-runs.cancel
+    input:
+      run: {type: text, required: true, max-length: 64}
+    requires: []
+    confirm: "Cancel this run"
+    approval: none
+    audit: job-cancel
+  - id: kernel.notices.mark-read
+    title: Mark notices read
+    handler: kernel.notices.mark-read
+    input:
+      ids: {type: list, max: 500}
+      up-to: {type: text, max-length: 18}
+    requires: []
+    confirm: "Mark these notices read"
+    approval: none
+    audit: notice-read
+  - id: kernel.notices.subscribe
+    title: Turn a kind of notice on or off
+    handler: kernel.notices.subscribe
+    input:
+      kind: {type: text, required: true, max-length: 130}
+      on: {type: boolean, required: true}
+    requires: []
+    confirm: "Change which notices you are told of"
+    approval: none
+    audit: notice-subscribe

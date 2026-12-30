@@ -47,3 +47,19 @@ import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]
+
+
+class GoldenModulesNamed(unittest.TestCase):
+    """Review S15 R2 G1: the drill and the gate name both golden module folders and keep them through the scrub; GenUiGoldenAppTest fails without them."""
+
+    def test_the_drill_names_both_and_the_scrub_keeps_them(self) -> None:
+        text = (ROOT / "tools/drill.sh").read_text(encoding="utf-8")
+        for v in ("DRISHTI_GOLDEN_REQUIRED=1", "DRISHTI_BANKING_MODULE=", "DRISHTI_LARGE_EXPOSURES_MODULE="):
+            self.assertIn("export " + v, text)
+        self.assertLess(text.index("for v in $removed; do unset"), text.index("export DRISHTI_GOLDEN_REQUIRED=1"), "named after the scrub")
+        self.assertIn('pre_fail "$v: no golden applications', text)
+        sys.path.insert(0, str(ROOT / "tools"))
+        import testenv
+        for v in ("DRISHTI_BANKING_MODULE", "DRISHTI_LARGE_EXPOSURES_MODULE", "DRISHTI_GOLDEN_REQUIRED", "DRISHTI_ELEMENTS_KINDS"):
+            self.assertTrue(testenv.is_harness(v), v)
+

@@ -43,13 +43,17 @@ import org.yaml.snakeyaml.Yaml;
 /**
  * Every golden application of a module passes {@code checkApp} with the module's real action contracts, as the host makes them from its
  * write forms ({@link GenUiActions#rachanaContract}: the record key {@code id} and {@code reason} added in one place), never hand-patched.
- * The modules are other repositories: the test runs for the folders that {@code DRISHTI_BANKING_MODULE} (modules/banking) and
- * {@code DRISHTI_LARGE_EXPOSURES_MODULE} (modules/large_exposures_py) name, and is skipped where neither is set. The {@code el.*} panels of
+ * The modules are other repositories: {@code DRISHTI_BANKING_MODULE} (modules/banking) and {@code DRISHTI_LARGE_EXPOSURES_MODULE}
+ * (modules/large_exposures_py) name their folders, else the clones beside this repository ({@code ../drishti-banking},
+ * {@code ../drishti-modules}) are used. Both or neither (review S15 R2 G1: one module never left out in silence); with neither, the test
+ * is skipped on a desk and FAILS under the gate and the drill ({@code DRISHTI_GOLDEN_REQUIRED=1}, which tools/drill.sh sets). The {@code el.*} panels of
  * some applications need Drishti Elements' kind manifest: {@code DRISHTI_ELEMENTS_KINDS} names it (or its folder), else the vendored one.
  */
 class GenUiGoldenAppTest {
 
     static final List<String> MODULES = List.of("DRISHTI_BANKING_MODULE", "DRISHTI_LARGE_EXPOSURES_MODULE");
+    /** The folders beside this repository each variable falls back to, in the order of {@link #MODULES}. */
+    static final List<String> BESIDE = List.of("drishti-banking/modules/banking", "drishti-modules/modules/large_exposures_py");
 
     @Test
     void everyGoldenAppPassesCheckAppWithItsModulesRealContracts() throws IOException {
@@ -121,9 +125,28 @@ class GenUiGoldenAppTest {
     }
 
     private static List<Path> modules() {
-        List<Path> modules = MODULES.stream().map(System::getenv).filter(w -> w != null && Files.isDirectory(Path.of(w))).map(Path::of).toList();
-        Assumptions.assumeTrue(!modules.isEmpty(), "no module folder named by " + MODULES);
-        return modules;
+        return modules(System::getenv, Path.of(TestRoots.repo()).toAbsolutePath().getParent());
+    }
+
+    /** The module folders: each variable, else its folder beside the repository; both or neither (see the class text). */
+    static List<Path> modules(java.util.function.Function<String, String> env, Path beside) {
+        List<Path> found = new ArrayList<>();
+        List<String> missing = new ArrayList<>();
+        for (int i = 0; i < MODULES.size(); i++) {
+            String named = env.apply(MODULES.get(i));
+            Path p = named != null && !named.isBlank() ? Path.of(named) : beside == null ? null : beside.resolve(BESIDE.get(i));
+            if (p != null && Files.isDirectory(p.resolve("examples/apps"))) {
+                found.add(p);
+            } else {
+                missing.add(MODULES.get(i) + (named != null && !named.isBlank() ? " (" + named + " has no examples/apps)" : " (unset, nothing at ../" + BESIDE.get(i) + ")"));
+            }
+        }
+        boolean required = "1".equals(env.apply("DRISHTI_GOLDEN_REQUIRED")) || "true".equalsIgnoreCase(env.apply("DRISHTI_GOLDEN_REQUIRED"));
+        if (!found.isEmpty() || required) {
+            assertThat(missing).as("every golden module is checked: the modules not found").isEmpty();
+        }
+        Assumptions.assumeTrue(!found.isEmpty(), "no golden module folder: " + missing);
+        return found;
     }
 
     private static List<Path> apps(Path module) throws IOException {
@@ -183,5 +206,22 @@ class GenUiGoldenAppTest {
             }
             return Optional.of(DrishtiRachana.parser().parse(Files.readString(file.get(), StandardCharsets.UTF_8), file.get().getFileName().toString(), module.getFileName().toString()));
         }
+    }
+
+    @Test
+    void theModulesAreBothOrNeitherAndNeverSkippedUnderTheGate(@org.junit.jupiter.api.io.TempDir Path dir) throws IOException {
+        Files.createDirectories(dir.resolve(BESIDE.get(0)).resolve("examples/apps"));
+        Map<String, String> env = new java.util.HashMap<>();
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> modules(env::get, dir)).as("one module found, the other not: a failure, never a silent half")
+                .isInstanceOf(AssertionError.class).hasMessageContaining("DRISHTI_LARGE_EXPOSURES_MODULE");
+        Files.createDirectories(dir.resolve(BESIDE.get(1)).resolve("examples/apps"));
+        assertThat(modules(env::get, dir)).hasSize(2);
+        Path empty = dir.resolve("none");
+        Files.createDirectories(empty);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> modules(env::get, empty)).as("neither on a desk: skipped")
+                .isInstanceOf(org.opentest4j.TestAbortedException.class);
+        env.put("DRISHTI_GOLDEN_REQUIRED", "1");
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> modules(env::get, empty)).as("neither under the gate: a failure")
+                .isInstanceOf(AssertionError.class);
     }
 }

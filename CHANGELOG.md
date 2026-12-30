@@ -130,6 +130,21 @@
   `GET /api/v1/genui/actions`, `GET /api/v1/genui/actions/{id}`, `POST /api/v1/genui/actions/{id}/dry-run` (scope `genui:use`: every check, nothing
   submitted, no stored value) and `POST /api/v1/genui/actions/{id}` (never a token's call). Four eyes, reasons and audit are write-back's; each
   call is one access-log event of kind `genui-action` without values. A manifest whose `actions:` is malformed is refused (V1).
+- **Python in the browser for previews (Drishti Elements' `drishti-python`, preview), off as shipped.** A module declares reviewed browser
+  functions under `browser.python` of its `module.yaml` (one plain `.py` file each, its signature and packages); with
+  `elements.python.enabled` (`DRISHTI_ELEMENTS_PYTHON`) the console serves each accepted file at `/static/modules/<id>/<sha256>/<file>`
+  (immutable) and hands the page the table (`GET /api/elements/python`), and the runner's worker gets Calc's worker policy: it is the
+  second and last response that may compile WebAssembly; no page, BI page or sandbox frame does. It runs on Calc's runtime (`calc install`).
+  `drishti.py module verify|check` on a module folder applies the review rules first (imports, no `eval`/`exec`/`open`, no module state,
+  the signature, vectors); the server's console part carries the module's `browser/` folder. Every figure from the browser is a preview.
+  The review also refuses reaching the interpreter through an allowed module (`sys`, `os`, `modules`, `meta_path`, `jsproxies`,
+  `attrgetter`, `methodcaller` as a name, an attribute or an imported name) and a list, set or dict at module level (state, not a
+  constant), and (review S15 R2) any attribute or imported name starting with `_`, the attributes of frames, tracebacks, generators and
+  coroutines (`gi_frame`, `f_builtins`, `tb_frame`, ...), `match` statements (a class pattern reads attributes), `import *`, an alias to a
+  refused name, and `inspect`, `types`, `gc`, `pickle`, `ctypes`/`ctypeslib`, `get_type_hints` and like names re-exported by allowed modules;
+  a malformed declaration or module is left out alone, never the other functions. Every address of the table (the function
+  files, the worker, the runtime) carries `server.base_path`; only the functions of modules drawn for the person (in the distribution,
+  listed and on) are offered or served; a module id with `_` is written with `-` in the function's name (`reference-data.f`).
 
 ## 2.9.11.i14 (2026-12-30; tag `v2.9.11.i_14`)
 

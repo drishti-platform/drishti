@@ -44,6 +44,8 @@ let biLoaded = false;
 
 function post(msg) { self.postMessage(msg); }
 
+// TEMPORARY DUPLICATE (accepted until Drishti Elements 5.2, design PY-0 section 4): the runtime start-up below is repeated by Elements'
+// drishti-python worker (elements/drishti-python/drishti_python-worker.js). In 5.2 both share one start-up module.
 async function init(path, moduleUrl) {
   const t0 = performance.now();
   const base = new URL(path, self.location.origin).href;          // absolute, on this origin: Pyodide resolves packages by it

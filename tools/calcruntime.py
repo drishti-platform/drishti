@@ -24,6 +24,9 @@ and numpy, pandas, scipy, statsmodels and matplotlib with what they depend on in
 
 Standard library only, so it also runs as ``python tools/calcruntime.py [the same options]`` where nothing else of Drishti is installed
 (the console's Docker image runs it so at build time: a running console needs no internet)."""
+# TEMPORARY DUPLICATE (accepted until Drishti Elements 5.2, design PY-0 section 4): Elements' tools/elements/python_runtime.py repeats this
+# download, verification and closure for drishti-python (profile maths). In 5.2 this file calls that installer; until then
+# drishti-console/tests/test_browser_python.py checks both pin the same release.
 from __future__ import annotations
 
 import argparse

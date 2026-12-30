@@ -49,9 +49,7 @@ depends-on:
   - lake
   settings:
   - DRISHTI_LAKE_ENABLED
-  - DRISHTI_US_EQUITIES_BENCHMARK
   - DRISHTI_US_EQUITIES_PRICES_ENABLED
-  - DRISHTI_YFINANCE_URL
 sources:
 - name: SEC EDGAR (submissions, company facts XBRL)
   licence: Public domain (US government work)
@@ -308,7 +306,7 @@ Links: `COMPANY` → `us-company`.
 
 **Id:** pattern `^PX-`.
 
-No samples ship: documents are read from its connector `us-equities-price-store` (plugin `lake`), which holds what the yahoo-prices feed loaded. The fields its screens show:
+No samples ship: documents are read live from its connector `us-equities-price-store` (plugin `lake`). The fields its screens show:
 
 | Field | Shown as |
 |---|---|
@@ -424,7 +422,7 @@ Every kind of the pack has a data contract: a YAML file beside the pack (`module
 | `EDGAR` | `filing-feed` | fundamental | `FEED` | One row per edgar filings browser, keyed by FEED. | [EDGAR: EDGAR filings browser](../../../../docs/contracts/packs/us-equities.md#edgar-edgar-filings-browser-filing-feed) (`contracts/filing-feed.contract.yaml`) | [example](../../../../docs/contracts/packs/us-equities.md#example-us-equities-filing-feed) |
 | `FILING` | `filing` | fundamental | `ACCESSION` | One row per sec filing, keyed by ACCESSION. | [FILING: SEC filing](../../../../docs/contracts/packs/us-equities.md#filing-sec-filing-filing) (`contracts/filing.contract.yaml`) | [example](../../../../docs/contracts/packs/us-equities.md#example-us-equities-filing) |
 | `FACT` | `financial-fact` | fundamental | `FACT_ID` | One row per financial fact, keyed by FACT_ID. | [FACT: Financial fact](../../../../docs/contracts/packs/us-equities.md#fact-financial-fact-financial-fact) (`contracts/financial-fact.contract.yaml`) | [example](../../../../docs/contracts/packs/us-equities.md#example-us-equities-financial-fact) |
-| `PXH` | `price-history` | fundamental | — | One row per price history (internal use only), keyed by a key to be confirmed. | [PXH: Price history (internal use only)](../../../../docs/contracts/packs/us-equities.md#pxh-price-history-live-internal-use-only-price-history) (`contracts/price-history.contract.yaml`) | — (no test data) |
+| `PXH` | `price-history` | fundamental | — | One row per price history (internal use only), keyed by a key to be confirmed. | [PXH: Price history (internal use only)](../../../../docs/contracts/packs/us-equities.md#pxh-price-history-internal-use-only-price-history) (`contracts/price-history.contract.yaml`) | — (no test data) |
 
 *Class*: **fundamental** data is delivered by a source system and stored; **input** is stored data an engine reads; **computed** is worked out by Drishti when asked and never stored by a source; **drishti-owned** is kept by Drishti itself.
 
@@ -440,7 +438,7 @@ Where each kind's data comes from, how it reaches the lake and how to check it. 
 | `EDGAR` | `filing-feed` | external: SEC EDGAR: tickers, submissions, XBRL company facts (public domain (US Government work); EDGAR fair access policy) — refreshed by `drishti.py feed run us-equities` | `data/testdata/us-equities/filing-feed/` → `lake demo` → connector `us-equities-store` |
 | `FILING` | `filing` | external: SEC EDGAR: tickers, submissions, XBRL company facts (public domain (US Government work); EDGAR fair access policy) — refreshed by `drishti.py feed run us-equities` | `data/testdata/us-equities/filing/` → `lake demo` → connector `us-equities-store` |
 | `FACT` | `financial-fact` | external: SEC EDGAR: tickers, submissions, XBRL company facts (public domain (US Government work); EDGAR fair access policy) — refreshed by `drishti.py feed run us-equities` | `data/testdata/us-equities/financial-fact/` → `lake demo` → connector `us-equities-store` |
-| `PXH` | `price-history` | external: Yahoo Finance daily prices (the yahoo-prices feed) (Yahoo terms: personal use, no redistribution; **internal only**) — refreshed by `drishti.py feed run us-equities` | loaded by the `yahoo-prices` feed into `capitalmarket`, read by connector `us-equities-price-store` when it is switched on; nothing is committed |
+| `PXH` | `price-history` | external: Yahoo Finance daily prices (the yahoo-prices feed) (Yahoo terms: personal use, no redistribution; **internal only**) — refreshed by `drishti.py feed run us-equities` | read live by connector `us-equities-price-store` (plugin `None`) when it is switched on; nothing is committed |
 
 ### External sources
 

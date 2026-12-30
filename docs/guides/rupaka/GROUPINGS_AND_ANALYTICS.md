@@ -559,7 +559,7 @@ An index's members (`ROWS[]`): the IDX page's totals.
 
 A ticker's daily prices, loaded by the yahoo-prices feed: the returns, volatility and beta of the PXH analytics.
 
-- **Data contract:** [`price-history`](../../contracts/packs/us-equities.md#pxh-price-history-live-internal-use-only-price-history) (PXH), key none; 13 fields, 0 required; the file [`price-history.contract.yaml`](../../../modules/external_data/packs/us-equities/contracts/price-history.contract.yaml).
+- **Data contract:** [`price-history`](../../contracts/packs/us-equities.md#pxh-price-history-internal-use-only-price-history) (PXH), key none; 13 fields, 0 required; the file [`price-history.contract.yaml`](../../../modules/external_data/packs/us-equities/contracts/price-history.contract.yaml).
 - **Example:** none in the demo data; loaded by the yahoo-prices feed from Yahoo Finance's public chart endpoint (internal use only), off as shipped.
 <!-- guide-data:end -->
 

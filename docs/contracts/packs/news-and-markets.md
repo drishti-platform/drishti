@@ -22,9 +22,9 @@ One section per command of the pack: the shape of its data, how it is stored and
 | Command | Kind | Class | Status | Fields | To review |
 |---|---|---|---|---|---|
 | [TOPIC](#topic-news-topic-news-topic) | `news-topic` | fundamental | active | 9 | 6 |
-| [NEWS](#news-headlines-news) | `news` | fundamental | active | 14 | 3 |
+| [NEWS](#news-headlines-news) | `news` | fundamental | active | 14 | 2 |
 | [CO](#co-listed-company-listed-company) | `listed-company` | fundamental | active | 12 | 6 |
-| [QUOTE](#quote-quote-and-price-history-quote) | `quote` | fundamental | active | 27 | 5 |
+| [QUOTE](#quote-quote-and-price-history-quote) | `quote` | fundamental | active | 27 | 4 |
 
 ## TOPIC: News topic (`news-topic`)
 
@@ -115,7 +115,7 @@ The headlines for one name, as the news-and-markets feed loaded them: newest fir
 | Key | `NEWS_ID` |
 | Id pattern | `^NEWS-` |
 | Dated by | `snapshot` |
-| Cadence | intraday (due: on demand, when the connector is on) |
+| Cadence | daily (due: when a person runs the news-and-markets feed (off as shipped); until then the committed snapshot) |
 | Binding hint | any source the site binds; the site binds it (`config/bindings.yaml`, Admin → Data bindings) |
 | Test data | data/testdata/news-and-markets/news |
 
@@ -191,7 +191,7 @@ The headlines for one name, as the news-and-markets feed loaded them: newest fir
 
 - Several source systems: the connector news and news-store each serve this kind from a table of their own with the same layout; the storage above is the first one's.
 
-**To review (3)**
+**To review (2)**
 
 - required inferred from 100% coverage in 71 documents (0 samples and 71 test-data documents (data/testdata/news-and-markets/news/news.2026-10-18.jsonl.gz)): confirm each required field is mandatory upstream, and each optional one may be empty.
 - enum values inferred from the data, not from a glossary: EDITION, RELEVANCE_FILTER, FETCHED_AT, PIPELINE[].STEP, PROVENANCE.FETCHED: confirm they are closed lists.
@@ -368,7 +368,7 @@ A quote and recent price history for a ticker, as the news-and-markets feed load
 | Key | `QUOTE_ID` |
 | Id pattern | `^QUOTE-` |
 | Dated by | `snapshot` |
-| Cadence | intraday (due: on demand, when the connector is on) |
+| Cadence | daily (due: when a person runs the news-and-markets feed (off as shipped); until then the committed snapshot) |
 | Binding hint | any source the site binds; the site binds it (`config/bindings.yaml`, Admin → Data bindings) |
 | Test data | data/testdata/news-and-markets/quote |
 
@@ -454,7 +454,7 @@ A quote and recent price history for a ticker, as the news-and-markets feed load
 
 - Several source systems: the connectors news-feed-store and news-store each serve this kind from a table of their own with the same layout; the storage above is the first one's.
 
-**To review (5)**
+**To review (4)**
 
 - required inferred from 100% coverage in 20 documents (0 samples and 20 test-data documents (data/testdata/news-and-markets/quote/quote.2026-10-18.jsonl.gz)): confirm each required field is mandatory upstream, and each optional one may be empty.
 - enum values inferred from the data, not from a glossary: EXCHANGE: confirm they are closed lists.

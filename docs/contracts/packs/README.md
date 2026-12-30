@@ -19,7 +19,7 @@
 
 Every command (mnemonic) of every pack has a data contract: a YAML file beside its pack (`modules/<module>/packs/<pack>/contracts/<kind>.contract.yaml`, checked against `tools/contracts.schema.json`) and a section of its pack's page here. The shared rules are in [the contracts README](../README.md); the computed measures that replace the retiring kinds have their own contracts there.
 
-72 contracts, 270 points still to review. Check them with `drishti.py contract check`; draft a new one with `drishti.py contract bootstrap KIND --write`.
+72 contracts, 267 points still to review. Check them with `drishti.py contract check`; draft a new one with `drishti.py contract bootstrap KIND --write`.
 
 | Command | Kind | Pack | Class | Status | Replaced by | To review |
 |---|---|---|---|---|---|---|
@@ -66,9 +66,9 @@ Every command (mnemonic) of every pack has a data contract: a YAML file beside i
 | `CORR` | `correlation-matrix` | [market_data](market_data.md#corr-correlation-matrix-correlation-matrix) | fundamental | active |  | 4 |
 | `NSTAT` | `statistics-series` | [national-statistics](national-statistics.md#nstat-national-statistic-statistics-series) | fundamental | active |  | 0 |
 | `TOPIC` | `news-topic` | [news-and-markets](news-and-markets.md#topic-news-topic-news-topic) | fundamental | active |  | 6 |
-| `NEWS` | `news` | [news-and-markets](news-and-markets.md#news-headlines-news) | fundamental | active |  | 3 |
+| `NEWS` | `news` | [news-and-markets](news-and-markets.md#news-headlines-news) | fundamental | active |  | 2 |
 | `CO` | `listed-company` | [news-and-markets](news-and-markets.md#co-listed-company-listed-company) | fundamental | active |  | 6 |
-| `QUOTE` | `quote` | [news-and-markets](news-and-markets.md#quote-quote-and-price-history-quote) | fundamental | active |  | 5 |
+| `QUOTE` | `quote` | [news-and-markets](news-and-markets.md#quote-quote-and-price-history-quote) | fundamental | active |  | 4 |
 | `OECD` | `oecd-country` | [oecd](oecd.md#oecd-oecd-country-oecd-country) | fundamental | active |  | 0 |
 | `OECDS` | `oecd-series` | [oecd](oecd.md#oecds-oecd-series-oecd-series) | fundamental | active |  | 0 |
 | `PRESS` | `release-source` | [official-news](official-news.md#press-official-press-releases-release-source) | fundamental | active |  | 0 |
@@ -79,7 +79,7 @@ Every command (mnemonic) of every pack has a data contract: a YAML file beside i
 | `EDGAR` | `filing-feed` | [us-equities](us-equities.md#edgar-edgar-filings-browser-filing-feed) | fundamental | active |  | 5 |
 | `FILING` | `filing` | [us-equities](us-equities.md#filing-sec-filing-filing) | fundamental | active |  | 2 |
 | `FACT` | `financial-fact` | [us-equities](us-equities.md#fact-financial-fact-financial-fact) | fundamental | active |  | 4 |
-| `PXH` | `price-history` | [us-equities](us-equities.md#pxh-price-history-live-internal-use-only-price-history) | fundamental | active |  | 3 |
+| `PXH` | `price-history` | [us-equities](us-equities.md#pxh-price-history-internal-use-only-price-history) | fundamental | active |  | 2 |
 | `WDI` | `development-profile` | [world-development](world-development.md#wdi-development-profile-development-profile) | fundamental | active |  | 0 |
 | `WDIS` | `development-series` | [world-development](world-development.md#wdis-development-indicator-series-development-series) | fundamental | active |  | 0 |
 | `ECON` | `economy` | [world-economy](world-economy.md#econ-economy-economy) | fundamental | active |  | 6 |

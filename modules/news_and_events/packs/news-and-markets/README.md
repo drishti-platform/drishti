@@ -101,11 +101,11 @@ Links: `NEWS_ALL_ID` → `news`, `NEWS_ID` → `news`.
 
 ### `news`
 
-**Headlines** · mnemonic `NEWS` · read through connector `news`.
+**Headlines** · mnemonic `NEWS` · read through connector `news-feed-store`.
 
 **Id:** pattern `^NEWS-`.
 
-No samples ship: documents are read from its connectors `news-feed-store` (what the feed loaded) and `news-store` (the committed snapshot). The fields its screens show:
+No samples ship: documents are read live from its connector `news-feed-store` (plugin `lake`). The fields its screens show:
 
 | Field | Shown as |
 |---|---|
@@ -146,7 +146,7 @@ Links: `NEWS_ALL_ID` → `news`, `NEWS_ID` → `news`, `QUOTE_ID` → `quote`.
 
 **Id:** pattern `^QUOTE-`.
 
-No samples ship: documents are read from its connectors `news-feed-store` (what the feed loaded) and `news-store` (the committed snapshot). The fields its screens show:
+No samples ship: documents are read live from its connector `news-feed-store` (plugin `lake`). The fields its screens show:
 
 | Field | Shown as |
 |---|---|
@@ -245,9 +245,9 @@ Where each kind's data comes from, how it reaches the lake and how to check it. 
 | Command | Kind | Origin | How it reaches Drishti |
 |---|---|---|---|
 | `TOPIC` | `news-topic` | hand-written reference data: `python3 modules/news_and_events/packs/news-and-markets/tools/make_samples.py` | `data/testdata/news-and-markets/news-topic/` → `lake demo` → connector `news-store` |
-| `NEWS` | `news` | external: Google News RSS headlines (the news-and-markets feed) (the headlines belong to their publishers; **internal only**) — refreshed by `drishti.py feed run news-and-markets` | `data/testdata/news-and-markets/news/` → `lake demo` → connector `news-store`; what the feed loaded (`newslake`) through connector `news-feed-store` when it is switched on (off as shipped) |
+| `NEWS` | `news` | external: Google News RSS headlines (the news-and-markets feed) (the headlines belong to their publishers; **internal only**) — refreshed by `drishti.py feed run news-and-markets` | `data/testdata/news-and-markets/news/` → `lake demo` → connector `news-store`; live through connector `news-feed-store` (plugin `lake`) when it is switched on (off as shipped) |
 | `CO` | `listed-company` | hand-written reference data: `python3 modules/news_and_events/packs/news-and-markets/tools/make_samples.py` | `data/testdata/news-and-markets/listed-company/` → `lake demo` → connector `news-store` |
-| `QUOTE` | `quote` | external: Yahoo Finance quotes and daily history (the news-and-markets feed) (Yahoo terms: personal use, no redistribution; **internal only**) — refreshed by `drishti.py feed run news-and-markets` | `data/testdata/news-and-markets/quote/` → `lake demo` → connector `news-store`; what the feed loaded (`newslake`) through connector `news-feed-store` when it is switched on (off as shipped) |
+| `QUOTE` | `quote` | external: Yahoo Finance quotes and daily history (the news-and-markets feed) (Yahoo terms: personal use, no redistribution; **internal only**) — refreshed by `drishti.py feed run news-and-markets` | `data/testdata/news-and-markets/quote/` → `lake demo` → connector `news-store`; live through connector `news-feed-store` (plugin `lake`) when it is switched on (off as shipped) |
 
 ### External sources
 
@@ -261,11 +261,11 @@ Where each kind's data comes from, how it reaches the lake and how to check it. 
 Run these from the Drishti folder (the repository root, or the install folder of a release).
 
 ```bash
-python3 tools/drishti.py feed status news-and-markets                                   # its last runs: last success, rows, failures (offline: the run ledger)
-python3 tools/drishti.py feed run news-and-markets --dry-run                            # what would be fetched and loaded; changes nothing
-python3 tools/drishti.py feed run news-and-markets                                      # pull today's data and load it into the lake `newslake` (what the daily schedule runs)
-python3 tools/drishti.py feed run news-and-markets -- --scope TSLA,NEWS-Bitcoin          # more tickers and names: held after this run
-python3 tools/drishti.py feed run news-and-markets --snapshot --internal-ok             # replace the committed snapshot in data/testdata instead (internal demos only), then lake demo
+python3 tools/drishti.py feed status news-and-markets                            # its last runs: last success, rows, failures (offline: the run ledger)
+python3 tools/drishti.py feed run news-and-markets --dry-run                     # what would be fetched and loaded; changes nothing
+python3 tools/drishti.py feed run news-and-markets                               # pull today's data and load it into the lake `newslake` (what the daily schedule runs)
+python3 tools/drishti.py feed run news-and-markets -- --scope TSLA,NEWS-Bitcoin  # more tickers and names: held after this run
+python3 tools/drishti.py feed run news-and-markets --snapshot --internal-ok      # replace the committed snapshot in data/testdata instead (internal demos only), then lake demo
 ```
 
 The same with the Python you run Drishti with: `python3 tools/drishti.py feed run news-and-markets` on Linux and macOS, `py tools\drishti.py feed run news-and-markets` on Windows (every argument is passed on); the daily schedule entries: `drishti.py feed schedule --cron` (or `--systemd`, `--windows`) ([WORLD_DATA_GUIDE.md](../../../../docs/guides/WORLD_DATA_GUIDE.md)).

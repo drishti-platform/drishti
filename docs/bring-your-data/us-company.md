@@ -19,7 +19,7 @@
 
 [Index](README.md) › [US equities](pack-us-equities.md) › US company
 
-Previous: [Index members](index-membership.md) · Next: none (last kind of the pack) · [All kinds of the pack](pack-us-equities.md)
+Previous: [Price history (internal use only)](price-history.md) · Next: none (last kind of the pack) · [All kinds of the pack](pack-us-equities.md)
 
 Your own us company data, loaded into Drishti from a file: what it is, the shape of one line, a sample, the three ways to load it (the server's data inbox first, then the Upload screen, then a script straight into the lake), how to check it, the daily routine and the errors in words. Command `USEQ` · kind `us-company` · pack `us-equities` · module `external_data`.
 
@@ -266,4 +266,4 @@ schtasks /Create /F /TN "Drishti load us-company" /SC WEEKLY /D MON,TUE,WED,THU,
 
 More: [the Data lake and data load guide, section 8](../guides/DATA_LAKE_GUIDE.md#8-checking-a-load-and-troubleshooting).
 
-Previous: [Index members](index-membership.md) · Next: none (last kind of the pack) · [All kinds of the pack](pack-us-equities.md)
+Previous: [Price history (internal use only)](price-history.md) · Next: none (last kind of the pack) · [All kinds of the pack](pack-us-equities.md)

@@ -19,7 +19,7 @@
 
 [Index](README.md) › [US equities](pack-us-equities.md) › Index members
 
-Previous: [Financial fact](financial-fact.md) · Next: [US company](us-company.md) · [All kinds of the pack](pack-us-equities.md)
+Previous: [Financial fact](financial-fact.md) · Next: [Price history (internal use only)](price-history.md) · [All kinds of the pack](pack-us-equities.md)
 
 Your own index members data, loaded into Drishti from a file: what it is, the shape of one line, a sample, the three ways to load it (the server's data inbox first, then the Upload screen, then a script straight into the lake), how to check it, the daily routine and the errors in words. Command `IDX` · kind `index-membership` · pack `us-equities` · module `external_data`.
 
@@ -263,4 +263,4 @@ schtasks /Create /F /TN "Drishti load index-membership" /SC WEEKLY /D MON,TUE,WE
 
 More: [the Data lake and data load guide, section 8](../guides/DATA_LAKE_GUIDE.md#8-checking-a-load-and-troubleshooting).
 
-Previous: [Financial fact](financial-fact.md) · Next: [US company](us-company.md) · [All kinds of the pack](pack-us-equities.md)
+Previous: [Financial fact](financial-fact.md) · Next: [Price history (internal use only)](price-history.md) · [All kinds of the pack](pack-us-equities.md)

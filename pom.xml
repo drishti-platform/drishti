@@ -125,6 +125,9 @@
     <!-- engine-analytics (drishti-platform-engines/java/engine-analytics): the pivot engine, a compile dependency of analytics-host only, EXACT pin, ONE copy on the class path
          (never in lib/engines). Its pom takes this pom's rachana, duckdb_jdbc and tools versions; change them together. -->
     <drishti.engine-analytics.version>0.7.0</drishti.engine-analytics.version>
+    <!-- Drishti Events (drishti-events): the Java client the server uses to mint a signed-in person's ticket when the instance joins Drishti Events
+         (drishti.events.client.*, off by default). EXACT pin; JDK and Jackson only. -->
+    <drishti.events.version>0.1.0</drishti.events.version>
     <drishti.engines.dir>drishti-platform-engines</drishti.engines.dir>   <!-- the folder of the engines checkout: platform.yaml engines: dir -->
     <!-- the drishti-api checkout beside this one (the module archetype, the OpenAPI spec); -Ddrishti.api.home=... names another -->
     <drishti.api.home>${maven.multiModuleProjectDirectory}/../drishti-api</drishti.api.home>
@@ -219,6 +222,7 @@
     <dependencies>
       <dependency><groupId>com.ash.drishtiplatform.tools</groupId><artifactId>tools-bom</artifactId><version>${drishti.tools.version}</version><type>pom</type><scope>import</scope></dependency>
       <dependency><groupId>com.ash.drishtiplatform.api.engine</groupId><artifactId>engine-api</artifactId><version>${drishti.engine.api.version}</version></dependency>
+      <dependency><groupId>com.ash.drishtiplatform.events</groupId><artifactId>drishti-events-client</artifactId><version>${drishti.events.version}</version></dependency>
       <dependency><groupId>com.ash.drishtiplatform.api.engine</groupId><artifactId>engine-host</artifactId><version>${drishti.engine.version}</version></dependency>
       <dependency><groupId>com.ash.drishtiplatform.api.engine</groupId><artifactId>engine-math</artifactId><version>${drishti.engine.version}</version></dependency>
       <dependency><groupId>com.ash.drishtiplatform.api.engine</groupId><artifactId>engine-tck</artifactId><version>${drishti.engine.version}</version></dependency>

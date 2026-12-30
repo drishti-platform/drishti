@@ -160,6 +160,14 @@
   a malformed declaration or module is left out alone, never the other functions. Every address of the table (the function
   files, the worker, the runtime) carries `server.base_path`; only the functions of modules drawn for the person (in the distribution,
   listed and on) are offered or served; a module id with `_` is written with `-` in the function's name (`reference-data.f`).
+- **Your applications can follow each other through Drishti Events, when your administrator joins the console.** An Events button in the top bar
+  (and the phone bar) shows connected, off or unreachable, in words for screen readers, and holds your two switches, Share and Receive, one pair for all
+  your applications, kept at the Events server and drawn at once wherever you change them; a switch your administrator locked shows its reason. Joining
+  is configuration only (`events:` in the console, `drishti.events.client.*` on the server) and off as shipped: off, there is no button, no script and no
+  connection. Your page gets only a short ticket: with single sign-on the console passes your ID token to the Events server server to server
+  (`drishti.events.client.sign-in: id-token`), otherwise the server mints with its application key (`key`); the two never mix, and an ID token that
+  has run out means signing in again, never a key ticket. Admin → Health has an Events line: off, connected, unreachable or misconfigured, with the
+  sign-in named. If the Events server refuses or cannot be reached, the console works as before.
 
 ## 2.9.11.i14 (2026-12-30; tag `v2.9.11.i_14`)
 

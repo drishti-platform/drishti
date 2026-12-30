@@ -306,6 +306,14 @@ drishti:
     dir: ${DRISHTI_NET_DIR:${drishti.site.dir}/net}     # created on first write; ready-made files in config/net.examples/
     watch: ${DRISHTI_NET_WATCH:auto}         # auto (file events, polling as a fallback) | poll | off
     poll: 5s  # how often the folder is looked at when polling (and, with file events, at least this often anyway)
+  events:
+    # Joining Drishti Events (docs/guides/ADMIN_GUIDE.md "Drishti Events"): signals between a person's applications. OFF by default: with it
+    # off nothing is sent anywhere and the console shows no Events button. The console's own events: block says whether its pages join.
+    client:
+      enabled: ${DRISHTI_EVENTS_CLIENT_ENABLED:false}  # mint a signed-in person's ticket for the console (POST /api/v1/events/ticket) through the Events Java client
+      url: ${DRISHTI_EVENTS_CLIENT_URL:}  # the Events server's public address, e.g. https://events.example.org (its /api/v1/tickets mints)
+      key-env: DRISHTI_EVENTS_APP_KEY  # the NAME of the environment variable that holds this application's key at the Events server (never the key itself; at least 32 characters)
+      sign-in: ${DRISHTI_EVENTS_CLIENT_SIGN_IN:key}  # key (the server names the person; Events app require-id-token false) | id-token (the console posts the person's ID token, sent on server to server; Events app require-id-token true, id-token-audience = the console's client id); never mixed
   node:
     # This server as one node of a cluster (CLUSTER_GUIDE.md sections 4.6, 9.1 and 10.1; CD1 and CD2)
     readiness:                       # what /actuator/health/readiness waits for (liveness and /actuator/health never wait)

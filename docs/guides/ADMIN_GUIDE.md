@@ -52,6 +52,7 @@ almost everything here; it is all under **Admin** in the top bar. Every setting 
 27. [AI: model providers and MCP servers](#27-ai-model-providers-and-mcp-servers)
 28. [Write-back and approvals](#28-write-back-and-approvals-switch-on-and-run)
 29. [The Admin pages at a glance](#29-the-admin-pages-at-a-glance)
+30. [Drishti Events: join, or stay out](#30-drishti-events-join-or-stay-out)
 
 ## 1. Signing in and out
 
@@ -2905,4 +2906,65 @@ has them ([DATA_LAKE_GUIDE.md section 2.2.1](DATA_LAKE_GUIDE.md#221-tables-by-sy
 **Admin changes go to the site folder.** Everything an administrator saves in these pages (a lake entry, a connector, a switch, a routing rule) is written
 to the site folder (`drishti.site.dir`), never into the release; the release folder is read only. Which folder it is, how to give it to the service
 user and how the layers combine are in [OPERATIONS_GUIDE.md, Lay out the machine](OPERATIONS_GUIDE.md#production-deployment-linux).
+
+## 30. Drishti Events: join, or stay out
+
+Drishti Events is a separate server that carries **signals** between the applications one person has open: "this instrument was
+picked", "this book is in focus". It never carries data: an application that hears a signal loads the figures itself, under its own
+rights. Whether this instance joins is **configuration only, and off as shipped**. Off means exactly as before: no Events button, no
+script for it, no ticket asked, no connection opened, and the pages' Content-Security-Policy unchanged.
+
+**Joining.** Three steps; each takes effect at the next start.
+
+1. At the Events server, register the console as an application: its public origin (for example `https://drishti.example.org`) under
+   `drishti.events.apps`, a realm, and an application key in an environment variable there (the Events server's own guide).
+2. The console's `events:` block (`drishti-console/config/application.yaml`, or the site settings):
+
+   ```yaml
+   events:
+     enabled: true                              # DRISHTI_EVENTS_ENABLED
+     url: wss://events.example.org/events       # DRISHTI_EVENTS_URL: the Events server's WebSocket address
+     sign_in: auto                              # oidc | ticket | auto
+   ```
+
+3. How each person's Events ticket is minted. The page only ever gets that short ticket; the person's ID token and the application key
+   never reach the browser, a log or the audit. Both modes need, on the Drishti server, `drishti.events.client.enabled: true`,
+   `drishti.events.client.url` (the Events server's public `https://` address, reached directly, not through the browsers' proxy) and the
+   application key (at least 32 characters) in the environment variable that `drishti.events.client.key-env` names (default
+   `DRISHTI_EVENTS_APP_KEY`); the key is never written in a settings file.
+   - **oidc** (`sign_in: oidc`; the default when the console signs people in with single sign-on, `auth.oidc`): at sign-in the console
+     keeps the person's ID token in an HttpOnly cookie read only by `POST /api/events-ticket`, sealed with a key derived from
+     `auth.session_secret`, so the browser holds bytes it cannot read. On a ticket request the console opens it and the server posts it,
+     server to server, to the Events server, which takes the person, roles and groups from it. Server: `drishti.events.client.sign-in:
+     id-token`. Events server: the console's application with `require-id-token: true`, `id-token-audience` = the console's client id
+     (`auth.oidc.client_id`), its `groups` list, and `oidc.issuer` = the console's provider. Choose `oidc.subject-claim` at the Events
+     server so that it gives the same user id the other applications of the console's realm name; otherwise one person becomes two.
+     When the kept token has run out, the person is asked to sign in again: a key ticket is **never** used instead.
+   - **ticket** (`sign_in: ticket`; a console with its own sign-in, and demonstrations): the server mints a ticket for the signed-in person
+     with the application key. Server: `drishti.events.client.sign-in: key`. Events server: `require-id-token: false`.
+
+   The two modes never mix: a server in `id-token` mode refuses a request without an ID token, a server in `key` mode refuses one with an
+   ID token, and Admin → Health names the mode and says *misconfigured* when the console and the server disagree.
+
+Every key is in [CONFIGURATION.md](../admin/CONFIGURATION.md) (`events.*` for the console, `drishti.events.client.*` for the server).
+
+**What people get.** An **Events** button in the top bar of every page (and in the phone bar), with a dot and words for screen readers:
+connected, off, or unreachable. Its menu holds the person's two switches, **Share** and **Receive**, one pair for all their
+applications, kept at the Events server. An administrator's default and locks per role are set at the Events server
+(`drishti.events.switches`); a locked switch is drawn locked with its reason.
+
+**Admin → Health** has an **Events** line: *off* while the console has not joined (nothing is asked then); joined, what the server's
+Events Java client finds: *connected* (the Events server's `/health` says UP), *unreachable* with the reason, or *off* when the server has
+not joined (`drishti.events.client.*`), in which case a console that signs people in with tickets cannot connect its Events button. It
+names the sign-in (the person's ID token, or the application key) and says *misconfigured* when the console's `sign_in` and the server's
+`drishti.events.client.sign-in` disagree. The server's answer is `GET /api/v1/admin/events` (administrators).
+
+**When the Events server is down.** The console works as before: pages draw without waiting, the button says "cannot be reached" and
+tries again with a growing pause, and `POST /api/events-ticket` answers 503 within a few seconds; the server logs it at most once a minute.
+When the Events server refuses the sign-in (an expired or foreign ID token, a paused address), the answer is 401 and the button shows
+Events off; the console itself is unaffected.
+
+**What it does not do yet.** The console shows and sets the two switches and stays connected while either is on; its own pages do not yet
+share or follow picks through Drishti Events (which signals a page publishes and listens to is not configurable yet). With both switches
+off the connection is closed, so a switch turned back on in another tab shows in this tab at its next page load or when the menu is opened.
 

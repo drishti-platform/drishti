@@ -1290,6 +1290,34 @@ Each group has a total. Click any id to open it. With [masked fields](#masked-fi
 could find yourself, and a masked measure and its total read `•••`. See the
 [Impact guide](#f8--impact).
 
+## Drishti Events: your applications follow each other
+
+When your administrator has joined this console to **Drishti Events**, the top bar has an **Events** button (on a phone, in the phone
+bar). Drishti Events lets the applications you have open tell each other what you are doing, such as the instrument you picked, so the
+others can follow. Only that signal travels; each application loads its own figures, under your own rights. Without it the button is
+not there at all.
+
+```text
+… (Live) [● Events] (A) Ash ▾
+          ┌──────────────────────────────────────────┐
+          │ Drishti Events                           │
+          │ Connected: sharing and receiving.        │
+          │ [x] Share    Your other applications     │
+          │              follow what you pick here   │
+          │ [x] Receive  This console follows what   │
+          │              you pick in your others     │
+          └──────────────────────────────────────────┘
+```
+
+- **The dot** says the state at a glance, and the button's name says it in words for a screen reader: *connected* (green), *off*
+  (both switches off: nothing of yours is shared, nothing arrives; the connection is closed), *cannot be reached* (amber: the console
+  works exactly as before and tries again by itself).
+- **Share** off: what you pick here no longer reaches your other applications. **Receive** off: this console stops following them.
+  The two switches are **yours, for all your applications**: they are kept at the Events server, so a change made here, in another tab
+  or in another application shows everywhere at once and holds on any machine.
+- **Locked**: your administrator can lock a switch for your role; it is drawn locked, with the reason.
+- With the keyboard: Tab to the button, Enter opens the menu, Space flips a switch; the status line is read out when it changes.
+
 ## Live updates
 
 Views of live entities tick: figures change in place and flash briefly. With the demo source on

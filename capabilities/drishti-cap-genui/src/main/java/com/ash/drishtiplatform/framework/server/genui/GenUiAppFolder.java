@@ -306,7 +306,8 @@ public final class GenUiAppFolder {
             }
             named.add(file);
             Object v = sutra.get("version") == null ? 1 : sutra.get("version");
-            if (!rm.group(1).equals(sutra.get("sutra")) || !rm.group(2).equals(String.valueOf(v))) {
+            boolean whole = v instanceof Integer || v instanceof Long || v instanceof java.math.BigInteger;   // a quoted or decimal version names none
+            if (!rm.group(1).equals(sutra.get("sutra")) || !whole || !rm.group(2).equals(String.valueOf(v))) {
                 out.add(new Problem("RCH-2141", file + " is " + sutra.get("sutra") + "@" + v + ", not " + ref, file, "/sutra"));
             }
             if (!name.equals(sutra.get("app"))) {

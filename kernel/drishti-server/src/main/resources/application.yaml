@@ -881,6 +881,9 @@ drishti:
       max-pages: ${DRISHTI_GENUI_APPS_MAX_PAGES:12}  # pages an application may have (RGK-202)
       max-panels: ${DRISHTI_GENUI_APPS_MAX_PANELS:60}  # panels a page of an application may have (RGK-202)
       max-files: ${DRISHTI_GENUI_APPS_MAX_FILES:64}  # files in an application's folder (each at most 64 KB)
+    elements:                        # the one Elements source: the compiler of applications and the tools' card (search_elements, get_element) read it
+      manifest: ${DRISHTI_GENUI_ELEMENTS_MANIFEST:}  # the kind manifest of Drishti Elements (its drishti_kinds.json or that file's folder); empty: no element panel compiles and the card offers none
+      offered: ${DRISHTI_GENUI_ELEMENTS_OFFERED:}  # the kinds this site offers (comma list of el.<name>); empty: every kind its manifest marks offered. Any other kind does not compile (RCH-2021)
     code:
       panels-per-page: ${DRISHTI_GENUI_CODE_PANELS_PER_PAGE:3}  # code panels a page may have, 1 to 3 (RGK-202); each needs a written why: (RGK-213)
       browsers: ${DRISHTI_GENUI_CODE_BROWSERS:chromium>=156,firefox>=157}  # the browsers code panels run in (families the release's containment run passed); any other browser draws the panel's alt text
@@ -893,6 +896,8 @@ drishti:
       bridge:
         reads-per-minute: ${DRISHTI_GENUI_CODE_BRIDGE_READS_PER_MINUTE:120}  # reads per person, application version and code panel a minute, 10 to 600 (BR-429)
         requests-per-minute: ${DRISHTI_GENUI_CODE_BRIDGE_REQUESTS_PER_MINUTE:6}  # change requests per person, application version and code panel a minute, 1 to 30 (BR-429)
+        max-rows: ${DRISHTI_GENUI_CODE_BRIDGE_MAX_ROWS:20000}  # the most rows of one table a code panel reads; a larger table is refused (BR-413), never cut short
+        max-staged-rows: ${DRISHTI_GENUI_CODE_BRIDGE_MAX_STAGED_ROWS:100000}  # rows all staged tables of this node hold together; the oldest go first past it
     ask:                             # Ask: a question becomes a board, the loop on the server (needs drishti.ai.enabled and a model; feature genui of the AI policy); off = POST /api/v1/genui/ask does not exist
       card: ${DRISHTI_GENUI_ASK_CARD:}  # a file with a site's own prompt card (the text between the card markers, or the whole file); empty: the built-in card. Held to the built-in card's checks; a card that fails switches Ask off
       rounds: ${DRISHTI_GENUI_ASK_ROUNDS:8}  # model turns one question may take (design D10); the last one has no tools and must end in words

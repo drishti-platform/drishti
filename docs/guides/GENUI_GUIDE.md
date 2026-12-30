@@ -409,10 +409,19 @@ new draft may leave the base out; another author's unseen draft never holds the 
 **What the server checks** (at check, store, propose and again at approval where it can change): the folder's shape (one application document;
 every page named resolves to a file of the folder, of this application; no stray file), no data entry with rows, a record or an address
 (`RGK-110`), the site's limits (`RGK-202`: `drishti.genui.apps.max-pages`, `max-panels`, `max-files`, `drishti.genui.code.panels-per-page`; 64 KB a file), a code panel without a written `why:` or a bundle (`RGK-213`), every table read is
-offered to you (`RGK-111`), every action listed is offered to you (`RGK-203`), and every layer used is on (`RGK-214`).
+offered to you (`RGK-111`), every action listed is offered to you (`RGK-203`), and every layer used is on (`RGK-214`). Every page and the
+application document are held to the generated path's rules, as a lone Sutra is: no text that looks like markup or script (`RGK-130`), no
+panel kind that is neither Core's, an Elements kind, `code` nor a host kind this server knows (`RGK-134`), no link written by hand
+(`RGK-135`; an application's `link: { page, args }` route to its own page is allowed), and, while the `elements` layer is usable, no Elements
+kind this server does not offer (`RGK-211`) and no element panel a Core kind covers (`RGK-210`, the ladder: an `el.grid`, `el.chart`,
+`el.graph` or `el.form` that sets only what `grid`, a chart kind, `graph`, `form` or `flow` says, with no `bind` and no `on`, names that kind).
+A page view judges the layers again at every draw: a layer switched off since the approval stops that page with `RGK-214`.
 
 **Layers.** `drishti.genui.layers` lists what this site offers: `sutra` (always), `elements` (Elements kinds, `kind: el.<name>`), `code`
-(code panels in the sandbox). Default: `sutra` only. A page uses a layer when it claims the profile (`profiles: [elements]`) or has a panel of
+(code panels in the sandbox). Default: `sutra` only. The Elements kinds come from one source: the kind manifest of Drishti Elements that
+`drishti.genui.elements.manifest` names (its `drishti_kinds.json` or that file's folder), held to `drishti.genui.elements.offered` (empty:
+every kind the manifest marks offered). The compiler and the tools' card read that one source, so a kind the card offers compiles and any
+other kind does not (`RCH-2021`); with no manifest no element panel compiles. A manifest that cannot be read or cannot stand stops the start. A page uses a layer when it claims the profile (`profiles: [elements]`) or has a panel of
 that kind, whichever says more. The `code` layer needs more than the word: sign-in must be on (`drishti.security.enabled`; without it a person is only a header name and
 four eyes cannot be kept), the sandbox site (`drishti.genui.sandbox.origin`) and the
 console's origins (`drishti.genui.sandbox.console.origin`) must be set and the sandbox service healthy at that moment, or a code panel is
@@ -429,8 +438,9 @@ person's rights now, never from what the frame sends: a read must be a name the 
 the person; a change is only a confirmation the person approves once, within `drishti.genui.sandbox.confirm.ttl` seconds, and goes through
 the one action front door, where the rights are checked again. Reads and requests are limited a minute per person and panel
 (`drishti.genui.code.bridge.reads-per-minute`, `requests-per-minute`). A table is staged once for each version of the read (the data, the
-person) and each window is cut from it; a table of more than `drishti.genui.code.bridge.max-rows` rows (default 100000) is refused
-(`BR-413`), never cut short. The frame document is served once, to a signed token of
+person) and each window is cut from it; a table of more than `drishti.genui.code.bridge.max-rows` rows (default 20000) is refused
+(`BR-413`), never cut short. Two first reads of one table stage it once, and the staged tables of a node hold at most
+`drishti.genui.code.bridge.max-staged-rows` rows together (default 100000; the oldest go first). The frame document is served once, to a signed token of
 `drishti.genui.sandbox.token.ttl` seconds (signed with the site's sign-in secret, which must be at least 32 bytes while `code` is in `drishti.genui.layers`, or the server
 does not start), with a fixed content security policy; a bundle is
 served only when the code checker passed it for that very declaration (`POST /api/v1/genui/sandbox/bundles`, `genui:code`). The audit
@@ -472,7 +482,8 @@ asked as the person; the console compiles, computes and mounts nothing, and no s
 Every step is one access-log event of kind `genui-app` naming the application, version, state, tables, actions and layers; never a file's
 text, never a row. The whole application is compiled by Rachana (`checkApp`: every page as a page of its application, the code panels'
 declarations `RCH-2180`..`2189` and the output taint `RCH-2188`) at check and again at propose and at approval, as the person deciding. On a
-server without the compiler the answer says `compiled: false`, the host's checks above are what ran, and a version that uses the `elements`
+server without the compiler the answer says `compiled: false`, the host's checks above are what ran (`compiled` is true only when the compile
+ran: when the host's checks find problems first it is false and the note says so), and a version that uses the `elements`
 or `code` layer is not proposed or approved there. A code panel is served in the stored form the compile writes, hashed by Rachana's one
 writer; the server never rebuilds it from the text.
 

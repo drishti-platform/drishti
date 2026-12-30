@@ -372,7 +372,7 @@ public record DmodManifest(int format, String id, String version, String title, 
     }
 
     /** The name of a promoted application (drishti-api {@code spec/module/apps.schema.json}): the application's own name, its folder under {@code apps/}. */
-    public static final java.util.regex.Pattern APP_NAME = java.util.regex.Pattern.compile("[a-z][a-z0-9-]{1,63}");
+    public static final Pattern APP_NAME = Pattern.compile("[a-z][a-z0-9-]{1,63}");
 
     /** V1 for {@code apps:}: a list of distinct application names, each a folder {@code apps/<name>/} of the module (the loader checks the folder). */
     private static void appsKey(Map<String, Object> m, String label) {

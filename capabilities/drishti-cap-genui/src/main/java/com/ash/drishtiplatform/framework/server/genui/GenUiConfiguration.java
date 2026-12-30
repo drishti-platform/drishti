@@ -211,23 +211,38 @@ public class GenUiConfiguration {
         }, security::enabled);
     }
 
+    /**
+     * The one source of the Elements kinds this server offers (review S15 R1 2.1): the compiler and the tools' card read it, so they never
+     * disagree. A manifest that cannot be read or cannot stand stops the start.
+     */
+    @Bean
+    @ConditionalOnProperty(name = "drishti.genui.enabled", havingValue = "true")
+    GenUiElementsSource genUiElementsSource(@Value("${drishti.genui.elements.manifest:}") String manifest,
+            @Value("${drishti.genui.elements.offered:}") List<String> offered) {
+        GenUiElementsSource s = GenUiElementsSource.read(manifest, offered);
+        org.slf4j.LoggerFactory.getLogger(GenUiElementsSource.class).info("genui.elements: {}",
+                s.manifest() == null ? "no manifest (element panels do not compile)" : s.offered().size() + " kinds offered from Elements " + s.elementsVersion());
+        return s;
+    }
+
     /** Rachana's compile of applications (gate GB, X1): propose and approve of the elements and code layers hold the language's rules. */
     @Bean
     @ConditionalOnProperty(name = "drishti.genui.enabled", havingValue = "true")
-    GenUiAppCompiler genUiAppCompiler(GenUiActions actions) {
-        return GenUiAppCompiler.drishti(actions::rachanaContracts);
+    GenUiAppCompiler genUiAppCompiler(GenUiActions actions, GenUiElementsSource elements) {
+        return GenUiAppCompiler.drishti(actions::rachanaContracts, elements);
     }
 
     /** The check of an application folder as a person: the folder, the layers, the person's tables and actions, the lock. */
     @Bean
     @ConditionalOnProperty(name = "drishti.genui.enabled", havingValue = "true")
-    GenUiAppCheck genUiAppCheck(GenUiData data, GenUiActions actions, GenUiLayers layers,
+    GenUiAppCheck genUiAppCheck(GenUiData data, GenUiActions actions, GenUiLayers layers, GenUiElementsSource elements,
             org.springframework.beans.factory.ObjectProvider<GenUiAppCheck.Language> language,
             @Value("${drishti.genui.apps.max-pages:12}") int pages, @Value("${drishti.genui.apps.max-panels:60}") int panels,
             @Value("${drishti.genui.apps.max-files:64}") int files, @Value("${drishti.genui.code.panels-per-page:3}") int codePanels) {
         java.util.function.Supplier<java.util.Map<String, String>> kinds = GenUiConfiguration::hostKindPins;
         return new GenUiAppCheck(who -> GenUiAppCheck.names(data.tables(who)), actions::pins, kinds, layers, language.getIfAvailable(() -> GenUiAppCheck.Language.NONE),
-                new GenUiAppFolder.Limits(Math.max(1, pages), Math.max(1, panels), Math.max(2, files), GenUiCheck.MAX_BYTES, Math.min(3, Math.max(1, codePanels))));
+                new GenUiAppFolder.Limits(Math.max(1, pages), Math.max(1, panels), Math.max(2, files), GenUiCheck.MAX_BYTES, Math.min(3, Math.max(1, codePanels))),
+                elements);
     }
 
     /** The application store: versions by content hash, the lifecycle with four eyes, in the identity database. */

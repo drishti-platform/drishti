@@ -92,7 +92,8 @@ public class SandboxConfiguration {
             Entitlements entitlements, com.zaxxer.hikari.HikariDataSource identityDataSource, com.ash.drishtiplatform.framework.identity.AccessLog accessLog,
             SecurityProperties security, ObjectProvider<com.ash.drishtiplatform.framework.identity.UserService> users, ObjectProvider<CodeCheck> check,
             com.ash.drishtiplatform.framework.server.genui.GenUiAppCompiler compiler, BundleStore bundleStore,
-            @Value("${drishti.genui.code.bridge.max-rows:100000}") long maxRows) {
+            @Value("${drishti.genui.code.bridge.max-rows:20000}") long maxRows,
+            @Value("${drishti.genui.code.bridge.max-staged-rows:100000}") long maxStagedRows) {
         SandboxService.Accounts accounts = user -> {
             if (!security.enabled()) {
                 return Optional.of(Principal.anonymous(user));
@@ -101,9 +102,9 @@ public class SandboxConfiguration {
             return u == null ? Optional.empty() : u.find(user).filter(com.ash.drishtiplatform.framework.identity.User::enabled)
                     .map(x -> new Principal(x.username(), List.copyOf(x.roles())));
         };
-        SandboxService s = new SandboxService(settings, SandboxFiles.fromClassPath(settings.harness()), tokens, new CodePanels(apps, compiler::declarations),
+        SandboxService s = new SandboxService(settings, SandboxFiles.fromClassPath(settings.harness()), tokens, new CodePanels(apps, compiler::declarations, compiler::stamp),
                 bundleStore, new MountLedger(identityDataSource),
-                data(tablesOffered, tables, entitlements, new SandboxReads(16, 30_000L, maxRows, System::currentTimeMillis)), actions, apps,
+                data(tablesOffered, tables, entitlements, new SandboxReads(16, 30_000L, maxRows, maxStagedRows, System::currentTimeMillis)), actions, apps,
                 check.getIfAvailable(() -> CodeCheck.NONE), accounts, accessLog::record, System::currentTimeMillis);
         LoggerFactory.getLogger(SandboxService.class).info("genui.sandbox: {}", s.healthWords());
         return s;

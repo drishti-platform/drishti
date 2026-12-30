@@ -120,25 +120,39 @@ public final class CodePanels {
 
     private final GenUiApps apps;
     private final Declarations declarations;
-    /** Versions never change: the compile's answer per version and page is kept (bounded, oldest first). */
-    private final Map<String, Optional<Map<String, Map<String, Object>>>> compiled = new LinkedHashMap<>(16, 0.75f, true);
+    private final java.util.function.Supplier<String> stamp;
+    /**
+     * The compile's answer per version and page, kept under the compile's stamp (review S15 R1 2.2): the files of a version never change, but the
+     * grammar does (modules, their contracts, the Elements manifest), so a new stamp is a new entry. A null answer (the page does not compile) is
+     * never kept: it is asked again. Bounded, oldest first.
+     */
+    private final Map<String, Map<String, Map<String, Object>>> compiled = new LinkedHashMap<>(16, 0.75f, true);
 
     public CodePanels(GenUiApps apps, Declarations declarations) {
+        this(apps, declarations, () -> "");
+    }
+
+    /** @param stamp what the compile depends on besides the files ({@code GenUiAppCompiler#stamp}) */
+    public CodePanels(GenUiApps apps, Declarations declarations, java.util.function.Supplier<String> stamp) {
         this.apps = apps;
         this.declarations = declarations;
+        this.stamp = stamp == null ? () -> "" : stamp;
     }
 
     private Map<String, Map<String, Object>> compiled(GenUiApps.Version v, Map<String, String> files, String pageFile) {
-        String key = v.app() + "\u0000" + v.hash() + "\u0000" + pageFile;
+        String key = stamp.get() + "\u0000" + v.app() + "\u0000" + v.hash() + "\u0000" + pageFile;
         synchronized (compiled) {
-            Optional<Map<String, Map<String, Object>>> hit = compiled.get(key);
+            Map<String, Map<String, Object>> hit = compiled.get(key);
             if (hit != null) {
-                return hit.orElse(null);
+                return hit;
             }
         }
         Map<String, Map<String, Object>> out = declarations.of(files, pageFile);
+        if (out == null) {
+            return null;
+        }
         synchronized (compiled) {
-            compiled.put(key, Optional.ofNullable(out));
+            compiled.put(key, out);
             while (compiled.size() > KEPT) {
                 compiled.remove(compiled.keySet().iterator().next());
             }

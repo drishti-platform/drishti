@@ -842,4 +842,28 @@ class GenUiSandboxBridgeTest {
         assertThat(hex(resource("genui-l3-contract/messages-1.schema.json"))).isEqualTo("134a79769372b748db1bbff27be803bde6811fb163e6821cd39bb297ff2c057f");
         assertThat(hex(resource("genui-l3-contract/render-vocabulary-1.json"))).isEqualTo("7bb7da52743f97de357865c88ae663f42fb370e771289e5294488db9f030810d");
     }
+
+    @Test
+    void theCompiledFormIsKeptUnderTheCompilesStampAndANullIsNeverKept() {
+        java.util.concurrent.atomic.AtomicInteger asked = new java.util.concurrent.atomic.AtomicInteger();
+        java.util.concurrent.atomic.AtomicReference<String> stamp = new java.util.concurrent.atomic.AtomicReference<>("modules-1");
+        java.util.concurrent.atomic.AtomicBoolean compiles = new java.util.concurrent.atomic.AtomicBoolean(true);
+        CodePanels panels = new CodePanels(apps, (files, page) -> {             // review S15 R1 2.2
+            asked.incrementAndGet();
+            return compiles.get() ? compiled(files, page) : null;
+        }, stamp::get);
+        assertThat(panels.find(ANA, app, version, "list", "curve")).isPresent();
+        assertThat(panels.find(ANA, app, version, "list", "curve")).isPresent();
+        assertThat(asked.get()).as("one compile while nothing it depends on changed").isEqualTo(1);
+        stamp.set("modules-2");                                                // a module or its contracts changed: compiled again
+        assertThat(panels.find(ANA, app, version, "list", "curve")).isPresent();
+        assertThat(asked.get()).isEqualTo(2);
+        stamp.set("modules-3");
+        compiles.set(false);
+        assertThat(panels.find(ANA, app, version, "list", "curve")).as("the page does not compile under this grammar").isEmpty();
+        assertThat(panels.find(ANA, app, version, "list", "curve")).isEmpty();
+        assertThat(asked.get()).as("a null is asked again, never kept").isEqualTo(4);
+        compiles.set(true);
+        assertThat(panels.find(ANA, app, version, "list", "curve")).as("once it compiles again it is served").isPresent();
+    }
 }

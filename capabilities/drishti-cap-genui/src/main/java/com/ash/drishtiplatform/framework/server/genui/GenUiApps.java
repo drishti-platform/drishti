@@ -125,7 +125,7 @@ public final class GenUiApps {
      * Stores a checked folder as a draft of the caller. {@code base} is the version it was made from: null while the application has no approved
      * version (a new name, a second draft before any approval, a name whose approved version was retired, a name another author holds only in a
      * draft the caller cannot see); otherwise a version the caller can see. The same folder stored again by its author answers the version that
-     * exists.
+     * exists; sent with another base the caller can see, that draft takes the new base (a draft made before the first approval can then be proposed).
      */
     public Version store(Principal who, GenUiAppCheck.Result checked, String base, String note) {
         if (!rights.mayAuthor(who)) {
@@ -144,8 +144,21 @@ public final class GenUiApps {
             Optional<String[]> app = app(c, name);
             Optional<Version> same = version(c, name, checked.hash());
             if (same.isPresent()) {
-                if (same.get().state().equals(DRAFT) && samePerson(same.get().author(), who.user()) || !same.get().state().equals(DRAFT) && visible(who, same.get())) {
-                    return same.get();
+                Version had = same.get();
+                if (had.state().equals(DRAFT) && samePerson(had.author(), who.user())) {
+                    // one's own draft sent again from a newer base (review S15 R1 2.7): the draft takes that base, or it would stay stale for ever
+                    if (base != null && !base.equals(had.base())) {
+                        if (version(c, name, base).filter(v -> visible(who, v)).isEmpty()) {
+                            throw GenUiException.notFound("base version");
+                        }
+                        update(c, "UPDATE drishti_genui_app_version SET base_hash = ? WHERE app_name = ? AND version_hash = ? AND state = ?", base, name, had.hash(), DRAFT);
+                        touch(c, name, now);
+                        return version(c, name, had.hash()).orElse(had);
+                    }
+                    return had;
+                }
+                if (!had.state().equals(DRAFT) && visible(who, had)) {
+                    return had;
                 }
                 throw new GenUiException(409, "DRS-409", "a version with exactly this content exists: change something and store again");
             }

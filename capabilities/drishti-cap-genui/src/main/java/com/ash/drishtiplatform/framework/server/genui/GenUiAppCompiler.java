@@ -27,10 +27,7 @@ import com.ash.drishtiplatform.rachana.model.ElementsManifest;
 import com.ash.drishtiplatform.rachana.model.Sutra;
 import com.ash.drishtiplatform.rachana.parse.SutraParser;
 import com.ash.drishtiplatform.rachana.profile.Grammar;
-import java.io.IOException;
-import java.io.InputStream;
 import java.io.StringReader;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -48,56 +45,58 @@ import org.yaml.snakeyaml.nodes.Node;
  * only form the bridge hashes and serves.
  *
  * <p>A folder holds {@code pages/<name>.sutra.yaml}; Rachana names a page {@code <name>.v<N>.sutra.yaml}: the pages are handed under that name
- * and each problem is given back under the folder's. The {@code elements} profile is loaded only with the Elements kind manifest on the class
- * path ({@value #ELEMENTS_MANIFEST}); without it an element panel does not compile, and so is never approved. Stateless; thread-safe.
+ * and each problem is given back under the folder's. The {@code elements} profile holds the kinds of the one Elements source of this server
+ * ({@link GenUiElementsSource}: the manifest {@code drishti.genui.elements.manifest} names, held to {@code drishti.genui.elements.offered}), the
+ * same object the tools' card reads; without one an element panel does not compile, and so is never approved. Stateless; thread-safe.
  */
 public final class GenUiAppCompiler implements GenUiAppCheck.Language {
-
-    /** Where the Elements kind manifest is read from on the class path. */
-    public static final String ELEMENTS_MANIFEST = "elements/" + ElementsManifest.FILE;
 
     private final Supplier<Grammar> grammar;
     private final Supplier<ElCompiler> el;
     private final ElementsManifest elements;
     private final Supplier<com.ash.drishtiplatform.rachana.app.ActionContracts> contracts;
+    private final Supplier<String> modules;
 
     /**
      * @param grammar  the host's grammar now (Core, the host profile, its kinds and functions)
      * @param el       the host's expression compiler now
-     * @param elements the Elements kind manifest, or null when this server has none
+     * @param elements the offered Elements kinds ({@link GenUiElementsSource#manifest}), or null when this server has none
      * @param contracts the action contracts the installed modules offer ({@link GenUiActions#rachanaContracts}), or null for none given
      */
     public GenUiAppCompiler(Supplier<Grammar> grammar, Supplier<ElCompiler> el, ElementsManifest elements,
             Supplier<com.ash.drishtiplatform.rachana.app.ActionContracts> contracts) {
+        this(grammar, el, elements, contracts, () -> String.valueOf(System.identityHashCode(grammar.get())));
+    }
+
+    private GenUiAppCompiler(Supplier<Grammar> grammar, Supplier<ElCompiler> el, ElementsManifest elements,
+            Supplier<com.ash.drishtiplatform.rachana.app.ActionContracts> contracts, Supplier<String> modules) {
         this.grammar = grammar;
         this.el = el;
         this.elements = elements;
         this.contracts = contracts;
+        this.modules = modules;
     }
 
-    /** Drishti's compiler: the instance now, the installed modules' action contracts, and the Elements manifest from the class path when there. */
-    public static GenUiAppCompiler drishti(Supplier<com.ash.drishtiplatform.rachana.app.ActionContracts> contracts) {
-        return new GenUiAppCompiler(() -> DrishtiRachana.current().grammar(), DrishtiRachana::compiler, classPathManifest(), contracts);
+    /**
+     * Drishti's compiler: the instance now, the installed modules' action contracts, and the Elements kinds of the server's one source.
+     *
+     * @param elements the server's Elements source (the tools read the same one); null: none
+     */
+    public static GenUiAppCompiler drishti(Supplier<com.ash.drishtiplatform.rachana.app.ActionContracts> contracts, GenUiElementsSource elements) {
+        return new GenUiAppCompiler(() -> DrishtiRachana.current().grammar(), DrishtiRachana::compiler, elements == null ? null : elements.manifest(), contracts,
+                () -> System.identityHashCode(DrishtiRachana.current()) + "|" + DrishtiRachana.hostKinds() + "|" + new java.util.TreeMap<>(DrishtiRachana.hostFunctions()));
     }
 
-    /** The Elements kind manifest on the class path, or null (then element panels do not compile). */
-    static ElementsManifest classPathManifest() {
-        ClassLoader cl = GenUiAppCompiler.class.getClassLoader();
-        if (cl.getResource(ELEMENTS_MANIFEST) == null) {
-            return null;
-        }
-        try {
-            return ElementsManifest.load(path -> {
-                try (InputStream in = cl.getResourceAsStream("elements/" + path)) {
-                    return in == null ? null : new String(in.readAllBytes(), StandardCharsets.UTF_8);
-                } catch (IOException e) {
-                    return null;
-                }
-            });
-        } catch (IllegalArgumentException e) {
-            org.slf4j.LoggerFactory.getLogger(GenUiAppCompiler.class).warn("genui: the Elements kind manifest {} cannot stand: {}", ELEMENTS_MANIFEST, e.getMessage());
-            return null;
-        }
+    /**
+     * What a compile's answer depends on besides the files (review S15 R1 2.2): the host's grammar now (its modules' kinds and functions),
+     * the modules' action contracts and the Elements manifest. Two calls answer the same stamp only while none of these changed; a reader that
+     * keeps a compiled answer keys it on this.
+     */
+    public String stamp() {
+        StringBuilder b = new StringBuilder(modules.get());
+        b.append('|').append(contracts == null ? "" : String.valueOf(contracts.get()));
+        b.append('|').append(elements == null ? "" : elements.elementsVersion() + elements.names());
+        return GenUiAppFolder.sha256(b.toString());
     }
 
     @Override
@@ -126,6 +125,8 @@ public final class GenUiAppCompiler implements GenUiAppCheck.Language {
             }
         } catch (RuntimeException e) {
             out.add(new GenUiAppFolder.Problem("RCH-2001", "the application could not be compiled: " + GenUiCheck.plain(e.getMessage()), f.appFile(), ""));
+        } catch (StackOverflowError e) {                     // an expression nested past what the parser walks: refused in words, never a 500
+            out.add(new GenUiAppFolder.Problem("RCH-2001", "the application could not be compiled: an expression or a structure is nested too deeply", f.appFile(), ""));
         }
         return out;
     }
@@ -166,7 +167,7 @@ public final class GenUiAppCompiler implements GenUiAppCheck.Language {
                 return null;
             }
             return new SutraParser(g.withApps(name -> doc)).parse(asScreen(text), f.named().getOrDefault(pageFile, pageFile), "genui");
-        } catch (RuntimeException e) {                      // a SutraException included: the page does not compile
+        } catch (RuntimeException | StackOverflowError e) { // a SutraException included: the page does not compile
             return null;
         }
     }
@@ -209,7 +210,7 @@ public final class GenUiAppCompiler implements GenUiAppCheck.Language {
         return new Folder(appFile, files.get(appFile), pages, back, named);
     }
 
-    /** A page's {@code version} (1 when absent), as the folder check reads it. */
+    /** A page's {@code version} (1 when absent), as the folder check reads it: a whole number only; any other value names no version (0). */
     private static String version(String text) {
         LoaderOptions o = new LoaderOptions();
         o.setMaxAliasesForCollections(0);
@@ -219,7 +220,10 @@ public final class GenUiAppCompiler implements GenUiAppCheck.Language {
         try {
             Object root = new Yaml(o).load(text);
             Object v = root instanceof Map<?, ?> m ? m.get("version") : null;
-            return v == null ? "1" : String.valueOf(v);
+            if (v == null) {
+                return "1";
+            }
+            return v instanceof Integer || v instanceof Long || v instanceof java.math.BigInteger ? String.valueOf(v) : "0";
         } catch (RuntimeException e) {
             return "1";
         }

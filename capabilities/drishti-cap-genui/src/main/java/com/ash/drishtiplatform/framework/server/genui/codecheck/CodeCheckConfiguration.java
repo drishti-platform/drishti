@@ -30,7 +30,7 @@ import org.springframework.context.annotation.Configuration;
 public class CodeCheckConfiguration {
 
     @Bean
-    CodeCheck codeCheck(SandboxSettings settings) {
+    public CodeCheck codeCheck(SandboxSettings settings) {
         return new RachanaCodeCheck(settings.bundleMaxBytes(), RachanaCodeCheck.servedVocabulary());
     }
 }

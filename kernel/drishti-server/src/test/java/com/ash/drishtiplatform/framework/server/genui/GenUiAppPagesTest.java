@@ -106,8 +106,10 @@ class GenUiAppPagesTest {
         }
     };
 
+    List<String> layerWords = List.of("sutra", "code");
+
     GenUiApps apps() {
-        GenUiLayers layers = new GenUiLayers(List.of("sutra", "code"), () -> new GenUiLayers.Sandbox(true, null), () -> true);
+        GenUiLayers layers = new GenUiLayers(layerWords, () -> new GenUiLayers.Sandbox(true, null), () -> true);
         GenUiAppCheck check = new GenUiAppCheck(p -> Set.of("limit_use", "limits"), p -> Map.of("limits.propose", Map.of("module", "banking", "contract", "c2")),
                 () -> Map.of("bi.report", "k1"), layers, GenUiPromoteTest.COMPILES, GenUiAppFolder.Limits.defaults());
         return new GenUiApps(db(), now::incrementAndGet, rights, check);
@@ -185,6 +187,25 @@ class GenUiAppPagesTest {
             assertThat(e.kind()).isEqualTo("genui-app");
             assertThat(e.detail()).contains("page=").doesNotContain("panels:").doesNotContain("table: limits").doesNotContain("rachana:");
         });
+    }
+
+    @Test
+    void aLayerSwitchedOffSinceTheApprovalStopsTheViewOfItsPages() {
+        layerWords = List.of("sutra", "elements");                     // review S15 R1 2.3: the view judges the layers at every draw
+        GenUiApps apps = apps();
+        String n = name();
+        GenUiApps.Version v = apps.store(ANA, apps.checker().check(ANA, GenUiAppStoreTest.folder(n, GenUiAppStoreTest.ELEMENTS), Map.of()), null, "");
+        apps.propose(ANA, n, v.hash(), "");
+        apps.approve(BEN, n, v.hash(), "ok");
+        assertThat(controller(apps).view(n, "list", null, REX)).isSameAs(model);
+        layerWords = List.of("sutra");
+        GenUiAppPagesController off = controller(apps());
+        compiledPages.clear();
+        assertThatThrownBy(() -> off.view(n, "list", null, REX)).isInstanceOf(GenUiException.class)
+                .satisfies(e -> assertThat(((GenUiException) e).code()).isEqualTo("RGK-214")).hasMessageContaining("elements layer is off");
+        assertThat(compiledPages).as("refused before any compile").isEmpty();
+        assertThat(off.view(n, "detail", null, BEN)).as("a page of the same version without element panels is still drawn").isSameAs(model);
+        assertThat(events.stream().filter(e -> e.action().equals("genui.app.view")).map(AccessLog.Event::detail)).anyMatch(d -> d.contains("verdict=RGK-214"));
     }
 
     @Test

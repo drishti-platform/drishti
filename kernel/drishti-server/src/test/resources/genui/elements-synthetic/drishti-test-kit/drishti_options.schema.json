@@ -1,0 +1,209 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$comment": "Copyright (c) 2026 Ashutosh Sinha. Specification licence: ../../../../../LICENSE-SPEC.md. A synthetic library in Elements option-schema format 1 (schema subset 1), written for the Rachana level 1.11 conformance cases only: it covers the manifest features the first four real kinds do not (a kind not offered with use, a held container with slots, a host of Sutras, a bind to a number and to a list, a typed and a code event field, a nullable detail bound whole, a null detail, a detail by $ref, an open detail). No element of this name exists.",
+ "$defs": {
+  "drishti-test-dial": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "max"
+   ],
+   "properties": {
+    "max": {
+     "type": "number",
+     "minimum": 1,
+     "maximum": 1000000,
+     "x-class": "expression",
+     "description": "the top of the scale"
+    },
+    "value": {
+     "type": "number",
+     "x-class": "expression",
+     "description": "the needle"
+    },
+    "unit": {
+     "type": "string",
+     "pattern": "^[A-Za-z%$ ]{0,12}$",
+     "x-class": "expression",
+     "description": "the unit shown after the figure"
+    },
+    "tone": {
+     "enum": [
+      "ok",
+      "warn",
+      "bad"
+     ],
+     "x-class": "expression",
+     "description": "the needle's tone"
+    },
+    "steps": {
+     "type": "array",
+     "maxItems": 8,
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "at"
+      ],
+      "properties": {
+       "at": {
+        "type": "number"
+       },
+       "label": {
+        "type": "string"
+       }
+      }
+     },
+     "x-class": "value",
+     "description": "marks on the scale"
+    },
+    "band": {
+     "x-class": "data",
+     "description": "the green, amber and red bands: one record from the panel's data: entry"
+    },
+    "format": {
+     "x-code": "a function from the figure to its words",
+     "x-class": "code-only"
+    }
+   }
+  },
+  "drishti-test-picker": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "items"
+   ],
+   "properties": {
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "object"
+     },
+     "x-class": "data",
+     "description": "the rows to pick from"
+    },
+    "value": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "x-class": "expression",
+     "description": "the keys picked"
+    },
+    "maxPicks": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 20,
+     "x-class": "expression",
+     "description": "at most this many"
+    },
+    "keyField": {
+     "type": "string",
+     "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+     "x-class": "value",
+     "description": "the field that names a row"
+    },
+    "source": {
+     "type": "string",
+     "x-host": true,
+     "x-class": "expression",
+     "description": "where more rows are read from: the host's address"
+    },
+    "loader": {
+     "x-code": "a function that reads more rows",
+     "x-class": "code-only"
+    },
+    "extra": {
+     "x-class": "value",
+     "description": "not typed yet"
+    }
+   }
+  },
+  "drishti-test-tabset": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "selected": {
+     "type": "string",
+     "x-class": "expression",
+     "description": "the tab shown"
+    }
+   }
+  },
+  "drishti-test-split": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "ratio": {
+     "type": "number",
+     "minimum": 0.1,
+     "maximum": 0.9,
+     "x-class": "expression",
+     "description": "the first part's share"
+    }
+   }
+  },
+  "drishti-test-range": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "value": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/TestRange"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "x-class": "expression",
+     "description": "the range shown"
+    },
+    "label": {
+     "type": "string",
+     "x-class": "expression",
+     "description": "the control's accessible name"
+    }
+   }
+  },
+  "TestRange": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "from",
+    "to"
+   ],
+   "properties": {
+    "from": {
+     "type": "string",
+     "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "to": {
+     "type": "string",
+     "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    }
+   }
+  },
+  "drishti-test-open": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "label": {
+     "type": "string",
+     "x-class": "expression",
+     "description": "words"
+    }
+   }
+  },
+  "drishti-test-view": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "view": {
+     "x-code": "a ViewModel object",
+     "x-class": "code-only"
+    }
+   }
+  }
+ }
+}

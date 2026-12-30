@@ -96,6 +96,11 @@ public class GenUiAppPagesController {
         if (p == null || p.requires() != null && !apps.holds(who, p.requires())) {
             throw GenUiException.notFound("page");
         }
+        List<GenUiAppFolder.Problem> layers = apps.checker().layerProblemsOfPage(o.files(), p.file());
+        if (!layers.isEmpty()) {                                // a layer switched off since the approval stops the page (review S15 R1 2.3)
+            audit.app(who, "genui.app.view", app, "version=" + o.version() + " page=" + page + " verdict=RGK-214", false);
+            throw new GenUiException(422, "RGK-214", layers.get(0).message() + " (" + layers.get(0).file() + ")");
+        }
         Sutra sutra = compiler.page(o.files(), p.file());
         if (sutra == null) {
             audit.app(who, "genui.app.view", app, "version=" + o.version() + " page=" + page + " verdict=RGK-172", false);

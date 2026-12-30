@@ -21,7 +21,6 @@ from __future__ import annotations
 
 import json
 import re
-from urllib.parse import quote
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
@@ -57,8 +56,16 @@ async def _get(request: Request, path: str, **params) -> dict:
 
 
 def _app(app: str, version: str | None = None) -> str:
-    base = f"/genui/apps/{quote(app, safe='')}"
-    return base if version is None else f"{base}/versions/{version}"
+    """The server path of an application or one of its versions. The name and the hash are matched here, before any call (``quote`` keeps ``..``):
+    a value that does not match is refused, whoever handed it (the person or an answer of the server)."""
+    if not NAME.match(app or "") or (version is not None and not HASH.match(version)):
+        raise ValueError("not an application name or version hash")
+    return f"/genui/apps/{app}" if version is None else f"/genui/apps/{app}/versions/{version}"
+
+
+def _hash(value) -> str | None:
+    """A version hash from an answer, or None when it is not one."""
+    return value if isinstance(value, str) and HASH.match(value) else None
 
 
 def _failed(request: Request, template: str, e: BackendError, **context):
@@ -103,9 +110,11 @@ async def app_page(request: Request, app: str, page: str = "", version: str = ""
     if page and current is None:
         return _missing(request)
     view, failure = None, None
+    if current is not None and not PAGE.match(str(current.get("id") or "")):
+        current, failure = None, {"code": "DRS-404", "detail": "the server named a page that is not a page id, so nothing is drawn"}
     if current is not None:
         try:
-            view = await _get(request, f"{_app(app)}/pages/{quote(current['id'], safe='')}/view", **({"version": version} if version else {}))
+            view = await _get(request, f"{_app(app)}/pages/{current['id']}/view", **({"version": version} if version else {}))
         except BackendError as e:
             failure = {"code": e.code, "detail": "the server did not return a view of this page, so nothing is drawn" if e.status == 404 else e.detail}
     state = got.get("state") or ("approved" if not version else "")
@@ -139,7 +148,7 @@ async def review_page(request: Request, app: str, version: str):
     try:
         after = await _get(request, _app(app, version))
         diff = await _get(request, _app(app) + "/diff", to=version)
-        before = await _get(request, _app(app, diff["from"])) if diff.get("from") else None
+        before = await _get(request, _app(app, _hash(diff.get("from")))) if _hash(diff.get("from")) else None
     except BackendError as e:
         if e.status in (400, 403, 404):
             return _missing(request)
@@ -153,7 +162,7 @@ async def review_page(request: Request, app: str, version: str):
     panels, report = [], None
     if code:
         report = await _code_report(request, app, version)
-        old = await _code_report(request, app, diff["from"]) if report is not None and diff.get("from") else None
+        old = await _code_report(request, app, _hash(diff.get("from"))) if report is not None and _hash(diff.get("from")) else None
         panels = genui_apps.code_panels(before, after, report, old)
     titles = await _titles(request)
     decide = genui_apps.decision(after, ident(request).user, bool(request.app.state.auth.enabled), code)

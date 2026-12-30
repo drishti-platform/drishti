@@ -356,6 +356,83 @@ class GenUiAppStoreTest {
     }
 
     @Test
+    void aDraftSentAgainFromTheNewlyApprovedBaseTakesThatBase() {
+        GenUiApps apps = apps();                                       // review S15 R1 2.7: no stale draft for ever
+        String n = name();
+        GenUiApps.Version a = apps.store(ANA, ok(ANA, folder(n, PLAIN)), null, "");
+        GenUiApps.Version b = apps.store(ANA, ok(ANA, folder(n, PLAIN.replace("id: t", "id: b"))), null, "");
+        apps.propose(ANA, n, a.hash(), null);
+        apps.approve(BEN, n, a.hash(), "");
+        assertThatThrownBy(() -> apps.propose(ANA, n, b.hash(), null)).as("b was made from nothing").hasMessageContaining("stale base");
+        assertThatThrownBy(() -> apps.store(ANA, ok(ANA, folder(n, PLAIN.replace("id: t", "id: b"))), "f".repeat(64), ""))
+                .as("a base the author cannot see").hasMessageContaining("not found");
+        GenUiApps.Version again = apps.store(ANA, ok(ANA, folder(n, PLAIN.replace("id: t", "id: b"))), a.hash(), "");
+        assertThat(again.hash()).isEqualTo(b.hash());
+        assertThat(again.base()).as("the same content, now made from the approved version").isEqualTo(a.hash());
+        assertThat(apps.propose(ANA, n, b.hash(), null).state()).isEqualTo("proposed");
+    }
+
+    @Test
+    void compiledIsTrueOnlyWhenTheCompilerRan() {
+        String n = name();                                             // review S15 R1 2.6
+        GenUiAppCheck.Result refused = checker().check(RAE, folder(n, PLAIN), Map.of());
+        assertThat(refused.ok()).isFalse();
+        assertThat(refused.compiled()).as("the host's checks failed first: the compile never ran").isFalse();
+        assertThat(refused.toMap()).containsEntry("compiled", false);
+        assertThat(String.valueOf(refused.toMap().get("compiled_note"))).contains("not compiled");
+        GenUiAppCheck.Result ran = checker().check(ANA, folder(n, PLAIN), Map.of());
+        assertThat(ran.compiled()).isTrue();
+        assertThat(ran.toMap()).containsEntry("compiled", true).doesNotContainKey("compiled_note");
+        language = GenUiAppCheck.Language.NONE;
+        assertThat(String.valueOf(checker().check(ANA, folder(n, PLAIN), Map.of()).toMap().get("compiled_note"))).contains("no compiler");
+    }
+
+    @Test
+    void applicationPagesHoldTheGeneratedPathsTextLinkAndKindRules() {
+        String n = name();                                             // review S15 R1 3.6: RGK-130/134/135 on application pages, as the kit
+        String page = "pages/" + n + "-list.sutra.yaml";
+        assertThat(codes(checker().check(ANA, folder(n, "title: { id: \"'<script>x</script>'\" }\n" + PLAIN), Map.of()))).contains("RGK-130");
+        assertThat(checker().check(ANA, folder(n, PLAIN.replace("kind: table, rows: $.lim", "kind: table, rows: $.lim, link: { kind: trade, id: '@.ID' }")),
+                Map.of()).problems()).anyMatch(p -> p.code().equals("RGK-135") && p.file().equals(page));
+        assertThat(codes(checker().check(ANA, folder(n, PLAIN.replace("kind: table, rows: $.lim", "kind: table, rows: $.lim, link: { page: detail, args: { id: '@.ID' } }")),
+                Map.of()))).as("an application's route to its own page is allowed").doesNotContain("RGK-135");
+        assertThat(codes(checker().check(ANA, folder(n, PLAIN.replace("kind: table", "kind: bi.report")), Map.of())))
+                .as("a host kind this server knows is placed and pinned, as the folder's capability says").doesNotContain("RGK-134");
+    }
+
+    @Test
+    void theLadderRefusesAnElementCoreCoversAndAnElementNotOffered() {
+        layerWords.add("elements");                                    // review S15 R1 3.6: the ladder RGK-210 and RGK-211 on the server
+        String n = name();
+        String grid = "data:\n  lim: { table: limits }\npanels:\n  - id: g\n    kind: el.grid\n    props: { columns: [ { field: LIMIT } ], title: Limits }\n"
+                + "    data: { rows: lim }\n    alt: Limits\n";
+        assertThat(checker().check(ANA, folder(n, grid), Map.of()).problems()).anyMatch(p -> p.code().equals("RGK-210") && p.message().contains("kind: grid"));
+        String bound = grid.replace("    alt: Limits\n", "    alt: Limits\n    bind: { selection: picked }\n");
+        assertThat(codes(checker().check(ANA, folder(n, bound), Map.of()))).as("a bind climbs past Core").doesNotContain("RGK-210");
+        assertThat(GenUiAppPageRules.covered("el.chart", Map.of("props", Map.of("spec", Map.of("kind", "line", "x", "D"))))).isEqualTo("line");
+        assertThat(GenUiAppPageRules.covered("el.chart", Map.of("props", Map.of("spec", Map.of("kind", "sankey"))))).isNull();
+        assertThat(GenUiAppPageRules.covered("el.form", Map.of("props", Map.of("steps", List.of())))).isEqualTo("flow");
+        GenUiLayers layers = new GenUiLayers(layerWords, () -> new GenUiLayers.Sandbox(false, "none"), () -> signIn);
+        GenUiElementsSource source = GenUiElementsSource.read(GenUiElementsSourceTest.MANIFEST.toString(), List.of("el.test-dial"));
+        GenUiAppCheck withSource = new GenUiAppCheck(p -> Set.of("limit_use", "limits"), p -> Map.of("limits.propose", Map.of("module", "banking", "contract", "c2")),
+                () -> Map.of(), layers, language, GenUiAppFolder.Limits.defaults(), source);
+        assertThat(codes(withSource.check(ANA, folder(n, ELEMENTS), Map.of()))).as("el.wizard is not offered here").contains("RGK-211");
+        layerWords.remove("elements");
+        assertThat(codes(checker().check(ANA, folder(n, grid), Map.of()))).as("layer off: RGK-214 says it, no element rule").contains("RGK-214")
+                .doesNotContain("RGK-210", "RGK-211");
+    }
+
+    @Test
+    void aPageVersionIsAWholeNumber() {
+        String n = name();                                             // review S15 R1 2.4: version is taken as an integer only
+        Map<String, String> f = folder(n, PLAIN);
+        f.put("pages/" + n + "-list.sutra.yaml", f.get("pages/" + n + "-list.sutra.yaml").replace("version: 1", "version: \"1\""));
+        assertThat(codes(checker().check(ANA, f, Map.of()))).as("a quoted version names none").contains("RCH-2141");
+        f.put("pages/" + n + "-list.sutra.yaml", f.get("pages/" + n + "-list.sutra.yaml").replace("version: \"1\"", "version: 1.0"));
+        assertThat(codes(checker().check(ANA, f, Map.of()))).as("a decimal version names none").contains("RCH-2141");
+    }
+
+    @Test
     void rejectWithdrawRetireAndDelete() {
         GenUiApps apps = apps();
         String n = name();

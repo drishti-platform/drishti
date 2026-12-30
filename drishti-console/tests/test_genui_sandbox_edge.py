@@ -111,6 +111,37 @@ def test_without_a_known_sandbox_the_console_is_itself(client, backend, monkeypa
         client.app.state.sandbox_status = {}
 
 
+def test_until_the_status_is_known_every_request_is_503_never_the_console(client, backend, monkeypatch):
+    """Review S15 R1 6.8: before the first status answer the sandbox host cannot be told from the console's, so nothing is the console's."""
+    asked = []
+
+    async def down(ident):
+        asked.append(ident)
+        raise ConnectionError("the server is not up")
+    monkeypatch.setattr(backend, "sandbox_status", down, raising=False)
+    client.app.state.sandbox_status = {}
+    try:
+        for host in ("https://sbx.example.test", "http://testserver"):
+            for path in ("/", "/static/js/drishti_app.js", "/pyodide/314.0.7/pyodide.mjs", "/frame/v1/" + TOKEN):
+                r = client.get(host + path)
+                assert r.status_code == 503 and r.text.startswith("SANDBOX-503"), (host, path)
+        assert asked, "the first request asks the server at once"
+        assert client.post("/launcher/stop").status_code != 503            # the launcher's stop is always passed
+
+        async def none(ident):
+            from core.backend import BackendError
+            raise BackendError(404, "DRS-404", "not found")
+        monkeypatch.setattr(backend, "sandbox_status", none, raising=False)
+        client.app.state.sandbox_status = {}
+        assert client.get("/").status_code != 503                          # no such route: known, no sandbox, the console is itself
+        assert "frame-src 'self';" in client.get("/").headers["content-security-policy"]
+        monkeypatch.setattr(backend, "sandbox_status", down, raising=False)
+        client.app.state.sandbox_status = {**client.app.state.sandbox_status, "next": 0.0}
+        assert client.get("/").status_code != 503                          # a later failure keeps the known answer
+    finally:
+        client.app.state.sandbox_status = {}
+
+
 def test_the_page_policy_names_the_sandbox_frames_only_while_its_status_is_ok(client, sandbox_on):
     csp = client.get("/").headers["content-security-policy"]
     assert f"frame-src 'self' {SANDBOX}/frame/;" in csp

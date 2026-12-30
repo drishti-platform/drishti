@@ -17,6 +17,16 @@
 
 ## 2.9.11.i15 (unreleased)
 
+- **GenUI applications, review S15 R1 (section 2 and the server half of 3.6).** One Elements source: the kind manifest named by
+  `drishti.genui.elements.manifest`, held to `drishti.genui.elements.offered`, read once by Rachana's reader; the compiler and the tools' card
+  read the same object, so a kind not offered does not compile (`RCH-2021`). The bridge keeps a page's compiled form under the compile's stamp
+  (modules, contracts, manifest) and never keeps a null; the page view judges the layers at every draw (`RGK-214`); a nesting that overflows the
+  compiler is `RCH-2001`, and a page's `version` is a whole number only; staged tables hold a row budget per node
+  (`drishti.genui.code.bridge.max-staged-rows`, default 100000; `max-rows` default 20000) and two first reads stage once; `compiled` is true only
+  when the compile ran; one's own draft sent again with a newer base takes that base; application pages hold `RGK-130`, `RGK-134`, `RGK-135`
+  (page routes allowed), `RGK-211` and the ladder `RGK-210`. In the console, application names and version hashes are matched before any call
+  to the server, and the sandbox host filter answers `503` until the sandbox status is known.
+
 - **An approved application can ship in a module.** An approver exports the approved version as a folder (its files, the lock, a review
   record of who proposed and decided, never a row; code bundles by hash), `drishti.py module app-add` puts it into a module's `apps/<name>/`
   and names it in `apps:` of `module.yaml`, and the one module packager packs it. Every installation then serves it with the AI layer off,

@@ -91,4 +91,71 @@ class GenUiSandboxReadsTest {
                 .satisfies(e -> assertThat(((SandboxData.Refused) e).code()).isEqualTo("BR-413"));
         assertThat(small.kept()).isZero();
     }
+
+    @Test
+    void theStagedTablesHoldARowBudgetTogetherTheOldestGoingFirst() {
+        SandboxReads reads = new SandboxReads(16, 30_000, 20_000, 25_000, now::get);       // review S15 R1 2.5: a total-rows budget per node
+        reads.window(source, "a", "t", 0, 1);
+        reads.window(source, "b", "t", 0, 1);
+        assertThat(reads.kept()).isEqualTo(2);
+        assertThat(reads.keptRows()).isEqualTo(2L * ROWS);
+        reads.window(source, "c", "t", 0, 1);
+        assertThat(reads.kept()).as("three tables of 10K pass 25K: the oldest goes").isEqualTo(2);
+        assertThat(reads.keptRows()).isLessThanOrEqualTo(25_000);
+        reads.window(source, "c", "t", 0, 1);
+        reads.window(source, "b", "t", 0, 1);
+        assertThat(staged.get()).as("the two newest are still kept").isEqualTo(3);
+        reads.window(source, "a", "t", 0, 1);
+        assertThat(staged.get()).as("the oldest was dropped").isEqualTo(4);
+        SandboxReads tight = new SandboxReads(16, 30_000, 20_000, ROWS - 1, now::get);
+        tight.window(source, "a", "t", 0, 1);
+        assertThat(tight.kept()).as("a table past the whole budget is answered, never kept").isZero();
+        assertThat(tight.keptRows()).isZero();
+    }
+
+    @Test
+    void twoFirstReadsOfOneKeyStageOnce() throws Exception {
+        java.util.concurrent.CountDownLatch inside = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.CountDownLatch release = new java.util.concurrent.CountDownLatch(1);
+        SandboxReads.Source<String> slow = new SandboxReads.Source<>() {
+            @Override
+            public String version(String who, String table) {
+                return table + "|" + who;
+            }
+
+            @Override
+            public SandboxReads.Staged read(String who, String table) {
+                staged.incrementAndGet();
+                inside.countDown();
+                try {
+                    release.await();
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+                return new SandboxReads.Staged(List.of("n"), List.of(List.of(1), List.of(2)));
+            }
+        };
+        SandboxReads reads = new SandboxReads(16, 30_000, 20_000, 100_000, now::get);
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(2);
+        try {
+            java.util.concurrent.Future<SandboxData.Rows> first = pool.submit(() -> reads.window(slow, "ana", "t", 0, 10));
+            inside.await();
+            java.util.concurrent.Future<SandboxData.Rows> second = pool.submit(() -> reads.window(slow, "ana", "t", 0, 10));
+            Thread.sleep(100);                                   // the second is waiting on the first's staging
+            release.countDown();
+            assertThat(first.get().total()).isEqualTo(2);
+            assertThat(second.get().total()).isEqualTo(2);
+        } finally {
+            pool.shutdownNow();
+        }
+        assertThat(staged.get()).as("one staging for two first reads").isEqualTo(1);
+    }
+
+    @Test
+    void aRefusedStagingIsSharedAndNotKept() {
+        SandboxReads small = new SandboxReads(16, 30_000, ROWS - 1, 100_000, now::get);
+        assertThatThrownBy(() -> small.window(source, "a", "t", 0, 1)).isInstanceOf(SandboxData.Refused.class);
+        assertThatThrownBy(() -> small.window(source, "a", "t", 0, 1)).as("asked again, not remembered as staging").isInstanceOf(SandboxData.Refused.class);
+        assertThat(staged.get()).isEqualTo(2);
+    }
 }

@@ -141,6 +141,26 @@ def test_the_shell_lists_the_pages_and_says_when_the_server_draws_none(client, b
     assert client.get("/genui/apps/no-such-app").status_code == 404 and client.get("/genui/apps/Bad_Name").status_code == 404
 
 
+def test_names_and_hashes_are_matched_before_any_server_call_whoever_handed_them(client, backend, monkeypatch):
+    from routes import genui_app_routes as r
+    for bad in ("..", "%2e%2e", "a/../b", "Bad_Name", ""):
+        with pytest.raises(ValueError):
+            r._app(bad)
+    with pytest.raises(ValueError):
+        r._app(APP, "../" + "a" * 61)
+    assert r._app(APP, NEW) == f"/genui/apps/{APP}/versions/{NEW}" and r._hash("..") is None and r._hash(NEW) == NEW
+    calls = []
+    serve(backend, monkeypatch, calls)
+    global DIFF
+    saved = DIFF
+    DIFF = {**saved, "from": "../../admin"}                                 # a server answer naming no version is never followed
+    try:
+        assert review(client).status_code == 200
+    finally:
+        DIFF = saved
+    assert all(".." not in path for _, path, _, _ in calls)
+
+
 def test_a_preview_of_a_proposal_is_marked_not_reviewed_and_carries_only_the_servers_view(client, backend, monkeypatch):
     serve(backend, monkeypatch, [], view={"panels": [], "layout": {}})
     page = client.get(f"/genui/apps/{APP}?version={NEW}")

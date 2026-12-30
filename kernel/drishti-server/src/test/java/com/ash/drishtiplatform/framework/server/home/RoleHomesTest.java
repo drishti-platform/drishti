@@ -142,7 +142,8 @@ class RoleHomesTest {
     void aRoleOpensItsHomeAndOnlyItsHome(String role, String home) {
         HomeCatalogue c = catalogue();
         List<HomeDefinition> offered = c.offered(new Principal("u", List.of(role)), false, m -> true, m -> true);
-        assertEquals(List.of(home), offered.stream().map(HomeDefinition::name).toList());
+        // the role's Home, then the module's own Home (market_data) everyone with the module is offered
+        assertEquals(home.equals("market_data") ? List.of(home) : List.of(home, "market_data"), offered.stream().map(HomeDefinition::name).toList());
         assertEquals(home, c.start(offered, "").orElseThrow().name());
         assertEquals(home, c.start(offered, "no-such-home").orElseThrow().name(), "a choice the person is not offered falls back to the role's Home");
     }
@@ -151,7 +152,10 @@ class RoleHomesTest {
     void anAdministratorOpensEveryHomeAndAnUnknownRoleNone() {
         HomeCatalogue c = catalogue();
         assertEquals(4, c.offered(new Principal("a", List.of("admin")), true, m -> true, m -> true).size());   // the four stock Homes
-        assertTrue(c.offered(new Principal("x", List.of("viewer")), false, m -> true, m -> true).isEmpty());
+        assertEquals(List.of("market_data"), c.offered(new Principal("x", List.of("viewer")), false, m -> true, m -> true).stream()
+                .map(HomeDefinition::name).toList(), "a role no Home names: the module's own Homes only");
+        assertTrue(c.offered(new Principal("x", List.of("viewer")), false, m -> !m.equals("market_data"), m -> true).isEmpty(),
+                "a person the module is not offered to: none");
     }
 
     @Test

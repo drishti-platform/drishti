@@ -100,4 +100,31 @@ class LensOfferTest {
         assertThat(o.problems().get(0)).contains("lens 'research' is not offered", "module it needs is off", "Fix:");
         assertThat(o.problems().get(1)).contains("lens 'nosuch' is not offered", "no lens file", "Fix:");
     }
+
+    /**
+     * A site's or a distribution's list wins: a module's own lens (sa_cva_py's sa_cva_py.yaml) that the list leaves out is not offered, though
+     * its module is on (a direct /lens/sa_cva_py then answers as for any lens the server does not offer: DRS-4023); a list naming it offers it;
+     * with no list (the default word) every lens of the modules that are on is offered, as before.
+     */
+    @Test
+    void theListWinsOverAModulesOwnLens() {
+        java.util.Map<String, String> files = java.util.Map.of("risk", "banking", "sa_cva_py", "sa_cva_py", "sa_ccr_py", "sa_ccr_py");
+        LensOffer.Catalogue c = new LensOffer.Catalogue() {
+            public List<String> offered() { return List.of(); }
+            public boolean declared(String name) { return false; }
+            public List<String> files() { return new java.util.TreeSet<>(files.keySet()).stream().toList(); }
+            public boolean fileModuleOn(String name) { return files.containsKey(name); }
+            public boolean offDefault(String name) { return false; }
+        };
+        LensOffer left = LensOffer.of(List.of("risk"), c);
+        assertThat(left.names()).containsExactly("risk");
+        assertThat(left.problems()).isEmpty();
+        assertThat(left.hidden()).containsExactly("sa_ccr_py", "sa_cva_py");          // told (the doors check warns), never offered
+        LensOffer named = LensOffer.of(List.of("risk", "sa_cva_py", "sa_ccr_py"), c);
+        assertThat(named.names()).containsExactly("risk", "sa_cva_py", "sa_ccr_py");
+        assertThat(named.hidden()).isEmpty();
+        LensOffer def = LensOffer.of(List.of("default"), c);
+        assertThat(def.names()).containsExactlyInAnyOrder("risk", "sa_cva_py", "sa_ccr_py");
+        assertThat(def.hidden()).isEmpty();
+    }
 }

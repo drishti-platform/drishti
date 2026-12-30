@@ -104,9 +104,15 @@ public class SettingsController {
                     }
                     next.put("locale", v.asText());
                 }
-                case "lens", "homeLanding" -> {          // the edition a person opened as a lens; their choice of an edition's landing (LENSES.md 8)
+                case "lens" -> {                         // the edition a person opened as a lens (a module's lens is named like its module: sa_cva_py)
+                    if (!com.ash.drishtiplatform.framework.module.runtime.HomeIds.isValid(v.asText())) {
+                        throw bad("lens is a lens name: " + com.ash.drishtiplatform.framework.module.runtime.HomeIds.MESSAGE);
+                    }
+                    next.put(e.getKey(), v.asText());
+                }
+                case "homeLanding" -> {                  // their choice of an edition's landing (LENSES.md 8)
                     if (!v.asText().matches("[a-z0-9][a-z0-9-]{0,63}")) {
-                        throw bad(e.getKey() + " is an edition or landing name (lower-case letters, digits and dashes)");
+                        throw bad(e.getKey() + " is a landing name (lower-case letters, digits and dashes)");
                     }
                     next.put(e.getKey(), v.asText());
                 }

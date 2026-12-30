@@ -26,11 +26,19 @@ import java.util.Set;
  * lens of the modules that are on (a lens file {@code config/lenses/<module>/<lens>.yaml} whose module is on, offered by the registry when
  * it declares the lens, and not marked {@code offered-by-default: false} in that file). A lens named that cannot be offered never stops
  * the start: it is left out, and each one is a problem in words (why, and how to fix it) for the start-up log (ERROR) and Admin → Health.
+ * The list wins: a lens of a module that is on, which the list leaves out, is not offered; it is told in {@code hidden} (the doors check
+ * shows it as a warning), never offered behind the list's back.
  *
  * @param names    the lenses offered, in order, each once
  * @param problems one line per lens named that is not offered
+ * @param hidden   the lenses the default word would offer that the list leaves out, in name order (empty when the list holds the word)
  */
-public record LensOffer(List<String> names, List<String> problems) {
+public record LensOffer(List<String> names, List<String> problems, List<String> hidden) {
+
+    /** The lenses offered and the problems, nothing hidden. */
+    public LensOffer(List<String> names, List<String> problems) {
+        this(names, problems, List.of());
+    }
 
     /** The value of {@code drishti.lenses} that means "the lenses of the modules that are on" (application.yaml's default). */
     public static final String DEFAULT_WORD = "default";
@@ -91,6 +99,8 @@ public record LensOffer(List<String> names, List<String> problems) {
                         + " or leave drishti.lenses at 'default' (the lenses of the modules that are on)");
             }
         }
-        return new LensOffer(List.copyOf(out), List.copyOf(problems));
+        // what the list leaves out of the lenses the default word would offer: told, not offered
+        List<String> hidden = c.files().stream().filter(n -> !out.contains(n) && c.fileModuleOn(n) && available(n, c) && !c.offDefault(n)).toList();
+        return new LensOffer(List.copyOf(out), List.copyOf(problems), hidden);
     }
 }

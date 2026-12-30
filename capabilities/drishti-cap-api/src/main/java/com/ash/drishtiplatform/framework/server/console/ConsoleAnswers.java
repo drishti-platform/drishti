@@ -195,6 +195,11 @@ public class ConsoleAnswers {
         dist.putAll(ConsoleDistribution.of(d, n -> ConsoleDistribution.resolvedLens(env, n), edition.lensNames(),
                 com.ash.drishtiplatform.framework.packs.edition.EditionEnvironmentPostProcessor.featureMapping(
                         com.ash.drishtiplatform.framework.packs.distribution.Distributions.dir(env), "console")));
+        if (named == null && dist.get("lenses") instanceof Map<?, ?> l) {
+            @SuppressWarnings("unchecked")
+            Map<String, Object> lenses = (Map<String, Object>) l;
+            lenses.put("hidden", edition.lensesHidden());     // lenses of modules that are on which the list leaves out (the doors check warns)
+        }
         dist.put("about", named == null ? about : null);
         dist.put("own", named != null);
         doc.put("distribution", dist);

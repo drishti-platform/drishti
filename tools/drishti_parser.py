@@ -532,6 +532,18 @@ def build_parser(h) -> argparse.ArgumentParser:
     dr.add_argument("--expect", action="append", default=[], metavar="CHECK=VALUE", help="--acceptance: a figure to find instead of the declared one, "
                     "by the name the check prints (e.g. 'about version=1.2.3'); repeatable")
     dr.set_defaults(func=h.cmd_doctor, cmd=None)
+    do = groups.add_parser("doors", help="doors: open every door of every installed module (landing, Home, View as, layout, lens, menus, cards, words, "
+                           "playgrounds) as the administrator, an ordinary role and a person with no role; exit 1 on any red",
+                           description="The A-Z check of KERNEL_AND_MODULES.md, \"Doors\": a button, menu entry, command word or playground that does nothing is red. "
+                           "The other two people are short-lived check accounts it makes and removes (needs DRISHTI_TOKEN_SECRET).",
+                           formatter_class=argparse.RawDescriptionHelpFormatter,
+                           epilog="examples:\n  drishti.py doors\n  drishti.py doors --console http://127.0.0.1:17480 --server http://127.0.0.1:18480 --json doors.json")
+    do.add_argument("--console", metavar="URL", help="the console (default http://127.0.0.1:<console.server.port of the settings files, else 17480>)")
+    do.add_argument("--server", metavar="URL", help="the server (default DRISHTI_SERVER, else http://127.0.0.1:<server.port, else 18480>)")
+    do.add_argument("--role", default="", help="the ordinary role of the second person (default DRISHTI_DOORS_ROLE, else the first of risk-manager, market-risk, analyst, viewer)")
+    do.add_argument("--measure", action="append", default=[], metavar="MEASURE", help="also open PLAY <MEASURE> (repeatable)")
+    do.add_argument("--json", metavar="FILE", help="write the whole doors table here")
+    do.set_defaults(func=h.cmd_doors, cmd=None)
     # bi (Rupaka phase 1) ------------------------------------------------------------------------------------
     bi = group("bi", "Business intelligence (Rupaka) over REST: workspaces and the catalogue, as the token's user sees them (a write needs the bi:write scope)")
     srv_b = server_parent()

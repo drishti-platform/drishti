@@ -39,12 +39,35 @@
 
   function homeQuery() { return data && data.home ? '?home=' + encodeURIComponent(data.home) : ''; }   // the actions change the Home on the page (a module's landing is /home/<id>)
 
-  function send(action, panel, keys, unnamed) {
-    return fetch(drishti_url('/api/home/state' + (unnamed ? '' : homeQuery())), {
+  /* A refused action is SAID: the server's sentence in the page's notice row (a refusal is never swallowed into "nothing happens"). */
+  var notice = root.querySelector('[data-home-notice]');
+  function say(text) {
+    if (!notice) { return; }
+    notice.textContent = text || '';
+    notice.hidden = !text;
+  }
+  function answered(what) {
+    return function (r) {
+      if (r.ok) { say(''); return r.json(); }
+      return r.json().catch(function () { return {}; }).then(function (b) {
+        if (what) { say(what + ' was refused: ' + ((b && (b.detail || b.message)) || ('HTTP ' + r.status))); }
+        return null;
+      });
+    };
+  }
+  function failed(what) { return function () { if (what) { say(what + ' did not reach the server: try again'); } return null; }; }
+
+  function post(query, body, what) {
+    return fetch(drishti_url('/api/home/state' + query), {
       method: 'POST', credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf() },
-      body: JSON.stringify({ action: action, panel: panel || '', keys: keys || [] })
-    }).then(function (r) { return r.ok ? r.json() : null; });
+      body: JSON.stringify(body)
+    }).then(answered(what), failed(what));
+  }
+
+  function send(action, panel, keys, unnamed) {
+    var what = action === 'viewas' ? 'View as ' + (panel || 'your own Home') : action === 'visited' ? '' : 'The action ' + action;   // the visit mark is the page's own: never a notice
+    return post(unnamed ? '' : homeQuery(), { action: action, panel: panel || '', keys: keys || [] }, what);
   }
 
   /* "View as" picks the Home this page shows: sent with no Home named, and a module's landing address (/home/<id>, which names its Home) becomes
@@ -77,11 +100,7 @@
     });
   }
   function fetchLayout(variant, home) {
-    return fetch(drishti_url('/api/home/state' + homeQuery()), {
-      method: 'POST', credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf() },
-      body: JSON.stringify({ action: 'layout', panel: variant, keys: [home] })
-    }).then(function (r) { return r.ok ? r.json() : null; }).then(again);
+    return post(homeQuery(), { action: 'layout', panel: variant, keys: [home] }, 'The ' + variant + ' layout').then(again);
   }
 
   /* One row of Drishti Elements buttons (a button group); an empty list hides the row. */
@@ -169,7 +188,7 @@
         method: 'PUT', credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf() },
         body: JSON.stringify({ home: pick.value })
-      }).then(function (r) { if (r.ok) { g.location.href = drishti_url('/home'); } });
+      }).then(answered('Choosing ' + pick.value + ' as your Home'), failed('Choosing your Home')).then(function (x) { if (x) { g.location.href = drishti_url('/home'); } });
     });
   }
 

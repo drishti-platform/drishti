@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""The console's module-id prefix rule (core/module_api.py) is the kernel's rule (kernel ModuleIds.java, checked in tools/test_module_id_rule.py):
+"""The console's module-id rule (core/ids.py, which core/module_api.py's prefix rule uses) is the kernel's rule (kernel ModuleIds.java, checked in tools/test_module_id_rule.py):
 the check lives here, on the console's side, so no tool names a path inside the console (the console boundary guard, rule 4)."""
 import re
 import sys
@@ -24,9 +24,9 @@ import test_module_id_rule as rule  # noqa: E402  (the one definition of the ker
 
 
 def test_the_console_prefix_rule_matches_the_kernel_rule():
-    src = (HERE.parent / "core" / "module_api.py").read_text(encoding="utf-8")
-    m = re.search(r'^_PREFIX = re\.compile\(r"([^"]+)"\)', src, re.M)
-    assert m, "module_api._PREFIX not found"
+    src = (HERE.parent / "core" / "ids.py").read_text(encoding="utf-8")
+    m = re.search(r'^MODULE_ID = re\.compile\(r"([^"]+)"\)', src, re.M)
+    assert m, "ids.MODULE_ID not found"
     console = re.compile(m.group(1))
     java = re.compile(rule.java_pattern())
     for s in rule.SAMPLES_OK + rule.SAMPLES_BAD:

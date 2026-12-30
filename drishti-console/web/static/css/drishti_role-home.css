@@ -36,6 +36,7 @@
 .role-home [data-role-home-view] { min-height: 40vh; }
 @media (max-width: 639.98px) { .role-home { padding: 12px 16px; } }
 .home-viewas, .home-hidden { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 12px; }
-.home-viewas[hidden], .home-hidden[hidden] { display: none; }
+.home-viewas[hidden], .home-hidden[hidden], .home-notice[hidden] { display: none; }
+.home-notice { margin: 0 0 12px; }
 .home-viewas-label, .home-hidden-label { font-size: var(--d-fs-13_6); opacity: 0.75; }
 .home-viewas .di-button-group, .home-hidden .di-button-group { display: flex; flex-wrap: wrap; gap: 6px; }          /* a phone wraps the buttons rather than scrolling the page */

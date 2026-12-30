@@ -72,6 +72,11 @@ WHAT_WORD = "WHAT"        # a reserved command word: the Knowledge pages and the
 HELP_WORD = "HELP"        # a reserved command word: Help; HELP <WORD> that command's page, HELP KEYS the keys and commands (core/help_words.py)
 DATAMAP_WORD = "DATAMAP"  # a reserved command word: the data map, the packs' kinds and joins (routes/datamap_routes.py)
 ADMIN_WORD = "ADMIN"       # a reserved command word: the Admin pages by command (a lens whose bar draws no Admin menu: Drishti Trading)
+#: Kernel words that open a kernel page: what a Home's panels, cards and alerts run (LOADS, HEALTH ...), Java or Python module alike. Each is a
+#: word, its page and whether only an administrator opens it (anyone else is told so on the command line). ``LOADS <kind>`` names the kind.
+PAGE_WORDS = {"HEALTH": ("/admin/health", True), "LOADS": ("/admin/loads", True), "FEEDS": ("/admin/loads/feeds", True),
+              "ALERTS": ("/alerts", False), "APPROVALS": ("/approvals", False), "MODULES": ("/modules", False)}
+PLAY_WORD = "PLAY"          # the kernel's playground word: PLAY <MEASURE> (play_redirect); a module's own PLAY (Banking's PLAY VAR <scope>) still answers the rest
 EXPORT_WORDS = ("EXPORT", "DATA")   # reserved command words: Export data, every dataset and a day's download (routes/data_routes.py); DATA is the older alias
 BI_WORDS = ("BI", "RUPAKA")   # reserved command words: the BI page, RUPAKA being the older alias (a pack cannot define a mnemonic with either name)
 
@@ -136,6 +141,8 @@ async def run_go(request: Request, q: str, confirmed: bool):
         if not confirmed and module_word_routes.changes_state(typed):      # a GET never changes state: show the command and ask
             return render(request, "terminal/confirm.html", command=typed, q=q, screen="confirm")
         return await module_word_routes.word_redirect(request, typed)
+    if head == PLAY_WORD and (to_play := play_redirect(request, typed)) is not None:   # PLAY <MEASURE>: the kernel's word, any module's playground
+        return to_play
     if (gone := _modules.typed_refusal(typed)) is not None:        # a function whose module is off, switched off or not the person's
         return RedirectResponse(f"/t?error={quote(gone)}", status_code=303)   # (KERNEL_AND_MODULES.md): "VRES is not available to you: ..."
     if (hosted := request.app.state.module_parts.word(head)) is not None and hosted[1].page and _modules.module_on(hosted[0].id):
@@ -176,6 +183,8 @@ async def run_go(request: Request, q: str, confirmed: bool):
         return RedirectResponse("/datamap" + (f"?q={quote(rest)}" if rest else ""), status_code=303)
     if words and words[0].upper() == ADMIN_WORD:                   # reserved too: ADMIN the first Admin page kept; ADMIN <page> that page
         return admin_redirect(request, ed, words[1:])
+    if words and words[0].upper() in PAGE_WORDS:                   # reserved too: a kernel page by its word (HEALTH, LOADS [kind], ALERTS ...)
+        return page_word_redirect(request, words[0].upper(), words[1:])
     if words and words[0].upper() in EXPORT_WORDS:                 # reserved too: EXPORT (or DATA) Export data; EXPORT <dataset> [date] it on that dataset
         rest = " ".join(words[1:])
         return RedirectResponse("/data" + (f"?q={quote(rest)}" if rest else ""), status_code=303)
@@ -184,6 +193,8 @@ async def run_go(request: Request, q: str, confirmed: bool):
         return to_module
     if ed.word_on("PIVOT") and (to_pivot := pivot_redirect(typed)) is not None:        # PIVOT [table | @owner/name]: the pivot screen (pivot_routes.py)
         return to_pivot
+    if head == PLAY_WORD:                                          # PLAY <MEASURE> nothing opens: the playgrounds there are, never a word search
+        return RedirectResponse("/playgrounds" + (f"?missing={quote(typed.split()[1].upper())}" if len(typed.split()) > 1 else ""), status_code=303)
     if _SEARCH.match(q.replace("<GO>", "")):
         return RedirectResponse(f"/s?q={quote(q.replace('<GO>', '').strip())}", status_code=303)
     try:
@@ -192,6 +203,8 @@ async def run_go(request: Request, q: str, confirmed: bool):
         text = q.replace("<GO>", "").strip()
         if e.code == "DRS-1016":            # a command an administrator turned off (Admin -> Functions): "not active", whatever was typed after it
             return render(request, "terminal/missing.html", status_code=403, kind=(e.extra or {}).get("kind", ""), id=text, error=e, embed=False)
+        if e.status == 403:                 # a command the person may not open (DRS-5002 "... may not open trade entities"): said, never a word search
+            return RedirectResponse(f"/t?error={quote(f'{e.code} {e.detail}'.strip())}", status_code=303)
         if e.code in ("DRS-4021", "DRS-4022"):  # a range after an entity that cannot be read (TRD 1000001 -5): say so, with what to type
             return RedirectResponse(f"/t?error={quote(f'{e.code} {e.detail}')}", status_code=303)
         if len(text.split()) >= 2:          # not a command: perhaps plain words ("live trades over 5m"); show what they mean
@@ -208,6 +221,44 @@ async def run_go(request: Request, q: str, confirmed: bool):
     if hist:
         return RedirectResponse(f"/v/{r['ref']['kind']}/{quote(r['ref']['id'])}/history?{hist}", status_code=303)
     return RedirectResponse(f"/v/{r['ref']['kind']}/{quote(r['ref']['id'])}", status_code=303)
+
+
+def playgrounds(request: Request) -> list[dict]:
+    """The playgrounds this person may open, by measure: each module drawn for them (core/menus.py shown_parts) and each route it declares
+    a playground (``playground:`` of plugin.yaml, or the older word ``<MEASURE>PLAY``), the first module by id when two name a measure."""
+    from core import menus
+    out: dict[str, dict] = {}
+    for p in menus.shown_parts(request):
+        for measure, route in p.playgrounds():
+            out.setdefault(measure, {"measure": measure, "module": p.id, "title": route.title, "address": route.url(p.id), "word": route.function})
+    return sorted(out.values(), key=lambda x: x["measure"])
+
+
+def play_redirect(request: Request, typed: str):
+    """``PLAY <MEASURE>`` to the playground of that measure (``PLAY SACVA``, ``PLAY SACCR``), else None (a module's own PLAY handles the rest:
+    PLAY VAR <scope>). ``PLAY`` alone with no module owning the word: the playgrounds there are."""
+    words = typed.split()
+    if len(words) == 1:
+        return None if request.app.state.module_parts.word(PLAY_WORD) is not None else RedirectResponse("/playgrounds", status_code=303)
+    if len(words) != 2:
+        return None                     # PLAY <MEASURE> <scope>: the module's own PLAY keeps its scope
+    hit = next((g for g in playgrounds(request) if g["measure"] == words[1].upper()), None)
+    return RedirectResponse(hit["address"], status_code=303) if hit else None
+
+
+@router.get("/playgrounds")
+async def playgrounds_page(request: Request, missing: str = ""):
+    """The playgrounds the person may open (``PLAY`` with nothing to open, or a measure no module has): each measure, its page and its words."""
+    return render(request, "terminal/playgrounds.html", playgrounds=playgrounds(request), missing=missing[:32].upper(), screen="playgrounds")
+
+
+def page_word_redirect(request: Request, word: str, rest: list[str]):
+    """A kernel page word (``PAGE_WORDS``): its page, ``LOADS <kind>`` with the kind; an administrator's page is said to be one to anyone else."""
+    path, admin_only = PAGE_WORDS[word]
+    me = getattr(request.state, "identity", None)
+    if admin_only and (me is None or not me.is_admin):
+        return RedirectResponse(f"/t?error={quote(f'{word} is for administrators: ask your administrator')}", status_code=303)
+    return RedirectResponse(path + (f"?kind={quote(rest[0])}" if word == "LOADS" and rest else ""), status_code=303)
 
 
 def admin_redirect(request: Request, ed, rest: list[str]):

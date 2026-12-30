@@ -34,13 +34,15 @@ from typing import Any
 
 from core import engines as _engines
 from core import modules as _modules
+from core.ids import MODULE_ID_CHARS as _MODULE_ID_CHARS
 from core.config import is_file_path
 
 LOG = logging.getLogger("drishti.console.edition")
 LENS_HEADER = "X-Drishti-Lens"                       # the server's EditionContext.HEADER: the person's lens, on every backend call
 _lens: contextvars.ContextVar[str | None] = contextvars.ContextVar("drishti_lens", default=None)
 
-WORDS = ("BI", "RUPAKA", "FORM", "FUNC", "WHAT", "DATAMAP", "DATA", "EXPORT", "PIVOT", "MODULE", "HELP")
+WORDS = ("BI", "RUPAKA", "FORM", "FUNC", "WHAT", "DATAMAP", "DATA", "EXPORT", "PIVOT", "MODULE", "HELP",
+         "HEALTH", "LOADS", "FEEDS", "ALERTS", "APPROVALS", "MODULES")   # the last six: kernel pages (routes/terminal_routes.py PAGE_WORDS)
 #: A command word and the switch it shares: EXPORT (Export data) is switched by an edition's DATA, its older name, kept as an alias.
 WORD_SWITCH = {"EXPORT": "DATA"}
 
@@ -58,7 +60,7 @@ FEATURE_PATHS = {"bi": ("/bi", "/admin/bi"), "forms": ("/forms", "/form/"), "dat
 
 # The landings' page (LENSES.md › The design): each edition names its own (home.template, home.titles); a file that names none keeps
 # the first edition's, as before 2.9.7. Only templates under home/ named *_landing.html are taken.
-_LANDING_TEMPLATE = re.compile(r"(?:home/|[a-z0-9-]+:)[a-z0-9_]+_landing\.html")
+_LANDING_TEMPLATE = re.compile(r"(?:home/|" + _MODULE_ID_CHARS + r":)[a-z0-9_]+_landing\.html")   # <module id>:<page>
 DEFAULT_LANDING_TEMPLATE = "landing.html"       # the product's Home: the Risk and Trading landings are retired (role Homes, 2026-12-01)
 DEFAULT_LANDING_TITLES = {"desk": "Risk desk", "command": "Command first", "map": "Risk map"}
 
@@ -307,7 +309,8 @@ class Edition:
         """An optional role Home the lens opens on ``/home`` for a person with no start Home of their own (``home.home``); None when it names none.
         The lens's own landing is still what ``/`` shows: the role Homes are opt-in (Your Home, the Home picker)."""
         h = str(self._get("home.home") or "") if self.active else ""
-        return h if re.fullmatch(r"[a-z][a-z0-9-]{1,63}", h) else None
+        from core.ids import home_id
+        return h if home_id(h) else None
 
     @property
     def landing(self) -> str:

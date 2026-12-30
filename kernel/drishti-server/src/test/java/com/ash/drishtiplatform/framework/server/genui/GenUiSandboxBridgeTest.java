@@ -150,7 +150,7 @@ class GenUiSandboxBridgeTest {
         GenUiLayers layers = new GenUiLayers(List.of("sutra", "code"), () -> new GenUiLayers.Sandbox(true, null), () -> true);
         Map<String, Map<String, String>> pins = Map.of("var-limit.explain-breach", Map.of("module", "banking", "contract", "c1"),
                 "var-limit.request-increase", Map.of("module", "banking", "contract", "c2"));
-        return new GenUiAppCheck(p -> Set.of("limits"), p -> pins, Map::of, layers, COMPILES, GenUiAppFolder.Limits.defaults());
+        return new GenUiAppCheck(p -> Set.of("limits"), p -> pins, Map::of, layers, COMPILES, GenUiAppFolder.Limits.defaults()).storable(GenUiAppStoreTest.SITE_ROLES);
     }
 
     static String bundleName(String script) {
@@ -730,6 +730,37 @@ class GenUiSandboxBridgeTest {
         assertThatThrownBy(() -> real.publish(ANA, bom, declaration(bundleName(bom)))).isInstanceOf(GenUiException.class).hasMessageContaining("byte-order mark");
     }
 
+    /**
+     * RGK-212 (review S15 R1, rint 119c0e01): the application check reads the ladder from Rachana's check_code report of the panel's stored
+     * bundle; a bundle that draws without interaction is refused, one that hears an input event passes, one not stored is never judged.
+     */
+    @Test
+    void theLadderIsReadFromCheckCodesReport() {
+        CodeCheck installed = new com.ash.drishtiplatform.framework.server.genui.codecheck.CodeCheckConfiguration().codeCheck(settings());
+        SandboxService real = service(settings(), elementsFiles()::get, installed);
+        String still = "(function () {\n  drishti.read(\"rows\").then((r) => drishti.render(drishti.h(\"span\", {}, String(r.total))));\n  drishti.ready();\n})();\n";
+        String live = "(function () {\n  drishti.render(drishti.h(\"button\", { on: { click: () => drishti.emit(\"pick\", { name: \"a\" }) } }, \"pick\"));\n"
+                + "  drishti.ready();\n})();\n";
+        assertThat(real.publish(ANA, still, declaration(bundleName(still)))).containsEntry("ok", true);
+        assertThat(real.publish(ANA, live, declaration(bundleName(live)))).containsEntry("ok", true);
+        @SuppressWarnings("unchecked")
+        Map<String, Object> stillDecl = JSON.convertValue(declaration(bundleName(still)), Map.class);
+        CodeCheck.Result report = installed.check(still, stillDecl);
+        assertThat(report.ladder()).as("the adapter keeps the report's ladder and facts").isNotNull();
+        assertThat(report.facts()).containsKeys("inputEvents", "capture", "canvas", "measure", "interactive");
+        assertThat(report.declaration()).startsWith("sha256:");
+        GenUiAppCheck check = checker().ladder(GenUiConfiguration.ladder(GenUiSandboxBridgeTest::compiled, () -> installed, () -> new BundleStore(db(), now::get)));
+
+        GenUiAppCheck.Result refused = check.check(ANA, folder(name(), codePanel(bundleName(still))), Map.of());
+        assertThat(refused.ok()).isFalse();
+        assertThat(refused.problems()).singleElement().satisfies(p -> {
+            assertThat(p.code()).isEqualTo("RGK-212");
+            assertThat(p.message()).isEqualTo("code panel 'curve': " + report.ladder());
+        });
+        assertThat(check.check(ANA, folder(name(), codePanel(bundleName(live))), Map.of()).problems()).as("it hears a click").isEmpty();
+        assertThat(check.check(ANA, folder(name(), codePanel(bundleName("(function(){})();"))), Map.of()).problems()).as("not stored: not judged").isEmpty();
+    }
+
     /** The store's declaration hash is Rachana's one canonical form, whatever order the keys and the order-free lists come in. */
     @Test
     void theDeclarationHashIsRachanasCanonicalForm() {
@@ -865,5 +896,25 @@ class GenUiSandboxBridgeTest {
         assertThat(asked.get()).as("a null is asked again, never kept").isEqualTo(4);
         compiles.set(true);
         assertThat(panels.find(ANA, app, version, "list", "curve")).as("once it compiles again it is served").isPresent();
+    }
+
+    @Test
+    void theRealStampHoldsStillWhileNothingChangesSoTheCacheHits() {
+        // review S15 R2 1: the host builds a new ActionContracts at each call; the stamp is its content, so two calls give one stamp
+        GenUiAppCompiler real = GenUiAppCompiler.drishti(actions::rachanaContracts, GenUiElementsSource.none());
+        assertThat(actions.rachanaContracts()).isNotSameAs(actions.rachanaContracts());
+        assertThat(actions.rachanaContracts().names()).isNotEmpty();
+        assertThat(real.stamp()).isEqualTo(real.stamp()).matches("[0-9a-f]{64}");
+        assertThat(real.stamp()).as("the contracts are in it").isNotEqualTo(GenUiAppCompiler.drishti(com.ash.drishtiplatform.rachana.app.ActionContracts::empty,
+                GenUiElementsSource.none()).stamp());
+        java.util.concurrent.atomic.AtomicInteger asked = new java.util.concurrent.atomic.AtomicInteger();
+        CodePanels panels = new CodePanels(apps, (files, page) -> {
+            asked.incrementAndGet();
+            return compiled(files, page);
+        }, real::stamp);
+        for (int i = 0; i < 3; i++) {
+            assertThat(panels.find(ANA, app, version, "list", "curve")).isPresent();
+        }
+        assertThat(asked.get()).as("one compile under the real stamp").isEqualTo(1);
     }
 }

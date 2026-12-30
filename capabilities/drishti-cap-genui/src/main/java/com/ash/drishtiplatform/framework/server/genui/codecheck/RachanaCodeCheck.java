@@ -29,7 +29,8 @@ import java.util.Map;
  * The server's {@code check_code} (L3 contract 6.3 and 6.4): Rachana's one implementation ({@link CheckCode}), the same code the tools run
  * in the JavaScript build. It reads the render vocabulary the frames are served with ({@link SandboxFiles#VOCABULARY}), and Rachana's own copy
  * of the contract's file when the Elements files are not on the class path (then the sandbox is not healthy and nothing is served anyway).
- * A layer, never the boundary. Stateless; thread-safe.
+ * The report's facts, declaration hash and ladder ({@code RGK-212}, Rachana's one decision) are kept: the application check reads the ladder
+ * for a generated page's code panels. A layer, never the boundary. Stateless; thread-safe.
  */
 public final class RachanaCodeCheck implements CodeCheck {
 
@@ -59,7 +60,7 @@ public final class RachanaCodeCheck implements CodeCheck {
         CheckCode.Report r = CheckCode.check(scriptText, codePanel, maxBytes, vocabulary);
         List<Problem> problems = new ArrayList<>(r.problems().size());
         r.problems().forEach(p -> problems.add(new Problem(p.code(), p.line(), p.column(), p.message())));
-        return new Result(r.ok(), r.hash() == null ? "" : r.hash(), problems, r.facts());
+        return new Result(r.ok(), r.hash() == null ? "" : r.hash(), problems, r.facts(), r.declaration(), r.ladder());
     }
 
     /** The report with its facts (the ladder's {@code RGK-212} is decided from them), for callers that need more than the verdict. */

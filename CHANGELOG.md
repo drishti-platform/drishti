@@ -24,8 +24,11 @@
   compiler is `RCH-2001`, and a page's `version` is a whole number only; staged tables hold a row budget per node
   (`drishti.genui.code.bridge.max-staged-rows`, default 100000; `max-rows` default 20000) and two first reads stage once; `compiled` is true only
   when the compile ran; one's own draft sent again with a newer base takes that base; application pages hold `RGK-130`, `RGK-134`, `RGK-135`
-  (page routes allowed), `RGK-211` and the ladder `RGK-210`. In the console, application names and version hashes are matched before any call
-  to the server, and the sandbox host filter answers `503` until the sandbox status is known.
+  (page routes allowed), `RGK-211`, the ladder `RGK-210`, and `RGK-212` for a code panel whose stored bundle draws without interaction (read
+  from `check_code`'s report, whose facts, declaration hash and ladder the server's checker now keeps). Review S15 R2: an application's or a
+  page's `requires` that is not text is refused (`RCH-2140`, `RCH-2141`; a list was read as none and opened the page to all), and so is a
+  `requires` name no role can store; the compile's stamp is made from the action contracts' content, so a compiled page is kept. In the console, application names and version hashes are matched before any call
+  to the server, and the sandbox host filter answers `503` until the sandbox status is known (the stop and the liveness path `/healthz` excepted).
 
 - **The agent's tools on Drishti** (GENUI_GUIDE section 16). `GET /api/v1/genui/language` answers the card's facts for the caller:
   the usable layers, the offered Elements kinds, AI on or off, the limits. `GET /api/v1/genui/elements` and `/elements/{kind}` answer the

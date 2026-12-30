@@ -111,7 +111,7 @@ class GenUiAppPagesTest {
     GenUiApps apps() {
         GenUiLayers layers = new GenUiLayers(layerWords, () -> new GenUiLayers.Sandbox(true, null), () -> true);
         GenUiAppCheck check = new GenUiAppCheck(p -> Set.of("limit_use", "limits"), p -> Map.of("limits.propose", Map.of("module", "banking", "contract", "c2")),
-                () -> Map.of("bi.report", "k1"), layers, GenUiPromoteTest.COMPILES, GenUiAppFolder.Limits.defaults());
+                () -> Map.of("bi.report", "k1"), layers, GenUiPromoteTest.COMPILES, GenUiAppFolder.Limits.defaults()).storable(GenUiAppStoreTest.SITE_ROLES);
         return new GenUiApps(db(), now::incrementAndGet, rights, check);
     }
 

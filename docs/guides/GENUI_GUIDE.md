@@ -416,7 +416,11 @@ panel kind that is neither Core's, an Elements kind, `code` nor a host kind this
 (`RGK-135`; an application's `link: { page, args }` route to its own page is allowed), and, while the `elements` layer is usable, no Elements
 kind this server does not offer (`RGK-211`) and no element panel a Core kind covers (`RGK-210`, the ladder: an `el.grid`, `el.chart`,
 `el.graph` or `el.form` that sets only what `grid`, a chart kind, `graph`, `form` or `flow` says, with no `bind` and no `on`, names that kind).
-A page view judges the layers again at every draw: a layer switched off since the approval stops that page with `RGK-214`.
+A code panel whose stored bundle draws without interaction (no input event, `capture`, `canvas` or `measure`) is refused with `RGK-212`:
+the words are the `ladder` of Rachana's `check_code` report for that bundle and its stored declaration (a bundle not stored, or not passing
+the check, is not judged here). Storing a bundle is not affected.
+An application's `requires` is a list of permission names and a page's `requires` one name, each a permission a role can hold on this
+server (Admin, Roles); anything else is refused (`RCH-2140`, `RCH-2141`). A page view judges the layers again at every draw: a layer switched off since the approval stops that page with `RGK-214`.
 
 **Layers.** `drishti.genui.layers` lists what this site offers: `sutra` (always), `elements` (Elements kinds, `kind: el.<name>`), `code`
 (code panels in the sandbox). Default: `sutra` only. The Elements kinds come from one source: the kind manifest of Drishti Elements that

@@ -53,8 +53,7 @@ class GenUiGoldenAppTest {
 
     @Test
     void everyGoldenAppPassesCheckAppWithItsModulesRealContracts() throws IOException {
-        List<Path> modules = MODULES.stream().map(System::getenv).filter(w -> w != null && Files.isDirectory(Path.of(w))).map(Path::of).toList();
-        Assumptions.assumeTrue(!modules.isEmpty(), "no module folder named by " + MODULES);
+        List<Path> modules = modules();
         List<Path> blocks = new ArrayList<>(List.of(Path.of(TestRoots.repo(), "config", "ui-kit", "fragments")));
         assertThat(DrishtiRachana.loadBlocks(this, blocks)).as("the UI kit's blocks").isEmpty();
         Map<String, List<GenUiAppFolder.Problem>> refused = new TreeMap<>();
@@ -62,10 +61,7 @@ class GenUiGoldenAppTest {
             List<ActionContracts.Contract> contracts = contracts(module);
             GenUiAppCompiler compiler = new GenUiAppCompiler(() -> DrishtiRachana.current().grammar(), DrishtiRachana::compiler, kinds(),
                     () -> ActionContracts.of(contracts));
-            List<Path> apps;
-            try (Stream<Path> all = Files.list(module.resolve("examples/apps"))) {
-                apps = all.filter(Files::isDirectory).sorted().toList();
-            }
+            List<Path> apps = apps(module);
             assertThat(apps).as("golden applications of " + module).isNotEmpty();
             for (Path app : apps) {
                 List<GenUiAppFolder.Problem> problems = compiler.check(new Principal("ana", List.of("author")), files(app));
@@ -75,6 +71,65 @@ class GenUiGoldenAppTest {
             }
         }
         assertThat(refused).as("checkApp with the modules' own contracts, nothing hand-patched").isEmpty();
+    }
+
+    /**
+     * An example only an administrator can open teaches nothing: some shipped role that is not an administrator (the platform's, or one a pack
+     * of the module adds) holds everything the application and its pages ask for in {@code requires}, and opens record kinds.
+     */
+    @Test
+    void everyGoldenAppOpensForAShippedRoleThatIsNotAnAdministrator() throws IOException {
+        List<Path> modules = modules();
+        Map<?, ?> server = new Yaml().loadAll(Files.readString(Path.of(TestRoots.repo(), "kernel", "drishti-server", "src", "main", "resources",
+                "application.yaml"), StandardCharsets.UTF_8)).iterator().next() instanceof Map<?, ?> m ? m : Map.of();
+        Map<Object, Object> roles = new java.util.LinkedHashMap<>(map(map(map(server.get("drishti")).get("security")).get("roles")));
+        assertThat(roles).containsKeys("viewer", "admin");
+        for (Path module : modules) {
+            try (Stream<Path> packs = Files.list(module.resolve("packs"))) {
+                for (Path pack : packs.filter(d -> Files.isRegularFile(d.resolve("pack.yaml"))).toList()) {
+                    Map<?, ?> doc = new Yaml().load(Files.readString(pack.resolve("pack.yaml"), StandardCharsets.UTF_8));
+                    roles.putAll(map(doc.get("roles")));
+                }
+            }
+        }
+        List<String> closed = new ArrayList<>();
+        for (Path module : modules) {
+            for (Path app : apps(module)) {
+                Map<?, ?> doc = new Yaml().load(files(app).get(app.getFileName() + ".app.yaml"));
+                List<Object> needs = new ArrayList<>(list(doc.get("requires")));
+                map(doc.get("pages")).values().forEach(p -> {
+                    if (map(p).get("requires") != null) {
+                        needs.add(map(p).get("requires"));
+                    }
+                });
+                boolean opens = roles.values().stream().map(GenUiGoldenAppTest::map).anyMatch(r -> !Boolean.TRUE.equals(r.get("admin"))
+                        && !list(r.get("kinds")).isEmpty() && list(r.get("permissions")).containsAll(needs));
+                if (!opens) {
+                    closed.add(app.getFileName() + " asks for " + needs);
+                }
+            }
+        }
+        assertThat(closed).as("applications only an administrator can open").isEmpty();
+    }
+
+    private static Map<?, ?> map(Object o) {
+        return o instanceof Map<?, ?> m ? m : Map.of();
+    }
+
+    private static List<?> list(Object o) {
+        return o instanceof List<?> l ? l : List.of();
+    }
+
+    private static List<Path> modules() {
+        List<Path> modules = MODULES.stream().map(System::getenv).filter(w -> w != null && Files.isDirectory(Path.of(w))).map(Path::of).toList();
+        Assumptions.assumeTrue(!modules.isEmpty(), "no module folder named by " + MODULES);
+        return modules;
+    }
+
+    private static List<Path> apps(Path module) throws IOException {
+        try (Stream<Path> all = Files.list(module.resolve("examples/apps"))) {
+            return all.filter(Files::isDirectory).sorted().toList();
+        }
     }
 
     private static ElementsManifest kinds() {

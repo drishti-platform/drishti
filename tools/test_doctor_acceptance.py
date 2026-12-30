@@ -491,6 +491,100 @@ class _Platform(http.server.BaseHTTPRequestHandler):
         self.wfile.write(body)
 
 
+def test_a_connector_off_in_the_settings_or_not_configured_is_skipped_and_one_that_failed_fails(tmp_path):
+    """Every module starts with no network or outside service: a feed off in the settings (or with nothing defined) is a skip, and so is a
+    kind only it carries; a connector enabled that failed to start, and a local store that cannot reach its lake, still fail."""
+    pack = tmp_path / "pack.yaml"
+    pack.write_text("pack: sample_py\nkinds: [sample-capital, sample-prices, sample-quotes]\n"
+                    "mnemonics:\n  SMPL: {kind: sample-capital}\n  SMPX: {kind: sample-prices}\n  SMPQ: {kind: sample-quotes}\n"
+                    "connectors:\n  sample_py_store: {plugin: delta, kinds: [sample-capital]}\n"
+                    "  sample-feed: {plugin: http, enabled: '${SAMPLE_FEED:false}', kinds: [sample-prices]}\n"
+                    "  sample-quotes-feed: {plugin: http, kinds: [sample-quotes]}\n  sample-extra: {plugin: http, kinds: [sample-quotes]}\n", encoding="utf-8")
+    refs = ["sample_py_store", "sample-feed", "sample-quotes-feed", "sample-extra"]
+    health = {"packsNotLoaded": {}, "packs": [{"name": "sample_py", "connectors": refs, "connectorsDown": [],
+                                              "connectorsOff": ["sample-feed", "sample-quotes-feed", "sample-extra"], "connectorsNotConfigured": ["sample-extra"]}]}
+    listed = {"connectors": [{"name": "sample_py_store", "state": "RUNNING", "enabled": True, "kinds": ["sample-capital"]},
+                             {"name": "sample-feed", "state": "DISABLED", "enabled": False, "kinds": ["sample-prices"]},
+                             {"name": "sample-quotes-feed", "state": "OFFLINE", "enabled": True, "kinds": ["sample-quotes"]}]}
+    good = {"/api/v1/admin/health": health, "/api/v1/admin/connectors": listed, "/api/v1/alerts": [], "/api/v1/search?q=SMPL": {"rows": [{"id": "SMPL-1"}]}}
+    s = http.server.ThreadingHTTPServer(("127.0.0.1", free_port()), _Platform)
+    threading.Thread(target=s.serve_forever, daemon=True).start()
+    run = lambda: {r["name"]: (r["level"], r["detail"]) for r in doctor.platform_checks(   # noqa: E731
+        f"http://127.0.0.1:{s.server_port}", "drishti-dev-admin", lambda *a: "drishti.py " + " ".join(a),
+        env={"DRISHTI_TOKEN_SECRET": "t" * 40}, module_packs={"sample_py": [pack]})}
+    try:
+        _Platform.answers = good
+        said = run()
+        assert said["connector sample-feed"] == ("skip", "of the module sample_py (pack sample_py): off in the settings"), said
+        assert said["connector sample-quotes-feed"][0] == "skip" and "offline mode" in said["connector sample-quotes-feed"][1]
+        assert said["connector sample-extra"] == ("skip", "of the module sample_py (pack sample_py): not configured"), "nothing defined: a skip"
+        assert said["SMPX sample-prices"][0] == "skip" and "sample-feed (off in the settings)" in said["SMPX sample-prices"][1], "only an off feed carries it"
+        assert said["SMPQ sample-quotes"][0] == "skip", "every connector of the kind is off or not configured"
+        assert said["SMPL sample-capital"] == ("ok", "1 row(s)")
+        assert not [n for n, (lvl, _) in said.items() if lvl == "fail"], said
+        out: list[str] = []
+        doctor.render_acceptance([doctor._a(lvl, n, d) for n, (lvl, d) in said.items()], out.append)
+        assert out[-1].startswith("PASS  Drishti acceptance") and "connector sample-feed skipped: of the module sample_py" in out[0], out
+
+        failed = {**listed, "connectors": [{**c, "state": "FAILED", "enabled": True} if c["name"] == "sample-feed" else c for c in listed["connectors"]]}
+        _Platform.answers = {**good, "/api/v1/admin/connectors": failed}
+        said = run()
+        assert said["connector sample-feed"] == ("fail", "of the module sample_py (pack sample_py) is not running"), "enabled and failed: a failure"
+        assert said["SMPX sample-prices"][0] == "fail", "its kind is asked, and has no record"
+        never = {**listed, "connectors": [{**c, "state": "NOT_LOADED", "enabled": True} if c["name"] == "sample-feed" else c for c in listed["connectors"]]}
+        _Platform.answers = {**good, "/api/v1/admin/connectors": never}
+        assert run()["connector sample-feed"][0] == "fail", "enabled and never started: a failure"
+
+        down = {**health, "packs": [{**health["packs"][0], "connectorsDown": ["sample_py_store"]}]}
+        store = {**listed, "connectors": [{**c, "state": "FAILED"} if c["name"] == "sample_py_store" else c for c in listed["connectors"]]}
+        _Platform.answers = {**good, "/api/v1/admin/health": down, "/api/v1/admin/connectors": store, "/api/v1/search?q=SMPL": {"rows": []}}
+        said = run()
+        assert said["connector sample_py_store"][0] == "fail" and said["SMPL sample-capital"][0] == "fail", "a local store that fails, fails"
+
+        idle = {**listed, "connectors": [{**c, "state": "IDLE", "enabled": True} if c["name"] == "sample_py_store" else c for c in listed["connectors"]]}
+        _Platform.answers = {**good, "/api/v1/admin/health": {**health, "packs": [{**health["packs"][0], "connectorsOff": [*health["packs"][0]["connectorsOff"], "sample_py_store"]}]},
+                             "/api/v1/admin/connectors": idle, "/api/v1/search?q=SMPL": {"rows": []}}
+        said = run()
+        assert said["connector sample_py_store"][0] == "fail", "a store left without its root, lake or format is IDLE: never skipped"
+        assert said["SMPL sample-capital"][0] == "fail", "the kind a store carries is asked"
+
+        lake_off = {"connectors": [{**c, "state": "DISABLED", "enabled": False} for c in listed["connectors"]]}   # DRISHTI_LAKE_ENABLED=false: every store off
+        _Platform.answers = {**good, "/api/v1/admin/health": {**health, "packs": [{**health["packs"][0], "connectorsOff": refs}]},
+                             "/api/v1/admin/connectors": lake_off, "/api/v1/search?q=SMPL": {"rows": []}}
+        res = doctor.platform_checks(f"http://127.0.0.1:{s.server_port}", "drishti-dev-admin", lambda *a: "drishti.py " + " ".join(a),
+                                     env={"DRISHTI_TOKEN_SECRET": "t" * 40}, module_packs={"sample_py": [pack]})
+        said = {r["name"]: (r["level"], r["detail"]) for r in res}
+        assert said["connector sample_py_store"][0] == "fail" and said["SMPL sample-capital"][0] == "fail", "a store off in the settings is no PASS"
+        assert said["connector sample-feed"][0] == "skip" and said["SMPX sample-prices"][0] == "skip", "a feed off in the settings still is a skip"
+        out = []
+        doctor.render_acceptance(res, out.append)
+        assert not [x for x in out if x.startswith("PASS")], out
+
+        _Platform.answers = {k: v for k, v in good.items() if k != "/api/v1/admin/connectors"}
+        said = run()
+        assert said["connector sample-feed"][0] == "fail" and "could not be read" in said["connector sample-feed"][1], "state unknown: a failure"
+        assert said["connector sample-extra"][0] == "skip", "nothing defined is known from Health itself"
+    finally:
+        s.shutdown()
+        s.server_close()
+
+
+def test_a_store_is_known_by_its_plugin():
+    doc = {"connectors": {"s": {"plugin": "delta"}, "f": {"plugin": "rest"}, "d": {"plugin": "duckdb"}}}
+    assert doctor.is_store("s", doc, {}) and doctor.is_store("d", doc, {}) and not doctor.is_store("f", doc, {})
+    assert doctor.is_store("x", doc, {"x": {"plugin": "iceberg"}}), "the server's list names the plugin of a connector the pack does not"
+    assert not doctor.is_store("y", doc, {})
+
+
+def test_off_reason_reads_the_state_and_the_switch():
+    assert doctor.off_reason("a", {"state": "DISABLED"}, []) == "off in the settings"
+    assert doctor.off_reason("a", {"state": "NOT_LOADED", "enabled": False}, []) == "off in the settings"
+    assert doctor.off_reason("a", {"state": "IDLE"}, []) == "not configured"
+    assert doctor.off_reason("a", None, ["a"]) == "not configured"
+    for st in ({"state": "FAILED", "enabled": True}, {"state": "NOT_LOADED", "enabled": True}, {"state": "NOT_APPROVED"}, None):
+        assert doctor.off_reason("a", st, []) == "", st
+
+
 def test_the_platform_checks_fail_on_a_pack_a_connector_an_alert_or_a_kind_with_no_record(tmp_path):
     pack = tmp_path / "pack.yaml"
     pack.write_text("pack: sample_py\nkinds: [sample-capital, sample-exposures]\nmnemonics:\n  SMPL: {kind: sample-capital}\n  SMPEX: {kind: sample-exposures}\n", encoding="utf-8")

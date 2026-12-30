@@ -105,8 +105,11 @@ class GenUiAppStoreTest {
         return new GenUiAppCheck(p -> p.user().equals("rae") ? Set.of() : Set.of("limit_use", "limits"),
                 p -> p.user().equals("rae") ? Map.of() : Map.of("limits.approve", Map.of("module", "banking", "contract", "c1"),
                         "limits.propose", Map.of("module", "banking", "contract", "c2")),
-                () -> Map.of("bi.report", "k1"), layers, language, GenUiAppFolder.Limits.defaults());
+                () -> Map.of("bi.report", "k1"), layers, language, GenUiAppFolder.Limits.defaults()).storable(GenUiAppStoreTest.SITE_ROLES);
     }
+
+    /** The permission names this test site's roles can store (the app check refuses any other, review S15 R2 ruling B c). */
+    static final java.util.function.Predicate<String> SITE_ROLES = n -> n.startsWith("limits.");
 
     /** What the compiler says of a folder (gate GB, X1); a stub: Rachana's own rules are proven in Rachana. */
     final List<GenUiAppFolder.Problem> compileSays = new ArrayList<>();
@@ -415,7 +418,7 @@ class GenUiAppStoreTest {
         GenUiLayers layers = new GenUiLayers(layerWords, () -> new GenUiLayers.Sandbox(false, "none"), () -> signIn);
         GenUiElementsSource source = GenUiElementsSource.read(GenUiElementsSourceTest.MANIFEST.toString(), List.of("el.test-dial"));
         GenUiAppCheck withSource = new GenUiAppCheck(p -> Set.of("limit_use", "limits"), p -> Map.of("limits.propose", Map.of("module", "banking", "contract", "c2")),
-                () -> Map.of(), layers, language, GenUiAppFolder.Limits.defaults(), source);
+                () -> Map.of(), layers, language, GenUiAppFolder.Limits.defaults(), source).storable(GenUiAppStoreTest.SITE_ROLES);
         assertThat(codes(withSource.check(ANA, folder(n, ELEMENTS), Map.of()))).as("el.wizard is not offered here").contains("RGK-211");
         layerWords.remove("elements");
         assertThat(codes(checker().check(ANA, folder(n, grid), Map.of()))).as("layer off: RGK-214 says it, no element rule").contains("RGK-214")
@@ -430,6 +433,37 @@ class GenUiAppStoreTest {
         assertThat(codes(checker().check(ANA, f, Map.of()))).as("a quoted version names none").contains("RCH-2141");
         f.put("pages/" + n + "-list.sutra.yaml", f.get("pages/" + n + "-list.sutra.yaml").replace("version: \"1\"", "version: 1.0"));
         assertThat(codes(checker().check(ANA, f, Map.of()))).as("a decimal version names none").contains("RCH-2141");
+    }
+
+    @Test
+    void aRequiresThatIsNotTextNeverOpensThePageForAll() {
+        String n = name();                                             // review S15 R2 2: a list was dropped and the page opened for all
+        Map<String, String> f = folder(n, PLAIN);
+        String app = n + ".app.yaml";
+        f.put(app, f.get(app).replace("requires: limits.admin }", "requires: [ limits.admin ] }"));
+        GenUiAppCheck.Result r = checker().check(ANA, f, Map.of());
+        assertThat(r.ok()).isFalse();
+        assertThat(r.problems()).anySatisfy(p -> {
+            assertThat(p.code()).isEqualTo("RCH-2141");
+            assertThat(p.path()).isEqualTo("/pages/detail/requires");
+        });
+        f = folder(n, PLAIN);
+        f.put(app, f.get(app).replace("requires: [ limits.read ]", "requires: { any: limits.read }"));
+        assertThat(codes(checker().check(ANA, f, Map.of()))).as("an application's requires as a mapping").contains("RCH-2140");
+        assertThat(codes(checker().check(ANA, folder(n, PLAIN), Map.of()))).as("text, as written").doesNotContain("RCH-2140", "RCH-2141");
+    }
+
+    @Test
+    void aRequiresNoRoleCanStoreIsRefused() {
+        String n = name();                                             // review S15 R2 ruling B c: a gate nobody can be given
+        GenUiAppCheck real = checker().storable(null);                 // the role catalogue's own rule (RoleDefinition.isPermission)
+        GenUiAppCheck.Result r = real.check(ANA, folder(n, PLAIN), Map.of());
+        assertThat(r.problems()).filteredOn(p -> p.code().startsWith("RCH-214")).extracting(GenUiAppFolder.Problem::path)
+                .containsExactlyInAnyOrder("/requires", "/pages/detail/requires");
+        Map<String, String> f = folder(n, PLAIN);
+        String app = n + ".app.yaml";
+        f.put(app, f.get(app).replace("requires: [ limits.read ]", "requires: [ quality:run ]").replace("requires: limits.admin }", "requires: issues:manage }"));
+        assertThat(codes(real.check(ANA, f, Map.of()))).as("names a role can store").doesNotContain("RCH-2140", "RCH-2141");
     }
 
     @Test

@@ -150,7 +150,7 @@ class GenUiSandboxBridgeTest {
         GenUiLayers layers = new GenUiLayers(List.of("sutra", "code"), () -> new GenUiLayers.Sandbox(true, null), () -> true);
         Map<String, Map<String, String>> pins = Map.of("var-limit.explain-breach", Map.of("module", "banking", "contract", "c1"),
                 "var-limit.request-increase", Map.of("module", "banking", "contract", "c2"));
-        return new GenUiAppCheck(p -> Set.of("limits"), p -> pins, Map::of, layers, COMPILES, GenUiAppFolder.Limits.defaults());
+        return new GenUiAppCheck(p -> Set.of("limits"), p -> pins, Map::of, layers, COMPILES, GenUiAppFolder.Limits.defaults()).storable(GenUiAppStoreTest.SITE_ROLES);
     }
 
     static String bundleName(String script) {
@@ -896,5 +896,25 @@ class GenUiSandboxBridgeTest {
         assertThat(asked.get()).as("a null is asked again, never kept").isEqualTo(4);
         compiles.set(true);
         assertThat(panels.find(ANA, app, version, "list", "curve")).as("once it compiles again it is served").isPresent();
+    }
+
+    @Test
+    void theRealStampHoldsStillWhileNothingChangesSoTheCacheHits() {
+        // review S15 R2 1: the host builds a new ActionContracts at each call; the stamp is its content, so two calls give one stamp
+        GenUiAppCompiler real = GenUiAppCompiler.drishti(actions::rachanaContracts, GenUiElementsSource.none());
+        assertThat(actions.rachanaContracts()).isNotSameAs(actions.rachanaContracts());
+        assertThat(actions.rachanaContracts().names()).isNotEmpty();
+        assertThat(real.stamp()).isEqualTo(real.stamp()).matches("[0-9a-f]{64}");
+        assertThat(real.stamp()).as("the contracts are in it").isNotEqualTo(GenUiAppCompiler.drishti(com.ash.drishtiplatform.rachana.app.ActionContracts::empty,
+                GenUiElementsSource.none()).stamp());
+        java.util.concurrent.atomic.AtomicInteger asked = new java.util.concurrent.atomic.AtomicInteger();
+        CodePanels panels = new CodePanels(apps, (files, page) -> {
+            asked.incrementAndGet();
+            return compiled(files, page);
+        }, real::stamp);
+        for (int i = 0; i < 3; i++) {
+            assertThat(panels.find(ANA, app, version, "list", "curve")).isPresent();
+        }
+        assertThat(asked.get()).as("one compile under the real stamp").isEqualTo(1);
     }
 }

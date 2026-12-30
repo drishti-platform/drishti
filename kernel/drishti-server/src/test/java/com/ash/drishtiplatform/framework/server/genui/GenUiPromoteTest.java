@@ -118,7 +118,7 @@ class GenUiPromoteTest {
 
     GenUiAppCheck checker() {
         return new GenUiAppCheck(p -> Set.of("limit_use", "limits"), p -> installedPins, () -> Map.of("bi.report", "k1"), layers(), COMPILES,
-                GenUiAppFolder.Limits.defaults());
+                GenUiAppFolder.Limits.defaults()).storable(GenUiAppStoreTest.SITE_ROLES);
     }
 
     GenUiApps apps() {

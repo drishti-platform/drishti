@@ -127,6 +127,8 @@ def test_until_the_status_is_known_every_request_is_503_never_the_console(client
                 assert r.status_code == 503 and r.text.startswith("SANDBOX-503"), (host, path)
         assert asked, "the first request asks the server at once"
         assert client.post("/launcher/stop").status_code != 503            # the launcher's stop is always passed
+        assert client.get("/healthz").status_code != 503                    # review S15 R2: liveness is passed (no supervisor restart)
+        assert client.get("/readyz").status_code == 503                     # readiness waits with every page
 
         async def none(ident):
             from core.backend import BackendError

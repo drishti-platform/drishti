@@ -105,12 +105,19 @@ public final class GenUiAppCheck {
     private final GenUiAppFolder.Limits limits;
     private final GenUiElementsSource elements;
     private volatile Ladder ladder = Ladder.NONE;
+    private volatile java.util.function.Predicate<String> storable = com.ash.drishtiplatform.framework.identity.RoleDefinition::isPermission;
 
     /**
      * @param tables    the names of the tables offered to a person
      * @param actions   the actions offered to a person, pinned ({@link GenUiActions#pins})
      * @param hostKinds the host kinds this server knows → the hash of each manifest
      */
+    /** The test of a permission name a role can store (default: the role catalogue's own, {@code RoleDefinition.isPermission}). */
+    public GenUiAppCheck storable(java.util.function.Predicate<String> s) {
+        this.storable = s == null ? com.ash.drishtiplatform.framework.identity.RoleDefinition::isPermission : s;
+        return this;
+    }
+
     /** Installs the ladder of code panels (the server's configuration, once the bundle store and the checker are there); null: none. */
     public GenUiAppCheck ladder(Ladder l) {
         this.ladder = l == null ? Ladder.NONE : l;
@@ -153,6 +160,7 @@ public final class GenUiAppCheck {
         problems.addAll(layerProblems(f));
         problems.addAll(pageProblems(f, kinds.keySet()));
         problems.addAll(codeProblems(f));
+        problems.addAll(requiresProblems(f));
         Set<String> mine = tables.apply(who);
         for (String t : f.capability().tables()) {
             if (!mine.contains(t)) {
@@ -238,6 +246,28 @@ public final class GenUiAppCheck {
                 out.add(new GenUiAppFolder.Problem("RGK-202", n + " code panels; at most " + limits.codePanels() + " a page (drishti.genui.code.panels-per-page)", file, ""));
             }
         });
+        return out;
+    }
+
+    /**
+     * A {@code requires} name no role can store (review S15 R2, ruling B c): only an administrator would ever open the application or page, a
+     * gate nobody can be given. The application's names are {@code RCH-2140}, a page's {@code RCH-2141}.
+     */
+    List<GenUiAppFolder.Problem> requiresProblems(GenUiAppFolder.Folder f) {
+        List<GenUiAppFolder.Problem> out = new ArrayList<>();
+        String app = appFile(f);
+        for (String r : f.capability().requires()) {
+            if (!storable.test(r)) {
+                out.add(new GenUiAppFolder.Problem("RCH-2140", "requires: '" + r + "' is a permission no role can hold on this server (Admin -> Roles lists the ones it can)",
+                        app, "/requires"));
+            }
+        }
+        for (GenUiAppFolder.Page p : f.capability().pages()) {
+            if (p.requires() != null && !storable.test(p.requires())) {
+                out.add(new GenUiAppFolder.Problem("RCH-2141", "page '" + p.id() + "': requires: '" + p.requires() + "' is a permission no role can hold on this server",
+                        app, "/pages/" + p.id() + "/requires"));
+            }
+        }
         return out;
     }
 

@@ -140,6 +140,11 @@ async def _answer(send, status: int, headers: list, body: bytes) -> None:
     await send({"type": "http.response.body", "body": body})
 
 
+# Paths answered while the server's status is not known yet: stopping the console, and its liveness (a supervisor that reads /healthz
+# must not restart a console that is only waiting for its server; review S15 R2). Readiness (/readyz) waits like every page.
+UNKNOWN_PASSES = frozenset({"/launcher/stop", "/healthz"})
+
+
 class SandboxHost:
     """Pure ASGI, outermost (section 1 of this module's text)."""
 
@@ -154,7 +159,7 @@ class SandboxHost:
         path = scope.get("path", "")
         if not known(owner):
             await refresh(owner, wait=True)              # the first request asks at once; while it stays unknown, nothing is the console's
-            if not known(owner) and path != "/launcher/stop":
+            if not known(owner) and path not in UNKNOWN_PASSES:
                 if scope["type"] == "websocket":
                     await send({"type": "websocket.close", "code": 1013})
                     return

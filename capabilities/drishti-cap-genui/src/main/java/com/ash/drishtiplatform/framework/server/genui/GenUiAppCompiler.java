@@ -94,9 +94,24 @@ public final class GenUiAppCompiler implements GenUiAppCheck.Language {
      */
     public String stamp() {
         StringBuilder b = new StringBuilder(modules.get());
-        b.append('|').append(contracts == null ? "" : String.valueOf(contracts.get()));
+        b.append('|').append(contracts == null ? "" : contractsText(contracts.get()));
         b.append('|').append(elements == null ? "" : elements.elementsVersion() + elements.names());
         return GenUiAppFolder.sha256(b.toString());
+    }
+
+    /**
+     * The contracts' content, by name (review S15 R2 1): the host builds a new {@code ActionContracts} at each call and the class has no text of
+     * its own, so the stamp is made from the records (their text is their content), never from the object's identity.
+     */
+    static String contractsText(com.ash.drishtiplatform.rachana.app.ActionContracts c) {
+        if (c == null) {
+            return "";
+        }
+        StringBuilder b = new StringBuilder();
+        for (String name : new java.util.TreeSet<>(c.names())) {
+            b.append(c.get(name)).append('\n');
+        }
+        return b.toString();
     }
 
     @Override

@@ -271,7 +271,12 @@ public final class GenUiAppFolder {
                 out.add(new Problem("RCH-2140", "an application holds no " + k + ": (that belongs in a page)", appFile, "/" + k));
             }
         }
-        List<String> requires = strs(doc.get("requires"));
+        Object req = doc.get("requires");
+        if (req != null && !(req instanceof String) && !(req instanceof List<?> rl && rl.stream().allMatch(x -> x instanceof String))) {
+            // review S15 R2 2: a requires that is not text would read as none and open the application for all
+            out.add(new Problem("RCH-2140", "requires: is a list of permission names (text): the application opens to no one until it is", appFile, "/requires"));
+        }
+        List<String> requires = strs(req);
         List<String> actions = strs(doc.get("actions"));
         String title = doc.get("title") instanceof String t ? t : name;
         if (!(doc.get("pages") instanceof Map<?, ?> pagesMap) || pagesMap.isEmpty()) {
@@ -315,7 +320,13 @@ public final class GenUiAppFolder {
             }
             page(file, sutra, limits, tables, kinds, code, out);
             layers.addAll(GenUiLayers.used(sutra));
-            pages.add(new Page(id, ref, file, page.get("requires") instanceof String r ? r : null));
+            Object pr = page.get("requires");
+            if (pr != null && !(pr instanceof String)) {
+                // review S15 R2 2: a page's requires is one permission name; a list or a mapping would read as none and open the page for all
+                out.add(new Problem("RCH-2141", "page '" + id + "': requires: is one permission name (text), not " + (pr instanceof List<?> ? "a list" : "'" + pr + "'"),
+                        appFile, at + "/requires"));
+            }
+            pages.add(new Page(id, ref, file, pr instanceof String r ? r : null));
         }
         for (String f : files.keySet()) {
             if (f.startsWith("pages/") && !named.contains(f)) {

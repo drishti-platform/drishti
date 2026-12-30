@@ -48,3 +48,10 @@ def test_the_old_forms_take_their_release_from_the_one_place():
     assert python_part.count("ReleaseNames.OLD_FORMS_REMOVED_IN") >= 2
     config = (ROOT / "docs/admin/CONFIGURATION.md").read_text(encoding="utf-8")
     assert f"| {value} |" in config
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

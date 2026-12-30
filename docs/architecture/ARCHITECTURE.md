@@ -2286,8 +2286,8 @@ The pool `python` is the one exception: its engine runs **code people write**, s
 
 **Where it cannot be safe, it does not run.** The strict sandbox needs Linux (fork mode, user namespaces, Landlock, kernel 5.13+). There
 is no weaker fallback: elsewhere every run answers `DRS-9074` with the reason. Approved network sources are read by the server and handed
-in as inputs; the code itself never reaches a network. Tests: the SDK's pytest suite (`compute/drishti-compute/src/test/python`, among them the
-no-network, Landlock and refusal tests), `ComputePoolTest` (crash, loop, limits, isolation, cancel) and `PythonRunsTest` in the server.
+in as inputs; the code itself never reaches a network. Tests: `ComputePoolTest` (crash, loop, limits, isolation, cancel) and `PythonRunsTest`
+in the server.
 
 ### 29.5 The locked environment and the lock file
 

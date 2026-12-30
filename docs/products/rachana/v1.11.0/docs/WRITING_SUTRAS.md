@@ -1080,7 +1080,7 @@ node js/packages/rachana-cli/bin/rachana.js studio examples/server-demo/project/
 ```
 
 `rachana studio [folder] [--libs <path>,...] [--data <dir>] [--port <n>]`. It listens on `127.0.0.1` only and prints its address and
-the libraries it found (`studio http://127.0.0.1:4500/  (core 1.0.0, finance 1.0.0; Ctrl+C to stop)`). It needs the runtime bundles
+the libraries it found (`studio http://127.0.0.1:4500/  (core 1.5.0, finance 1.1.1; Ctrl+C to stop)`). It needs the runtime bundles
 (`python3 tools/js/build_js.py`). In the IDE: the launchers **Rachana Studio** and **Rachana Studio (server-demo)**.
 
 | Option | Meaning |

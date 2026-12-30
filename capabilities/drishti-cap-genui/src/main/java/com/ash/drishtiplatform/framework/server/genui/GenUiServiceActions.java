@@ -438,6 +438,11 @@ final class GenUiServiceActions {
 
     // ------------------------------------------------------------------------------------------------------------ decisions
 
+    /** The action a waiting or decided request names ({@code ACT-404} when there is no such request). */
+    String requestAction(String id) {
+        return requests.get(id).map(GenUiActionRequests.Request::action).orElseThrow(() -> new GenUiException(404, "ACT-404", "no such request"));
+    }
+
     /**
      * An approver's decision on a waiting request ({@code approve}, {@code reject} with a reason, {@code withdraw} by the requester or an
      * administrator). Approving: never the requester ({@code ACT-412}, no policy lowers it), one of {@code approve-requires}; then steps 2 to 4

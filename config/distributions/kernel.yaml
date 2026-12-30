@@ -33,6 +33,7 @@ features:
   reports:       { server: [drishti.reports.enabled], console: [features.reports] }
   collaboration: { server: [drishti.collab.enabled], console: [features.collaboration] }
   governance:    { server: [drishti.governance.enabled] }
+  genui:         { server: [drishti.genui.enabled] }          # GenUI: boards, the fragment catalogue, the check of a Sutra (Ask also needs ai)
   ai:            { server: [drishti.ai.enabled] }                 # the one AI switch; the console of this release shows no AI page
   mcp:           { server: [drishti.mcp.enabled] }
   embed:         { server: [drishti.embed.enabled], console: [embed.enabled] }

@@ -839,7 +839,7 @@ installed, loaded and on; they go and come back at the next page when that chang
 ## 13. Run a whole instance as Drishti Finance or another distribution
 
 Name a **distribution** ([section 24](#24-white-label-distributions)): `python tools/drishti.py start all --distribution finance`, `DRISHTI_DISTRIBUTION=finance` or
-`drishti.distribution: finance`; the console follows the server. Drishti Finance has the external_data, news_and_events, market_data and reference_data modules and starts in the Markets lens; `public-sector` has the external_data and news_and_events modules and starts in World; `kernel` has no module. A lens file is never an instance's
+`drishti.distribution: finance`; the console follows the server. Drishti Finance has the external_data, news_and_events, market_data and reference_data modules and starts in the Markets lens; `public-sector` has the external_data and news_and_events modules and starts in World; `kernel` has no module; `kalpana-studio` is Drishti Kalpana Studio (GenUI on, the reference_data module, AI optional: Ask also needs `drishti.ai.enabled`). A lens file is never an instance's
 filter.
 
 ## 14. Offer lenses to people

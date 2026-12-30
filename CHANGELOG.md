@@ -184,6 +184,9 @@
   caller that accepts gzip, streamed answers chunk by chunk; event streams, attachments, Range answers and already encoded answers are left alone, as are answers that carry a token, ticket, secret or signed
   address (`no-transform`). The console's scripts no longer send an `X-CSRF-Token` header that nothing read. New
   console settings `console.compress.dynamic` (default `true`) and `console.compress.min_bytes`. The server compresses Arrow streams as it does JSON.
+- **Drishti Kalpana Studio is a distribution** (`--distribution kalpana-studio`): GenUI on (`drishti.genui.enabled`, still overridden by
+  `DRISHTI_GENUI_ENABLED`), the reference_data module, AI left as it ships (off; Ask also needs `drishti.ai.enabled`). A distribution may now
+  name the feature `genui`.
 
 ## 2.9.11.i14 (2026-12-30; tag `v2.9.11.i_14`)
 

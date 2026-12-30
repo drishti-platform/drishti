@@ -4438,7 +4438,17 @@ command word, `SACVA`, `CCRNS`, and must answer at least one row). A network fee
 false, or offline mode) or not configured is no fault, as every module starts with no network or outside service: it shows as `connector <name> skipped:
 ... off in the settings`, and a kind only such connectors carry is skipped with them named. A connector that is enabled and failed or did not start, or a
 store (a `lake`, `delta`, `iceberg`, `postgres`, `aerospike`, `files`, `memory`, `duckdb` or `iceberg-external` connector) that is not running, in any state,
-including not configured or switched off, still fails, and the kinds it carries are always asked. The release's clean room and the drill run it after every start.
+including not configured or switched off, still fails, and the kinds it carries are always asked. A store that is running but whose health is degraded is
+down for Health and fails too, with its state and health text (`is RUNNING, health DEGRADED: <reason>`). The only store skipped is one whose every kind
+is a dataset of lake feeds on the store's lake that the server's feed list (Admin → Data loads → Feeds) shows off and never run: `its lake <lake> is
+filled only by the feed(s) <ids>, off in the settings: no data expected`. How each kind is asked follows what the server says about it: a kind no
+connector carries (a computed result, such as `VRES` or `EXP`) is skipped as `computed on demand: no stored record`; a kind its store indexes for
+search (`layout.<kind>.search: true`, or the store's default) is searched by its command word as above; a stored kind not indexed (bulk data, such
+as `TVAL`, `SPV`, `PNLV`) is asked of DATA (`GET /api/v1/data/<kind>` and its count on its latest day) and must hold at least one record.
+The release's clean room and the drill run it after every start.
+
+`doctor --acceptance` checks the node that holds the modules' stores. In a distributed placement, run it against that node (the main node); other
+members do not open the stores and are verified by `status` and the cluster health page.
 
 Operators who also work on the code: `drishti.py launchers --list` prints every IDE launcher with the exact command it runs and
 `launchers --run "<name>"` runs one (the whole name, or a prefix that names one); neither is needed to run production.

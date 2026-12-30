@@ -475,8 +475,12 @@ def platform_checks(server: str, user: str, cmd, env=None, module_packs: dict | 
     every pack loaded (Health's ``packsNotLoaded``); every connector of a loaded module's packs running (Health's ``connectorsDown`` and
     ``connectorsOff`` of those packs), except one that is off in the settings or not configured (``off_reason``: a skip, never a fault, as
     every module starts with no network or outside service; a store is never skipped, ``is_store``); no open critical ``source-down`` alert for one of them; and one record of each
-    kind of a loaded module's packs, asked by its command word (a search ``<WORD>`` answers at least one row), except a kind whose every
-    connector is a network feed off that way (a kind a store carries is always asked). One result per finding, or one ``ok`` per kind."""
+    kind of a loaded module's packs, except a kind whose every connector is a network feed off that way (a kind a store carries is always
+    asked). A kind no connector carries, as the server lists them, is computed on demand and skipped; a kind its store indexes for search
+    (``layout.<kind>.search``, the server's SearchScope rule over the connector's effective settings) is asked by a search ``<WORD>``; a
+    stored kind not indexed is asked of DATA (``GET /api/v1/data/<kind>`` and its ``count`` on its latest day: at least one record). A store
+    not running fails with its state and health text, except one whose every kind only lake feeds fill that the server lists off and never
+    run (``feed_only_off``). One result per finding, or one ``ok`` per kind."""
     import yaml
     op = opener or _opener()
     srv = server.rstrip("/")
@@ -506,6 +510,20 @@ def platform_checks(server: str, user: str, cmd, env=None, module_packs: dict | 
     rows = {str(r.get("name")): r for r in health.get("packs") or [] if isinstance(r, dict)}
     code, listed = get("/api/v1/admin/connectors")                     # each connector's own state: Health's connectorsOff cannot tell off from failed
     states = {str(c.get("name")): c for c in (listed.get("connectors") or [] if code == 200 and isinstance(listed, dict) else []) if isinstance(c, dict)}
+    details: dict[str, dict | None] = {}
+
+    def settings(name: str) -> dict | None:                          # a connector's effective settings, as the server shows them (None: unreadable)
+        if name not in details:
+            c, d = get("/api/v1/admin/connectors/" + urllib.parse.quote(name, safe=""))
+            details[name] = d.get("settings") if c == 200 and isinstance(d, dict) and isinstance(d.get("settings"), dict) else None
+        return details[name]
+    feeds: dict = {}
+
+    def feed_list() -> list | None:                                   # the server's resolved feeds, asked once (None: unreadable)
+        if "list" not in feeds:
+            c, d = get("/api/v1/admin/feeds?runs=0")
+            feeds["list"] = d["feeds"] if c == 200 and isinstance(d, dict) and isinstance(d.get("feeds"), list) else None
+        return feeds["list"]
     off: dict[str, str] = {}                                         # {connector: why it is skipped}
     connectors: dict[str, str] = {}
     for module, docs in manifests.items():
@@ -519,46 +537,150 @@ def platform_checks(server: str, user: str, cmd, env=None, module_packs: dict | 
             for c in row.get("connectors") or []:
                 connectors[str(c)] = module
             for c in dict.fromkeys([*(row.get("connectorsDown") or []), *(row.get("connectorsOff") or [])]):
-                why = "" if is_store(str(c), doc, states) else off_reason(str(c), states.get(str(c)), row.get("connectorsNotConfigured") or [])
+                st = states.get(str(c))
+                if is_store(str(c), doc, states):
+                    why = feed_only_off(str(c), st, settings(str(c)) if st else None, feed_list() if st else None)
+                else:
+                    why = off_reason(str(c), st, row.get("connectorsNotConfigured") or [])
                 if why:
                     off[str(c)] = why
                     out.append(_a("skip", f"connector {c}", f"of the module {module} (pack {pack}): {why}"))
                 else:
                     said = "" if states else " (its state could not be read: GET /api/v1/admin/connectors answered HTTP " + str(code) + ")"
-                    out.append(_a("fail", f"connector {c}", f"of the module {module} (pack {pack}) is not running{said}", status))
+                    out.append(_a("fail", f"connector {c}", f"of the module {module} (pack {pack}) {down_words(st)}{said}", status))
     code, alerts = get("/api/v1/alerts")
     for a in alerts if code == 200 and isinstance(alerts, list) else []:
         text = json.dumps(a)
         hit = next((c for c in connectors if c in text), None)
         if hit and SOURCE_DOWN in text and "critical" in text.lower():
             out.append(_a("fail", f"alert {SOURCE_DOWN} {hit}", f"a critical platform alert is open for the source {hit} of the module {connectors[hit]}", status))
+    code, ds = get("/api/v1/data")                                   # the stored kinds and the connector serving each (computed kinds are not listed)
+    served = {str(d.get("kind")): str(d.get("connector") or "") for d in (ds.get("datasets") or [] if code == 200 and isinstance(ds, dict) else [])
+              if isinstance(d, dict)}
     for module, docs in manifests.items():
         for doc in docs:
             words = {}
             for word, d in (doc.get("mnemonics") or {}).items():
                 if isinstance(d, dict) and d.get("kind"):
                     words.setdefault(str(d["kind"]), str(word))
-            carriers = kind_connectors(doc, states)
+            carriers = kind_connectors(doc, states, served)
             for kind in doc.get("kinds") or []:
                 word = words.get(str(kind))
                 if not word:
                     continue
                 by = carriers.get(str(kind)) or []
+                if not by and states:                                # the server lists no connector for it: computed, never stored
+                    out.append(_a("skip", f"{word} {kind}", f"computed on demand: no stored record (no connector of the module {module} carries it)"))
+                    continue
                 if by and all(c in off for c in by):                 # nothing that runs carries the kind: no record is asked
                     out.append(_a("skip", f"{word} {kind}", "no record asked: its connector(s) " + ", ".join(f"{c} ({off[c]})" for c in by)
                                   + f" of the module {module}"))
                     continue
-                code, found = get("/api/v1/search?q=" + urllib.parse.quote(word))
-                n = len(found.get("rows") or []) if code == 200 and isinstance(found, dict) else 0
-                latest = ((found.get("noData") or {}).get("latestDate") or "") if not n and isinstance(found, dict) else ""
-                if latest:                                           # the kind's data is of another day than the business date: ask on its latest day
-                    code, found = get("/api/v1/search?q=" + urllib.parse.quote(word) + "&asOf=" + urllib.parse.quote(str(latest)))
-                    n = len(found.get("rows") or []) if code == 200 and isinstance(found, dict) else 0
-                said = f" on its latest day {latest}" if latest else ""
-                out.append(_a("ok" if n else "fail", f"{word} {kind}", f"{n} row(s){said}" if n else
-                              f"no record of the module {module}'s kind {kind} (search {word}{said}: HTTP {code}, no row"
-                              + (f"; {found.get('matched')} listed, partial" if isinstance(found, dict) and found.get("partial") else "") + ")",
-                              "" if n else status))
+                if searched(str(kind), [c for c in by if c not in off], states, settings):
+                    out.append(search_check(get, word, str(kind), module, status))
+                else:
+                    out.append(data_check(get, word, str(kind), module, status))
+    return out
+
+
+def search_check(get, word: str, kind: str, module: str, status: str) -> dict:
+    """A kind indexed for search: a search ``<WORD>`` answers at least one row (on the kind's latest day when the business date has none)."""
+    code, found = get("/api/v1/search?q=" + urllib.parse.quote(word))
+    n = len(found.get("rows") or []) if code == 200 and isinstance(found, dict) else 0
+    latest = ((found.get("noData") or {}).get("latestDate") or "") if not n and isinstance(found, dict) else ""
+    if latest:                                                       # the kind's data is of another day than the business date: ask on its latest day
+        code, found = get("/api/v1/search?q=" + urllib.parse.quote(word) + "&asOf=" + urllib.parse.quote(str(latest)))
+        n = len(found.get("rows") or []) if code == 200 and isinstance(found, dict) else 0
+    said = f" on its latest day {latest}" if latest else ""
+    return _a("ok" if n else "fail", f"{word} {kind}", f"{n} row(s){said}" if n else
+              f"no record of the module {module}'s kind {kind} (search {word}{said}: HTTP {code}, no row"
+              + (f"; {found.get('matched')} listed, partial" if isinstance(found, dict) and found.get("partial") else "") + ")",
+              "" if n else status)
+
+
+def data_check(get, word: str, kind: str, module: str, status: str) -> dict:
+    """A stored kind not indexed for search, asked of DATA: ``GET /api/v1/data/<kind>`` (its dates and columns; 404 DRS-1002 when no running
+    connector stores it), then ``GET /api/v1/data/<kind>/count`` on its latest day, one column read: ``total`` at least 1 passes."""
+    path = "/api/v1/data/" + urllib.parse.quote(kind, safe="")
+    code, ds = get(path)
+    if code != 200 or not isinstance(ds, dict):
+        why = str((ds or {}).get("detail") or "")[:200] if isinstance(ds, dict) else ""
+        return _a("fail", f"{word} {kind}", f"no record of the module {module}'s kind {kind} (GET {path}: HTTP {code}" + (f", {why}" if why else "") + ")", status)
+    dates = [str(d) for d in ds.get("dates") or []]
+    cols = [str(c.get("name")) for c in ds.get("columns") or [] if isinstance(c, dict) and c.get("name")]
+    q = [("date", dates[-1])] if dates else []
+    q += [("columns", cols[0])] if cols else []
+    code, n = get(path + "/count" + ("?" + urllib.parse.urlencode(q) if q else ""))
+    total = int(n.get("total") or 0) if code == 200 and isinstance(n, dict) and isinstance(n.get("total"), (int, float)) else 0
+    on = f" on {dates[-1]}" if dates else ""
+    if total:
+        return _a("ok", f"{word} {kind}", f"{total}{'' if n.get('complete', True) else '+'} record(s){on} (DATA)")
+    return _a("fail", f"{word} {kind}", f"no record of the module {module}'s kind {kind} (DATA {kind}{on}: HTTP {code}, no record)", status)
+
+
+def down_words(state: dict | None) -> str:
+    """How a connector that Health lists down is said: a store RUNNING but DEGRADED (Health counts it down, as meant) says its state and
+    health text; one not running says so, with its state and health text when the server gives them."""
+    if not isinstance(state, dict):
+        return "is not running"
+    s, h = str(state.get("state") or ""), str(state.get("health") or "")
+    if s == "RUNNING":
+        return f"is RUNNING, health {h or 'not UP'}"
+    return "is not running" + (f" ({s}, health {h})" if h else "")
+
+
+#: the plugins whose kinds are indexed for search by the connector's layout (the server's SearchScope: the lake plugin and its names, the file store)
+SCOPED_PLUGINS = frozenset({"lake", "delta", "iceberg", "postgres", "aerospike", "files", "memory"})
+#: the server's SearchScope.BULK_KINDS: never indexed unless their layout says ``search: true``
+BULK_KINDS = frozenset({"pnl-vector", "scenario-pv", "exposure-path", "trade-valuation", "frtb-sensitivity", "position-sensitivity"})
+
+
+def indexed(kind: str, settings: dict) -> bool:
+    """The server's SearchScope.indexed over a connector's effective (flattened) settings: ``layout.<kind>.search`` decides when present; a
+    non-empty ``layout.<kind>.type-ahead`` indexes; otherwise indexed unless the layout names some kind or the kind is a bulk kind."""
+    s = settings.get(f"layout.{kind}.search")
+    if s is not None:
+        return str(s).strip().lower() == "true"
+    ta = lambda v: any(x.strip() for x in str(v or "").split(","))   # noqa: E731
+    if ta(settings.get(f"layout.{kind}.type-ahead")):
+        return True
+    decides = any(k.startswith("layout.") and (k.endswith(".search") or (k.endswith(".type-ahead") and ta(v))) for k, v in settings.items())
+    return not decides and kind not in BULK_KINDS
+
+
+def searched(kind: str, running: list[str], states: dict, settings) -> bool:
+    """Whether the kind is asked by a search: True unless every running carrier is a lake or file store whose effective settings the server
+    shows and whose layout leaves the kind out of the search index (then DATA is asked). Unknown is a search, as before."""
+    if not running:
+        return True
+    for c in running:
+        plugin = str((states.get(c) or {}).get("plugin") or "")
+        st = settings(c) if plugin in SCOPED_PLUGINS else None
+        if st is None or indexed(kind, st):
+            return True
+    return False
+
+
+def feed_only_off(name: str, state: dict | None, settings: dict | None, feeds: list | None) -> str:
+    """Why a store not running is skipped, or "" (a failure, the rule): every kind it carries (the server's list) is a dataset of a lake
+    feed whose ``lake`` is the store's ``settings.lake``, every such feed is off in the server's resolved feed list (GET /api/v1/admin/feeds:
+    ``enabled`` false) and none ever loaded (no ``lastSuccess``, no ``rows`` in its ledger). Unreadable settings or feed list: a failure."""
+    if not isinstance(state, dict) or not isinstance(settings, dict) or feeds is None:
+        return ""
+    lake, kinds = str(settings.get("lake") or ""), [str(k) for k in state.get("kinds") or []]
+    if not lake or not kinds:
+        return ""
+    ids: list[str] = []
+    for k in kinds:
+        fill = [f for f in feeds if isinstance(f, dict) and str(f.get("lake") or "") == lake and k in [str(x) for x in f.get("datasets") or []]]
+        if not fill:
+            return ""                                                # a kind no feed fills: the store holds committed data
+        for f in fill:
+            if f.get("enabled") is not False or f.get("running") or f.get("lastSuccess") or f.get("rows") is not None:
+                return ""                                            # an enabled feed, or a lake once filled
+            ids.append(str(f.get("feed")))
+    return f"its lake {lake} is filled only by the feed(s) {', '.join(dict.fromkeys(ids))}, off in the settings: no data expected"
+
     return out
 
 
@@ -595,16 +717,26 @@ def off_reason(name: str, state: dict | None, not_configured: list) -> str:
     return ""
 
 
-def kind_connectors(doc: dict, states: dict) -> dict[str, list[str]]:
-    """{kind: the connectors of the pack ``doc`` that carry it}: each connector's ``kinds`` as the pack declares them and as the server lists
-    them. A connector switched off whose kinds other connectors serve (the server's ``servedBy``) is left out: its stand-ins carry the kind."""
+def kind_connectors(doc: dict, states: dict, served: dict | None = None) -> dict[str, list[str]]:
+    """{kind: the connectors that carry it}. When the server's connector list was read: each listed connector of the pack (or carrying one
+    of its kinds) by its ``kinds`` as the server lists them, and the connector DATA names for a stored kind (``served``: {kind: connector},
+    GET /api/v1/data). Otherwise each connector's ``kinds`` as the pack declares them. A connector switched off whose kinds other connectors
+    serve (the server's ``servedBy``) is left out: its stand-ins carry the kind."""
     out: dict[str, list[str]] = {}
+    if states:
+        kinds_of = {str(k) for k in doc.get("kinds") or []}
+        for name, st in states.items():
+            if st.get("servedBy"):
+                continue
+            for k in dict.fromkeys(str(x) for x in st.get("kinds") or []):
+                if name in (doc.get("connectors") or {}) or k in kinds_of:
+                    out.setdefault(k, []).append(name)
+        for k, c in (served or {}).items():
+            if k in kinds_of and c and c not in out.get(k, []) and not (states.get(c) or {}).get("servedBy"):
+                out.setdefault(k, []).append(c)
+        return out
     for name, d in (doc.get("connectors") or {}).items():
-        st = states.get(str(name)) or {}
-        if st.get("servedBy"):
-            continue
-        kinds = [*((d or {}).get("kinds") or [] if isinstance(d, dict) else []), *(st.get("kinds") or [])]
-        for k in dict.fromkeys(str(x) for x in kinds):
+        for k in dict.fromkeys(str(x) for x in ((d or {}).get("kinds") or [] if isinstance(d, dict) else [])):
             out.setdefault(k, []).append(str(name))
     return out
 

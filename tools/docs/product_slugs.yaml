@@ -32,10 +32,6 @@ rachana:
     slug: rachana-tutorial
     title: 'Rachana: tutorial'
     summary: A dashboard from a CSV file, a typed library, a live table with approvals and a live board in a Python app.
-  docs/ROADMAP.md:
-    slug: rachana-roadmap
-    title: 'Rachana: roadmap'
-    summary: Where the language and its tools are going.
   spec/1/SPEC.md:
     slug: rachana-spec
     title: 'Rachana: language specification'

@@ -78,9 +78,8 @@ products:
     repo: drishti-lake
     tag: v0.11.2
     pom: drishti.lake.version
-    include: [docs/GUIDE.md, docs/POSTGRES.md, docs/TCK.md, docs/contracts/*.md]
+    include: [docs/GUIDE.md, docs/POSTGRES.md, docs/TCK.md]
     help:
-      - {glob: "docs/contracts/*.md", head: build-modules, group: "Lake", parent: docs/GUIDE.md}
       - {glob: "**", head: build-modules, group: "Lake"}
   tools:
     repo: drishti-tools

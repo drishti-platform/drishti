@@ -559,6 +559,21 @@ class Library:
         slug = self.by_file.get(copy)
         return f"/help/{slug}{m.group(4) or ''}" if slug else None
 
+    def _near_anchor(self, path: Path, anchor: str) -> str:
+        """``#name`` written for a heading the generator titled ``name : Type`` (anchor ``name--type``): the one heading anchor that starts
+        with ``name-`` when the document has no ``name`` itself; any other anchor as written."""
+        if not anchor or not path.suffix == ".md" or not path.is_file():
+            return anchor
+        try:
+            heads, lines, ids = self._anchors(path)
+        except (OSError, UnicodeDecodeError):
+            return anchor
+        want = anchor[1:]
+        if want in ids or any(want in _EXPLICIT.findall(ln) for ln in lines if "<a " in ln):
+            return anchor
+        near = [i for i in ids if i.startswith(want + "-")]
+        return f"#{near[0]}" if len(near) == 1 else anchor
+
     def _split_api_page(self, path: Path, anchor: str) -> str | None:
         """A pinned product's ``docs/API.md#<library>``: since Elements 3.8.0 the API reference is an index and each library has its own page
         (``docs/api/<library>.md``), so the old section anchor names that page (a library split into a family names its ``-core`` page; a link in a document of the tag, which is not edited here)."""
@@ -611,6 +626,7 @@ class Library:
         if split:
             return f'<a href="/help/{html.escape(split)}"{m.group(2)}>{m.group(3)}</a>'
         if slug:
+            anchor = self._near_anchor(path, anchor)
             where = self.address(slug + anchor)      # a link into a document that is one page per section: the page that holds the anchor
             return f'<a href="/help/{html.escape(where)}"{m.group(2)}>{m.group(3)}</a>'
         ex = self.guides.get("examples")

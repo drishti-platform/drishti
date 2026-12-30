@@ -322,7 +322,6 @@ sections:
           - { slug: rachana-panel-kinds, domain: core, doc: products/rachana/v1.11.0/docs/PANEL_KINDS.md, title: "Rachana: panel kinds", icon: book, summary: "Every panel kind with its options and a worked example; choosing a kind, expressions, totals and limits." }
           - { slug: rachana-in-your-app, domain: core, doc: products/rachana/v1.11.0/docs/IN_YOUR_APP.md, title: "Rachana: in your own application", icon: book, summary: "Rachana and Elements in a Flask or FastAPI application; live tables, write-back, the Java launcher, the server." }
           - { slug: rachana-tutorial, domain: core, doc: products/rachana/v1.11.0/docs/TUTORIAL.md, title: "Rachana: tutorial", icon: book, summary: "A dashboard from a CSV file, a typed library, a live table with approvals and a live board in a Python app." }
-          - { slug: rachana-roadmap, domain: core, doc: products/rachana/v1.11.0/docs/ROADMAP.md, title: "Rachana: roadmap", icon: book, summary: "Where the language and its tools are going." }
           - { slug: rachana-spec, domain: core, doc: products/rachana/v1.11.0/spec/1/SPEC.md, title: "Rachana: language specification", icon: book, summary: "The normative specification of the Sutra language, level 1: values, panels, formats and tones, the error model." }
           - { slug: elements-using, domain: core, doc: products/elements/v5.0.0/docs/topics/installing.md, title: "Elements: using them in your application", icon: book, summary: "Plain JavaScript and CSS: the grid with a pivot, charts and maps, inputs and forms, the data client; nothing from a CDN." }
           - { slug: elements-views, domain: core, doc: products/elements/v5.0.0/docs/VIEWS.md, title: "Elements: whole screens from a ViewModel", icon: book, summary: "The drishti-views library: a ViewModel drawn as a whole screen, its panel kinds." }
@@ -488,6 +487,62 @@ contextual:
   bi-theme-designer: bi-report-file#23-themes
   bi-transform: bi-python-notebook#5-data-prep-the-transform-editor
   bi-notebook: bi-python-notebook#2-the-notebook
+  # >>> F1 on every screen (tools/docs/help_coverage.py; tests/test_help_coverage.py): a screen with no page of its own until now
+  about: user-guide
+  access: admin#8-who-looked-at-what-the-access-log
+  admin: admin
+  artifacts: admin#291-admin--artifacts-install-and-uninstall-safely
+  audit: admin#285-audit-and-retention
+  bi-catalogue: bi-reports#42-the-catalogue
+  bi-datasets: bi-tables-models#1-models-and-datasets-what-a-report-reads
+  bi-environments: bi-govern-ai
+  bi-models: bi-tables-models#1-models-and-datasets-what-a-report-reads
+  bi-runs: operations-start#137-bi-runs-and-bi-metrics
+  bi-settings: bi-reports#46-shipped-content-the-samples-and-bi-settings
+  bi-workspace: bi-govern-ai#step-55--a-workspace-that-asks-for-review
+  bi-workspaces: bi-govern-ai#step-55--a-workspace-that-asks-for-review
+  bindings: admin#23-data-bindings
+  boards: deployment-qa#915-genui-boards-and-ask-optional
+  build-home: user-guide#the-build-home-everything-you-build-in-one-place
+  caches: operations-start#141-the-caches-and-admin--caches
+  capacity: operations-start#146-admin--capacity-today-against-the-plan
+  collab: operations-start#12-collaboration-reports-and-peoples-data
+  compute: operations-start#155-admin--python-workers-reactive-connectors-and-when-something-is-wrong
+  configuration: operations-start#62-admin--configuration-the-configuration-editor
+  connectors: admin#294-admin--connectors--index-reload-type-ahead-for-a-past-day
+  edits: admin#283-admin--edits
+  elements-gallery: elements-using
+  embedding: admin#71-the-admin--embedding-page
+  engines: admin#216-admin--engines
+  examples: examples
+  forms: user-guide#query-by-form
+  functions: admin#20-functions-func-every-command-and-turning-one-on-or-off
+  genui-ask: deployment-qa#915-genui-boards-and-ask-optional
+  genui-board: deployment-qa#915-genui-boards-and-ask-optional
+  genui-boards: deployment-qa#915-genui-boards-and-ask-optional
+  health: admin#295-admin--health-is-everything-up
+  home: user-guide#home-the-fact-of-the-day
+  hot-memory: operations-start#77-hot-memory-resident-mapped-and-cold-dates
+  knowledge: knowledge
+  lakes: operations-start#71-the-lakes-folders
+  live: user-guide
+  loads: data-guide#9-the-data-loads-page
+  modules: user-guide#your-modules-the-switcher-my-modules-and-module
+  monitors: user-guide#monitors
+  mydata: user-guide
+  net: cluster
+  new-connector: admin#230-the-connector-and-binding-designer-create--new-connector
+  new-pack: build-guide-designer#85-samples-to-a-pack-the-designer
+  new-screen: user-guide#the-workbench-changing-how-a-screen-looks
+  packs: admin#293-admin--packs-switching-a-pack-off-for-everyone
+  roles: admin#292-admin--roles-what-a-role-may-do
+  sutra: rachana-writing-sutras
+  tables-models: bi-tables-models
+  tokens: admin#6-api-tokens
+  users: admin#24-create-the-user
+  white-label: admin#24-white-label-distributions
+  workspaces: user-guide#workspaces
+  # <<< F1 on every screen
 
 
 

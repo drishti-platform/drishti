@@ -27,7 +27,7 @@ from pathlib import Path
 
 import yaml
 
-#: Help's heads (the sitemap's help-sections; s15-help-interface.md): a listing names one of these
+#: Help's heads (the sitemap's help-sections): a listing names one of these
 HEADS = ("get-started", "use", "analyse", "administer", "build-modules", "build-apps", "reference", "tutorials", "whats-new")
 #: a head the running sitemap does not have yet: the section its pages go to meanwhile
 HEAD_FALLBACK = {"use": "get-started", "tutorials": "get-started", "analyse": "analytics", "administer": "operate", "build-modules": "build",
@@ -37,6 +37,8 @@ TRACKS = (("start", "Start"), ("risk-engines", "Risk engines"), ("bi", "BI and a
           ("build-modules", "Build modules"), ("build-apps", "Build apps"), ("operate", "Operate"))
 FRONT_KEYS = ("head", "kind", "audience", "screen", "commands", "track", "minutes", "level", "needs")
 _FRONT = re.compile(r"\A(?:\s*<!--.*?-->)*\s*---\n(.*?)\n---\n", re.S)
+# the same keys in a comment, for a page whose first block is its licence comment (GitHub draws nothing of it): <!-- help\nkey: value\n-->
+_HELP_COMMENT = re.compile(r"\A(?:\s*<!--(?!\s*help\s*\n).*?-->)*\s*<!--\s*help\s*\n(.*?)\n\s*-->", re.S)
 _CACHE: dict = {}
 _LOCK = threading.Lock()
 
@@ -115,7 +117,7 @@ def front(path: Path) -> dict:
     try:
         with open(path, encoding="utf-8") as fh:
             head = fh.read(8192)
-        m = _FRONT.match(head)
+        m = _FRONT.match(head) or _HELP_COMMENT.match(head)
         if m:
             raw = yaml.safe_load(m.group(1)) or {}
             data = {k: raw[k] for k in FRONT_KEYS if isinstance(raw, dict) and k in raw}
@@ -191,7 +193,7 @@ def needs_state(request, needs: dict) -> dict:
 
 
 def page_model(request, lib, slug: str) -> dict | None:
-    """Everything an inner page draws besides its text (s15-help-interface.md section 4); None when the person may not see the page."""
+    """Everything an inner page draws besides its text; None when the person may not see the page."""
     g = lib.guides.get(slug)
     if g is None or not _visible(request, g):
         return None
@@ -255,3 +257,53 @@ def tutorials_for(request, lib) -> list[dict]:
         cards.setdefault(track, []).append({"slug": g.slug, "title": g.title, "summary": g.summary, "minutes": m["minutes"], "level": m["level"],
                                             "ready": st["ready"], "missing": st["missing"], "source": product_of(g.path, lib.docs_dir)})
     return [{"track": t, "name": n, "cards": cards[t]} for t, n in TRACKS if cards.get(t)]
+
+
+# ---- the screen of a page (F1) ----------------------------------------------------------------------------------------------------------
+def _items(console_dir: Path) -> list[tuple[str, str, str, str]]:
+    """The kernel sitemap's items that are console pages: (id, href, match, label), read once per version of the file."""
+    f = Path(console_dir) / "config" / "sitemap.yaml"
+    try:
+        stamp = f.stat().st_mtime_ns
+    except OSError:
+        return []
+    hit = _CACHE.get(("items", str(f)))
+    if hit and hit[0] == stamp:
+        return hit[1]
+    data = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
+    out = []
+    for m in data.get("menus") or []:
+        for col in m.get("columns") or []:
+            for it in col.get("items") or []:
+                href = str(it.get("href") or "")
+                if it.get("id") and href.startswith("/") and not href.startswith(("/help", "/api/")):
+                    out.append((str(it["id"]), href.split("?")[0].split("#")[0], str(it.get("match") or ""), str(it.get("label") or "")))
+    _CACHE[("items", str(f))] = (stamp, out)
+    return out
+
+
+def sitemap_screens(console_dir: Path) -> list[tuple[str, str]]:
+    """(screen id, address) of every page the sitemap lists: its F1 is the item id's ``contextual:`` entry."""
+    seen, out = set(), []
+    for sid, href, _m, _l in _items(console_dir):
+        if sid not in seen:
+            seen.add(sid)
+            out.append((sid, href))
+    return out
+
+
+def sitemap_labels(console_dir: Path) -> dict[str, str]:
+    return {sid: label for sid, _h, _m, label in _items(console_dir)}
+
+
+def screen_of(console_dir: Path, path: str) -> str:
+    """The screen a page is on when its route names none: the sitemap item whose address (or ``match``) is the longest start of the path;
+    "" when none is (the page keeps the default)."""
+    best, size = "", 0
+    for sid, href, match, _l in _items(console_dir):
+        for p in (href, match):
+            if not p or p == "/":
+                continue
+            if (path == p or path.startswith(p.rstrip("/") + "/") or (p == match and path.startswith(p))) and len(p) > size:
+                best, size = sid, len(p)
+    return best

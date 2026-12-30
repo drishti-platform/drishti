@@ -34,7 +34,6 @@ from __future__ import annotations
 
 import asyncio
 import re
-import threading
 import time
 from pathlib import Path
 from urllib.parse import quote
@@ -45,8 +44,6 @@ from core.backend import BackendError
 
 GROUPS = (("entity", "Entities"), ("command", "Commands"), ("screen", "Screens"), ("help", "Help pages"), ("build", "Things you can build"))
 WHERE = ("command", "help", "all")
-#: the longest a Help search spends rendering pages not yet in the cache (seconds); the rest is searched once the warm-up has them
-HELP_SCAN_SECONDS = 12.0
 PER_GROUP = {"entity": 8, "command": 6, "screen": 6, "help": 6, "build": 6}
 
 
@@ -94,6 +91,25 @@ async def what_words(request: Request, words: str) -> list:
     if words and not out:
         out.append({"mnemonic": "WHAT", "title": f"Search the Knowledge pages for {words}", "subtitle": "No term of the glossary is called that",
                     "complete": f"WHAT {words}", "href": f"/what?q={quote(words)}", "type": "what"})
+    return out
+
+
+async def help_words(request: Request, words: str) -> list:
+    """``HELP``'s type-ahead: Help itself, then the command words with a Help page that start with the words (each opens its page)."""
+    from core.help_words import word_hits
+    from routes.common import library
+
+    out = [] if words else [{"mnemonic": "HELP", "title": "Help: guides, tutorials and references", "complete": "HELP ", "href": "/help", "type": "help",
+                             "subtitle": "HELP <GO> opens Help; HELP <command> that command's page (HELP VAR, HELP FUNC); HELP KEYS the keys and commands"}]
+    if not words or "KEYS".startswith(words.upper()):
+        out.append({"mnemonic": "HELP", "title": "Keys and commands", "subtitle": "Every key and every command word, in one page", "complete": "HELP KEYS",
+                    "href": "/help/keys", "type": "help"})
+    if words:
+        for h in word_hits(request, await library(request), words, limit=8):
+            out.append({"mnemonic": "HELP", "title": f"HELP {h['title']}", "subtitle": h["heading"], "complete": f"HELP {h['title']}", "href": h["href"], "type": "help"})
+        if len(out) == (1 if "KEYS".startswith(words.upper()) else 0):
+            out.append({"mnemonic": "HELP", "title": f"Search Help for {words}", "subtitle": "No command of that name has a Help page", "complete": f"HELP {words}",
+                        "href": f"/help/search?q={quote(words)}", "type": "help"})
     return out
 
 
@@ -233,6 +249,9 @@ async def command_line(request: Request, q: str, limit: int | None) -> list:
     own = plugins.suggest(request, ed, text)                                       # a module's word (SMAT, PLAY): its own suggestions
     if own is not None:
         return own
+    m = word(r"^\s*help(?:\s+(.*))?$")
+    if m and ed.word_on("HELP"):                                                   # HELP: Help, then the commands that have a Help page
+        return await help_words(request, (m.group(1) or "").strip())
     m = word(r"^\s*what(?:\s+(.*))?$")
     if m and ed.word_on("WHAT"):                                                   # WHAT: the Knowledge pages, then the glossary's terms
         return await what_words(request, (m.group(1) or "").strip())
@@ -259,46 +278,30 @@ def in_history(path: Path, docs_dir: Path) -> bool:
 
 
 async def help_pages(request: Request, q: str, section: str = "", limit: int = 20, category: str = "") -> list:
-    """Help's guides and tutorials whose text holds every word of ``q``, best first, only those the person sees (Help's own rule); with
-    ``section`` that section's listed pages, with ``category`` that category's (the Knowledge pages for WHAT). Each hit keeps its guide
-    and snippet for the Help results page."""
+    """Help's guides and tutorials holding every word of ``q`` (the last one may start a word), best first, only those the person sees
+    (Help's own rule); with ``section`` that section's listed pages, with ``category`` that category's (the Knowledge pages for WHAT). Read
+    from Help's built index (core/help_index.py: per heading, made once per library), never a scan of the pages. Each hit keeps its guide,
+    snippet and the heading it was found under (``anchor``, ``heading``) for the Help results page."""
+    from core.help_index import index_of
     from routes.common import library
     from routes.help_routes import visible
 
-    words = [w for w in re.split(r"\W+", q.lower()) if len(w) > 1]
-    if not words:
+    if not [w for w in re.split(r"\W+", q.lower()) if w]:
         return []
     lib = await library(request)
-    sid = section or ""
-    pages = [g for g in lib.guides.values()
-             if (g.listed or not in_history(g.path, lib.docs_dir))       # the QA records and the plan documents are reachable by link, not search
-             and not (sid and (g.category != sid or not g.listed) or category and g.category != category)]
-
-    def scan() -> list:
-        """The whole scan in a worker thread (never on the event loop); each page's lower-cased text is its cached render's ``low``
-        (built once per source version, like the render itself), so a request only looks the words up."""
-        found, stop = [], time.monotonic() + HELP_SCAN_SECONDS
-        for g in pages:
-            if time.monotonic() > stop:                  # bounded: the pages not yet rendered (a cold start under load) wait for the background warm-up
-                request.state.help_partial = True
-                if not getattr(lib, "_warming", False):
-                    lib._warming = True
-                    threading.Thread(target=lib.warm, name="help-warm", daemon=True).start()
-                break
-            low_title = g.title.lower()
-            page = lib.render(g.slug)
-            low = page["low"]
-            if not all(w in low or w in low_title for w in words):
-                continue
-            if not visible(request, g):
-                continue
-            score = sum(low.count(w) for w in words) + sum(10 for w in words if w in low_title)
-            i = min((low.find(w) for w in words if low.find(w) >= 0), default=0)
-            found.append({"guide": g, "score": score, "snippet": page["text"][max(0, i - 80): i + 160].strip()})
-        return found
-    hits = await asyncio.to_thread(scan)
-    hits.sort(key=lambda h: -h["score"])
-    return hits[:limit]
+    idx = await asyncio.to_thread(index_of, lib)
+    found = await asyncio.to_thread(idx.find, q)
+    hits = []
+    for h in found:
+        g = lib.guides.get(h["slug"])
+        if g is None or (section and (g.category != section or not g.listed)) or (category and g.category != category):
+            continue
+        if not visible(request, g):
+            continue
+        hits.append({"guide": g, "score": h["score"], "snippet": h["snippet"], "anchor": h["anchor"], "heading": h["heading"]})
+        if len(hits) >= limit:
+            break
+    return hits
 
 
 def _help_items(q: str, hits: list) -> list:

@@ -23,14 +23,14 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
 from core.backend import BackendError
+from core.compress_dynamic import SECRET_HEADERS
 from core.events_join import SSO_COOKIE, TICKET_PATH, kept_sso
 
 router = APIRouter(include_in_schema=False)
-NO_STORE = {"Cache-Control": "no-store"}
 
 
 def _answer(status: int, body: dict) -> JSONResponse:
-    return JSONResponse(body, status_code=status, headers=NO_STORE)
+    return JSONResponse(body, status_code=status, headers=SECRET_HEADERS)   # the ticket is a secret: never stored, never compressed
 
 
 @router.post(TICKET_PATH)

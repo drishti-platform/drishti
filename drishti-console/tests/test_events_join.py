@@ -109,7 +109,7 @@ def test_a_ticket_per_person_never_cached(backend, monkeypatch):
     a = _client(app, "alice").post("/api/events-ticket", headers=ORIGIN)
     b = _client(app, "bob").post("/api/events-ticket", headers=ORIGIN)
     assert a.json() == {"token": "ticket-for-alice", "expiresAt": 1234} and b.json()["token"] == "ticket-for-bob"
-    assert a.headers["cache-control"] == "no-store" and calls == ["alice", "bob"]
+    assert a.headers["cache-control"] == "no-store, no-transform" and calls == ["alice", "bob"]
 
 
 @pytest.mark.parametrize("status,want", [(503, 503), (404, 503), (401, 401), (400, 401), (429, 503)])

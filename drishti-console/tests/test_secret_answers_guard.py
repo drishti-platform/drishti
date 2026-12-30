@@ -29,6 +29,7 @@ EMITTERS = {
     "api_routes.py": {"create_token"},                                  # a personal API token
     "embed_admin_routes.py": {"create", "rotate"},                      # an application's client secret
     "embed_signin_routes.py": {"_page", "callback", "refresh"},         # the sign-in window and the access token
+    "events_routes.py": {"events_ticket"},                              # a Drishti Events ticket
     "ship_routes.py": {"share", "shared_page"},                         # a design's read-only link
 }
 SECRET_KEYS = {"token", "ticket", "secret", "access_token"}

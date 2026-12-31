@@ -1,0 +1,9 @@
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved.
+# Proprietary and confidential: see the LICENSE file at the root of this repository.
+scenario: keep
+about: "covers: [A4]. Keep a person's access from their row in the queue."
+steps:
+- {open: people}
+- expect: {panel: queue}
+- action: Keep access
+  expect: {outcome: sent, dryRun: true}

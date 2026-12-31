@@ -1,0 +1,91 @@
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved.
+# Proprietary and confidential: see the LICENSE file at the root of this repository.
+# Written through the build loop from the frozen plan's work order for the page people (list-detail).
+rachana: 1.12
+sutra: access-review-people
+version: 1
+app: access-review
+title: {id: "'Review queue'"}
+doc: {summary: "Who holds which role: stale accounts first, with why each is stale; keep a person's access or send a change of role or packs for a second administrator."}
+controls:
+- {id: q, kind: search, label: "Search by name or e-mail"}
+- {id: show, kind: segmented, label: Show, options: [{value: stale, label: Stale only}, {value: all, label: Everyone}], default: stale}
+- {id: role, kind: dropdown, label: Role, options: "map($.roles, @.name)"}
+data:
+  users: {table: kernel.users, key: [username]}
+  roles: {table: kernel.roles, key: [name]}
+on:
+  user-changed: [{refresh: {data: [users]}}]
+strip:
+- {label: Stale, bind: "count($.users[?@.stale])", fmt: amount0, tone: warn}
+- {label: Accounts, bind: "count($.users)", fmt: amount0}
+overlays:
+  new:
+    kind: dialog
+    title: New account
+    panels:
+    - id: account
+      kind: form
+      submitLabel: Create
+      form:
+        fields:
+        - {id: username, label: Sign-in name, type: text, required: true, max-length: 64}
+        - {id: display_name, label: Name, type: text, max-length: 200}
+        - {id: email, label: E-mail, type: text, max-length: 254}
+        - {id: desk, label: Desk, type: text, max-length: 200}
+        - {id: password, label: First password, type: password, required: true, max-length: 256}
+        - {id: must_change_password, label: Must change the password at first sign-in, type: bool}
+      initial: {must_change_password: "true"}
+      on:
+        submit:
+        - {host: kernel.users.create, with: {username: event.username, display_name: event.display_name, email: event.email, desk: event.desk,
+                                             password: event.password, must_change_password: event.must_change_password}}
+        - {fire: user-changed, with: {user: event.username}}
+        - {notify: "The account starts with no roles and no packs", tone: ok}
+        - {close: new}
+        cancel: [{close: new}]
+page:
+  tools:
+  - {id: new, label: New account, icon: add-circle, do: [{open: new}]}
+  - {id: waiting, label: Waiting changes, do: [{go: requests}]}
+panels:
+- id: queue
+  kind: table
+  title: Accounts
+  rows: "$.users"
+  where: "(ctl.show == 'all' || @.stale) && (ctl.role == '' || has(@.roles, ctl.role)) && (ctl.q == '' || contains(lower(@.displayName), lower(ctl.q)) || contains(lower(@.email), lower(ctl.q)) || contains(lower(@.username), lower(ctl.q)))"
+  empty: "No account matches."
+  columns:
+  - {label: Person, bind: "@.displayName", sub: "${@.username}", link: {page: person, args: {user: "@.username"}}}
+  - {label: E-mail, bind: "@.email"}
+  - {label: Roles, bind: "join(@.roles, ', ')"}
+  - {label: Packs, bind: "join(@.packs, ', ')"}
+  - {label: Why stale, bind: "@.staleWhy", tone: warn}
+  - {label: Last sign-in, bind: "@.lastLoginAt"}
+  - {label: Reviewed, bind: "@.reviewedAt", sub: "${@.reviewedBy}"}
+  row-actions:
+  - id: keep
+    label: Keep access
+    icon: check
+    tone: ok
+    do:
+    - {host: kernel.users.confirm-access, with: {username: "@.username"}}
+    - {fire: user-changed, with: {user: "@.username"}}
+  - id: remove-role
+    label: "Remove the role ${ctl.role}"
+    tone: bad
+    when: "ctl.role != '' && has(@.roles, ctl.role)"
+    do:
+    - {host: kernel.users.set-roles, with: {username: "@.username", roles: "difference(@.roles, [ctl.role])"}}
+    - {fire: user-changed, with: {user: "@.username"}}
+  - id: open
+    label: Open the account
+    icon: edit
+    do: [{go: person, args: {user: "@.username"}}]
+  - id: packs
+    label: Remove all packs
+    tone: bad
+    when: "count(@.packs) > 0"
+    do:
+    - {host: kernel.users.set-packs, with: {username: "@.username", packs: "[]"}}
+    - {fire: user-changed, with: {user: "@.username"}}

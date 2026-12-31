@@ -1,0 +1,8 @@
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved.
+# Proprietary and confidential: see the LICENSE file at the root of this repository.
+scenario: remove-packs
+about: "covers: [A5]. Every pack of one person at once; a second administrator approves."
+steps:
+- {open: people}
+- action: Remove all packs
+  expect: {outcome: sent, dryRun: true}

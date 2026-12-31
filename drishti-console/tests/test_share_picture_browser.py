@@ -24,6 +24,8 @@ from test_collab_polish_browser import PASSWORD, api, people, sign_in  # noqa: F
 from test_workbench_browser import browser, wait  # noqa: F401
 from wb_live import lane_stack
 
+pytestmark = [pytest.mark.needs_jar, pytest.mark.needs_dmod]
+
 TRADE, ANN, RAVI, RNG, CMP = "1000001", "ann", "ravi", "rng", "cmp"   # this file's own on the lane's server (collab_cast.bind)
 
 

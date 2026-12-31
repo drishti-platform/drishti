@@ -1519,9 +1519,10 @@ for a person it is meant for, and say in the gate's words why not for anyone els
   offered to. A lens is offered as `drishti.lenses` (or the distribution's `lenses: offered`) says: with `default`, every lens of the modules
   that are on; with a list, only the lenses it names. A lens of a module that is on which the list leaves out is not offered; the check shows
   it as a warning (name it in the list to offer it).
-- **Playgrounds: `PLAY <MEASURE>`.** A route of `plugin.yaml` declares `playground: <MEASURE>` (or a list, `[SACVA, CVA]`); a page route whose
-  word is `<MEASURE>PLAY` declares that measure. `PLAY <MEASURE>` opens it for anyone the module is drawn for; `PLAY` with nothing to open
-  lists the playgrounds (`/playgrounds`).
+- **Playgrounds: `PLAY <MEASURE>`.** A route of `plugin.yaml` declares `playground: <MEASURE>` (or a list, `[SACVA, CVA]`). For one
+  more release, a module that declares no `playground:` at all keeps the older form (a page route whose word is `<MEASURE>PLAY` is that
+  measure's playground), and the server's start log warns `<id>: declare playground:, the inference from route names ends next release`. `PLAY <MEASURE>` opens it for anyone the module is drawn for; `PLAY` with nothing
+  to open lists the playgrounds (`/playgrounds`).
 - **Kernel page words.** `HEALTH`, `LOADS [kind]`, `FEEDS`, `ALERTS`, `APPROVALS`, `MODULES` open the kernel's pages; a module's Home panels may
   run them, and no pack or module may take them.
 - **One table, made by the server.** `GET /api/v1/modules/doors` answers, for the caller, every door of every module that is on:
@@ -1540,7 +1541,8 @@ for a person it is meant for, and say in the gate's words why not for anyone els
   the rows a set of module packages declares, by the same rules.
 - **A record is picked when it is opened.** A menu entry or card to a record route says `open: first` or `open: latest` instead of an id; its
   address is `/doors/open?module=&kind=&id=`, which asks `GET /api/v1/modules/doors/open` as the person and goes to the kind's first or
-  latest id (the newest day's ids, sorted) that the person may see: a kind their roles do not open makes the door not-for-you, and with a
+  latest id by the kind's date (its store's oldest and newest day, then its timestamp or date column; a kind only the search holds: text
+  order) that the person may see: a kind their roles do not open makes the door not-for-you, and with a
   row rule the newest records are read until one passes it (at most 100; none: the door names no record). The first-use panel opens when
   the kind has no rows. First-use facts are answered only for the person's own modules. A literal id (`params: {id: ...}`) is right only
   with `sample: true` (conformance C19 checks the module's `data/` holds it).
@@ -1549,11 +1551,22 @@ for a person it is meant for, and say in the gate's words why not for anyone els
   (`drishti.py <id> build`, `drishti.py <id> verify`), and its data guide.
 - **Search scope per kind.** A connector's detail (`GET /api/v1/admin/connectors/<name>`) carries `indexed: {kind: true|false}` from the
   same `SearchScope` its plugin applies (lake and file store; null for other plugins): whether a kind is asked by search or by DATA.
+- **Admin pages, labels, external links.** `admin-pages:` of `plugin.yaml` are doors of kind `admin` (the route, a console path, else
+  `/admin/<id>`), not-for-you to anyone who is not an administrator; the console's Admin tabs read their address from the table. Two menu
+  entries (or two cards) with one label fail C19; a package already released keeps both opening, each a door keyed by its target
+  (`<label>@<route|href|cmd|fill>`), with a start-log warning once per module version (this runtime allowance ends next release). An `href:` is a console path or an `https:` address; the
+  console draws an `https:` door as external (an icon and the words "opens outside Drishti", a new tab, `rel="noopener noreferrer"`), and the
+  check counts a link out of Drishti drawn any other way red. A module's words and its type-ahead lines open through
+  `/go?q=<WORD> ... <GO>` while the word's door is open; a type-ahead line to a route with no word opens through that route's `hook` door
+  (the route's path, its parameter filled with the typed text); the console builds no module address from a route name.
 - **Closed addresses.** A part of the server that guards console pages names the addresses it closes to a person, with its words (a
   `DoorGate` bean: the BI pages under `/bi/` without the bi power, each live table `/live/<name>` the person may not read). The doors table
   gives a door under one the state not-for-you with those words, and the person's console answer carries them as `closed`, so every link
   the console draws to one (a menu entry, a Home card, a link inside a module's page) is drawn disabled with the reason, never a live link
-  that answers 403. A module may still gate its own pages; nothing depends on it.
+  that answers 403. Links a script draws (role-Home cards, Elements widgets) follow the same list: the page carries it
+  (`<meta name="drishti-closed">`) and `drishti_closed-links.js` disables such links as they appear. A gate that
+  throws is caught on its own and logged; it closes nothing that time and never breaks the console answer. A module may still gate its own
+  pages; nothing depends on it.
 - **The check.** `python tools/drishti.py doors [--json FILE]` opens every door the running stack offers, as the administrator, an ordinary
   role and a person with no role (short-lived check accounts it makes and removes; needs `DRISHTI_TOKEN_SECRET`), and exits 1 on any red.
   A lens the lens list hides is a warning row (`warning: hidden by the lens list ...`), listed apart and never a red.

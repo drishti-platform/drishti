@@ -63,3 +63,10 @@ def test_a_command_the_person_may_not_open_is_said_not_searched(client, backend,
     monkeypatch.setattr(backend, "command", refuse)
     r = client.get("/go", params={"q": "TRD 1000001 <GO>"}, follow_redirects=False)
     assert r.status_code == 303 and unquote(r.headers["location"]) == "/t?error=DRS-5002 u may not open trade entities", r.headers["location"]
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

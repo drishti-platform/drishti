@@ -74,3 +74,10 @@ def test_a_typo_in_a_lens_list_is_red():
     known = stock_lenses() | pub
     assert {"world", "markets", "market", "publicsector", "sa_cva_py"} <= known
     assert unknown_lenses(["world", "sa_cav_py"], known) == ["sa_cav_py"]
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

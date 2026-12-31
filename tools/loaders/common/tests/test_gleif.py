@@ -32,6 +32,8 @@ import gleif as GL  # noqa: E402
 sys.path.insert(0, str(HERE.parents[2] / "testdata"))
 import publicsnap as SNAP  # noqa: E402  (a build's data: <out>/testdata/<pack>/<kind>/)
 
+pytestmark = pytest.mark.needs_jar
+
 FX = HERE / "fixtures" / "gleif"
 APPLE, MOODYS = "HWUPKR0MPOU8FGXBT394", "549300GCEDD8YCF5WU84"
 

@@ -53,7 +53,7 @@ FROM = {"/admin/lakes/table": "/admin/lakes"}
 #: the sitemap walk's shards (one test each, spread over the lane's workers: 714 s on one worker was the lane's floor)
 SHARDS = 4
 
-pytestmark = pytest.mark.pristine
+pytestmark = [*[pytest.mark.pristine, pytest.mark.needs_jar], pytest.mark.needs_dmod]
 
 
 @pytest.fixture(scope="session")       # the lane's common server: one for the session (the walk's tests are spread over the workers)

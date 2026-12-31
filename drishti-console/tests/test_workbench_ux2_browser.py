@@ -19,6 +19,9 @@ import re
 
 from test_workbench_browser import browser, open_design, page, settle, state, wait  # noqa: F401 - fixtures and helpers
 from wb_live import live_console, post, showcase_json, showcase_sutra  # noqa: F401 - the fixture
+import pytest
+
+pytestmark = [pytest.mark.needs_jar, pytest.mark.needs_dmod]
 
 SHIPMENT = json.dumps({"shipmentId": "S-1", "carrier": "Maersk", "legs": [{"from": "SIN", "to": "RTM"}], "valueUsd": 1200})
 SHIPMENT_SUTRA = """rachana: 1.2

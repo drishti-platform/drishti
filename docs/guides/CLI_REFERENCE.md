@@ -129,11 +129,12 @@ The browser column names the console page that runs the same engine; those pages
 | Keep a lake small and fast | | `drishti.py lake maintain` (on a timer) |
 | Load the demo data into Postgres, DuckDB, MongoDB, Redis, Aerospike, Cassandra, Iceberg, files or Delta | | `drishti.py data load` |
 | Check a machine before a demo | Admin → **Health** | `drishti.py doctor`, `drishti.py server smoke` |
+| Check that every module opens, for every kind of person | Admin → **Modules** → Doors | `drishti.py doors` |
 | Run the server's linear algebra on the bundled OpenBLAS or on the pure-Java path, live (the `openblas` engine, off as shipped: `config/engines/openblas.yaml`) | Admin → **Engines** → Linear algebra: OpenBLAS | `drishti.py server blas status`, `server blas java --reason ...`, `server blas native --reason ...` (also as `admin blas`) |
 | Make, check or remove the AWS side of the S3 Tables or Delta Lake on S3 connector (bucket, namespace or prefix, IAM policy) | | `deploy/aws/s3-tables/s3-tables.sh`, `deploy/aws/delta-s3/delta-s3.sh` (`.ps1` on Windows; [7.14](#714-the-aws-connectors-tool-scripts-s3-tables-and-delta-lake-on-s3)) |
 | See or check the shape of a command's data (its data contract), or draft the contract of a new kind | | `drishti.py contract list`, `contract show`, `contract check`, `contract docs`, `contract bootstrap` |
 | Pin the Python libraries code people write may use on the server's compute pool `python` (every file's sha256, for `pip --require-hashes`) | | `python tools/python_lock.py config/compute/locks/python.in --out config/compute/locks/python.lock` ([ARCHITECTURE.md section 29.1](../architecture/ARCHITECTURE.md#291-one-python-runtime)) |
-| Keep a test or test tool away from the live stack and its settings (used by the test harness itself, never run by hand) | | `tools/liveports.py` (no test connects to the live stack's ports), `tools/testenv.py` (the one environment scrub of the tests) |
+| Keep a test or test tool away from the live stack and its settings (used by the test harness itself, never run by hand) | | `tools/liveports.py` (no test connects to the live stack's ports), `tools/testenv.py` (the one environment scrub of the tests), `tools/testneeds.py` (refuses a run whose selected tests miss an input, [TEST_HARNESS.md](../architecture/TEST_HARNESS.md)) |
 
 Use the page for a one-off file, a first look at new data, or when you want to see each choice before it is made. Use the command
 line for anything that repeats, runs at night, or lives in a pipeline: it has exit codes, a lock, a log line and a JSON summary,
@@ -2507,6 +2508,15 @@ It reads, and never writes, installs, starts or stops anything:
 Exit 0: nothing blocks the switch (the `[TODO]` lines are confirmations); 1: at least one `[FAIL]`. The whole procedure:
 [OPERATIONS_GUIDE.md, Upgrades and rollback](OPERATIONS_GUIDE.md#18-upgrades-and-rollback).
 
+### `doors`: does every module open
+
+`python3 tools/drishti.py doors [--console URL] [--server URL] [--role NAME] [--measure M ...] [--json FILE]` opens every door the
+running stack offers (each module's landing, Home, lens, menu entries, Home cards, command words, playgrounds and Help), as the
+administrator, a person with an ordinary role and a person entitled to no module. The addresses default to the ports of the settings.
+The script is `tools/doors_check.py` (its Help rows: `tools/doors_help.py`); run directly it also takes `--people`, `--keep` and
+`--hot <module>` (which switches that module off and on: a test stack only). Exit 1 on any red. What is checked:
+[KERNEL_AND_MODULES.md, Doors](../architecture/KERNEL_AND_MODULES.md).
+
 ### `doctor`: is this machine ready
 
 **`doctor --acceptance`** is the end-to-end proof the release workflow and the launcher **Drishti: check acceptance** run once the demo
@@ -2629,7 +2639,9 @@ file names this checkout as `drishti.home` (another copy's file is never taken),
 wins over them (`python tools/drishti.py --settings <settings folder>/dev.ini --profile qa start all`: the QA pair on 18580 and 17580;
 `--demo` is `--profile demo`). **The trust rule**: with no `--settings`, a `DRISHTI_HOME`, `DRISHTI_DATA_DIR`, `DRISHTI_MODULES_HOME`,
 `DRISHTI_LIB_PATH` or `DRISHTI_TMP_DIR` naming a folder outside this checkout (an old `setx`) is ignored by every command, in one `[WARN]`
-line; a settings file named with `--settings` may point anywhere. **`start` makes no data folder**: before setup it stops with
+line; a settings file named with `--settings` may point anywhere. One exception: **`DRISHTI_MODULES_HOME` set alone** (no other of these
+variables names a folder outside this checkout) is how you name the modules folder without a settings file; it is used, with one
+`[NOTE]` line, and the command groups of its modules (`cli:` in `module.yaml`) are there. **`start` makes no data folder**: before setup it stops with
 `[FAIL] this checkout is not set up ... Fix: <the setup line>`; `--demo` with no demo lake built stops with the `lake demo` line; `start
 all` checks the console's Python and both ports before the server starts, and gives the console the server's loopback address. Every
 failure is one `[FAIL] <what>: <why>. Fix: <command>` line (an unexpected one names a log file with the details; no traceback), and every
@@ -2654,7 +2666,8 @@ file**: its installer (`tools/app.py install` in its folder) writes `<settings f
 checkout. The install folder (`DRISHTI_HOME`) is `--home`, else `drishti.home` of the settings file, else `DRISHTI_HOME`, else the
 folder `tools/drishti.py` lives in; a named one must be an absolute path (a relative one is refused as relative); `--home` naming another
 folder is refused, a settings file or `DRISHTI_HOME` naming one is a WARNING and the tools' own folder is used. The data folder is `--data-dir`, else `drishti.data.dir` of the settings file, else `DRISHTI_DATA_DIR`, else
-`<home>/data`; the modules folder is `drishti.modules.home` of the settings file, else `DRISHTI_MODULES_HOME`, else `<home>/modules`; its `run/` (pid files), `logs/` and `tmp/` hold what a started process leaves. Drishti's own server jar (exactly one; `start` refuses two) is in
+`<home>/data`; the modules folder is `DRISHTI_MODULES_HOME`, else `drishti.modules.home` of the settings file, else `<home>/modules` (the module command
+groups of `drishti.py` come from the same folder); its `run/` (pid files), `logs/` and `tmp/` hold what a started process leaves. Drishti's own server jar (exactly one; `start` refuses two) is in
 `<home>/lib`; the site's jars (JDBC drivers, connector plugins) are in `<home>/lib/ext` (`drishti.lib.path`, `DRISHTI_LIB_PATH`), kept on an upgrade. **Java** is found in one order:
 `--java FILE`, `--java-home`, `drishti.java.home` of the settings file, `DRISHTI_JAVA_HOME`, `JAVA_HOME`, `java` on the `PATH`; a Java older than 25 is refused.
 
@@ -2823,7 +2836,7 @@ $ python3 tools/drishti.py connector list
   fred-feed          file    feed      rate-fixing                                                  disabled        market_data
   macro-store        file    delta     economy,macro-indicator,economic-forecast +4                 running         world-economy
   market-store       file    delta     ir-curve,repo-curve,fx-spot +17                              running         market_data
-  news-feed-store    file    delta     news,quote                                                   disabled        news-and-markets
+  news-feed-store    file    delta     news,quote                                                   running         news-and-markets
   news-store         file    delta     news-topic,listed-company,news,quote                         running         news-and-markets
   nyfed-sofr-feed    file    feed      rate-fixing                                                  disabled        market_data
   reference-store    file    delta     counterparty,counterparty-group,issuer +7                    running         core
@@ -2831,7 +2844,7 @@ $ python3 tools/drishti.py connector list
   ...
 ```
 
-(A few rows of a stock install after `lake demo`; the feeds and `news-feed-store` ship disabled.) The `origin` is `file` (a file in the folder), `pack` (a
+(A few rows of a stock install after `lake demo`; the feeds ship disabled.) The `origin` is `file` (a file in the folder), `pack` (a
 pack's template that has no file yet) or `application` (the deprecated `drishti.sources.connectors` of the server's own configuration, then flagged
 `deprecated` under the table).
 

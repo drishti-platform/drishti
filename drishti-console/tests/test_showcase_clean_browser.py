@@ -20,6 +20,8 @@ import pytest
 from conftest import CONSOLE
 from wb_live import BROWSER_WAIT_MS, live_console, post  # noqa: F401 - the fixture
 
+pytestmark = [pytest.mark.needs_jar, pytest.mark.needs_dmod]
+
 sync_api = pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install playwright)")
 expect = sync_api.expect
 EXAMPLES = sorted(p.name[: -len(".sutra.yaml")] for p in (CONSOLE.parent / "docs" / "guides" / "examples").glob("*.sutra.yaml"))

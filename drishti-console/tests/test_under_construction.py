@@ -37,6 +37,7 @@ def _tool():
     return mod
 
 
+@pytest.mark.needs_jar
 @pytest.mark.static
 def test_every_registered_place_exists_and_the_document_is_current():
     tool = _tool()

@@ -41,6 +41,7 @@ import maintain_iceberg  # noqa: E402
 import maintconfig  # noqa: E402
 import ownership  # noqa: E402
 from test_vectors import iceberg_loader  # noqa: E402
+import pytest
 
 
 def quiet(fn, *a, **kw):
@@ -186,6 +187,7 @@ class RunTest(unittest.TestCase):
             self.assertEqual((kept["format"], kept["vacuum"]["files"]), ("iceberg", 1))
 
 
+@pytest.mark.needs_jar
 @unittest.skipUnless(iceberg_loader(), "needs Java and the server's exec jar (or LAKE_CLASSPATH)")
 class RealTableTest(unittest.TestCase):
     """A table lake build --format iceberg wrote: a dry run lists an old orphan and drops nothing, the run removes it."""

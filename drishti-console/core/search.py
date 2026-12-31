@@ -41,6 +41,7 @@ from urllib.parse import quote
 from fastapi import Request
 
 from core.backend import BackendError
+from core.module_parts import go_href
 
 GROUPS = (("entity", "Entities"), ("command", "Commands"), ("screen", "Screens"), ("help", "Help pages"), ("build", "Things you can build"))
 WHERE = ("command", "help", "all")
@@ -198,13 +199,13 @@ def module_page_words(request: Request, text: str) -> list:
     out = []
     for part, route in request.app.state.module_parts.page_words():
         word = route.function.upper()
-        if not (word == head if len(toks) > 1 or text.endswith(" ") else word.startswith(head)) or not modules.module_on(part.id):
+        if not (word == head if len(toks) > 1 or text.endswith(" ") else word.startswith(head)) or not modules.module_on(part.id) \
+                or not part.word_open(word):                       # a word the server's doors table does not hold open is not offered
             continue
-        names = re.findall(r"{(\w+)}", route.path)
         args = toks[1:]
+        complete = " ".join([word, *args]).strip() if len(toks) > 1 else word
         out.append({"mnemonic": word, "title": route.title or word, "subtitle": f"Enter opens the {route.title or word} page of the module {part.id}",
-                    "complete": " ".join([word, *args]).strip() if len(toks) > 1 else word, "href": route.url(part.id, **dict(zip(names, args))),
-                    "type": part.id})
+                    "complete": complete, "href": go_href(complete), "type": part.id})
     return out
 
 

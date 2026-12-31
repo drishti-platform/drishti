@@ -28,6 +28,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 import contracts  # noqa: E402
+import pytest
 
 PACK = ROOT / "modules" / "news_and_events" / "packs" / "gdelt-events"   # a small real pack as the fixture module's only pack
 
@@ -41,6 +42,7 @@ class ModuleDocs(unittest.TestCase):
         shutil.copytree(PACK, self.packs / "gdelt-events")
         self.out = self.repo / "modules" / "m" / "docs" / "contracts" / "packs"
 
+    @pytest.mark.needs_jar
     def test_pages_are_relative_to_the_module(self):
         rc = contracts.main(["docs", "--packs", str(self.packs), "--out", str(self.out), "--repo", str(self.repo)])
         self.assertEqual(rc, 0)

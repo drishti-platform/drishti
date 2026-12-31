@@ -30,6 +30,8 @@ from playwright.sync_api import expect, sync_playwright  # noqa: E402
 import artifact_stack  # noqa: E402
 from artifact_stack import CONSOLE_URL  # noqa: E402
 
+pytestmark = pytest.mark.needs_jar
+
 
 @pytest.fixture(scope="module")
 def stack(tmp_path_factory):

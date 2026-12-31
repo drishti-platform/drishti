@@ -69,8 +69,8 @@ A file is **JSON Lines**: one JSON object per line, one line per record, `UPPER_
 | `HISTORY_RANGE` | text | required |  |
 | `INTERVAL` | text | required |  |
 | `PROVENANCE` | record | required |  |
-| `SNAPSHOT` | text | required |  |
-| `SNAPSHOT_CAPTURED_AT` | timestamp | required |  |
+| `SNAPSHOT` | text | optional |  |
+| `SNAPSHOT_CAPTURED_AT` | timestamp | optional |  |
 | `ANALYTICS` | record | required |  |
 
 Nested parts (their fields are in the contract): `HISTORY[]` (6 fields), `ANALYTICS` (10 fields), `PROVENANCE` (5 fields).
@@ -137,7 +137,7 @@ A loaded file moves to `outbox/<day>/<run>/` with its report (`<file>.loaded.jso
 1. **The file.** Drop it on the page (or pick one already in the inbox).
 2. **Table.** `quote` (kind `quote`), filled from the file's name when it can be; the pack, kind and connector it resolves to show beside it.
 3. **Lake and mode.** Lake `newslake`; mode **replace-date** for a full day's file (the page starts on append).
-4. **Checks.** A sample of the rows is checked: the required fields (`QUOTE_ID`, `SYMBOL`, `NAME`, `EXCHANGE`, `CURRENCY`, `INSTRUMENT_TYPE`, `PRICE`, `PREVIOUS_CLOSE`, `CHANGE`, `CHANGE_PCT`, `DAY_LOW`, `DAY_HIGH`, `FIFTY_TWO_WEEK_LOW`, `FIFTY_TWO_WEEK_HIGH`, `VOLUME`, `MARKET_STATE`, `AS_OF`, `HISTORY`, `DAY_RANGE`, `FIFTY_TWO_WEEK_RANGE`, `HISTORY_RANGE`, `INTERVAL`, `PROVENANCE`, `SNAPSHOT`, `SNAPSHOT_CAPTURED_AT`, `ANALYTICS`), the key `QUOTE_ID` on every row, the rows the table already holds for the date. A refusal blocks Push; replacing a date that has rows asks you to tick that you mean it.
+4. **Checks.** A sample of the rows is checked: the required fields (`QUOTE_ID`, `SYMBOL`, `NAME`, `EXCHANGE`, `CURRENCY`, `INSTRUMENT_TYPE`, `PRICE`, `PREVIOUS_CLOSE`, `CHANGE`, `CHANGE_PCT`, `DAY_LOW`, `DAY_HIGH`, `FIFTY_TWO_WEEK_LOW`, `FIFTY_TWO_WEEK_HIGH`, `VOLUME`, `MARKET_STATE`, `AS_OF`, `HISTORY`, `DAY_RANGE`, `FIFTY_TWO_WEEK_RANGE`, `HISTORY_RANGE`, `INTERVAL`, `PROVENANCE`, `ANALYTICS`), the key `QUOTE_ID` on every row, the rows the table already holds for the date. A refusal blocks Push; replacing a date that has rows asks you to tick that you mean it.
 5. **Push.** The file goes to the inbox, its `.ready` last; the next cycle (or Load now) loads it as in 4a.
 
 The same from the command line (the same checks, the same endpoints):
@@ -239,7 +239,7 @@ schtasks /Create /F /TN "Drishti load quote" /SC WEEKLY /D MON,TUE,WED,THU,FRI /
 | rejected: *no id (field 'QUOTE_ID' is missing or empty)* | a line has no key | fill `QUOTE_ID` on every line |
 | rejected: *the id field 'QUOTE_ID' is not a single value* | the key holds a list or an object | write one value |
 | rejected: *no business date ...* | neither the name, the `.ready` nor the rows give a date | put the date in the name |
-| Upload refuses: required fields missing | a line lacks `QUOTE_ID`, `SYMBOL`, `NAME`, `EXCHANGE`, `CURRENCY`, `INSTRUMENT_TYPE`, `PRICE`, `PREVIOUS_CLOSE`, `CHANGE`, `CHANGE_PCT`, `DAY_LOW`, `DAY_HIGH`, `FIFTY_TWO_WEEK_LOW`, `FIFTY_TWO_WEEK_HIGH`, `VOLUME`, `MARKET_STATE`, `AS_OF`, `HISTORY`, `DAY_RANGE`, `FIFTY_TWO_WEEK_RANGE`, `HISTORY_RANGE`, `INTERVAL`, `PROVENANCE`, `SNAPSHOT`, `SNAPSHOT_CAPTURED_AT`, `ANALYTICS` | fill them (the contract says what each holds) |
+| Upload refuses: required fields missing | a line lacks `QUOTE_ID`, `SYMBOL`, `NAME`, `EXCHANGE`, `CURRENCY`, `INSTRUMENT_TYPE`, `PRICE`, `PREVIOUS_CLOSE`, `CHANGE`, `CHANGE_PCT`, `DAY_LOW`, `DAY_HIGH`, `FIFTY_TWO_WEEK_LOW`, `FIFTY_TWO_WEEK_HIGH`, `VOLUME`, `MARKET_STATE`, `AS_OF`, `HISTORY`, `DAY_RANGE`, `FIFTY_TWO_WEEK_RANGE`, `HISTORY_RANGE`, `INTERVAL`, `PROVENANCE`, `ANALYTICS` | fill them (the contract says what each holds) |
 
 More: [the Data lake and data load guide, section 8](../guides/DATA_LAKE_GUIDE.md#8-checking-a-load-and-troubleshooting).
 

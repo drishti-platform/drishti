@@ -211,7 +211,7 @@ The connectors it brings (written once to `config/connectors/<name>.yaml`, then 
 
 | Connector | Plugin | Kinds | Enabled |
 |---|---|---|---|
-| `news-feed-store` | `lake` | `news`, `quote` | `${DRISHTI_NEWS_FEED_ENABLED:false}` |
+| `news-feed-store` | `lake` | `news`, `quote` | `${DRISHTI_NEWS_FEED_ENABLED:true}` |
 | `news-store` | `lake` | `news-topic`, `listed-company`, `news`, `quote` | `${DRISHTI_LAKE_ENABLED:true}` |
 
 Settings (environment variables) its connectors read: `DRISHTI_LAKE_ENABLED`, `DRISHTI_NEWS_FEED_ENABLED`.
@@ -245,9 +245,9 @@ Where each kind's data comes from, how it reaches the lake and how to check it. 
 | Command | Kind | Origin | How it reaches Drishti |
 |---|---|---|---|
 | `TOPIC` | `news-topic` | hand-written reference data: `python3 modules/news_and_events/packs/news-and-markets/tools/make_samples.py` | `data/testdata/news-and-markets/news-topic/` → `lake demo` → connector `news-store` |
-| `NEWS` | `news` | external: Google News RSS headlines (the news-and-markets feed) (the headlines belong to their publishers; **internal only**) — refreshed by `drishti.py feed run news-and-markets` | `data/testdata/news-and-markets/news/` → `lake demo` → connector `news-store`; live through connector `news-feed-store` (plugin `lake`) when it is switched on (off as shipped) |
+| `NEWS` | `news` | external: Google News RSS headlines (the news-and-markets feed) (the headlines belong to their publishers; **internal only**) — refreshed by `drishti.py feed run news-and-markets` | `data/testdata/news-and-markets/news/` → `lake demo` → connector `news-store`; live through connector `news-feed-store` (plugin `lake`) once its feed has run (on as shipped) |
 | `CO` | `listed-company` | hand-written reference data: `python3 modules/news_and_events/packs/news-and-markets/tools/make_samples.py` | `data/testdata/news-and-markets/listed-company/` → `lake demo` → connector `news-store` |
-| `QUOTE` | `quote` | external: Yahoo Finance quotes and daily history (the news-and-markets feed) (Yahoo terms: personal use, no redistribution; **internal only**) — refreshed by `drishti.py feed run news-and-markets` | `data/testdata/news-and-markets/quote/` → `lake demo` → connector `news-store`; live through connector `news-feed-store` (plugin `lake`) when it is switched on (off as shipped) |
+| `QUOTE` | `quote` | external: Yahoo Finance quotes and daily history (the news-and-markets feed) (Yahoo terms: personal use, no redistribution; **internal only**) — refreshed by `drishti.py feed run news-and-markets` | `data/testdata/news-and-markets/quote/` → `lake demo` → connector `news-store`; live through connector `news-feed-store` (plugin `lake`) once its feed has run (on as shipped) |
 
 ### External sources
 

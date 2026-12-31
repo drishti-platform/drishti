@@ -590,6 +590,10 @@ The last line is the run's **one log line**: what a scheduler's mail or the jour
 | 3 | another run of the feed holds its lock (`data/datafeeds/<feed>/run.lock`) | nothing; the next day's run |
 | 4 | partial: some feeds of `--all` failed, or the load rejected rows | look at `feed status` |
 
+A feed that reads a list of tickers or names (`news-and-markets`, `yahoo-prices`) skips one that cannot be fetched and loads the rest:
+the run is ok (exit 0), and it says which were skipped and why (in the output and in the run ledger). It fails only when none could be
+fetched.
+
 #### 19.3.2 Incremental pulls, resume and re-runs
 
 - **State.** `data/datafeeds/<feed>/state.json` records, per dataset, the last business date pulled. The next run asks the source only for
@@ -1377,8 +1381,8 @@ python3 tools/drishti.py lake demo                                   # then rebu
 
 **Check it:** `QUOTE QUOTE-AAPL <GO>` shows the captured quote with its snapshot stamp. **Offline:** the committed snapshot is what the
 demo serves; the server never fetches a quote or a headline. A name or ticker outside the feed's list is **not held** until you add it
-to the feed's scope (`feed run news-and-markets -- --scope TSLA,NEWS-Bitcoin`); turn on `news-feed-store`
-(`DRISHTI_NEWS_FEED_ENABLED=true`) to read what the feed loaded before the snapshot.
+to the feed's scope (`feed run news-and-markets -- --scope TSLA,NEWS-Bitcoin`). The pack's `news-feed-store` (on as shipped; it
+reads the lake only) answers with what the feed loaded before the snapshot, and is empty until the feed has run.
 
 #### market_data
 
@@ -2361,8 +2365,8 @@ A sample pack: fifteen topics (central banks, countries, companies and themes), 
 !!! warning "The server never calls out; names leave your network only when a person runs the feed"
     Running the feed (`python3 tools/drishti.py feed run news-and-markets`) sends the name of every topic and company of its list to
     `news.google.com`. A name outside the list is **not held** until you add it to the feed's scope (`-- --scope NEWS-Bitcoin`). What
-    the feed loaded is read by `news-feed-store` once you turn it on (`DRISHTI_NEWS_FEED_ENABLED=true`); until then the committed
-    snapshot answers.
+    the feed loaded is read by `news-feed-store` (on as shipped; `DRISHTI_NEWS_FEED_ENABLED=false` turns it off); until the feed
+    has run the committed snapshot answers.
 
 #### Kinds
 
@@ -2423,7 +2427,7 @@ daily bars) and of the companies' and topics' headlines, captured by the feed's 
 [data/testdata/README.md](../../data/testdata/README.md#the-market-snapshot-news-and-markets-offline)). `drishti.py lake demo`
 builds it into `news/quote` and `news/news`, which `news-store` serves, in **offline mode** (`DRISHTI_OFFLINE=true`, set by the run
 configuration **Drishti: run server (demo)**) and out of it: the server never fetches a quote or a headline. What the feed loaded
-(`newslake`) is asked first once `news-feed-store` is on (`DRISHTI_NEWS_FEED_ENABLED=true`), and the snapshot answers what it does not
+(`newslake`) is asked first (`news-feed-store`, on as shipped), and the snapshot answers what it does not
 hold. A lake built before the snapshot was committed has no `news/news` or `news/quote`
 table: the topic and company pages then have no headlines and a headline page says *news-store has no table for it yet*; build it again
 with `drishti.py lake demo --only news-and-markets`. The pages are the same; the quote's *As of* and the headlines'

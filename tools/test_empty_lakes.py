@@ -30,6 +30,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 if str(ROOT / "tools") not in sys.path:
     sys.path.insert(0, str(ROOT / "tools"))
 from resolved import pack_dir  # noqa: E402  (where a pack is: the Java resolver's answer, tools/resolved.py)
+import pytest
 NAMED = ("newslake", "worldlake", "regulators", "capitalmarket", "referencelake")
 EMPTY = ("regulators", "referencelake")
 WORD = re.compile(r"\b(" + "|".join(NAMED) + r")\b")
@@ -61,6 +62,7 @@ def test_the_empty_lakes_ship_as_definitions_with_no_tables():
             assert not doc.get("tables"), f
 
 
+@pytest.mark.needs_jar
 def test_the_read_lakes_hold_exactly_their_connectors_tables():
     for lake in ("worldlake", "newslake", "capitalmarket"):
         doc = yaml.safe_load(module_layout.resource_file("lakes", f"{lake}.yaml", ROOT).read_text(encoding="utf-8"))
@@ -69,6 +71,7 @@ def test_the_read_lakes_hold_exactly_their_connectors_tables():
             assert entry.get("id"), f"{lake}: {table} names no id"
 
 
+@pytest.mark.needs_jar
 def test_each_public_sector_pack_reads_its_lake_and_its_feed_loads_it():
     for pack, lake in PUBLIC_SECTOR.items():
         m = yaml.safe_load((pack_dir(pack) / "pack.yaml").read_text(encoding="utf-8"))
@@ -82,6 +85,7 @@ def test_each_public_sector_pack_reads_its_lake_and_its_feed_loads_it():
         assert {d["kind"] for d in feed["datasets"].values()} == set(m["kinds"]), pack
 
 
+@pytest.mark.needs_jar
 def test_a_feed_store_reads_the_lake_its_feed_loads_and_only_that_store_leaves_the_demo_lake():
     for pack, (store, lake, feed) in FEED_STORES.items():
         m = yaml.safe_load((pack_dir(pack) / "pack.yaml").read_text(encoding="utf-8"))
@@ -94,6 +98,25 @@ def test_a_feed_store_reads_the_lake_its_feed_loads_and_only_that_store_leaves_t
         assert all(m["routes"][k] == store for k in kinds), f"{pack}: what the feed loaded is asked first"
 
 
+@pytest.mark.needs_jar
+def test_a_feed_store_is_healthy_while_empty_and_only_the_news_one_is_on_as_shipped():
+    on = {"news-and-markets": "true", "us-equities": "false"}          # prices are internal use only: off until someone turns them on
+    for pack, (store, _lake, _feed) in FEED_STORES.items():
+        c = yaml.safe_load((pack_dir(pack) / "pack.yaml").read_text(encoding="utf-8"))["connectors"][store]
+        assert c["settings"]["may-be-empty"] is True, f"{store}: nothing is loaded until its feed has run"
+        assert str(c["enabled"]).endswith(":" + on[pack] + "}"), f"{store} enabled: {c['enabled']}"
+
+
+def test_the_server_jar_ships_the_lake_of_every_feed_store():
+    """A home with no lake file of its own (a jar beside its modules) still knows the lake: the store is empty, not failed."""
+    res = ROOT / "lake" / "drishti-lake-host" / "src" / "main" / "resources" / "drishti" / "lakes"
+    listed = {x.strip() for x in (res / "shipped.txt").read_text(encoding="utf-8").splitlines() if x.strip() and not x.startswith("#")}
+    for _pack, (store, lake, _feed) in FEED_STORES.items():
+        assert lake in listed, f"{store}: the jar does not list lake {lake}"
+        assert (res / f"{lake}.yaml").read_bytes() == (ROOT / "config" / "lakes" / f"{lake}.yaml").read_bytes(), lake
+
+
+@pytest.mark.needs_jar
 def test_nothing_else_shipped_points_at_them():
     places = [*ROOT.glob("config/connectors/*.yaml"), *ROOT.glob("config/engines/*.yaml"), ROOT / "config" / "dataload.yaml",
               *ROOT.glob("config/packs/**/*.yaml"), *ROOT.glob("modules/**/packs/**/*.yaml"), *ROOT.glob("kernel/drishti-server/src/main/resources/**/*.yaml"),

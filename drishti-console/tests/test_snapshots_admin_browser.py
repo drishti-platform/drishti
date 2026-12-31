@@ -22,7 +22,7 @@ from test_page_walk_browser import stack  # noqa: F401 - the walk's stack: the l
 from test_workbench_browser import browser  # noqa: F401 - the fixture
 
 #: the pristine phase (test_page_walk_browser.py): first, on the lane's common server, before any test saved anything there
-pytestmark = pytest.mark.pristine
+pytestmark = [*[pytest.mark.pristine, pytest.mark.needs_jar], pytest.mark.needs_dmod]
 
 
 @pytest.mark.spread

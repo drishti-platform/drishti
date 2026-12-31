@@ -70,7 +70,7 @@ The exit codes and the general table are in [external/README.md](../external/REA
 | a publisher's feed times out or returns nothing | that RSS source is down or moved | the other publishers still load; run again later; the closing line counts what was pulled |
 | GDELT: fewer days than expected | the newest day's file is not published yet | run again after about 06:00 UTC |
 | `news-and-markets`: no quotes | the web refused or timed out (the closing `health quote: down (…)` line says why) | run again later; behind a proxy, set `proxy` under `options.quotes` and `options.news`, or name a mirror in `DRISHTI_YFINANCE_URL` and `DRISHTI_NEWS_URL` |
-| a screen says a quote or headlines are *not held* | the name or ticker is outside the feed's list, or the feed has not run | add it to the feed's scope (`feed run news-and-markets -- --scope MSFT,NEWS-Bitcoin`) and turn on `news-feed-store` (`DRISHTI_NEWS_FEED_ENABLED=true`) |
+| a screen says a quote or headlines are *not held* | the name or ticker is outside the feed's list, or the feed has not run | add it to the feed's scope (`feed run news-and-markets -- --scope MSFT,NEWS-Bitcoin`) and check that `news-feed-store` is on (as shipped; `DRISHTI_NEWS_FEED_ENABLED`) |
 | exit 2 *internal-only ... committed folder* | internal data would go into the repository | load into the data folder (the default); `--internal-ok` only with `--snapshot` for an internal demo |
 
 ## Licences and internal-only data
@@ -87,7 +87,7 @@ The exit codes and the general table are in [external/README.md](../external/REA
 `feed run official-news --snapshot` and `feed run gdelt-events --snapshot` keep the latest data of a live run as the packs' committed demo
 data, `data/testdata/official-news/<kind>/` and `data/testdata/gdelt-events/<kind>/` (dated gzipped JSON Lines, listed in `data/testdata/testdata.yaml`);
 `drishti.py lake demo` writes them into `newslake`, which the packs' connectors read. What `feed run news-and-markets` loads
-(`newslake`, `news/quote` and `news/news`) is read by the pack's `news-feed-store`, asked before the committed snapshot once it is on.
+(`newslake`, `news/quote` and `news/news`) is read by the pack's `news-feed-store`, on as shipped and asked before the committed snapshot.
 The snapshot's quotes and headlines are captured by `drishti.py testdata capture-market` (internal use only, Yahoo and Google News terms), its lists of companies and topics
 by `modules/news_and_events/packs/news-and-markets/tools/make_samples.py`. `data/testdata/README.md` has the table of every file, its rows,
 source, date and refresh command.

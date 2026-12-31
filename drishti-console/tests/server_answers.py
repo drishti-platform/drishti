@@ -174,16 +174,17 @@ def _declared(folders: tuple) -> tuple:
     return tuple(json.loads(text[text.index("{"):])["doors"])
 
 
-def doors_of(folder: Path, kinds=("menu", "card", "playground")) -> list[dict]:
-    """The menu, card and playground rows of ``GET /public/modules/doors`` for one module folder, from the server's own rule (:func:`declared_doors`)."""
+def doors_of(folder: Path, kinds=("menu", "card", "word", "playground", "admin")) -> list[dict]:
+    """The menu, card, word, playground and Admin rows (the console's DOOR_KINDS) of ``GET /public/modules/doors`` for one module folder, from the server's own rule (:func:`declared_doors`)."""
     return [r for r in declared_doors(folder) if r["kind"] in kinds]
 
 
 def shipped_doors(loaded) -> dict:
-    """``GET /public/modules/doors`` of a server with no module deployed: the shipped folder modules' menu, card and playground doors (the
+    """``GET /public/modules/doors`` of a server with no module deployed: the shipped folder modules' doors the console draws from (the
     server's clash rule applied across them, as ``module doors`` does over several modules)."""
     folders = [folder for mid, (folder, _, _) in _shipped().items() if loaded is None or mid in loaded]
-    rows = [r for r in declared_doors(*folders) if r["kind"] in ("menu", "card", "playground")]
+    from core.module_parts import DOOR_KINDS
+    rows = [r for r in declared_doors(*folders) if r["kind"] in DOOR_KINDS]
     return {"doors": rows, "missing": [r for r in rows if r["state"] == "missing"], "counts": {}}
 
 

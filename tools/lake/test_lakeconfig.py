@@ -28,6 +28,8 @@ HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import lakeconfig  # noqa: E402
 
+pytestmark = pytest.mark.needs_jar
+
 
 def _reader() -> bool:
     try:

@@ -94,13 +94,14 @@ columns:
 # and the committed snapshot is in the demo lake. A name or a ticker outside the feed's list is not held until it is added to the feed's
 # scope (`feed run news-and-markets -- --scope MSFT,NEWS-Bitcoin`).
 connectors:
-  # what the feed loaded (newslake: news/news and news/quote), asked first for the two kinds. Off as shipped: turn it on
-  # (DRISHTI_NEWS_FEED_ENABLED=true) once the feed has run, and the newest quotes and headlines answer before the snapshot.
+  # what the feed loaded (newslake: news/news and news/quote), asked first for the two kinds. On as shipped: it reads the lake only,
+  # never the web; until the feed has run it is healthy and empty and the snapshot answers (DRISHTI_NEWS_FEED_ENABLED=false turns it off).
   news-feed-store:
     plugin: lake
-    enabled: ${DRISHTI_NEWS_FEED_ENABLED:false}
+    enabled: ${DRISHTI_NEWS_FEED_ENABLED:true}
     kinds: [news, quote]
     settings:
+      may-be-empty: true            # nothing until the feed has run: healthy, and the snapshot answers
       layout:
         news: { search: true }
         quote: { search: true }

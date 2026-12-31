@@ -32,3 +32,10 @@ def test_a_menu_entry_names_the_table_so_the_refusal_says_whose(monkeypatch):
     assert live_routes._menu_label(_request("/live/trade", [trading, other]), "/live/trade") == "Trade blotter"
     assert live_routes._menu_label(_request("/live/secret", [trading, other]), "/live/secret") == ""     # its module is not drawn: nothing named
     assert live_routes._menu_label(_request("/live/x", [trading]), "/live/x") == ""
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

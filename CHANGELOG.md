@@ -30,6 +30,9 @@
 - **GenUI in Help.** The GenUI guide is a page of Help under Build apps; F1 on GenUI › Applications, an application and a version's
   review opens its applications section. A link to a removed document (help.yaml `moved:` with its path under docs/) opens the page that
   took its subject over.
+- **`DRISHTI_MODULES_HOME` works on its own.** `tools/drishti.py` uses it, also for a folder outside the checkout, and gives the command groups of its modules; it says so in one `[NOTE]` line. Beside another folder variable naming a folder outside the checkout (an old `setx`) it is ignored with them, as before.
+- **A test run over an incomplete environment is refused.** The console and tools tests check, before they start, the inputs the selected tests read (server jar, module packages, the API, Rachana and its built bundle, engines and tools checkouts, the Maven repository, the test interpreter) and end with exit code 4 and one `lane-env: MISSING <item>: ...` line each. `DRISHTI_TESTENV=skip-missing` leaves those tests out instead.
+- **The API reference's build hint names the right reactor**: a module of the drishti-api checkout is built there, and `tools/api_docs.py build --maven` does so.
 - **A module's contract pages keep their data examples.** `contracts.py docs --packs --testdata --repo` now takes the example records from
   the packs and test data it is given, with file paths named from that repository.
 - **One doors table for every module link.** `GET /api/v1/modules/doors` lists, for the person, every way into every module that is on
@@ -50,7 +53,51 @@
 - **A link to a page the person may not open is drawn disabled with the reason, never a live link that answers 403.** The server names
   the addresses it closes to each person (the BI pages without the bi power, each live table they may not read); the doors table, the
   top-bar menus, Home cards and links inside module pages all follow it.
+- **Admin pages, words and hook lines read the doors table too.** A module's Admin tabs, its words, type-ahead and hook lines open only
+  through the server's doors (`admin` doors are for administrators; words go through `/go`). Two menu entries or cards with one label fail
+  C19; a released package's still open, each keyed `<label>@<target>`, with a start-log warning (until next release). An `https:` link a module gives is drawn as external (icon, "opens outside Drishti", new tab, `rel="noopener noreferrer"`); a module
+  that declares no `playground:` keeps its `<MEASURE>PLAY` playgrounds for one more release, with a start-log warning. `open: latest` is the newest by the kind's date. Links a script draws
+  follow the person's closed addresses, and a door gate that fails never breaks the console answer.
 - **A connector's detail says, per kind, whether search finds it** (`indexed`, from the plugin's own `SearchScope`).
+- **`news-feed-store` is on by default.** It reads the lake only, never the web, and starts with nothing loaded: until
+  `feed run news-and-markets` has run it is healthy (`empty: nothing loaded yet`), searches are whole, and the committed snapshot
+  answers (`DRISHTI_NEWS_FEED_ENABLED=false` turns it off). A lake store can say the same of itself with `may-be-empty: true`;
+  `us-equities-price-store` does, and stays off.
+  Only a snapshot is stamped as one (`SNAPSHOT`, `SNAPSHOT_CAPTURED_AT`, now optional in the news and quote contracts): what a
+  feed run loads keeps the source's own provenance and is not said to come from the demo lake.
+  The server jar now ships the `newslake` and `capitalmarket` lake files beside `demo` (used when a site has no file of its own),
+  so a home without them holds an empty store, not a failed one.
+- **A feed over a list of tickers or names skips one that fails.** `feed run news-and-markets` and `feed run yahoo-prices` load the
+  rest, say which were skipped and why (also in the run ledger), and fail only when nothing could be fetched.
+
+- **The server no longer fetches news or quotes: the two Java connectors are removed.** The `news` and `yfinance` plugins (and the
+  packs' connectors `news`, `yfinance` and `us-equities-prices`) are gone; headlines, quotes and prices are worked out only by the
+  Python sources of the feeds (`tools/loaders/news/headlines.py`, `quotes.py`) and read from the lake by the packs' stores. What
+  changes for a user: **a name or a ticker outside the feed's list is "not held" until it is added to the feed's scope**
+  (`feed run news-and-markets -- --scope TSLA,NEWS-Bitcoin`; `feed run yahoo-prices -- --scope TSLA`); before, a switched-on connector
+  answered any name when the page opened. Offline mode's plugin list is now `feed`. The settings `DRISHTI_NEWS_ENABLED` and
+  `DRISHTI_YFINANCE_ENABLED` are gone (`DRISHTI_NEWS_FEED_ENABLED` turns on the store over what the feed loaded;
+  `DRISHTI_US_EQUITIES_PRICES_ENABLED` now turns on the price store); the feeds' `options.server`, `--server` and `--token-file` are
+  gone with them. A site that kept its own `config/connectors/news.yaml`, `yfinance.yaml` or `us-equities-prices.yaml` deletes
+  them. The ids, settings and rules of the two sources are documented with the loaders (`tools/loaders/news/README.md`).
+
+- **Quotes, headlines and prices are read from the lake the feed loads.** The news-and-markets pack has a second store,
+  `news-feed-store`, over `newslake` (`news/news`, `news/quote`: what `feed run news-and-markets` loads), asked before `news-store`
+  (the committed snapshot in the demo lake); the us-equities pack has `us-equities-price-store` over `capitalmarket`
+  (`us-equities/price-history`: what `feed run yahoo-prices` loads). `us-equities-price-store` is off as shipped
+  (`DRISHTI_US_EQUITIES_PRICES_ENABLED`); `news-feed-store` is on (below). The two lake files hold the three tables. The settings of the Python sources (address,
+  edition, limits, other names, benchmark) moved from the packs' connector templates into the feed files: `options.news` and
+  `options.quotes` of `config/feeds/news-and-markets.yaml`, `options.quotes` of `config/feeds/yahoo-prices.yaml`.
+
+- **News and quotes are worked out in Python.** The headlines of a name (Google News RSS) and the quote and price history of a symbol
+  (Yahoo Finance's chart endpoint) now have Python sources, `tools/loaders/news/headlines.py` and `quotes.py`, with one shared reader
+  (`webread.py`: time and size limits, retries on 429 and 5xx, a small cache, `health()`). They give the documents the
+  news-and-markets and us-equities packs have always had, field for field: the five steps of the headlines (relevance, sources, order,
+  duplicates, limit), the quote, its history, and the returns, volatility, drawdown, beta and correlation. `feed run news-and-markets`,
+  `feed run yahoo-prices` and `testdata capture-market` use them directly, so they start no server and need no built jar for the
+  fetch; `DRISHTI_NEWS_URL` and `DRISHTI_YFINANCE_URL` name a mirror. `--server URL` still asks a running server's connectors.
+  The tests run against local stand-ins for both sites, and check every figure of the committed snapshot (20 quotes, 71 headline
+  documents) against what the Python rules give.
 
 - **A new Help centre front.** `/help` starts with search, "I want to…", your modules and the heads to browse; every page sits in one frame
   (a rail of nine heads and the Glossary, breadcrumb, release label, "on this page", previous and next, related, "Open this screen"); a

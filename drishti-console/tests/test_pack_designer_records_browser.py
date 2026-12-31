@@ -22,9 +22,10 @@ from test_live_tabs_browser import browser  # noqa: E402,F401 - the shared brows
 from test_pack_designer_browser import LONG, designer, sign_in  # noqa: E402,F401 - the scratch server of the designer's tests
 
 # one group on one worker with test_pack_designer_browser.py: they share the session server of the designer
-pytestmark = pytest.mark.xdist_group("pack_designer")
+pytestmark = [pytest.mark.xdist_group("pack_designer"), pytest.mark.needs_jar]
 
 
+@pytest.mark.needs_dmod
 def test_an_array_of_records_becomes_a_child_table_by_a_switch(browser, designer, tmp_path):
     """Kind and keys lists each array of records with a switch: LEGS (2.5 a deal on average) is a child kind at once; switched off and read
     again, it is gone; CASHFLOWS (1.5) switched on becomes one. Runs after the test that makes a module, on purpose."""

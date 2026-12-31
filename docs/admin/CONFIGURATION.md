@@ -654,7 +654,7 @@ files (`application-files.yaml`, `application-postgres.yaml`, …) and packs hav
 | `DRISHTI_HTTP_PROXY_USERNAME` | `drishti.http.proxy.username` | empty | The proxy's Basic-authentication user. |
 | `DRISHTI_HTTP_PROXY_PASSWORD` | `drishti.http.proxy.password` | empty | The proxy's password: an environment variable, never a literal in a file. |
 | `DRISHTI_DEMO_ENABLED` | `drishti.sources.plugins.demo.enabled` | `true` | Run the demo source (the packs' sample data). |
-| `DRISHTI_OFFLINE` | `drishti.offline.enabled` | `false` | Offline mode, for a machine with no internet: connectors of the internet plugins (`drishti.offline.plugins`: `feed`) never start, whatever their files say; Admin → Connectors shows them *off (offline mode)*. See [`drishti.offline`](#drishtioffline--offline-mode-no-internet). |
+| `DRISHTI_OFFLINE` | `drishti.offline.enabled` | `false` | Offline mode, for a machine with no internet: connectors of the internet plugins (`drishti.offline.plugins`: `news`, `yfinance`, `feed`) never start, whatever their files say; Admin → Connectors shows them *off (offline mode)*. See [`drishti.offline`](#drishtioffline--offline-mode-no-internet). |
 | `DRISHTI_NET_DIR` | `drishti.net.dir` | `<config>/net` | Drishti*net's folder (`node.yaml`, `peers/*.yaml`, `gossip.yaml`, `routing.yaml`, `access.yaml`); without it, or with `enabled: false` in its `node.yaml`, the server is a single server. See [`drishti.net`](#drishtinet--drishtinet-the-cluster-folder) and [OPERATIONS_GUIDE.md](../guides/CLUSTER_GUIDE.md#1-several-servers-as-one-drishtinet). |
 | `DRISHTI_NET_WATCH` | `drishti.net.watch` | `auto` | How the folder is watched: `auto` (file events, polling as a fallback), `poll` or `off` (read at start only). |
 | `DRISHTI_FEEDS` | `drishti.sources.plugins.file.settings.root` | `<data>/feeds` | The folder the bundled `file` source reads. |
@@ -877,7 +877,7 @@ server instance ([OPERATIONS_GUIDE.md, Sizing the connection pools](../guides/OP
 
 ### `drishti.http.proxy` — the site's outbound HTTP proxy
 
-Every HTTP-based connector (REST, feeds, S3, Delta and Iceberg on S3, the Kafka schema registry), AI provider and MCP server reaches its
+Every HTTP-based connector (REST, feeds, news, yfinance, S3, Delta and Iceberg on S3, the Kafka schema registry), AI provider and MCP server reaches its
 target through this proxy unless its own file has a `proxy:` block or `proxy: none`. Off by default. `http://` and `https://` targets both go through an
 `http://` proxy (https via `CONNECT`, keeping the connector's `tls.*`). Read once at start. The reference, with the no-proxy entries, the masking, what each connector does and
 the troubleshooting table, is [DATA_GUIDE.md, the outbound proxy](../guides/DATA_GUIDE.md#outbound-http-proxy-for-connectors-ai-providers-and-mcp-servers).
@@ -898,22 +898,22 @@ own `proxy.*` block is a connector setting (a row of `proxy.*` in each connector
 For a machine with no internet, such as a demonstration laptop: with `DRISHTI_OFFLINE=true` no connector of an internet plugin starts,
 whatever its file says, so nothing tries the network, nothing waits out a timeout and no connector turns health red. Such a connector is
 reported in the state `OFFLINE`, shown as **off (offline mode)** in Admin → Connectors (no problem, no retry); its kinds are served by
-the other connectors that hold them. The shipped packs keep a snapshot for exactly that: the market-data pack's
-`market-store` serves the kinds of its public-data feeds. (The news-and-markets pack's quotes and headlines are never fetched by the
-server: a feed loads them, and `news-store` serves the committed snapshot,
-[data/testdata/README.md](../../data/testdata/README.md#the-market-snapshot-news-and-markets-offline).) The run configuration **Drishti: run server (demo)** sets it. Read once at
+the other connectors that hold them. The shipped packs keep a snapshot for exactly that: the news-and-markets pack's `news-store` serves
+`quote` and `news` from the market snapshot committed in `data/testdata/news-and-markets` (built into the lake by `drishti.py lake demo`;
+[data/testdata/README.md](../../data/testdata/README.md#the-market-snapshot-news-and-markets-offline)), and the market-data pack's
+`market-store` serves the kinds of its public-data feeds. The run configuration **Drishti: run server (demo)** sets it. Read once at
 start: a connector file saved in Admin while the server runs cannot start an internet connector either; restart without it to go live.
 
 The same holds with offline mode **off** for a connector of an internet plugin whose file switches it off (its shipped state, such as
-`DRISHTI_FEED_US_TREASURY` unset): its kinds are read from the other connectors that serve them, exactly as in offline mode, and Admin →
+`DRISHTI_NEWS_ENABLED` unset): its kinds are read from the other connectors that serve them, exactly as in offline mode, and Admin →
 Connectors shows it as **off (served from the snapshot)** with those connectors in `servedBy` (`GET /api/v1/admin/connectors`). An entity
-none of them holds is `DRS-1001` naming them (and saying so when they have no table for the kind yet), not `DRS-1002` "connector us-treasury-feed is
+none of them holds is `DRS-1001` naming them (and saying so when they have no table for the kind yet), not `DRS-1002` "connector news is
 disabled".
 
 | Setting | Default | Meaning |
 |---|---|---|
 | `drishti.offline.enabled` | `false` (`DRISHTI_OFFLINE`) | `true`, `on`, `yes` or `1` turns offline mode on. |
-| `drishti.offline.plugins` | `feed` | The plugins whose connectors reach the internet (comma-separated, by plugin name, not connector name): the public-data feeds (US Treasury, ECB, NY Fed, FRED). Add `rest` or another plugin when a site's connectors of it reach the internet too. |
+| `drishti.offline.plugins` | `news,yfinance,feed` | The plugins whose connectors reach the internet (comma-separated, by plugin name, not connector name): Google News, Yahoo Finance, and the public-data feeds (US Treasury, ECB, NY Fed, FRED). Add `rest` or another plugin when a site's connectors of it reach the internet too. |
 
 ### `drishti.net` — Drishti*net, the cluster folder
 
@@ -1127,7 +1127,7 @@ drishti:
 | `connectors-watch` | `auto` | How the folder is watched. `auto`: file events, falling back to polling; `poll`: polling only; `off`: the files are read at start only (a change then needs a restart). |
 | `connectors-poll` | `5s` | How often the files are looked at: the fallback when file events are unavailable, and a safety net beside them. |
 | `connectors-drain` | `3s` | A connector being restarted or stopped stays open this long so that reads in flight finish. |
-| `connectors.<name>.plugin` | required (**deprecated**: put the connector in `connectors-dir`) | A named instance of a plugin (`lake`, `jdbc`, `file`, `rest`, `kafka`, `aerospike`, `cassandra`, `redis`, `mongodb`, `iceberg-external`, `duckdb`, `activemq`, `rabbitmq`, `s3`, `feed`). Run a plugin as often as you like. |
+| `connectors.<name>.plugin` | required (**deprecated**: put the connector in `connectors-dir`) | A named instance of a plugin (`lake`, `jdbc`, `file`, `rest`, `kafka`, `aerospike`, `cassandra`, `redis`, `mongodb`, `iceberg-external`, `duckdb`, `activemq`, `rabbitmq`, `s3`, `feed`, `news`, `yfinance`). Run a plugin as often as you like. |
 | `connectors.<name>.enabled` | `true` | Switch one connector off without deleting it. |
 | `connectors.<name>.kinds` | what the plugin reports | Restrict or declare the kinds it serves. |
 | `connectors.<name>.settings.*` | per plugin | Settings for this instance. `source-name` defaults to the connector's name. |
@@ -1842,13 +1842,6 @@ shipped, read-only files. The BI powers are granted on roles, see below.
 `static.brotli_quality` (`5`; Brotli is used when the `brotli` package is installed and the browser accepts it, else gzip) and `static.cache_dir` (empty: the system temp folder, `drishti-console-static`). Each file is compressed once per version
 (path, size and modification time) and served from the cache; range requests, images and fonts go as they are.
 
-**Console, compressed answers.** The answers the console makes as they are asked for (JSON, HTML, plain text, NDJSON and Arrow streams) go out
-gzip-encoded to a caller that accepts gzip: `console.compress.dynamic` (default `true`) and `console.compress.min_bytes` (`1024`; an answer whose length is
-known and smaller goes as it is). A streamed answer is compressed chunk by chunk, each chunk flushed. Event streams, answers already encoded,
-attachments, Range answers, `204`/`304` and answers that carry a secret (`Cache-Control: no-transform`) are never touched; answers of these
-types carry `Vary: Accept-Encoding`. Switch it off where a proxy in front
-of the console compresses.
-
 ### `drishti.analytics.query` — the dataset query engine (phase 2)
 
 The embedded DuckDB that answers dataset queries ([MODELS_AND_DATASETS_FOR_REPORTS.md](../guides/rupaka/TABLES_AND_MODELS.md#1-models-and-datasets-what-a-report-reads), [TABLES_AND_MODELS.md](../guides/rupaka/TABLES_AND_MODELS.md) section 13) and the layers it keeps. It starts its connection on the first query. Every limit
@@ -2562,6 +2555,7 @@ document explains how it reads, its layout, scale and limits.
 | <a id="aerospike"></a>`aerospike` | the tables of a Drishti Lake kept in one Aerospike namespace, a record per row; retention is the lake's row retention | [README, Settings](../../docs/connectors/types/aerospike/README.md#settings) | [AEROSPIKE_CONNECTOR.md](../../docs/connectors/types/aerospike/README.md) |
 | <a id="cassandra"></a>`cassandra` | Cassandra, ScyllaDB, Astra, Keyspaces; retention is the loader's (`--ttl-days`, `--keep-days`); `proxy.*` refused | [README, Settings](../../plugins/drishti-plugin-cassandra/README.md#settings) | [CASSANDRA_CONNECTOR.md](../../plugins/drishti-plugin-cassandra/README.md) |
 | <a id="feed--public-data-feeds"></a>`feed` | public data feeds, one connector per feed (off by default) | [README, Settings](../../docs/connectors/types/feed/README.md#settings) | [FEEDS_CONNECTOR.md](../../docs/connectors/types/feed/README.md) |
+| <a id="news-and-yfinance--connectors-that-compute-data-on-demand"></a>`news`, `yfinance` | computed on demand, nothing stored; off as shipped (names leave the network); pages reading them through `source:` need `drishti.graph.link-budget` raised above 40 ms | [README, Settings](../../docs/connectors/types/news/README.md#settings), [README, Settings](../../docs/connectors/types/yfinance/README.md#settings) | [NEWS.md](../../docs/connectors/types/news/README.md), [YFINANCE.md](../../docs/connectors/types/yfinance/README.md) |
 | <a id="derived--kinds-computed-from-other-kinds"></a>`derived` | kinds computed from other kinds (built in) | [types/derived/README.md](../connectors/types/derived/README.md) | [BUILD_GUIDE.md Part II](../guides/BUILD_GUIDE.md#53-derived-kinds-entities-computed-from-other-kinds) |
 | <a id="demo--sample-data"></a>`demo` | the packs' samples; the shipped `application.yaml` sets only `drishti.sources.plugins.demo.enabled` (`DRISHTI_DEMO_ENABLED`) | [README, Settings](../../docs/connectors/types/demo/README.md#settings) | [DEMO_CONNECTOR.md](../../docs/connectors/types/demo/README.md) |
 
@@ -2860,9 +2854,9 @@ compose files in `deploy/` show these variables in use; see [OPERATIONS_GUIDE.md
 
 ## Every setting
 
-Every key of every kind: 2,262 settings in 19 areas, and 414 environment variables. Each row has the same shape: the key, its type, its default (*none*: no default, the setting is off or unset until given; *empty*: an empty value), the environment variable that sets it, what it applies to, its meaning, whether a change needs a restart or is picked up live, and the release that added it (blank: before 2.6). Generated by `tools/settings_catalogue.py` from the files themselves, each meaning the file's own comment; `--check` fails the drill when a key has no meaning or the page is out of date. The console shows this page searchable at Help → Configuration (`/help/configuration`), with the values in effect for an administrator.
+Every key of every kind: 2,267 settings in 19 areas, and 414 environment variables. Each row has the same shape: the key, its type, its default (*none*: no default, the setting is off or unset until given; *empty*: an empty value), the environment variable that sets it, what it applies to, its meaning, whether a change needs a restart or is picked up live, and the release that added it (blank: before 2.6). Generated by `tools/settings_catalogue.py` from the files themselves, each meaning the file's own comment; `--check` fails the drill when a key has no meaning or the page is out of date. The console shows this page searchable at Help → Configuration (`/help/configuration`), with the values in effect for an administrator.
 
-Every setting has a **tier** (the last column; Admin → Configuration shows them by tier): **everyday** 11, **admin** 1,827, **expert** 424. *Everyday* is what a business lead changes (the lenses, the VaR and exposure confidences, the scenario window, the feature switches); *admin* is what an operator sets; *expert* is performance and internals. The tiers are kept in `tools/settings_schemas.yaml` (`tiers`), one place.
+Every setting has a **tier** (the last column; Admin → Configuration shows them by tier): **everyday** 11, **admin** 1,832, **expert** 424. *Everyday* is what a business lead changes (the lenses, the VaR and exposure confidences, the scenario window, the feature switches); *admin* is what an operator sets; *expert* is performance and internals. The tiers are kept in `tools/settings_schemas.yaml` (`tiers`), one place.
 
 | Area | Settings |
 |---|---|
@@ -2871,7 +2865,7 @@ Every setting has a **tier** (the last column; Admin → Configuration shows the
 | [Modules: `config/modules/*.yaml`](#modules-configmodulesyaml) | 5 |
 | [The console: `application.yaml`](#the-console-applicationyaml) | 152 |
 | [The console's other files](#the-consoles-other-files) | 126 |
-| [Connectors: every plugin's settings](#connectors-every-plugins-settings) | 668 |
+| [Connectors: every plugin's settings](#connectors-every-plugins-settings) | 673 |
 | [Packs: `pack.yaml`](#packs-packyaml) | 169 |
 | [Lenses: `config/lenses/`](#lenses-configlenses) | 35 |
 | [Profiles: `config/profiles/*.ini`](#profiles-configprofilesini) | 24 |
@@ -4804,6 +4798,7 @@ A connector's settings go under `settings:` in its file, `config/connectors/<nam
 |---|---|---|---|---|---|---|---|---|
 | `lake` | string | none |  | `aerospike` connectors | The lake this connector reads (config/lakes/&lt;lake&gt;.yaml, docs/guides/DATA\_LAKE\_GUIDE.md): root, storage, catalog, table folders, promoted columns and vectors come from its file; with lake set, root, domain, table.&lt;kind&gt; and layout.&lt;kind&gt;.\* are refused here. Not set: the older form (those keys in this file, one warning) | live (the connector restarts) |  | admin |
 | `lake-tables` | list | none |  | `aerospike` connectors | With lake: the lake file's entries this connector reads (trading.trade\_endur), where a kind has several tables; not set: the one table of each kind | live (the connector restarts) |  | admin |
+| `may-be-empty` | boolean | `false` |  | `aerospike` connectors | For a store over what a feed loads: while its folder on local disk is not there (nothing loaded yet) it is healthy ('empty: nothing loaded yet') and searches are not marked partial; false: a missing folder is reported as a fault | live (the connector restarts) |  | admin |
 | `lake-name` | string | none |  | `aerospike` connectors | Written by the server from lake: (the lake's name, so what the connector says when it cannot reach its tables names the lake); not set by hand | live (the connector restarts) |  | admin |
 | `hosts` | string | none |  | `aerospike` connectors | The seed hosts, host:port comma separated; from the lake file's database: block | live (the connector restarts) |  | admin |
 | `namespace` | string | none |  | `aerospike` connectors | The namespace that holds the lake's sets (the tables, the log, the segment registry); from the lake file | live (the connector restarts) |  | admin |
@@ -4894,6 +4889,7 @@ A connector's settings go under `settings:` in its file, `config/connectors/<nam
 |---|---|---|---|---|---|---|---|---|
 | `lake` | string | none |  | `delta` connectors | The lake this connector reads (config/lakes/&lt;lake&gt;.yaml, docs/guides/DATA\_LAKE\_GUIDE.md): root, storage, catalog, table folders, promoted columns and vectors come from its file; with lake set, root, domain, table.&lt;kind&gt; and layout.&lt;kind&gt;.\* are refused here. Not set: the older form (those keys in this file, one warning) | live (the connector restarts) |  | admin |
 | `lake-tables` | list | none |  | `delta` connectors | With lake: the lake file's entries this connector reads (trading.trade\_endur), where a kind has several tables; not set: the one table of each kind | live (the connector restarts) |  | admin |
+| `may-be-empty` | boolean | `false` |  | `delta` connectors | For a store over what a feed loads: while its folder on local disk is not there (nothing loaded yet) it is healthy ('empty: nothing loaded yet') and searches are not marked partial; false: a missing folder is reported as a fault | live (the connector restarts) |  | admin |
 | `lake-name` | string | none |  | `delta` connectors | Written by the server from lake: (the lake's name, so what the connector says when it cannot reach its tables names the lake); not set by hand | live (the connector restarts) |  | admin |
 | `root` | path | `<data dir>/delta` |  | `delta` connectors | Lake root (folder, or s3://bucket/prefix); default: the delta folder of the data directory | live (the connector restarts) |  | admin |
 | `domain` | string | none |  | `delta` connectors | The data-domain folder under the root; may not contain `..` or start with `/` | live (the connector restarts) |  | admin |
@@ -5025,6 +5021,7 @@ A connector's settings go under `settings:` in its file, `config/connectors/<nam
 |---|---|---|---|---|---|---|---|---|
 | `lake` | string | none |  | `iceberg` connectors | The lake this connector reads (config/lakes/&lt;lake&gt;.yaml, docs/guides/DATA\_LAKE\_GUIDE.md): root, storage, catalog, table folders, promoted columns and vectors come from its file; with lake set, root, domain, table.&lt;kind&gt; and layout.&lt;kind&gt;.\* are refused here. Not set: the older form (those keys in this file, one warning) | live (the connector restarts) |  | admin |
 | `lake-tables` | list | none |  | `iceberg` connectors | With lake: the lake file's entries this connector reads (trading.trade\_endur), where a kind has several tables; not set: the one table of each kind | live (the connector restarts) |  | admin |
+| `may-be-empty` | boolean | `false` |  | `iceberg` connectors | For a store over what a feed loads: while its folder on local disk is not there (nothing loaded yet) it is healthy ('empty: nothing loaded yet') and searches are not marked partial; false: a missing folder is reported as a fault | live (the connector restarts) |  | admin |
 | `layout.*` | string | none |  | `iceberg` connectors | Per-kind layout: layout.&lt;kind&gt;.columns (promoted document paths), layout.&lt;kind&gt;.vectors (list&lt;double&gt; columns such as a P&amp;L vector, read in bulk and put back into documents) | live (the connector restarts) |  | admin |
 | `doc-disk-cache.enabled` | boolean | `true` |  | `iceberg` connectors | Documents already read also kept on disk (RocksDB, one per connector), keyed by the date's files: answered without reading a data file, also after a restart | live (the connector restarts) |  | expert |
 | `doc-disk-cache.dir` | path | `<data dir>/cache/<connector>/docs` |  | `iceberg` connectors | Its folder | live (the connector restarts) |  | expert |
@@ -5209,6 +5206,7 @@ A connector's settings go under `settings:` in its file, `config/connectors/<nam
 |---|---|---|---|---|---|---|---|---|
 | `lake` | string | none |  | `lake` connectors | The lake this connector reads (config/lakes/&lt;lake&gt;.yaml, docs/guides/DATA\_LAKE\_GUIDE.md): root, storage, catalog, table folders, promoted columns and vectors come from its file; with lake set, root, domain, table.&lt;kind&gt; and layout.&lt;kind&gt;.\* are refused here. Not set: the older form (those keys in this file, one warning) | live (the connector restarts) |  | admin |
 | `lake-tables` | list | none |  | `lake` connectors | With lake: the lake file's entries this connector reads (trading.trade\_endur), where a kind has several tables; not set: the one table of each kind | live (the connector restarts) |  | admin |
+| `may-be-empty` | boolean | `false` |  | `lake` connectors | For a store over what a feed loads: while its folder on local disk is not there (nothing loaded yet) it is healthy ('empty: nothing loaded yet') and searches are not marked partial; false: a missing folder is reported as a fault | live (the connector restarts) |  | admin |
 | `lake-name` | string | none |  | `lake` connectors | Written by the server from lake: (the lake's name, so what the connector says when it cannot reach its tables names the lake); not set by hand | live (the connector restarts) |  | admin |
 | `root` | path | `<data dir>/delta` |  | `lake` connectors | Lake root (folder, or s3://bucket/prefix); default: the delta folder of the data directory | live (the connector restarts) |  | admin |
 | `domain` | string | none |  | `lake` connectors | The data-domain folder under the root; may not contain `..` or start with `/` | live (the connector restarts) |  | admin |
@@ -5310,6 +5308,7 @@ A connector's settings go under `settings:` in its file, `config/connectors/<nam
 |---|---|---|---|---|---|---|---|---|
 | `lake` | string | none |  | `postgres` connectors | The lake this connector reads (config/lakes/&lt;lake&gt;.yaml, docs/guides/DATA\_LAKE\_GUIDE.md): root, storage, catalog, table folders, promoted columns and vectors come from its file; with lake set, root, domain, table.&lt;kind&gt; and layout.&lt;kind&gt;.\* are refused here. Not set: the older form (those keys in this file, one warning) | live (the connector restarts) |  | admin |
 | `lake-tables` | list | none |  | `postgres` connectors | With lake: the lake file's entries this connector reads (trading.trade\_endur), where a kind has several tables; not set: the one table of each kind | live (the connector restarts) |  | admin |
+| `may-be-empty` | boolean | `false` |  | `postgres` connectors | For a store over what a feed loads: while its folder on local disk is not there (nothing loaded yet) it is healthy ('empty: nothing loaded yet') and searches are not marked partial; false: a missing folder is reported as a fault | live (the connector restarts) |  | admin |
 | `lake-name` | string | none |  | `postgres` connectors | Written by the server from lake: (the lake's name, so what the connector says when it cannot reach its tables names the lake); not set by hand | live (the connector restarts) |  | admin |
 | `url` | string | none |  | `postgres` connectors | The database: jdbc:postgresql://host:port/database; from the lake file's database: block | live (the connector restarts) |  | admin |
 | `schema` | string | none |  | `postgres` connectors | The schema that holds the lake's tables, its log and its segment registry; from the lake file | live (the connector restarts) |  | admin |
@@ -6577,7 +6576,7 @@ Every environment variable a source names (`${NAME:default}`) or the code reads,
 | `DRISHTI_NET_DIR` | `drishti.net.dir` | `<site>/net` | server | created on first write; ready-made files in config/net.examples/ |
 | `DRISHTI_NET_SECRET` | `secret` (net) | none | net | the cluster key: an environment reference only, at least 32 bytes, the same on every node |
 | `DRISHTI_NET_WATCH` | `drishti.net.watch` | `auto` | server | auto (file events, polling as a fallback) \| poll \| off |
-| `DRISHTI_NEWS_FEED_ENABLED` | news-feed-store enabled | `false` | packs | The news-and-markets pack's store over what its feed loaded (newslake), asked before the committed snapshot |
+| `DRISHTI_NEWS_FEED_ENABLED` | news-feed-store enabled | `true` | packs | The news-and-markets pack's store over what its feed loaded (newslake; it reads the lake only, and is healthy while empty), asked before the committed snapshot |
 | `DRISHTI_NEWS_URL` | options.news base-url of the news-and-markets feed | `the public news service` | tools | Where the headlines source asks (a mirror) |
 | `DRISHTI_OFFLINE` | `drishti.offline.enabled` | `false` | server | Offline mode, for a machine with no internet (a demonstration laptop): connectors of the plugins below, whose data comes from public web services, never start, whatever their files say; Admin -&gt; Connectors shows them "off (offline mode)", and their kinds are served by the other connectors that hold them (a store built from a snapshot by `drishti.py lake demo`). |
 | `DRISHTI_OIDC_CLIENT_ID` | `drishti.security.oidc.client-id`, `auth.oidc.client_id` | empty | console, server | the OIDC client id (the token's audience) |

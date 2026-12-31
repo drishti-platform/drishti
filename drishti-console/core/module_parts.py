@@ -144,15 +144,30 @@ class Part:
     in_context: dict = field(default_factory=dict, hash=False, compare=False)   # pages that open from another page (``in-context:`` of plugin.yaml): address -> where from
     chash: str = ""             # the first 16 hex of the SHA-256 of its DMOD.MF the server lists (empty: a development folder or an older server)
     under_construction: tuple = ()   # what it registers as unbuilt (``under-construction:`` of plugin.yaml): ``{id, treatment, menus, help, ...}``, drawn by core/under_construction.py
-    admin_pages: tuple = ()      # its Admin pages (``admin-pages:`` of plugin.yaml): ``{id, label, href, icon, desc}``, an administrator's tabs beside the kernel's
+    admin_pages: tuple = ()      # its Admin pages (``admin-pages:`` of plugin.yaml): ``{id, label, icon, desc}``, an administrator's tabs beside the kernel's (each address: :meth:`admin_href`, the server's table)
     browser: dict = field(default_factory=dict, hash=False, compare=False)   # its manifest's ``browser:`` section as the server's copy has it (core/browser_python.py reads its ``python`` list)
-    doors: dict = field(default_factory=dict, hash=False, compare=False)        # its menu, card and playground doors as the server's table has them (``/public/modules/doors``): (kind, id) -> row
+    doors: dict = field(default_factory=dict, hash=False, compare=False)        # its menu, card, word, playground and Admin doors as the server's table has them (``/public/modules/doors``): (kind, id) -> row
 
     def door(self, item: dict) -> dict | None:
         """The server's door of one of its menu entries (``label``) or Home cards (``title``): ``{address, state, reason, fix}``, None when the
-        table has no such door (an older server)."""
+        table has no such door (an older server). Entries that share a label (a released package; C19 refuses it in a new one) are keyed
+        ``<label>@<route|href|cmd|fill>`` as the server keys them (DeclaredDoors.sharedKey)."""
         kind, key = ("menu", item.get("label")) if item.get("label") else ("card", item.get("title"))
-        return self.doors.get((kind, str(key or "")))
+        d = self.doors.get((kind, str(key or "")))
+        if d is None:                                       # a label two entries share (a released package): each door keyed by its target
+            target = next((str(item[k]) for k in ("route", "href", "cmd", "fill") if item.get(k)), "")
+            d = self.doors.get((kind, f"{key or ''}@{target}"))
+        return d
+
+    def word_open(self, word: str) -> bool:
+        """Whether the server's table has the module's word as an open door (a word it does not declare, or a missing one, opens nothing here)."""
+        d = self.doors.get(("word", str(word or "").upper()))
+        return d is not None and d.get("state") != "missing"
+
+    def admin_href(self, page: dict) -> str:
+        """An Admin page's address, from the server's table (``admin-pages:``: its route, href or /admin/<id>); empty when the door is missing."""
+        d = self.doors.get(("admin", str(page.get("id") or "")))
+        return str(d.get("address") or "") if d is not None and d.get("state") != "missing" else ""
 
     @property
     def tag(self) -> str:
@@ -232,6 +247,7 @@ EMPTY = Snapshot()
 
 def _routes(module: str, raw: list) -> tuple:
     out = []
+    declares = any(isinstance(r, dict) and "playground" in r for r in raw or [])   # none: the fallback of one release (DeclaredDoors.inferredPlaygrounds)
     for r in raw or []:
         if not isinstance(r, dict) or not r.get("id") or not str(r.get("path") or "").startswith("/"):
             continue
@@ -240,20 +256,36 @@ def _routes(module: str, raw: list) -> tuple:
         aliases = tuple((str(a), _compile(str(a))) for a in ([al] if isinstance(al, str) else al if isinstance(al, list) else []) if _alias_problem(str(a)) is None)
         fn = str(r.get("function") or "").upper()
         out.append(Route(str(r["id"]), path, _compile(path), str(r.get("page") or ""), str(r.get("sutra") or ""), fn,
-                         str(r.get("title") or r["id"]), aliases, _query(r.get("query")), _playground(r.get("playground"), fn, bool(r.get("page")))))
+                         str(r.get("title") or r["id"]), aliases, _query(r.get("query")), _playground(r.get("playground"), fn, bool(r.get("page")) and not declares)))
     return tuple(out)
 
 
-def _playground(raw, function: str, page: bool) -> tuple:
-    """The measures a route is the playground of: ``playground: SACVA`` or ``[SACVA, CVA]``; a page route of the older form (its word
-    ``<MEASURE>PLAY``, CVAPLAY) is the playground of that measure, so its word and ``PLAY <MEASURE>`` open the same page."""
+def _playground(raw, function: str, infer: bool) -> tuple:
+    """The measures a route is the playground of: ``playground: SACVA`` or ``[SACVA, CVA]``. For one release, a module that declares no
+    ``playground:`` at all keeps the older form (``infer``: a page route whose word is ``<MEASURE>PLAY``), as the server's doors do
+    (DeclaredDoors.inferredPlaygrounds, with a start-log warning naming the module); the next release drops it."""
     given = [raw] if isinstance(raw, str) else raw if isinstance(raw, list) else []
     out = [str(m).strip().upper() for m in given if PLAY_MEASURE.fullmatch(str(m).strip().upper())]
-    if not out and page and function.endswith(PLAY_WORD) and PLAY_MEASURE.fullmatch(function[:-len(PLAY_WORD)]):
+    if not out and infer and function.endswith(PLAY_WORD) and PLAY_MEASURE.fullmatch(function[:-len(PLAY_WORD)]):
         out = [function[:-len(PLAY_WORD)]]
     return tuple(dict.fromkeys(out))
 
 
+def fill_door(address: str, value: str) -> str:
+    """A door's address with its one parameter filled by typed text, as the server fills a record into a door (DeclaredDoors.fill); the
+    address itself is the server's (a ``hook`` door), never one made here."""
+    from urllib.parse import quote
+    return re.sub(r"\{(\w+)(\.\.\.)?\}", lambda m: quote(value, safe=""), address, count=1)
+
+
+def go_href(text: str) -> str:
+    """``/go?q=<text> <GO>``: what the command line opens for a typed command, as the server's word doors write it (DeclaredDoors.go). The
+    console's links into a module by a word (type-ahead lines, hook lines) go through it, so the command line resolves them, never a route here."""
+    from urllib.parse import quote
+    return "/go?q=" + quote(f"{text} <GO>", safe="")
+
+
+DOOR_KINDS = ("menu", "card", "word", "playground", "admin", "hook")   # the doors of the server's table the console draws from (DeclaredDoors.KINDS)
 PLAY_WORD = "PLAY"                                 # the kernel's playground word: PLAY <MEASURE> (routes/terminal_routes.py play_redirect)
 PLAY_MEASURE = re.compile(r"[A-Z][A-Z0-9]{1,15}")   # a measure as PLAY takes it: VAR, SACVA, SACCR, FRTB
 
@@ -268,15 +300,6 @@ def _alias_problem(alias: str, reserved=frozenset()) -> str | None:
     if segments[0] in RESERVED or segments[0] in reserved:
         return f"alias '{alias}': /{segments[0]} is a reserved name (the kernel's own)"
     return None
-
-
-def _admin_href(mid: str, page: dict, plugin: dict) -> str:
-    """An Admin page's address: its ``route:`` (a route of the module, under /m/<id>/), else its ``href``, else ``/admin/<id>``."""
-    if page.get("route"):
-        r = next((r for r in _routes(mid, plugin.get("routes")) if r.id == str(page["route"])), None)
-        if r is not None:
-            return r.url(mid)
-    return str(page.get("href") or f"/admin/{page['id']}")
 
 
 def _yaml(f: Path) -> dict:
@@ -417,7 +440,7 @@ class ModuleParts:
                 table, key = None, key + "|no-doors"
             by: dict[str, dict] = {}
             for r in (table or {}).get("doors") or []:
-                if isinstance(r, dict) and r.get("module") and r.get("kind") in ("menu", "card", "playground"):
+                if isinstance(r, dict) and r.get("module") and r.get("kind") in DOOR_KINDS:
                     by.setdefault(str(r["module"]), {})[(str(r["kind"]), str(r.get("id") or ""))] = r
             for mid in list(parts):
                 parts[mid] = dataclasses.replace(parts[mid], doors=by.get(mid, {}))
@@ -504,7 +527,7 @@ class ModuleParts:
                         and (folder / "elements" / str(x["library"]) / str(x["file"])).is_file())
         presets = _yaml(folder / "console" / "pivot-presets.yaml").get("presets")
         in_context = {str(k): str(v or "") for k, v in (plugin.get("in-context") or {}).items()} if isinstance(plugin.get("in-context"), dict) else {}
-        admin = tuple({"id": str(x["id"]), "label": str(x.get("label") or x["id"]), "href": _admin_href(mid, x, plugin),
+        admin = tuple({"id": str(x["id"]), "label": str(x.get("label") or x["id"]),
                        "icon": str(x.get("icon") or "puzzle"), "desc": str(x.get("desc") or ""), "module": mid}
                       for x in plugin.get("admin-pages") or [] if isinstance(x, dict) and x.get("id"))
         parts[mid] = Part(mid, str(manifest.get("version") or ""), title, folder, _routes(mid, plugin.get("routes")), menus, cards, lenses,

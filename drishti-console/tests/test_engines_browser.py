@@ -29,6 +29,8 @@ import pytest
 from test_workbench_browser import browser, wait  # noqa: F401 - fixtures and helpers
 from wb_live import _stack
 
+pytestmark = pytest.mark.needs_jar
+
 SHOTS = os.environ.get("DRISHTI_ENGINES_SHOTS")
 
 

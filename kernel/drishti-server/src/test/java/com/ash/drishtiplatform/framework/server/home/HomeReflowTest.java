@@ -18,9 +18,11 @@ package com.ash.drishtiplatform.framework.server.home;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** A Home's layout picture without its emptied areas keeps every area a rectangle, so Rachana always reads it (no DRS-2059). */
+@Tag("kernel")
 class HomeReflowTest {
 
     private static final List<String> WALL = List.of("desks backtest attention", "desks runs changed", "days days rail");

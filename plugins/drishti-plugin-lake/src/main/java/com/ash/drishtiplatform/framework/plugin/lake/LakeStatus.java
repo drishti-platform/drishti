@@ -25,6 +25,9 @@ final class LakeStatus {
     /** What the status says of a lake held in memory: it reads cold (it is in memory already) and the hot memory keeps nothing of it. */
     static final String MEMORY_NOT_MANAGED = "memory lake: not managed";
 
+    /** What the status says of a store over what a feed loads, before its first load. */
+    static final String EMPTY_NOT_LOADED = "empty: nothing loaded yet";
+
     final LakeSourcePlugin p;
 
     LakeStatus(LakeSourcePlugin p) {
@@ -39,12 +42,31 @@ final class LakeStatus {
     }
 
 
+    /**
+     * A store that {@code may-be-empty} (what it reads is loaded by a feed a person runs) before the first load: its folder, on local disk, is
+     * not there. A folder that is there and cannot be read, or one in object storage (absent and unreachable look alike), is not this.
+     */
+    boolean nothingLoadedYet() {
+        if (!p.mayBeEmpty || p.root.isEmpty() || (p.root.contains("://") && !p.root.startsWith("file:"))) {
+            return false;
+        }
+        try {
+            java.nio.file.Path base = p.root.startsWith("file:") ? java.nio.file.Path.of(java.net.URI.create(p.root)) : java.nio.file.Path.of(p.root);
+            return java.nio.file.Files.notExists(p.domain.isEmpty() ? base : base.resolve(p.domain));
+        } catch (IllegalArgumentException | java.nio.file.FileSystemNotFoundException e) {
+            return false;                                      // not a path this can look at: the status says what the store says
+        }
+    }
+
     public com.ash.drishtiplatform.api.engine.Health health() {
         Instant now = Instant.now();
         LakeHealth h = p.lake.health(now);
         String engineName = "engine: " + h.engine();
         if (!h.reachable() && p.memoryOnly) {
             return new com.ash.drishtiplatform.api.engine.Health(com.ash.drishtiplatform.api.engine.Health.State.UP, List.of(h.describe() + " is held in memory only and is empty now: its replenish job refills it (Admin > Lakes)"), now);
+        }
+        if (!h.reachable() && nothingLoadedYet()) {
+            return new com.ash.drishtiplatform.api.engine.Health(com.ash.drishtiplatform.api.engine.Health.State.UP, List.of(EMPTY_NOT_LOADED, engineName), now);
         }
         if (!h.reachable()) {
             return com.ash.drishtiplatform.api.engine.Health.down(now, unreachable(), engineName);

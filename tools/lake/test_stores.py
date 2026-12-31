@@ -144,6 +144,7 @@ def _null_column_docs():
     return [{"SPV_ID": f"SPV-{i}", "TRADE_ID": f"P{i}", "POSITION_ID": None, "BASE_PV": 1000.0 + i, "BUSINESS_DATE": "2026-09-30"} for i in range(5)]
 
 
+@pytest.mark.needs_jar
 @pytest.mark.parametrize("fmt", ["delta", "iceberg"])
 def test_a_column_null_on_every_row_is_still_a_column_in_both_formats(tmp_path, fmt, monkeypatch):
     """The scenario PVs' POSITION_ID is null on every trade-grain row: lake build (the one writer of demo tables) still makes it a column of the

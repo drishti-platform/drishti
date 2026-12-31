@@ -26,6 +26,8 @@ from test_workbench_browser import browser, wait  # noqa: F401 - fixtures and he
 import lane_profile
 from wb_live import ROOT, lane_stack
 
+pytestmark = [pytest.mark.needs_jar, pytest.mark.needs_dmod]
+
 SOURCE = "counterparty"
 
 

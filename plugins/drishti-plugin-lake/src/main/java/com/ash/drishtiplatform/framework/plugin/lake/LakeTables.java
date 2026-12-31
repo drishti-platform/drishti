@@ -366,6 +366,9 @@ final class LakeTables {
         // a search says why, instead of an empty list: for a kind this connector is known to read (a table it holds, or any kind
         // of a lake file's connector); an older-form root that found no tables claims no kind, so it never marks other searches partial
         if (!p.memoryOnly && !p.lake.health(Instant.now()).reachable() && (p.tables.containsKey(kind) || !p.lakeName.isEmpty())) {
+            if (p.lakeStatus.nothingLoadedYet()) {
+                return p.listings.listing(kind);                // nothing to search yet: the other sources answer, and the answer is whole
+            }
             return Optional.of(p.lakeStatus.unreachable());
         }
         return p.listings.listing(kind);

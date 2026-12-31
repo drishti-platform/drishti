@@ -30,12 +30,14 @@ def _part(mid, routes, missing=()):
     return mp.Part(mid, "1.0.0", mid, folder=None, routes=part.routes, doors=doors)
 
 
-def test_a_route_declares_its_measures_and_the_older_word_declares_one():
+def test_a_route_declares_its_measures_and_a_module_declaring_none_keeps_the_older_word_for_one_release():
     cva = _part("sa_cva_py", [{"id": "play", "path": "/play", "page": "p.html", "function": "CVAPLAY", "playground": ["SACVA", "cva"]}])
     old = _part("sa_ccr_py", [{"id": "capital", "path": "/capital", "page": "c.html", "function": "CCRPLAY"},
                               {"id": "ns", "path": "/ns/{id}", "sutra": "x/ns", "function": "CCRNS"}])
     assert cva.playgrounds()[0][0] == "SACVA" and [m for m, _ in cva.playgrounds()] == ["SACVA", "CVA"]
-    assert [(m, r.id) for m, r in old.playgrounds()] == [("CCR", "capital")]
+    assert [(m, r.id) for m, r in old.playgrounds()] == [("CCR", "capital")]   # no `playground:` anywhere: CCRPLAY still declares CCR (one release)
+    both = _part("mix", [{"id": "a", "path": "/a", "page": "a.html", "function": "VARPLAY"}, {"id": "b", "path": "/b", "page": "b.html", "playground": "PNL"}])
+    assert [m for m, _ in both.playgrounds()] == ["PNL"]                    # a module that declares `playground:` gets no inference
     assert _part("x", [{"id": "s", "path": "/s", "sutra": "x/s", "function": "XPLAY"}]).playgrounds() == []   # a Sutra route: not a playground page
     assert _part("x", [{"id": "p", "path": "/p", "page": "p.html", "function": "PLAY"}]).playgrounds() == []    # PLAY alone names no measure
 
@@ -47,7 +49,7 @@ def _request(parts, play_owner=None):
 
 def test_play_measure_opens_the_playground_and_the_rest_falls_through(monkeypatch):
     parts = [_part("sa_ccr_py", [{"id": "capital", "path": "/capital", "page": "c.html", "function": "CCRPLAY", "playground": ["SACCR", "CCR"]}]),
-             _part("sa_cva_py", [{"id": "play", "path": "/play", "page": "p.html", "function": "CVAPLAY"}])]
+             _part("sa_cva_py", [{"id": "play", "path": "/play", "page": "p.html", "function": "CVAPLAY", "playground": "CVA"}])]
     monkeypatch.setattr(menus, "shown_parts", lambda request: parts)
     req, _ = _request(parts)
     assert unquote(t.play_redirect(req, "PLAY SACCR").headers["location"]) == "/m/sa_ccr_py/capital"
@@ -87,3 +89,10 @@ def test_play_with_nothing_to_open_lists_the_playgrounds(client):
     assert r.status_code == 303 and r.headers["location"] == "/playgrounds?missing=NOSUCH", r.headers["location"]
     page = client.get("/playgrounds?missing=NOSUCH")
     assert page.status_code == 200 and "data-playgrounds" in page.text and "No playground of NOSUCH" in page.text
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

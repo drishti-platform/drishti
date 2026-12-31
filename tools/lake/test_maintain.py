@@ -27,6 +27,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import maintain  # noqa: E402
 import ownership  # noqa: E402
+import pytest
 
 
 def own(uri: str, pack: str = "trading", kind: str = "trade") -> None:
@@ -65,6 +66,7 @@ class MaintainTest(unittest.TestCase):
         own(uri)
         return uri
 
+    @pytest.mark.needs_jar
     def test_retention_compaction_checkpoint_and_vacuum(self):
         from deltalake import DeltaTable
         with tempfile.TemporaryDirectory() as tmp:
@@ -100,6 +102,7 @@ class MaintainTest(unittest.TestCase):
         self.assertEqual(maintconfig.from_lake_entry({"retention": "260d"})[0], {"keep-business-days": 260})
         self.assertEqual(maintconfig.from_lake_entry({})[0], {})
 
+    @pytest.mark.needs_jar
     def test_a_tables_lake_file_settings_win_over_the_maintenance_file(self):
         from deltalake import DeltaTable
         with tempfile.TemporaryDirectory() as tmp:
@@ -115,6 +118,7 @@ class MaintainTest(unittest.TestCase):
             dates = sorted({r["business_date"] for r in pa.table(DeltaTable(uri).to_pyarrow_table()).to_pylist()})
             self.assertEqual(len(dates), 11)                                                          # the lake file's retention
 
+    @pytest.mark.needs_jar
     def test_retention_that_would_delete_most_of_a_table_needs_force_drop(self):
         with tempfile.TemporaryDirectory() as tmp:
             uri = self.lake(Path(tmp))
@@ -124,6 +128,7 @@ class MaintainTest(unittest.TestCase):
             self.assertEqual(maintain.run(config, dry_run=False, today=date(2026, 9, 30), force_drop=True), 0)
             self.assertEqual(len({a["partition.business_date"] for a in actions(uri)}), 11)
 
+    @pytest.mark.needs_jar
     def test_retention_counts_back_from_today_never_from_a_future_date_in_the_table(self):
         import pyarrow as pa
         from deltalake import write_deltalake
@@ -137,6 +142,7 @@ class MaintainTest(unittest.TestCase):
             self.assertEqual(len(dates), 27)                     # today and the 25 business days before it, and the typo
             self.assertIn("2099-03-01", dates)
 
+    @pytest.mark.needs_jar
     def test_a_failing_table_does_not_stop_the_others(self):
         with tempfile.TemporaryDirectory() as tmp:
             self.lake(Path(tmp))
@@ -147,6 +153,7 @@ class MaintainTest(unittest.TestCase):
             config = {"lakes": [{"root": tmp, "compact": True, "checkpoint": False, "vacuum-hours": None}]}
             self.assertEqual(maintain.run(config, dry_run=False, today=date(2026, 9, 30)), 1)
 
+    @pytest.mark.needs_jar
     def test_relayout_sorts_into_the_layouts_files_and_is_idempotent(self):
         import pyarrow as pa
         import pyarrow.parquet as pq
@@ -176,6 +183,7 @@ class MaintainTest(unittest.TestCase):
             self.assertEqual(relayout(), [])                                                          # a second run changes nothing
             self.assertEqual(DeltaTable(uri).version(), version)
 
+    @pytest.mark.needs_jar
     def test_relayout_command_reads_the_pack_layout(self):
         with tempfile.TemporaryDirectory() as tmp:
             self.lake(Path(tmp) / "lake")
@@ -188,6 +196,7 @@ class MaintainTest(unittest.TestCase):
             self.assertEqual(maintain.main(args + ["--force"]), 0)
             self.assertEqual(maintain.main(args + ["--kind", "book"]), 1)                        # no layout for that kind
 
+    @pytest.mark.needs_jar
     def test_nightly_maintenance_keeps_a_laid_out_table_sorted(self):
         from samplegen.layout import write_partition
         with tempfile.TemporaryDirectory() as tmp:

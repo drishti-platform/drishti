@@ -294,6 +294,7 @@ def test_spark_escaping_matches_the_reference():
     assert spark_escape("Zürich") == "Zürich"
 
 
+@pytest.mark.needs_jar
 def test_delta_rs_writes_and_drishtis_java_reader_reads(tmp_path, java_reader):
     ids, days, groups = [], [], []
     for d, day in enumerate(DATES):
@@ -321,6 +322,7 @@ def docs_folder(root: pathlib.Path) -> pathlib.Path:
     return src
 
 
+@pytest.mark.needs_jar
 @pytest.mark.parametrize("engine", ["deltalake", "java"])
 def test_drishti_writes_and_delta_rs_and_the_java_reader_read(tmp_path, engine, java_reader, monkeypatch):
     monkeypatch.setenv("DRISHTI_ITEMS_STORE", str(tmp_path / "bi"))
@@ -367,6 +369,7 @@ def _keyed(rows, numbers=True) -> dict:
     return {(str(r["business_date"]), r["id"]): (r.get("book"), r["doc"]) + ((r.get("mtm"),) if numbers else ()) for r in rows}
 
 
+@pytest.mark.needs_jar
 @pytest.mark.parametrize("fixture", ["column-mapping", "deletion-vectors", "v2-checkpoint"])
 def test_the_python_reader_reads_every_feature_as_the_java_reader(tmp_path, fixture, java_reader):
     """Fixtures (tools/lake/testdata/delta-features): ``plain`` 40 trades on each of two dates (delta-rs); ``column-mapping`` the same
@@ -392,6 +395,7 @@ def test_the_python_reader_reads_every_feature_as_the_java_reader(tmp_path, fixt
     assert day.column_names == ["id", "mtm"] and day.num_rows == 40
 
 
+@pytest.mark.needs_jar
 def test_a_plain_table_is_read_by_kernel_as_well(java_reader):
     import deltaread
     t = deltaread.read(FEATURES / "plain", date="2026-09-29", columns=["id", "mtm"])

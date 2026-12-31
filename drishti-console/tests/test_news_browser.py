@@ -16,7 +16,7 @@
 calls out: quotes and headlines are loaded by the news-and-markets feed, and until it has run the demo lake's committed snapshot answers. A company
 page shows its quote, its price chart and its headlines with links that open the article in a new tab; a topic page shows the headlines, the count
 by source and the steps that chose them. With no lake the same pages still open and say where the data comes from. Over the demo lake the two
-kinds are read from news-store (the feed's own store, news-feed-store, is off as shipped), with a snapshot note; offline mode (DRISHTI_OFFLINE=true)
+kinds are read from news-store (the feed's own store, news-feed-store, is on as shipped but empty until the feed has run), with a snapshot note; offline mode (DRISHTI_OFFLINE=true)
 changes nothing. Skipped when Playwright, Chromium or the built server jar is missing, or a scratch port is in use. Never run with pytest -n."""
 import testenv  # noqa: E402 - a missing artefact fails in a drill, skips elsewhere (tools/testenv.py)
 import pytest
@@ -25,6 +25,8 @@ pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install
 from playwright.sync_api import expect, sync_playwright  # noqa: E402
 
 import news_stack  # noqa: E402
+
+pytestmark = [pytest.mark.needs_jar, pytest.mark.needs_dmod]
 
 
 def _stack(tmp_path_factory, offline=False, lake=False):
@@ -76,7 +78,7 @@ def test_with_no_lake_the_pages_open_and_say_where_the_data_comes_from(tmp_path_
 
 def test_the_shipped_state_serves_the_snapshot_from_its_store(tmp_path_factory, browser):
     """The shipped state over the demo lake: no connector of the pack reaches the internet; news and quote are read from news-store (the
-    committed snapshot), and the feed's own store is off until a site turns it on. A name the lake does not hold is not held."""
+    committed snapshot), and the feed's own store, on as shipped, is healthy and empty. A name the lake does not hold is not held."""
     import json
     import urllib.error
     import urllib.request
@@ -87,7 +89,12 @@ def test_the_shipped_state_serves_the_snapshot_from_its_store(tmp_path_factory, 
     try:
         listed = json.load(urllib.request.urlopen(news_stack.SERVER + "/api/v1/admin/connectors", timeout=10))["connectors"]
         state = {c["name"]: c["state"] for c in listed}
-        assert state["news-store"] == "RUNNING" and state["news-feed-store"] == "DISABLED", state
+        assert state["news-store"] == "RUNNING" and state["news-feed-store"] == "RUNNING", state
+        health = {c["name"]: str(c.get("health")) for c in listed}["news-feed-store"]
+        assert health.startswith("UP") and "no such folder" not in health, health
+        found = urllib.request.urlopen(news_stack.SERVER + "/api/v1/search?q=NEWS&limit=1000", timeout=20).read().decode()
+        answer = json.loads(found)
+        assert answer["rows"] and not answer["partial"] and not answer["failed"] and "no such folder" not in found, answer
         assert not {c["plugin"] for c in listed if c["name"].startswith("news")} - {"lake"}, listed
         view = json.load(urllib.request.urlopen(news_stack.SERVER + "/api/v1/views/news/NEWS-Federal_Reserve", timeout=20))
         assert view["ref"]["id"] == "NEWS-Federal_Reserve"

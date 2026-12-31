@@ -26,7 +26,7 @@ exactly the shape the pack's Sutras read (UPPER_SNAKE). No server, no jar and no
     news    NEWS-<name> and NEWS-<name>~all of the twenty companies and the fifteen topics (and the examples' NEWS- ids)
 
 Politely: at least --delay seconds (default 2) between calls; a call that fails (429 Too Many Requests, a 5xx, a timeout) is tried again
-after 5, 10, 20, 40 s. Each document is stamped as a snapshot (SNAPSHOT, SNAPSHOT_CAPTURED_AT, PROVENANCE.SNAPSHOT, and the quote's
+after 5, 10, 20, 40 s. Each document of a snapshot (not of a feed run) is stamped as one (SNAPSHOT, SNAPSHOT_CAPTURED_AT, PROVENANCE.SNAPSHOT, and the quote's
 AS_OF or the headlines' FETCHED_AT end in "(snapshot ...)"), then written, sorted by id, to
 
     data/testdata/news-and-markets/quote/quote.<UTC date>.jsonl.gz
@@ -166,6 +166,7 @@ class Direct:
     def __init__(self, sources: dict, delay: float, sleep=time.sleep, say=print):
         self.sources, self.delay, self.sleep, self.say = sources, delay, sleep, say
         self.last = 0.0
+        self.why: dict[tuple[str, str], str] = {}          # (kind, id) not captured: why, in words
 
     def _wait(self) -> None:
         gap = self.delay - (time.monotonic() - self.last)
@@ -178,14 +179,21 @@ class Direct:
         for attempt in range(len(self.BACKOFF) + 1):
             self._wait()
             try:
-                return source.document(id_)                # None: nothing to capture (an unknown ticker, an id that names nothing)
+                doc = source.document(id_)                 # None: nothing to capture (an unknown ticker, an id that names nothing)
+                if doc is None:
+                    self.why[(kind, id_)] = "the source does not know it (an unknown ticker or name, or it answered 404)"
+                return doc
             except OSError as e:
                 why = str(e)
                 if getattr(e, "permanent", True):          # another status, a body too large or unreadable: asking again cannot help
                     break
+            except Exception as e:                         # one document's odd answer must not stop the others
+                why = f"{type(e).__name__}: {e}"
+                break
             if attempt < len(self.BACKOFF):
                 self.say(f"  {kind} {id_}: {why.strip()[:120]}; again in {self.BACKOFF[attempt]} s")
                 self.sleep(self.BACKOFF[attempt])
+        self.why[(kind, id_)] = why.strip()[:160]
         self.say(f"  {kind} {id_}: not captured ({why.strip()[:160]})")
         return None
 
@@ -259,6 +267,7 @@ def run(a, say=print, sleep=time.sleep, sources: dict | None = None) -> int:
             say(f"  {k}: " + " ".join(want[k]))
         return 0
     missing, written = [], []
+    a.skipped = []                                        # (what, why) for the feed's run summary
     fetch = Direct(sources or {k: live_source(k, live_settings(k, a.range, pathlib.Path(a.feed_file))) for k in kinds}, a.delay, sleep=sleep, say=say)
     captured = datetime.now(timezone.utc).replace(microsecond=0)
     for kind in kinds:
@@ -267,8 +276,9 @@ def run(a, say=print, sleep=time.sleep, sources: dict | None = None) -> int:
             d = fetch.get(kind, id_)
             if d is None:
                 missing.append(f"{kind} {id_}")
+                a.skipped.append((f"{kind} {id_}", fetch.why.get((kind, id_), "no answer")))
                 continue
-            docs.append(stamp(kind, d, captured))
+            docs.append(d if getattr(a, "feed_run", False) else stamp(kind, d, captured))   # a feed run's documents keep the source's own provenance
             if not a.quiet:
                 extra = len(d.get("HISTORY") or d.get("ITEMS") or [])
                 say(f"  [{n}/{len(want[kind])}] {kind} {id_}: {extra} {'bars' if kind == 'quote' else 'headlines'}")

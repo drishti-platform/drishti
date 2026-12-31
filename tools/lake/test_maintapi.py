@@ -34,6 +34,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import build  # noqa: E402
 import maintapi  # noqa: E402
 import yaml  # noqa: E402
+import pytest
 
 NY = ZoneInfo("America/New_York")
 
@@ -121,6 +122,7 @@ class MaintApiTest(unittest.TestCase):
         self.assertEqual(len(late), 1)
         self.assertTrue(late[0]["note"].startswith("catch-up"))
 
+    @pytest.mark.needs_jar
     @unittest.skipUnless(_engine_here(), "a run starts Lake's LakeMaintain: needs the server's exec jar in lib/ (drishti.py build jar) or LAKE_CLASSPATH")
     def test_a_run_keeps_progress_history_and_signals_and_a_cancel_file_stops_it(self):
         dry = self.call("run", {"id": "r1", "by": "ash", "tables": self.sel, "dryRun": True})          # run writes its progress file

@@ -113,6 +113,7 @@ pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getat
 TRADE = "1000015"     # the demo trade the Functions page uses as the TRD example
 
 
+@pytest.mark.needs_dmod
 @pytest.mark.spread
 def test_phone_command_button_runs_a_command_and_the_desktop_line_still_does(browser, console_url):
     """Below 640 px the command line is not in the bar: the > button opens a sheet that holds the one command form (same ids, same /go); typing

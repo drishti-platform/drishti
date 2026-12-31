@@ -170,6 +170,7 @@ def test_every_model_query_uses_the_servers_keys():
         assert set(q.get("select") or {}) <= {"fields", "measures"}, (where, q)
 
 
+@pytest.mark.needs_jar
 def test_every_kind_read_asks_for_fields_of_the_kind():
     """A Flight read of a kind checks its paths against the kind's data contract (DRS-5603: "trade has no column 'NOTIONAL'"): each
     example asks only for fields the contract names, so it runs on the demo lake."""
@@ -243,6 +244,7 @@ def direct_lake_root(tmp_path_factory) -> Path:
     return root
 
 
+@pytest.mark.needs_jar
 def test_direct_lake_notebook_runs(direct_lake_root, monkeypatch):
     for m in NEEDS["09"]:
         pytest.importorskip(m)

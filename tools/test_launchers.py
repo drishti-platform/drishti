@@ -229,6 +229,7 @@ def test_lg4_every_setting_a_launcher_profile_or_cluster_file_names_is_documente
             assert f"`{name}`" in doc or name in doc, f"{f.relative_to(ROOT)}: {name} is not in docs/admin/CONFIGURATION.md"
 
 
+@pytest.mark.needs_jar
 def test_lg5_every_pack_named_is_a_pack_and_no_tool_or_launcher_holds_a_pack_list():
     """D1: the default packs follow the modules; a profile or the cluster file names extra packs by id, each a pack.yaml on disk; no
     launcher and no tool writes a pack list of its own."""

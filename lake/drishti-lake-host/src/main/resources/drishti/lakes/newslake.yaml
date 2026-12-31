@@ -18,7 +18,7 @@
 # retention, maintenance); a load into a table with no entry copies its pack's recommended entry here first. Connectors read this lake
 # with lake: newslake. The economy module's public-sector free news packs read it (docs/guides/WORLD_DATA_GUIDE.md): their feeds fill the tables
 # below daily (official-news, gdelt-events), and the news-and-markets pack's news-feed-store reads the quotes and headlines its feed
-# loads (news.news, news.quote; off as shipped); every other shipped connector reads the demo lake.
+# loads (news.news, news.quote; on as shipped, empty until the feed has run); every other shipped connector reads the demo lake.
 lake: newslake
 format: delta
 root: ${lake.data.dir:${drishti.data.dir}}/delta/newslake

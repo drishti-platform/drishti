@@ -31,6 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build  # noqa: E402
 import jsonstream  # noqa: E402
 import scan  # noqa: E402
+import pytest
 
 DATES = ["2026-10-01", "2026-10-02", "2026-10-05"]
 PRODUCTS = ["Swap", "Future", "Option"]
@@ -300,6 +301,7 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(code, build.EXIT_FAILED)
         self.assertIn("no such file", s["error"])
 
+    @pytest.mark.needs_jar
     def test_pack_supplies_domain_key_date_and_promoted_columns(self):
         pack = self.root / "pack"
         pack.mkdir()
@@ -312,6 +314,7 @@ class BuildTest(unittest.TestCase):
         self.assertEqual((s["pack"], s["domain"], s["kind"], s["promote"]), ("synth-book", "book", "deal", ["NOTIONAL"]))
         self.assertTrue((self.lake / "book" / "deal" / "_delta_log").is_dir())
 
+    @pytest.mark.needs_jar
     def test_a_kind_with_tables_in_two_domains_writes_the_pack_connectors_table(self):
         """A lake file with the kind in two domains (a shared kind): the load of a
         pack whose connector names its domain picks that domain's entry, never refused as ambiguous."""
@@ -332,6 +335,7 @@ class BuildTest(unittest.TestCase):
                 build.plan(args(src=[str(self.src)], lake="two", kind="deal", key="TRADE_ID"))
             self.assertIn("more than one table", str(refused.exception))
 
+    @pytest.mark.needs_jar
     def test_the_connectors_set_is_stamped_into_rows_that_lack_the_field(self):
         pack = self.root / "pack"
         pack.mkdir()
@@ -348,6 +352,7 @@ class BuildTest(unittest.TestCase):
         self.assertTrue(rows)
         self.assertEqual({json.loads(r["doc"])["SOURCE_SYSTEM"] for r in rows}, {"SWAPONE"})
 
+    @pytest.mark.needs_jar
     def test_the_pack_flattens_values_inside_lists_into_fields_and_columns(self):
         pack = self.root / "pack"
         pack.mkdir()

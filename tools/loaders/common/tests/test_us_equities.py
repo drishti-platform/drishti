@@ -33,6 +33,8 @@ import us_equities as UE  # noqa: E402
 sys.path.insert(0, str(HERE.parents[2] / "testdata"))
 import publicsnap as SNAP  # noqa: E402  (a build's data: <out>/testdata/<pack>/<kind>/)
 
+pytestmark = pytest.mark.needs_jar
+
 FX = HERE / "fixtures" / "us_equities"
 GME = 1326380
 

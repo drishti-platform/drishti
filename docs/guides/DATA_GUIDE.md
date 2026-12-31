@@ -2057,7 +2057,7 @@ $ drishti.py connector list
   macro-groupings        pack    derived          running                         world-economy
   macro-store            pack    delta            running                         world-economy
   market-store           pack    delta            running                         market_data
-  news-feed-store        pack    delta            disabled                        news-and-markets
+  news-feed-store        pack    delta            running                         news-and-markets
   news-store             pack    delta            running                         news-and-markets
   nyfed-sofr-feed        pack    feed             off (served from the snapshot)  market_data
   oecd-store             pack    delta            running                         oecd

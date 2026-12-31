@@ -103,6 +103,7 @@ def test_no_python_packer_is_left():
         assert (python_ok or "drishti.python" not in text) and ".py</argument>" not in text and "modulepack" not in text, pom
 
 
+@pytest.mark.needs_jar
 def test_a_newer_version_replaces_the_older_file_of_the_same_module_and_no_other(tmp_path, jar):
     modules = tmp_path / "modules"
     other_dmod = _built(modules, _module(tmp_path / "a", "greet-more", "1.0.0"))
@@ -113,6 +114,7 @@ def test_a_newer_version_replaces_the_older_file_of_the_same_module_and_no_other
     assert not list(modules.glob("*.part")) and (modules / "first-party.yaml").is_file()
 
 
+@pytest.mark.needs_jar
 def test_a_changed_module_folder_is_stale_and_the_words_name_the_module_and_the_fix(tmp_path, jar):
     modules = tmp_path / "modules"
     folder = _module(modules)
@@ -124,6 +126,7 @@ def test_a_changed_module_folder_is_stale_and_the_words_name_the_module_and_the_
     assert said.endswith("python tools/drishti.py build modules greet")
 
 
+@pytest.mark.needs_jar
 def test_a_module_folder_with_no_package_is_named_too(tmp_path, jar):
     modules = tmp_path / "modules"
     _module(modules)
@@ -132,6 +135,7 @@ def test_a_module_folder_with_no_package_is_named_too(tmp_path, jar):
     assert "holds module sources and no .dmod" in modulesbuild.missing_report(modules)[0]
 
 
+@pytest.mark.needs_jar
 def test_an_install_holds_packages_and_no_sources_and_needs_no_java_to_be_current(tmp_path, jar):
     modules = tmp_path / "install" / "modules"
     _built(modules, _module(tmp_path / "src"))
@@ -151,6 +155,7 @@ def launchcli_help():
     return ap.format_help()
 
 
+@pytest.mark.needs_jar
 def test_start_server_refuses_sources_without_a_package_and_a_stale_package_in_words(tmp_path, jar):
     modules = tmp_path / "modules"
     folder = _module(modules)
@@ -170,6 +175,7 @@ def test_an_empty_modules_folder_starts_a_server_with_no_module(tmp_path):
     assert "modules: none" in serverstart.check_modules(args(), modules, tmp_path / "x.jar")
 
 
+@pytest.mark.needs_jar
 def test_a_test_session_over_a_built_checkout_refuses_a_stale_package_and_over_a_fresh_checkout_does_not(tmp_path, jar):
     assert modulesbuild.session_refusal(tmp_path) is None, "no package ever built: nothing to refuse"
     (tmp_path / "lib").mkdir()

@@ -41,6 +41,9 @@ sys.path.insert(0, str(HERE / "packgen"))
 import childkinds as CK  # noqa: E402
 import build  # noqa: E402
 import ingest_jsonl as IJ  # noqa: E402
+import pytest
+
+pytestmark = pytest.mark.needs_jar
 
 try:
     import deltalake  # noqa: E402

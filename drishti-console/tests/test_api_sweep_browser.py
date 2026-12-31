@@ -29,6 +29,8 @@ from test_command_sweep_browser import ADMIN, ADMIN_PASSWORD, SWEEP_ENV, SWEEP_H
 from test_page_walk_browser import _packs_ready
 from var_stack import var_server
 
+pytestmark = [pytest.mark.needs_jar, pytest.mark.needs_dmod]
+
 SWEEP = Path(__file__).resolve().parents[2] / "tools" / "sweep" / "api_sweep.py"
 
 

@@ -26,7 +26,7 @@ reads the keys and runs nothing of them; one reader for every module, no module'
       scan: {tiles: [must, "Headline"], tree: [more, Scopes]}
     connector-actions:       # a button on Admin -> Connectors for a running connector of the plugin (POSTs url; {name} is the connector's)
       - {plugin: scan-stream, label: Apply now, aria: "Apply {name} now", title: "...", url: "/m/sample/api/scan/intraday/streams/{name}/apply"}
-    type-ahead:              # a word's own line in the type-ahead: the typed text after the word is {text}
+    type-ahead:              # a word's own line in the type-ahead: the typed text after the word is {text}; a ``route:`` line opens through the route's word (/go), else its ``hook`` door
       - {pattern: '^\\s*grid(?:\\s+(.*))?$', needs: [GRID], title: "Grid view {text}", subtitle: "GRID <id> [N]", complete: "GRID {text}", route: grid, param: id}
     retired:                 # a retired stored record's link: where /v/<kind>/<id> lives now
       - {kind: portfolio, to: "/v/system-basket/{id}"}
@@ -203,7 +203,18 @@ def suggest(hooks, request, ed, text: str, part_of):
             said = (m.group(1) if m.groups() and m.group(1) else "").strip()
             part = part_of(h.module)
             route = part.route(t.route) if part is not None and t.route else None
-            href = (route.url(h.module, **({t.param: said} if t.param and said else {})) if route else fill(t.href, text=said)) or "#"
+            if route is not None:                                  # a route's line opens through the server's table, never a route here
+                from core.module_parts import fill_door, go_href   # (module_parts reads this module: imported here, not at the top)
+                word = (route.function or "").upper()
+                door = part.doors.get(("hook", t.route))
+                if word and part.word_open(word):
+                    href = go_href(f"{word} {said}".strip())   # its word's door
+                elif door is not None and door.get("state") != "missing" and door.get("address"):
+                    href = fill_door(str(door["address"]), said)   # a wordless route: its own hook door
+                else:
+                    continue
+            else:
+                href = fill(t.href, text=said) or "#"
             return [{"mnemonic": (t.complete.split(" ")[0] if t.complete else "").upper(), "title": fill(t.title, text=said),
                      "subtitle": fill(t.subtitle, text=said), "complete": fill(t.complete, text=said).strip(), "href": href, "type": t.type or h.module}]
     return None

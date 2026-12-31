@@ -191,6 +191,7 @@ def _jar_ready() -> bool:
         return False
 
 
+@pytest.mark.needs_jar
 @pytest.mark.skipif(not _jar_ready(), reason="no server exec jar in lib/ (drishti.py build jar)")
 def test_a_files_store_end_to_end(tmp_path, monkeypatch):
     """The real Java writer on a files store: a dry run, then the date's day file gone, the other kept."""

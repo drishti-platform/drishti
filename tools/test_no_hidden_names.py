@@ -81,6 +81,8 @@ class NoHiddenNames(unittest.TestCase):
         self.assertEqual(bad, [])
 
 
+@pytest.mark.needs_dmod
+@pytest.mark.needs_jar
 class NoLitterInTheRepoRoot(unittest.TestCase):
     @pytest.mark.slow_test(seconds=600, reason="pack make through the server jar's JVM, with git status --ignored over the whole repository before and after (measured 220 s side by side on a loaded machine)")
     def test_pack_make_with_a_data_dir_writes_only_under_it(self):

@@ -53,10 +53,17 @@ def prefixed(base: str, url) -> str:
     return base + url
 
 
+def outside(url) -> bool:
+    """Whether a link leaves Drishti (an ``https:`` address, as a module's ``href:`` may give): drawn as external, with an icon and the words
+    "opens outside Drishti", in a new tab with ``rel="noopener noreferrer"``, never as an internal link (DeclaredDoors.external)."""
+    return isinstance(url, str) and url.startswith("https://")
+
+
 def install(env, base: str = "") -> None:
     """A Jinja environment's ``BASE`` (``<meta name="drishti-base">``, ``href="{{ BASE }}/bi"``) and filter ``u`` (a URL from data:
     ``href="{{ item.href | u }}"``); the app's and every test's environment that renders the console's templates."""
     env.globals["BASE"] = base
+    env.globals["outside"] = outside
     env.filters["u"] = lambda url: prefixed(base, url)
     env.filters["based"] = lambda html: rebase_html(base, html)
 

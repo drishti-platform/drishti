@@ -18,6 +18,7 @@ the Java test JVMs (TEST_HARNESS 3.32). A ``sleep`` (or Python's http.server) st
 for the server."""
 from __future__ import annotations
 
+import importlib.util
 import json
 import os
 import shutil
@@ -279,7 +280,11 @@ def test_b(tmp_path_factory):
 """
 
 
-@pytest.mark.parametrize("workers", ["0", "2"])
+#: the console's conftest needs the console's own packages: an interpreter without them (the tools' uv environment) reads DRISHTI_PYTHON
+_CONSOLE_PYTHON = [pytest.mark.needs_python] if importlib.util.find_spec("fastapi") is None else []
+
+
+@pytest.mark.parametrize("workers", [pytest.param(w, marks=_CONSOLE_PYTHON) for w in ("0", "2")])
 def test_a_real_pytest_run_leaves_no_lane_server(tmp_path, workers):
     """Item 34, the reproduction: a real pytest run with the console's conftest (xdist -n 0 and -n 2), a lane shell's holder pid and a
     registry of the lane's in the environment. The session end lets the server go (the conftest registers the hook), the holder is ignored,

@@ -21,6 +21,8 @@ from core import themes
 from test_workbench_browser import browser, wait  # noqa: F401 - fixtures and helpers
 from wb_live import lane_rows, lane_stack, worker_cookies
 
+pytestmark = [pytest.mark.needs_jar, pytest.mark.needs_dmod]
+
 
 @pytest.fixture(scope="module")
 def stack(tmp_path_factory):

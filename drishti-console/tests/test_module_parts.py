@@ -24,6 +24,7 @@ from fastapi.testclient import TestClient
 
 from module_parts_fake import Registry
 from core import elements_pin  # noqa: E402  (the vendored Drishti Elements)
+import pytest
 
 
 def _console(client, tmp_path, reg: Registry, backend, monkeypatch) -> TestClient:
@@ -198,6 +199,7 @@ def test_module_ids_may_carry_underscores(client):
     assert client.get("/m/energy_markets/static/1.0.0/x.css").status_code == 404
 
 
+@pytest.mark.needs_jar
 def test_the_stand_in_server_answers_a_listing_asked_in_the_consoles_name(backend, tmp_path):
     """ModuleParts asks the server as the console's service identity (``ident=``): the stand-in accepts it, so a module part can be hosted in a unit test."""
     import asyncio
@@ -218,9 +220,9 @@ def test_the_command_bar_suggests_a_module_page_word_that_enter_opens(client, ba
     c.get("/t")
     got = c.get("/api/search", params={"q": "GREE", "in": "command"}).json()["items"]
     hit = [s for s in got if s.get("mnemonic") == "GREETER"]
-    assert hit and hit[0]["complete"] == "GREETER" and hit[0]["href"].startswith("/m/greeter/hello")
+    assert hit and hit[0]["complete"] == "GREETER" and hit[0]["href"] == "/go?q=GREETER%20%3CGO%3E"    # through the word's door (S15 F1)
     typed = c.get("/api/search", params={"q": "GREETER asha", "in": "command"}).json()["items"]
-    assert [s["href"] for s in typed if s.get("mnemonic") == "GREETER"] == ["/m/greeter/hello/asha"]
+    assert [s["href"] for s in typed if s.get("mnemonic") == "GREETER"] == ["/go?q=GREETER%20asha%20%3CGO%3E"]   # which opens the page:
     assert c.get("/go", params={"q": "GREETER asha"}, follow_redirects=False).headers["location"] == "/m/greeter/hello/asha"
     reg.state = "removed"
     c.get("/t")

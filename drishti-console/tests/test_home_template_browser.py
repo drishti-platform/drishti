@@ -30,6 +30,8 @@ import pytest
 from test_workbench_browser import browser, wait  # noqa: F401 - fixtures and helpers
 from wb_live import live_console  # noqa: F401 - the lane's shared server
 
+pytestmark = [pytest.mark.needs_jar, pytest.mark.needs_dmod]
+
 #: home -> (panels, figures) above the fold at 1366x768 and at 1920x1080: the demo lake's honest minimum (a panel without data is absent)
 FOLD = {
     "operations": ((6, 80), (7, 110)),

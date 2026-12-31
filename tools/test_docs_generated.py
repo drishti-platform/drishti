@@ -36,6 +36,8 @@ import generate as G  # noqa: E402  (the one list of generators: `drishti.py doc
 CHECKS = [(what, chk) for what, _write, chk in G.GENERATORS]
 
 
+@pytest.mark.needs_tools
+@pytest.mark.needs_jar
 @pytest.mark.parametrize("what,cmd", CHECKS, ids=[c[0] for c in CHECKS])
 def test_a_generated_reference_is_current(what, cmd):
     # the Help map imports the console's own modules: run the generators with the console's Python when the caller names it (the drill's uv

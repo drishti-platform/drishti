@@ -186,6 +186,7 @@ class ChildKinds(unittest.TestCase):
         self.assertEqual(40, len(deals))
         self.assertEqual(2, len(json.loads(deals[0]["doc"])["LEGS"]))              # the parent keeps its array
 
+    @pytest.mark.needs_jar
     def test_the_child_table_loads_into_delta(self):
         try:
             import deltalake
@@ -217,6 +218,8 @@ class ChildKinds(unittest.TestCase):
             self.assertEqual((FIXTURE / rel).read_text(encoding="utf-8"), text, rel)
         self.assertEqual({}, CK.bi_files("x", "1.0.0", an.prof.kinds, an.keys, {}, {}))
 
+    @pytest.mark.needs_dmod
+    @pytest.mark.needs_jar
     @pytest.mark.slow_test(seconds=300, reason="builds a parent and child pack and runs sutra lint and sutra test through the server jar's JVM (measured 105 s on a loaded machine)")
     @unittest.skipUnless(JARS, "needs the server jar (<home>/lib: python tools/drishti.py build jar)")
     def test_the_pack_its_sutras_and_the_bi_files_pass_their_checks(self):

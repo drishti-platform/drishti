@@ -43,7 +43,7 @@
       {% if facts_on %}{% include "_dyk.html" %}{% endif %}
     </div>
     {% if home_cards %}<nav class="lp-quick" aria-label="Quick commands">
-      {% for c in home_cards %}{% if c.href %}<a class="lp-quick-card" href="{{ c.href | u }}" data-home-card="{{ c.cmd }}">{% if c.icon %}<i class="bi bi-{{ c.icon }}" aria-hidden="true"></i>{% endif %}<b>{{ c.title }}</b><span>{{ c.cmd }}</span></a>{% else %}<span class="lp-quick-card lp-quick-card-off" aria-disabled="true" title="{{ c.why }}" data-door-missing>{% if c.icon %}<i class="bi bi-{{ c.icon }}" aria-hidden="true"></i>{% endif %}<b>{{ c.title }}</b><span>{{ c.why }}</span></span>{% endif %}
+      {% for c in home_cards %}{% if c.href %}{% set href = c.href %}<a class="lp-quick-card" href="{{ c.href | u }}" data-home-card="{{ c.cmd }}"{% if outside(href) %} target="_blank" rel="noopener noreferrer" data-external title="opens outside {{ PRODUCT }}"{% endif %}>{% if c.icon %}<i class="bi bi-{{ c.icon }}" aria-hidden="true"></i>{% endif %}<b>{{ c.title }}{% if outside(href) %} <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i><span class="visually-hidden">opens outside {{ PRODUCT }}</span>{% endif %}</b><span>{{ c.cmd }}</span></a>{% else %}<span class="lp-quick-card lp-quick-card-off" aria-disabled="true" title="{{ c.why }}" data-door-missing>{% if c.icon %}<i class="bi bi-{{ c.icon }}" aria-hidden="true"></i>{% endif %}<b>{{ c.title }}</b><span>{{ c.why }}</span></span>{% endif %}
       {% endfor %}
     </nav>{% endif %}
     <div class="lp-stage">

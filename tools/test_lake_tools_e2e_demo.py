@@ -20,6 +20,8 @@ from __future__ import annotations
 from test_lake_tools_e2e import TOOLS, cli, jar, laketables, work  # noqa: F401 - jar and work are fixtures
 import pytest
 
+pytestmark = pytest.mark.needs_jar
+
 # ---- lake demo (the parallel loader) -------------------------------------------------------------------------------------------------
 
 @pytest.mark.slow_test(seconds=240, reason="lake demo: the parallel Java loader builds the core demo lake, then a date is deleted (measured 79 s on a loaded machine)")

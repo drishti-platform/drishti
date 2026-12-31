@@ -128,6 +128,18 @@
   and a person with no role (short-lived check accounts it makes and removes). Any red is exit 1. `doctor --acceptance` runs it as the kernel
   step "module doors": a module whose button, menu entry, word or playground does nothing fails the acceptance run.
 
+- **Limits on archive expansion for every loader input: total bytes, entries, per-entry bytes and ratio.** The Python loaders and tools
+  that read an archive or a compressed file (the feed files' tar members and `.gz` files, the JSON stream reader, `convert`, `load_rows.py`,
+  and the downloaded zips of the GLEIF, ECB and GDELT feeds) hold it to Drishti Lake's caps, the one definition per language
+  (`drishti_lake.archives`, Java `ArchiveCaps`): `lake.archive.max-mb` (default 102400), `max-ratio` (200), `max-members` (100000) and the
+  new `lake.archive.max-member-mb` (20480, the bytes one entry expands to). A cap passed refuses the input naming the cap and its setting.
+  Settings: `tools/settings_schemas.yaml` (`LAKE_ARCHIVE_MAX_MEMBER_MB`) and the example `base.ini`; needs the Drishti Lake release that
+  carries the caps (Java and the Python wheel).
+- **A cap on the length of one line: `lake.archive.max-line-mb` (default 256).** The feed files, the table preview's samples and Drishti
+  Lake's loaders stop with a typed error naming the cap when one line of an input passes it (`LAKE_ARCHIVE_MAX_LINE_MB`,
+  `source.archive.max-line-mb` in a load file). The table preview's `.gz` samples are held to the expansion caps too, and a feed tar's
+  members share the archive's counts.
+
 ## 2.9.11.i14 (2026-12-30; tag `v2.9.11.i_14`)
 
 - **`doctor --acceptance` asks each kind as the server stores it.** A kind no connector carries (a result the module computes when asked) is skipped as `computed on demand: no stored record` only when its pack declares no connector for it either (a declared connector the server does not list is a warning); a kind its store's layout indexes for search (`search: true` or a type-ahead) is searched; any other stored kind is asked of DATA (`GET /api/v1/data/<kind>` and its count). Searchability and carriers come from the server (its connector list, each connector's effective `layout.<kind>.search`, the DATA list), not from pack files. A store that is running but degraded still fails and now says so with its health text (`is RUNNING, health DEGRADED: <reason>`) instead of "is not running". A store not running is skipped only when every kind it carries is filled by lake feeds on its lake that the server's feed list shows off with no run, and the server shows that lake empty (the store's health says `no such folder`, or no table of the lake exists); a running store is never skipped; a down or empty store fails in every other case. Acceptance fails when a pack did not load, an enabled connector or a store is not running, or a declared check fails. It also asks one record of each kind and reports a kind that returned none as a warning; a warning does not fail acceptance. Each warning is a `[WARN] <check>: <detail>` line, said before the PASS line (`PASS (<n> kind check(s) to review)`) and beside any failure; `--json` carries it as level `warn`. The operations guide says this, and that acceptance is run against the node holding the stores in a distributed placement.

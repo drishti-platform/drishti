@@ -116,8 +116,8 @@ def read(path: pathlib.Path, as_of: date | None = None, report: dict | None = No
         except archives.ArchiveError as e:
             raise SystemExit(str(e)) from None
     else:
-        import gzip
-        fh = gzip.open(path, "rt", encoding="utf-8") if str(path).endswith(".gz") else open(path, encoding="utf-8")
+        import io                                      # a .gz held to the archive caps (lake.archive.*), as the loaders hold it
+        fh = io.TextIOWrapper(archives.expanded(open(path, "rb"), path.name, path.stat().st_size), encoding="utf-8")
         lines = enumerate(fh, 1)
     seen = set()
     for r in rows_of(lines, path.name):

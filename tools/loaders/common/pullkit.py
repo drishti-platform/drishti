@@ -14,7 +14,7 @@
 
 """The pull kit of drishti-feeds: the polite HTTP client, the download cache and the source plug-in that the feeds' pull code uses
 (tools/loaders/common/feedbase.py builds the Feed on it; the folded public-data sources in tools/loaders/(external|news)/ use it directly). It is
-imported, never run. Python standard library only.
+imported, never run. Python standard library only (and Drishti Lake's archive caps for a downloaded zip: open_zip).
 
     Source      one public source: its licence and use, then fetch -> normalise -> write
     Http        GET with a User-Agent, a polite pause between calls, retries with back-off (429, 5xx, time-outs)
@@ -47,6 +47,19 @@ if str(ROOT / "tools") not in sys.path:
     sys.path.insert(0, str(ROOT / "tools"))
 from resolved import pack_dir  # noqa: E402,F401  (where a pack is: the one resolver; B.pack_dir for the feeds)
 DEFAULT_UA = "Drishti ajsinha@gmail.com"     # the owner's contact, as the SEC asks (owner decision 2026-11-07); the one default
+
+
+def open_zip(z, name: str, size: int):
+    """A downloaded zip (``zipfile.ZipFile``), its listing held to Drishti Lake's archive guards and caps (lake.archive.max-mb,
+    max-ratio, max-members, max-member-mb: ``drishti_lake.archives.checked_zip``, the one definition); returns
+    ``entry(name)``, which opens one of its entries held to the caps as it is read."""
+    lake_tools = str(ROOT / "tools" / "lake")
+    if lake_tools not in sys.path:
+        sys.path.insert(0, lake_tools)
+    import lakewheel  # noqa: F401  (the drishti-lake wheel on the path)
+    from drishti_lake import archives
+    tally = archives.checked_zip(z, name, size)
+    return lambda entry: archives.zip_member(z, entry, tally)
 
 
 def user_agent() -> str:

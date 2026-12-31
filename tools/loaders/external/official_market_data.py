@@ -170,7 +170,8 @@ class EcbFx(MarketSource):
     def normalise(self, run):
         z = run.cache.folder / "ecb-fx" / "eurofxref-hist.zip"
         with zipfile.ZipFile(z) as zf:
-            text = zf.read(zf.namelist()[0]).decode("utf-8")
+            with B.open_zip(zf, z.name, z.stat().st_size)(zf.namelist()[0]) as fh:     # held to the archive caps (lake.archive.*)
+                text = fh.read().decode("utf-8")
         pairs = PAIRS + [p.upper() for p in run.scope if len(p) == 6 and p.upper() not in PAIRS]
         self.docs = fx_docs(ecb_table(text), pairs, self.first(run).isoformat(), self, self.ZIP, B.now())
         return {"rows": sum(len(d["HISTORY"]) for d in self.docs), "documents": len(self.docs)}

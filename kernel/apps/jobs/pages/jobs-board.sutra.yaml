@@ -1,11 +1,16 @@
 # Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved.
 # Proprietary and confidential: see the LICENSE file at the root of this repository.
-# A model wrote this page through the GenUI kit's build loop, from the frozen plan's work order for the page jobs (list-detail); no hand edit.
+# A model wrote this page through the GenUI kit's build loop, from the frozen plan's work order for the page jobs (list-detail); its repairs answer the compiler's and the doc-block check's messages only.
 rachana: 1.12
 sutra: jobs-board
 version: 1
 app: jobs
 title: {id: "'Jobs'"}
+doc:
+  summary: "The scheduled jobs, grouped by module: each job's state and its recent runs."
+  description: >-
+    Admin -> Jobs. One table of every scheduled job, grouped by the module that owns it. Clicking a job opens its panel: its fields, how long its
+    recent runs took, its last runs (a running one can be cancelled), and a form to run it now, pause, resume or skip its next run, with an optional reason.
 state:
   job: {type: text}
 data:

@@ -17,6 +17,7 @@ package com.ash.drishtiplatform.framework.jobs;
 
 import com.ash.drishtiplatform.api.kernel.preview.JobContext;
 import com.ash.drishtiplatform.api.kernel.preview.JobDefinition;
+import com.ash.drishtiplatform.api.kernel.preview.JobSchedule;
 import com.ash.drishtiplatform.api.kernel.preview.JobResult;
 import com.ash.drishtiplatform.api.kernel.preview.JobTarget;
 import com.ash.drishtiplatform.api.kernel.preview.JobView;
@@ -436,6 +437,23 @@ public final class JobService implements JobsAdmin, AutoCloseable {
     }
 
     // ------------------------------------------------------------------------------------------------------------ the clock
+
+    /**
+     * Registers a host chore that runs on each node: every {@code every} measured from the end of a run, the first {@code first} after the
+     * registration (null: one period). The work's exception fails the run (journalled, shown on the Jobs page); the next run is still
+     * due. The handle removes the job.
+     *
+     * @param id the job's id ({@code host/<name>})
+     */
+    public AutoCloseable everyOnEachNode(String id, String title, Duration every, Duration first, Runnable work) {
+        String name = id.substring(id.indexOf('/') + 1);
+        register(JobDefinition.hostChore(id, title, JobSchedule.every(every, first, false), JobDefinition.Target.host(name), JobDefinition.Where.EVERY_NODE),
+                ctx -> {
+                    work.run();
+                    return com.ash.drishtiplatform.api.kernel.preview.JobResult.ok("");
+                });
+        return () -> remove(id);
+    }
 
     /**
      * Runs {@code work} once, on a virtual thread of its own, when {@code delay} has passed: the scheduler's timer for a short wait inside a

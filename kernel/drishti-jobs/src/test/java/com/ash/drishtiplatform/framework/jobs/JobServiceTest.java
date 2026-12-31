@@ -183,6 +183,30 @@ class JobServiceTest {
     }
 
     @Test
+    void aChoreOnEachNodeRunsAfterItsFirstWaitThenEveryPeriodFromItsEndAndAFailureIsARun() throws Exception {
+        JobService s = service(null).startWithoutThread();
+        owner.set(false);                                                    // each node: owning nothing changes nothing
+        AtomicInteger n = new AtomicInteger();
+        AutoCloseable handle = s.everyOnEachNode("host/purge", "Purge", Duration.ofHours(24), Duration.ofMinutes(1), () -> {
+            if (n.incrementAndGet() == 1) {
+                throw new IllegalStateException("the store was busy");
+            }
+        });
+        assertThat(s.next("host/purge")).contains(Instant.parse("2027-02-01T12:01:00Z"));
+        clock.set(Instant.parse("2027-02-01T12:01:00Z"));
+        s.tick();
+        idle(s, "host/purge");
+        s.tick();
+        assertThat(s.next("host/purge")).as("a day after the end of the failed run").contains(Instant.parse("2027-02-02T12:01:00Z"));
+        clock.set(Instant.parse("2027-02-02T12:01:00Z"));
+        s.tick();
+        idle(s, "host/purge");
+        assertThat(runs("host/purge")).extracting(RunRecord::state).containsExactly(RunRecord.FAILED, RunRecord.DONE);
+        handle.close();
+        assertThat(s.list()).isEmpty();
+    }
+
+    @Test
     void theClockThreadWakesForAOneShot() throws Exception {
         executor = new RunExecutor(new RunJournal(dir.resolve("real"), "n1", Clock.systemUTC(), Duration.ofDays(7)), JobSettings.DEFAULTS, Clock.systemUTC())
                 .recover();

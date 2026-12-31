@@ -145,7 +145,7 @@ class Part:
     chash: str = ""             # the first 16 hex of the SHA-256 of its DMOD.MF the server lists (empty: a development folder or an older server)
     under_construction: tuple = ()   # what it registers as unbuilt (``under-construction:`` of plugin.yaml): ``{id, treatment, menus, help, ...}``, drawn by core/under_construction.py
     admin_pages: tuple = ()      # its Admin pages (``admin-pages:`` of plugin.yaml): ``{id, label, href, icon, desc}``, an administrator's tabs beside the kernel's
-    doors: dict = field(default_factory=dict, hash=False, compare=False)        # its doors as the server's table has them (``/public/modules/doors``): (kind, id) -> row
+    doors: dict = field(default_factory=dict, hash=False, compare=False)        # its menu, card and playground doors as the server's table has them (``/public/modules/doors``): (kind, id) -> row
 
     def door(self, item: dict) -> dict | None:
         """The server's door of one of its menu entries (``label``) or Home cards (``title``): ``{address, state, reason, fix}``, None when the
@@ -416,7 +416,7 @@ class ModuleParts:
                 table, key = None, key + "|no-doors"
             by: dict[str, dict] = {}
             for r in (table or {}).get("doors") or []:
-                if isinstance(r, dict) and r.get("module") and r.get("kind") in ("menu", "card"):
+                if isinstance(r, dict) and r.get("module") and r.get("kind") in ("menu", "card", "playground"):
                     by.setdefault(str(r["module"]), {})[(str(r["kind"]), str(r.get("id") or ""))] = r
             for mid in list(parts):
                 parts[mid] = dataclasses.replace(parts[mid], doors=by.get(mid, {}))

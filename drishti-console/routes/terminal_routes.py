@@ -225,11 +225,16 @@ async def run_go(request: Request, q: str, confirmed: bool):
 
 def playgrounds(request: Request) -> list[dict]:
     """The playgrounds this person may open, by measure: each module drawn for them (core/menus.py shown_parts) and each route it declares
-    a playground (``playground:`` of plugin.yaml, or the older word ``<MEASURE>PLAY``), the first module by id when two name a measure."""
+    a playground (``playground:`` of plugin.yaml, or the older word ``<MEASURE>PLAY``) whose door the server's table has open. The server's
+    one clash rule decides (DeclaredDoors.clashed): a measure two modules name is missing in both, so it is offered by neither (Admin,
+    Modules says why), never one picked here."""
     from core import menus
     out: dict[str, dict] = {}
     for p in menus.shown_parts(request):
         for measure, route in p.playgrounds():
+            door = p.doors.get(("playground", measure))
+            if door is None or door.get("state") == "missing":
+                continue
             out.setdefault(measure, {"measure": measure, "module": p.id, "title": route.title, "address": route.url(p.id), "word": route.function})
     return sorted(out.values(), key=lambda x: x["measure"])
 

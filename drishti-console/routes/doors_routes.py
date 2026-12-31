@@ -37,8 +37,9 @@ async def open_door(request: Request, module: str = "", kind: str = "", id: str 
     me = ident(request)
     try:
         answer = await request.app.state.backend._get("/modules/doors/open", me, module=module, kind=kind, id=id)
-    except BackendError as e:
-        return render(request, "module_unavailable.html", route={"status": 403 if e.status == 403 else 404, "title": module, "module": module},
+    except BackendError as e:                           # a door not theirs says the server's words (the kind their roles do not open)
+        return render(request, "module_unavailable.html", route={"status": 403 if e.status == 403 else 404, "title": module, "module": module,
+                                                                  "reason": e.detail if e.status == 403 else ""},
                       path=request.url.path, me=me, status_code=403 if e.status == 403 else 404)
     address = str((answer or {}).get("address") or "")
     return RedirectResponse(address if _local(address) else "/", status_code=303)

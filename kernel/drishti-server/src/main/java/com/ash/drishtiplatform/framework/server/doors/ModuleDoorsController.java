@@ -55,16 +55,22 @@ public class ModuleDoorsController {
     @GetMapping("/api/v1/modules/doors/open")
     public Map<String, Object> open(@RequestAttribute(Principal.ATTRIBUTE) Principal p, @RequestParam String module, @RequestParam String kind,
             @RequestParam String id) {
-        String address = doors.open(p, module.toLowerCase(Locale.ROOT), kind, id).orElseThrow(() -> new DrishtiException(ErrorCode.ENTITY_NOT_FOUND,
-                "the module " + module + " offers you no " + kind + " " + id));
+        String key = module.toLowerCase(Locale.ROOT);
+        String address = doors.open(p, key, kind, id).orElseThrow(() -> refused(p, key, kind, id));
         return Map.of("address", address);
+    }
+
+    /** A door that opens nothing for the person: 403 with the door's words when it is not theirs (a kind their roles do not open), else 404. */
+    private DrishtiException refused(Principal p, String module, String kind, String id) {
+        return doors.of(p).stream().filter(r -> r.module().equals(module) && r.kind().equals(kind) && r.id().equals(id) && r.state().equals("not-for-you"))
+                .findFirst().map(r -> new DrishtiException(ErrorCode.FORBIDDEN, r.reason()))
+                .orElseGet(() -> new DrishtiException(ErrorCode.ENTITY_NOT_FOUND, "the module " + module + " offers you no " + kind + " " + id));
     }
 
     @GetMapping("/api/v1/modules/{id}/first-use")
     public Map<String, Object> firstUse(@RequestAttribute(Principal.ATTRIBUTE) Principal p, @PathVariable String id) {
         String key = id.toLowerCase(Locale.ROOT);
-        boolean mine = doors.of(p).stream().anyMatch(r -> r.module().equals(key) && !r.state().equals("not-for-you"));
-        Map<String, Object> out = mine ? doors.firstUse(key) : Map.of();
+        Map<String, Object> out = doors.mine(p).contains(key) ? doors.firstUse(key) : Map.of();   // the person's module first: a door's state is not a right
         if (out.isEmpty()) {
             throw new DrishtiException(ErrorCode.MODULE_OFF, ModuleWord.none(id));
         }

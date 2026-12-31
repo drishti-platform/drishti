@@ -134,6 +134,22 @@ class ModuleCliTest {
     }
 
     @Test
+    void theDoorsCommandPrintsTheServersRowsAndItsClashRuleAcrossModules() throws Exception {
+        Path a = generate("doorsa");
+        Path b = generate("doorsb");
+        for (Path project : List.of(a, b)) {                                    // both name the playground ZZ: PLAY ZZ cannot tell which
+            Path plugin = project.resolve("console/plugin.yaml");
+            String text = Files.readString(plugin);
+            Files.writeString(plugin, text.replaceFirst("(?m)^routes:\\n", "routes:\n  - {id: zz, path: /zz, page: hello.html, playground: ZZ}\n"));
+        }
+        assertThat(cli("module", "doors", a.toString())).as(said()).isZero();
+        assertThat(out.toString()).contains("\"doors\"", "\"module\" : \"doorsa\"", "\"address\" : \"/go?q=PLAY%20ZZ%20%3CGO%3E\"");
+        out.reset();
+        assertThat(cli("module", "doors", a.toString(), pack(b, "doorsb").toString())).as(said()).isZero();
+        assertThat(out.toString()).contains("two modules name the playground ZZ: doorsa, doorsb");
+    }
+
+    @Test
     void theVisualCommandAddsAKindAndThePackageStillPasses() throws Exception {
         Path project = generate("tracks");
         assertThat(cli("module", "visual", project.toString(), "--id", "tracks", "--name", "gene-track", "--title", "Gene track")).as(said()).isZero();

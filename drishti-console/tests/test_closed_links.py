@@ -36,6 +36,22 @@ def test_nothing_closed_leaves_the_page_as_it_is():
     assert cl.why(CLOSED, "https://elsewhere/bi/x") == "", "only the console's own paths"
 
 
+def test_every_page_render_draws_the_servers_closed_addresses_disabled(client, backend, monkeypatch):
+    """The render() hook (routes/common.py): the person's answer says /help is closed to them; every link to it on the page they open is
+    drawn disabled with the server's words, and the page's length follows."""
+    before = backend.me_console
+
+    async def closing(ident=None, etag=None):
+        status, doc = await before(ident, None)
+        return status, {**doc, "closed": [{"address": "/help", "prefix": True, "reason": "help is closed to you here"}], "stamp": "closed-test"}
+
+    monkeypatch.setattr(backend, "me_console", closing)
+    r = client.get("/")
+    assert r.status_code == 200
+    assert 'data-why="help is closed to you here"' in r.text and 'href="/help' not in r.text
+    assert int(r.headers["content-length"]) == len(r.content)
+
+
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']

@@ -72,6 +72,7 @@ public final class ModuleCli {
               verify  FILE.dmod [--conformance] [--with FILE.dmod]... [--modules-path DIR[,DIR]]... [--project DIR] [--json]  the package rules and API ranges; --conformance adds C1-C19
               verify  FOLDER --manifest-only [--id ID] [--version V]                              the manifest of a folder
               inspect FILE.dmod|FOLDER                                                            what the module is and holds, its origin, its hash list
+              doors   FILE.dmod|FOLDER [MORE]...                                                  the doors table rows the modules declare (JSON, the server's own rules)
               visual  FOLDER --id ID --name NAME [--title T]                                      add a visual kind to a module folder
               pack    FOLDER [--jar JAR]... [--out DIR] [--kernel-build ID | --kernel-jar JAR]    pack a module folder into DIR/ID-VERSION.dmod
               kit     FOLDER|FILE.dmod [--cases DIR] [--id ID] [--out DIR]                        the engine kit on the module's Python engines
@@ -120,6 +121,7 @@ public final class ModuleCli {
             return switch (args[1]) {
                 case "verify" -> verify(path, opts, out, err);
                 case "inspect" -> inspect(path, facts(opts), out);
+                case "doors" -> doors(args, out, err);
                 case "visual" -> visual(path, opts, out, err);
                 case "pack" -> pack(path, opts, out, err);
                 case "kit" -> kit(path, opts, out, err);
@@ -394,6 +396,40 @@ public final class ModuleCli {
             return 0;
         } catch (IOException e) {
             throw new UncheckedIOException(e);
+        } finally {
+            quietDelete(work);
+        }
+    }
+
+    /**
+     * {@code module doors PATH [PATH]...}: the doors each module declares, as the server's site-level table has them (DeclaredDoors: the
+     * address of each menu entry, card, Home, lens, word and playground, or missing with the reason), one JSON document {@code {doors: [...]}}.
+     * Tests that stand in for the server read this, so there is one address rule, the server's.
+     */
+    private static int doors(String[] args, PrintStream out, PrintStream err) {
+        List<com.ash.drishtiplatform.framework.module.runtime.DeclaredDoors.Door> all = new ArrayList<>();
+        Path work = temp();
+        try {
+            int n = 0;
+            for (int i = 2; i < args.length && !args[i].startsWith("--"); i++, n++) {
+                Path path = Path.of(args[i]).toAbsolutePath().normalize();
+                Path dir = path;
+                if (!Files.isDirectory(path)) {
+                    if (!Files.isRegularFile(path)) {
+                        err.println(path + ": no such file or folder");
+                        return 2;
+                    }
+                    dir = work.resolve("unpacked-" + n);
+                    Dmod.unpack(path, dir);
+                }
+                ModuleCandidate c = new ModuleCandidate(ModuleFolder.manifest(dir), dir, null);
+                all.addAll(com.ash.drishtiplatform.framework.module.runtime.DeclaredDoors.of(c));
+            }
+            var claims = com.ash.drishtiplatform.framework.module.runtime.DeclaredDoors.claims(all);
+            List<Map<String, Object>> rows = new ArrayList<>();
+            all.forEach(d -> rows.add(com.ash.drishtiplatform.framework.module.runtime.DeclaredDoors.clashed(d, claims).siteRow()));   // the server's clash rule too
+            out.println(toJson(Map.of("doors", rows)));
+            return 0;
         } finally {
             quietDelete(work);
         }

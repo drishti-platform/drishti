@@ -132,47 +132,53 @@ def shipped_part(mid: str, version: str) -> bytes | None:
     return module_zip(at[0]) if at is not None and at[1] == version else None
 
 
-def doors_of(mid: str, plugin: dict) -> list[dict]:
-    """The menu and card rows of ``GET /public/modules/doors`` for one module's plugin.yaml, as the server's table makes them (DeclaredDoors and
-    ModuleDoors: a route's path with its ``params:``, an ``open:`` entry through /doors/open, ``href``, else the ``cmd`` typed; a route the plugin
-    lacks is missing)."""
-    import re
-    from urllib.parse import quote
+def declared_doors(*folders: Path) -> list[dict]:
+    """The doors table rows the module folders declare, as the server's own rule makes them (``module doors`` of the server jar: DeclaredDoors,
+    the address of each menu entry, card, Home, lens, word and playground, or missing with the reason). There is no Python copy of that rule;
+    without a jar (``drishti.py build jar``) this raises resolved.Unbuilt, as every answer read through the jar does."""
+    stamps = tuple(_stamp(Path(f)) for f in folders)     # by content: a stand-in package unpacked afresh each time is asked once
+    if stamps not in _DECLARED:
+        _DECLARED[stamps] = _declared(tuple(str(Path(f).resolve()) for f in folders))
+    return list(_DECLARED[stamps])
 
-    routes = {str(r.get("id")): str(r.get("path") or "") for r in plugin.get("routes") or [] if isinstance(r, dict)}
-    out = []
-    for kind, items, key in (("menu", plugin.get("menus") or [], "label"), ("card", (plugin.get("home") or {}).get("cards") or [], "title")):
-        for x in items:
-            if not isinstance(x, dict) or not x.get(key):
-                continue
-            row = {"module": mid, "kind": kind, "id": str(x[key]), "title": str(x[key]), "address": None, "state": "open", "reason": None, "fix": None}
-            if x.get("route"):
-                path = routes.get(str(x["route"]))
-                if path is None:
-                    row.update(state="missing", reason=f"console/plugin.yaml: the {kind} '{x[key]}' names the route {x['route']}; the plugin has no such route")
-                elif x.get("open"):
-                    row["address"] = f"/doors/open?module={quote(mid)}&kind={kind}&id={quote(str(x[key]))}"
-                else:
-                    params = x.get("params") or {}
-                    row["address"] = f"/m/{mid}" + re.sub(r"{(\w+)(\.\.\.)?}", lambda m: quote(str(params.get(m.group(1), "")), safe="/" if m.group(2) else ""), path)
-            elif x.get("href"):
-                row["address"] = str(x["href"])
-            elif x.get("cmd"):
-                row["address"] = "/go?q=" + quote(f"{x['cmd']} <GO>")
-            else:
-                row.update(state="missing", reason=f"console/plugin.yaml: the {kind} '{x[key]}' names no route, href or cmd")
-            out.append(row)
-    return out
+
+_DECLARED: dict = {}
+
+
+def _stamp(folder: Path) -> str:
+    h = hashlib.sha256()
+    for f in sorted(p for p in folder.rglob("*") if p.is_file()):
+        h.update(f.relative_to(folder).as_posix().encode())
+        h.update(f.read_bytes())
+    return h.hexdigest()
+
+
+def _declared(folders: tuple) -> tuple:
+    import modulesbuild
+    from resolved import Unbuilt
+
+    if not folders:
+        return ()
+    try:
+        run = modulesbuild.module_cli(["doors", *folders])
+    except modulesbuild.LaunchError as e:
+        raise Unbuilt(str(e)) from None
+    if run.returncode != 0:
+        raise RuntimeError(f"module doors failed ({run.returncode}): {(run.stderr or run.stdout)[-400:]}")
+    text = run.stdout
+    return tuple(json.loads(text[text.index("{"):])["doors"])
+
+
+def doors_of(folder: Path, kinds=("menu", "card", "playground")) -> list[dict]:
+    """The menu, card and playground rows of ``GET /public/modules/doors`` for one module folder, from the server's own rule (:func:`declared_doors`)."""
+    return [r for r in declared_doors(folder) if r["kind"] in kinds]
 
 
 def shipped_doors(loaded) -> dict:
-    """``GET /public/modules/doors`` of a server with no module deployed: the shipped folder modules' menu and card doors."""
-    import yaml
-
-    rows = []
-    for mid, (folder, _, _) in _shipped().items():
-        if loaded is None or mid in loaded:
-            rows += doors_of(mid, yaml.safe_load((folder / "console" / "plugin.yaml").read_text(encoding="utf-8")) or {})
+    """``GET /public/modules/doors`` of a server with no module deployed: the shipped folder modules' menu, card and playground doors (the
+    server's clash rule applied across them, as ``module doors`` does over several modules)."""
+    folders = [folder for mid, (folder, _, _) in _shipped().items() if loaded is None or mid in loaded]
+    rows = [r for r in declared_doors(*folders) if r["kind"] in ("menu", "card", "playground")]
     return {"doors": rows, "missing": [r for r in rows if r["state"] == "missing"], "counts": {}}
 
 

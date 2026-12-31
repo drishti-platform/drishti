@@ -18,12 +18,16 @@
 ## 2.9.11.i15 (unreleased)
 
 - **One doors table for every module link.** `GET /api/v1/modules/doors` lists, for the person, every way into every module that is on
-  (landing, Home, lens, menu entry, card, word, playground) with its state: open, no-data, not-for-you or missing (the file and key at
-  fault, and the fix). The top-bar module menus, the landing's module cards and the sitemap draw from it; the console no longer builds a
-  module address from a route name, and a missing door is drawn disabled with its reason instead of a dead link. Admin, Modules has a
-  Doors tab listing the missing ones.
+  (landing, Home, lens, menu entry, card, word, playground) with its state: open, no-data, not-for-you, unknown (whether the module has
+  data could not be told: said, never taken as no data) or missing (the file and key at fault, and the fix). The top-bar module menus,
+  the landing's module cards and the sitemap draw from it: for menu entries and cards the console no longer builds a module address
+  from a route name, and a missing door is drawn disabled with its reason instead of a dead link. `PLAY <MEASURE>` and the Playgrounds
+  page follow the table's one clash rule (two modules naming a measure offer it in neither). Admin, Modules has a Doors tab listing
+  the missing ones.
 - **A menu entry or card opens the kind's first or latest record.** `open: first|latest` in `console/plugin.yaml` replaces a sample id that
-  was right for one day only; a literal id needs `sample: true`. A module with no data yet opens its first-use panel
+  was right for one day only; a literal id needs `sample: true`. The record is picked within what the person may see (a kind their roles
+  do not open makes the door not-for-you; with a row rule, the newest record the rule lets them see). Whether a kind has rows is asked of
+  the search and, for a kind the search does not hold, of its store. A module with no data yet opens its first-use panel
   (`/modules/<id>/first-use`): the kinds it needs, which have rows, and the commands that load them (`data/needs.yaml` `load:`, else its CLI).
 - **Conformance C19 "Doors open"** (`module verify --conformance`): every declared door has an address, and record links say `open:` (or
   `sample: true` with the record in the module's data). Modules whose menus carry dated sample ids fail C19 until they say `open: latest`.

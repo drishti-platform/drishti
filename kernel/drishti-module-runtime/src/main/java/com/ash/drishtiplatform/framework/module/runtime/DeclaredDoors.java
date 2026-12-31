@@ -76,6 +76,59 @@ public final class DeclaredDoors {
         public boolean missing() {
             return problem != null;
         }
+
+        /** The address the doors table gives it: an {@code open:} door goes through {@link #OPEN_ADDRESS} (its record picked when it is clicked), else its own. */
+        public String tableAddress() {
+            return open != null ? OPEN_ADDRESS + "?module=" + enc(module) + "&kind=" + kind + "&id=" + enc(id) : address;
+        }
+
+        /** Its row of the doors table at site level (no person): address and open, or missing with the reason and fix (ModuleDoors, {@code module doors}). */
+        public Map<String, Object> siteRow() {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("module", module);
+            m.put("kind", kind);
+            m.put("id", id);
+            m.put("title", title);
+            m.put("address", missing() ? null : tableAddress());
+            m.put("state", missing() ? "missing" : "open");
+            m.put("reason", problem);
+            m.put("fix", fix);
+            return m;
+        }
+    }
+
+    /** measure -> the modules whose doors name it as a playground (in the order given): more than one leaves PLAY of it ambiguous. */
+    public static Map<String, List<String>> claims(java.util.Collection<Door> doors) {
+        Map<String, List<String>> out = new java.util.TreeMap<>();
+        for (Door d : doors) {
+            if (d.kind().equals("playground") && !d.missing()) {
+                List<String> mods = out.computeIfAbsent(d.id(), k -> new ArrayList<>());
+                if (!mods.contains(d.module())) {
+                    mods.add(d.module());
+                }
+            }
+        }
+        return out;
+    }
+
+    /**
+     * The one clash rule of playgrounds: a playground door whose measure two or more modules name is missing in each of them, with the
+     * modules said (PLAY of it cannot tell which); any other door as it is. The server's table and every console list of playgrounds read it.
+     */
+    public static Door clashed(Door d, Map<String, List<String>> claims) {
+        List<String> claim = d.kind().equals("playground") && !d.missing() ? claims.getOrDefault(d.id(), List.of()) : List.of();
+        if (claim.size() < 2) {
+            return d;
+        }
+        return new Door(d.module(), d.kind(), d.id(), d.title(), null, null, null, null, false, "two modules name the playground " + d.id() + ": "
+                + String.join(", ", claim) + "; PLAY " + d.id() + " cannot tell which", "rename the measure in one module's console/plugin.yaml `playground:`");
+    }
+
+    /** The address of a door whose record the server picks when it is opened ({@code ?module=&kind=&id=}). */
+    public static final String OPEN_ADDRESS = "/doors/open";
+
+    private static String enc(String s) {
+        return URLEncoder.encode(s, StandardCharsets.UTF_8).replace("+", "%20");
     }
 
     private DeclaredDoors() {

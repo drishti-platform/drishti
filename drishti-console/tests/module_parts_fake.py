@@ -105,10 +105,12 @@ class Registry:
                 theirs = await self._shipped(shipped, path) if shipped is not None else {"doors": []}
                 mine = []
                 if self.state == "active":
-                    import yaml
+                    import tempfile
                     import zipfile as _z
-                    with _z.ZipFile(io.BytesIO(archetype_zip(self.extra))) as z:
-                        mine = server_answers.doors_of("greeter", yaml.safe_load(z.read("console/plugin.yaml")) or {})
+                    with tempfile.TemporaryDirectory(prefix="greeter-doors-") as d:     # the package as a folder: the server's rule reads it
+                        with _z.ZipFile(io.BytesIO(archetype_zip(self.extra))) as z:
+                            z.extractall(d)
+                        mine = server_answers.doors_of(Path(d))
                 rows = mine + [r for r in theirs.get("doors") or [] if r.get("module") != "greeter"]
                 return {"doors": rows, "missing": [r for r in rows if r["state"] == "missing"], "counts": {}}
             if path == f"/public/modules/console/greeter/{self.version}" and self.state == "active":

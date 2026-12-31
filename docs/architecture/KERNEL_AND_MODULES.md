@@ -1525,14 +1525,21 @@ for a person it is meant for, and say in the gate's words why not for anyone els
   `{module, kind: landing|home|lens|menu|card|word|playground, id, title, address, state, reason, fix}`. It is read from what the package
   already declares (`DeclaredDoors`: `landing:`, `home:`, `lenses:`, `console/plugin.yaml` `menus:` and `home.cards:`, `functions`, a route's
   `playground:`), Java and Python alike, plus the Homes offered to the person (the View as row). `state` is `open`; `no-data` (none of the
-  kinds the module needs has a row: the link opens, and the module's first-use panel says how to load it); `not-for-you` (the module is not
-  theirs, they switched it off, or the Home or word is not theirs: not drawn); or `missing` (the door has no address: drawn disabled with
-  `reason`, the file and key at fault, and `fix`). The console draws every module menu entry and Home card from this table
-  (`GET /public/modules/doors`, the same rows without a person) and makes no module address itself; Admin, Modules, Doors lists the missing
-  ones (`GET /api/v1/admin/modules/doors`). Two modules naming one playground measure are both `missing`: `PLAY` could not tell which.
+  kinds the module needs has a row: the link opens, and the module's first-use panel says how to load it); `unknown` (a source asked
+  whether the module has rows failed or ran out of time: the link opens, the reason says so, it is never taken as no data and is asked
+  again next time); `not-for-you` (the module is not theirs, they switched it off, the Home, word or record kind is not theirs, or a gate
+  closes the address); or `missing` (the door has no address: drawn disabled with `reason`, the file and key at fault, and `fix`). Whether
+  a kind has rows is asked of the search, and for a kind the search does not hold (a connector outside its `SearchScope`) of its store
+  (DATA: the newest day, its key column). The console draws every module menu entry and Home card from this table
+  (`GET /public/modules/doors`, the same rows without a person) and makes no address for them itself; Admin, Modules, Doors lists the
+  missing ones (`GET /api/v1/admin/modules/doors`). Two modules naming one playground measure are both `missing`: `PLAY` could not tell
+  which (`DeclaredDoors.clashed`, the one clash rule; `PLAY <MEASURE>` and the Playgrounds page follow it). `module doors PATH...` prints
+  the rows a set of module packages declares, by the same rules.
 - **A record is picked when it is opened.** A menu entry or card to a record route says `open: first` or `open: latest` instead of an id; its
   address is `/doors/open?module=&kind=&id=`, which asks `GET /api/v1/modules/doors/open` as the person and goes to the kind's first or
-  latest id (the newest day's ids, sorted), or to the first-use panel when the kind has none. A literal id (`params: {id: ...}`) is right only
+  latest id (the newest day's ids, sorted) that the person may see: a kind their roles do not open makes the door not-for-you, and with a
+  row rule the newest records are read until one passes it (at most 100; none: the door names no record). The first-use panel opens when
+  the kind has no rows. First-use facts are answered only for the person's own modules. A literal id (`params: {id: ...}`) is right only
   with `sample: true` (conformance C19 checks the module's `data/` holds it).
 - **First use.** `/modules/<id>/first-use` (from `GET /api/v1/modules/<id>/first-use`) lists the kinds of `data/needs.yaml` and whether each
   has rows, and the commands that load them: `load: {commands: [...], sample: "..."}` of `needs.yaml` when given, else the module's CLI group
@@ -1548,7 +1555,7 @@ for a person it is meant for, and say in the gate's words why not for anyone els
   role and a person with no role (short-lived check accounts it makes and removes; needs `DRISHTI_TOKEN_SECRET`), and exits 1 on any red.
   A lens the lens list hides is a warning row (`warning: hidden by the lens list ...`), listed apart and never a red.
   It enumerates what the server answers: a module declares nothing for it. `doctor --acceptance` runs it as the kernel step "module doors".
-  Red: a door that lands on a dead end, a declared door the doors table says is `missing`, two modules naming one playground measure, and an
+  Red: a door that lands on a dead end, a declared door the doors table says is `missing` or `unknown`, two modules naming one playground measure, and an
   HTTP 403 on a live link the person was offered (a link drawn disabled with the server's words is green). A warning: a module's own lens that a site's or distribution's lens list leaves out (the lists
   win). Without the token secret it runs as the real administrator alone and changes nothing of theirs (no View as, layout or lens switch).
 

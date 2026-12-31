@@ -147,7 +147,7 @@ def test_two_modules_naming_one_playground_measure_is_a_fault():
     assert d.play_clashes(rows) == {"CVA": ["cva_two", "sa_cva_py"]}, "one module naming a measure twice is its own C19 fault, not ambiguity"
 
 
-def test_the_servers_doors_table_missing_and_a_measure_clash_are_red():
+def test_the_servers_doors_table_missing_unknown_and_a_measure_clash_are_red():
     class O:
         def api(self, path, body=None, method=None):
             assert path == "/api/v1/modules/doors"
@@ -155,10 +155,11 @@ def test_the_servers_doors_table_missing_and_a_measure_clash_are_red():
                 {"module": "sa_cva_py", "kind": "menu", "id": "Desk", "state": "missing", "reason": "the route desk is not declared", "fix": "declare it"},
                 {"module": "sa_cva_py", "kind": "lens", "id": "sa_cva_py", "state": "open", "address": "/lens/sa_cva_py"},
                 {"module": "market_data", "kind": "lens", "id": "market", "state": "open", "address": "/lens/market"},
-                {"module": "a", "kind": "playground", "id": "VAR", "state": "open"}, {"module": "b", "kind": "playground", "id": "VAR", "state": "open"}]}
+                {"module": "a", "kind": "playground", "id": "VAR", "state": "open"}, {"module": "b", "kind": "playground", "id": "VAR", "state": "open"},
+                {"module": "sa_ccr_py", "kind": "landing", "id": "route:capital", "state": "unknown", "reason": "the search of saccr did not answer"}]}
     t = d.Table()
     d.server_doors(O(), d.Who("admin", True), t)
-    assert [(r["kind"], r["door"]) for r in t.reds()] == [("menu", "Desk"), ("playground", "PLAY VAR")]
+    assert [(r["kind"], r["door"]) for r in t.reds()] == [("menu", "Desk"), ("landing", "route:capital"), ("playground", "PLAY VAR")]
     assert t.warnings() == [], "a lens the lens list hides is told once, by hidden_lenses, from the server's own list"
 
 

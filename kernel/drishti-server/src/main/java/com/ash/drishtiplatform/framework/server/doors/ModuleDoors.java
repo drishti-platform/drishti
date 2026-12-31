@@ -37,7 +37,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
@@ -48,15 +47,18 @@ import org.springframework.stereotype.Component;
  * (the View as row); nothing here composes a module address from a name, and the console draws every module link from this table.
  *
  * <p>A door's state: {@code open} (the link), {@code no-data} (the link, and the page shows the first-use panel: the module has no rows yet),
- * {@code not-for-you} (not drawn: the module is not the person's, they switched it off, or the Home or word is not theirs) or {@code missing}
- * (drawn disabled with the reason: the file and key at fault, listed in Admin, Modules). A menu entry or card that says {@code open: first|latest}
- * gets the address {@link #OPEN}: the record is picked when it is clicked, as the person, so no id of any record is in the table.
+ * {@code not-for-you} (drawn disabled with the reason: the module is not the person's, they switched it off, the Home, word or kind is not
+ * theirs, or a gate closes the address), {@code unknown} (the link; whether the module has data could not be told: a source failed or ran
+ * out of time; said, never taken as no data, and a doors check counts it red) or {@code missing} (drawn disabled with the reason: the file and
+ * key at fault, listed in Admin, Modules). A menu entry or card that says {@code open: first|latest} gets the address {@link #OPEN}: the record
+ * is picked when it is clicked, within what the person may see (their roles, and their row rule record by record), so no id of any record is
+ * in the table. Whether a kind has rows is asked of the search and, for a kind the search does not hold, of the store itself.
  */
 @Component
 public class ModuleDoors {
 
     /** The address of a door whose record the server picks when it is opened ({@code ?module=&kind=&id=}). */
-    public static final String OPEN = "/doors/open";
+    public static final String OPEN = DeclaredDoors.OPEN_ADDRESS;
     /** The first-use panel of a module ({@code /modules/<id>/first-use}). */
     public static final String FIRST_USE = "/modules/%s/first-use";
     /** How long the rows of a kind are taken as known (whether it has any; its first and latest id). */
@@ -82,8 +84,21 @@ public class ModuleDoors {
         }
     }
 
-    /** A kind's ids as last listed (first and latest; none when empty) and when. */
-    private record Known(List<String> ids, long at) {
+    /** What is known of a record kind's rows: {@link #ROWS} (with up to 500 ids of its newest rows, sorted), {@link #EMPTY}, {@link #UNKNOWN}
+     *  (a source failed or ran out of time: never kept, never read as empty) or {@link #COMPUTED} (no store holds it: made on demand). */
+    record Probe(String state, List<String> ids, String why) {
+        static final String ROWS = "rows";
+        static final String EMPTY = "empty";
+        static final String UNKNOWN = "unknown";
+        static final String COMPUTED = "computed";
+
+        static Probe unknown(String why) {
+            return new Probe(UNKNOWN, List.of(), why);
+        }
+    }
+
+    /** A kind's probe as last made and when (only rows, empty or computed are kept). */
+    private record Known(Probe probe, long at) {
     }
 
     private final ModuleNode node;
@@ -111,6 +126,35 @@ public class ModuleDoors {
         this.gates = List.copyOf(all);
     }
 
+    private com.ash.drishtiplatform.framework.server.security.Entitlements entitlements;
+    private com.ash.drishtiplatform.framework.server.data.DataViewService data;
+
+    /** Whether the person may open a record kind (their roles; a row rule limits which records): an open: door asks before it picks. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void entitlements(com.ash.drishtiplatform.framework.server.security.Entitlements e) {
+        this.entitlements = e;
+    }
+
+    /** The stores' own datasets: a kind the search does not hold is asked here whether it has rows (and its newest ids). */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void dataView(com.ash.drishtiplatform.framework.server.data.DataViewService d) {
+        this.data = d;
+    }
+
+    /** The modules that are the person's and on for them (what the first-use facts and every door start from). */
+    public Set<String> mine(Principal p) {
+        Set<String> out = new LinkedHashSet<>();
+        if (words.mineOf(p).get("mine") instanceof List<?> l) {
+            for (Object o : l) {
+                Map<String, Object> r = map(o);
+                if (Boolean.TRUE.equals(r.get("active"))) {
+                    out.add(String.valueOf(r.get("id")));
+                }
+            }
+        }
+        return out;
+    }
+
     // ---- the table ---------------------------------------------------------------------------------------------------------------
 
     /** Every door of every module that is on, as {@code p} sees it, then the Homes offered to {@code p} that no module declares. */
@@ -135,12 +179,12 @@ public class ModuleDoors {
         Set<String> moduleHomes = new LinkedHashSet<>();
         for (String mid : on()) {
             Boolean active = mine.get(mid);
-            boolean empty = active != null && active && noData(mid);
+            Probe data = active != null && active ? dataOf(mid) : null;
             for (DeclaredDoors.Door d : doors(mid)) {
                 if (d.kind().equals("home") && d.id() != null) {
                     moduleHomes.add(d.id());
                 }
-                out.add(row(d, active, empty, offered, sw, measures));
+                out.add(kindRight(p, row(d, active, data, offered, sw, measures)));
             }
         }
         for (HomeDefinition d : byName.values()) {                  // the View as row: every Home offered, the module's own ones already listed
@@ -171,7 +215,7 @@ public class ModuleDoors {
         List<Row> out = new ArrayList<>();
         for (String mid : on()) {
             for (DeclaredDoors.Door d : doors(mid)) {
-                out.add(row(d, Boolean.TRUE, false, null, null, measures));
+                out.add(row(d, Boolean.TRUE, null, null, null, measures));
             }
         }
         return out;
@@ -184,19 +228,77 @@ public class ModuleDoors {
     public Optional<String> open(Principal p, String module, String kind, String id) {
         for (Row r : of(p)) {
             if (r.module().equals(module) && r.kind().equals(kind) && r.id().equals(id)) {
-                if (!r.state().equals("open") && !r.state().equals("no-data")) {
+                if (!r.state().equals("open") && !r.state().equals("no-data") && !r.state().equals("unknown")) {
                     return Optional.empty();
                 }
                 DeclaredDoors.Door d = doors(module).stream().filter(x -> x.kind().equals(kind) && x.id().equals(id)).findFirst().orElse(null);
                 if (d == null || d.open() == null) {
                     return Optional.of(r.address());
                 }
-                List<String> ids = ids(d.record());
-                return Optional.of(ids.isEmpty() ? FIRST_USE.formatted(module)
-                        : DeclaredDoors.fill(d.address(), d.open().equals("first") ? ids.get(0) : ids.get(ids.size() - 1)));
+                Probe probe = probe(d.record());
+                if (probe.state().equals(Probe.EMPTY)) {
+                    return Optional.of(FIRST_USE.formatted(module));
+                }
+                List<String> order = new ArrayList<>(probe.ids());
+                if (!d.open().equals("first")) {
+                    java.util.Collections.reverse(order);
+                }
+                return visible(p, kindOf(d.record()), order).map(x -> DeclaredDoors.fill(d.address(), x));
             }
         }
         return Optional.empty();
+    }
+
+    /** How many of the newest ids are read, at most, to find the first one a person with a row rule may see. */
+    static final int ROW_RULE_TRIES = 100;
+
+    /**
+     * The first of {@code order} the person may see: any, when no row rule limits them on the kind; else the first whose record passes their
+     * rule (read in batches, at most {@link #ROW_RULE_TRIES}). Empty when none does, or the kind's ids could not be listed: the door then says
+     * so instead of naming a record they may not open.
+     */
+    Optional<String> visible(Principal p, String kind, List<String> order) {
+        if (order.isEmpty()) {
+            return Optional.empty();
+        }
+        if (entitlements == null || !entitlements.limited(p, kind)) {
+            return Optional.of(order.get(0));
+        }
+        SourceRouter router = sources.getIfAvailable();
+        if (router == null) {
+            return Optional.empty();
+        }
+        List<String> tries = order.subList(0, Math.min(order.size(), ROW_RULE_TRIES));
+        for (int i = 0; i < tries.size(); i += 25) {
+            List<com.ash.drishtiplatform.api.EntityRef> refs = tries.subList(i, Math.min(tries.size(), i + 25)).stream()
+                    .map(x -> com.ash.drishtiplatform.api.EntityRef.of(kind, x)).toList();
+            Map<com.ash.drishtiplatform.api.EntityRef, com.ash.drishtiplatform.api.EntityDocument> docs = router.fetchAll(refs, SEARCH_BUDGET);
+            for (com.ash.drishtiplatform.api.EntityRef ref : refs) {
+                com.ash.drishtiplatform.api.EntityDocument doc = docs.get(ref);
+                if (doc != null && !doc.deleted() && entitlements.mayView(p, kind, doc.data())) {
+                    return Optional.of(ref.id());
+                }
+            }
+        }
+        return Optional.empty();
+    }
+
+    /** An open door that picks a record of a kind the person's roles do not open: not-for-you, with the entitlement's words. */
+    private Row kindRight(Principal p, Row r) {
+        if (entitlements == null || r.address() == null || !r.address().startsWith(OPEN + "?") || r.state().equals("missing") || r.state().equals("not-for-you")) {
+            return r;
+        }
+        DeclaredDoors.Door d = doors(r.module()).stream().filter(x -> x.kind().equals(r.kind()) && x.id().equals(r.id())).findFirst().orElse(null);
+        String kind = d == null ? null : kindOf(d.record());
+        if (kind == null || entitlements.mayOpenKind(p, kind)) {
+            return r;
+        }
+        return new Row(r.module(), r.kind(), r.id(), r.title(), r.address(), "not-for-you", "you may not open " + kind
+                + " records: an administrator grants the kind on a role", null);
+    }
+
+    private static String kindOf(String record) {
+        return record == null ? null : record.substring(record.indexOf('/') + 1);
     }
 
     /**
@@ -219,7 +321,11 @@ public class ModuleDoors {
         for (String kind : needed(c, needs)) {
             Map<String, Object> k = new LinkedHashMap<>();
             k.put("kind", kind);
-            k.put("rows", !ids(domainOf(c, kind) + "/" + kind).isEmpty());
+            Probe probe = probe(domainOf(c, kind) + "/" + kind);
+            k.put("rows", probe.state().equals(Probe.ROWS) ? Boolean.TRUE : probe.state().equals(Probe.EMPTY) ? Boolean.FALSE : null);
+            if (probe.state().equals(Probe.UNKNOWN)) {
+                k.put("unknown", probe.why());                          // could not be told: said, never taken as no rows
+            }
             rows.add(k);
         }
         Map<String, Object> load = map(needs.get("load"));
@@ -242,7 +348,7 @@ public class ModuleDoors {
             guide = g.stream().map(String::valueOf).filter(x -> x.endsWith("DATA_GUIDE.md")).findFirst().orElse(null);
         }
         out.put("guide", guide);
-        out.put("empty", rows.stream().noneMatch(r -> Boolean.TRUE.equals(r.get("rows"))));
+        out.put("empty", !rows.isEmpty() && rows.stream().allMatch(r -> Boolean.FALSE.equals(r.get("rows"))));
         return out;
     }
 
@@ -265,22 +371,18 @@ public class ModuleDoors {
 
     /** measure -> the modules whose package names it as a playground: two modules for one measure leave PLAY ambiguous, a fault of both. */
     private Map<String, List<String>> measures() {
-        Map<String, List<String>> out = new TreeMap<>();
+        List<DeclaredDoors.Door> all = new ArrayList<>();
         for (String mid : on()) {
-            doors(mid).stream().filter(d -> d.kind().equals("playground") && !d.missing()).forEach(d -> out.computeIfAbsent(d.id(), k -> new ArrayList<>()).add(mid));
+            all.addAll(doors(mid));
         }
-        return out;
+        return DeclaredDoors.claims(all);
     }
 
-    private Row row(DeclaredDoors.Door d, Boolean active, boolean empty, Set<String> offered, CommandSwitches sw, Map<String, List<String>> measures) {
-        String address = d.open() != null ? OPEN + "?module=" + enc(d.module()) + "&kind=" + d.kind() + "&id=" + enc(d.id()) : d.address();
+    private Row row(DeclaredDoors.Door d, Boolean active, Probe data, Set<String> offered, CommandSwitches sw, Map<String, List<String>> measures) {
+        d = DeclaredDoors.clashed(d, measures);                         // the one clash rule (DeclaredDoors): two modules, one measure
+        String address = d.tableAddress();
         if (d.missing()) {
             return new Row(d.module(), d.kind(), d.id(), d.title(), null, "missing", d.problem(), d.fix());
-        }
-        List<String> claim = d.kind().equals("playground") ? measures.getOrDefault(d.id(), List.of()) : List.of();
-        if (claim.size() > 1) {
-            return new Row(d.module(), d.kind(), d.id(), d.title(), null, "missing", "two modules name the playground " + d.id() + ": " + String.join(", ", claim)
-                    + "; PLAY " + d.id() + " cannot tell which", "rename the measure in one module's console/plugin.yaml `playground:`");
         }
         if (active == null) {
             return new Row(d.module(), d.kind(), d.id(), d.title(), address, "not-for-you", "the module " + d.module() + " is not yours: an administrator grants it", null);
@@ -295,18 +397,27 @@ public class ModuleDoors {
         if (sw != null && d.kind().equals("word") && !sw.commandOn(d.id())) {
             return new Row(d.module(), d.kind(), d.id(), d.title(), address, "not-for-you", "an administrator switched the word " + d.id() + " off", null);
         }
-        if (empty && (d.kind().equals("landing") || d.kind().equals("home") || d.open() != null)) {
+        boolean entry = d.kind().equals("landing") || d.kind().equals("home") || d.open() != null;
+        if (data != null && entry && data.state().equals(Probe.EMPTY)) {
             return new Row(d.module(), d.kind(), d.id(), d.title(), address, "no-data", "the module " + d.module() + " has no data loaded yet: its first-use panel says how",
                     FIRST_USE.formatted(d.module()));
+        }
+        if (data != null && entry && data.state().equals(Probe.UNKNOWN)) {
+            return new Row(d.module(), d.kind(), d.id(), d.title(), address, "unknown", "whether the module " + d.module() + " has data could not be told: "
+                    + data.why(), null);
         }
         return new Row(d.module(), d.kind(), d.id(), d.title(), address, "open", null, null);
     }
 
-    /** Whether none of the kinds the module needs ({@code data/needs.yaml}, else {@code provides.kinds}) has a row. */
-    private boolean noData(String mid) {
+    /**
+     * Whether the module has data, from the kinds it needs ({@code data/needs.yaml}, else {@code provides.kinds}): rows when one has a row,
+     * empty when every stored one is empty, unknown when none has a row and one could not be asked (a computed kind is left out); null when
+     * nothing can be asked here (no source router).
+     */
+    private Probe dataOf(String mid) {
         ModuleCandidate c = node.runtime().candidate(mid).orElse(null);
         if (c == null || sources.getIfAvailable() == null) {
-            return false;
+            return null;
         }
         Map<String, Object> needs;
         try {
@@ -314,8 +425,23 @@ public class ModuleDoors {
         } catch (ModuleRefusedException e) {
             needs = Map.of();
         }
-        List<String> kindsNeeded = needed(c, needs);
-        return !kindsNeeded.isEmpty() && kindsNeeded.stream().allMatch(k -> ids(domainOf(c, k) + "/" + k).isEmpty());
+        List<String> why = new ArrayList<>();
+        boolean stored = false;
+        for (String k : needed(c, needs)) {
+            Probe probe = probe(domainOf(c, k) + "/" + k);
+            switch (probe.state()) {
+                case Probe.ROWS -> {
+                    return probe;
+                }
+                case Probe.UNKNOWN -> why.add(k + ": " + probe.why());
+                case Probe.EMPTY -> stored = true;
+                default -> { }
+            }
+        }
+        if (!why.isEmpty()) {
+            return Probe.unknown(String.join("; ", why));
+        }
+        return stored ? new Probe(Probe.EMPTY, List.of(), null) : null;
     }
 
     private static List<String> needed(ModuleCandidate c, Map<String, Object> needs) {
@@ -338,36 +464,100 @@ public class ModuleDoors {
         return c.manifest().kinds().entrySet().stream().filter(e -> e.getValue().contains(kind)).map(Map.Entry::getKey).findFirst().orElse(c.manifest().domain());
     }
 
-    /** The ids of a record kind ({@code <domain>/<kind>}, as a Sutra route names it), sorted; empty when it has none. Kept a minute. */
+    /** The ids of a record kind ({@code <domain>/<kind>}), sorted: its newest rows' (at most 500), none when it has none or that cannot be told. */
     List<String> ids(String record) {
+        return probe(record).ids();
+    }
+
+    /**
+     * What is known of a record kind's rows ({@code <domain>/<kind>}, as a Sutra route names it): first the search (the kind's name, then the
+     * domain-qualified one); a kind the search does not hold is asked of its store (DATA: its newest day, its key column). A source that failed
+     * or ran out of time makes it unknown, never empty; rows, empty and computed are kept a minute, unknown is asked again next time.
+     */
+    Probe probe(String record) {
         if (record == null) {
-            return List.of();
+            return new Probe(Probe.COMPUTED, List.of(), null);
         }
         long now = System.currentTimeMillis();
         Known k = kinds.get(record);
         if (k != null && now - k.at() < KIND_TTL_MILLIS) {
-            return k.ids();
+            return k.probe();
         }
+        Probe probe = listed(record);
+        if (!probe.state().equals(Probe.UNKNOWN)) {
+            kinds.put(record, new Known(probe, now));
+        }
+        return probe;
+    }
+
+    private Probe listed(String record) {
         SourceRouter router = sources.getIfAvailable();
+        if (router == null) {
+            return Probe.unknown("no source router on this server");
+        }
+        String bare = kindOf(record);
+        com.ash.drishtiplatform.rachana.bind.SourceFailures failures = new com.ash.drishtiplatform.rachana.bind.SourceFailures();
         List<String> ids = new ArrayList<>();
-        if (router != null) {
-            String bare = record.substring(record.indexOf('/') + 1);
-            for (String name : bare.equals(record) ? List.of(record) : List.of(bare, record)) {
-                try {
-                    for (EntityHit h : router.search(name, "", SEARCH_LIMIT, SEARCH_BUDGET)) {
-                        ids.add(h.ref().id());
-                    }
-                } catch (RuntimeException e) {
-                    // a source that cannot answer lists nothing
+        for (String name : bare.equals(record) ? List.of(record) : List.of(bare, record)) {
+            try {
+                SourceRouter.Listing l = router.list(name, "", SEARCH_LIMIT, SEARCH_BUDGET, com.ash.drishtiplatform.api.AsOf.LATEST, failures);
+                for (EntityHit h : l == null ? List.<EntityHit>of() : l.hits()) {
+                    ids.add(h.ref().id());
                 }
-                if (!ids.isEmpty()) {
-                    break;
-                }
+            } catch (RuntimeException e) {
+                failures.add(name, String.valueOf(e.getMessage()));
+            }
+            if (!ids.isEmpty()) {
+                return new Probe(Probe.ROWS, ids.stream().distinct().sorted().toList(), null);
             }
         }
-        List<String> sorted = ids.stream().distinct().sorted().toList();
-        kinds.put(record, new Known(sorted, now));
-        return sorted;
+        if (!failures.asMap().isEmpty()) {
+            return Probe.unknown("the search of " + bare + " did not answer (" + failures.asMap().entrySet().stream()
+                    .map(e -> e.getKey() + ": " + e.getValue()).collect(java.util.stream.Collectors.joining("; ")) + ")");
+        }
+        return stored(bare);
+    }
+
+    /** A kind the search found nothing of, asked of its store: its newest day's key values (up to 500), empty, computed, or unknown. */
+    private Probe stored(String kind) {
+        com.ash.drishtiplatform.framework.server.data.DataViewService dv = data;
+        if (dv == null) {
+            return Probe.unknown("the search holds no " + kind + " and the stores cannot be asked on this server");
+        }
+        com.ash.drishtiplatform.framework.server.data.DataViewService.Dataset ds;
+        try {
+            ds = dv.dataset(kind);
+        } catch (com.ash.drishtiplatform.api.error.DrishtiException e) {
+            return new Probe(Probe.COMPUTED, List.of(), null);           // no store holds it: made on demand, never "no data"
+        } catch (RuntimeException e) {
+            return Probe.unknown("the store of " + kind + " could not be asked: " + e.getMessage());
+        }
+        try {
+            java.time.LocalDate day = null;
+            if (ds.dated()) {
+                List<java.time.LocalDate> dates = dv.dates(kind);
+                if (dates.isEmpty()) {
+                    return new Probe(Probe.EMPTY, List.of(), null);
+                }
+                day = dates.get(dates.size() - 1);
+            }
+            String key = ds.key();
+            List<String> ids = new ArrayList<>();
+            var walk = dv.walk(ds, day, com.ash.drishtiplatform.framework.server.data.DataSelection.parse(null, null),
+                    key == null ? List.of() : List.of(key), null, false, System.nanoTime() + SEARCH_BUDGET.toNanos(), row -> {
+                        Object id = key == null ? null : row.get(key);
+                        if (id != null) {
+                            ids.add(String.valueOf(id));
+                        }
+                        return key != null && ids.size() < SEARCH_LIMIT;
+                    });
+            if (walk.seen() > 0) {
+                return new Probe(Probe.ROWS, ids.stream().distinct().sorted().toList(), null);
+            }
+            return walk.stopped() ? Probe.unknown("the store of " + kind + " ran out of time before its first row") : new Probe(Probe.EMPTY, List.of(), null);
+        } catch (java.io.IOException | RuntimeException e) {
+            return Probe.unknown("the store of " + kind + " could not be read: " + e.getMessage());
+        }
     }
 
     private static String enc(String s) {

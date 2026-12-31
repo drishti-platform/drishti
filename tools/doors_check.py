@@ -26,7 +26,7 @@ the running stack, as each person, for the doors it offers and then OPENS every 
 * every command word of every module, through the command line (``/go?q=<WORD> <GO>``), lands on a page and not on a refusal;
 * ``PLAY`` and ``PLAY <MEASURE>`` for the playgrounds the modules declare;
 * the server's doors table (``GET /api/v1/modules/doors``): a declared door with no address is red, two modules naming one playground measure
-  is red.
+  is red, and a door whose module's data could not be told (``unknown``: a source failed or ran out of time) is red.
 
 A door the server offered a person (their landing, Home, word, menu entry or card) that answers HTTP 403 is red; a link the console drew disabled
 because the server closes its address to the person (``span.link-off`` with the server's words, core/closed_links.py) is not-for-you, green. Without the token secret the
@@ -412,6 +412,9 @@ def server_doors(o: Opener, who: Who, t: Table) -> None:
         if r.get("state") == "missing":
             t.add(who.label, str(r.get("module")), str(r.get("kind")), str(r.get("id")), "GET /api/v1/modules/doors", False, c,
                   f"declared but has no address: {r.get('reason') or ''}" + (f" (fix: {r['fix']})" if r.get("fix") else ""), "missing")
+        elif r.get("state") == "unknown":                        # whether the module has data could not be told: never a pass
+            t.add(who.label, str(r.get("module")), str(r.get("kind")), str(r.get("id")), "GET /api/v1/modules/doors", False, c,
+                  f"unknown: {r.get('reason') or 'whether the module has data could not be told'}", "unknown")
     for measure, mods in play_clashes(rows).items():
         t.add(who.label, ",".join(mods), "playground", "PLAY " + measure, "GET /api/v1/modules/doors", False, c,
               f"PLAY {measure} is ambiguous: the modules {', '.join(mods)} each name the measure {measure}")

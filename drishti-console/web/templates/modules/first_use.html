@@ -29,7 +29,7 @@
     <div class="tbl-wrap"><table class="tbl adm-tbl" data-first-use-kinds>
       <caption class="visually-hidden">The kinds the module reads, and whether each has rows</caption>
       <thead><tr><th scope="col">Kind</th><th scope="col">Rows</th></tr></thead>
-      <tbody>{% for k in facts.kinds or [] %}<tr data-kind="{{ k.kind }}"><td class="mono">{{ k.kind }}</td><td>{{ 'loaded' if k.rows else 'none yet' }}</td></tr>
+      <tbody>{% for k in facts.kinds or [] %}<tr data-kind="{{ k.kind }}"><td class="mono">{{ k.kind }}</td><td>{% if k.rows is none %}<span title="{{ k.unknown or '' }}">could not be told now</span>{% elif k.rows %}loaded{% else %}none yet{% endif %}</td></tr>
       {% else %}<tr><td colspan="2">The module names no kind it needs.</td></tr>{% endfor %}</tbody>
     </table></div>
     {% if facts.commands %}<h2 class="ib-h2">Load it</h2>

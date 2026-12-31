@@ -22,6 +22,8 @@ import pytest
 from test_screen_grid_browser import page_in, stack  # noqa: F401 - a stock-data stack with the designer on, and its pages
 from test_workbench_browser import browser, wait  # noqa: F401
 
+pytestmark = [pytest.mark.needs_jar, pytest.mark.needs_dmod]
+
 
 def drawn(pg):
     wait(pg, "document.querySelector('[data-role-home] .dv-view')")

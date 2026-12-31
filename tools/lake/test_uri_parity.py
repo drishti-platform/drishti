@@ -32,6 +32,8 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent))
 import lakeconfig  # noqa: E402
 
+pytestmark = pytest.mark.needs_jar
+
 DOCS = {f"T{i}": {"ID": f"T{i}", "NOTIONAL": 100.0 * i, "DESK": "FX"} for i in range(1, 4)}
 DAY = date(2026, 9, 30)
 

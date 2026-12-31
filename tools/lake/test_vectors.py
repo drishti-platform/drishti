@@ -31,6 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build  # noqa: E402
 import stage  # noqa: E402
 import writers  # noqa: E402
+import pytest
 
 
 def iceberg_loader() -> bool:
@@ -120,6 +121,7 @@ class IcebergFormatTest(unittest.TestCase):
                                                 "value-vector", "--key", "VECTOR_ID", "--promote", "DESK,TT_BOOK",
                                                 "--vector", "PNL", "--format", "iceberg", "-q", "--no-stamp", *extra])
 
+    @pytest.mark.needs_jar
     @unittest.skipUnless(iceberg_loader(), "needs Java and the server's exec jar (or LAKE_CLASSPATH)")
     def test_append_adds_rows_and_moves_only_that_dates_day_stamp(self):
         """B1 (replaces the refusal of --mode append): append works on Iceberg as on Delta."""
@@ -167,6 +169,7 @@ class IcebergFormatTest(unittest.TestCase):
         a = build.build_parser().parse_args(["--from", str(self.src)])
         self.assertEqual(a.format, "delta")
 
+    @pytest.mark.needs_jar
     @unittest.skipUnless(iceberg_loader(), "needs Java and the server's exec jar (or LAKE_CLASSPATH)")
     def test_round_trip_to_the_bit(self):
         import pyarrow.parquet as pq

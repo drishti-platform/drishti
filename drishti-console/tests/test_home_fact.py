@@ -101,6 +101,7 @@ def test_facts_switched_off_draw_no_tile(client, with_packs, monkeypatch):
     assert "data-dyk" not in client.get("/?home=none").text
 
 
+@pytest.mark.needs_dmod
 def test_home_draws_the_quick_cards_of_the_packs_on(client, with_packs):
     """A card opens a command, and a pack's commands exist in the console only while the module that owns them is loaded: this needs the built
     module packages (``python tools/drishti.py build modules``). In a checkout that was never built the cards are rightly absent; it was

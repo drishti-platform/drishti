@@ -33,7 +33,7 @@ import pdui_data  # noqa: E402
 
 # one group on one worker with test_pack_designer(_source)_browser.py: they share the session server of the designer (a server of its own,
 # sign-in on, the files store in its folder); spread, every worker that took one of their tests started and kept one more server
-pytestmark = pytest.mark.xdist_group("pack_designer")
+pytestmark = [pytest.mark.xdist_group("pack_designer"), pytest.mark.needs_jar]
 ROOT = CONSOLE.parent
 LONG = max(BROWSER_WAIT_MS, 240_000)                    # the read, the draft and the fifteen checks are real work
 
@@ -72,6 +72,7 @@ def test_the_old_url_redirects_to_the_designer(browser, designer):
     ctx.close()
 
 
+@pytest.mark.needs_dmod
 @pytest.mark.slow_test(seconds=300, reason="three real jobs on a cold JVM: read and draft, then the module pack, its Sutra lint and tests and its conformance checks (85 s measured)")
 def test_files_in_combinations_a_live_screen_that_follows_the_yaml_a_module_downloaded(browser, designer, tmp_path):
     base = str(designer)

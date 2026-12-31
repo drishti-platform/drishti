@@ -28,6 +28,8 @@ pytest.importorskip("playwright.async_api", reason="needs Playwright (pip instal
 from browser_harness import PAGES_AT_ONCE, SETTLED_JS, _worker_session, load_timeout, settled  # noqa: E402
 from test_page_widths_browser import NO_SHARE, PACK, _pages  # noqa: E402 - the sweep's pages
 
+pytestmark = [pytest.mark.needs_jar, pytest.mark.needs_dmod]
+
 # Pages that are meant to be problem pages (a missing entity, a kind that does not exist, a share nobody may open).
 PROBLEM_PAGES = ("/v/trade/NOPE-404", "/v/nosuchkind/X", f"/share/{NO_SHARE}")
 # What marks a page that fell over instead of showing its content: the problem template's alert, an error status.

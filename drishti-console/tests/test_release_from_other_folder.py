@@ -49,6 +49,8 @@ import pytest
 import java_launch  # noqa: E402
 import var_stack  # noqa: E402 - the ONE shared read-only test lake
 
+pytestmark = [pytest.mark.needs_jar, pytest.mark.needs_dmod]
+
 ROOT = Path(__file__).resolve().parents[2]
 
 def _free_port() -> int:

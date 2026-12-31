@@ -26,6 +26,8 @@ from test_workbench_browser import browser, wait  # noqa: F401 - fixtures and he
 import collab_cast
 from wb_live import BROWSER_WAIT_MS, lane_stack
 
+pytestmark = [pytest.mark.needs_jar, pytest.mark.needs_dmod]
+
 TRADE = "1000001"                        # the demo's; collab_cast.bind gives each file and worker its own on the lane's server
 ANN, RAVI, RNG, CMP = "ann", "ravi", "rng", "cmp"   # the people: their own names on the lane's server (collab_cast.bind)
 PASSWORD = "long-enough-pass-1"

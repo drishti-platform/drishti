@@ -74,3 +74,10 @@ def test_the_f1_panel_does_not_draw_a_page_the_edition_hides(client, monkeypatch
     shown = under_construction.Registry.help_hidden
     monkeypatch.setattr(under_construction.Registry, "help_hidden", lambda self, slug: slug == target or shown(self, slug))
     assert client.get("/help/peek/func").status_code == 404
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

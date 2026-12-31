@@ -26,6 +26,8 @@ from test_workbench_browser import browser, wait  # noqa: F401 - fixtures and he
 import collab_cast
 from wb_live import BROWSER_WAIT_MS, lane_stack
 
+pytestmark = [pytest.mark.needs_jar, pytest.mark.needs_dmod]
+
 TRADE = "1000001"
 SECRET = "TRDR-FROSSI"                   # the trade's TRADER_ID: a masked field for anyone who is not raw
 PASSWORD = "long-enough-pass-1"

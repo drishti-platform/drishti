@@ -24,6 +24,7 @@ from fastapi.testclient import TestClient
 
 from module_parts_fake import Registry
 from core import elements_pin  # noqa: E402  (the vendored Drishti Elements)
+import pytest
 
 
 def _console(client, tmp_path, reg: Registry, backend, monkeypatch) -> TestClient:
@@ -198,6 +199,7 @@ def test_module_ids_may_carry_underscores(client):
     assert client.get("/m/energy_markets/static/1.0.0/x.css").status_code == 404
 
 
+@pytest.mark.needs_jar
 def test_the_stand_in_server_answers_a_listing_asked_in_the_consoles_name(backend, tmp_path):
     """ModuleParts asks the server as the console's service identity (``ident=``): the stand-in accepts it, so a module part can be hosted in a unit test."""
     import asyncio

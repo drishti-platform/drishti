@@ -27,6 +27,8 @@ import lane_servers
 from javacmd import java_cmd
 from test_lake_tools_e2e import HOME, cli, jar, work  # noqa: F401 - jar and work are fixtures
 
+pytestmark = pytest.mark.needs_jar
+
 # ---- a running server: the data inbox (dataload ready/run/status), data landed, data get, lake delete with its signal -----------------------
 
 def _free_port() -> int:

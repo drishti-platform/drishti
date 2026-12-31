@@ -21,10 +21,12 @@ import com.ash.drishtiplatform.lake.config.Lakes;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** Every lake the jar ships is read in a home with no lake files of its own: one lake that cannot be read fails every connector that names any lake. */
+@Tag("kernel")
 class ShippedLakesLoadTest {
 
     @TempDir Path tmp;

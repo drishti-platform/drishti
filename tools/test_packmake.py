@@ -136,6 +136,8 @@ class Detect(unittest.TestCase):
         self.assertIn("no dated store", why)
 
 
+@pytest.mark.needs_dmod
+@pytest.mark.needs_jar
 @unittest.skipUnless(HAVE_JAR, "needs the drishti-server exec jar (<home>/lib) and the built module packages (modules/*.dmod: python tools/drishti.py build modules) for sutra design, lint and test")
 @pytest.mark.slow_test(seconds=900, reason="set-up runs pack make: five JVM starts (design, lint, test, verify's lint and test), 250 s on a drill machine at load 40")
 class Make(unittest.TestCase):

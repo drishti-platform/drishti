@@ -29,6 +29,9 @@ sys.path[:0] = [str(ROOT / "tools" / "loaders" / "external"), str(ROOT / "tools"
 from us_equities import F  # noqa: E402  (the generator's fetch.py by path: tools/realdata has a fetch module too)
 sys.path.insert(0, str(ROOT / "tools" / "testdata"))
 import publicsnap as SNAP  # noqa: E402  (the pack's data: data/testdata/us-equities/<kind>/)
+import pytest
+
+pytestmark = pytest.mark.needs_jar
 
 
 def test_make_check_passes_without_a_cache(tmp_path):

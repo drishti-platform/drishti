@@ -39,7 +39,7 @@ from scratch_ports import worker_ports  # noqa: E402
 from embed_stack import stack  # noqa: E402,F401 - the fixture
 
 #: one own stack with the other embed file (embed_stack.GROUP: one worker, one start)
-pytestmark = pytest.mark.xdist_group("own-embed")
+pytestmark = [pytest.mark.xdist_group("own-embed"), pytest.mark.needs_jar]
 
 PORTS = worker_ports(*(os.environ.get(k, d) for k, d in (("DRISHTI_ELEMENTS2_SERVER_PORT", 18973), ("DRISHTI_ELEMENTS2_CONSOLE_PORT", 17977), ("DRISHTI_ELEMENTS2_HOST_PORT", 17978))))
 
@@ -88,6 +88,7 @@ def get(url):
         return e.code, e.headers, e.read()
 
 
+@pytest.mark.needs_dmod
 def test_the_first_view_is_live_drawn_from_the_view_model_under_the_host_s_csp(host):
     h = host()
     before = len(json.loads(urllib.request.urlopen(E.HOST + "/api/csp-reports").read()))
@@ -106,6 +107,7 @@ def test_the_first_view_is_live_drawn_from_the_view_model_under_the_host_s_csp(h
     assert not [c for c in h.console if c.startswith("PAGEERROR")], h.console
 
 
+@pytest.mark.needs_dmod
 def test_the_view_model_carries_its_contract_and_masks(host):
     h = host()
     h.open()
@@ -115,6 +117,7 @@ def test_the_view_model_carries_its_contract_and_masks(host):
     assert "•••" in h.js("document.querySelector('#main').shadowRoot.querySelector('.dv-view').innerText")
 
 
+@pytest.mark.needs_dmod
 def test_a_link_is_a_navigate_event_the_host_takes_over(host):
     h = host()
     h.open()
@@ -127,6 +130,7 @@ def test_a_link_is_a_navigate_event_the_host_takes_over(host):
     assert h.js("location.pathname + location.search") == "/?elements=2", "the host's page never navigates"
 
 
+@pytest.mark.needs_dmod
 def test_the_painter_draws_inside_the_element_and_about_comes_as_json(host):
     h = host()
     h.open()

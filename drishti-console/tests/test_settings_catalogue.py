@@ -30,7 +30,7 @@ import module_layout  # noqa: E402
 import settings_catalogue as cat  # noqa: E402
 import settings_sources as S  # noqa: E402
 
-pytestmark = pytest.mark.static   # a quick file check: the drill's gate runs it (TEST_HARNESS.md, "Quick file checks")
+pytestmark = [pytest.mark.static, pytest.mark.needs_tools]
 
 DOC = (ROOT / "docs" / "admin" / "CONFIGURATION.md").read_text(encoding="utf-8")
 
@@ -43,6 +43,7 @@ def _row_keys(section: str) -> set[str]:
     return {m.group(1) for m in re.finditer(r"^\| `([^`]+)` \|", section, re.M)}
 
 
+@pytest.mark.needs_jar
 def test_the_document_is_current_and_nothing_is_missing():
     block, problems = cat.build()
     assert not problems, "\n".join(problems)
@@ -135,6 +136,7 @@ def test_every_key_of_the_config_files_is_a_row():
         assert not missing, f"{rel}: {missing}"
 
 
+@pytest.mark.needs_jar
 def test_every_environment_variable_is_indexed():
     gen = _generated()
     index = gen[gen.index("### Environment variable index"):]

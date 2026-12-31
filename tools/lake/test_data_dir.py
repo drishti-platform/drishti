@@ -31,6 +31,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 import lakeconfig  # noqa: E402
+import pytest
 
 try:
     import deltalake  # noqa: F401
@@ -86,6 +87,7 @@ class DataDir(unittest.TestCase):
             data = lakeconfig.use_data_dir(Path(tmp) / "scratch")
             self.assertEqual(Path(lakeconfig.root("demo")).resolve(), (data / "delta" / "demo").resolve())
 
+    @pytest.mark.needs_jar
     @unittest.skipUnless(HAVE, "needs deltalake and PyYAML")
     def test_lake_demo_with_a_scratch_data_dir_writes_only_under_it(self):
         import demo

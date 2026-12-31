@@ -108,13 +108,26 @@ def undocumented_in_page(page: str, name: str) -> list[str]:
     return out
 
 
+def reactor(module: str) -> Path:
+    """The folder whose ``mvnw`` builds a module: this repository for its own, else the ``java`` folder of the drishti-api checkout."""
+    folder = module_dir(module)
+    return ROOT if folder.is_relative_to(ROOT) else folder.parent
+
+
+def maven_hint(module: str) -> str:
+    """The command a reader pastes to build one module's Javadoc."""
+    cmd = f"./mvnw -o -P api-docs -pl :{module} -am process-classes"
+    at = reactor(module)
+    return cmd if at == ROOT else f"(cd {at} && {cmd})"
+
+
 def check_java(cfg: dict) -> list[str]:
     """Every documented module's built Javadoc: what lacks a comment, or that it was not built."""
     problems = []
     for m in cfg["java"]:
         folder = module_dir(m["module"]) / APIDOCS
         if not (folder / "index.html").is_file():
-            problems.append(f"{m['module']}: no Javadoc at {shown(folder)} (build it: ./mvnw -o -P api-docs -pl :{m['module']} -am process-classes)")
+            problems.append(f"{m['module']}: no Javadoc at {shown(folder)} (build it: {maven_hint(m['module'])})")
             continue
         for page in sorted(folder.rglob("*.html")):
             rel = page.relative_to(folder)
@@ -234,13 +247,15 @@ def build_python(cfg: dict, dest: Path) -> None:
 def build_java(cfg: dict, dest: Path, maven: bool) -> None:
     """Copies each module's Javadoc into ``dest/<module>`` (``maven``: builds it first)."""
     if maven:
-        mods = ",".join(":" + m["module"] for m in cfg["java"])
-        subprocess.run([str(ROOT / "mvnw"), "-q", "-o", "-P", "api-docs", "-pl", mods, "-am", "process-classes"], check=True, cwd=ROOT)
+        roots: dict = {}
+        for m in cfg["java"]:
+            roots.setdefault(reactor(m["module"]), []).append(":" + m["module"])
+        for at, mods in roots.items():          # the API's modules are built in their own checkout: they are no part of this reactor
+            subprocess.run([str(at / "mvnw"), "-q", "-o", "-P", "api-docs", "-pl", ",".join(mods), "-am", "process-classes"], check=True, cwd=at)
     for m in cfg["java"]:
         src = module_dir(m["module"]) / APIDOCS
         if not (src / "index.html").is_file():
-            raise SystemExit(f"api_docs: no Javadoc for {m['module']} at {shown(src)}: run with --maven, or ./mvnw -o -P api-docs "
-                             f"-pl :{m['module']} -am process-classes")
+            raise SystemExit(f"api_docs: no Javadoc for {m['module']} at {shown(src)}: run with --maven, or {maven_hint(m['module'])}")
         shutil.copytree(src, dest / m["module"], ignore=shutil.ignore_patterns("options", "argfile", "packages", "files", "javadoc.sh"))
 
 

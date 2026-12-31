@@ -18,6 +18,9 @@ import json
 
 from test_workbench_browser import browser, open_design, page, settle, state, wait  # noqa: F401 - fixtures and helpers
 from wb_live import live_console  # noqa: F401 - the fixture
+import pytest
+
+pytestmark = [pytest.mark.needs_jar, pytest.mark.needs_dmod]
 
 SAMPLE = json.dumps({"tradeId": "T-1", "mtm": 5})
 SUTRA = """rachana: 1.2

@@ -980,6 +980,16 @@ configuration templates > JUnit > VM options: `-Ddrishti.settings.file=<settings
 The gate (`tools/drill.sh --gate`, and the first stage of every drill) runs the static ones with the quick file checks and the three Java
 ones with the rule tests; a new path from the working folder fails the gate.
 
+### What a run needs
+
+A console or tools test says what it reads from the machine with a marker (`needs_jar`, `needs_dmod`, `needs_api`, `needs_api_built`,
+`needs_rachana`, `needs_rachana_built`, `needs_engines`, `needs_tools`, `needs_maven_repo`, `needs_python`; the list is `NEEDS` in `tools/testneeds.py`). Before
+the selected tests run, their inputs are looked for where they are read (the variable, else the folder beside the checkout). With one
+missing, nothing runs: the session ends with exit code 4 and one `lane-env: MISSING <item>: ...` line per item, the items and words of
+the index kit's `python -m release lane-env`, whose `--fix` supplies most of them (the built Rachana
+bundle is checked here only: `python3 tools/js/build_js.py` in that checkout). `DRISHTI_TESTENV=skip-missing` leaves those tests out
+instead and prints how many; a run of tests that need nothing needs nothing. A new test that reads one of these inputs takes its marker.
+
 ## 7. Measuring a run
 
 - `DRISHTI_BROWSER_PROFILE=<file.jsonl>`: every page of the render suites writes its phases (page, load, rendered, settled, read,

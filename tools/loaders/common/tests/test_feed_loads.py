@@ -31,6 +31,8 @@ import feedbase as FB  # noqa: E402
 import feedrunner as R  # noqa: E402
 from test_feeds import FX, Recorded  # noqa: E402
 
+pytestmark = pytest.mark.needs_jar
+
 
 def _jar() -> str | None:
     import javaload

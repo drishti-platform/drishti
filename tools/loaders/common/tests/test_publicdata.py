@@ -36,6 +36,8 @@ import official_market_data as MD  # noqa: E402
 import news_and_markets as NM  # noqa: E402
 import world_economy as WE  # noqa: E402
 
+pytestmark = pytest.mark.needs_jar
+
 FX = HERE / "fixtures"
 RD_FX = B.ROOT / "tools" / "realdata" / "tests" / "fixtures"
 

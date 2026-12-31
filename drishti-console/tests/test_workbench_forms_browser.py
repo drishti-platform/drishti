@@ -21,6 +21,9 @@ import select_helpers
 
 from test_workbench_browser import browser, drag, formula_value, kinds, open_design, page, settle, state, type_formula, wait  # noqa: F401 - fixtures and helpers
 from wb_live import BROWSER_WAIT_MS, live_console, showcase_json, showcase_sutra  # noqa: F401 - the fixture
+import pytest
+
+pytestmark = [pytest.mark.needs_jar, pytest.mark.needs_dmod]
 
 
 def test_the_inspector_edits_options_the_title_and_lists_and_completes_expressions(live_console, page):

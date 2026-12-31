@@ -34,6 +34,8 @@ import pytest
 from test_page_walk_browser import SNAPSHOT_DATE, WALK_PACKS, _packs_ready
 from var_stack import shared_lake, var_server
 
+pytestmark = [pytest.mark.needs_jar, pytest.mark.needs_dmod]
+
 SWEEP = Path(__file__).resolve().parents[2] / "tools" / "sweep" / "command_sweep.py"
 ADMIN, ADMIN_PASSWORD = "drishti-dev-admin", "drishti-dev-admin123"
 ROLE, ROLE_PASSWORD = "sweep-trader", "long-enough-pass-1"

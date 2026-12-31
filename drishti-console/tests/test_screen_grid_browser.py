@@ -32,7 +32,7 @@ from member_desk import KIND, PAGE, designs  # noqa: F401 - the neutral page and
 IMG = docs_img("guides/img/designer")                 # docs/guides/img/designer only when DRISHTI_SHOTS is set (docshots.py)
 BOOK = PAGE                                           # the page the designs open on: an index of the us-equities pack, its members the table
 #: the page customizations are the (signed-out) user's, so server-wide on the lane's server: the serial group (TEST_HARNESS.md, "Lane servers")
-pytestmark = pytest.mark.serial
+pytestmark = [*[pytest.mark.serial, pytest.mark.needs_jar], pytest.mark.needs_dmod]
 
 
 @pytest.fixture(scope="module")

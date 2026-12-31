@@ -27,6 +27,8 @@ from playwright.sync_api import expect  # noqa: E402
 from test_workbench_browser import browser  # noqa: E402,F401 - the worker's browser (signed in to the lane's console)
 from wb_live import lane_stack  # noqa: E402
 
+pytestmark = [pytest.mark.needs_jar, pytest.mark.needs_dmod]
+
 
 @pytest.fixture(scope="module")
 def stack(tmp_path_factory):

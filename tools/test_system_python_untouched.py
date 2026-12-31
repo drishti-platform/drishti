@@ -163,6 +163,7 @@ def test_setup_on_an_externally_managed_python_is_one_fail_and_runs_no_pip(tmp_p
     assert "break-system-packages" not in out and "-m pip install" not in out
 
 
+@pytest.mark.needs_python
 @pytest.mark.skipif(sys.platform.startswith("win"), reason="a POSIX stand-in interpreter")
 def test_setup_on_a_python_lacking_libraries_prints_the_command_and_leaves_its_site_packages_byte_identical(tmp_path, monkeypatch, capsys):
     """The owner's configured Python (DRISHTI_PYTHON), lacking a library: setup prints one [FAIL] line and the pasteable command, runs no

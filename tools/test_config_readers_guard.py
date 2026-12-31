@@ -38,6 +38,7 @@ ALLOWED = {
     "tools/test_config_readers_guard.py": "this guard names the patterns it looks for",
     "drishti-console/core/schemakit/build.py": "authoring: writes a new pack into its work folder",
     "drishti-console/core/packdesigner.py": "authoring: the pack designer writes the pack the user designs",
+    "tools/testneeds.py": "names the shipped modules with no built package before a test run, when there may be no jar to ask (it reads the shipped files only)",
     "tools/packmake.py": "authoring: pack new writes the pack the user names",
     "tools/packgen/module_from_jsonl.py": "authoring: writes a new module (its connectors/, dataload.yaml) the user asked for",
     "tools/packgen/source_module.py": "authoring: writes a new source module the user asked for",
@@ -52,6 +53,7 @@ ALLOWED = {
     "tools/test_retired_settings_unset.py": "a guard over the shipped modules' manifests (the setting names each retired); it reads the shipped files to check them",
     "tools/domain_boundary.py": "the domain-boundary guard reads the shipped modules' manifests for their vocabulary; it reads the shipped files to check them",
     "tools/packdiff.py": "compares two pack archives the user names (their own pack.yaml files, not the site's)",
+    "tools/test_doors_check.py": "a guard over the shipped modules' packs and Home measure lists (every word listed is one a module or the kernel has); it reads the shipped files to check them",
     "tools/test_stock_module_domains.py": "a guard over the shipped stock modules' manifests and packs (the domains they name); it reads the shipped files to check them",
     "tools/drillkit/test_drill_lanes.py": "the container smoke's golden is this tree's stock modules: it reads the shipped files to check the golden",
 }

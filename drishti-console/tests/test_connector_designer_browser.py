@@ -31,6 +31,8 @@ from test_live_tabs_browser import browser  # noqa: E402,F401 - the shared brows
 import wb_live  # noqa: E402
 from wb_live import BROWSER_WAIT_MS, TOKEN_SECRET, _stack  # noqa: E402
 
+pytestmark = pytest.mark.needs_jar
+
 # one group (its file) on one worker: its session server (sign-in on, a cast of users) is started once, not on every worker that takes a test
 ROOT = CONSOLE.parent
 LONG = max(BROWSER_WAIT_MS, 120_000)

@@ -27,6 +27,8 @@ from test_workbench_browser import browser, wait  # noqa: F401 - fixtures and he
 from wb_live import _stack
 from member_desk import desk_sutra, desk_url, designs, make_design  # noqa: F401 - the desk and its designs fixture
 
+pytestmark = [pytest.mark.needs_jar, pytest.mark.needs_dmod]
+
 
 @pytest.fixture(scope="module")
 def stack(tmp_path_factory):

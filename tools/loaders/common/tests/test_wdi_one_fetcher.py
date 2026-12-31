@@ -39,6 +39,8 @@ import pullkit as B  # noqa: E402
 import world_economy as WE  # noqa: E402
 from world_development import WorldDevelopmentFeed  # noqa: E402
 
+pytestmark = pytest.mark.needs_jar
+
 FIX = HERE / "fixtures" / "publicsector"
 RD_FX = ROOT / "tools" / "realdata" / "tests" / "fixtures"
 AS_OF = date(2026, 11, 6)

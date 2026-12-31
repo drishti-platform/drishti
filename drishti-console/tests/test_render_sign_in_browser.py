@@ -54,6 +54,8 @@ from java_launch import java_cmd, server_jars  # noqa: E402
 from scratch_ports import worker_ports  # noqa: E402
 from wb_live import JAVA  # noqa: E402
 
+pytestmark = pytest.mark.needs_jar
+
 ROOT = CONSOLE.parent
 SERVER_PORT, CONSOLE_PORT, HOST_PORT, IDP_PORT = worker_ports(18924, 17924, 17925, 17927)
 SERVER, CONSOLE_URL, IDP = (f"http://127.0.0.1:{p}" for p in (SERVER_PORT, CONSOLE_PORT, IDP_PORT))
@@ -359,6 +361,7 @@ def visit(browser):
         v.close()
 
 
+@pytest.mark.needs_dmod
 def test_no_window_without_a_click_then_one_window_and_the_screen_in_place(stack, visit):
     v = visit().open()
     v.until(lambda: v.events("auth-required"), what="the sign-in button")
@@ -375,6 +378,7 @@ def test_no_window_without_a_click_then_one_window_and_the_screen_in_place(stack
     assert not v.errors, v.errors
 
 
+@pytest.mark.needs_dmod
 def test_the_token_lives_in_memory_only_and_nothing_leaves_for_other_hosts(stack, visit):
     v = visit().open()
     v.until(lambda: v.events("auth-required"), what="the sign-in button")
@@ -392,6 +396,7 @@ def test_the_token_lives_in_memory_only_and_nothing_leaves_for_other_hosts(stack
     assert views, "the view comes from the embed API v2 with the token"
 
 
+@pytest.mark.needs_dmod
 def test_silent_renewal_while_the_session_lasts_then_the_button_comes_back(stack, visit):
     v = visit()
     v.page.clock.install()
@@ -430,6 +435,7 @@ def test_a_page_whose_origin_is_not_registered_gets_the_button_disabled_and_no_w
     assert v.windows == [], "a disabled button opens nothing"
 
 
+@pytest.mark.needs_dmod
 def test_the_same_tab_flow_comes_back_to_the_page(stack, visit):
     v = visit().open("?mode=redirect")
     v.until(lambda: v.events("auth-required"), what="the sign-in button")
@@ -440,6 +446,7 @@ def test_the_same_tab_flow_comes_back_to_the_page(stack, visit):
     assert v.windows == []
 
 
+@pytest.mark.needs_dmod
 def test_elements_2_signs_in_through_the_window_too(stack, visit):
     v = visit(path="/elements.html").open()
     v.until(lambda: v.page.evaluate("document.querySelector('#main').state") == "sign-in", what="the element's sign-in state")

@@ -23,6 +23,8 @@ import pytest
 from test_workbench_browser import browser, page, wait  # noqa: F401 - fixtures and helpers
 from wb_live import lane_stack
 
+pytestmark = [pytest.mark.needs_jar, pytest.mark.needs_dmod]
+
 
 @pytest.fixture(scope="module")
 def live_console(tmp_path_factory):

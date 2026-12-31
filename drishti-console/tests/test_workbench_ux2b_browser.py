@@ -4,6 +4,9 @@ import json
 
 from test_workbench_browser import browser, open_design, page, settle, state, wait  # noqa: F401 - fixtures and helpers
 from wb_live import live_console, post, showcase_json, showcase_sutra  # noqa: F401 - the fixture
+import pytest
+
+pytestmark = [pytest.mark.needs_jar, pytest.mark.needs_dmod]
 
 LICENCE = "<!--\n  Project Drishti · Any data. Any domain. One grammar.\n  Copyright (c) 2026 Ashutosh Sinha.\n  PROPRIETARY AND CONFIDENTIAL.\n-->\n"
 SAMPLE = json.dumps({"shipmentId": "S-1", "carrier": "Maersk"})

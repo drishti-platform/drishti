@@ -24,6 +24,8 @@ import pytest
 import lane_profile
 from wb_live import lane_stack
 
+pytestmark = [pytest.mark.needs_jar, pytest.mark.needs_dmod]
+
 
 @pytest.fixture(scope="module")
 def live(tmp_path_factory):

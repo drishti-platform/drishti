@@ -29,6 +29,9 @@ import importlib.util
 import re
 import sys
 from pathlib import Path
+import pytest
+
+pytestmark = pytest.mark.needs_jar
 
 ROOT = Path(__file__).resolve().parents[1]
 _spec = importlib.util.spec_from_file_location("drishti_sample_docs", ROOT / "tools" / "testdata" / "sample_docs.py")

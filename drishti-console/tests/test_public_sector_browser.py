@@ -39,6 +39,8 @@ import news_stack as NS  # noqa: E402  (listening, wait)
 from java_launch import java_cmd, server_jars  # noqa: E402
 from scratch_ports import worker_ports  # noqa: E402
 
+pytestmark = [pytest.mark.needs_jar, pytest.mark.needs_dmod]
+
 ROOT = Path(__file__).resolve().parents[2]
 SERVER_PORT, CONSOLE_PORT = worker_ports(os.environ.get("DRISHTI_PUBLICSECTOR_SERVER_PORT", 18971),
                                          os.environ.get("DRISHTI_PUBLICSECTOR_CONSOLE_PORT", 17971))

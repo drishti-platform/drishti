@@ -21,6 +21,9 @@ from datetime import datetime, timezone
 
 from test_workbench_browser import browser, page, wait  # noqa: F401 - fixtures and helpers
 from wb_live import live_auth_console  # noqa: F401 - the fixture
+import pytest
+
+pytestmark = [pytest.mark.needs_jar, pytest.mark.needs_dmod]
 
 # a business date the shared lake holds the counterparty on (its newest) and a known-at after the lake was loaded (the lake's rows are known from when it was built,
 # so a known-at before that finds no source): the link is pinned to both

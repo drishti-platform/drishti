@@ -23,6 +23,8 @@ from pathlib import Path
 
 import pytest
 
+pytestmark = pytest.mark.needs_jar
+
 ROOT = Path(__file__).resolve().parents[2]
 _spec = importlib.util.spec_from_file_location("drishti_contracts_for_console", ROOT / "tools" / "contracts.py")
 C = importlib.util.module_from_spec(_spec)

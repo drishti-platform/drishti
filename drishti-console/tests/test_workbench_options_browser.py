@@ -20,6 +20,9 @@ import yaml
 
 from test_workbench_browser import browser, open_design, page, settle, state, type_formula, wait  # noqa: F401 - fixtures and helpers
 from wb_live import EXAMPLES, live_console, showcase_json, showcase_sutra  # noqa: F401 - the fixture
+import pytest
+
+pytestmark = [pytest.mark.needs_jar, pytest.mark.needs_dmod]
 
 #: the kinds of the Level 1.2 grammar are not in the showcase (its twenty-two, test_examples.py): the level-1-2-panels example holds them
 LEVEL_1_2 = "level-1-2-panels"

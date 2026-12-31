@@ -62,6 +62,7 @@ def rows(data, feed, table, day="2026-11-07"):
         return [json.loads(x) for x in fh]
 
 
+@pytest.mark.needs_jar
 def test_us_equities_feed_from_the_recorded_cache(tmp_path, data):
     cache = tmp_path / "cache"
     shutil.copytree(FX / "us_equities", cache)
@@ -74,6 +75,7 @@ def test_us_equities_feed_from_the_recorded_cache(tmp_path, data):
     assert (data / "datafeeds" / "us-equities" / "2026-11-07" / "us-company.2026-11-07.jsonl.gz").read_bytes() == first
 
 
+@pytest.mark.needs_jar
 def test_funds_feed_from_the_recorded_cache(tmp_path, data):
     cache = tmp_path / "cache"
     shutil.copytree(FX / "funds", cache)
@@ -109,6 +111,7 @@ def test_market_data_has_no_snapshot(data):
     assert rc == FB.REFUSED and "synthetic" in entry["error"]
 
 
+@pytest.mark.needs_jar
 def test_yahoo_prices_feed_is_internal_only_and_off(tmp_path, data):
     spec = FB.load_spec("yahoo-prices")
     assert spec.internal_only and not spec.enabled
@@ -124,6 +127,7 @@ def test_yahoo_prices_feed_is_internal_only_and_off(tmp_path, data):
     assert rc == FB.REFUSED
 
 
+@pytest.mark.needs_jar
 def test_world_economy_feed_emits_each_kind_of_the_built_pack(tmp_path, data):
     """The world-economy build writes a pack whose samples are one undated <kind>.jsonl a kind; each becomes its dataset."""
     import feedbase
@@ -140,11 +144,13 @@ def test_world_economy_feed_emits_each_kind_of_the_built_pack(tmp_path, data):
     assert spec.internal_only and spec.lake == "worldlake"
 
 
+@pytest.mark.needs_jar
 def test_internal_only_snapshots_need_internal_ok(data):
     rc, entry, _ = run("world-economy", snapshot=True)
     assert rc == FB.REFUSED and "--internal-ok" in entry["error"]
 
 
+@pytest.mark.needs_jar
 def test_news_and_markets_dry_run_names_its_sources(data):
     rc, entry, logs = run("news-and-markets", dry_run=True)
     assert rc == 0 and entry["status"] == "dry-run"

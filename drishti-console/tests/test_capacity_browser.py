@@ -34,6 +34,8 @@ import pytest
 from test_workbench_browser import browser, wait  # noqa: F401 - fixtures and helpers
 from wb_live import lane_stack
 
+pytestmark = [pytest.mark.needs_jar, pytest.mark.needs_dmod]
+
 PHONE = {"width": 390, "height": 844}
 SHOTS = os.environ.get("DRISHTI_CAPACITY_SHOTS")
 

@@ -34,8 +34,11 @@ from core.app import create_app  # noqa: E402
 from core.config import load_settings  # noqa: E402
 from core.notebook import Limits, NotebookError, check_extracts, from_arrow, parse_notebook, promote_python, promote_transform  # noqa: E402
 import engines_home  # noqa: E402
-engines_home.put_on_path()
-from drishti_engine_python.items import check_source  # noqa: E402  (the python engine's static check, parsed here: nothing runs)
+try:
+    engines_home.put_on_path()
+    from drishti_engine_python.items import check_source  # noqa: E402  (the python engine's static check, parsed here: nothing runs)
+except AssertionError:          # no engines checkout: the tests that read it are refused by name (tools/testneeds.py)
+    check_source = None
 
 DS = "file:dataset:trades-basic"
 FIELDS = ["trade.desk", "trade.notional", "trade.mtm"]
@@ -240,6 +243,7 @@ def test_promote_a_python_cell_to_a_measure_and_a_visual_draft():
     assert promote_python("x = 1", "n", "visual", [], []).count("def render") == 1
 
 
+@pytest.mark.needs_engines
 def test_promoting_a_join_cell_writes_a_python_transform_draft():
     client, _ = make()
     src = 'pnl = df.groupby("counterparty", as_index=False)["pnl1d"].sum()\nresult = pnl.merge(extract("exposure"), on="counterparty")'

@@ -33,6 +33,7 @@ import maintain  # noqa: E402
 import maintconfig  # noqa: E402
 import maintschedule as ms  # noqa: E402
 import ownership  # noqa: E402
+import pytest
 
 NY = ZoneInfo("America/New_York")
 
@@ -125,6 +126,7 @@ class ScheduleTest(unittest.TestCase):
             self.assertEqual(sched.due([s], now, built), [])
 
 
+@pytest.mark.needs_jar
 class LakeTest(unittest.TestCase):
     """Tiny lakes made with lake build itself (deltalake), so the build record is the real one."""
 

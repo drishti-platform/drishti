@@ -102,6 +102,15 @@ def test_a_feed_store_is_healthy_while_empty_and_only_the_news_one_is_on_as_ship
         assert str(c["enabled"]).endswith(":" + on[pack] + "}"), f"{store} enabled: {c['enabled']}"
 
 
+def test_the_server_jar_ships_the_lake_of_every_feed_store():
+    """A home with no lake file of its own (a jar beside its modules) still knows the lake: the store is empty, not failed."""
+    res = ROOT / "lake" / "drishti-lake-host" / "src" / "main" / "resources" / "drishti" / "lakes"
+    listed = {x.strip() for x in (res / "shipped.txt").read_text(encoding="utf-8").splitlines() if x.strip() and not x.startswith("#")}
+    for _pack, (store, lake, _feed) in FEED_STORES.items():
+        assert lake in listed, f"{store}: the jar does not list lake {lake}"
+        assert (res / f"{lake}.yaml").read_bytes() == (ROOT / "config" / "lakes" / f"{lake}.yaml").read_bytes(), lake
+
+
 def test_nothing_else_shipped_points_at_them():
     places = [*ROOT.glob("config/connectors/*.yaml"), *ROOT.glob("config/engines/*.yaml"), ROOT / "config" / "dataload.yaml",
               *ROOT.glob("config/packs/**/*.yaml"), *ROOT.glob("modules/**/packs/**/*.yaml"), *ROOT.glob("kernel/drishti-server/src/main/resources/**/*.yaml"),

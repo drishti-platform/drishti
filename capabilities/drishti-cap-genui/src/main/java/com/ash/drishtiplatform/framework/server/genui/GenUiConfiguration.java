@@ -478,8 +478,9 @@ public class GenUiConfiguration {
     /** Removes the boards whose time passed and records each (every node runs it; a board is removed, and recorded, by one). */
     @Bean
     @ConditionalOnProperty(name = "drishti.genui.enabled", havingValue = "true")
-    GenUiBoardSweep genUiBoardSweep(GenUiBoards boards, GenUiAudit audit, @Value("${drishti.genui.board-sweep-minutes:10}") int minutes) {
-        return new GenUiBoardSweep(boards, audit, minutes);
+    GenUiBoardSweep genUiBoardSweep(GenUiBoards boards, GenUiAudit audit, @Value("${drishti.genui.board-sweep-minutes:10}") int minutes,
+            org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.jobs.JobService> jobs) {
+        return new GenUiBoardSweep(boards, audit, minutes, jobs.getIfAvailable());
     }
 
     @Bean

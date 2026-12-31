@@ -17,6 +17,8 @@
 
 ## 2.9.11.i15 (unreleased; tag `v2.9.11.i_15`)
 
+- **A connector that stays down no longer makes the server unready.** Readiness waits only for connectors starting for the first time or on
+  new settings; the retries of a failed or lost connector leave it ready, and Admin Health lists that connector as failing.
 - **Legal-entity contracts match the screens.** The `JURISDICTION` field of bank legal entities and GLEIF entities is data, not a link, and
   their data contracts no longer list one.
 - **Messages name the product as configured.** The Events answers and the refusal when write-back corrections cannot be read take the name

@@ -1418,7 +1418,8 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
     /**
      * The connectors still starting, by name (sorted): those that wait for a module's class ({@link #WAITING}) and those being started or
      * restarted right now (out of routing for their drain and start). A read of their kinds now could find no source, so readiness waits
-     * for them (bounded) and Health lists them as {@code connectorsStarting}. A failed connector is not starting: the retry board has it.
+     * for them (bounded) and Health lists them as {@code connectorsStarting}. A failed or lost connector is not starting, also while the
+     * retry board starts it again: it is the board's, and a source that stays away must not take the node out of service on every retry.
      */
     public List<String> connectorsStarting() {
         java.util.TreeSet<String> out = new java.util.TreeSet<>();
@@ -1428,7 +1429,7 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
             }
         });
         locks.forEach((name, lock) -> {
-            if (lock.isLocked() && plugins.get(name) == null && (applied.containsKey(name) || plainInstances.containsKey(name))) {
+            if (lock.isLocked() && plugins.get(name) == null && !retry.failing(name) && (applied.containsKey(name) || plainInstances.containsKey(name))) {
                 out.add(name);
             }
         });

@@ -121,6 +121,7 @@ def refresh(a, log=print) -> int:
         log(f"dry run: {PACK}, sources {cap.only}, history {cap.range}, -> {out}" + (f", --scope adds {extra}" if any(extra.values()) else ""))
         return CM.run(cap, say=log)
     rc = CM.run(cap, say=log)
+    a.skipped = cap.skipped                  # what could not be fetched: the feed's run summary says which and why
     if rc == 1:
         return 1
     man, counts = B.Manifest(PACK), snapshot_counts(out)
@@ -129,14 +130,15 @@ def refresh(a, log=print) -> int:
         f, n, problems = counts.get(s.name, (None, 0, ["nothing written"]))
         where = f"{s.url} ({'quotes' if s.name == 'quote' else 'headlines'}.py)"
         man.record(s, [where], {"rows": n, "range": cap.range}, out)
-        bad += [f"{s.name}: {p}" for p in problems] if not a.no_check else []
+        all_skipped = f is None and any(what.startswith(f"{s.name} ") for what, _ in a.skipped)     # nothing to check: already said
+        bad += [f"{s.name}: {p}" for p in problems] if not (a.no_check or all_skipped) else []
         log(f"{s.name}: {n} documents in {f}")
     man.finish(out, [c[0] for c in counts.values()], sys.argv[1:], rc == 0 and not bad)
     for b in bad:
         log(f"check: {b}")
     if out == COMMITTED.resolve():
         log("next: python3 tools/drishti.py lake demo (rebuilds news/quote and news/news from the snapshot)")
-    return 2 if bad else rc
+    return 2 if bad else 0                   # something was captured: a ticker or name that failed is said, not a failed run
 
 
 def extra_args(r: argparse.ArgumentParser) -> None:

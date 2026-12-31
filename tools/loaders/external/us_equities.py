@@ -221,14 +221,16 @@ class Prices(B.Source):
 
     def fetch(self, run: B.Run) -> None:
         import capture_market as CM
-        getter = None
+        getter, direct = None, None
+        run.a.skipped = []                                   # (what, why) for the feed's run summary
         if run.a.offline:
             pass                                             # the cache only
         elif run.price_getter:
             getter = run.price_getter
         else:                                                # the Python source, with the settings of the feed file (options.quotes)
             settings = CM.live_settings("quote", feed="yahoo-prices")
-            getter = CM.Direct({PRICE_KIND: CM.live_source("quote", settings)}, max(2.0, run.a.delay), say=run.log).get
+            direct = CM.Direct({PRICE_KIND: CM.live_source("quote", settings)}, max(2.0, run.a.delay), say=run.log)
+            getter = direct.get
         ids = self.ids(run)
         run.prices = []
         for n, id_ in enumerate(ids[:run.a.limit] if run.a.limit else ids, 1):
@@ -238,7 +240,8 @@ class Prices(B.Source):
                 continue
             d = getter(PRICE_KIND, id_) if getter else None
             if d is None:
-                run.http_us.failed.append(f"{PRICE_KIND} {id_}")
+                why = "offline and not in the cache" if run.a.offline else (direct.why.get((PRICE_KIND, id_), "no answer") if direct else "no answer")
+                run.a.skipped.append((f"{PRICE_KIND} {id_}", why))
                 continue
             body = json.dumps(d, ensure_ascii=False, sort_keys=True).encode("utf-8")
             dest.parent.mkdir(parents=True, exist_ok=True)
@@ -533,7 +536,10 @@ def _refresh(a, run, selected, companies_on, prices_on, scope, widened, out, com
     failed = run.http_us.failed
     man.finish(out, written, sys.argv[1:], rc == 0 and not failed)
     log(f"downloads: {run.http_us.downloaded} new" + (f", {len(failed)} failed" if failed else ""))
-    return rc or (2 if failed else 0)
+    skipped = getattr(a, "skipped", []) if prices_on else []
+    if skipped:
+        log(f"prices: {len(skipped)} ticker(s) skipped: " + ", ".join(what for what, _ in skipped))
+    return rc or (2 if failed or (skipped and not run.prices) else 0)       # a ticker that failed is skipped; all of them is a failure
 
 
 def _copy_pack(dest: Path) -> None:

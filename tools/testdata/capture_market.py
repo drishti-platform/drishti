@@ -166,6 +166,7 @@ class Direct:
     def __init__(self, sources: dict, delay: float, sleep=time.sleep, say=print):
         self.sources, self.delay, self.sleep, self.say = sources, delay, sleep, say
         self.last = 0.0
+        self.why: dict[tuple[str, str], str] = {}          # (kind, id) not captured: why, in words
 
     def _wait(self) -> None:
         gap = self.delay - (time.monotonic() - self.last)
@@ -178,14 +179,21 @@ class Direct:
         for attempt in range(len(self.BACKOFF) + 1):
             self._wait()
             try:
-                return source.document(id_)                # None: nothing to capture (an unknown ticker, an id that names nothing)
+                doc = source.document(id_)                 # None: nothing to capture (an unknown ticker, an id that names nothing)
+                if doc is None:
+                    self.why[(kind, id_)] = "the source does not know it (an unknown ticker or name, or it answered 404)"
+                return doc
             except OSError as e:
                 why = str(e)
                 if getattr(e, "permanent", True):          # another status, a body too large or unreadable: asking again cannot help
                     break
+            except Exception as e:                         # one document's odd answer must not stop the others
+                why = f"{type(e).__name__}: {e}"
+                break
             if attempt < len(self.BACKOFF):
                 self.say(f"  {kind} {id_}: {why.strip()[:120]}; again in {self.BACKOFF[attempt]} s")
                 self.sleep(self.BACKOFF[attempt])
+        self.why[(kind, id_)] = why.strip()[:160]
         self.say(f"  {kind} {id_}: not captured ({why.strip()[:160]})")
         return None
 
@@ -259,6 +267,7 @@ def run(a, say=print, sleep=time.sleep, sources: dict | None = None) -> int:
             say(f"  {k}: " + " ".join(want[k]))
         return 0
     missing, written = [], []
+    a.skipped = []                                        # (what, why) for the feed's run summary
     fetch = Direct(sources or {k: live_source(k, live_settings(k, a.range, pathlib.Path(a.feed_file))) for k in kinds}, a.delay, sleep=sleep, say=say)
     captured = datetime.now(timezone.utc).replace(microsecond=0)
     for kind in kinds:
@@ -267,6 +276,7 @@ def run(a, say=print, sleep=time.sleep, sources: dict | None = None) -> int:
             d = fetch.get(kind, id_)
             if d is None:
                 missing.append(f"{kind} {id_}")
+                a.skipped.append((f"{kind} {id_}", fetch.why.get((kind, id_), "no answer")))
                 continue
             docs.append(stamp(kind, d, captured))
             if not a.quiet:

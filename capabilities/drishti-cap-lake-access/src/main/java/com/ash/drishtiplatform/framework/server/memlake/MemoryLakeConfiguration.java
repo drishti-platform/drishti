@@ -33,13 +33,13 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.event.EventListener;
 import org.springframework.core.env.Environment;
-import org.springframework.scheduling.support.CronExpression;
 
 /**
  * The server's wiring of the in-memory lake (docs/architecture/DATA_ARCHITECTURE.md; the lake itself is the plain-Java module
  * Drishti Lake's {@code lake-memory}): {@code drishti.lake.memory.*} bound onto {@link MemoryLakeSettings}, the stores and replenish jobs, the guard
- * that keeps memory-only data off every disk, the cron parser, and the joins to the memory budget (an off-heap pool) and busy protection.
- * The stores are defined when the bean is made, before the connectors read them; the warm-up starts when the server is ready.
+ * that keeps memory-only data off every disk, and the joins to the memory budget (an off-heap pool) and busy protection. The stores are
+ * defined when the bean is made, before the connectors read them; the warm-up starts when the server is ready, and the tables' refills are
+ * jobs of the node's scheduler ({@link MemoryLakeJobs}).
  */
 @Configuration
 public class MemoryLakeConfiguration {
@@ -64,8 +64,8 @@ public class MemoryLakeConfiguration {
         MemoryLakeSettings props = sw == null || sw.of("memory-lake").on() ? configured : MemoryLakeSettings.none();
         Set<String> owned = ownedHere(net.getIfAvailable());
         com.ash.drishtiplatform.framework.server.admission.RequestsInFlight f = inFlight.getIfAvailable();
-        MemoryLake lake = new MemoryLake(com.ash.drishtiplatform.framework.lakehost.DrishtiLake.runtime(), props, new ReplenishSource(new ConnectorRows(registry)), owned, () -> f == null || f.counter().get() <= 1,
-                (line, after) -> CronExpression.parse(line).next(after));
+        MemoryLake lake = new MemoryLake(com.ash.drishtiplatform.framework.lakehost.DrishtiLake.runtime(), props, new ReplenishSource(new ConnectorRows(registry)), owned,
+                () -> f == null || f.counter().get() <= 1);
         scope.hold(MemoryBinding.install(lake, registry));             // the registry holds the whole context's connectors and caches: it leaves with the context
         lake.onChange(() -> registry.plugins().stream().filter(com.ash.drishtiplatform.api.SourcePlugin::memoryOnly)
                 .forEach(com.ash.drishtiplatform.api.SourcePlugin::refreshVersions));
@@ -78,9 +78,17 @@ public class MemoryLakeConfiguration {
      */
     @Bean
     public com.ash.drishtiplatform.framework.server.engines.BasicEngine memoryLakeComputeEngine(MemoryLake lake) {
-        return new com.ash.drishtiplatform.framework.server.engines.BasicEngine("memory-lake").onStop(lake::close).memory(lake::usedBytes)
-                .threads("memory-lake-");
+        return new com.ash.drishtiplatform.framework.server.engines.BasicEngine("memory-lake").onStop(() -> {
+            MemoryLakeJobs j = tableJobs;
+            if (j != null) {
+                j.close();
+            }
+            lake.close();
+        }).memory(lake::usedBytes).threads("memory-lake-");
     }
+
+    /** The tables' refill jobs, once the server is ready. */
+    private volatile MemoryLakeJobs tableJobs;
 
     /** node.yaml {@code memory-stores} when this node is in a cluster and names some; otherwise null (each store's {@code owner}). */
     static Set<String> ownedHere(com.ash.drishtiplatform.framework.server.net.NetService net) {
@@ -129,6 +137,7 @@ public class MemoryLakeConfiguration {
                 }
             }
         });
-        lake.start();
+        tableJobs = MemoryLakeJobs.start(lake, ctx.getBean(MemoryLakeSettings.class),
+                ctx.getBeanProvider(com.ash.drishtiplatform.framework.jobs.JobService.class).getIfAvailable());
     }
 }

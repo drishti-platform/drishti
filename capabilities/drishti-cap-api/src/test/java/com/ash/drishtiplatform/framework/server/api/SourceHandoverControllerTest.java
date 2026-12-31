@@ -65,6 +65,8 @@ class SourceHandoverControllerTest {
         Mockito.when(router.readers("mapped")).thenReturn(List.of(mapped));
         Mockito.when(router.readers("trade")).thenReturn(List.of(lake));
         Mockito.when(router.readers("nothing")).thenReturn(List.of());
+        Mockito.when(router.overrides(Mockito.anyString(), Mockito.any(), Mockito.any()))      // no write-back correction on any kind
+                .thenReturn(com.ash.drishtiplatform.framework.engine.source.Overrides.NONE);
         c = new SourceHandoverController(router, entitlements);
     }
 

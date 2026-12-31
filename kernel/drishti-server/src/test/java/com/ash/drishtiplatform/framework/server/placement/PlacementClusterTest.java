@@ -232,7 +232,9 @@ class PlacementClusterTest {
             HttpResponse<byte[]> f = bytes(via, "/api/v1/sample/compute/streamed/70000", ArrowIpcWriter.ARROW);
             assertThat(f.body()).as(via).isEqualTo(streamed.body());
             assertThat(f.headers().firstValue("Cache-Control")).as(via).contains("no-store");
-            assertThat(f.headers().allValues("Vary").toString()).as(via).contains("Accept");
+            // Vary names header fields, compared without case (the container may merge and lower-case the names, as with its accept-encoding)
+            assertThat(java.util.Arrays.stream(String.join(",", f.headers().allValues("Vary")).split(",")).map(v -> v.trim().toLowerCase(java.util.Locale.ROOT)))
+                    .as(via).contains("accept");
         }
         // an answer that fails half way is broken off: the caller gets an error, never a valid shorter table; forwarded, a 503
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> bytes("b", "/api/v1/sample/compute/broken", ArrowIpcWriter.ARROW))

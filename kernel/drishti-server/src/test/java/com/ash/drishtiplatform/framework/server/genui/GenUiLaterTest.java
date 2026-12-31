@@ -96,7 +96,7 @@ class GenUiLaterTest {
                 publics.add(m.getName());
             }
         }
-        assertThat(publics).as("the board view only draws: review ScreenWire's raw-payload rule before it gains an event method").containsExactly("view");
+        assertThat(publics).as("the board view only draws (a board, or an application page): review ScreenWire's raw-payload rule before it gains an event method").containsExactlyInAnyOrder("view", "viewOf");
     }
 
     @Test

@@ -31,7 +31,8 @@ public final class ViewCopies {
     /** {@code v} with its title, panels and keys replaced and everything else as built. */
     public static ViewModel retouched(ViewModel v, ViewModel.TitleView title, List<ViewModel.PanelView> panels, List<ViewModel.KeyView> keys) {
         return new ViewModel(v.ref(), v.mnemonic(), title, v.strip(), panels, keys, v.provenance(), v.timings(), v.controls(), v.selects(), v.layout(),
-                v.contract(), v.phone(), v.datasets(), v.state(), v.maskReasons(), v.asOf(), v.historical(), v.args(), v.page(), v.overlays(), v.pageState(), v.submit());
+                v.contract(), v.phone(), v.datasets(), v.state(), v.maskReasons(), v.asOf(), v.historical(), v.args(), v.page(), v.overlays(), v.pageState(), v.submit(),
+                v.app(), v.on(), v.elements());
     }
 
     /** {@code v} with its panels replaced. */
@@ -52,11 +53,11 @@ public final class ViewCopies {
         return new ViewModel.Cell(c.label(), c.text(), tone, link, c.emphasis(), c.path(), c.ev(), c.set(), c.on(), c.masked(), c.sub(), c.route(), c.bar(), c.level(), c.icon());
     }
 
-    /** {@code pv} with its denial replaced and everything else as built (actions, notices, load, select, icon, landmark, interact, page clock, entry and source line included). */
+    /** {@code pv} with its denial replaced and everything else as built (actions, notices, load, select, icon, landmark, interact, page clock, entry, source line and scenario included). */
     public static ViewModel.PanelView withDenied(ViewModel.PanelView pv, String denied) {
         return new ViewModel.PanelView(pv.id(), pv.kind(), pv.title(), pv.code(), pv.key(), pv.area(), pv.inferred(), pv.explanation(), pv.data(),
                 pv.error(), pv.empty(), pv.span(), pv.height(), denied, pv.wire(), pv.refresh(), pv.form(), pv.provenance(), pv.compute(), pv.actions(),
-                pv.notices(), pv.load(), pv.select(), pv.icon(), pv.landmark(), pv.interact(), pv.asOf(), pv.entry(), pv.srcLine());
+                pv.notices(), pv.load(), pv.select(), pv.icon(), pv.landmark(), pv.interact(), pv.asOf(), pv.entry(), pv.srcLine(), pv.scenario());
     }
 
     /** {@code t} with other rows and everything else as built: the one place a table is copied for its rows. */

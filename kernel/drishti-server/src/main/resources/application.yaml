@@ -745,6 +745,7 @@ drishti:
       - POST /api/v1/genui/sandbox/bridge
       - POST /api/v1/genui/sandbox/confirm
       - POST /api/v1/genui/sandbox/bundles
+      - POST /api/v1/events/ticket       # a Drishti Events ticket: the console asks for the signed-in person (server to server); a token never mints one
       - PUT /api/v1/homes/me             # the caller's own start Home: a person's choice in the console
       - POST /api/v1/homes/state         # the person's Home layout state (what they moved, hid or collapsed): personal state, saved from the console
       - POST /api/v1/homes/admin/snapshot   # Role Homes: take the snapshot now (an administrator in the console)

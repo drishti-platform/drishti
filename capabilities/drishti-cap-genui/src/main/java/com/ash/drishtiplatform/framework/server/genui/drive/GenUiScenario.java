@@ -173,7 +173,7 @@ public final class GenUiScenario {
         if (verbs.size() > 1) {
             problems.add("step " + n + ": one verb a step (" + String.join(", ", verbs) + ")");
         }
-        if (verbs.isEmpty() && !s.containsKey("expect")) {
+        if (verbs.isEmpty() && !s.containsKey("expect") && s.keySet().stream().map(String::valueOf).allMatch(VERBS::containsKey)) {   // an unknown key is said once
             problems.add("step " + n + ": an empty step");
         }
     }

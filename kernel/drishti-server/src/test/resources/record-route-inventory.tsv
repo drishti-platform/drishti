@@ -129,6 +129,7 @@ GET /api/v1/admin/engines/host	admin	refused to everyone who is not an administr
 GET /api/v1/admin/engines/{id}/impact	admin	refused to everyone who is not an administrator; no row rule limits an administrator
 GET /api/v1/admin/engines/{id}/lifecycle	admin	refused to everyone who is not an administrator; no row rule limits an administrator
 GET /api/v1/admin/engines/{id}/template	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/events	admin	refused to everyone who is not an administrator; no row rule limits an administrator
 GET /api/v1/admin/feeds	admin	refused to everyone who is not an administrator; no row rule limits an administrator
 GET /api/v1/admin/health	admin	refused to everyone who is not an administrator; no row rule limits an administrator
 GET /api/v1/admin/hot	admin	refused to everyone who is not an administrator; no row rule limits an administrator
@@ -239,7 +240,11 @@ GET /api/v1/genui/boards	test	GenUiBoardViewTest.aBoardOverAKindShowsNothingToAP
 GET /api/v1/genui/boards/{id}	test	GenUiBoardViewTest.aBoardOverAKindShowsNothingToAPersonWithARowRuleOnIt: a board holds its text, never a row; its tables are read as the person who opens it
 GET /api/v1/genui/boards/{id}/version	own	the person's own boards; their tables are read as the live tables of the way "live table, its rows"
 GET /api/v1/genui/boards/{id}/view	test	GenUiBoardViewTest.aBoardOverAKindShowsNothingToAPersonWithARowRuleOnIt: a board holds its text, never a row; its tables are read as the person who opens it
+GET /api/v1/genui/elements	none	the offered Elements kinds: names, words and shapes, no row
+GET /api/v1/genui/elements/{kind}	none	the offered Elements kinds: names, words and shapes, no row
 GET /api/v1/genui/fragments/{library}/{name}	none	the library's parts
+GET /api/v1/genui/language	none	the card's facts (usable layers, offered kinds, AI on or off, limits, permission names): no record
+GET /api/v1/genui/sandbox/status	none	the code sandbox's status (on or off, its origin)
 GET /api/v1/health/live	none	that the server is alive
 GET /api/v1/homes	module	a Home's tables, tiles and facts come from the modules that declare them, each asked with the person
 GET /api/v1/homes/facts	module	a Home's tables, tiles and facts come from the modules that declare them, each asked with the person
@@ -507,8 +512,10 @@ POST /api/v1/compute/sandboxes/{id}/copy	own	the person's own sandboxes and requ
 POST /api/v1/embed/sign-in-window	none	embedding applications and their tokens
 POST /api/v1/embed/token	none	embedding applications and their tokens
 POST /api/v1/engines/{id}/output	test	PrincipalAccessModuleRowsTest.theRolesRuleAndTheModulesBothMustPass: an engine reads each kind with the person's row rule
+POST /api/v1/events/ticket	none	a ticket for the Drishti Events server: it names the person and the instance, never a record
 POST /api/v1/explain	module	the parts of a number come from the module or the pivot that computed it, asked as the person
 POST /api/v1/forms/check	none	checks the values in the request
+POST /api/v1/genui/apps/check	none	checks the text of an application folder: problems, names and hashes, no row
 POST /api/v1/genui/ask	test	GenUiAskTest.theToolsAnswerAsTheSignedInUserAndNoRowGoesToTheModel: the model reads tables as the person
 POST /api/v1/genui/boards	own	the person's own boards; their tables are read as the live tables of the way "live table, its rows"
 POST /api/v1/genui/boards/{id}/save	own	the person's own boards; their tables are read as the live tables of the way "live table, its rows"

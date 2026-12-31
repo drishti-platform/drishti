@@ -147,8 +147,9 @@ public final class ServerSourceGateway implements SourceGateway {
         }
         AsOf at = asOf(date);
         Map<EntityRef, EntityDocument> out = new java.util.LinkedHashMap<>();
-        com.ash.drishtiplatform.framework.engine.source.DocumentLayer layer = router.layer();   // write-back's corrections, as the router's reads
-        Map<String, com.ash.drishtiplatform.framework.engine.source.Overrides> laid = corrections(refs, at);
+        // write-back's corrections, as the router's reads (a gateway with no router, over given plugins only, has none)
+        com.ash.drishtiplatform.framework.engine.source.DocumentLayer layer = router == null ? null : router.layer();
+        Map<String, com.ash.drishtiplatform.framework.engine.source.Overrides> laid = router == null ? Map.of() : corrections(refs, at);
         for (EntityRef r : refs) {
             for (SourcePlugin p : plugins) {
                 Optional<EntityDocument> d;
@@ -158,7 +159,7 @@ public final class ServerSourceGateway implements SourceGateway {
                     d = Optional.empty();
                 }
                 if (d.isPresent()) {
-                    out.put(r, laid.get(r.kind()).has(r.id()) ? layer.apply(d.get(), at) : d.get());
+                    out.put(r, layer != null && laid.get(r.kind()).has(r.id()) ? layer.apply(d.get(), at) : d.get());
                     break;
                 }
             }

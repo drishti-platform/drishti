@@ -790,7 +790,7 @@ class GenUiSandboxBridgeTest {
         m.put("app", n);
         m.put("version", apps.approvedHash(n).substring(0, 32));
         String html = sandbox.frame(token(sandbox.mount(RIA, m, CONSOLE)), good()).body();
-        assertThat(html.split("</script>", -1)).as("config, vocabulary, bundle and the frame runtime: four elements").hasSize(5);
+        assertThat(html.split("</script>", -1)).as("config, vocabulary, bundle, the node builder and the frame runtime: five elements").hasSize(6);
         assertThat(html).doesNotContain("<!--").doesNotContain("\u2028").doesNotContain("\u2029").doesNotContain("<b>");
         int at = html.indexOf("id=\"drishti-bundle\" data-sha256=\"") + "id=\"drishti-bundle\" data-sha256=\"".length();
         String worker = PRELUDE + "\n;\n" + script;

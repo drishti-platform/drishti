@@ -73,6 +73,9 @@ class TokenScopeGuardTest {
         // a stream's ops are never a token's (a GET in token-never is refused, whatever the scopes)
         assertThat(scopes.check(List.of("read", "genui:use"), "GET", "/api/v1/genui/streams/s1/ops")).isEqualTo(TokenScopes.Verdict.NEVER);
         assertThat(scopes.check(List.of("genui:use"), "GET", "/api/v1/genui/language")).isEqualTo(TokenScopes.Verdict.ALLOWED);
+        assertThat(scopes.check(List.of("read"), "POST", "/api/v1/genui/apps/check")).as("the application check is a read POST: a person or a token")
+                .isEqualTo(TokenScopes.Verdict.ALLOWED);
+        assertThat(scopes.check(List.of("read", "genui:use"), "POST", "/api/v1/events/ticket")).as("an Events ticket is never a token's").isEqualTo(TokenScopes.Verdict.NEVER);
         for (String route : List.of("mount", "bridge", "confirm", "bundles")) {   // the code sandbox's four calls are a person's in the console
             assertThat(scopes.check(List.of("read", "genui:use"), "POST", "/api/v1/genui/sandbox/" + route)).as(route).isEqualTo(TokenScopes.Verdict.NEVER);
         }

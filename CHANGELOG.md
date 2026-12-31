@@ -96,6 +96,8 @@
   that declares no `playground:` keeps its `<MEASURE>PLAY` playgrounds for one more release, with a start-log warning. `open: latest` is the newest by the kind's date. Links a script draws
   follow the person's closed addresses, and a door gate that fails never breaks the console answer.
 - **A connector's detail says, per kind, whether search finds it** (`indexed`, from the plugin's own `SearchScope`).
+- **News stores with nothing loaded are healthy.** `gdelt-store` and `officialnews-store` declare `may-be-empty: true`: until their feeds
+  have run they are up and empty, not down, and searches are not marked partial.
 - **`news-feed-store` is on by default.** It reads the lake only, never the web, and starts with nothing loaded: until
   `feed run news-and-markets` has run it is healthy (`empty: nothing loaded yet`), searches are whole, and the committed snapshot
   answers (`DRISHTI_NEWS_FEED_ENABLED=false` turns it off). A lake store can say the same of itself with `may-be-empty: true`;

@@ -40,6 +40,7 @@ connectors:
     enabled: ${DRISHTI_LAKE_ENABLED:true}
     kinds: [event-country]
     settings:
+      may-be-empty: true            # nothing until the feed has run: healthy and empty
       layout:
         event-country: { search: true }
       lake: newslake

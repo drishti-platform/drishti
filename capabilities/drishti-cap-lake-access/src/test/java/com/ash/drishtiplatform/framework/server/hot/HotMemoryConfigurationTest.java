@@ -90,6 +90,65 @@ class HotMemoryConfigurationTest {
     }
 
     @Test
+    void theTickAndTheKeeperNeverRunAtTheSameTime() throws Exception {
+        java.util.concurrent.atomic.AtomicReference<java.time.Instant> now = new java.util.concurrent.atomic.AtomicReference<>(java.time.Instant.parse("2027-02-01T12:00:00Z"));
+        java.time.Clock clock = new java.time.Clock() {
+            @Override
+            public java.time.ZoneId getZone() {
+                return java.time.ZoneOffset.UTC;
+            }
+
+            @Override
+            public java.time.Clock withZone(java.time.ZoneId zone) {
+                return this;
+            }
+
+            @Override
+            public java.time.Instant instant() {
+                return now.get();
+            }
+        };
+        var executor = new com.ash.drishtiplatform.framework.jobs.run.RunExecutor(new com.ash.drishtiplatform.framework.jobs.run.RunJournal(tmp.resolve("jobs2"), "n1",
+                clock, java.time.Duration.ofDays(7)), com.ash.drishtiplatform.framework.jobs.run.JobSettings.DEFAULTS, clock).recover();
+        var jobs = new com.ash.drishtiplatform.framework.jobs.JobService(new com.ash.drishtiplatform.framework.jobs.JobService.Ports(() -> "n1", job -> true,
+                com.ash.drishtiplatform.framework.jobs.JobService.PauseLedger.inMemory(clock), (a, j, b, n, r) -> { }, null, d -> java.util.Optional.empty()),
+                executor, com.ash.drishtiplatform.framework.jobs.JobService.Budgets.DEFAULTS, clock).startWithoutThread();
+        java.util.concurrent.atomic.AtomicInteger inside = new java.util.concurrent.atomic.AtomicInteger();
+        java.util.concurrent.atomic.AtomicInteger most = new java.util.concurrent.atomic.AtomicInteger();
+        java.util.concurrent.atomic.AtomicInteger runs = new java.util.concurrent.atomic.AtomicInteger();
+        java.util.concurrent.CountDownLatch first = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.CountDownLatch release = new java.util.concurrent.CountDownLatch(1);
+        Runnable slow = () -> {
+            most.accumulateAndGet(inside.incrementAndGet(), Math::max);
+            runs.incrementAndGet();
+            first.countDown();
+            try {
+                release.await(10, java.util.concurrent.TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            inside.decrementAndGet();
+        };
+        org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(getClass());
+        try {
+            HotMemoryConfiguration.every(jobs, HotMemoryConfiguration.TICK, java.time.Duration.ofSeconds(30), "tick", slow, log);
+            HotMemoryConfiguration.every(jobs, HotMemoryConfiguration.KEEPER, java.time.Duration.ofSeconds(30), "keeper", slow, log);
+            now.set(now.get().plusSeconds(30));
+            jobs.tick();                                               // both due: one runs, the other waits for it
+            assertThat(first.await(10, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+            Thread.sleep(200);
+            assertThat(runs).as("the second waits while the first runs").hasValue(1);
+            release.countDown();
+            assertThat(jobs.awaitIdle(null, java.time.Duration.ofSeconds(10))).isTrue();
+            assertThat(runs).as("then it runs").hasValue(2);
+            assertThat(most).as("never both at once").hasValue(1);
+        } finally {
+            jobs.close();
+            executor.close();
+        }
+    }
+
+    @Test
     void aHotFolderOnTheDataTmpFolderIsRefusedAtStart() throws Exception {
         Files.createDirectories(tmp.resolve("tmp"));
         MockEnvironment env = new MockEnvironment().withProperty("drishti.data.dir", tmp.toString()).withProperty("drishti.hot.dir", tmp.resolve("tmp").toString());

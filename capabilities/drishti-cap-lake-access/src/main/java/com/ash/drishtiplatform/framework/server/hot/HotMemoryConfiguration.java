@@ -134,17 +134,22 @@ public class HotMemoryConfiguration {
     static final String TICK = "host/hot-tick";
     /** The job of the resident keeper's re-touch. */
     static final String KEEPER = "host/hot-keeper";
+    /** The tick and the keeper share this group, one run at a time, as they shared one timer thread. */
+    static final String GROUP = "hot-memory";
     /** The job of the daily warm-up. */
     static final String WARMUP = "host/hot-warmup";
 
     /**
      * A hot-memory chore as a Drishti Jobs job on every node: {@code period} after the last run ended (the first one period after the start), quiet
-     * in the journal; a failure is logged as before and the series goes on.
+     * in the journal, in the group {@link #GROUP} (at most one of the chores runs at a time; a due one waits); a failure is logged as before and
+     * the series goes on.
      */
     static String every(com.ash.drishtiplatform.framework.jobs.JobService jobs, String id, Duration period, String title, Runnable job, org.slf4j.Logger log) {
         jobs.register(com.ash.drishtiplatform.api.kernel.preview.JobDefinition.hostChore(id, title,
                 com.ash.drishtiplatform.api.kernel.preview.JobSchedule.every(period), com.ash.drishtiplatform.api.kernel.preview.JobDefinition.Target.host(id.substring(5)),
-                com.ash.drishtiplatform.api.kernel.preview.JobDefinition.Where.EVERY_NODE), ctx -> {
+                com.ash.drishtiplatform.api.kernel.preview.JobDefinition.Where.EVERY_NODE)
+                .concurrency(new com.ash.drishtiplatform.api.kernel.preview.JobDefinition.Concurrency(
+                        com.ash.drishtiplatform.api.kernel.preview.JobDefinition.Overlap.SKIP, GROUP, 1)), ctx -> {
                     try {
                         job.run();
                     } catch (RuntimeException e) {

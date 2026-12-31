@@ -116,7 +116,7 @@ def test_a_link_out_of_drishti_is_drawn_as_external_in_a_new_tab(client, monkeyp
     landing = (Path(__file__).resolve().parents[1] / "web" / "templates" / "landing.html").read_text(encoding="utf-8")
     for text in (top, landing):
         assert len(_re.findall(r'outside\(href\) %\} target="_blank" rel="noopener noreferrer"', text)) >= 1
-        assert "opens outside {{ PRODUCT }}" in text
+        assert _re.search(r"opens outside \{\{ (PRODUCT|SH\.brand\.product) \}\}", text)   # the top bar reads the brand from the shell model
 
 
 def test_the_page_model_carries_the_closed_addresses_for_script_drawn_links(client, backend, monkeypatch):

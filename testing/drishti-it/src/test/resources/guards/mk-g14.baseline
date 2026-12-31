@@ -77,8 +77,6 @@ capabilities/drishti-cap-pivot/src/main/java/com/ash/drishtiplatform/framework/s
 capabilities/drishti-cap-pivot/src/main/java/com/ash/drishtiplatform/framework/server/pivot/PivotLiveConfiguration.java : scheduled executor x1
 capabilities/drishti-cap-pivot/src/main/java/com/ash/drishtiplatform/framework/server/pivot/PivotScaleConfiguration.java : fixed rate or delay x1
 capabilities/drishti-cap-pivot/src/main/java/com/ash/drishtiplatform/framework/server/pivot/PivotScaleConfiguration.java : scheduled executor x1
-capabilities/drishti-cap-quality/src/main/java/com/ash/drishtiplatform/framework/server/quality/QualityConfiguration.java : fixed rate or delay x1
-capabilities/drishti-cap-quality/src/main/java/com/ash/drishtiplatform/framework/server/quality/QualityConfiguration.java : scheduled executor x1
 compute/drishti-compute/src/main/java/com/ash/drishtiplatform/framework/compute/ComputeService.java : Thread.sleep x1
 compute/drishti-compute/src/main/java/com/ash/drishtiplatform/framework/compute/reactive/Triggers.java : fixed rate or delay x1
 compute/drishti-compute/src/main/java/com/ash/drishtiplatform/framework/compute/reactive/samples/VectorSumEngine.java : Thread.sleep x1

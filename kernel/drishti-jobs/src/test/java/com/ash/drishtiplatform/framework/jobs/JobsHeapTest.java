@@ -55,7 +55,7 @@ class JobsHeapTest {
         RunExecutor executor = new RunExecutor(new RunJournal(dir.resolve("journal"), "n1", Clock.systemUTC(), Duration.ofDays(7)), JobSettings.DEFAULTS,
                 Clock.systemUTC()).recover();
         JobService jobs = new JobService(new JobService.Ports(() -> "n1", job -> true, JobService.PauseLedger.inMemory(Clock.systemUTC()), (a, j, b, n, r) -> { },
-                null, d -> Optional.empty()), executor, null, Clock.systemUTC()).startWithoutThread();
+                null), executor, null, Clock.systemUTC()).startWithoutThread();
         try {
             long before = used();
             for (int i = 0; i < 500; i++) {

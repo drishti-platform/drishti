@@ -102,7 +102,7 @@ class RunSchedulesTest {
         var executor = new com.ash.drishtiplatform.framework.jobs.run.RunExecutor(new com.ash.drishtiplatform.framework.jobs.run.RunJournal(data.resolve("jobs"),
                 "n1", fixed, Duration.ofDays(7)), com.ash.drishtiplatform.framework.jobs.run.JobSettings.DEFAULTS, fixed).recover();
         var jobs = new com.ash.drishtiplatform.framework.jobs.JobService(new com.ash.drishtiplatform.framework.jobs.JobService.Ports(() -> "n1", job -> false,
-                com.ash.drishtiplatform.framework.jobs.JobService.PauseLedger.inMemory(fixed), (a, j, b, n, r) -> { }, null, d -> Optional.empty()), executor,
+                com.ash.drishtiplatform.framework.jobs.JobService.PauseLedger.inMemory(fixed), (a, j, b, n, r) -> { }, null), executor,
                 null, fixed).startWithoutThread();
         try {
             schedules.start(jobs, Duration.ofSeconds(30));

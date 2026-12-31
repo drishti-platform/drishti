@@ -58,8 +58,7 @@ class ReportJobsTest {
     void theSweepIsAJobEveryTickAndStartsADueReport() throws Exception {
         Clock clock = Clock.fixed(Instant.parse("2027-02-01T12:00:00Z"), ZoneOffset.UTC);
         RunExecutor executor = new RunExecutor(new RunJournal(dir.resolve("jobs"), "n1", clock, Duration.ofDays(7)), JobSettings.DEFAULTS, clock).recover();
-        JobService jobs = new JobService(new JobService.Ports(() -> "n1", job -> false, JobService.PauseLedger.inMemory(clock), (a, j, b, n, r) -> { }, null,
-                d -> Optional.empty()), executor, JobService.Budgets.DEFAULTS, clock).startWithoutThread();
+        JobService jobs = new JobService(new JobService.Ports(() -> "n1", job -> false, JobService.PauseLedger.inMemory(clock), (a, j, b, n, r) -> { }, null), executor, JobService.Budgets.DEFAULTS, clock).startWithoutThread();
         FilePreferenceStore store = new FilePreferenceStore(dir.resolve("prefs"), 65_536, 50);
         ReportProperties props = new ReportProperties(true, dir.resolve("out").toString(), null, null, Duration.ofSeconds(45), null);
         ReportService reports = new ReportService(store, null, new com.ash.drishtiplatform.framework.engine.time.BusinessDates(
@@ -93,8 +92,7 @@ class ReportJobsTest {
         Clock clock = Clock.fixed(Instant.parse("2027-02-01T12:00:00Z"), ZoneOffset.UTC);
         ReportService off = new ReportService(null, null, null, null, QUIET, new ReportProperties(false, dir.toString(), null, null, null, null), false);
         RunExecutor executor = new RunExecutor(new RunJournal(dir.resolve("jobs"), "n1", clock, Duration.ofDays(7)), JobSettings.DEFAULTS, clock).recover();
-        JobService jobs = new JobService(new JobService.Ports(() -> "n1", job -> false, JobService.PauseLedger.inMemory(clock), (a, j, b, n, r) -> { }, null,
-                d -> Optional.empty()), executor, JobService.Budgets.DEFAULTS, clock).startWithoutThread();
+        JobService jobs = new JobService(new JobService.Ports(() -> "n1", job -> false, JobService.PauseLedger.inMemory(clock), (a, j, b, n, r) -> { }, null), executor, JobService.Budgets.DEFAULTS, clock).startWithoutThread();
         try {
             off.scheduleOn(jobs, true);
             new ReportService(null, null, null, null, QUIET, new ReportProperties(true, dir.toString(), null, null, null, null), false).scheduleOn(null, true);

@@ -110,8 +110,7 @@ class ReactiveScheduleJobsTest {
     void eachFireTicksTheConnectorWithItsInstantAndClosingRemovesTheJob() throws Exception {
         HandClock clock = new HandClock(Instant.parse("2027-02-01T12:00:00Z"));
         RunExecutor executor = new RunExecutor(new RunJournal(dir.resolve("jobs/journal"), "n1", clock, Duration.ofDays(7)), JobSettings.DEFAULTS, clock).recover();
-        JobService jobs = new JobService(new JobService.Ports(() -> "n1", job -> false, JobService.PauseLedger.inMemory(clock), (a, j, b, n, r) -> { }, null,
-                d -> Optional.empty()), executor, JobService.Budgets.DEFAULTS, clock).startWithoutThread();
+        JobService jobs = new JobService(new JobService.Ports(() -> "n1", job -> false, JobService.PauseLedger.inMemory(clock), (a, j, b, n, r) -> { }, null), executor, JobService.Budgets.DEFAULTS, clock).startWithoutThread();
         try {
             ReactiveHostImpl host = new ReactiveHostImpl(null, null, null, null, null, false, () -> jobs);
             List<Instant> ticks = new CopyOnWriteArrayList<>();

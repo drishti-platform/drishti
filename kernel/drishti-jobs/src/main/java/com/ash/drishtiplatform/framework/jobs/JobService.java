@@ -139,12 +139,6 @@ public final class JobService implements JobsAdmin, AutoCloseable {
         LocalDate businessDate(Instant at);
     }
 
-    /** Why a job is not active now (its module, engine or command switched off), in words; empty when active. */
-    @FunctionalInterface
-    public interface ActiveCheck {
-        Optional<String> notActive(JobDefinition job);
-    }
-
     /**
      * What the scheduler asks of its host.
      *
@@ -153,9 +147,8 @@ public final class JobService implements JobsAdmin, AutoCloseable {
      * @param pauses the pause ledger
      * @param audit  operator actions
      * @param dates  zone, calendars, business date
-     * @param active the switches
      */
-    public record Ports(Supplier<String> node, OwnerCheck owner, PauseLedger pauses, JobAudit audit, BusinessDates dates, ActiveCheck active) {}
+    public record Ports(Supplier<String> node, OwnerCheck owner, PauseLedger pauses, JobAudit audit, BusinessDates dates) {}
 
     /**
      * The node's budgets ({@code drishti.jobs.budget.io|heavy|worker}, {@code drishti.jobs.max-waiting}, {@code drishti.jobs.catch-up-stagger}):
@@ -250,11 +243,14 @@ public final class JobService implements JobsAdmin, AutoCloseable {
         final Instant started;
         final AtomicBoolean released = new AtomicBoolean();
         final AtomicBoolean cancel = new AtomicBoolean();
+        /** The entry whose running count holds this run: the one it fired under, or the entry that replaced it (guarded by the service). */
+        Entry countedOn;
 
         Active(String id, Fire fire, Instant started) {
             this.id = id;
             this.fire = fire;
             this.started = started;
+            this.countedOn = fire.entry();
         }
     }
 
@@ -313,7 +309,10 @@ public final class JobService implements JobsAdmin, AutoCloseable {
 
     // ------------------------------------------------------------------------------------------------------------ registration
 
-    /** The door a module gets: register, remove and read its own jobs only. */
+    /**
+     * The door a module would get: register, remove and read its own jobs only. Host only in this release: no kernel hands it to a module
+     * ({@code JobsSource} has no implementation); module schedules come from their manifest's engine triggers and feed refresh.
+     */
     public Jobs forModule(String module) {
         String prefix = module + "/";
         return new Jobs() {
@@ -380,17 +379,18 @@ public final class JobService implements JobsAdmin, AutoCloseable {
             Entry old = jobs.get(definition.id());
             Entry e = new Entry(definition, target, schedule, now);
             if (old != null) {
-                e.running = old.running;
                 e.lastStart = old.lastStart;
                 e.lastState = old.lastState;
                 e.lastDuration = old.lastDuration;
                 e.failuresInARow = old.failuresInARow;
                 e.lastFired = old.lastFired;
-                for (Active a : active.values()) {
-                    if (a.fire.entry() == old) {
-                        e.running = Math.max(e.running, 1);
+                for (Active a : active.values()) {                    // the runs in flight move to the new entry: they still count against overlap
+                    if (a.countedOn == old) {
+                        a.countedOn = e;
+                        e.running++;
                     }
                 }
+                old.running = 0;
             } else {
                 e.lastFired = lastKnownFire(definition.id());
             }
@@ -412,7 +412,7 @@ public final class JobService implements JobsAdmin, AutoCloseable {
         waitingForSlot.removeIf(f -> f.entry() == e);
         if (e.def.onDisable() == JobDefinition.OnDisable.CANCEL) {
             for (Active a : new ArrayList<>(active.values())) {
-                if (a.fire.entry() == e) {
+                if (a.countedOn == e) {
                     cancelActive(a, "system");
                 }
             }
@@ -420,8 +420,8 @@ public final class JobService implements JobsAdmin, AutoCloseable {
     }
 
     private Instant firstFire(Entry e, Instant now) {
-        if (e.schedule == null) {
-            return null;
+        if (e.schedule == null || !e.def.enabled()) {
+            return null;                                              // declared off: listed, never fired, no row a day (Run now is refused in words)
         }
         if (e.def.when().every() != null) {
             return now.plus(e.def.when().first() != null ? e.def.when().first() : e.def.when().every());
@@ -645,10 +645,6 @@ public final class JobService implements JobsAdmin, AutoCloseable {
         if (!"admin".equals(f.trigger())) {
             e.lastFired = f.scheduledFor();
         }
-        Optional<String> off = ports.active() == null ? Optional.empty() : ports.active().notActive(e.def);
-        if (off.isPresent()) {
-            return endWithoutRun(f, RunRecord.REFUSED, "not active: " + off.get(), now);
-        }
         if (!e.def.enabled()) {
             return endWithoutRun(f, RunRecord.REFUSED, "not active: the job is declared off", now);
         }
@@ -828,15 +824,9 @@ public final class JobService implements JobsAdmin, AutoCloseable {
             return;
         }
         active.remove(a.id);
-        Entry fired = a.fire.entry();
-        fired.running = Math.max(0, fired.running - 1);
-        take(fired, -1);                                              // the slot the fire took, by the definition it fired under
-        Entry e = jobs.get(fired.def.id());
-        if (e == null) {
-            e = fired;
-        } else if (e != fired) {                                      // replaced while it ran: the new entry carried this run's count
-            e.running = Math.max(0, e.running - 1);
-        }
+        take(a.fire.entry(), -1);                                     // the slot the fire took, by the definition it fired under
+        Entry e = a.countedOn;                                        // the entry that holds its count: never one registered after a remove
+        e.running = Math.max(0, e.running - 1);
         if (state != null) {
             e.lastState = state;
             e.lastDuration = Duration.between(a.started, now);
@@ -899,7 +889,7 @@ public final class JobService implements JobsAdmin, AutoCloseable {
     private void catchUp(List<Entry> entries, Instant now) {
         int k = (int) jobs.values().stream().filter(x -> x.catchUpAt != null).count();
         for (Entry e : entries) {
-            if (e.def.misfire() != JobDefinition.Misfire.RUN_ONCE || e.schedule == null || e.lastFired == null || e.def.when().every() != null
+            if (e.def.misfire() != JobDefinition.Misfire.RUN_ONCE || e.schedule == null || !e.def.enabled() || e.lastFired == null || e.def.when().every() != null
                     || e.catchUpAt != null) {
                 continue;
             }
@@ -1025,7 +1015,7 @@ public final class JobService implements JobsAdmin, AutoCloseable {
     /** The next fire on this node, empty when paused, not active, or not timed. */
     public synchronized Optional<Instant> next(String job) {
         Entry e = entry(job);
-        if (paused(e) || (ports.active() != null && ports.active().notActive(e.def).isPresent())) {
+        if (paused(e)) {
             return Optional.empty();
         }
         return Optional.ofNullable(e.next);
@@ -1055,10 +1045,9 @@ public final class JobService implements JobsAdmin, AutoCloseable {
     private JobView view(Entry e) {
         Instant now = clock.instant();
         Optional<PauseLedger.Pause> p = ports.pauses() == null ? Optional.empty() : ports.pauses().paused(e.def.id());
-        Optional<String> off = ports.active() == null ? Optional.empty() : ports.active().notActive(e.def);
-        String state = off.isPresent() || !e.def.enabled() ? "not active" : p.isPresent() ? "paused" : "active";
-        String why = off.orElse(!e.def.enabled() ? "the job is declared off"
-                : p.map(x -> "paused by " + x.by() + " at " + x.at() + (x.reason() == null || x.reason().isBlank() ? "" : ": " + x.reason())).orElse(""));
+        String state = !e.def.enabled() ? "not active" : p.isPresent() ? "paused" : "active";
+        String why = !e.def.enabled() ? "the job is declared off"
+                : p.map(x -> "paused by " + x.by() + " at " + x.at() + (x.reason() == null || x.reason().isBlank() ? "" : ": " + x.reason())).orElse("");
         return new JobView(e.def.id(), e.def.title(), e.def.module(), state, why, scheduleWords(e), e.next, e.lastStart,
                 e.running > 0 ? RunRecord.RUNNING : e.lastState, e.lastDuration, node(), health(e, now));
     }

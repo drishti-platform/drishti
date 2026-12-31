@@ -153,8 +153,7 @@ class DatasetRefresherTest {
             executor = new com.ash.drishtiplatform.framework.jobs.run.RunExecutor(new com.ash.drishtiplatform.framework.jobs.run.RunJournal(store.resolve("jobs"),
                     "n1", Clock.systemUTC(), Duration.ofDays(7)), com.ash.drishtiplatform.framework.jobs.run.JobSettings.DEFAULTS, Clock.systemUTC()).recover();
             jobs = new com.ash.drishtiplatform.framework.jobs.JobService(new com.ash.drishtiplatform.framework.jobs.JobService.Ports(() -> "n1", job -> true,
-                    com.ash.drishtiplatform.framework.jobs.JobService.PauseLedger.inMemory(Clock.systemUTC()), (a, j, b, n, r) -> { }, null,
-                    d -> java.util.Optional.empty()), executor, null, Clock.systemUTC()).start();
+                    com.ash.drishtiplatform.framework.jobs.JobService.PauseLedger.inMemory(Clock.systemUTC()), (a, j, b, n, r) -> { }, null), executor, null, Clock.systemUTC()).start();
         }
         return jobs;
     }

@@ -65,7 +65,7 @@ class HotMemoryConfigurationTest {
         var executor = new com.ash.drishtiplatform.framework.jobs.run.RunExecutor(new com.ash.drishtiplatform.framework.jobs.run.RunJournal(tmp.resolve("jobs"), "n1",
                 clock, java.time.Duration.ofDays(7)), com.ash.drishtiplatform.framework.jobs.run.JobSettings.DEFAULTS, clock).recover();
         var jobs = new com.ash.drishtiplatform.framework.jobs.JobService(new com.ash.drishtiplatform.framework.jobs.JobService.Ports(() -> "n1", job -> false,
-                com.ash.drishtiplatform.framework.jobs.JobService.PauseLedger.inMemory(clock), (a, j, b, n, r) -> { }, null, d -> java.util.Optional.empty()),
+                com.ash.drishtiplatform.framework.jobs.JobService.PauseLedger.inMemory(clock), (a, j, b, n, r) -> { }, null),
                 executor, com.ash.drishtiplatform.framework.jobs.JobService.Budgets.DEFAULTS, clock).startWithoutThread();
         MockEnvironment env = new MockEnvironment().withProperty("drishti.data.dir", tmp.toString()).withProperty("drishti.hot.resident.mode", "touch")
                 .withProperty("drishti.hot.warmup.at", "06:00").withProperty("drishti.hot.warmup.zone", "America/New_York");
@@ -111,7 +111,7 @@ class HotMemoryConfigurationTest {
         var executor = new com.ash.drishtiplatform.framework.jobs.run.RunExecutor(new com.ash.drishtiplatform.framework.jobs.run.RunJournal(tmp.resolve("jobs2"), "n1",
                 clock, java.time.Duration.ofDays(7)), com.ash.drishtiplatform.framework.jobs.run.JobSettings.DEFAULTS, clock).recover();
         var jobs = new com.ash.drishtiplatform.framework.jobs.JobService(new com.ash.drishtiplatform.framework.jobs.JobService.Ports(() -> "n1", job -> true,
-                com.ash.drishtiplatform.framework.jobs.JobService.PauseLedger.inMemory(clock), (a, j, b, n, r) -> { }, null, d -> java.util.Optional.empty()),
+                com.ash.drishtiplatform.framework.jobs.JobService.PauseLedger.inMemory(clock), (a, j, b, n, r) -> { }, null),
                 executor, com.ash.drishtiplatform.framework.jobs.JobService.Budgets.DEFAULTS, clock).startWithoutThread();
         java.util.concurrent.atomic.AtomicInteger inside = new java.util.concurrent.atomic.AtomicInteger();
         java.util.concurrent.atomic.AtomicInteger most = new java.util.concurrent.atomic.AtomicInteger();

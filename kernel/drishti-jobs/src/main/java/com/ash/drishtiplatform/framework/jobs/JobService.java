@@ -271,6 +271,9 @@ public final class JobService implements JobsAdmin, AutoCloseable {
     private volatile boolean started;
     private volatile boolean closed;
     private volatile Instant lastLook = Instant.EPOCH;
+    private final java.util.concurrent.atomic.AtomicLong looks = new java.util.concurrent.atomic.AtomicLong();
+    /** When the clock thread wakes next, while it sleeps (null otherwise); guarded by this. */
+    private Instant wakeAt;
     private Thread clockThread;
     /** The one-shots waiting on the clock ({@link #later}). */
     private final List<Later> laters = new ArrayList<>();
@@ -473,7 +476,9 @@ public final class JobService implements JobsAdmin, AutoCloseable {
         }
         Later l = new Later(clock.instant().plus(delay.isNegative() ? Duration.ZERO : delay), name, work);
         laters.add(l);
-        notifyAll();
+        if (wakeAt == null || l.due.isBefore(wakeAt)) {             // wake the clock only when it would sleep past this one (a re-armed timer often would not)
+            notifyAll();
+        }
         return () -> {
             synchronized (JobService.this) {
                 laters.remove(l);
@@ -512,6 +517,11 @@ public final class JobService implements JobsAdmin, AutoCloseable {
         return this;
     }
 
+    /** How many looks of the clock this scheduler has made (a measure of its cost under load). */
+    long looks() {
+        return looks.get();
+    }
+
     private void loop() {
         while (!closed) {
             try {
@@ -520,7 +530,12 @@ public final class JobService implements JobsAdmin, AutoCloseable {
                     Instant soonest = soonest();
                     long ms = soonest == null ? LOOK_AT_LEAST_EVERY.toMillis()
                             : Math.max(1, Math.min(LOOK_AT_LEAST_EVERY.toMillis(), Duration.between(clock.instant(), soonest).toMillis()));
-                    wait(ms);
+                    wakeAt = clock.instant().plusMillis(ms);
+                    try {
+                        wait(ms);
+                    } finally {
+                        wakeAt = null;
+                    }
                 }
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
@@ -552,6 +567,7 @@ public final class JobService implements JobsAdmin, AutoCloseable {
     public synchronized void tick() {
         Instant now = clock.instant();
         lastLook = now;
+        looks.incrementAndGet();
         for (Active a : new ArrayList<>(active.values())) {
             if (!a.id.startsWith("q-")) {
                 executor.journal().get(a.id).filter(RunRecord::finished).ifPresent(r -> finished(a, r.state(), now));

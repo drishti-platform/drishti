@@ -130,4 +130,59 @@ class JobsSchedulerTest {
         assertThat(jobs.list()).isEmpty();
         assertThat(sched.isShutdown()).isTrue();
     }
+
+    /**
+     * The reactive coalescer's pattern under a burst: each event cancels its key's timer and arms a new one. With 60 jobs registered, a burst
+     * of N events through the scheduler is measured against a plain scheduled pool: events a second, the clock's looks, and the delay from
+     * the burst's last event to its one fire. The numbers are printed; the bounds only catch a scheduler that falls far behind.
+     */
+    @Test
+    void aBurstOfRearmedOneShotsLikeTheCoalescersFiresOnceSoonAfterTheLastEvent() throws Exception {
+        for (int i = 0; i < 60; i++) {
+            jobs.register(com.ash.drishtiplatform.api.kernel.preview.JobDefinition.hostChore("host/load-" + i, null,
+                    com.ash.drishtiplatform.api.kernel.preview.JobSchedule.every(Duration.ofMinutes(5)),
+                    com.ash.drishtiplatform.api.kernel.preview.JobDefinition.Target.host("load"),
+                    com.ash.drishtiplatform.api.kernel.preview.JobDefinition.Where.EVERY_NODE),
+                    ctx -> com.ash.drishtiplatform.api.kernel.preview.JobResult.ok(""));
+        }
+        int n = 20_000;
+        java.util.concurrent.ScheduledExecutorService plain = Executors.newScheduledThreadPool(2);
+        try {
+            long[] old = burst(plain, n);
+            long looksBefore = jobs.looks();
+            long[] now = burst(sched, n);
+            long looks = jobs.looks() - looksBefore;
+            System.out.printf("coalescer burst of %d: scheduled pool %d events/s, fire %d ms after the last; Drishti Jobs %d events/s, fire %d ms after"
+                    + " the last, %d looks of the clock%n", n, old[0], old[1], now[0], now[1], looks);
+            assertThat(now[0]).as("events a second through the scheduler").isGreaterThan(5_000);
+            assertThat(now[1]).as("ms from the last event to the fire (quiet 50 ms)").isLessThan(1_000);
+        } finally {
+            plain.shutdownNow();
+        }
+    }
+
+    /** One key re-armed n times, 50 ms quiet: answers {events a second, ms from the last event to the one fire}. */
+    private static long[] burst(java.util.concurrent.ScheduledExecutorService s, int n) throws InterruptedException {
+        AtomicInteger fires = new AtomicInteger();
+        CountDownLatch fired = new CountDownLatch(1);
+        long[] firedAt = new long[1];
+        Runnable fire = () -> {
+            firedAt[0] = System.nanoTime();
+            fires.incrementAndGet();
+            fired.countDown();
+        };
+        ScheduledFuture<?> timer = null;
+        long t0 = System.nanoTime();
+        for (int i = 0; i < n; i++) {
+            if (timer != null) {
+                timer.cancel(false);
+            }
+            timer = s.schedule(fire, 50, TimeUnit.MILLISECONDS);
+        }
+        long last = System.nanoTime();
+        assertThat(fired.await(10, TimeUnit.SECONDS)).isTrue();
+        Thread.sleep(100);
+        assertThat(fires).as("one fire for the burst").hasValue(1);
+        return new long[] {n * 1_000_000_000L / Math.max(1, last - t0), (firedAt[0] - last) / 1_000_000};
+    }
 }

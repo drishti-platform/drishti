@@ -886,7 +886,7 @@ public final class EngineHost implements AutoCloseable {
                     }
                     out.add(e.id() + ": hosted (its file came with a module)");
                 } else if (f == null && had) {
-                    unschedule(e.id());                                  // its schedule triggers go with it (fix U1)
+                    unschedule(e.id());                                  // its schedule triggers go with it
                     h.shutdown("");
                     board.unregister(e.id());
                     all.put(e.id(), hosted(configured(e, switches), null));
@@ -1030,7 +1030,7 @@ public final class EngineHost implements AutoCloseable {
         }
     }
 
-    /** Stops every schedule trigger of an engine (its engine is shut down or replaced; fix U1). */
+    /** Stops every schedule trigger of an engine (its engine is shut down or replaced). */
     private void unschedule(String engine) {
         ScheduleTriggers st = ports.triggers();
         if (st != null) {

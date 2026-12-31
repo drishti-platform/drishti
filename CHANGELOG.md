@@ -41,6 +41,16 @@
   A module's source is refused to any limited reader of its kinds (row rule, limited role, node grants); the built-in source applies a row
   rule itself and refuses a reader limited by node grants alone. Any `desktop:` value, or a contract that does not parse, keeps the kind or
   column on the server. One grant in flight a person. The audit line's scope is cut to 100 characters and can never pose as a field of the line.
+- **Browser analytics for previews, the console's side (preview, off as shipped).** New console setting `elements.analytics.enabled`
+  (`DRISHTI_ELEMENTS_ANALYTICS`, default `false`). On, and with the server's `drishti.desktop.analytics.enabled` on, `GET /api/elements/analytics`
+  hands a page the analytics worker's address, the vendored kernel's address and SHA-256 (held equal to its `.sha256` file) and the server's
+  desktop policy for that person, asked per request (no module `browser.wasm` file is offered yet: none is served). The analytics
+  worker, the third response allowed to compile WebAssembly, gets the second form of the worker policy: static files and `/api/v1/desktop/` only, no other API route. The console forwards the worker's
+  `POST /api/v1/desktop/estimates` and `POST /api/v1/desktop/grants` to the server as the signed-in person (naming the console as the surface,
+  which the server requires) and streams the answer back as sent: never held whole, never compressed (`no-transform`), `no-store`; a server
+  failure that is not a desktop answer reaches the worker in fixed words. A module's `browser.wasm` rows are read and checked from the module
+  part the server hands the console, never from the module's files. Every figure the worker answers
+  is a preview; the server computes risk, and server VaR is unchanged.
 - **Service actions and published reads.** An action contract may name a service handler (`handler:`) instead of a form; its inputs are
   typed (`secret` and `records` among them) and every call runs one pipeline in `GenUiActions`: offered to the person, inputs against the
   declaration, the handler's checks as the person, the server's words and a single-use confirmation (`POST /api/v1/genui/actions/{id}/confirm`,

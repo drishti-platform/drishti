@@ -320,7 +320,7 @@ public final class DiskCache implements AutoCloseable {
     }
 
     private void scheduleReset(LocalTime at, ZoneId zone, Clock clock) {
-        if (scheduler instanceof com.ash.drishtiplatform.framework.common.sources.DailyScheduler daily) {
+        if (scheduler instanceof DailyScheduler daily) {
             try {
                 resetJob = daily.daily("daily clearing of its disk cache", at, zone, () -> {
                     if (!closed) {

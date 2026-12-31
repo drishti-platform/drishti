@@ -29,6 +29,7 @@ import com.ash.drishtiplatform.framework.server.security.TokenVerifier;
 import com.ash.drishtiplatform.framework.server.tables.TablesService;
 import com.ash.drishtiplatform.framework.tables.catalog.PersonalTables;
 import com.ash.drishtiplatform.framework.tables.yaml.TableYaml;
+import com.ash.drishtiplatform.tools.codec.Hashes;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -41,9 +42,7 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.security.MessageDigest;
 import java.util.ArrayList;
-import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -593,11 +592,7 @@ class GenUiSandboxBridgeRulesTest {
         }
         ObjectNode files = JSON.createObjectNode();
         m.forEach((k, v) -> {
-            try {
-                files.put(k, HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(v)));
-            } catch (java.security.NoSuchAlgorithmException e) {
-                throw new IllegalStateException(e);
-            }
+            files.put(k, Hashes.sha256Hex(v));
         });
         ObjectNode manifest = JSON.createObjectNode();
         manifest.put("contract", "1.0");

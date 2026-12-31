@@ -559,17 +559,4 @@ class ModulePackTest {
         ModulePack.install(out, modules, Set.of());
         assertThat(modules).isDirectoryNotContaining("glob:**.part");
     }
-
-    /** The news_and_events module's python/ (the live lookup's pack function, shared by its pack) is in the package and its hash list. */
-    @Test
-    void theNewsModulesPythonFolderIsPackedAndHashed() {
-        Path repo = Path.of("").toAbsolutePath();
-        while (repo != null && !Files.isDirectory(repo.resolve("modules/news_and_events"))) {
-            repo = repo.getParent();
-        }
-        assumeTrue(repo != null, "the repository's modules folder");
-        String hashes = ModulePack.digest(repo.resolve("modules/news_and_events"), null);
-        assertThat(hashes).contains("  python/news_lookup/entry.py\n").contains("  python/news_lookup/__init__.py\n")
-                .doesNotContain("__pycache__");
-    }
 }

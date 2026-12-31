@@ -183,10 +183,17 @@ class WebGetTest {
 
     @Test
     void aPacksCodeGetsTheStatusTypeAndBodyWithAnHonestUserAgent() throws Exception {
-        Map<String, Object> a = get("/ok?q=1");
+        com.ash.drishtiplatform.framework.common.Branding was = com.ash.drishtiplatform.framework.common.Branding.current();
+        Map<String, Object> a;
+        try {
+            com.ash.drishtiplatform.framework.common.Branding.install(new com.ash.drishtiplatform.framework.common.Branding("Acme Risk", null, null, null, null));
+            a = get("/ok?q=1");
+        } finally {
+            com.ash.drishtiplatform.framework.common.Branding.install(was);
+        }
         assertThat(a.get("status")).isEqualTo(200);
         assertThat(a.get("type")).isEqualTo("application/json");
-        assertThat(body(a)).contains("\"path\":\"/ok\"").contains("Drishti lookup");
+        assertThat(body(a)).contains("\"path\":\"/ok\"").contains("Acme Risk lookup (internal)");   // the product as configured
         assertThat(audit).singleElement().asString().contains("pack:news-and-markets web.get quotes host=127.0.0.1; status=200")
                 .doesNotContain("q=1").doesNotContain("path");                // never the query or the body
     }

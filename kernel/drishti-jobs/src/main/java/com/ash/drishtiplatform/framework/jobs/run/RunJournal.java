@@ -43,7 +43,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * The run journal (the Jobs design's JSONL journal; plans' s16-run-record note): one JSON row per state change of a run, under
+ * The run journal: one JSON row per state change of a run, under
  * {@code <data>/jobs/journal/<yyyy-mm>/<node>.jsonl}. <b>One writer per file:</b> a node appends only to its own file (appends from two nodes to
  * one file are not safe on a shared NFS or EFS folder: there is no atomic append across clients), and every node reads every file of the month
  * folders together, so a run started on one node is read, and asked to stop, from any other. A half-written last line is left for the next read.
@@ -78,7 +78,7 @@ public final class RunJournal {
     private final String file;
     private final Clock clock;
     private final Duration keep;
-    private final Object lock = new Object();
+    private final java.util.concurrent.locks.ReentrantLock lock = new java.util.concurrent.locks.ReentrantLock();   // file work under it: a lock, never a monitor
     private final Map<Path, Long> offsets = new HashMap<>();
     private final Map<String, RunRecord> runs = new LinkedHashMap<>();
     private final Map<String, Instant> seen = new HashMap<>();
@@ -130,7 +130,8 @@ public final class RunJournal {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
-        synchronized (lock) {
+        lock.lock();
+        try {
             Path f = root.resolve(month(at)).resolve(file);
             try {
                 Files.createDirectories(f.getParent());
@@ -144,6 +145,8 @@ public final class RunJournal {
                 throw new UncheckedIOException("the run journal cannot be written (" + f + ")", e);
             }
             refresh();
+        } finally {
+            lock.unlock();
         }
     }
 
@@ -155,7 +158,8 @@ public final class RunJournal {
 
     /** Reads every node's new rows of the months still kept (each file from where the last read stopped). */
     public void refresh() {
-        synchronized (lock) {
+        lock.lock();
+        try {
             for (Path dir : months()) {
                 List<Path> files;
                 try (Stream<Path> s = Files.list(dir)) {
@@ -167,6 +171,8 @@ public final class RunJournal {
                     read(f);
                 }
             }
+        } finally {
+            lock.unlock();
         }
     }
 
@@ -267,22 +273,28 @@ public final class RunJournal {
      * {@link #STOPPED_AFTER} and it has not ended. Empty when no such run is kept.
      */
     public java.util.Optional<RunRecord> get(String runId) {
-        synchronized (lock) {
+        lock.lock();
+        try {
             RunRecord r = runs.get(runId);
             return r == null ? java.util.Optional.empty() : java.util.Optional.of(view(r));
+        } finally {
+            lock.unlock();
         }
     }
 
     /** The runs that match, as read now, newest first. */
     public List<RunRecord> list(Predicate<RunRecord> which, int limit) {
         List<RunRecord> out = new ArrayList<>();
-        synchronized (lock) {
+        lock.lock();
+        try {
             for (RunRecord r : runs.values()) {
                 RunRecord v = view(r);
                 if (which.test(v)) {
                     out.add(v);
                 }
             }
+        } finally {
+            lock.unlock();
         }
         out.sort(Comparator.comparing(RunRecord::queued, Comparator.nullsLast(Comparator.naturalOrder())).reversed()
                 .thenComparing(RunRecord::runId, Comparator.reverseOrder()));
@@ -301,8 +313,11 @@ public final class RunJournal {
 
     /** When a node last wrote a row, or null. */
     public Instant lastSeen(String node) {
-        synchronized (lock) {
+        lock.lock();
+        try {
             return seen.get(node);
+        } finally {
+            lock.unlock();
         }
     }
 
@@ -324,7 +339,8 @@ public final class RunJournal {
     public int prune() {
         Instant edge = clock.instant().minus(keep);
         int n = 0;
-        synchronized (lock) {
+        lock.lock();
+        try {
             var it = runs.values().iterator();
             while (it.hasNext()) {
                 RunRecord r = it.next();
@@ -352,6 +368,8 @@ public final class RunJournal {
                     LOG.debug("run journal folder not listed now: {}", e.getClass().getSimpleName());
                 }
             }
+        } finally {
+            lock.unlock();
         }
         return n;
     }

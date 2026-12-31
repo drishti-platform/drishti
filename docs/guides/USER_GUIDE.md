@@ -108,7 +108,7 @@ head (kept for you on the server) switches between the layouts your Home offers 
 | Role | What leads the page |
 |---|---|
 | Market data | the biggest moves in standard deviations, by asset class, the USD curve, the data checks, freshness by table |
-| Economist | freshness of the public sources by table, and (when the economy tables are served) indicators, the calendar and headlines |
+| Economist | freshness of the public sources by table, and (when the economy tables are served) indicators, the calendar and headlines; quick list `FCST`, `MACRO`, `LABR`, `ECON`, `NEWS`, `LOADS` |
 | Administrator | nodes, engines and modules, sources and loads, exceptions, the approvals and alerts waiting for you |
 | Operations | the 14-day load state by table, today's loads, exceptions, health, engines and modules |
 

@@ -34,7 +34,7 @@ import java.util.concurrent.FutureTask;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
-import com.ash.drishtiplatform.framework.common.sources.DailyScheduler;
+import com.ash.drishtiplatform.framework.diskcache.DailyScheduler;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;

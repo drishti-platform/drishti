@@ -17,6 +17,10 @@
 
 ## 2.9.11.i16 (unreleased)
 
+- **Live lookup and jobs follow the platform's one ways.** `GET /api/v1/lookup` gives each lookup connector's health as Admin -> Health
+  does (its state, then its own check through the one bounded guard). The lookup's User-Agent and its refusal of an unmanaged lake name
+  the product from `drishti.branding`. The run journal's file work runs under a lock, not a monitor. The live lookup's checks of the
+  shipped news module moved to the modules' own test project.
 - **Example application: access review.** `examples/apps/access-review` holds a brief, a frozen plan, three pages written through the
   GenUI kit's build loop and their scenarios, on the kernel's published user contracts; `yardstick/` holds hand-written pages of the same
   application. A test compiles both with the kernel's contracts and holds the built pages to the plan.
@@ -182,6 +186,9 @@
 
 ## 2.9.11.i15 (unreleased; tag `v2.9.11.i_15`)
 
+- **Messages name the product as configured.** The Events answers and the refusal when write-back corrections cannot be read take the name
+  from `drishti.branding`. The Admin Health line for Events also answers `status`, `reasons` and `checkedAt`, and the approvals kept for
+  "How this view was built" are bounded in bytes.
 - **Built on Drishti AI 0.10.3**, which is built on the Drishti API 1.3.0, so `build sdk` finds every artifact the SDK's poms name.
 - **Help, Keys and commands lists every key and command word.** Search Help, Close the Help beside the work and six command words were
   missing; the page is now part of `docs generate`.
@@ -201,7 +208,7 @@
 - **Admin, BI settings and BI usage answer an administrator where Rupaka is not installed.** The page says the module is not installed or is
   switched off, instead of refusing for a power nobody there can hold.
 - **The module cards of Help are a finger tall on a phone.**
-- **Drishti Elements 5.1.0.** The vendored release tree is 5.1.0 (commit 2e25b4a5, prepared; the release cut checks it against the tag), with the
+- **Drishti Elements 5.1.0.** The vendored release tree is 5.1.0 (commit 2e25b4a5; it differs from the tag `v5.1.0` only in documents, one test and a list of checks), with the
   render folder, the pinned paths and drishti-insight moved with it; a module is built for `elements: '>=5.1 <6'`.
 - **The generated path's ladder covers controls and header actions.** An `el.select`, `el.multiselect`, `el.switch`, `el.button-group`,
   `el.date`, `el.date-range` or `el.tree-picker` panel that writes only a control's options (and at most one bind, or a change that only sets
@@ -463,34 +470,6 @@
 - **Drishti Kalpana Studio is a distribution** (`--distribution kalpana-studio`): GenUI on (`drishti.genui.enabled`, still overridden by
   `DRISHTI_GENUI_ENABLED`), the reference_data module, AI left as it ships (off; Ask also needs `drishti.ai.enabled`). A distribution may now
   name the feature `genui`.
-- **The server no longer fetches news or quotes: the two Java connectors are removed.** The `news` and `yfinance` plugins (and the
-  packs' connectors `news`, `yfinance` and `us-equities-prices`) are gone; headlines, quotes and prices are worked out only by the
-  Python sources of the feeds (`tools/loaders/news/headlines.py`, `quotes.py`) and read from the lake by the packs' stores. What
-  changes for a user: **a name or a ticker outside the feed's list is "not held" until it is added to the feed's scope**
-  (`feed run news-and-markets -- --scope TSLA,NEWS-Bitcoin`; `feed run yahoo-prices -- --scope TSLA`); before, a switched-on connector
-  answered any name when the page opened. Offline mode's plugin list is now `feed`. The settings `DRISHTI_NEWS_ENABLED` and
-  `DRISHTI_YFINANCE_ENABLED` are gone (`DRISHTI_NEWS_FEED_ENABLED` turns on the store over what the feed loaded;
-  `DRISHTI_US_EQUITIES_PRICES_ENABLED` now turns on the price store); the feeds' `options.server`, `--server` and `--token-file` are
-  gone with them. A site that kept its own `config/connectors/news.yaml`, `yfinance.yaml` or `us-equities-prices.yaml` deletes
-  them. The ids, settings and rules of the two sources are documented with the loaders (`tools/loaders/news/README.md`).
-
-- **Quotes, headlines and prices are read from the lake the feed loads.** The news-and-markets pack has a second store,
-  `news-feed-store`, over `newslake` (`news/news`, `news/quote`: what `feed run news-and-markets` loads), asked before `news-store`
-  (the committed snapshot in the demo lake); the us-equities pack has `us-equities-price-store` over `capitalmarket`
-  (`us-equities/price-history`: what `feed run yahoo-prices` loads). Both are off as shipped (`DRISHTI_NEWS_FEED_ENABLED`,
-  `DRISHTI_US_EQUITIES_PRICES_ENABLED`). The two lake files hold the three tables. The settings of the Python sources (address,
-  edition, limits, other names, benchmark) moved from the packs' connector templates into the feed files: `options.news` and
-  `options.quotes` of `config/feeds/news-and-markets.yaml`, `options.quotes` of `config/feeds/yahoo-prices.yaml`.
-
-- **News and quotes are worked out in Python.** The headlines of a name (Google News RSS) and the quote and price history of a symbol
-  (Yahoo Finance's chart endpoint) now have Python sources, `tools/loaders/news/headlines.py` and `quotes.py`, with one shared reader
-  (`webread.py`: time and size limits, retries on 429 and 5xx, a small cache, `health()`). They give the documents the
-  news-and-markets and us-equities packs have always had, field for field: the five steps of the headlines (relevance, sources, order,
-  duplicates, limit), the quote, its history, and the returns, volatility, drawdown, beta and correlation. `feed run news-and-markets`,
-  `feed run yahoo-prices` and `testdata capture-market` use them directly, so they start no server and need no built jar for the
-  fetch; `DRISHTI_NEWS_URL` and `DRISHTI_YFINANCE_URL` name a mirror. `--server URL` still asks a running server's connectors.
-  The tests run against local stand-ins for both sites, and check every figure of the committed snapshot (20 quotes, 71 headline
-  documents) against what the Python rules give.
 - **A graceful shutdown no longer restarts a connector it has just stopped.** The connector retry pass stops as soon as the shutdown begins: no further due connector is started, a lost connector is not restarted, and a connector being stopped at shutdown skips its drain wait (no new read arrives then). The audit write of such a restart no longer fails at shutdown with an ERROR (`ClosedByInterruptException`).
 - **A search with no data never offers a date the business-date check refuses.** `noData.latestDate` is at most business today (`drishti.business-date.today`, else the clock's today, rolled back to a business day): data stamped after it gives way to the newest held date on or before it; when the sources cannot list their dates, business today itself; when they hold nothing on or before it, no date is offered.
 - **Readiness waits for the connectors still starting.** `/actuator/health/readiness` is DOWN while a connector waits for a module's class or is being started or restarted (a read of its kinds then finds no source), for at most `drishti.node.readiness.connectors-wait-seconds` (120) after the start; `drishti.node.readiness.connectors` (true) switches the gate off. Admin Health carries `ready`, `readyWaitingFor` and `connectorsStarting`. A page read during the restart of a connector whose file names no kinds (a samples connector) waits for it, as for a connector of the kind.
@@ -520,6 +499,10 @@
   person (`/playgrounds`), never a word search.
 - **Kernel page words.** `HEALTH`, `LOADS [kind]`, `FEEDS`, `ALERTS`, `APPROVALS` and `MODULES` open their pages; they are what the Homes' panels,
   cards and alerts run, so those open for every module's Home. No pack or module may take them.
+  **Upgrading:** a site pack that uses one of these six words as its own mnemonic stops loading ("pack '<name>' defines the mnemonic
+  '<word>', which is a reserved command word (...): choose another"): rename the mnemonic before you upgrade.
+- **The Economist Home's quick list is `FCST`, `MACRO` and `LABR`** (economic forecasts, macro indicators, labour), in place of `WEO`,
+  `FRED` and `ECO`.
 - **A Home's layout never loses its shape.** When an area of a layout has nothing to show, a neighbour whose edge it matches takes its place, else
   its cells stay empty: every area stays a rectangle and the layout always draws (before, the Banking quant Home's wall layout was refused).
 - **A live table the person may not read says so.** A module's menu entry to a live table (Trade blotter) answers "not available to you: ask
@@ -540,13 +523,6 @@
   Lake's loaders stop with a typed error naming the cap when one line of an input passes it (`LAKE_ARCHIVE_MAX_LINE_MB`,
   `source.archive.max-line-mb` in a load file). The table preview's `.gz` samples are held to the expansion caps too, and a feed tar's
   members share the archive's counts.
-- **A graceful shutdown no longer restarts a connector it has just stopped.** The connector retry pass stops as soon as the shutdown begins: no further due connector is started, a lost connector is not restarted, and a connector being stopped at shutdown skips its drain wait (no new read arrives then). The audit write of such a restart no longer fails at shutdown with an ERROR (`ClosedByInterruptException`).
-- **A search with no data never offers a date the business-date check refuses.** `noData.latestDate` is at most business today (`drishti.business-date.today`, else the clock's today, rolled back to a business day): data stamped after it gives way to the newest held date on or before it; when the sources cannot list their dates, business today itself; when they hold nothing on or before it, no date is offered.
-- **Readiness waits for the connectors still starting.** `/actuator/health/readiness` is DOWN while a connector waits for a module's class or is being started or restarted (a read of its kinds then finds no source), for at most `drishti.node.readiness.connectors-wait-seconds` (120) after the start; `drishti.node.readiness.connectors` (true) switches the gate off. Admin Health carries `ready`, `readyWaitingFor` and `connectorsStarting`. A page read during the restart of a connector whose file names no kinds (a samples connector) waits for it, as for a connector of the kind.
-- **`doctor --acceptance --wait` waits for the server to be ready before any check reads data.** It polls Health's `ready` (with the token secret), else `/actuator/health/readiness`; a server still not ready at the end of the wait is one `[FAIL] ready` naming what it waits for.
-- **`lake demo-all` hands its settings to every step.** The `lake demo` and `lake build` steps it starts get the same settings files (`--settings`, `--app`, `--profile`), never the default `~/drishti-envs/dev.ini`.
-- **`lake demo --as-of today` ends on the fixed business today when one is set.** `DRISHTI_BUSINESS_TODAY`, else `drishti.business-date.today` of the settings, as the server reads them; neither set: the New York clock's today, as before.
-- **`lake demo --add-testdata FOLDER|MODULE` builds several modules' test data together.** Repeatable; the framework's test data (or `--testdata`) stays and each added folder's datasets join it, each read from its own folder. A module id names an installed module's `testdata/`. Snapshots are written on every date of the lake; a dated dataset is merged only with the same business dates, and a dataset that fills the same pack, kind and connector twice is refused. An added module that is not installed brings its packs and lake files from beside its test data (`<module>/packs`, `<module>/lakes`): the build reads a copy of the lake folder with them, never the site's folder. `lake demo --add-testdata genomics` builds Genomics' `genomicslake` and `genomics-showcase` with the framework's demo data.
 
 ## 2.9.11.i14 (2026-12-30; tag `v2.9.11.i_14`)
 

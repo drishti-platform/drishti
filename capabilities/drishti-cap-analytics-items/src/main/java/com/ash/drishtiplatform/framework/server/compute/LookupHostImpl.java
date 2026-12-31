@@ -111,9 +111,10 @@ final class LookupHostImpl implements LookupHost {
             if (t.rows() < 1) {
                 return row;
             }
+            com.ash.drishtiplatform.api.engine.Columns cells = t.columns();          // the first row's cells, read in place (no column copied)
             t.schema().columns().forEach(c -> {
-                String[] v = t.texts(c.name());
-                row.put(c.name(), v == null || v.length == 0 || v[0] == null ? "" : v[0]);
+                String v = cells.text(c.name(), 0);
+                row.put(c.name(), v == null ? "" : v);
             });
             return row;
         }
@@ -135,7 +136,7 @@ final class LookupHostImpl implements LookupHost {
                 return Optional.of("lake " + lake + " is not configured (config/lakes/" + lake + ".yaml)");
             }
             if (!l.get().managed()) {
-                return Optional.of("lake " + lake + " is not managed: Drishti does not write to it");
+                return Optional.of("lake " + lake + " is not managed: " + com.ash.drishtiplatform.framework.common.Branding.name("the server") + " does not write to it");
             }
             return l.get().table(domain, kind).isPresent() ? Optional.empty()
                     : Optional.of("lake " + lake + " has no entry " + domain + "." + kind + " (config/lakes/" + lake + ".yaml)");

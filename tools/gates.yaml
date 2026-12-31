@@ -69,9 +69,9 @@ merge:
     run: python3 -m pytest -q -rs -p no:cacheprovider -m static tools/test_domain_boundary.py
     paths: ["**/*.java", "**/*.py", "**/*.js", "**/*.html", "**/*.yaml", "**/*.md"]
     heavy: quick
-  # the rules on the Java code and the server jar (seconds each, no server, no container); the static gate is Python only and does not run them
+  # the rules on the Java code and the server jar (seconds each, no server, no container): the whole drishti-it module, as the drill's java gate runs it
   - name: java-rules
-    run: ./mvnw -B -o -Dmaven.repo.local="$DRISHTI_LOCAL_MAVEN_REPO" test -pl :drishti-it -Ddrishti.exec.jar="$PWD/lib/drishti-server-exec.jar" -Dtest='*Guard*Test,*Rules*Test,Microkernel*Test,KernelNames*Test,No*Test,*Bounded*Test,ServerJarHoldsNoModuleTest,HostAppIsThinAssemblyTest,EngineHostBindingOnlyTest,ConnectionDisciplineTest,AggregationOwnerTest,LicenseHeaderTest,SourceFileSizeTest'
+    run: ./mvnw -B -o -Dmaven.repo.local="$DRISHTI_LOCAL_MAVEN_REPO" test -pl :drishti-it -Ddrishti.exec.jar="$PWD/lib/drishti-server-exec.jar"
     needs: java jar env:DRISHTI_LOCAL_MAVEN_REPO
     paths: ["**/*.java", "**/pom.xml", "lib/*.jar"]
     heavy: slot

@@ -22,10 +22,6 @@ import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.identity.SwitchLedger;
 import com.ash.drishtiplatform.framework.jobs.JobService;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -187,11 +183,6 @@ public class JobsAdminController {
         if (job.length() <= MAX_NAME) {
             return job;
         }
-        try {
-            byte[] d = MessageDigest.getInstance("SHA-256").digest(job.getBytes(StandardCharsets.UTF_8));
-            return job.substring(0, MAX_NAME - 9) + "~" + HexFormat.of().formatHex(d, 0, 4);
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
+        return job.substring(0, MAX_NAME - 9) + "~" + com.ash.drishtiplatform.tools.codec.Hashes.sha256Hex(job).substring(0, 8);
     }
 }

@@ -168,7 +168,11 @@ class SourceRegistryCloseTest {
         assertThat(IN_RETRY.await(10, TimeUnit.SECONDS)).as("a retry pass is under way").isTrue();
         Thread closer = new Thread(r::close);
         closer.start();
-        Thread.sleep(300);                                            // close() has begun and waits for the pass
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        while (closer.getState() != Thread.State.TIMED_WAITING && System.nanoTime() < deadline) {
+            Thread.onSpinWait();                                      // close() has begun once it waits for the pass
+        }
+        assertThat(closer.getState()).as("close() waits for the pass").isEqualTo(Thread.State.TIMED_WAITING);
         RELEASE.countDown();
         closer.join(10_000);
         assertThat(closer.isAlive()).isFalse();

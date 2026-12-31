@@ -62,7 +62,10 @@ public final class WebGet implements FunctionSource {
     static final Duration REQUEST = Duration.ofSeconds(4);
     static final Duration FIRST_PAUSE = Duration.ofMinutes(15);
     static final Duration LONGEST_PAUSE = Duration.ofHours(2);
-    static final String USER_AGENT = "Drishti lookup (internal)";
+    /** The User-Agent of every call: the product's name as configured (drishti.branding), then "lookup (internal)". */
+    static String userAgent() {
+        return (com.ash.drishtiplatform.framework.common.Branding.name("") + " lookup (internal)").strip();
+    }
     private static final ObjectMapper JSON = new ObjectMapper();
 
     /** One source a pack's connector may reach: its hosts, its limits on this node and the largest answer. */
@@ -411,15 +414,16 @@ public final class WebGet implements FunctionSource {
         }
     }
 
-    /** The JVM's HTTP client: no redirect followed, no cookie, the given proxy selector, the fixed time limits. */
+    /** The JVM's HTTP client (started where every Drishti client is): no redirect followed, no cookie, the given proxy selector, the fixed time limits. */
     static Transport http(ProxySelector proxy) {
-        HttpClient.Builder b = HttpClient.newBuilder().connectTimeout(CONNECT).followRedirects(HttpClient.Redirect.NEVER);
+        HttpClient.Builder b = com.ash.drishtiplatform.api.pluginkit.DrishtiTools.httpBuilder((com.ash.drishtiplatform.tools.net.ProxySettings) null)
+                .connectTimeout(CONNECT).followRedirects(HttpClient.Redirect.NEVER);
         if (proxy != null) {
             b.proxy(proxy);
         }
         HttpClient client = b.build();
         return (uri, accept, maxBytes) -> {
-            HttpRequest req = HttpRequest.newBuilder(uri).timeout(REQUEST).header("User-Agent", USER_AGENT).header("Accept", accept).GET().build();
+            HttpRequest req = HttpRequest.newBuilder(uri).timeout(REQUEST).header("User-Agent", userAgent()).header("Accept", accept).GET().build();
             HttpResponse<InputStream> r = client.send(req, HttpResponse.BodyHandlers.ofInputStream());
             byte[] body = readWithin(r.body(), maxBytes, REQUEST);
             if (body.length > maxBytes) {

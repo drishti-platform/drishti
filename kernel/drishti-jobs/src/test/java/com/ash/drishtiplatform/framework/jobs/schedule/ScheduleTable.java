@@ -20,12 +20,10 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
-import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -88,17 +86,13 @@ final class ScheduleTable {
 
     /** A list of fires in one line: how many, the first, the last, and a digest of all (so a difference names where to look). */
     static String digest(List<Instant> fires) {
-        try {
-            MessageDigest md = MessageDigest.getInstance("SHA-256");
-            for (Instant i : fires) {
-                md.update(Long.toString(i.getEpochSecond()).getBytes(StandardCharsets.US_ASCII));
-                md.update((byte) ',');
-            }
-            return fires.size() + " " + (fires.isEmpty() ? "-" : fires.getFirst()) + " " + (fires.isEmpty() ? "-" : fires.getLast()) + " "
-                    + HexFormat.of().formatHex(md.digest(), 0, 12);
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
+        MessageDigest md = com.ash.drishtiplatform.tools.codec.Hashes.sha256();
+        for (Instant i : fires) {
+            md.update(Long.toString(i.getEpochSecond()).getBytes(StandardCharsets.US_ASCII));
+            md.update((byte) ',');
         }
+        return fires.size() + " " + (fires.isEmpty() ? "-" : fires.getFirst()) + " " + (fires.isEmpty() ? "-" : fires.getLast()) + " "
+                + com.ash.drishtiplatform.tools.codec.Hashes.hex(md).substring(0, 24);
     }
 
     static String key(String... parts) {

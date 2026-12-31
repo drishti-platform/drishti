@@ -17,6 +17,8 @@
 
 ## 2.9.11.i15 (unreleased; tag `v2.9.11.i_15`)
 
+- **A console started before its server says so again.** Until the server first answers, a browser gets a waiting page that reloads by
+  itself, instead of the bare text `SANDBOX-503`.
 - **A connector that stays down no longer makes the server unready.** Readiness waits only for connectors starting for the first time or on
   new settings; the retries of a failed or lost connector leave it ready, and Admin Health lists that connector as failing.
 - **Legal-entity contracts match the screens.** The `JURISDICTION` field of bank legal entities and GLEIF entities is data, not a link, and

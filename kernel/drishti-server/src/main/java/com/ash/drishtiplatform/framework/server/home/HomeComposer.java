@@ -385,37 +385,18 @@ public final class HomeComposer {
         picture.forEach(r -> grid.add(r.trim().split("\\s+")));
         java.util.LinkedHashSet<String> gone = new java.util.LinkedHashSet<>();
         grid.forEach(r -> { for (String c : r) { if (droppedAreas.contains(c) && !aliveAreas.contains(c)) { gone.add(c); } } });
-        for (String a : gone) {
-            int[] box = box(grid, a);
-            String into = null;
-            boolean wholeRows = box[1] == 0 && java.util.stream.IntStream.rangeClosed(box[0], box[2]).allMatch(r -> box[3] == grid.get(r).length - 1);
-            for (int[] side : wholeRows ? new int[0][] : new int[][] {{0, -1}, {0, 1}, {-1, 0}, {1, 0}}) {   // whole rows of its own: the rows go
-                int r = side[0] < 0 ? box[0] - 1 : side[0] > 0 ? box[2] + 1 : box[0];
-                int c = side[1] < 0 ? box[1] - 1 : side[1] > 0 ? box[3] + 1 : box[1];
-                if (r < 0 || r >= grid.size() || c < 0 || c >= grid.get(r).length) {
-                    continue;
-                }
-                String n = grid.get(r)[c];
-                if (".".equals(n) || gone.contains(n)) {                     // an emptied area still to go takes nothing
-                    continue;
-                }
-                int[] nb = box(grid, n);
-                boolean fits = side[1] != 0 ? nb[0] == box[0] && nb[2] == box[2] : nb[1] == box[1] && nb[3] == box[3];
-                if (fits) {
-                    into = n;
-                    break;
-                }
-            }
-            if (into == null && !wholeRows && byRows(grid, box, gone)) {
-                continue;
-            }
-            String fill = into == null ? "." : into;
-            for (int r = box[0]; r <= box[2]; r++) {
-                for (int c = box[1]; c <= box[3]; c++) {
-                    grid.get(r)[c] = fill;
+        // an emptied area with no neighbour yet waits: once another emptied area beside it is taken, the one that took it may match
+        boolean taken = true;
+        while (taken) {
+            taken = false;
+            for (var it = gone.iterator(); it.hasNext();) {
+                if (take(grid, it.next(), gone)) {
+                    it.remove();
+                    taken = true;
                 }
             }
         }
+        gone.forEach(a -> fill(grid, box(grid, a), "."));
         List<String> out = new ArrayList<>();
         for (String[] r : grid) {
             if (java.util.Arrays.stream(r).anyMatch(c -> !".".equals(c))) {
@@ -423,6 +404,41 @@ public final class HomeComposer {
             }
         }
         return out;
+    }
+
+    /** One emptied area given to a neighbour (its whole rows left out, else a matching edge, else row by row); false when none can take it yet. */
+    private static boolean take(List<String[]> grid, String a, java.util.Set<String> gone) {
+        int[] box = box(grid, a);
+        boolean wholeRows = box[1] == 0 && java.util.stream.IntStream.rangeClosed(box[0], box[2]).allMatch(r -> box[3] == grid.get(r).length - 1);
+        if (wholeRows) {                                                     // whole rows of its own: the rows go
+            fill(grid, box, ".");
+            return true;
+        }
+        for (int[] side : new int[][] {{0, -1}, {0, 1}, {-1, 0}, {1, 0}}) {
+            int r = side[0] < 0 ? box[0] - 1 : side[0] > 0 ? box[2] + 1 : box[0];
+            int c = side[1] < 0 ? box[1] - 1 : side[1] > 0 ? box[3] + 1 : box[1];
+            if (r < 0 || r >= grid.size() || c < 0 || c >= grid.get(r).length) {
+                continue;
+            }
+            String n = grid.get(r)[c];
+            if (".".equals(n) || gone.contains(n)) {                         // an emptied area still to go takes nothing
+                continue;
+            }
+            int[] nb = box(grid, n);
+            if (side[1] != 0 ? nb[0] == box[0] && nb[2] == box[2] : nb[1] == box[1] && nb[3] == box[3]) {
+                fill(grid, box, n);
+                return true;
+            }
+        }
+        return byRows(grid, box, gone);
+    }
+
+    private static void fill(List<String[]> grid, int[] box, String name) {
+        for (int r = box[0]; r <= box[2]; r++) {
+            for (int c = box[1]; c <= box[3]; c++) {
+                grid.get(r)[c] = name;
+            }
+        }
     }
 
     /** Each row of an emptied area taken by its neighbour in that row (before, else after), kept only when every area is still a rectangle. */

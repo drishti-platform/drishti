@@ -494,6 +494,8 @@ def check(t: Target, e: dict, res: Resolver) -> dict:
             return done("refused", f"HTTP {status}: {re.sub(r'<[^>]+>', ' ', text)[:140]}")
         if status == 404 and "genui" in e["source"].lower():       # GenUI's controllers are mounted only when drishti.genui.enabled (and drishti.ai.enabled): off by default
             return done("not served", "HTTP 404: GenUI is switched off here (drishti.genui.enabled), its routes are not mounted")
+        if status == 404 and e["path"] == "/api/elements/python":    # Python in the browser is off as shipped: its table answers 404 while the switch is off
+            return done("not served", "HTTP 404: Python in the browser is switched off here (off as shipped)")
         if NOT_MOUNTED.search(text) and status == 404 and (e["path"].startswith(("/embed", "/m/")) or e["source"].startswith("modules/")):
             return done("not served", f"HTTP 404: the route is not mounted here (embedding or a module that is not installed)")
         if status == 404 and NOT_MOUNTED.search(text) and BI_PREFIX.search(text):     # the BI product's API is the rupaka module's: where it is not installed the server has no such route

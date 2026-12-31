@@ -17,6 +17,9 @@
 
 ## 2.9.11.i15 (unreleased; tag `v2.9.11.i_15`)
 
+- **Built on Drishti AI 0.10.3**, which is built on the Drishti API 1.3.0, so `build sdk` finds every artifact the SDK's poms name.
+- **Help, Keys and commands lists every key and command word.** Search Help, Close the Help beside the work and six command words were
+  missing; the page is now part of `docs generate`.
 - **Every Module SDK folder has a README.** `build sdk` writes `<home>/sdk/README.md` with what the folder holds and how to use it, with or
   without `--framework`.
 - **The world economy Sutras of politics and society declare the newest Rachana level.** The six generated Sutras read 1.12; their content

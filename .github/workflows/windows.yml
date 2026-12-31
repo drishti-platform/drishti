@@ -32,7 +32,7 @@ jobs:
       LAKE_TAG: v0.11.3
       MATH_TAG: v0.4.0
       API_TAG: v1.3.0
-      AI_TAG: v0.10.2
+      AI_TAG: v0.10.3
       ENGINES_TAG: v0.7.1        # drishti-platform-engines (the platform engines)
     defaults:
       run: { shell: pwsh }

@@ -110,7 +110,7 @@
     <maven-compiler-plugin.version>3.16.0</maven-compiler-plugin.version>
     <maven-resources-plugin.version>3.5.0</maven-resources-plugin.version>
     <!-- Drishti AI (github.com/drishti-platform/drishti-ai): the API the server compiles against; the implementation jar is an optional add-on -->
-    <drishti.ai.version>0.10.2</drishti.ai.version>
+    <drishti.ai.version>0.10.3</drishti.ai.version>
     <!-- Drishti Engine (github.com/drishti-platform/drishti-engine, docs/architecture/ENGINES_IN_DRISHTI.md): engine-api and engine-host, the
          server's own, shared with every engine JAR of <home>/lib/engines; provided in each module (the exec jar carries them). the released tag v0.1.3 (every artefact and engine-api 0.1.3: the split ends). -->
     <!-- Drishti API (github.com/drishti-platform/drishti-api): ONE version for the whole extension API: drishti-api (plugin/connector SPI), drishti-kernel-api

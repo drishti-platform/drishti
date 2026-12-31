@@ -48,7 +48,7 @@ A file is **JSON Lines**: one JSON object per line, one line per record, `UPPER_
 | `ENTITY_ID` | id | required |  |
 | `NAME` | text | required |  |
 | `LEI` | text | required |  |
-| `JURISDICTION` | id | required | `jurisdiction` |
+| `JURISDICTION` | id | required |  |
 | `REGULATOR` | text | optional |  |
 | `DESKS` | record list | leave out: Drishti computes it |  |
 | `BOOKS` | record list | leave out: Drishti computes it |  |

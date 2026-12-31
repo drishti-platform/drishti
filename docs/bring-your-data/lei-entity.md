@@ -49,7 +49,7 @@ A file is **JSON Lines**: one JSON object per line, one line per record, `UPPER_
 | `NAME` | text | required |  |
 | `OTHER_NAMES` | record list | optional |  |
 | `LEGAL_FORM` | text | required |  |
-| `JURISDICTION` | id | optional | `jurisdiction` |
+| `JURISDICTION` | id | optional |  |
 | `LEI_COUNTRY` | id | required | `lei-country` |
 | `COUNTRY_NAME` | text | required |  |
 | `LEGAL_ADDRESS` | text | required |  |

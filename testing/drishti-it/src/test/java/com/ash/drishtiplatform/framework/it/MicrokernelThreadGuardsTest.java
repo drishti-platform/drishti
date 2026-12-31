@@ -93,14 +93,27 @@ class MicrokernelThreadGuardsTest {
     }
 
     /**
-     * MK-G14: Drishti Jobs is the one scheduler. No private clock (a scheduled executor, a {@code Timer}, {@code @Scheduled}, a
-     * {@code TaskScheduler}, a fixed-rate or fixed-delay task) and no sleep loop ({@code Thread.sleep}, a {@code TimeUnit} sleep,
-     * {@code parkNanos}) outside {@code kernel/drishti-jobs}. Counted per file, so one more sleep in a file is a new violation; a clock that
-     * moves onto Jobs deletes its line.
+     * A connector's periodic task through its own {@code SourceContext.scheduler()} is not a private clock: the host backs that scheduler with
+     * Drishti Jobs (a period of 30 s or more is a job row). A call counts as one when its receiver is {@code <name>.scheduler()} and the file
+     * declares {@code <name>} as a {@code SourceContext}; any other receiver (a scheduled executor of the file's own) still counts.
      */
-    @Test
-    void g14NoPrivateClockOutsideJobs() {
-        Map<String, Pattern> kinds = Map.of(
+    static final Pattern CONTEXT_SCHEDULER_CALL = Pattern.compile("\\b(\\w+)\\s*\\.\\s*scheduler\\s*\\(\\s*\\)\\s*\\.\\s*(scheduleAtFixedRate|scheduleWithFixedDelay)\\s*\\(");
+
+    /** The file with its calls on a connector context's Jobs-backed scheduler renamed out of the guard's reach, every other call kept. */
+    static GuardSources.Source withoutContextSchedulerCalls(GuardSources.Source s) {
+        java.util.regex.Matcher m = CONTEXT_SCHEDULER_CALL.matcher(s.code());
+        StringBuilder out = new StringBuilder();
+        while (m.find()) {
+            boolean context = Pattern.compile("\\bSourceContext\\s+" + Pattern.quote(m.group(1)) + "\\b").matcher(s.code()).find();
+            String call = m.group();
+            m.appendReplacement(out, java.util.regex.Matcher.quoteReplacement(context ? call.replace(m.group(2), "jobsTimed") : call));
+        }
+        m.appendTail(out);
+        return new GuardSources.Source(s.rel(), out.toString());
+    }
+
+    static Map<String, Pattern> g14Kinds() {
+        return Map.of(
                 "Thread.sleep", Pattern.compile("\\bThread\\s*\\.\\s*sleep\\s*\\("),
                 "TimeUnit sleep", Pattern.compile("\\bTimeUnit\\s*\\.\\s*\\w+\\s*\\.\\s*sleep\\s*\\("),
                 "parkNanos", Pattern.compile("\\bparkNanos\\s*\\("),
@@ -110,7 +123,33 @@ class MicrokernelThreadGuardsTest {
                 "@Scheduled", Pattern.compile("@(?:Scheduled|EnableScheduling)\\b"),
                 "TaskScheduler", Pattern.compile("\\b(?:ThreadPoolTaskScheduler|TaskScheduler)\\b"),
                 "cron parser", Pattern.compile("\\b(?:CronExpression|CronTrigger)\\b"));
-        Set<String> found = GuardSources.hits(GuardSources.main(r -> true), kinds, r -> r.startsWith("kernel/drishti-jobs/"));
+    }
+
+    @Test
+    void g14CountsAPrivateSchedulerButNotAConnectorsJobsBackedOne() {
+        GuardSources.Source allowed = new GuardSources.Source("plugins/x/src/main/java/A.java",
+                "class A { private SourceContext ctx; void start(SourceContext ctx) { ctx.scheduler().scheduleWithFixedDelay(this::scan, 1, 1, SECONDS); } }");
+        GuardSources.Source own = new GuardSources.Source("plugins/x/src/main/java/B.java",
+                "class B { ScheduledExecutorService ex = Executors.newScheduledThreadPool(1); void go() { ex.scheduleAtFixedRate(this::scan, 1, 1, SECONDS); } }");
+        GuardSources.Source notAContext = new GuardSources.Source("plugins/x/src/main/java/C.java",
+                "class C { Holder ctx; void go() { ctx.scheduler().scheduleAtFixedRate(this::scan, 1, 1, SECONDS); } }");
+        Set<String> found = GuardSources.hits(List.of(allowed, own, notAContext).stream().map(MicrokernelThreadGuardsTest::withoutContextSchedulerCalls).toList(),
+                g14Kinds(), r -> false);
+        assertThat(found).containsExactlyInAnyOrder("plugins/x/src/main/java/B.java : scheduled executor x1", "plugins/x/src/main/java/B.java : fixed rate or delay x1",
+                "plugins/x/src/main/java/C.java : fixed rate or delay x1");
+    }
+
+    /**
+     * MK-G14: Drishti Jobs is the one scheduler. No private clock (a scheduled executor, a {@code Timer}, {@code @Scheduled}, a
+     * {@code TaskScheduler}, a fixed-rate or fixed-delay task) and no sleep loop ({@code Thread.sleep}, a {@code TimeUnit} sleep,
+     * {@code parkNanos}) outside {@code kernel/drishti-jobs}. Counted per file, so one more sleep in a file is a new violation; a clock that
+     * moves onto Jobs deletes its line.
+     */
+    @Test
+    void g14NoPrivateClockOutsideJobs() {
+        Map<String, Pattern> kinds = g14Kinds();
+        Set<String> found = GuardSources.hits(GuardSources.main(r -> true).stream().map(MicrokernelThreadGuardsTest::withoutContextSchedulerCalls).toList(), kinds,
+                r -> r.startsWith("kernel/drishti-jobs/"));
         GuardBaseline.check("mk-g14", "Drishti Jobs is the one scheduler: no private clock (scheduled executor, Timer, @Scheduled, TaskScheduler, fixed-rate or fixed-delay task), no cron parser of its own (CronExpression, CronTrigger: Schedules reads every schedule text) and no sleep loop (Thread.sleep, TimeUnit sleep, parkNanos) outside kernel/drishti-jobs, counted per file", found);
     }
 }

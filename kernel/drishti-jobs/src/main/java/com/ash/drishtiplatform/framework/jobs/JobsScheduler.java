@@ -34,6 +34,7 @@ import java.util.concurrent.FutureTask;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
+import com.ash.drishtiplatform.framework.common.sources.DailyScheduler;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -48,7 +49,7 @@ import org.slf4j.LoggerFactory;
  * given pool (platform threads: a first run may load classes), as before. As with a scheduled executor, a periodic task that throws runs
  * no more (the run fails and the job goes, said in the log).
  */
-public final class JobsScheduler extends AbstractExecutorService implements ScheduledExecutorService {
+public final class JobsScheduler extends AbstractExecutorService implements ScheduledExecutorService, DailyScheduler {
 
     private static final Logger LOG = LoggerFactory.getLogger(JobsScheduler.class);
     /** Periods from this long have a job row on the Jobs page. */
@@ -197,10 +198,15 @@ public final class JobsScheduler extends AbstractExecutorService implements Sche
         live.add(t);
         Duration d = Duration.ofNanos(Math.max(0, unit.toNanos(delay)));
         t.due = Instant.now().plus(d);
-        t.wait = jobs.later(d, "source-" + owner, () -> {
-            t.runOnce();
+        try {
+            t.wait = jobs.later(d, "source-" + owner, () -> {
+                t.runOnce();
+                live.remove(t);
+            });
+        } catch (RejectedExecutionException stopping) {
             live.remove(t);
-        });
+            throw stopping;                                   // as a shut-down executor answers: the caller handles it inline
+        }
         return t;
     }
 
@@ -234,24 +240,50 @@ public final class JobsScheduler extends AbstractExecutorService implements Sche
                     .concurrency(new JobDefinition.Concurrency(JobDefinition.Overlap.SKIP, GROUP, GROUP_MAX)),
                     ctx -> t.runOnce() ? JobResult.ok("") : JobResult.failed("the task failed or was cancelled: it runs no more"));
         } else {
-            arm(t, Instant.now().plus(first), every, fixedRate);
+            arm(t, Instant.now().plus(first), every, fixedRate, false);
         }
         return t;
     }
 
+    /** A daily task: the job {@code host/source-<owner>-<n>} at {@code at} in {@code zone} (seconds kept), its work on the pool. */
+    @Override
+    public AutoCloseable daily(String what, java.time.LocalTime at, java.time.ZoneId zone, Runnable work) {
+        open();
+        Task<Object> t = new Task<>(() -> {
+            work.run();
+            return null;
+        }, true);
+        live.add(t);
+        String id = "host/source-" + owner + "-" + counter.incrementAndGet();
+        t.job = id;
+        jobs.register(JobDefinition.hostChore(id, "Connector " + owner + ": " + what,
+                JobSchedule.at(at.getSecond() + " " + at.getMinute() + " " + at.getHour() + " * * *", zone),
+                JobDefinition.Target.host("source-" + owner), JobDefinition.Where.EVERY_NODE)
+                .concurrency(new JobDefinition.Concurrency(JobDefinition.Overlap.SKIP, GROUP, GROUP_MAX)),
+                ctx -> t.runOnce() ? JobResult.ok("") : JobResult.failed("the task failed or was cancelled: it runs no more"));
+        return () -> t.cancel(false);
+    }
+
     /** A short period: one timer wait after another (from the start of the last run at a fixed rate, from its end at a fixed delay). */
-    private void arm(Task<Object> t, Instant at, Duration every, boolean fixedRate) {
+    private void arm(Task<Object> t, Instant at, Duration every, boolean fixedRate, boolean again) {
         if (t.cancelled || shut) {
             return;
         }
         t.due = at;
-        t.wait = jobs.later(Duration.between(Instant.now(), at), "source-" + owner, () -> {
-            Instant started = Instant.now();
-            if (t.runOnce()) {
-                Instant next = fixedRate ? at.plus(every) : Instant.now().plus(every);
-                arm(t, fixedRate && next.isBefore(started) ? Instant.now() : next, every, fixedRate);
-            }
-        });
+        try {
+            t.wait = jobs.later(Duration.between(Instant.now(), at), "source-" + owner, () -> {
+                Instant started = Instant.now();
+                if (t.runOnce()) {
+                    Instant next = fixedRate ? at.plus(every) : Instant.now().plus(every);
+                    arm(t, fixedRate && next.isBefore(started) ? Instant.now() : next, every, fixedRate, true);
+                }
+            });
+        } catch (RejectedExecutionException stopping) {
+            live.remove(t);
+            if (!again) {
+                throw stopping;                                       // the first arm answers as a shut-down executor does
+            }                                                         // a later one: the node's scheduler is closing, the series ends quietly
+        }
     }
 
     @Override

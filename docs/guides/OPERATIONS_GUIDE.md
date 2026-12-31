@@ -3030,7 +3030,7 @@ its outside clock: the lake build, `lake maintain --once`, data feeds (`feed run
 | `host/memory-lake-<table>` | an in-memory table's refill by its `every` or `cron` | the node that owns the table's store |
 | `host/lake-maintenance-<name>`, `host/lake-maintenance-schedules` | lake maintenance schedules (16.2) | the node that owns the schedules |
 | `host/inbox-purge`, `host/collab-purge`, `host/access-log-prune`, `host/edit-log-retention`, `host/upload-retention`, `host/artifact-prune`, `host/quality-housekeeping`, `host/genui-board-sweep`, `host/design-sweep` | retention and clean-up | each node |
-| `host/source-<connector>-<n>` | a connector's own refresh or rescan of 30 s or more (shorter ones and one-off waits use the scheduler's timer and have no row) | each node that runs the connector |
+| `host/source-<connector>-<n>` | a connector's own refresh or rescan of 30 s or more, or the daily clearing of its disk cache (shorter ones and one-off waits use the scheduler's timer and have no row) | each node that runs the connector |
 
 **The jobs API.** `GET /api/v1/admin/jobs` (administrators only) lists this node's jobs with their schedule, next fire, last run and state;
 `GET /api/v1/admin/jobs/{module}/{name}` shows one with its runs. `POST …/{module}/{name}/run` runs it now, `…/pause` and `…/resume` stop and

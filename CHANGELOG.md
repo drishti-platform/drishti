@@ -41,6 +41,10 @@
 - **A lens the lens list leaves out is a warning in the doors check.** The site's `drishti.lenses` or the distribution's lens list wins: a lens
   of a module that is on which the list leaves out is not offered (as before), and `drishti.py doors` lists it under warnings
   (`warning: hidden by the lens list ...`), never as a red; `doctor --acceptance` shows it as a warning line. Name the lens in the list to offer it.
+- **A listed lens without its module is a warning, not an error.** A lens named in `drishti.lenses` or a distribution's list whose module is
+  not installed or is switched off is not offered and is one plain WARN line in the log and on Admin → Health ("Lens sa_cva_py is listed but its
+  module is not installed", or "... switched off"); Health stays green and the doors check lists it under warnings. A lens nothing knows (no
+  module declares it, no lens file, not named like a module) stays an ERROR and a red line, as before.
 - **`PLAY <MEASURE>` opens any module's playground.** A plugin route declares `playground: <MEASURE>` (or a list); a module's older word
   `<MEASURE>PLAY` (`CVAPLAY`, `CCRPLAY`) declares its measure and stays its alias. `PLAY` with nothing to open lists the playgrounds open to the
   person (`/playgrounds`), never a word search.

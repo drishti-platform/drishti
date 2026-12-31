@@ -434,6 +434,9 @@ def hidden_lenses(t: Table, dist: dict, secret: bool) -> None:
     source = f"drishti.lenses (distribution {did})" if did and not dist.get("all") else "drishti.lenses"
     for name in ((dist.get("lenses") or {}).get("hidden") or []):
         t.add("admin", str(name), "lens", str(name), "/lens/" + urllib.parse.quote(str(name)), True, 0, state=f"warning: hidden by the lens list {source}")
+    for line in ((dist.get("lenses") or {}).get("notices") or []):   # "Lens X is listed but its module is not installed" (or switched off)
+        name = str(line).split()[1] if len(str(line).split()) > 1 else str(line)
+        t.add("admin", name, "lens", name, "/lens/" + urllib.parse.quote(name), True, 0, state=f"warning: {line} ({source})")
 
 
 def help_pass(o: Opener, who: Who, t: Table, everyone: dict | None) -> dict | None:

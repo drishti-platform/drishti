@@ -182,3 +182,11 @@ def test_doctor_does_not_count_a_warning_as_a_red():
     out = doctor.module_doors("http://c", "http://s", "admin", "p", env={}, runner=Runner)
     assert not [a for a in out if a["level"] == "fail"] and any(a["level"] == "ok" for a in out)
     assert [a["name"] for a in out if a["level"] == "warn"] == ["door sa_cva_py lens sa_cva_py"]
+
+
+def test_a_listed_lens_without_its_module_is_a_warning_row():
+    t = d.Table()
+    d.hidden_lenses(t, {"id": "drishti.banking", "lenses": {"notices": ["Lens sa_cva_py is listed but its module is not installed"]}}, True)
+    assert not t.reds() and [(r["module"], r["door"]) for r in t.warnings()] == [("sa_cva_py", "sa_cva_py")]
+    assert t.warnings()[0]["state"] == "warning: Lens sa_cva_py is listed but its module is not installed (drishti.lenses (distribution drishti.banking))"
+    assert "[WARN]" in d.render(t) and d.render(t).splitlines()[-1].startswith("PASS doors")

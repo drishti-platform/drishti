@@ -65,6 +65,9 @@ public class EditionConfiguration {
                 if (offer == null || !next.problems().equals(offer.problems())) {
                     next.problems().forEach(p -> System.getLogger(EditionConfiguration.class.getName()).log(System.Logger.Level.ERROR, p));
                 }
+                if (offer == null || !next.notices().equals(offer.notices())) {      // a listed lens whose module is off or not installed
+                    next.notices().forEach(p -> System.getLogger(EditionConfiguration.class.getName()).log(System.Logger.Level.WARNING, p));
+                }
                 offer = next;
                 seen = now;
             }
@@ -101,6 +104,11 @@ public class EditionConfiguration {
             public boolean fileModuleOn(String name) {
                 String module = lensFiles == null ? null : lensFiles.files().get(name);
                 return module == null || module.isEmpty() || access.moduleOn(module);
+            }
+
+            @Override
+            public boolean moduleInstalled(String id) {
+                return access.modules().stream().anyMatch(s -> s.id().equals(id));
             }
 
             @Override

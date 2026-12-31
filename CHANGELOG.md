@@ -28,6 +28,9 @@
 - **Conformance C19 "Doors open"** (`module verify --conformance`): every declared door has an address, and record links say `open:` (or
   `sample: true` with the record in the module's data). Modules whose menus carry dated sample ids fail C19 until they say `open: latest`.
 - **module.yaml `acceptance:`** is a known field (`{proofs: [...]}`), so a module declaring its acceptance proofs installs.
+- **A link to a page the person may not open is drawn disabled with the reason, never a live link that answers 403.** The server names
+  the addresses it closes to each person (the BI pages without the bi power, each live table they may not read); the doors table, the
+  top-bar menus, Home cards and links inside module pages all follow it.
 - **A connector's detail says, per kind, whether search finds it** (`indexed`, from the plugin's own `SearchScope`).
 
 - **A new Help centre front.** `/help` starts with search, "I want to…", your modules and the heads to browse; every page sits in one frame

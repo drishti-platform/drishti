@@ -1539,12 +1539,17 @@ for a person it is meant for, and say in the gate's words why not for anyone els
   (`drishti.py <id> build`, `drishti.py <id> verify`), and its data guide.
 - **Search scope per kind.** A connector's detail (`GET /api/v1/admin/connectors/<name>`) carries `indexed: {kind: true|false}` from the
   same `SearchScope` its plugin applies (lake and file store; null for other plugins): whether a kind is asked by search or by DATA.
+- **Closed addresses.** A part of the server that guards console pages names the addresses it closes to a person, with its words (a
+  `DoorGate` bean: the BI pages under `/bi/` without the bi power, each live table `/live/<name>` the person may not read). The doors table
+  gives a door under one the state not-for-you with those words, and the person's console answer carries them as `closed`, so every link
+  the console draws to one (a menu entry, a Home card, a link inside a module's page) is drawn disabled with the reason, never a live link
+  that answers 403. A module may still gate its own pages; nothing depends on it.
 - **The check.** `python tools/drishti.py doors [--json FILE]` opens every door the running stack offers, as the administrator, an ordinary
   role and a person with no role (short-lived check accounts it makes and removes; needs `DRISHTI_TOKEN_SECRET`), and exits 1 on any red.
   A lens the lens list hides is a warning row (`warning: hidden by the lens list ...`), listed apart and never a red.
   It enumerates what the server answers: a module declares nothing for it. `doctor --acceptance` runs it as the kernel step "module doors".
   Red: a door that lands on a dead end, a declared door the doors table says is `missing`, two modules naming one playground measure, and an
-  HTTP 403 on a door the person was offered. A warning: a module's own lens that a site's or distribution's lens list leaves out (the lists
+  HTTP 403 on a live link the person was offered (a link drawn disabled with the server's words is green). A warning: a module's own lens that a site's or distribution's lens list leaves out (the lists
   win). Without the token secret it runs as the real administrator alone and changes nothing of theirs (no View as, layout or lens switch).
 
 ## 8. The Module SDK and the developer path

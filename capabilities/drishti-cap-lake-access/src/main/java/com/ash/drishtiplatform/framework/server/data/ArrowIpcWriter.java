@@ -277,6 +277,7 @@ public final class ArrowIpcWriter {
         long deadline = System.nanoTime() + WRITE_DEADLINE.toNanos();
         try (VectorSchemaRoot root = VectorSchemaRoot.create(new Schema(fields, metadata == null || metadata.isEmpty() ? null : metadata), alloc);
                 ArrowStreamWriter writer = new ArrowStreamWriter(root, provider, java.nio.channels.Channels.newChannel(out))) {
+            boolean ended = false;
             try {
                 writer.start();
                 for (int batch = 0; ; batch++) {
@@ -295,11 +296,16 @@ public final class ArrowIpcWriter {
                     }
                 }
                 writer.end();
-            } catch (Throwable t) {
+                ended = true;
+            } catch (IOException | RuntimeException e) {
                 // any failure (a filler, the allocator's cap, the caller gone, the deadline): nothing more goes out, the end marker included,
                 // so the reader sees a broken stream and never a valid one with fewer rows; closing the writer then only gives buffers back
-                out.abort(t);
-                throw t;
+                out.abort(e);
+                throw e;
+            } finally {
+                if (!ended) {                                      // an Error on the way: the stream is broken off the same way
+                    out.abort(new IllegalStateException("the answer stopped before its end"));
+                }
             }
         }
         out.rethrow();

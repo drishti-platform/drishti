@@ -59,14 +59,14 @@ public final class ArrowStreamConverter extends AbstractHttpMessageConverter<Arr
         Lazy body = new Lazy(output);
         try {
             table.writeTo(body);
-        } catch (IOException | RuntimeException | Error e) {
+        } catch (IOException | RuntimeException e) {
             if (!body.started) {
                 throw e;                                               // nothing sent (a busy refusal): the error handlers answer it in words
             }
             // bytes are out: the stream was broken off without its end marker; an IOException no handler maps reaches the container,
             // which closes the connection on a committed answer, so the reader sees an error and never a shorter valid table
             throw e instanceof Aborted a ? a : new Aborted(e);
-        }
+        }                                                              // an Error goes on as it is: the container closes the connection
     }
 
     /** An Arrow answer broken off after its first byte. */

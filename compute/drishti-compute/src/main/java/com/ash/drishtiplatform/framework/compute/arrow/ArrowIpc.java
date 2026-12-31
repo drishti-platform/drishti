@@ -19,7 +19,6 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.nio.channels.Channels;
 import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
@@ -47,7 +46,6 @@ import org.apache.arrow.vector.dictionary.Dictionary;
 import org.apache.arrow.vector.dictionary.DictionaryEncoder;
 import org.apache.arrow.vector.dictionary.DictionaryProvider;
 import org.apache.arrow.vector.ipc.ArrowStreamReader;
-import org.apache.arrow.vector.ipc.ArrowStreamWriter;
 import org.apache.arrow.vector.types.DateUnit;
 import org.apache.arrow.vector.types.FloatingPointPrecision;
 import org.apache.arrow.vector.types.TimeUnit;
@@ -127,23 +125,22 @@ public final class ArrowIpc {
         write(t, Map.of(), out);
     }
 
-    /** Writes the table with the schema's custom metadata, in batches of at most {@link #BATCH_BYTES}. */
+    /**
+     * Writes the table with the schema's custom metadata, in batches of at most {@link #BATCH_BYTES}, through the one stream writer
+     * ({@link ArrowStreams#run}); {@code out} is closed when the stream is written (or has failed), as it always was.
+     */
     public static void write(ArrowTable t, Map<String, String> metadata, OutputStream out) throws IOException {
-        try (BufferAllocator alloc = ArrowMemory.child("ipc-write", 0);
-                VectorSchemaRoot root = VectorSchemaRoot.create(schema(t, metadata), alloc);
-                ArrowStreamWriter writer = new ArrowStreamWriter(root, null, Channels.newChannel(out))) {
-            writer.start();
-            int step = batchRows(t);
-            if (t.rows() == 0) {
-                fill(root, t, 0, 0);
-                writer.writeBatch();
-            }
-            for (int from = 0; from < t.rows(); from += step) {
-                int to = Math.min(t.rows(), from + step);
-                fill(root, t, from, to);
-                writer.writeBatch();
-            }
-            writer.end();
+        int step = batchRows(t);
+        try (out; BufferAllocator alloc = ArrowMemory.child("ipc-write", 0)) {
+            ArrowStreams.run(out, schema(t, metadata), null, alloc, Integer.MAX_VALUE, null, "the table", (root, batch) -> {
+                long from = (long) batch * step;
+                if (t.rows() == 0 ? batch > 0 : from >= t.rows()) {
+                    return -1;
+                }
+                int to = (int) Math.min(t.rows(), from + step);
+                fill(root, t, (int) from, to);
+                return to - (int) from;
+            });
         }
     }
 

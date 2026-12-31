@@ -20,6 +20,10 @@
 - **Example application: access review.** `examples/apps/access-review` holds a brief, a frozen plan, three pages written through the
   GenUI kit's build loop and their scenarios, on the kernel's published user contracts; `yardstick/` holds hand-written pages of the same
   application. A test compiles both with the kernel's contracts and holds the built pages to the plan.
+- **One Arrow stream writer.** Every Arrow IPC stream the server writes (the table answers, the desktop grants and the compute exchange's
+  tables between the server and its workers) is framed by one writer in the compute layer, `ArrowStreams.run`; the bytes are those of before.
+  A compute-exchange table that fails part-way is no longer closed with an end marker, as a table answer already was not (a reader that
+  checks for the marker can tell it from a whole table; one that stops at the end of the bytes cannot).
 - **Desktop data for browser analytics (server side; off by default).** New capability `drishti-cap-desktop`: `GET /api/v1/desktop/policy`,
   `POST /api/v1/desktop/estimates` and `POST /api/v1/desktop/grants` (one Arrow IPC stream per grant, built whole off-heap first, then sent
   with its `Content-Length`; no state kept). Three locks: `drishti.desktop.analytics.enabled` (false), the steward's list

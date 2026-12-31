@@ -43,6 +43,13 @@
   source not paused). Otherwise the server's own words say why. The notice of where the typed name goes (hosts and terms,
   `notice.<source>`) is shown first, and the person ticks it before their first lookup. `LOOKUP` is reserved: no pack or module may use
   it as a mnemonic.
+- **The live lookup's server IT and browser case.** The server IT is drishti-modules-it `LookupOffAndExitsTest`. It checks the
+  shipped state: the offer and the lookup say it is off, and an analyst is refused for lacking `data:lookup`. Without the
+  acknowledgement, an API copy and a Data view download of `lookup-quote` and `lookup-news` are refused in the server's words. The Data
+  view now refuses before it looks the dataset up, so the refusal comes even when the kind holds nothing on the node. The browser case
+  is `drishti-console/tests/test_lookup_browser.py`, run with the real server, its Python worker and the local stand-in. It covers the
+  off words, the notice and its tick box, a live answer fetched once and then read from the cache, the write-behind to newslake, and
+  the lookup's answer coming before the committed snapshot's.
 - **The server no longer fetches news or quotes: the two Java connectors are removed.** The `news` and `yfinance` plugins (and the
   packs' connectors `news`, `yfinance` and `us-equities-prices`) are gone; headlines, quotes and prices are worked out only by the
   Python sources of the feeds (`tools/loaders/news/headlines.py`, `quotes.py`) and read from the lake by the packs' stores. What

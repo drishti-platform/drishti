@@ -332,12 +332,12 @@ public class DataViewController {
     /** The dataset when the caller may open it; {@code read}: also refuse one marked internal only where that is refused. */
     private DataViewService.Dataset open(Principal p, String kind, boolean read) {
         requireOn();
+        if (read) {                                // a lookup cache kind: only with the terms acknowledgement, said even when it holds nothing here
+            exits.checkKind(kind, InternalOnlyExits.DOWNLOAD);
+        }
         DataViewService.Dataset d = data.dataset(kind);
         entitlements.requireOpen(p, kind);
         edition.requireKind(kind);
-        if (read) {
-            exits.checkKind(kind, InternalOnlyExits.DOWNLOAD);           // a lookup cache kind: only with the terms acknowledgement
-        }
         if (read && d.internalOnly() && !internalAllowed()) {
             throw new DrishtiException(ErrorCode.FORBIDDEN, kind + " is marked internal only (its source's terms restrict reuse) and this "
                     + (edition.edition().active() ? "edition" : "server") + " does not download it");

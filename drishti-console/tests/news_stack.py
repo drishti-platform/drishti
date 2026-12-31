@@ -51,10 +51,12 @@ def wait(url: str, seconds: float | None = None, proc=None) -> None:
 
 
 class Stack:
-    def __init__(self, tmp: Path, offline: bool = False, lake: bool = False, shared: Path | None = None):
+    def __init__(self, tmp: Path, offline: bool = False, lake: bool = False, shared: Path | None = None, env: dict | None = None):
         """``lake``: over a demo lake of the news-and-markets pack built from the committed snapshot (the ONE shared read-only test lake,
-        var_stack.shared_folder). ``offline``: the same lake with DRISHTI_OFFLINE=true. Neither: no lake at all (the pack's samples only)."""
+        var_stack.shared_folder). ``offline``: the same lake with DRISHTI_OFFLINE=true. Neither: no lake at all (the pack's samples only).
+        ``env``: more of the server's settings (the live lookup's switches and its stand-in addresses)."""
         self.tmp, self.procs, self.offline, self.lake = tmp, {}, offline, lake or offline
+        self.env = dict(env or {})
         self.shared = shared            # the shared lake's cache folder (var_stack.shared_folder): its delta/ and connectors/
 
     def start(self) -> "Stack":
@@ -76,6 +78,7 @@ class Stack:
             env.update(DRISHTI_DELTA_ROOT=str(lake), DRISHTI_DATA_DIR=str(work / "data"), **SHARED_TODAY)   # its today: the lake's last date
             if self.offline:
                 env["DRISHTI_OFFLINE"] = "true"
+        env.update(self.env)
         self.procs["server"] = subprocess.Popen(java_cmd(java, ["-Xmx768m", "-jar", jars[0], f"--server.port={SERVER_PORT}"], tmp=self.tmp / "jvm-tmp", cwd=work, env=env), cwd=work, env=env,
                                                 stdout=open(self.tmp / "server.log", "ab"), stderr=subprocess.STDOUT)
         wait_ready(SERVER, proc=self.procs["server"])

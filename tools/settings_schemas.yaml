@@ -106,7 +106,7 @@ schemas:
     file: drishti-console/config/help.yaml
     applies: console
     change: live
-    maps: [contextual, knowledge, documents, moved]
+    maps: [contextual, knowledge, documents, moved, section-moved]
     keys:
       - { key: most-used, type: list, default: shipped, meaning: "The most used pages, under the search box of the help centre's front door: {slug, label} each (a page the person cannot see is left out)" }
       - { key: "most-used[].slug", type: string, meaning: "The page" }
@@ -149,6 +149,21 @@ schemas:
       - { key: moved, type: map, default: shipped, meaning: "A page merged into another: its old address (slug) -> the address it leads to now (a slug, with an optional #anchor)" }
       - { key: "contextual.<name>", type: string, meaning: "One screen and its guide's slug" }
       - { key: "moved.<name>", type: string, meaning: "One old page address and where it leads now" }
+      - { key: section-moved, type: map, default: shipped, meaning: "An old section id -> the head that holds its pages now (an old /help/section/<id> address leads there)" }
+      - { key: "section-moved.<name>", type: string, meaning: "One old section id and its head now" }
+      - { key: asked, type: list, default: shipped, meaning: "The help home's \"Often asked\" chips: {label, q} each, a search of all of Help" }
+      - { key: "asked[].label", type: string, meaning: "The chip's text" }
+      - { key: "asked[].q", type: string, meaning: "The search it runs" }
+      - { key: tasks, type: list, default: shipped, meaning: "The help home's \"I want to\" list: a task and the page that does it (a page the person cannot open is left out)" }
+      - { key: "tasks[].label", type: string, meaning: "The task, in the person's words" }
+      - { key: "tasks[].note", type: string, default: none, meaning: "A short line under it (the kind of page)" }
+      - { key: "tasks[].to", type: string, meaning: "The page it opens: a slug, with an optional #anchor" }
+      - { key: paths, type: list, default: shipped, meaning: "The Tutorials head's paths, one per kind of work: an ordered list of pages (a step the person cannot open is left out; a path with none too)" }
+      - { key: "paths[].id", type: string, meaning: "The path's id" }
+      - { key: "paths[].title", type: string, meaning: "Its title ({product} filled in)" }
+      - { key: "paths[].blurb", type: string, meaning: "Its one line" }
+      - { key: "paths[].icon", type: string, meaning: "Its icon" }
+      - { key: "paths[].steps", type: list, meaning: "Its pages, in order, by slug" }
   workspaces:
     area: console-files
     title: "`workspaces.yaml`: the starter workspaces"

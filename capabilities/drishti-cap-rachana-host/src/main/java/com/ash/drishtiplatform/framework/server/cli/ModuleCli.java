@@ -106,7 +106,7 @@ public final class ModuleCli {
         }
         Map<String, List<String>> opts;
         try {
-            opts = options(args);
+            opts = "doors".equals(args[1]) ? Map.of() : options(args);     // doors takes more paths, no options
         } catch (IllegalArgumentException e) {
             err.println(e.getMessage());
             err.println(USAGE);

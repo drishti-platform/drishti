@@ -96,7 +96,9 @@ Drishti AI 0.10.3, Drishti Platform Engines 0.7.1 and, if you use it, Drishti Ev
 - **A new Help centre front**, with search and `HELP <WORD>`.
 - **GenUI applications**: several pages kept as reviewed, versioned folders, checked by the server, with declared actions and code panels in their own sandbox site.
 - **Behaviour changes**: a person limited by a row rule no longer sees tables without row rules unless the table declares `rows: open`; a form's rules are checked at submit;
-  news and quotes are read from the lake that the feeds load (the server fetches none itself).
+  news and quotes are read from the lake that the feeds load (the server fetches none itself); a module's Home is offered to everyone
+  entitled to the module; `HEALTH`, `LOADS`, `FEEDS`, `ALERTS`, `APPROVALS` and `MODULES` are reserved words, and a site pack that uses one
+  as its own mnemonic stops loading.
 
 It is the domain-free framework (its version is the `revision` in `.mvn/maven.config`; `pom.xml` carries the pins). It is built from products that live in their own
 repositories under [github.com/drishti-platform](https://github.com/drishti-platform): Rachana (the Sutra language), Drishti Elements (JavaScript libraries), Drishti Lake,

@@ -327,6 +327,10 @@
   person (`/playgrounds`), never a word search.
 - **Kernel page words.** `HEALTH`, `LOADS [kind]`, `FEEDS`, `ALERTS`, `APPROVALS` and `MODULES` open their pages; they are what the Homes' panels,
   cards and alerts run, so those open for every module's Home. No pack or module may take them.
+  **Upgrading:** a site pack that uses one of these six words as its own mnemonic stops loading ("pack '<name>' defines the mnemonic
+  '<word>', which is a reserved command word (...): choose another"): rename the mnemonic before you upgrade.
+- **The Economist Home's quick list is `FCST`, `MACRO` and `LABR`** (economic forecasts, macro indicators, labour), in place of `WEO`,
+  `FRED` and `ECO`.
 - **A Home's layout never loses its shape.** When an area of a layout has nothing to show, a neighbour whose edge it matches takes its place, else
   its cells stay empty: every area stays a rectangle and the layout always draws (before, the Banking quant Home's wall layout was refused).
 - **A live table the person may not read says so.** A module's menu entry to a live table (Trade blotter) answers "not available to you: ask

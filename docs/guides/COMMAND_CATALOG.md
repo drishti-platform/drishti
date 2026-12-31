@@ -57,6 +57,8 @@ In numbers: 68 fundamental, 0 engine input, 0 Drishti's own and 4 computed; 0 mo
 
 No pack may define a mnemonic with these names; they work in any case.
 
+**Upgrading:** `HEALTH`, `LOADS`, `FEEDS`, `ALERTS`, `APPROVALS` and `MODULES` are reserved. A site pack that uses one of them as its own mnemonic stops loading, with: "pack '<name>' defines the mnemonic '<word>', which is a reserved command word (...): choose another". Rename the mnemonic in the pack before you upgrade.
+
 | Word | Example | What it does |
 |---|---|---|
 | `BI` | `BI CATALOGUE` | The Build home (BI's own home is folded into it). After it: WORKSPACE(S), CATALOGUE (CATALOG), RUNS (RUN), SETTINGS, or a report or board by name. |
@@ -67,6 +69,12 @@ No pack may define a mnemonic with these names; they work in any case.
 | `EXPORT` | `EXPORT trade-valuation 2026-09-30` | Export data (EXPORT, the older word, works too): every dataset you may open, its source, format and the dates it holds; pick one and a date, choose the columns and filter lines (joined by AND, not SQL), see the row count, and download the day as JSON Lines, gzip-compressed. Download only, not a viewer. EXPORT <dataset> [date] opens it on that dataset. |
 | `WHAT` | `WHAT netting set` | Knowledge: what the words of your data mean. WHAT alone opens the Knowledge home; WHAT <term> opens the term's glossary entry (its long name or a synonym works too, any case: WHAT PFE, WHAT value at risk); other words search the Knowledge pages. |
 | `MODULE` | `MODULE geography COMMANDS` | Your modules. MODULE alone opens My modules; MODULE <id> opens the module's landing page (with an Activate bar when it is yours to use but not in your Drishti); MODULE <id> COMMANDS lists the module's commands (words, command line, API, calc functions, engines, tools), each with its example; MODULE <id> ON or OFF puts it in or out of your Drishti (refused when the module is part of the application or another module of yours needs it). A module that is not there for you, is off or does not exist answers the same one sentence. |
+| `HEALTH` | `HEALTH` | Admin → Health (administrators). |
+| `LOADS` | `LOADS trade` | Admin → Loads; LOADS <kind> opens it on that kind (administrators). |
+| `FEEDS` | `FEEDS` | Admin → Loads → Feeds (administrators). |
+| `ALERTS` | `ALERTS` | The alerts page. |
+| `APPROVALS` | `APPROVALS` | The approvals page. |
+| `MODULES` | `MODULES` | My modules. |
 | `PREDEAL` | `PREDEAL CP-ALDERSHOT LIKE 1000001 250M` | The pre-deal check (the exposure engine's): does a new trade fit the counterparty's credit limit and its tenor buckets? LIKE <trade> copies a booked trade's paths, scaled to the notional (REVERSE: the other side; IN <netting set>); or <asset class> <notional> <maturity> describes it (the proxy, which only refers). Opens Counterparties → Pre-deal check: approve, refer or decline, the limit and each tenor bucket within, near or over (with the headroom), the exposure current and with the trade (EPE, EEPE, peak PFE, EAD), the method and the template shown; audited. PREDEAL alone opens the empty form. |
 | `VAR` | `VAR DESK DESK-RATES` | The VaR explorer. After it: BANK, LE, DIV, DESK, BOOK, NODE, POS, TRD (TRADE), PORT (PORTFOLIO), BASKET, WHERE, SCOPE (a saved basket, a portfolio or scope text) or CAPTURE <id>. |
 

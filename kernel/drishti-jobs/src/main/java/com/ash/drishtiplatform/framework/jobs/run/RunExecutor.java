@@ -289,7 +289,7 @@ public final class RunExecutor implements AutoCloseable {
             Thread.currentThread().interrupt();
             res = Result.failed(l.cancelAsked ? "stopped when asked" : "interrupted");
         } catch (Exception e) {
-            LOG.error("run {} of {} failed ({})", l.id, l.start.job(), e.getClass().getName());
+            LOG.error("run {} of {} failed: {}", l.id, l.start.job(), describe(e), e);
             res = Result.failed("the job failed: " + e.getClass().getSimpleName() + "; an administrator can see the server log under run " + l.id);
         } finally {
             if (res == null) {                                        // an error of the JVM: the run still ends, the error goes on
@@ -581,5 +581,12 @@ public final class RunExecutor implements AutoCloseable {
                 flush(this, false);
             }
         }
+    }
+
+    /** An exception in words for the log: its message and its first cause. */
+    public static String describe(Throwable x) {
+        String out = x.getClass().getName() + (x.getMessage() == null ? "" : ": " + x.getMessage());
+        Throwable c = x.getCause();
+        return c == null || c == x ? out : out + " (caused by " + c.getClass().getName() + (c.getMessage() == null ? "" : ": " + c.getMessage()) + ")";
     }
 }

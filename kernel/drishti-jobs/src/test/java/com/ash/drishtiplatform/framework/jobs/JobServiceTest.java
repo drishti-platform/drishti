@@ -311,6 +311,95 @@ class JobServiceTest {
     }
 
     @Test
+    void aJobReplacedWhileItRunsRunsAgainAtItsNextFire() throws Exception {
+        JobService s = service(null).startWithoutThread();
+        CountDownLatch in = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        AtomicInteger n = new AtomicInteger();
+        JobTarget slow = ctx -> {
+            n.incrementAndGet();
+            in.countDown();
+            release.await();
+            return JobResult.ok("");
+        };
+        JobSchedule minute = JobSchedule.at("0 * * * * *", ZoneOffset.UTC);
+        s.register(host("host/swap", minute), slow);
+        clock.advance(Duration.ofMinutes(1));
+        s.tick();
+        await(in);
+        s.register(host("host/swap", minute).concurrency(new Concurrency(Overlap.SKIP, null, 1)), slow);   // replaced while its run is in flight
+        release.countDown();
+        idle(s, null);
+        clock.advance(Duration.ofMinutes(1));
+        s.tick();
+        idle(s, null);
+        assertThat(n).as("the replaced job runs at its next fire").hasValue(2);
+        assertThat(runs("host/swap")).extracting(RunRecord::state).containsExactly(RunRecord.DONE, RunRecord.DONE);
+        AtomicInteger quiet = new AtomicInteger();
+        CountDownLatch qIn = new CountDownLatch(1);
+        CountDownLatch qRelease = new CountDownLatch(1);
+        JobTarget qSlow = ctx -> {
+            if (quiet.incrementAndGet() == 1) {
+                qIn.countDown();
+                qRelease.await();
+            }
+            return JobResult.ok("");
+        };
+        s.register(host("host/quiet-swap", JobSchedule.every(Duration.ofSeconds(30), Duration.ZERO, true)), qSlow);
+        s.tick();
+        await(qIn);
+        s.register(host("host/quiet-swap", JobSchedule.every(Duration.ofSeconds(30), Duration.ZERO, true)), qSlow);
+        qRelease.countDown();
+        idle(s, null);
+        clock.advance(Duration.ofSeconds(30));
+        s.tick();
+        idle(s, null);
+        assertThat(quiet).as("a quiet job replaced while it ran runs again too").hasValue(2);
+    }
+
+    @Test
+    void aRunThatCannotStartGivesItsSlotBackAndTheJobRunsAtItsNextFire() throws Exception {
+        JobService s = service(new JobService.Budgets(1, 1, 1, 1000, Duration.ZERO)).startWithoutThread();
+        AtomicInteger n = new AtomicInteger();
+        AtomicInteger other = new AtomicInteger();
+        JobSchedule minute = JobSchedule.at("0 * * * * *", ZoneOffset.UTC);
+        s.register(host("host/a", minute).resources(JobDefinition.Resources.IO), ok(n));
+        s.register(host("host/b", minute).resources(JobDefinition.Resources.IO), ok(other));
+        Path root = executor.journal().root();
+        java.nio.file.Files.createDirectories(root);
+        List<Path> all;
+        try (var walk = java.nio.file.Files.walk(root)) {
+            all = walk.toList();
+        }
+        all.forEach(f -> f.toFile().setWritable(false));               // no row of the journal can be written now
+        org.junit.jupiter.api.Assumptions.assumeFalse(java.nio.file.Files.isWritable(root), "a user who writes anywhere (root) cannot test this");
+        try {
+            clock.advance(Duration.ofMinutes(1));
+            s.tick();                                                   // the journal cannot be written: neither run starts, the look goes on
+            idle(s, null);
+            assertThat(n.get() + other.get()).isZero();
+            assertThat(s.running("host/a")).isEmpty();
+        } finally {
+            all.forEach(f -> f.toFile().setWritable(true));
+        }
+        clock.advance(Duration.ofMinutes(1));
+        s.tick();
+        idle(s, null);
+        s.tick();
+        idle(s, null);
+        assertThat(n).as("the job and its one IO slot were given back").hasValue(1);
+        assertThat(other).as("the other job of the class got the slot too").hasValue(1);
+    }
+
+    @Test
+    void aOneShotAfterCloseIsRefusedNotSilent() throws Exception {
+        JobService s = service(null).startWithoutThread();
+        s.close();
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> s.later(Duration.ofSeconds(1), "late", () -> { }))
+                .isInstanceOf(java.util.concurrent.RejectedExecutionException.class).hasMessageContaining("late");
+    }
+
+    @Test
     void aGroupAndABudgetClassAdmitTheirMaxAndTheRestWait() throws Exception {
         JobService s = service(new JobService.Budgets(4, 1, 2, 1, Duration.ZERO)).startWithoutThread();
         CountDownLatch release = new CountDownLatch(1);

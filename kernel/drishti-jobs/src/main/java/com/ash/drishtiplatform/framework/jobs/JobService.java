@@ -468,6 +468,9 @@ public final class JobService implements JobsAdmin, AutoCloseable {
      * the work while it waits; a closed scheduler runs nothing more.
      */
     public synchronized AutoCloseable later(Duration delay, String name, Runnable work) {
+        if (closed) {
+            throw new java.util.concurrent.RejectedExecutionException("the scheduler is closed: " + name + " does not run");
+        }
         Later l = new Later(clock.instant().plus(delay.isNegative() ? Duration.ZERO : delay), name, work);
         laters.add(l);
         notifyAll();
@@ -555,6 +558,21 @@ public final class JobService implements JobsAdmin, AutoCloseable {
             }
         }
         for (Entry e : new ArrayList<>(jobs.values())) {
+            try {
+                look(e, now);
+            } catch (RuntimeException x) {                            // one job's trouble (a journal it cannot write) never stops the others
+                LOG.warn("job {}: its fire failed: {}", e.def.id(), RunExecutor.describe(x));
+            }
+        }
+        drain(now);
+        if (!closed) {
+            startLaters(now);
+        }
+    }
+
+    /** One job's due catch-up, retry and fire. */
+    private void look(Entry e, Instant now) {
+        {
             if (e.catchUpAt != null && !e.catchUpAt.isAfter(now)) {
                 Instant forFire = e.catchUpFor;
                 e.catchUpAt = null;
@@ -580,11 +598,8 @@ public final class JobService implements JobsAdmin, AutoCloseable {
                 }
             }
         }
-        drain(now);
-        if (!closed) {
-            startLaters(now);
-        }
     }
+
 
     /** The next fire after one that is due now: on the clock (never in the past, so a clock that jumped fires once), or by its every. */
     private Instant afterFire(Entry e, Instant due, Instant now) {
@@ -702,7 +717,9 @@ public final class JobService implements JobsAdmin, AutoCloseable {
         }
         Active[] holder = new Active[1];
         Object ready = new Object();
-        String id = executor.submitScheduled(new RunExecutor.Scheduled(e.def.id(), f.trigger(), f.by(), e.def.runAs(), f.scheduledFor(), e.def.timeout(),
+        String id;
+        try {
+            id = executor.submitScheduled(new RunExecutor.Scheduled(e.def.id(), f.trigger(), f.by(), e.def.runAs(), f.scheduledFor(), e.def.timeout(),
                 run -> {
                     synchronized (ready) {
                         while (holder[0] == null) {
@@ -716,6 +733,13 @@ public final class JobService implements JobsAdmin, AutoCloseable {
                         default -> RunExecutor.Result.ended(r.state(), r.words());
                     };
                 }));
+        } catch (RuntimeException x) {                                // the journal could not be written, or the run layer is stopping
+            e.running = Math.max(0, e.running - 1);
+            take(e, -1);
+            LOG.warn("job {}: the run could not start: {}", e.def.id(), RunExecutor.describe(x));
+            restartEvery(e, now);
+            return null;
+        }
         Active a = new Active(id, f, now);
         active.put(id, a);
         synchronized (ready) {
@@ -739,7 +763,7 @@ public final class JobService implements JobsAdmin, AutoCloseable {
             };
             words = r.words();
         } catch (Exception x) {
-            LOG.error("job {} failed ({})", e.def.id(), x.getClass().getName());
+            LOG.error("job {} failed: {}", e.def.id(), RunExecutor.describe(x), x);
             state = RunRecord.FAILED;
             words = "the job failed: " + x.getClass().getSimpleName() + "; an administrator can see the server log";
         } finally {
@@ -788,9 +812,15 @@ public final class JobService implements JobsAdmin, AutoCloseable {
             return;
         }
         active.remove(a.id);
-        Entry e = a.fire.entry();
-        e.running = Math.max(0, e.running - 1);
-        take(e, -1);
+        Entry fired = a.fire.entry();
+        fired.running = Math.max(0, fired.running - 1);
+        take(fired, -1);                                              // the slot the fire took, by the definition it fired under
+        Entry e = jobs.get(fired.def.id());
+        if (e == null) {
+            e = fired;
+        } else if (e != fired) {                                      // replaced while it ran: the new entry carried this run's count
+            e.running = Math.max(0, e.running - 1);
+        }
         if (state != null) {
             e.lastState = state;
             e.lastDuration = Duration.between(a.started, now);

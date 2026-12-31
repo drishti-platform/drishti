@@ -34,7 +34,7 @@ an index's current members, FILINGS:<n> keeps more recent filings a company, YEA
 CONCEPT:<NAME>=<XBRL tag>[|<tag>...][@<unit>][@instant] another annual XBRL concept. A widened build goes to the data folder;
 --into-pack writes it over the committed pack instead (on purpose only).
 
-Prices (Yahoo Finance, worked out by tools/loaders/news/quotes.py with the settings in config/feeds/yahoo-prices.yaml,
+Prices (Yahoo Finance, worked out by modules/news_and_events/python/quotes.py with the settings in config/feeds/yahoo-prices.yaml,
 options.quotes) are
 internal only: Yahoo's terms forbid redistribution, so they are never written into a committed folder without --internal-ok.
 They are a separate source, never part of the default refresh. Guide: docs/guides/WORLD_DATA_GUIDE.md.
@@ -612,7 +612,7 @@ class UsEquitiesFeed(PS.PackFeed):
 
 class YahooPricesFeed(PS.PackFeed):
     """`drishti.py feed run yahoo-prices`: the companies' daily prices from Yahoo Finance (INTERNAL USE ONLY), worked out by
-    tools/loaders/news/quotes.py and loaded into capitalmarket, where the pack's us-equities-price-store reads them."""
+    modules/news_and_events/python/quotes.py and loaded into capitalmarket, where the pack's us-equities-price-store reads them."""
     module, pack, prog = sys.modules[__name__], PACK, "us_equities.py"
 
     def argv(self, run, out):

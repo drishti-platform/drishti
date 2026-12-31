@@ -42,6 +42,27 @@ public class SearchController implements com.ash.drishtiplatform.framework.serve
         this.searches = searches;
     }
 
+    private com.ash.drishtiplatform.framework.server.data.InternalOnlyExits exits;
+
+    /** The exits a live lookup's answer may not leave by: a search export that would carry one is refused in words. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void exits(com.ash.drishtiplatform.framework.server.data.InternalOnlyExits exits) {
+        this.exits = exits;
+    }
+
+    /** The search for an export: refused whole when a row is a lookup cache kind's, while the terms acknowledgement is not given. */
+    private Map<String, Object> exported(String q, AsOf asOf, Principal principal) {
+        Map<String, Object> r = search(q, asOf, principal);
+        if (exits != null && !exits.open() && r.get("rows") instanceof java.util.List<?> rows) {
+            for (Object o : rows) {
+                if (o instanceof StructuredSearch.Row row) {
+                    exits.checkKind(row.ref().kind(), com.ash.drishtiplatform.framework.server.data.InternalOnlyExits.SEARCH_EXPORT);
+                }
+            }
+        }
+        return r;
+    }
+
     @GetMapping
     public Map<String, Object> search(@RequestParam String q, AsOf asOf, @RequestAttribute(Principal.ATTRIBUTE) Principal principal) {
         return searches.search(q, asOf, principal);
@@ -60,7 +81,7 @@ public class SearchController implements com.ash.drishtiplatform.framework.serve
     @GetMapping(path = "/csv", produces = "text/csv")
     @Override
     public String csv(@RequestParam String q, AsOf asOf, @RequestAttribute(Principal.ATTRIBUTE) Principal principal) {
-        Map<String, Object> r = search(q, asOf, principal);
+        Map<String, Object> r = exported(q, asOf, principal);
         @SuppressWarnings("unchecked")
         java.util.List<String> columns = (java.util.List<String>) r.get("columns");
         @SuppressWarnings("unchecked")
@@ -85,7 +106,7 @@ public class SearchController implements com.ash.drishtiplatform.framework.serve
     @GetMapping(path = "/jsonl", produces = com.ash.drishtiplatform.framework.server.dist.JsonlWriter.MEDIA_TYPE)
     @Override
     public String jsonl(@RequestParam String q, AsOf asOf, @RequestAttribute(Principal.ATTRIBUTE) Principal principal) {
-        Map<String, Object> r = search(q, asOf, principal);
+        Map<String, Object> r = exported(q, asOf, principal);
         @SuppressWarnings("unchecked")
         java.util.List<String> columns = (java.util.List<String>) r.get("columns");
         @SuppressWarnings("unchecked")

@@ -79,6 +79,14 @@ public class PivotController implements PivotSessions {
     private final com.ash.drishtiplatform.framework.server.security.Entitlements entitlements;
     private final com.ash.drishtiplatform.framework.engine.source.SourceRegistry registry;
 
+    private com.ash.drishtiplatform.framework.server.data.InternalOnlyExits exits;
+
+    /** The exits a live lookup's answer may not leave by: an export of a lookup cache kind waits for the terms acknowledgement. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void exits(com.ash.drishtiplatform.framework.server.data.InternalOnlyExits exits) {
+        this.exits = exits;
+    }
+
     public PivotController(PivotCore core, PivotViews views, PivotProperties props, AuditLog audit, PivotInline door, KindSources kinds,
             com.ash.drishtiplatform.framework.server.security.Entitlements entitlements,
             com.ash.drishtiplatform.framework.engine.source.SourceRegistry registry) {
@@ -407,6 +415,9 @@ public class PivotController implements PivotSessions {
             throws IOException {
         Viewer v = on(p);
         PivotView view = view(p, body);
+        if (exits != null) {
+            exits.checkKind(view.source(), com.ash.drishtiplatform.framework.server.data.InternalOnlyExits.PIVOT_EXPORT);   // a lookup cache kind
+        }
         String what = String.valueOf(body.getOrDefault("what", "pivot"));
         String format = String.valueOf(body.getOrDefault("format", "xlsx"));
         String delim = String.valueOf(body.getOrDefault("delimiter", ","));

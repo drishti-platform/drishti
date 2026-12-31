@@ -3082,7 +3082,7 @@ A connector does not have to sit in front of a store. `fetch(ref)` is Java code,
 for**: a web search, a calculation, a call to an in-house service, a join of several systems. Such a connector has no database, no Delta
 table and no file behind it. Use it when the answer must be current at the moment of the question. When a daily pull is enough, write
 a feed instead (Python, loaded into the lake, read by a store): the quotes and headlines of the news-and-markets pack are loaded this
-way (`tools/loaders/news/quotes.py` and `headlines.py` follow the same six rules), so the server itself never calls out for them.
+way (`modules/news_and_events/python/quotes.py` and `headlines.py` follow the same six rules), so the server itself never calls out for them.
 
 The pattern, in six rules:
 

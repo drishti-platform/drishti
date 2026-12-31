@@ -133,8 +133,10 @@ def _binding_map(server: str) -> dict[str, list[dict]]:
 def _feed_stores() -> set[str]:
     """The connectors a pack declares ``may-be-empty``: a store over what a feed loads, healthy while the feed has not run."""
     import yaml
+    sys.path.insert(0, str(ROOT / "tools"))
+    import resolved                                         # the Java resolver says where every module is (tools/resolved.py)
     out: set[str] = set()
-    for f in ROOT.glob("modules/*/packs/*/pack.yaml"):
+    for f in sorted(m.home / "packs" / p / "pack.yaml" for m in resolved.repository(ROOT).modules.values() for p in m.packs):
         for name, c in ((yaml.safe_load(f.read_text(encoding="utf-8")) or {}).get("connectors") or {}).items():
             if str(((c or {}).get("settings") or {}).get("may-be-empty", "")).lower() == "true":
                 out.add(name)

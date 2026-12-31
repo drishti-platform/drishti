@@ -77,11 +77,13 @@ class ArrowReadersTest {
     @Test
     void arrowJs2120ReadsIt() throws Exception {
         Path arrow = null;
-        for (Path d = ROOT; d != null; d = d.getParent()) {
-            Path c = d.resolve("vendor/drishti-elements/5.0.0/vendor/apache-arrow/21.2.0/Arrow.es2015.min.js");
-            if (Files.isRegularFile(c)) {
-                arrow = c;
-                break;
+        for (Path d = ROOT; d != null && arrow == null; d = d.getParent()) {
+            Path elements = d.resolve("vendor/drishti-elements");
+            if (Files.isDirectory(elements)) {
+                try (java.util.stream.Stream<Path> versions = Files.list(elements)) {          // whichever Elements release is vendored
+                    arrow = versions.map(v -> v.resolve("vendor/apache-arrow/21.2.0/Arrow.es2015.min.js")).filter(Files::isRegularFile).findFirst()
+                            .orElse(null);
+                }
             }
         }
         Assumptions.assumeTrue(arrow != null, "the vendored Arrow JS 21.2.0 is not beside this checkout");

@@ -57,12 +57,23 @@ final class KindDesktopSource implements DesktopSource {
     private final DataViewService data;
     private final SourceRouter router;
     private final Entitlements entitlements;
+    /** The dataset with its columns: a kind with no data contract gets them from its entities, read once, when first needed. */
+    private volatile DataViewService.Dataset resolved;
 
     KindDesktopSource(DataViewService.Dataset dataset, DataViewService data, SourceRouter router, Entitlements entitlements) {
         this.dataset = dataset;
         this.data = data;
         this.router = router;
         this.entitlements = entitlements;
+    }
+
+    private DataViewService.Dataset full() {
+        DataViewService.Dataset d = resolved;
+        if (d == null) {
+            d = dataset.columns().isEmpty() ? data.dataset(dataset.kind()) : dataset;
+            resolved = d;
+        }
+        return d;
     }
 
     @Override
@@ -120,7 +131,7 @@ final class KindDesktopSource implements DesktopSource {
     public List<Column> columns(Principal viewer) {
         DataViewService.DesktopRule rule = data.desktopRule(dataset.kind());
         List<Column> out = new ArrayList<>();
-        for (DataViewService.Column c : dataset.columns()) {
+        for (DataViewService.Column c : full().columns()) {
             Type t = type(c);
             if (t != null) {
                 out.add(new Column(c.name(), t, unit(c), entitlements.masked(viewer, c.name()), rule.never(c.name()), 0,
@@ -175,7 +186,7 @@ final class KindDesktopSource implements DesktopSource {
             throw new DesktopRefusal(400, DesktopRefusal.ASK, e.getMessage());
         }
         Set<String> known = new LinkedHashSet<>();
-        dataset.columns().forEach(c -> known.add(c.name()));
+        full().columns().forEach(c -> known.add(c.name()));
         for (String f : sel.filterFields()) {
             if (!known.isEmpty() && !known.contains(f)) {
                 throw new DesktopRefusal(400, DesktopRefusal.ASK, dataset.kind() + " has no column '" + f + "' to filter on");
@@ -202,7 +213,7 @@ final class KindDesktopSource implements DesktopSource {
             return rule;
         }
         Set<String> declared = new LinkedHashSet<>();
-        dataset.columns().forEach(c -> declared.add(c.name()));
+        full().columns().forEach(c -> declared.add(c.name()));
         boolean exact = !entitlements.masksValues(p);
         for (String f : rule.get().fields()) {
             if (f.indexOf('.') >= 0 || !declared.contains(f) || entitlements.masked(p, f)) {
@@ -255,9 +266,9 @@ final class KindDesktopSource implements DesktopSource {
         Set<String> read = new LinkedHashSet<>(asked);
         rule.ifPresent(r -> read.addAll(r.fields()));
         if (read.isEmpty()) {
-            dataset.columns().stream().findFirst().ifPresent(c -> read.add(c.name()));
+            full().columns().stream().findFirst().ifPresent(c -> read.add(c.name()));
         }
-        data.walk(dataset, day, sel, List.copyOf(read), entitlements.masks(p) ? entitlements.redactor(p) : null, true, 0, row -> {
+        data.walk(full(), day, sel, List.copyOf(read), entitlements.masks(p) ? entitlements.redactor(p) : null, true, 0, row -> {
             if (rule.isPresent() && !rule.get().test(DataNode.of(row))) {
                 return true;                   // outside the person's rule: left out, and nothing counts it
             }

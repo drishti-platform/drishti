@@ -39,7 +39,6 @@ import org.apache.arrow.vector.VectorSchemaRoot;
 import org.apache.arrow.vector.ipc.ArrowStreamReader;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
-import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
@@ -555,7 +554,7 @@ class DesktopGrantsTest {
     // ---- review fixes ----------------------------------------------------------------------------------------------------------------
 
     /** A fixture whose kind source reads trade-pnl (KEY, DESK, PNL) and counts the Data view's walks. */
-    private static DesktopFixture kindFixture(int[] walks) {
+    private static DesktopFixture kindFixture(int[] walks) throws java.io.IOException {
         DesktopFixture f = new DesktopFixture();
         DataViewService.Dataset ds = new DataViewService.Dataset("trade-pnl", "p", "PNL", "Trade P&L", "", "", "", "KEY", "c", "Delta", "t", false,
                 false, List.of(new DataViewService.Column("KEY", "text", ""), new DataViewService.Column("DESK", "text", ""),
@@ -737,18 +736,20 @@ class DesktopGrantsTest {
 
     @Test
     void theOffHeapBuildStaysUnderTheGrantCapPlusHeadroom() throws Exception {
-        DesktopFixture f = new DesktopFixture().settings(new DesktopSettings(true, Set.of(DesktopFixture.KIND), 1_000_000, 64, 512, 6, 2, 15));
-        f.source.rows = 1_000_000;                                 // ~40 bytes a row: the batch that would pass 64 MB is refused before it is copied
+        DesktopFixture f = new DesktopFixture().settings(new DesktopSettings(true, Set.of(DesktopFixture.KIND), 4_000_000, 64, 512, 6, 2, 15));
+        f.source.rows = 2_000_000;                                 // ~41 bytes a row, ~82 MB: the batch that would pass 64 MB is refused before it is copied
         long before = ArrowMemory.allocated();
         long[] peak = {0};
         f.audit.onWrite = e -> peak[0] = Math.max(peak[0], ArrowMemory.allocated() - before);
         MockHttpServletResponse r = run(f, grant(DesktopFixture.ALICE, body("test.pnl", "[\"PNL\",\"VEC\"]")));
         assertThat(r.getStatus()).isEqualTo(413);
         assertThat(ArrowMemory.allocated()).isEqualTo(before);
-        f.source.rows = 600_000;
+        assertThat(peak[0]).as("a refused grant writes no view line").isZero();
+        f.source.rows = 1_000_000;                                 // ~41 MB of body; Arrow's power-of-two rounding takes it near the hard cap
         f.now += 1;
-        assertThat(run(f, grant(DesktopFixture.ALICE, body("test.pnl", "[\"PNL\"]"))).getStatus()).isEqualTo(200);
-        assertThat(peak[0]).isLessThanOrEqualTo((64L << 20) + DesktopGrants.HEADROOM);
+        assertThat(run(f, grant(DesktopFixture.ALICE, body("test.pnl", "[\"PNL\",\"VEC\"]"))).getStatus()).isEqualTo(200);
+        assertThat(peak[0]).isGreaterThan(64L << 19).isLessThanOrEqualTo((64L << 20) + DesktopGrants.HEADROOM);
+        assertThat(ArrowMemory.allocated()).isEqualTo(before);
     }
 
     @Test

@@ -17,6 +17,9 @@
 
 ## 2.9.11.i15 (unreleased)
 
+- **GenUI in Help.** The GenUI guide is a page of Help under Build apps; F1 on GenUI › Applications, an application and a version's
+  review opens its applications section. A link to a removed document (help.yaml `moved:` with its path under docs/) opens the page that
+  took its subject over.
 - **A new Help centre front.** `/help` starts with search, "I want to…", your modules and the heads to browse; every page sits in one frame
   (a rail of nine heads and the Glossary, breadcrumb, release label, "on this page", previous and next, related, "Open this screen"); a
   Tutorials head with a path per kind of work and the tracks; F1 shows the screen's help beside the work (F1 again opens the guide). The

@@ -50,5 +50,8 @@
       .catch(function () { if (panel === mine) { full(); } });
   }
   g.Drishti.helpPeek = { open: open, close: close };
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && close()) { e.preventDefault(); } });
+  if (g.Drishti.keys) {               // the console's keymap: Esc closes the screen's Help while it is open
+    g.Drishti.keys.register({ id: 'help.peek.close', keys: ['Escape'], scope: 'dialog', area: 'help', group: 'Help', description: 'Close the Help beside the work', typing: true,
+      open: function () { return !!panel; }, run: function () { close(); } });
+  }
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -38,7 +38,7 @@ _KEYS = re.compile(r"\bkeys\s*:\s*\[([^\]]*)\]")
 
 
 def _object(text: str, start: int) -> str:
-    """The object literal that opens at ``start`` (``{``), braces balanced outside strings."""
+    """The object literal that opens at ``start`` (``{``), braces balanced outside strings and comments."""
     depth, i, quote = 0, start, ""
     while i < len(text):
         c = text[i]
@@ -47,6 +47,12 @@ def _object(text: str, start: int) -> str:
                 i += 1
             elif c == quote:
                 quote = ""
+        elif text.startswith("//", i):
+            end = text.find("\n", i)
+            i = len(text) if end < 0 else end
+        elif text.startswith("/*", i):
+            end = text.find("*/", i + 2)
+            i = len(text) if end < 0 else end + 1
         elif c in "'\"`":
             quote = c
         elif c == "{":

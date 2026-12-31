@@ -18,6 +18,7 @@ from __future__ import annotations
 import importlib.util
 import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -80,7 +81,30 @@ def test_a_rachana_checkout_without_its_bundle_is_not_built(tmp_path):
     assert testneeds.check({"rachana built"}, tmp_path, env)["rachana built"].endswith("python3 tools/js/build_js.py)")
     (home / testneeds.BUNDLE).parent.mkdir(parents=True)
     (home / testneeds.BUNDLE).write_text("")
-    assert testneeds.check({"rachana built"}, tmp_path, env) == {}
+    assert testneeds.check({"rachana built"}, tmp_path, env) == {}     # a checkout without page shadows asks for no level
+
+
+def test_a_bundle_older_than_the_page_shadows_is_not_built(tmp_path):
+    if not shutil.which("node"):
+        pytest.skip("node is not installed")
+    home = tmp_path / "drishti-rachana"
+    (home / "spec" / "1").mkdir(parents=True)
+    (home / "spec" / "1" / "rachana.lang.json").write_text("{}")
+    bundle = home / testneeds.BUNDLE
+    bundle.parent.mkdir(parents=True)
+    (bundle.parents[1] / "package.json").write_text('{"type": "module"}')
+    shadows = tmp_path / testneeds.SHADOW_SUTRAS / "help"
+    shadows.mkdir(parents=True)
+    (shadows / "old.sutra.yaml").write_text("rachana: 1.6\n")
+    (shadows / "new.sutra.yaml").write_text("rachana: 1.10\n")
+    env = {"DRISHTI_RACHANA_HOME": str(home)}
+
+    def reads(*levels: str) -> dict:
+        bundle.write_text(f"export function levels() {{ return JSON.stringify({{levels: {list(levels)}}}); }}\n")
+        return testneeds.check({"rachana built"}, tmp_path, env)
+
+    assert "reads Rachana up to 1.9, the page shadows need 1.10: build Drishti Rachana" in reads("1.6", "1.9")["rachana built"]
+    assert reads("1.6", "1.10") == {}
 
 
 # ---- the index kit's check names the same items in the same words ----------------------------------------------------------------------

@@ -25,6 +25,7 @@ moves a temporary folder under /tmp beside the checkout. Standard library only (
 """
 from __future__ import annotations
 
+import json
 import os
 import re
 import subprocess
@@ -35,6 +36,7 @@ ROOT = Path(__file__).resolve().parents[1]
 JDK = "/usr/lib/jvm/java-25-openjdk-amd64"
 JAR = "drishti-server-*-exec.jar"
 BUNDLE = Path("js/packages/rachana/dist/rachana.runtime.js")
+SHADOW_SUTRAS = Path("drishti-console/tests/shadow/sutras")
 OPT_OUT, SKIP = "DRISHTI_TESTENV", "skip-missing"
 KERNEL_API = ("com", "ash", "drishtiplatform", "api", "drishti-kernel-api")
 ENGINES = "drishti-platform-engines"
@@ -74,6 +76,28 @@ def java_major(home: str) -> str:
         return ""
     m = re.search(r'version "(\d+)', said)
     return m.group(1) if m else ""
+
+
+def _level(text: str) -> tuple[int, ...]:
+    return tuple(int(n) for n in text.split("."))
+
+
+def shadow_level(root: Path) -> str:
+    """The newest language level a page shadow of this checkout is written for (its ``rachana:`` line); '' when there is none."""
+    said = [m.group(1) for y in (root / SHADOW_SUTRAS).glob("*/*.sutra.yaml")
+            for m in [re.search(r"^rachana:\s*['\"]?(\d+\.\d+)", y.read_text(encoding="utf-8"), re.M)] if m]
+    return max(said, key=_level, default="")
+
+
+def bundle_level(bundle: Path) -> str:
+    """The newest language level the built runtime reads, as the runtime says it (``levels()``, asked in Node as the page shadows run it);
+    '' when it does not say."""
+    script = "const rt = await import(process.argv[1]); process.stdout.write(String(rt.levels()));"
+    try:
+        said = subprocess.run(["node", "--input-type=module", "-e", script, bundle.resolve().as_uri()], capture_output=True, text=True, timeout=60)
+        return max(json.loads(said.stdout)["levels"], key=_level, default="")
+    except (OSError, subprocess.TimeoutExpired, ValueError, KeyError):
+        return ""
 
 
 def missing_packages(root: Path) -> list[str]:
@@ -126,9 +150,16 @@ def check(wanted: set[str], root: Path = ROOT, env=None) -> dict[str, str]:
     if "rachana built" in wanted:      # where the page shadows read it (tests/shadow_sutra.py): the test variable wins
         given = env.get("DRISHTI_TEST_RACHANA_HOME", "").strip()
         rachana = Path(given).expanduser() if given else homes["DRISHTI_RACHANA_HOME"]
-        if rachana and not (rachana / BUNDLE).is_file():
-            miss("rachana built", f"no {rachana / BUNDLE} (the page shadows are compiled by it): build Drishti Rachana "
-                                  "(cd <drishti-rachana>; python3 tools/js/build_js.py)")
+        if rachana:
+            bundle, rebuild = rachana / BUNDLE, "build Drishti Rachana (cd <drishti-rachana>; python3 tools/js/build_js.py)"
+            need = shadow_level(root)
+            if not bundle.is_file():
+                miss("rachana built", f"no {bundle} (the page shadows are compiled by it): {rebuild}")
+            elif need:
+                reads = bundle_level(bundle)
+                if not reads or _level(reads) < _level(need):
+                    said = f"reads Rachana up to {reads}" if reads else "could not be asked in Node for the levels it reads"
+                    miss("rachana built", f"{bundle} {said}, the page shadows need {need}: {rebuild}")
     if not list((root / "lib").glob(JAR)):
         miss("server jar", f"no lib/{JAR} in {root} (--fix --jar FILE, or --fix to build it)")
     eng_v = pom_pin(root, "drishti.engines.version")

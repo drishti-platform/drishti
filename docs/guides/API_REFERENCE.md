@@ -3000,6 +3000,23 @@ curl -s -X POST $B/genui/fragments/search -H 'Content-Type: application/json' -H
 | `POST` | `/genui/check` | body `{sutra}` (at most 64 KiB); a read-post, so a read token may call it. Compiles the text **as the caller** and answers `{ok, problems[{code, severity, message, path, range{start{line, column}, end}, expected?}], summary, plan{fragments, libraries, tables}, attempt{n, max}, engine: "server", sutra_hash, check_token?, stop?, more?}`. `check_token` (the Sutra's hash, only when `ok`) carries no trust: publishing compiles again |
 | `POST` | `/genui/apps/check` | body `{files, provenance?}` (an application folder); a read-post, so a read token may call it. Checks the folder **as the caller** and answers `{ok, problems, compiled, capability, version?, lock?}`; stores nothing |
 | `GET` | `/genui/sandbox/status` | the code sandbox's status: `{ok, code?, reason?, contract, origin, browsers[{family, min}]}`; the console asks it before it names the sandbox's frames in its page policy |
+| `POST` | `/genui/apps` | store a checked application folder as the caller's draft: body `{files, base?, note?, provenance?}`; `422` with the problems when it does not pass; scope `genui:use` for a token |
+| `GET` | `/genui/apps` | the applications the caller may see (a draft is its author's only); scope `genui:use` for a token |
+| `GET` | `/genui/apps/{name}` | the approved version of one application |
+| `GET` | `/genui/apps/{name}/versions` | its versions with their states |
+| `GET` | `/genui/apps/{name}/versions/{version}` | one version: its files, lock and capability |
+| `GET` | `/genui/apps/{name}/diff` | the capability diff of a version against the approved one (pages, tables, actions, layers, permissions) |
+| `POST` | `/genui/apps/{name}/versions/{version}/propose` | a person proposes their draft for approval (never a token) |
+| `POST` | `/genui/apps/{name}/versions/{version}/approve` | a second person who may approve approves (four eyes; never the author, never a token) |
+| `POST` | `/genui/apps/{name}/versions/{version}/reject` | an approver rejects (never a token) |
+| `POST` | `/genui/apps/{name}/versions/{version}/withdraw` | the author withdraws a proposal (never a token) |
+| `POST` | `/genui/apps/{name}/retire` | an approver retires the application (never a token) |
+| `DELETE` | `/genui/apps/{name}/versions/{version}` | the author deletes their own draft |
+| `POST` | `/genui/sandbox/mount` | the person opening a page with a code panel: the panel's view and a one-time frame address (the console's call; never a token) |
+| `GET` | `/genui/sandbox/frame/{token}` | the frame document of a code panel, on the sandbox's own site: no identity, only a good, unused, unexpired one-time token; a request with a cookie or an authorisation header is refused |
+| `POST` | `/genui/sandbox/bridge` | the frame's calls through the console: `read` a declared name, `request` a declared action (answers a confirmation); decided as the person (never a token) |
+| `POST` | `/genui/sandbox/confirm` | the person who was asked approves or cancels a confirmation, once (never a token) |
+| `POST` | `/genui/sandbox/bundles` | an author stores a code panel's bundle after Rachana's `check_code` passes: body `{script, panel}` (never a token) |
 
 A column the caller may never see is not in its table; a column they see masked is named with `masked: true` and has no sample value (no route of the set returns a value). A figure of a table whose kind's pack is in `drishti.genui.risk-packs` (or is tagged `risk`) carries `additive: false` unless its contract says sums of it mean something. With `drishti.genui.contract-words: false` (strict sites) a table is described by names and types only, besides those protecting flags.
 

@@ -51,8 +51,8 @@ def test_wasm_unsafe_eval_is_served_on_exactly_the_two_workers(client, python_on
     want = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src testserver/static/ testserver/pyodide/"
     for path in A.WASM_WORKERS:
         assert client.get(path).headers["content-security-policy"] == want, path
-    for path in ("/t", "/static/js/drishti_calc.js", "/static/vendor/drishti-elements/4.2.1/elements/drishti-kernel/drishti_kernel.js", A.PLAYGROUND_FRAME,
-                 "/api/elements/python", "/bi", "/static/vendor/drishti-elements/4.2.1/elements/drishti-python/drishti_python.js"):
+    for path in ("/t", "/static/js/drishti_calc.js", "/static/vendor/drishti-elements/5.0.0/elements/drishti-kernel/drishti_kernel.js", A.PLAYGROUND_FRAME,
+                 "/api/elements/python", "/bi", "/static/vendor/drishti-elements/5.0.0/elements/drishti-python/drishti_python.js"):
         csp = client.get(path).headers.get("content-security-policy", "")
         assert "wasm" not in csp and ("unsafe-eval" not in csp or path == A.PLAYGROUND_FRAME), (path, csp)
     assert "wasm" not in A.CSP and "wasm" not in A.PLAYGROUND_CSP

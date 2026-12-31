@@ -75,7 +75,8 @@ def test_no_console_code_makes_a_temporary_file_except_through_the_helper():
             if py.name == "tmpdir.py":
                 continue
             for n, line in enumerate(py.read_text(encoding="utf-8").splitlines(), 1):
-                if re.search(r"\btempfile\b", line) and not line.lstrip().startswith("#"):
+                # a quoted "tempfile" is a name in data (the browser Python review's refused names), not a use of the module
+                if re.search(r"(?<![\"'])\btempfile\b(?![\"'])", line) and not line.lstrip().startswith("#"):
                     offenders.append(f"{py.relative_to(CONSOLE)}:{n}: {line.strip()}")
     assert not offenders, "use core.tmpdir (mkdtemp, temp_dir, sub_dir): " + "; ".join(offenders)
 

@@ -16,7 +16,7 @@
 # The Drishti engine specification, `engine: 1`
 
 **Status: draft 4 (sections 18 and 19: zero copy, the computation contract, declared functions; EN-56 to EN-74).** This copy is the normative one. The engine API and the kit in this repository implement it. An engine is built and proven with no host, delivered as one JAR, found by
-`ServiceLoader`, checked for compatibility and refused in words (section 17). Query, live, what-if and explain run on the same two interfaces (sections 2.1, 3.2, 5 and 8.8). Keys that are superseded are marked DELETED where they stood. The design it is made from is the framework's `docs/plans/ENGINE_INTEGRATION_DESIGN.md`; where the two differ,
+`ServiceLoader`, checked for compatibility and refused in words (section 17). Query, live, what-if and explain run on the same two interfaces (sections 2.1, 3.2, 5 and 8.8). Keys that are superseded are marked DELETED where they stood. The design it is made from is the framework's engine integration design; where the two differ,
 this text wins.
 
 | File | Normative for | State |

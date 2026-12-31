@@ -66,6 +66,12 @@
   on every page) takes `once` out of the answer before the page sees it. It shows the value once in its own dialog, with Copy and "you won't
   see it again", and clears it on Close, Escape or leaving the page. A code panel reads no published read
   (`BR-403`).
+- **The console's doors for complete applications.** An application page's host streams a file to an upload contract's door
+  (`POST /api/genui/actions/{id}/upload`), lists the runs of job actions (`GET /api/genui/runs`) and cancels one after the server's
+  confirmation (`POST /api/genui/runs/{id}/cancel/confirm`, then `/cancel`), reads the person's notices (`GET /api/genui/notices`) and runs a
+  field's `check:` as its compute contract; every door forwards as the person, never cached, a write never tried twice. A job whose contract
+  says `changes: false` is sent without a confirmation. `Drishti.once` cannot be replaced, and a guard test keeps every other script off an
+  action's confirmation and submit. The host's own file picker is gone: the Elements file list chooses the files.
 - **Action input names are snake_case** (`^[a-z][a-z0-9_]{0,31}$`, the names a Sutra's `with:` takes): `kernel.users.create` and
   `update-profile` take `display_name` and `must_change_password`, `kernel.notices.mark-read` takes `up_to`, the load actions
   `business_date`, `new_table` and `ack_replace`. The REST routes keep their names.

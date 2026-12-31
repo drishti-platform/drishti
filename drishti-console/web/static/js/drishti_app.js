@@ -91,8 +91,12 @@ window.Drishti.pageArgs = function (search) {
    view's JSON address when overlays are bound by the server, actions: {name: fn(effect, where)} the host actions the page runs, permissions:
    the permissions the person holds, as the server told the page, services: true on a page whose `host:` effects name action contracts (an
    application page): such an effect goes to Drishti.serviceAction (the host's confirmation with the server's words, then the confirmed submit),
-   say: fn(words, tone) where the answer's words are shown}. host.pickFiles({accept, multiple}) is the host's own file picker (the painter makes
-   no file input); host.bulk({action, panel, records}) one bulk save of a table's held cell changes (Drishti.bulkSave). */
+   say: fn(words, tone) where the answer's words are shown}. On such a page (Rachana 1.13) the host also offers: bulk({action, panel, records}) one
+   bulk save of a table's held cell changes (Drishti.bulkSave); upload({action, panel, field, file, progress, signal}) a file streamed to the
+   contract's door (Drishti.uploadFile); jobCancel({panel, dataset, run}) a run's cancel, confirmed (Drishti.cancelRun); runs({action, state}) the
+   runs of a job the person sees (Drishti.jobRuns); notices(kinds) the notice kinds the page listens to, and noticesNow() the person's notices of
+   those kinds (Drishti.readNotices); fieldCheck({action, with}) a field's server check (Drishti.fieldCheck). A bind with a notice is not offered:
+   the server's page view takes no event. */
 window.Drishti.hostOptions = function (cfg) {
   cfg = cfg || {};
   var D = window.Drishti, actions = cfg.actions || {}, held = cfg.permissions || [], args = D.pageArgs();
@@ -103,6 +107,7 @@ window.Drishti.hostOptions = function (cfg) {
     return u.pathname + u.search;
   }
   function refused(words) { return { outcome: 'refused', problems: [{ message: words, severity: 'error' }], notice: { id: 'form-refused', text: words, tone: 'bad' } }; }
+  var listening = [];
   var o = {
     links: { href: D.linkHref, route: D.routeHref },
     host: {
@@ -112,8 +117,13 @@ window.Drishti.hostOptions = function (cfg) {
         if (cfg.services && effect && effect.contract && typeof effect.contract === 'object') { return D.serviceAction(effect, Object.assign({}, ask || {}, { say: cfg.say })); }
         return undefined;
       },
-      pickFiles: function (spec) { return D.pickFiles(spec); },
       bulk: function (req) { return cfg.services ? D.bulkSave(req, { say: cfg.say }) : Promise.resolve(refused('This page saves no rows.')); },
+      upload: function (req) { return cfg.services ? D.uploadFile(req) : Promise.resolve({ refused: true, words: 'This page sends no files.' }); },
+      jobCancel: function (req) { return cfg.services ? D.cancelRun(req && req.run, { say: cfg.say }) : Promise.resolve({ refused: true, words: 'This page cancels no runs.' }); },
+      runs: function (req) { return cfg.services ? D.jobRuns(req) : Promise.resolve([]); },
+      notices: function (kinds) { listening = Array.isArray(kinds) ? kinds.filter(function (k) { return typeof k === 'string'; }) : []; },
+      noticesNow: function () { return cfg.services && listening.length ? D.readNotices(listening) : Promise.resolve([]); },
+      fieldCheck: function (req) { return cfg.services ? D.fieldCheck(req) : Promise.resolve({ ok: true }); },
       post: function (sent) {
         if (!cfg.entity) { return Promise.resolve(refused('This page sends no forms.')); }
         return fetch(withArgs(cfg.entity.replace(/\/+$/, '') + '/form/' + encodeURIComponent(sent.panel)), { method: 'POST', credentials: 'same-origin',
@@ -139,9 +149,9 @@ window.Drishti.hostOptions = function (cfg) {
 /* A painted `host:` effect on an action contract (Rachana 1.10 2.18.9, 1.13 2.21): the host asks, the host runs, the server decides. The server's
    confirmation comes first (POST /api/genui/actions/{id}/confirm through Drishti.once: its words, its summary and a single-use token, or its problems);
    the host's own dialog shows the server's words, then the page's own words marked as the page's; only the person's Confirm sends the confirmed
-   submit (POST /api/genui/actions/{id} with the same inputs and the token), once, never tried again. A compute contract is not confirmed: it is
-   submitted at once. `once` never reaches the caller: Drishti.once takes it out of the answer and shows it in its own dialog. Answers {done,
-   outcome, answer (the server's FormAnswer), problems, words, job?}: outcome sent, refused or cancelled (the person said no; nothing was sent).
+   submit (POST /api/genui/actions/{id} with the same inputs and the token), once, never tried again. A compute contract, and a job whose contract
+   says changes: false (2.21.1), are not confirmed: they are submitted at once. `once` never reaches the caller: Drishti.once takes it out of the answer and shows it in its own dialog. Answers {done,
+   outcome, answer (the server's FormAnswer), problems, words, job?, output? (a compute's record)}: outcome sent, refused or cancelled (the person said no; nothing was sent).
    effect: {action, with, contract}; o: {pageConfirm?: the page's own words, say?: fn(words, tone)}. */
 window.Drishti.serviceAction = function (effect, o) {
   o = o || {};
@@ -174,10 +184,11 @@ window.Drishti.serviceAction = function (effect, o) {
       said(words, 'good');
       var out = { done: true, outcome: 'sent', answer: answer, problems: [], words: words };
       if (b.job) { out.job = b.job; }
+      if (change.output && typeof change.output === 'object') { out.output = change.output; }     /* a compute's output record */
       return out;
     }, function () { return refused(null, 'The console did not answer: nothing is known to have been done; look before you try again.'); });
   };
-  if (mode === 'compute') { return send(null); }
+  if (mode === 'compute' || (mode === 'job' && effect.contract.changes === false)) { return send(null); }
   return D.once.confirm(name, { input: input }).then(function (r) {
     var b = r.body || {};
     var token = typeof b.token === 'string' ? b.token : typeof b.confirmation === 'string' ? b.confirmation : '';
@@ -212,21 +223,91 @@ window.Drishti.bulkSave = function (req, o) {
       return D.serviceAction({ action: name, 'with': w, contract: { mode: 'write' } }, { say: o && o.say });
     }, function () { return no('The console did not answer; try again.'); });
 };
-/* The host's file picker (painter host hook pickFiles): a file input the host makes for one choice and removes; answers the chosen files (none when
-   the person walks away). accept: endings and media types, multiple: how many the field takes. The painter makes no file input of its own. */
-window.Drishti.pickFiles = function (spec) {
-  spec = spec || {};
+/* A file for an upload contract (painter host hook upload, Rachana 1.13 2.21.4): streamed as it is to POST /api/genui/actions/{id}/upload with the
+   reader's file name, never cached; progress(loaded, total) while it goes up; signal stops it. Answers the server's typed reply {handle, name, bytes,
+   mediaType, checks} or {refused: true, words}. The bytes go nowhere else and nothing of the file is kept here. */
+window.Drishti.uploadFile = function (req) {
+  var D = window.Drishti, name = req && typeof req.action === 'string' ? req.action : '', file = req && req.file;
+  if (!/^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)+$/.test(name) || !file) { return Promise.resolve({ refused: true, words: 'This file cannot be sent from here.' }); }
   return new Promise(function (resolve) {
-    var input = document.createElement('input');
-    input.type = 'file';
-    input.hidden = true;
-    if (Array.isArray(spec.accept) && spec.accept.length) { input.accept = spec.accept.join(','); }
-    if (spec.multiple > 1) { input.multiple = true; }
-    var done = function (files) { if (input.parentNode) { input.parentNode.removeChild(input); } resolve(files); };
-    input.addEventListener('change', function () { done(Array.prototype.slice.call(input.files || [])); });
-    input.addEventListener('cancel', function () { done([]); });
-    document.body.appendChild(input);
-    input.click();
+    var x = new XMLHttpRequest();
+    var stop = function () { x.abort(); };
+    x.open('POST', drishti_url('/api/genui/actions/' + encodeURIComponent(name) + '/upload?name=' + encodeURIComponent(String(file.name || '').slice(0, 255))));
+    x.setRequestHeader('Content-Type', 'application/octet-stream');
+    x.setRequestHeader('Cache-Control', 'no-store');
+    if (x.upload && typeof req.progress === 'function') { x.upload.onprogress = function (e) { req.progress(e.loaded, e.lengthComputable ? e.total : 0); }; }
+    x.onload = function () {
+      var b = {};
+      try { b = JSON.parse(x.responseText || '{}'); } catch (e) { b = {}; }
+      resolve(x.status >= 200 && x.status < 300 && b && typeof b.handle === 'string' ? b : { refused: true, words: D.drsMessage(b, 'The server did not take the file.'), checks: b && b.checks });
+    };
+    x.onerror = function () { resolve({ refused: true, words: 'The console did not answer; try again.' }); };
+    x.onabort = function () { resolve({ refused: true, words: 'Stopped.' }); };
+    if (req.signal) { if (req.signal.aborted) { resolve({ refused: true, words: 'Stopped.' }); return; } req.signal.addEventListener('abort', stop); }
+    x.send(file);
+  });
+};
+/* A run's cancel (painter host hook jobCancel, 2.21.2): the server's confirmation first (POST /api/genui/runs/{id}/cancel/confirm: its words and a
+   single-use token), the host's dialog, then the confirmed cancel, once. Answers {done: true} or {refused: true, words}; the person saying no
+   answers {done: false}. */
+window.Drishti.cancelRun = function (run, o) {
+  var D = window.Drishti, id = typeof run === 'string' ? run : '';
+  var say = function (w, t) { if (w && o && typeof o.say === 'function') { o.say(w, t); } };
+  if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(id)) { return Promise.resolve({ refused: true, words: 'No such run.' }); }
+  var post = function (path, body) {
+    return fetch(drishti_url('/api/genui/runs/' + encodeURIComponent(id) + path), { method: 'POST', credentials: 'same-origin', cache: 'no-store',
+      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (b) { return { ok: r.ok, body: b }; }); });
+  };
+  var no = function (b, fallback) { var w = D.drsMessage(b, fallback); say(w, 'bad'); return { refused: true, words: w }; };
+  return post('/cancel/confirm').then(function (r) {
+    var token = r.body && typeof r.body.token === 'string' ? r.body.token : '';
+    if (!r.ok || !token) { return no(r.body, 'The server did not confirm the cancel.'); }
+    var server = String(r.body.summary || r.body.confirm || r.body.words || '').trim();
+    return D.elements.load('drishti-inputs-forms').then(function () {
+      return D.elements.inputs_forms.guardedAction({ title: server || 'Cancel this run?', intro: 'The run stops at its next check.', reason: 'none',
+        actions: [{ id: 'cancel-run', label: 'Cancel the run', tone: 'bad' }] });
+    }).then(function (a) {
+      if (!(a && a.ok && a.action === 'cancel-run')) { return { done: false }; }
+      return post('/cancel', { confirmation: token }).then(function (c) {
+        if (!c.ok) { return no(c.body, 'The run was not cancelled.'); }
+        say('Cancel asked: the run stops at its next check.', 'good');
+        return { done: true };
+      });
+    });
+  }, function () { return { refused: true, words: 'The console did not answer; try again.' }; });
+};
+/* The runs of job actions the person sees (painter host hook runs): GET /api/genui/runs, newest first, by action and state. Answers the rows. */
+window.Drishti.jobRuns = function (req) {
+  var q = new URLSearchParams();
+  if (req && typeof req.action === 'string' && req.action) { q.set('action', req.action); }
+  if (req && typeof req.state === 'string' && req.state) { q.set('state', req.state); }
+  return fetch(drishti_url('/api/genui/runs' + (q.toString() ? '?' + q.toString() : '')), { credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' } })
+    .then(function (r) { return r.ok ? r.json() : {}; }).then(function (b) { return b && Array.isArray(b.runs) ? b.runs : []; }, function () { return []; });
+};
+/* The person's notices of these kinds (painter host hook noticesNow): the published read kernel.notices (GET /api/genui/notices), each as the painter
+   hears it {id, kind, title, at, fields}, fields parsed from the read's JSON text. */
+window.Drishti.readNotices = function (kinds) {
+  var want = Array.isArray(kinds) ? kinds : [];
+  return fetch(drishti_url('/api/genui/notices'), { credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' } })
+    .then(function (r) { return r.ok ? r.json() : {}; })
+    .then(function (b) {
+      var rows = b && Array.isArray(b.rows) ? b.rows : [];
+      return rows.filter(function (n) { return n && want.indexOf(n.kind) >= 0; }).map(function (n) {
+        var fields = {};
+        try { fields = typeof n.fields === 'string' ? JSON.parse(n.fields) : (n.fields || {}); } catch (e) { fields = {}; }
+        return { id: n.id != null ? String(n.id) : undefined, kind: n.kind, title: n.title || '', at: n.at || '', fields: fields && typeof fields === 'object' ? fields : {} };
+      });
+    }, function () { return []; });
+};
+/* A field's server check while typing (painter host hook fieldCheck, 2.21.8): the compute contract submitted at once (Drishti.serviceAction, never
+   confirmed), its output record {ok, message?}. A check spares a round trip and decides nothing: the server checks again at the send. */
+window.Drishti.fieldCheck = function (req) {
+  var D = window.Drishti;
+  return D.serviceAction({ action: req && req.action, 'with': (req && req['with']) || {}, contract: { mode: 'compute' } }, {}).then(function (a) {
+    if (!a || !a.done) { return { ok: false, message: (a && a.words) || 'The check did not answer.' }; }
+    var out = a.output && typeof a.output === 'object' ? a.output : {};
+    return { ok: out.ok === true, message: typeof out.message === 'string' ? out.message : '' };
   });
 };
 /* "Back to where I was" on the not-active page (a command an administrator turned off): the page before, when it was one of ours. */

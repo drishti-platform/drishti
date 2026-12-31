@@ -112,7 +112,8 @@
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (b) { return { ok: r.ok, status: r.status, body: take(b) }; }); });
   }
 
-  D.once = Object.freeze({
+  /* the one door to an action's confirm and submit: frozen and not writable, so no other script of the page can put its own in its place */
+  var once = Object.freeze({
     strip: strip,
     take: take,
     showing: function () { return !!open; },
@@ -120,4 +121,6 @@
     confirm: function (name, body) { return post(name, 'confirm', body); },
     submit: function (name, body) { return post(name, '', body); }
   });
+  var had = Object.getOwnPropertyDescriptor(D, 'once');
+  if (!had || had.configurable) { Object.defineProperty(D, 'once', { value: once, writable: false, configurable: false, enumerable: true }); }
 }(window));

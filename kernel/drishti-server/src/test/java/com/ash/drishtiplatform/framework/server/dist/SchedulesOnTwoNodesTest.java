@@ -120,7 +120,7 @@ class SchedulesOnTwoNodesTest {
         return new SubscriptionService(store, renderer, (t, p) -> { }, directory, log, new MailRenderer(new MailTemplates(null), "Drishti", "example.org"),
                 (mail, from) -> sent.add(mail), "drishti@example.org", "http://console",
                 new DistProperties.Subscriptions(true, 3, 10, Duration.ofSeconds(30), 5, 3, 5, Duration.ofSeconds(1)), RetryPolicy.defaults(),
-                new BusinessDates(new BusinessDateProperties("USNY", "America/New_York", null, null), clock), clock, false);
+                new BusinessDates(new BusinessDateProperties("USNY", "America/New_York", null, null), clock), clock);
     }
 
     static final String BODY = "{\"target\":{\"type\":\"report\",\"id\":\"daily-risk\"},\"schedule\":\"business-days 07:30\",\"format\":\"html\","

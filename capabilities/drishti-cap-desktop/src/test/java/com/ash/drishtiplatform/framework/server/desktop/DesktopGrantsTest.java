@@ -904,4 +904,16 @@ class DesktopGrantsTest {
         assertThat(run(f, grant(DesktopFixture.ALICE, body("test.pnl", "[\"PNL\"]"))).getStatus()).isEqualTo(200);
         assertThat(f.grants.inFlight()).isZero();
     }
+
+    @Test
+    void aScopeWithUnicodeLineBreaksStaysOneLineAndOnTheAdminList() throws Exception {
+        assertThat(com.ash.drishtiplatform.framework.server.security.ViewAudit.desktopQuery("g1", "s", "{\"a\":\"x\u2028y\u2029z\u0085w\"}", List.of("A")))
+                .doesNotContain("\u2028", "\u2029", "\u0085").endsWith(" columns=A");
+        DesktopFixture f = new DesktopFixture();
+        String ask = "{\"source\":\"test.pnl\",\"scope\":{\"book\":\"a\u2028b\u2029c\u0085d\"},\"columns\":[\"PNL\"]}";
+        assertThat(run(f, grant(DesktopFixture.ALICE, ask)).getStatus()).isEqualTo(200);
+        JsonNode a = json(run(f, get("/api/v1/admin/desktop").requestAttr(Principal.ATTRIBUTE, new Principal("admin", List.of("admin")))));
+        assertThat(a.path("grants")).hasSize(1);
+        assertThat(a.path("grants").get(0).path("rows").asLong()).isEqualTo(10);
+    }
 }

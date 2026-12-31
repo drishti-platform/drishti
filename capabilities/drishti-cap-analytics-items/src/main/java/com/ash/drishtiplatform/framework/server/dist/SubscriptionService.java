@@ -194,25 +194,30 @@ public final class SubscriptionService implements AutoCloseable {
     }
 
     /**
-     * Registers the sweep for due subscriptions on the node's scheduler (Drishti Jobs): every {@code drishti.distribution.subscriptions.tick},
-     * measured from the end of a sweep, the first one tick after the start. A sweep starts each due subscription (and each delivery whose retry
-     * is due) on its own thread and ends. Nothing when subscriptions are off.
+     * Registers the look for due subscriptions on the node's scheduler (Drishti Jobs): every {@code drishti.distribution.subscriptions.tick},
+     * measured from the end of a look, the first one tick after the start. A look starts each due subscription (and each delivery whose retry
+     * is due) on its own thread and ends. Where it runs follows where subscriptions are kept: with a store every node shares (one PostgreSQL
+     * identity database) the look runs on one node of the cluster, the owner of the job (a failover moves it), so each mail is sent once; with
+     * a store of each node's own (SQLite, where a subscription lives on the node it was saved on) each node looks at its own. Nothing when
+     * subscriptions are off.
+     *
+     * @param sharedStore whether every node of the cluster reads the same subscriptions
      */
-    public void scheduleOn(JobService scheduler) {
+    public void scheduleOn(JobService scheduler, boolean sharedStore) {
         if (!props.enabled() || scheduler == null) {
             return;
         }
-        scheduler.register(definition(props), ctx -> {
+        scheduler.register(definition(props, sharedStore), ctx -> {
             tick();
             return JobResult.ok("");
         });
         this.jobs = scheduler;
     }
 
-    /** The sweep's job. */
-    static JobDefinition definition(DistProperties.Subscriptions props) {
+    /** The look's job: on one node of the cluster when the store is shared, else on each node. */
+    static JobDefinition definition(DistProperties.Subscriptions props, boolean sharedStore) {
         return JobDefinition.hostChore(JOB, "Subscriptions: start the due ones and the retries", JobSchedule.every(props.tick()),
-                JobDefinition.Target.host("subscriptions-due"), JobDefinition.Where.EVERY_NODE);
+                JobDefinition.Target.host("subscriptions-due"), sharedStore ? JobDefinition.Where.CLUSTER_ONCE : JobDefinition.Where.EVERY_NODE);
     }
 
     /** Gives the service its narrative writer and its webhook and text-message senders (each may be null: the option is then refused when saved, skipped when run). */

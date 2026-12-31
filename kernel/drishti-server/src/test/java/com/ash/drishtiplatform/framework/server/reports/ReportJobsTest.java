@@ -65,10 +65,11 @@ class ReportJobsTest {
         ReportService reports = new ReportService(store, null, new com.ash.drishtiplatform.framework.engine.time.BusinessDates(
                 new com.ash.drishtiplatform.framework.engine.time.BusinessDateProperties("USNY", "America/New_York", null, null), clock), null, QUIET, props, false);
         try {
-            JobDefinition d = ReportService.definition(props);
-            assertThat(d.where()).as("each node sweeps, as before").isEqualTo(JobDefinition.Where.EVERY_NODE);
+            JobDefinition d = ReportService.definition(props, false);
+            assertThat(d.where()).as("a store of each node's own: each node looks at its own").isEqualTo(JobDefinition.Where.EVERY_NODE);
+            assertThat(ReportService.definition(props, true).where()).as("a shared store: one node looks").isEqualTo(JobDefinition.Where.CLUSTER_ONCE);
             assertThat(d.when().every()).isEqualTo(Duration.ofSeconds(45));
-            reports.scheduleOn(jobs);
+            reports.scheduleOn(jobs, false);
             assertThat(jobs.list()).extracting(JobView::id).containsExactly(ReportService.JOB);
             assertThat(jobs.next(ReportService.JOB)).contains(Instant.parse("2027-02-01T12:00:45Z"));
 
@@ -95,8 +96,8 @@ class ReportJobsTest {
         JobService jobs = new JobService(new JobService.Ports(() -> "n1", job -> false, JobService.PauseLedger.inMemory(clock), (a, j, b, n, r) -> { }, null,
                 d -> Optional.empty()), executor, JobService.Budgets.DEFAULTS, clock).startWithoutThread();
         try {
-            off.scheduleOn(jobs);
-            new ReportService(null, null, null, null, QUIET, new ReportProperties(true, dir.toString(), null, null, null, null), false).scheduleOn(null);
+            off.scheduleOn(jobs, true);
+            new ReportService(null, null, null, null, QUIET, new ReportProperties(true, dir.toString(), null, null, null, null), false).scheduleOn(null, true);
             assertThat(jobs.list()).isEmpty();
         } finally {
             jobs.close();

@@ -91,22 +91,26 @@ public final class ReportService implements AutoCloseable {
     }
 
     /**
-     * Registers the sweep for due reports on the node's scheduler (Drishti Jobs): every {@code drishti.reports.tick}, measured from the end of
-     * a sweep, the first one tick after the start. A sweep starts each due report on its own thread and ends; each report records its own run.
-     * Nothing when reports are off.
+     * Registers the look for due reports on the node's scheduler (Drishti Jobs): every {@code drishti.reports.tick}, measured from the end of
+     * a look, the first one tick after the start. A look starts each due report on its own thread and ends; each report records its own run.
+     * Where it runs follows where reports are kept: with a store every node shares (one PostgreSQL identity database) the look runs on one
+     * node of the cluster, the owner of the job (a failover moves it), so a report is delivered once; with a store of each node's own (SQLite,
+     * where a report lives on the node it was saved on) each node looks at its own. Nothing when reports are off.
+     *
+     * @param sharedStore whether every node of the cluster reads the same reports
      */
-    public void scheduleOn(JobService scheduler) {
+    public void scheduleOn(JobService scheduler, boolean sharedStore) {
         if (!props.enabled() || scheduler == null) {
             return;
         }
-        scheduler.register(definition(props), ctx -> JobResult.ok(tick() + " due"));
+        scheduler.register(definition(props, sharedStore), ctx -> JobResult.ok(tick() + " due"));
         this.jobs = scheduler;
     }
 
-    /** The sweep's job. */
-    static JobDefinition definition(ReportProperties props) {
+    /** The look's job: on one node of the cluster when the store is shared, else on each node. */
+    static JobDefinition definition(ReportProperties props, boolean sharedStore) {
         return JobDefinition.hostChore(JOB, "Scheduled reports: start the due ones", JobSchedule.every(props.tick()), JobDefinition.Target.host("reports-due"),
-                JobDefinition.Where.EVERY_NODE);
+                sharedStore ? JobDefinition.Where.CLUSTER_ONCE : JobDefinition.Where.EVERY_NODE);
     }
 
     public List<JsonNode> of(String owner) {

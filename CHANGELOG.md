@@ -76,6 +76,10 @@
   Lake's own public archive check (the loaders' listing, name guard and `lake.archive.*` caps; zip, xlsx, tar, tar.gz or tgz, tar.zip, gz and
   zst), given the person's file name, used when the Lake on the class path carries it (0.11.3 and later); with an older Lake no archive is
   refused by the hook. A failure Lake does not call a refusal is a server error, not the person's.
+- **Fix: scheduled mail sent once in a cluster on one database.** When the nodes of a cluster share one PostgreSQL identity database, every
+  node looked for due scheduled reports and subscriptions, so the same report could be delivered, and the same mail sent, by every node. The
+  look is now a job of the node's scheduler (Drishti Jobs) that runs on one node of such a cluster, the owner of the job; a failover moves it.
+  With SQLite (each node its own store, where a report or subscription lives on the node it was saved on) each node still looks at its own.
 
 ## 2.9.11.i15 (unreleased)
 

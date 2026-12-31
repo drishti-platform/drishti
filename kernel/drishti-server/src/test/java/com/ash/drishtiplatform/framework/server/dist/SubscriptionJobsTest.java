@@ -47,9 +47,10 @@ class SubscriptionJobsTest {
                 d -> Optional.empty()), executor, JobService.Budgets.DEFAULTS, t.clock).startWithoutThread();
         SubscriptionService s = t.node(new FilePreferenceStore(dir.resolve("prefs"), 65_536, 50), new CountDownLatch(0));
         try {
-            JobDefinition d = SubscriptionService.definition(new DistProperties.Subscriptions(true, 3, 10, Duration.ofSeconds(30), 5, 3, 5, Duration.ofSeconds(1)));
-            assertThat(d.where()).as("each node looks, as before").isEqualTo(JobDefinition.Where.EVERY_NODE);
-            s.scheduleOn(jobs);
+            DistProperties.Subscriptions props = new DistProperties.Subscriptions(true, 3, 10, Duration.ofSeconds(30), 5, 3, 5, Duration.ofSeconds(1));
+            assertThat(SubscriptionService.definition(props, false).where()).as("a store of each node's own").isEqualTo(JobDefinition.Where.EVERY_NODE);
+            assertThat(SubscriptionService.definition(props, true).where()).as("a shared store: one node looks").isEqualTo(JobDefinition.Where.CLUSTER_ONCE);
+            s.scheduleOn(jobs, false);
             assertThat(jobs.list()).extracting(JobView::id).containsExactly(SubscriptionService.JOB);
             assertThat(jobs.next(SubscriptionService.JOB)).contains(t.clock.now.plusSeconds(30));
             s.save("alice", "morning", SchedulesOnTwoNodesTest.JSON.readTree(SchedulesOnTwoNodesTest.BODY));

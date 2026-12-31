@@ -57,7 +57,7 @@ Every name below is on [the library's reference](../api/drishti-kits.md) with it
 
 | Name | Kind | What it is |
 |---|---|---|
-| [`KIT_ELEMENTS`](../api/drishti-kits.md#kit_elements--arrayltkitelementgt) | constant | One row per custom element, by tag. |
+| [`KIT_ELEMENTS`](../api/drishti-kits.md#kit_elements--arraykitelement) | constant | One row per custom element, by tag. |
 | [`KIT_RESERVED`](../api/drishti-kits.md#kit_reserved) | constant | The names a kit never forwards to the element: |
 | [`KIT_PASSED`](../api/drishti-kits.md#kit_passed) | constant | Plain HTML attributes a kit passes to the element as they are, with primitive values only (data-* and aria-* too). |
 | [`passedAttributes`](../api/drishti-kits.md#passedattributesvalues) | function | The plain attributes a kit component gives the element it draws besides the element's own: |

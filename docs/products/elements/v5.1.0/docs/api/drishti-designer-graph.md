@@ -53,7 +53,7 @@ The size of a node of a kind.
 | Parameter | Type | Meaning |
 |---|---|---|
 | `node` | `Object` |  |
-| `kinds` | `Object&lt;string, NodeKind&gt;` |  |
+| `kinds` | `Object<string, NodeKind>` |  |
 
 Returns `{w: number, h: number}`.
 
@@ -65,7 +65,7 @@ Where a port of a node is (the middle of its edge: left for an in port, right fo
 |---|---|---|
 | `node` | `Object` |  |
 | `portId` | `string` |  |
-| `kinds` | `Object&lt;string, NodeKind&gt;` |  |
+| `kinds` | `Object<string, NodeKind>` |  |
 
 Returns `?{x: number, y: number, dir: string}`.
 
@@ -86,7 +86,7 @@ Operations applied to the text of a YAML document with the patch primitives of d
 | Parameter | Type | Meaning |
 |---|---|---|
 | `text` | `string` |  |
-| `ops` | `Array&lt;Object&gt;` | from the doc's `ops` event |
+| `ops` | `Array<Object>` | from the doc's `ops` event |
 | `write` | `{setKey: Function, removeKey: Function, insertItem: Function, removeItem: Function, moveItem: Function}` | the patch primitives |
 
 Returns `{text: string}\|{error: string, op: Object}`.
@@ -99,7 +99,7 @@ The document. Events: change {how}, ops {ops, how: 'run'\|'undo'\|'redo', label}
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `o` | `{kinds: Object&lt;string, NodeKind&gt;, stack: import('../../drishti-designer/src/drishti_index.js').CommandStack, rule: function(Object, Object): ?string, nodes: Object[], edges: Object[], itemPath: Object}` | kinds: the kinds of node; stack: the designer's command stack (one per designer; made when not given by the caller, a canvas always passes the page's); rule: the host's own rule for a connection (candidate {from, to, fromNode, toNode}, doc): a reason in words to refuse it, or null; nodes, edges: the document |
+| `o` | `{kinds: Object<string, NodeKind>, stack: import('../../drishti-designer/src/drishti_index.js').CommandStack, rule: function(Object, Object): ?string, nodes: Object[], edges: Object[], itemPath: Object}` | kinds: the kinds of node; stack: the designer's command stack (one per designer; made when not given by the caller, a canvas always passes the page's); rule: the host's own rule for a connection (candidate {from, to, fromNode, toNode}, doc): a reason in words to refuse it, or null; nodes, edges: the document |
 
 #### `GraphDoc.on(name, fn)`
 
@@ -209,7 +209,7 @@ The ports of a node that can take a connection from a given port (or give one to
 | `end` | `string` | "node.port" already chosen |
 | `nodeId` | `string` | the other node |
 
-Returns `Array&lt;{end: string, port: Object}&gt;`.
+Returns `Array<{end: string, port: Object}>`.
 
 #### `GraphDoc.addNode(kind, at, extra)`
 
@@ -252,7 +252,7 @@ Puts nodes at places (auto layout, align).
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `places` | `Object&lt;string, {x: number, y: number}&gt;` |  |
+| `places` | `Object<string, {x: number, y: number}>` |  |
 | `label` | `string` |  |
 
 Returns `boolean`.
@@ -319,7 +319,7 @@ The host's lint: markers by node or edge id. Replaces the markers; the canvas dr
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `byId` | `Object&lt;string, {level: ('error'\|'warning'), text: string}\|Array&lt;{level: string, text: string}&gt;&gt;` |  |
+| `byId` | `Object<string, {level: ('error'\|'warning'), text: string}\|Array<{level: string, text: string}>>` |  |
 
 Returns `{errors: number, warnings: number}`.
 
@@ -333,7 +333,7 @@ Returns `{errors: number, warnings: number}`.
 
 The nodes as the outline takes them: each node with its outgoing connections as children (a connection's id is the edge's).
 
-Returns `Array&lt;{id: string, label: string, detail: string, children: Array&lt;Object&gt;}&gt;`.
+Returns `Array<{id: string, label: string, detail: string, children: Array<Object>}>`.
 
 ## drishti_graph-canvas.js
 
@@ -442,5 +442,5 @@ A kind of node.
 | Name | Type | Meaning |
 |---|---|---|
 | `label` | `string` | how the palette and the node's head call it |
-| `ports` | `Array&lt;{id: string, dir: ('in'\|'out'), type: string, label: string}&gt;` | typed ports; a connection joins an out port to an in port of the same type ('any' joins every type) |
+| `ports` | `Array<{id: string, dir: ('in'\|'out'), type: string, label: string}>` | typed ports; a connection joins an out port to an in port of the same type ('any' joins every type) |
 | `[w]` | `number` | width in pixels (default NODE_W) |

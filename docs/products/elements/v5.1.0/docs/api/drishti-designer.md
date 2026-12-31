@@ -403,7 +403,7 @@ Settles a layout after `moved` changed: whatever it overlaps goes down below it,
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `items` | `Array&lt;{id: string, x: number, y: number, w: number, h: number}&gt;` |  |
+| `items` | `Array<{id: string, x: number, y: number, w: number, h: number}>` |  |
 | `moved` | `{id: string}` |  |
 
 Returns `string[]`: the ids that went down.
@@ -474,7 +474,7 @@ Loads items (and breakpoints) without an undo step: a document opened, a host's 
 | Parameter | Type | Meaning |
 |---|---|---|
 | `items` | `LayoutItem[]` |  |
-| `[breakpoints]` | `Object&lt;string, {order: string[], hidden: string[], heights: Object&lt;string, number&gt;, wide: string[]}&gt;` |  |
+| `[breakpoints]` | `Object<string, {order: string[], hidden: string[], heights: Object<string, number>, wide: string[]}>` |  |
 
 Returns `void`.
 
@@ -734,7 +734,7 @@ A breakpoint's own arrangement, as kept (order, hidden, heights and, when any, w
 |---|---|---|
 | `bp` | `string` |  |
 
-Returns `?{order: string[], hidden: string[], heights: Object&lt;string, number&gt;, wide: (string[]\|undefined)}`.
+Returns `?{order: string[], hidden: string[], heights: Object<string, number>, wide: (string[]\|undefined)}`.
 
 #### `LayoutModel.arrange(bp, change, label)`
 
@@ -767,9 +767,9 @@ The bindings of a scheme with the host's own on top (a binding set to null is re
 | Parameter | Type | Meaning |
 |---|---|---|
 | `[scheme='move']` | `('move'\|'select')` |  |
-| `[extra]` | `Object&lt;string, ?DesignerAction&gt;` |  |
+| `[extra]` | `Object<string, ?DesignerAction>` |  |
 
-Returns `Object&lt;string, DesignerAction&gt;`.
+Returns `Object<string, DesignerAction>`.
 
 ### `designerKeys(scheme, extra, o)`
 
@@ -778,7 +778,7 @@ The function that reads a key press as a designer action (undefined: not a desig
 | Parameter | Type | Meaning |
 |---|---|---|
 | `[scheme='move']` | `('move'\|'select')` |  |
-| `[extra]` | `Object&lt;string, ?DesignerAction&gt;` |  |
+| `[extra]` | `Object<string, ?DesignerAction>` |  |
 | `[o]` | `{mac: boolean}` |  |
 
 Returns `function(KeyboardEvent): (DesignerAction\|undefined)`.
@@ -791,7 +791,7 @@ The keys as a list for a help card: [{keys, does}].
 |---|---|---|
 | `[scheme='move']` | `('move'\|'select')` |  |
 
-Returns `Array&lt;{keys: string, does: string}&gt;`.
+Returns `Array<{keys: string, does: string}>`.
 
 ## drishti_pointer.js
 
@@ -926,8 +926,8 @@ Flow: the host's elements of the items (after it drew its areas); the canvas dec
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `map` | `Object&lt;string, HTMLElement&gt;` | id -&gt; element |
-| `[areas]` | `Object&lt;string, HTMLElement&gt;` | the area elements |
+| `map` | `Object<string, HTMLElement>` | id -&gt; element |
+| `[areas]` | `Object<string, HTMLElement>` | the area elements |
 
 Returns `void`.
 
@@ -1025,7 +1025,7 @@ The entries in their categories, in the order the categories first appear.
 |---|---|---|
 | `entries` | `PaletteEntry[]` |  |
 
-Returns `Array&lt;{category: string, entries: PaletteEntry[]}&gt;`.
+Returns `Array<{category: string, entries: PaletteEntry[]}>`.
 
 ### `entryAttrs(attrs)`
 
@@ -1033,9 +1033,9 @@ The host's data attributes of an entry: data-* names only, values as text (anyth
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `attrs` | `Object&lt;string, *&gt;` |  |
+| `attrs` | `Object<string, *>` |  |
 
-Returns `Object&lt;string, string&gt;`.
+Returns `Object<string, string>`.
 
 ### class `Palette`
 
@@ -1169,7 +1169,7 @@ Returns `void`.
 
 The problems of the fields shown, in words, by path.
 
-Returns `Object&lt;string, string&gt;`.
+Returns `Object<string, string>`.
 
 ## drishti_format-schema.js
 
@@ -1179,11 +1179,11 @@ The sections of the Format pane of one visual type.
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `family` | `{types?: string[], order?: string[], properties: Object&lt;string, Object&gt;}` | the resolved family (a host serves it) |
+| `family` | `{types?: string[], order?: string[], properties: Object<string, Object>}` | the resolved family (a host serves it) |
 | `type` | `string` | the visual type ("bar", "table", "matrix" ...) |
 | `[env]` | `{measures?: string[], fields?: string[], modelMeasures?: string[], format?: Object, stateKey?: string}` | what the rules editor may offer (format: the panel's format; given, the short-form section shows only when it already holds short-form rules; stateKey: names the panel, so a pane drawn again keeps the open card of each rules editor): the visual's measures (what a rule colours), its fields (what a colour per value colours) and the model's measures (what a rule may be judged on); none: a name is typed |
 
-Returns `Array&lt;{id: string, title: string, schema: Object, json: string[]}&gt;`: schema: an object schema the Inspector draws; json: the keys held as JSON text.
+Returns `Array<{id: string, title: string, schema: Object, json: string[]}>`: schema: an object schema the Inspector draws; json: the keys held as JSON text.
 
 ### `formatValues(format, section)`
 
@@ -1218,9 +1218,9 @@ Nested nodes as visible rows (depth first), with their level, parent and positio
 | Parameter | Type | Meaning |
 |---|---|---|
 | `nodes` | `OutlineNode[]` |  |
-| `[closed]` | `Set&lt;string&gt;` | the ids of closed branches |
+| `[closed]` | `Set<string>` | the ids of closed branches |
 
-Returns `Array&lt;{node: OutlineNode, level: number, parent: ?string, index: number, size: number}&gt;`.
+Returns `Array<{node: OutlineNode, level: number, parent: ?string, index: number, size: number}>`.
 
 ### `findNode(nodes, id)`
 
@@ -1488,7 +1488,7 @@ The lines (0-based, first and last) each path of a YAML text spans, from its tre
 |---|---|---|
 | `text` | `string` |  |
 
-Returns `Map&lt;string, [number, number]&gt;`: path -&gt; [first line, last line].
+Returns `Map<string, [number, number]>`: path -&gt; [first line, last line].
 
 ### `pathAtLine(ranges, line, only)`
 
@@ -1496,7 +1496,7 @@ The deepest path whose lines hold a line (the item a click in the YAML belongs t
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `ranges` | `Map&lt;string, [number, number]&gt;` | from yamlRanges |
+| `ranges` | `Map<string, [number, number]>` | from yamlRanges |
 | `line` | `number` | 0-based |
 | `[only]` | `function(string): boolean` | only paths this accepts (a designer's items: "pages[0].visuals[2]") |
 
@@ -1610,7 +1610,7 @@ A JSON Schema read for the completion helper: $refs resolved, the kinds of a kin
 | Parameter | Type | Meaning |
 |---|---|---|
 | `raw` | `Object` | the JSON Schema |
-| `[o]` | `{switched: string, help: Object&lt;string, string&gt;, args: Object&lt;string, string[]&gt;}` | switched: the $defs entry whose options follow its kind (default 'panel'); help and args: words and argument names of the functions |
+| `[o]` | `{switched: string, help: Object<string, string>, args: Object<string, string[]>}` | switched: the $defs entry whose options follow its kind (default 'panel'); help and args: words and argument names of the functions |
 
 #### `YamlSchema.resolve(n)`
 
@@ -1722,7 +1722,7 @@ What completes the cursor's place, as drishti-inputs' completion entries (each w
 | `ch` | `number` |  |
 | `[o]` | `{doc: *, explicit: boolean}` | doc: the sample document "$." and "@." walk |
 
-Returns `Array&lt;Object&gt;`.
+Returns `Array<Object>`.
 
 ### `yamlCheck(schema, text, validKinds)`
 
@@ -1734,7 +1734,7 @@ The light check: a document's problems against the schema, as lint problems (1-b
 | `text` | `string` |  |
 | `[validKinds]` | `string[]` | kinds a match may name besides the schema's |
 
-Returns `Array&lt;{line: number, from: number, to: number, severity: string, message: string}&gt;`.
+Returns `Array<{line: number, from: number, to: number, severity: string, message: string}>`.
 
 ### `yamlHelp(schema, text, line, ch)`
 
@@ -1759,7 +1759,7 @@ Reads YAML text into plain values; a line a reader cannot take (a key without it
 |---|---|---|
 | `text` | `string` |  |
 
-Returns `{value: *, problems: Array&lt;{line: number, message: string}&gt;}`.
+Returns `{value: *, problems: Array<{line: number, message: string}>}`.
 
 ### class `YamlPane`
 
@@ -1792,7 +1792,7 @@ The model changed on the visual side (or was loaded): the YAML is written again.
 | `model` | `*` |  |
 | `[o]` | `{fromYaml: boolean}` |  |
 
-Returns `Promise&lt;string&gt;`: the text.
+Returns `Promise<string>`: the text.
 
 #### `YamlPane.setText(text)`
 
@@ -1814,7 +1814,7 @@ Returns `string`: the text.
 
 Reads the YAML now (a pause after typing does it on its own): the "model" event, or its problem shown.
 
-Returns `Promise&lt;boolean&gt;`: whether it read.
+Returns `Promise<boolean>`: whether it read.
 
 #### `YamlPane.highlight(id, scroll)`
 
@@ -1966,7 +1966,7 @@ Where you are: ['Build', 'Tables & models', 'Tables'] (the last is the group, ke
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `crumbs` | `Array&lt;(string\|{label: string, href: string})&gt;` |  |
+| `crumbs` | `Array<(string\|{label: string, href: string})>` |  |
 
 Returns `void`.
 
@@ -1996,7 +1996,7 @@ Turns actions on or off; an action that is off says why on hover.
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `states` | `Object&lt;string, (boolean\|string)&gt;` | id -&gt; true (on) or why it is off |
+| `states` | `Object<string, (boolean\|string)>` | id -&gt; true (on) or why it is off |
 
 Returns `void`.
 
@@ -2028,7 +2028,7 @@ The open documents above the editor (docs).
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `list` | `Array&lt;{id: string, label: string, href: string, current: boolean}&gt;` |  |
+| `list` | `Array<{id: string, label: string, href: string, current: boolean}>` |  |
 
 Returns `void`.
 
@@ -2122,7 +2122,7 @@ The objects on the left, in groups.
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `groups` | `Array&lt;{id: string, label: string, items: Array&lt;{id: string, label: string, detail: string, current: boolean, search: string, data: Object, href: string, badge: string, title: string}&gt;}&gt;` | an item with an href is a link to the object's own address (a studio of pages), else a button that emits "open"; a badge is a word after its name (draft) |
+| `groups` | `Array<{id: string, label: string, items: Array<{id: string, label: string, detail: string, current: boolean, search: string, data: Object, href: string, badge: string, title: string}>}>` | an item with an href is a link to the object's own address (a studio of pages), else a button that emits "open"; a badge is a word after its name (draft) |
 
 Returns `void`.
 
@@ -2178,7 +2178,7 @@ A question on the shell's dialog, answered by a button: true for the first (`yes
 | `text` | `string` |  |
 | `[o]` | `{yes?: string, no?: string}` | the words of the two buttons |
 
-Returns `Promise&lt;boolean&gt;`.
+Returns `Promise<boolean>`.
 
 #### `DesignerShell.closeDialog()`
 
@@ -2193,7 +2193,7 @@ Propose for review (four eyes): a note for the reviewer, then submit(note) files
 | Parameter | Type | Meaning |
 |---|---|---|
 | `name` | `string` | what is proposed |
-| `submit` | `function(string): Promise&lt;*&gt;` |  |
+| `submit` | `function(string): Promise<*>` |  |
 
 Returns `void`.
 
@@ -2239,7 +2239,7 @@ What to draw: every pane with its place, whether it shows, and the columns.
 | `width` | `number` | the window width in px |
 | `[open]` | `{tab?: string, advanced?: boolean, passage?: boolean, drawers?: string[]}` | the tab shown in A ('page' or 'passage'), the advanced dock on or off, the passage dock opened (C), the drawers opened (tablet: at most ONE shows, the last named; two 340 px drawers would cover a 700 px window) |
 
-Returns `{arrangement: string, size: string, panes: Array&lt;{id: string, place: string, visible: boolean, fr: number}&gt;, columns: string[], shell: string}`.
+Returns `{arrangement: string, size: string, panes: Array<{id: string, place: string, visible: boolean, fr: number}>, columns: string[], shell: string}`.
 
 ### `nextPane(layout, current, dir)`
 
@@ -2247,7 +2247,7 @@ The pane the cycling key goes to: the panes that show, and the drawers (reaching
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `layout` | `{panes: Array&lt;{id: string, place: string, visible: boolean}&gt;}` | layoutFor's answer |
+| `layout` | `{panes: Array<{id: string, place: string, visible: boolean}>}` | layoutFor's answer |
 | `current` | `?string` | the pane that has the focus |
 | `[dir=1]` | `number` | 1 forward, -1 back |
 
@@ -2339,7 +2339,7 @@ An action of a canvas key.
 | `[resize=true]` | `boolean` | edges to resize by (grid: the corner; flow: the right and bottom edges) |
 | `[hub]` | `import('./drishti_pointer.js').DragHub` | the palette's drags land here |
 | `[dropType]` | `string` | a type of HTML5 drag the canvas takes (its data is JSON) |
-| `[areas]` | `Object&lt;string, HTMLElement&gt;` | flow: the area elements by name |
+| `[areas]` | `Object<string, HTMLElement>` | flow: the area elements by name |
 | `[onAction]` | `function(string, Object): (boolean\|void)` | a key's action before the canvas does it; true: the host did it, false: the key is the page's (not taken), nothing: the canvas does it |
 
 ### `FlowTarget` : `Object`
@@ -2415,7 +2415,7 @@ An entry of the palette.
 | `[disabled]` | `boolean` | shown, but it cannot be picked or dragged |
 | `[why]` | `string` | why it is disabled, in words |
 | `[payload]` | `Object` | what a drag or an add carries (default: {palette: id}) |
-| `[attrs]` | `Object&lt;string, string&gt;` | the host's own data attributes on the entry's row (data-* only; tutorials and tests find it by them) |
+| `[attrs]` | `Object<string, string>` | the host's own data attributes on the entry's row (data-* only; tutorials and tests find it by them) |
 
 ### `DropTarget` : `Object`
 
@@ -2439,11 +2439,11 @@ One of the header's actions.
 | `label` | `string` | the words on the button |
 | `[title]` | `string` | the words on hover |
 | `[primary]` | `boolean` | drawn as the main button |
-| `[attrs]` | `Object&lt;string, string&gt;` | the host's data-* attributes (its selectors: data-save) |
+| `[attrs]` | `Object<string, string>` | the host's data-* attributes (its selectors: data-save) |
 | `[href]` | `string` | a link (View, the item's page): an anchor, never disabled |
 | `[toggle]` | `boolean` | pressed or not (aria-pressed); the "action" event says {id, pressed} |
 | `[pressed]` | `boolean` | a toggle's start |
-| `[choices]` | `Array&lt;{value: string, label: string, disabled: boolean}&gt;` | a choice (a select); the "action" event says {id, value} |
+| `[choices]` | `Array<{value: string, label: string, disabled: boolean}>` | a choice (a select); the "action" event says {id, value} |
 | `[enabled]` | `boolean` | on from the start (default: off until setActions turns it on) |
 | `[hidden]` | `boolean` | not drawn |
 
@@ -2454,28 +2454,28 @@ One of the header's actions.
 | `[crumbs]` | `string[]` | where you are (the last one is the group) |
 | `[title]` | `string` | the heading of the designer |
 | `[actions]` | `import('./drishti_shell-parts.js').ShellAction[]` | default SHELL_ACTIONS (a button each; links, toggles and choices too, with the host's data-* attributes) |
-| `[newItems]` | `Array&lt;{id: string, label: string}&gt;` | + New's menu (none: no + New) |
+| `[newItems]` | `Array<{id: string, label: string}>` | + New's menu (none: no + New) |
 | `[modes=true]` | `boolean` | the Visual / YAML / Both toggle |
 | `[mode='both']` | `string` | which view shows first: 'visual', 'yaml' or 'both' |
 | `[search]` | `string` | the objects' search placeholder (none: no objects pane) |
 | `[preview=true]` | `boolean` | the right pane |
 | `[label]` | `string` | the shell's name for a screen reader (also shell.label) |
-| `[rail]` | `Array&lt;{id: string, label: string}&gt;` | the left rail's tabs besides the objects (palette, outline); shell.rail(id) is each tab's element |
+| `[rail]` | `Array<{id: string, label: string}>` | the left rail's tabs besides the objects (palette, outline); shell.rail(id) is each tab's element |
 | `[inspector=false]` | `boolean` | an inspector pane (shell.inspector) |
 | `[layout='studio']` | `('studio'\|'side-by-side'\|'terminal')` | the options A, B and C |
 | `[canMode]` | `function(string): (true\|string)` | whether a mode may be picked now, else why not in words |
 | `[docs=false]` | `boolean` | the open documents above the editor (setDocs; "close" {id}) |
-| `[dock]` | `Array&lt;{id: string, label: string}&gt;` | the dock's tabs under the editor (dockPane(id), showDock, setDockCount; "dock" {id}) |
+| `[dock]` | `Array<{id: string, label: string}>` | the dock's tabs under the editor (dockPane(id), showDock, setDockCount; "dock" {id}) |
 | `[collapsible=false]` | `boolean` | the left rail folds away (a button in the header; setRail; "rail" {open}) |
 
 ### `YamlPaneOptions` : `Object`
 
 | Name | Type | Meaning |
 |---|---|---|
-| `[toYaml]` | `function(*): (string\|Promise&lt;string&gt;)` | the model as YAML (default: dumpYaml) |
-| `[fromYaml]` | `function(string): (*\|Promise&lt;*&gt;)` | the YAML as the model; throws or rejects with {message, line} (default: readYaml) |
-| `[lint]` | `function(string, *): (Array\|Promise&lt;Array&gt;)` | the validator: problems of the text (lint problems, 1-based lines) |
-| `[complete]` | `function(Object): (Array\|Promise&lt;Array&gt;)` | completion (drishti-inputs' hook: {word, line, ch, lineNo, text}) |
+| `[toYaml]` | `function(*): (string\|Promise<string>)` | the model as YAML (default: dumpYaml) |
+| `[fromYaml]` | `function(string): (*\|Promise<*>)` | the YAML as the model; throws or rejects with {message, line} (default: readYaml) |
+| `[lint]` | `function(string, *): (Array\|Promise<Array>)` | the validator: problems of the text (lint problems, 1-based lines) |
+| `[complete]` | `function(Object): (Array\|Promise<Array>)` | completion (drishti-inputs' hook: {word, line, ch, lineNo, text}) |
 | `[completeAfter]` | `function(string): boolean` | whether to offer completion after this typed character |
 | `[selection]` | `import('./drishti_selection.js').Selection` | the shared selection: a picked item is marked in the YAML and a clicked line picks it |
 | `[pathOf]` | `function(string): ?string` | an item id's path in the YAML ("pages[0].visuals[2]") |

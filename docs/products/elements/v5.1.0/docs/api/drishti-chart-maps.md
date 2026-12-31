@@ -34,7 +34,7 @@ The metrics a map offers (its picker): the spec's metrics, or its value alone.
 |---|---|---|
 | `spec` | `Object` |  |
 
-Returns `Array&lt;{field: string, title: string, format: *}&gt;`.
+Returns `Array<{field: string, title: string, format: *}>`.
 
 ### `placeValues(spec, rows, geo, metric)`
 
@@ -47,7 +47,7 @@ Each place's value on a level: the rows matched to places (by the place field: a
 | `geo` | `import('./drishti_chart-geo.js').RegionGeo` |  |
 | `metric` | `{field: string}` |  |
 
-Returns `{places: Array&lt;{code: string, name: string, point: boolean, v: ?number, r: number[], ids: string[]}&gt;, unmatched: number}`.
+Returns `{places: Array<{code: string, name: string, point: boolean, v: ?number, r: number[], ids: string[]}>, unmatched: number}`.
 
 ### `mapScale(places, th, scale)`
 
@@ -55,11 +55,11 @@ The choropleth's scale: quantile classes (each with its range, colour and count 
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `places` | `Array&lt;{v: ?number}&gt;` |  |
+| `places` | `Array<{v: ?number}>` |  |
 | `th` | `Object` | the chart theme |
 | `[scale]` | `{type: ('quantile'\|'continuous'), classes: number}` |  |
 
-Returns `{type: string, classes: Array&lt;{from: number, to: number, colour: string, count: number}&gt;, nodata: number, min: ?number, max: ?number, colourOf: function(?number): ?string, classOf: function(?number): number}`.
+Returns `{type: string, classes: Array<{from: number, to: number, colour: string, count: number}>, nodata: number, min: ?number, max: ?number, colourOf: function(?number): ?string, classOf: function(?number): number}`.
 
 ### `ranking(places, n)`
 
@@ -67,10 +67,10 @@ The top places by value (largest first), with their share of the level's total.
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `places` | `Array&lt;{code: string, name: string, v: ?number}&gt;` |  |
+| `places` | `Array<{code: string, name: string, v: ?number}>` |  |
 | `[n=10]` | `number` |  |
 
-Returns `Array&lt;{code: string, name: string, v: number, share: number, rank: number}&gt;`.
+Returns `Array<{code: string, name: string, v: number, share: number, rank: number}>`.
 
 ### `buildMap(spec, rows, geo, env)`
 
@@ -104,7 +104,7 @@ The shared loader of a maps folder (one per folder in a page: every map of the p
 | Parameter | Type | Meaning |
 |---|---|---|
 | `base` | `string` |  |
-| `[fetchJson]` | `function(string): Promise&lt;Object&gt;` |  |
+| `[fetchJson]` | `function(string): Promise<Object>` |  |
 
 Returns `Object`.
 
@@ -134,7 +134,7 @@ Returns `Object`.
 
 Loads the spec's level (the world, or a country's regions) and draws it.
 
-Returns `Promise&lt;void&gt;`.
+Returns `Promise<void>`.
 
 #### `MapView.drill(iso3)`
 
@@ -144,7 +144,7 @@ Opens a country's first-level regions (loaded once, then from the cache).
 |---|---|---|
 | `iso3` | `string` |  |
 
-Returns `Promise&lt;void&gt;`.
+Returns `Promise<void>`.
 
 #### `MapView.say(text)`
 
@@ -160,7 +160,7 @@ Returns `void`.
 
 Back to the world.
 
-Returns `Promise&lt;void&gt;`.
+Returns `Promise<void>`.
 
 #### `MapView.activate(code)`
 
@@ -170,7 +170,7 @@ Opens a place one level down: a continent its sub-regions, a sub-region its coun
 |---|---|---|
 | `code` | `string` | the place's code |
 
-Returns `?Promise&lt;void&gt;`.
+Returns `?Promise<void>`.
 
 #### `MapView.draw()`
 
@@ -203,7 +203,7 @@ Returns `void`.
 
 The table of places (the CSV export).
 
-Returns `{columns: Object[], rows: Array&lt;Array&lt;*&gt;&gt;}`.
+Returns `{columns: Object[], rows: Array<Array<*>>}`.
 
 #### `MapView.svgOption()`
 

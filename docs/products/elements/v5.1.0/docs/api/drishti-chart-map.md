@@ -38,9 +38,9 @@ Draws a map panel with a map helper; resolves with its clickable places and its 
 | `G` | `Object` | the map helper (world, region, find, option, codeOf): drishti-chart's geo part (createGeoHelper) or a host's own |
 | `el` | `HTMLElement` | the chart's container |
 | `d` | `Object` | the map panel's data (mode, region, highlight, shade, link, unit; contract 1.1: points, drawn as the helper's bubbles; contract 1.8: drill, a click on a shaded country zooms the map to that country's regions and a crumb leads back to the world; the painter asks and works out nothing) |
-| `t` | `Object&lt;string, string&gt;` | panelTokens of the view |
+| `t` | `Object<string, string>` | panelTokens of the view |
 | `onLink` | `function(Object): void` | a clicked place that names an entity ({kind, id}) |
 | `chartsOut` | `Object[]` | the engine instances drawn (the map's is added) |
 | `[pick]` | `?{ia: ?Object, emit: function(Object): void}` | given when the panel has an interact mapping: a click on a shaded place reports the point (when the mapping has by), before any drill |
 
-Returns `Promise&lt;?{places: Array&lt;{name: string, link: Object, text: string}&gt;, note: string}&gt;`: null when a later draw replaced this one.
+Returns `Promise<?{places: Array<{name: string, link: Object, text: string}>, note: string}>`: null when a later draw replaced this one.

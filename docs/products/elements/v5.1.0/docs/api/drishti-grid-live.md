@@ -121,7 +121,7 @@ What a record panel's edit changes: the fields whose value differs from the reco
 | `values` | `Object` | the form's values, by declaration field id |
 | `fields` | `Object[]` | the declaration's editable fields ({id, bind}) |
 
-Returns `Array&lt;{field: string, from: *, to: *}&gt;`.
+Returns `Array<{field: string, from: *, to: *}>`.
 
 ### `editSchema(spec, record)`
 
@@ -141,7 +141,7 @@ The Pivot's view for the same set: its kind as the source, the filters as member
 | Parameter | Type | Meaning |
 |---|---|---|
 | `spec` | `Object` |  |
-| `[o]` | `{groupBy?: string[], filters?: Object&lt;string, string[]&gt;, values?: string[]}` |  |
+| `[o]` | `{groupBy?: string[], filters?: Object<string, string[]>, values?: string[]}` |  |
 
 Returns `{source: string, view: Object}`.
 
@@ -227,7 +227,7 @@ The declaration of a static set (a result without a record key): its columns as 
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `o` | `{rows: Object[], columns?: Array&lt;string\|{field: string, label?: string, type?: string}&gt;, title?: string, id?: string, links?: Array&lt;{label: string, href: string}&gt;}` |  |
+| `o` | `{rows: Object[], columns?: Array<string\|{field: string, label?: string, type?: string}>, title?: string, id?: string, links?: Array<{label: string, href: string}>}` |  |
 
 Returns `Object`.
 
@@ -271,7 +271,7 @@ One change's items in a line: "PRICE 2.11 → 2.125".
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `change` | `{items: Array&lt;{path: string, from: *, to: *}&gt;}` |  |
+| `change` | `{items: Array<{path: string, from: *, to: *}>}` |  |
 
 Returns `string`.
 
@@ -284,7 +284,7 @@ The record panel.
 | Parameter | Type | Meaning |
 |---|---|---|
 | `host` | `HTMLElement` |  |
-| `o` | `{spec: Object, api: Object, row: Object, onSaved: function(Object): void, onClose: function(): void, hrefOf: function({kind: string, id: string}): ?string, copy: function(string): Promise&lt;void&gt;}` |  |
+| `o` | `{spec: Object, api: Object, row: Object, onSaved: function(Object): void, onClose: function(): void, hrefOf: function({kind: string, id: string}): ?string, copy: function(string): Promise<void>}` |  |
 
 #### `RecordPanel.draw()`
 
@@ -300,13 +300,13 @@ Sends the edit on the version the panel opened; the server's answer (applied, qu
 |---|---|---|
 | `values` | `Object` | the form's values, by field id |
 
-Returns `Promise&lt;?Object&gt;`: the server's answer (null when nothing changed).
+Returns `Promise<?Object>`: the server's answer (null when nothing changed).
 
 #### `RecordPanel.copyRaw()`
 
 Copies the record as JSON; a masked field stays the mask (the value was never sent).
 
-Returns `Promise&lt;void&gt;`.
+Returns `Promise<void>`.
 
 #### `RecordPanel.update(row)`
 
@@ -367,13 +367,13 @@ Returns `void`.
 
 Loads the snapshot, draws the grid and follows the stream.
 
-Returns `Promise&lt;LiveSetGrid&gt;`.
+Returns `Promise<LiveSetGrid>`.
 
 #### `LiveSetGrid.resync()`
 
 Starts again from a fresh snapshot (the server could not keep up, the connection came back, or a person resumed).
 
-Returns `Promise&lt;void&gt;`.
+Returns `Promise<void>`.
 
 #### `LiveSetGrid.patch(changes)`
 
@@ -381,7 +381,7 @@ Changes fields of rows the page holds (a static set that a page feeds itself: a 
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `changes` | `Array&lt;{id: string, fields: Object}&gt;` | the row's key and the fields that changed |
+| `changes` | `Array<{id: string, fields: Object}>` | the row's key and the fields that changed |
 
 Returns `number`: how many rows changed.
 
@@ -399,7 +399,7 @@ Returns `void`.
 
 Tells the server the page this viewer shows: the ids in view and a margin, or all when the viewer holds the whole set.
 
-Returns `Promise&lt;void&gt;`.
+Returns `Promise<void>`.
 
 #### `LiveSetGrid.group(field)`
 
@@ -442,13 +442,13 @@ Returns `void`.
 
 The person's changes still open (waiting for an approver, on their way to the source), in the tray.
 
-Returns `Promise&lt;Object[]&gt;`.
+Returns `Promise<Object[]>`.
 
 #### `LiveSetGrid.filterMembers()`
 
 The filters on the grid as members of the fields they filter (a set filter), for the Pivot.
 
-Returns `Object&lt;string, string[]&gt;`.
+Returns `Object<string, string[]>`.
 
 #### `LiveSetGrid.pivotAddress()`
 
@@ -536,7 +536,7 @@ Every problem of a change before it is sent, by column: the rules of the columns
 | `set` | `Object` | the columns and their new values |
 | `reason` | `?string` |  |
 
-Returns `Object&lt;string, string&gt;`: column to message ('reason' for the reason).
+Returns `Object<string, string>`: column to message ('reason' for the reason).
 
 ### `buildChange(spec, row, set, reason, id)`
 
@@ -574,7 +574,7 @@ What a host's answer or refusal means for the screen.
 | `answer` | `*` | the write's answer ({change, state, message, version?}) or null |
 | `error` | `*` | the DataError (status, error {code, message, fields, current}) or any error |
 
-Returns `{kind: string, message: string, fields: Array&lt;{column: ?string, message: string}&gt;, current: ?{version: *, by: *, at: *}, retry: boolean}`: kind: queued, held, applied (the answer's states), refused, conflict (409), invalid (422), forbidden (403), unsupported (405), gone (404), failed; retry: the same change id may be sent again (the network failed, no answer was seen).
+Returns `{kind: string, message: string, fields: Array<{column: ?string, message: string}>, current: ?{version: *, by: *, at: *}, retry: boolean}`: kind: queued, held, applied (the answer's states), refused, conflict (409), invalid (422), forbidden (403), unsupported (405), gone (404), failed; retry: the same change id may be sent again (the network failed, no answer was seen).
 
 ### `changedWords(current)`
 
@@ -665,7 +665,7 @@ The live edit of one grid.
 | `o` | `Object` |  |
 | `o.spec` | `Object` | the WriteSpec (writeSpec(schema)): required |
 | `o.mode` | `('cells'\|'beside')` |  |
-| `o.table` | `{write: function(Object): Promise&lt;Object&gt;}` | the live table (write answers {change, state, message}; a refusal rejects with status and error) |
+| `o.table` | `{write: function(Object): Promise<Object>}` | the live table (write answers {change, state, message}; a refusal rejects with status and error) |
 | `o.idOf` | `function(Object): string` | the grid's row id of a row |
 | `o.rowOf` | `function(string): ?Object` | the row held for an id |
 | `o.drop` | `function(string): void` | takes a row away (it is gone: 404) |
@@ -705,9 +705,9 @@ The editing model's hook: a transaction's cells as one change per row, checked, 
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `tx` | `{edits: Array&lt;{rowId: string, colId: string, field: string, value: *}&gt;}` |  |
+| `tx` | `{edits: Array<{rowId: string, colId: string, field: string, value: *}>}` |  |
 
-Returns `Promise&lt;void&gt;`: rejects when a value breaks a rule.
+Returns `Promise<void>`: rejects when a value breaks a rule.
 
 #### `LiveEdit.send(j, reason)`
 
@@ -718,7 +718,7 @@ Sends one row's change and shows the answer.
 | `j` | `{rowId: string, set: Object, cols: Object}` |  |
 | `reason` | `string` |  |
 
-Returns `Promise&lt;Object&gt;`: the outcome (see outcome()).
+Returns `Promise<Object>`: the outcome (see outcome()).
 
 #### `LiveEdit.patched(rowIds)`
 
@@ -797,7 +797,7 @@ Returns `void`.
 
 | Name | Type | Meaning |
 |---|---|---|
-| `columns` | `Object&lt;string, {type: string, required: boolean, min: ?number, max: ?number, pattern: ?string, options: ?Array&lt;{value: *, label: string}&gt;}&gt;` |  |
+| `columns` | `Object<string, {type: string, required: boolean, min: ?number, max: ?number, pattern: ?string, options: ?Array<{value: *, label: string}>}>` |  |
 | `reason` | `('none'\|'optional'\|'required')` |  |
 | `key` | `string[]` | the key columns |
 | `version` | `?string` | the row version column (null: the held changes' tray, `basedOn` is "held") |
@@ -813,11 +813,11 @@ Returns `void`.
 | `[layout='wells']` | `('wells'\|'panel'\|'terminal')` |  |
 | `[navigate]` | `function(string): void` | where Pivot › goes (default: the page's address is set) |
 | `[hrefOf]` | `function({kind: string, id: string}): ?string` | the host's link hook: where a record of the declaration's kind opens (none: the record panel has no Open link) |
-| `[copy]` | `function(string): Promise&lt;void&gt;` | the clipboard (default: navigator.clipboard) |
+| `[copy]` | `function(string): Promise<void>` | the clipboard (default: navigator.clipboard) |
 | `[snapshotRows=5000]` | `number` | the most rows held; a larger set is windowed |
 | `[onChart]` | `function({title: string, columns: Object[], rows: Object[]}): void` | when given, a Chart button hands the rows held (as the columns draw them) to it |
 | `[keyField]` | `string` | STATIC MODE: the field that names a row (default: its place) |
-| `[rowActions]` | `Array&lt;{label: string, run: function(Object): void}&gt;` | buttons beside the open record's links (the page decides what they do; given the grid's row) |
+| `[rowActions]` | `Array<{label: string, run: function(Object): void}>` | buttons beside the open record's links (the page decides what they do; given the grid's row) |
 | `[offset=0]` | `number` | the first row read (a page of a larger set: the page's rows tick, the rest of the set is not held) |
 | `[rows]` | `Object[]` | STATIC MODE: plain rows (no api, no channel needed): a result without a record key (an SQL answer, a preview). The rows are not merged and not edited; the panel shows the row's JSON. The spec may be omitted (the columns come from the rows) or given as {title, columns}. |
 
@@ -830,7 +830,7 @@ A feed message.
 | `type` | `('transaction'\|'dataChanged'\|'rows')` |  |
 | `[add]` | `Object[]` |  |
 | `[update]` | `Object[]` |  |
-| `[remove]` | `Array&lt;string&gt;` |  |
+| `[remove]` | `Array<string>` |  |
 | `[rows]` | `Object[]` |  |
 | `[purge]` | `boolean` |  |
 | `[keys]` | `string[]` |  |

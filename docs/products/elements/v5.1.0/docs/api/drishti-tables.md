@@ -125,8 +125,8 @@ The plain Data table a chart keeps (nothing is only in the picture): in a detail
 | Parameter | Type | Meaning |
 |---|---|---|
 | `doc` | `Document` |  |
-| `headRow` | `Array&lt;(string\|{text: string, num: boolean})&gt;` |  |
-| `rows` | `Array&lt;Array&lt;*&gt;&gt;` |  |
+| `headRow` | `Array<(string\|{text: string, num: boolean})>` |  |
+| `rows` | `Array<Array<*>>` |  |
 | `[o]` | `{summary: string, details: boolean, rowHeader: function(*, number): (Node\|string\|Array)}` | details false: the div.tbl-wrap alone, without the details and its summary |
 
 Returns `HTMLElement`: details.xchart-data (or div.tbl-wrap).
@@ -180,7 +180,7 @@ The selection of a console table, made once per table.
 | `t` | `HTMLTableElement` | a table with data-select |
 | `o` | `{rows: function(): HTMLTableRowElement[]}` | rows: the table's body rows (a row filtered out has __out) |
 
-Returns `?{ids: function(): string[], rows: function(): HTMLTableRowElement[], set: function(Iterable&lt;string&gt;): void, clear: function(): void}`.
+Returns `?{ids: function(): string[], rows: function(): HTMLTableRowElement[], set: function(Iterable<string>): void, clear: function(): void}`.
 
 ## Types of drishti-tables
 

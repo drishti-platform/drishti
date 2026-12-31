@@ -144,7 +144,7 @@ Returns `boolean`.
 
 Loads the vendored ECharts GL once (vendor/echarts-gl/); resolves either way (a trace3d is drawn flat without it).
 
-Returns `Promise&lt;boolean&gt;`: whether three dimensions can be drawn.
+Returns `Promise<boolean>`: whether three dimensions can be drawn.
 
 ### `registerSequenceKinds()`
 
@@ -163,7 +163,7 @@ A Gaussian kernel density estimate of numbers on a grid of points (Silverman's r
 | `values` | `number[]` |  |
 | `[o]` | `{points: number, bandwidth: number, extent: number[]}` | points default 48 |
 
-Returns `Array&lt;{x: number, d: number}&gt;`: the density at each point (d at most 1 after scaling by the peak).
+Returns `Array<{x: number, d: number}>`: the density at each point (d at most 1 after scaling by the peak).
 
 ### `tenorDays(label)`
 

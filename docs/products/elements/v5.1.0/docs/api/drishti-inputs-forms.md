@@ -48,7 +48,7 @@ Returns `void`.
 
 The mapping: {local column: caller's column}, without the unmapped.
 
-Returns `Object&lt;string, string&gt;`.
+Returns `Object<string, string>`.
 
 #### `ColumnMap.setValue(v)`
 
@@ -56,7 +56,7 @@ Sets the mapping (no event).
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `v` | `Object&lt;string, string&gt;` |  |
+| `v` | `Object<string, string>` |  |
 
 Returns `void`.
 
@@ -64,7 +64,7 @@ Returns `void`.
 
 The problems of the mapping now, in words.
 
-Returns `Array&lt;{name: string, message: string}&gt;`.
+Returns `Array<{name: string, message: string}>`.
 
 #### `ColumnMap.setColumns(columns)`
 
@@ -72,7 +72,7 @@ Replaces the caller's columns (a mapped column that is gone stays in the mapping
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `columns` | `Array&lt;(string\|{name: string, type: string})&gt;` |  |
+| `columns` | `Array<(string\|{name: string, type: string})>` |  |
 
 Returns `void`.
 
@@ -85,9 +85,9 @@ The starting mapping: each local column on the caller's column of the same name;
 | Parameter | Type | Meaning |
 |---|---|---|
 | `targets` | `LocalColumn[]` |  |
-| `columns` | `Array&lt;(string\|{name: string, type: string})&gt;` |  |
+| `columns` | `Array<(string\|{name: string, type: string})>` |  |
 
-Returns `Object&lt;string, string&gt;`.
+Returns `Object<string, string>`.
 
 ### `mapProblems(spec, value)`
 
@@ -96,9 +96,9 @@ Every problem of a mapping, in words: a required local column not mapped, a colu
 | Parameter | Type | Meaning |
 |---|---|---|
 | `spec` | `{targets: LocalColumn[], columns: Array, unique: boolean}` |  |
-| `value` | `Object&lt;string, string&gt;` | local name to the caller's column |
+| `value` | `Object<string, string>` | local name to the caller's column |
 
-Returns `Array&lt;{name: string, message: string}&gt;`.
+Returns `Array<{name: string, message: string}>`.
 
 ### `typesFit(want, have)`
 
@@ -131,7 +131,7 @@ A path's parts: "legs[1].notional" is ['legs', 1, 'notional'].
 |---|---|---|
 | `path` | `string` |  |
 
-Returns `Array&lt;(string\|number)&gt;`.
+Returns `Array<(string\|number)>`.
 
 ### `getPath(obj, path)`
 
@@ -176,7 +176,7 @@ What is wrong with the `when` conditions of a schema, read once with the schema:
 |---|---|---|
 | `schema` | `FieldSchema` | an object schema |
 
-Returns `Array&lt;{path: string, field: string, message: string}&gt;`.
+Returns `Array<{path: string, field: string, message: string}>`.
 
 ### `fieldsOf(schema, base)`
 
@@ -187,7 +187,7 @@ The fields of an object schema in order, each with its key, path, label and whet
 | `schema` | `FieldSchema` | an object schema |
 | `[base]` | `string` | the object's path |
 
-Returns `Array&lt;{key: string, path: string, field: FieldSchema, label: string, required: boolean}&gt;`.
+Returns `Array<{key: string, path: string, field: FieldSchema, label: string, required: boolean}>`.
 
 ### `defaults(schema)`
 
@@ -220,7 +220,7 @@ Validates a value against a schema: every shown field's problem, by path.
 | `schema` | `FieldSchema` | the form's object schema |
 | `values` | `Object` |  |
 
-Returns `{ok: boolean, errors: Object&lt;string, string&gt;}`.
+Returns `{ok: boolean, errors: Object<string, string>}`.
 
 ### `visibleValue(schema, values)`
 
@@ -243,7 +243,7 @@ What changed between two values, leaf by leaf (a four-eyes proposal's diff); a r
 | `after` | `*` |  |
 | `[base]` | `string` |  |
 
-Returns `Array&lt;{path: string, old: *, value: *}&gt;`.
+Returns `Array<{path: string, old: *, value: *}>`.
 
 ### `parseField(field, text, label)`
 
@@ -342,7 +342,7 @@ Returns `void`.
 
 Validates every shown field (and shows every problem).
 
-Returns `{ok: boolean, errors: Object&lt;string, string&gt;}`.
+Returns `{ok: boolean, errors: Object<string, string>}`.
 
 #### `Form.submit(action)`
 
@@ -352,7 +352,7 @@ Submits: validates, asks the server's checks, then hands the value to onSubmit, 
 |---|---|---|
 | `[action]` | `string` | the named submit action (see the submits option); onSubmit and the events carry it |
 
-Returns `Promise&lt;boolean&gt;`: whether it was submitted (or proposed).
+Returns `Promise<boolean>`: whether it was submitted (or proposed).
 
 #### `Form.resolveProposal(decision, note)`
 
@@ -426,7 +426,7 @@ Problems from elsewhere (a server's answer), by path.
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `errors` | `Object&lt;string, string&gt;` |  |
+| `errors` | `Object<string, string>` |  |
 
 Returns `void`.
 
@@ -436,7 +436,7 @@ Notes by path that do not stop a submit (a warning: "above the desk limit"), sho
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `notes` | `Object&lt;string, string&gt;` |  |
+| `notes` | `Object<string, string>` |  |
 
 Returns `void`.
 
@@ -446,7 +446,7 @@ Problems from elsewhere shown at once, without marking every field tried (a live
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `errors` | `Object&lt;string, string&gt;` |  |
+| `errors` | `Object<string, string>` |  |
 
 Returns `void`.
 
@@ -471,13 +471,13 @@ Chooses an action as the person would: checks the fields, the reason and the typ
 | `a` | `{id: string, needsReason?: boolean}` |  |
 | `[main]` | `boolean` | the main action (the typed word is asked) |
 
-Returns `Promise&lt;GuardedAnswer&gt;`.
+Returns `Promise<GuardedAnswer>`.
 
 #### `GuardedAction.cancel()`
 
 The person walks away.
 
-Returns `Promise&lt;GuardedAnswer&gt;`.
+Returns `Promise<GuardedAnswer>`.
 
 #### `GuardedAction.destroy()`
 
@@ -489,7 +489,7 @@ Returns `void`.
 
 The dialog's answer, once.
 
-Returns `Promise&lt;GuardedAnswer&gt;`.
+Returns `Promise<GuardedAnswer>`.
 
 ### `guardedAction(options)`
 
@@ -499,7 +499,7 @@ Opens a guarded action and answers when the person has chosen or walked away.
 |---|---|---|
 | `options` | `GuardedActionOptions` |  |
 
-Returns `Promise&lt;GuardedAnswer&gt;`.
+Returns `Promise<GuardedAnswer>`.
 
 ## drishti_form-host.js
 
@@ -558,7 +558,7 @@ Puts a field's hook on its control: a name gives data-&lt;name&gt;, an object it
 | Parameter | Type | Meaning |
 |---|---|---|
 | `el` | `Element` |  |
-| `hook` | `(string\|Object&lt;string, string&gt;)` |  |
+| `hook` | `(string\|Object<string, string>)` |  |
 
 Returns `void`.
 
@@ -627,7 +627,7 @@ Upgrades every `&lt;input type="date"&gt;`, `"time"` and `"datetime-local"` unde
 | `root` | `(Document\|Element)` |  |
 | `[options]` | `{small: number, offClass: string, dates: UpgradeDateOptions}` |  |
 
-Returns `{dates: DatePicker[], checks: Array&lt;Object&gt;, forms: Array&lt;Object&gt;}`: (forms: the server's form hosts made Forms, drishti_form-host.js).
+Returns `{dates: DatePicker[], checks: Array<Object>, forms: Array<Object>}`: (forms: the server's form hosts made Forms, drishti_form-host.js).
 
 ## drishti_index.js
 
@@ -656,9 +656,9 @@ Returns `void`.
 
 | Name | Type | Meaning |
 |---|---|---|
-| `targets` | `Array&lt;{name: string, type: string, required: boolean, label: string, description: string}&gt;` | the local columns, in order |
-| `columns` | `Array&lt;(string\|{name: string, type: string})&gt;` | the caller's columns |
-| `[value]` | `Object&lt;string, string&gt;` | the mapping to start from; local columns left out start on a column of their name when there is one |
+| `targets` | `Array<{name: string, type: string, required: boolean, label: string, description: string}>` | the local columns, in order |
+| `columns` | `Array<(string\|{name: string, type: string})>` | the caller's columns |
+| `[value]` | `Object<string, string>` | the mapping to start from; local columns left out start on a column of their name when there is one |
 | `[autoMatch=true]` | `boolean` | start unmapped local columns on the column of the same name |
 | `[unique=false]` | `boolean` | a caller's column may be used for one local column only |
 | `[disabled=false]` | `boolean` | every column select is turned off: the mapping is shown and cannot be changed |
@@ -691,8 +691,8 @@ A custom widget: draws a field's control. Returns its element and, as it can, se
 
 | Name | Type | Meaning |
 |---|---|---|
-| `submit` | `function({values: Object, changes: Array, comment: string, approver: *}): Promise&lt;{id: string, status: string}&gt;` | files the proposal (the server's approvals); its answer is shown |
-| `[approvers]` | `(Array\|function(string, AbortSignal): Promise&lt;Array&gt;)` | who may approve (a list or a server search); none: any approver |
+| `submit` | `function({values: Object, changes: Array, comment: string, approver: *}): Promise<{id: string, status: string}>` | files the proposal (the server's approvals); its answer is shown |
+| `[approvers]` | `(Array\|function(string, AbortSignal): Promise<Array>)` | who may approve (a list or a server search); none: any approver |
 | `[requireComment=true]` | `boolean` |  |
 
 ### `FormOptions` : `Object`
@@ -701,8 +701,8 @@ A custom widget: draws a field's control. Returns its element and, as it can, se
 |---|---|---|
 | `schema` | `import('./drishti_schema.js').FieldSchema` | an object schema |
 | `[value]` | `Object` | the starting value (default: the schema's defaults) |
-| `[onSubmit]` | `function(Object): (Promise&lt;*&gt;\|*)` | the value, when it is valid (and there are no four eyes) |
-| `[check]` | `function(Object): Promise&lt;Object&lt;string, string&gt;&gt;` | the server's checks: problems by path |
+| `[onSubmit]` | `function(Object): (Promise<*>\|*)` | the value, when it is valid (and there are no four eyes) |
+| `[check]` | `function(Object): Promise<Object<string, string>>` | the server's checks: problems by path |
 | `[fourEyes]` | `FourEyes` | sends the change as a proposal for a second person to approve instead of saving it |
 | `[submitLabel='Save']` | `string` | the words on the submit button |
 | `[doneText='Saved']` | `string` | what the form says once onSubmit answered ('': nothing, for a page that shows the answer itself, such as a check) |
@@ -713,14 +713,14 @@ A custom widget: draws a field's control. Returns its element and, as it can, se
 | `[embedded=false]` | `boolean` | no &lt;form&gt; element of its own (the fields sit inside a page's server form, which submits the fields that have a name); implies live |
 | `[pathAttr='data-path']` | `string` | the data attribute each field's block carries its path in (a page whose own controls use data-path names another); a data-* name (dataAttrOf), else data-path |
 | `[actions=true]` | `boolean` | the Save and Reset buttons (false: none, the page has its own) |
-| `[steps]` | `Array&lt;{id: string, title: string, description: string}&gt;` | the form in steps: a field's step names one; Back and Next, Next checks the step's fields; the last step submits |
-| `[widgets]` | `Object&lt;string, import('./drishti_form-fields.js').WidgetFactory&gt;` | custom widgets by name (a field's widget) |
+| `[steps]` | `Array<{id: string, title: string, description: string}>` | the form in steps: a field's step names one; Back and Next, Next checks the step's fields; the last step submits |
+| `[widgets]` | `Object<string, import('./drishti_form-fields.js').WidgetFactory>` | custom widgets by name (a field's widget) |
 | `[label]` | `string` | the form's name for a reader (default: the schema's title) |
 | `[submitHook]` | `string` | a data attribute on the submit button ("lookup-go" is data-lookup-go), for tutorials and tests |
 | `[resetButton=true]` | `boolean` | the Reset button |
 | `[cancelLabel]` | `string` | a Cancel button with these words (after Submit; no checks, no validation): it emits cancel {values} and calls onCancel with the values as they are |
 | `[onCancel]` | `function(Object): *` | called with the values as they are when the Cancel button is pressed |
-| `[submits]` | `Array&lt;{id: string, label: string, tone?: string, primary?: boolean}&gt;` | named submit actions in place of the one button (Approve, Reject, Save draft): each is a button that validates and submits as that action; the primary one (default: the first) is what Enter does; onSubmit(values, id) and the submitted event carry the id |
+| `[submits]` | `Array<{id: string, label: string, tone?: string, primary?: boolean}>` | named submit actions in place of the one button (Approve, Reject, Save draft): each is a button that validates and submits as that action; the primary one (default: the first) is what Enter does; onSubmit(values, id) and the submitted event carry the id |
 
 ### `PreviewItem` : `Object`
 
@@ -746,12 +746,12 @@ A custom widget: draws a field's control. Returns its element and, as it can, se
 | `[typedConfirm]` | `string` | a word the person types before the main action is allowed (compared exactly) |
 | `[expiresAt]` | `(number\|string)` | when the preview stops being good (ms since the epoch or an ISO time) |
 | `[hash]` | `string` | an opaque string given with the preview, sent back unchanged |
-| `[actions]` | `Array&lt;{id: string, label: string, tone?: string, needsReason?: boolean}&gt;` | the named actions, the first the main one (default: one, "Apply"); a secondary action skips the typed word and, unless needsReason, the reason |
+| `[actions]` | `Array<{id: string, label: string, tone?: string, needsReason?: boolean}>` | the named actions, the first the main one (default: one, "Apply"); a secondary action skips the typed word and, unless needsReason, the reason |
 | `[cancelLabel='Cancel']` | `string` |  |
 | `[fourEyes]` | `import('./drishti_form.js').FourEyes` | the main action files a proposal instead |
 | `[host]` | `HTMLElement` | where the dialog is placed (default: the page's body) |
 | `[now]` | `function(): number` | the clock, in ms (default Date.now), for a test |
-| `[run]` | `function(Object): (Promise&lt;*&gt;\|*)` | the host's hook: called with the answer; its result is the answer's result; a throw keeps the dialog open with the words |
+| `[run]` | `function(Object): (Promise<*>\|*)` | the host's hook: called with the answer; its result is the answer's result; a throw keeps the dialog open with the words |
 
 ### `GuardedAnswer` : `Object`
 
@@ -794,7 +794,7 @@ The options of a formula field (widget: 'formula'): a one-line code editor in th
 | Name | Type | Meaning |
 |---|---|---|
 | `[mode='rachana']` | `('rachana'\|'yaml'\|'json'\|'python'\|'javascript'\|'html'\|'text')` | the language |
-| `[complete]` | `function({word: string, line: string, ch: number, mode: string}): (Promise&lt;Array&gt;\|Array)` | the completion hook (a page's script) |
+| `[complete]` | `function({word: string, line: string, ch: number, mode: string}): (Promise<Array>\|Array)` | the completion hook (a page's script) |
 
 ### `TextareaFieldOptions` : `Object`
 
@@ -831,7 +831,7 @@ A field of a form schema.
 | `[minItems]` | `number` |  |
 | `[maxItems]` | `number` |  |
 | `[uniqueItems]` | `boolean` |  |
-| `[properties]` | `Object&lt;string, FieldSchema&gt;` | object: its fields |
+| `[properties]` | `Object<string, FieldSchema>` | object: its fields |
 | `[required]` | `string[]` | object: the keys that must have a value |
 | `[order]` | `string[]` | object: the order of its fields (default: as written) |
 | `[widget]` | `string` | how it is drawn: text, textarea, select, radio, checkbox, switch, multiselect, combobox, tree, date, daterange, code, formula (one line, options.mode and options.complete), columnmap. An enum with up to three values is radios and with more a select; widget: 'select' (or 'radio') forces the one you want whatever the count |
@@ -843,16 +843,16 @@ A field of a form schema.
 | `[stepMinutes]` | `number` | time, datetime: the minutes between the times offered (default 15) |
 | `[name]` | `string` | the name a surrounding server form submits the value under (hidden inputs; a native control carries it) |
 | `[nameValue]` | `*` | boolean with a name: what is submitted when it is on (default "true") |
-| `[hook]` | `(string\|Object&lt;string, string&gt;)` | data attributes on the field's control: "format-title" is data-format-title=""; an object sets each attribute the kernel's attrAllowed accepts (never an on* handler or a style; the hooks tutorials and tests find a field by) |
+| `[hook]` | `(string\|Object<string, string>)` | data attributes on the field's control: "format-title" is data-format-title=""; an object sets each attribute the kernel's attrAllowed accepts (never an on* handler or a style; the hooks tutorials and tests find a field by) |
 | `[step]` | `string` | the step (of the form's steps) the field belongs to |
 | `[dependsOn]` | `string` | enum lists: the field whose chosen values narrow the values offered (see parents) |
-| `[parents]` | `Object&lt;string, string[]&gt;` | enum lists: for each value, the values of dependsOn it goes with |
+| `[parents]` | `Object<string, string[]>` | enum lists: for each value, the values of dependsOn it goes with |
 | `[optionHook]` | `string` | checkboxes and radios: each option's control gets data-&lt;optionHook&gt;="&lt;value&gt;" |
 | `[allowEmpty]` | `boolean` | select: false leaves out the empty choice |
 | `[emptyLabel]` | `string` | select: the words of the empty choice |
 | `[lazy]` | `boolean` | text and numbers: the value changes when the field is left or Enter is pressed, not at each key |
 | `[noLabel]` | `boolean` | a custom widget that draws its own label |
 | `[addLabel]` | `string` | an array of objects: the words of its Add button |
-| `[itemHook]` | `(string\|Object&lt;string, string&gt;)` | an array of objects: data attributes on each item's group (as hook) |
-| `[addHook]` | `(string\|Object&lt;string, string&gt;)` | an array of objects: data attributes on its Add button (as hook) |
+| `[itemHook]` | `(string\|Object<string, string>)` | an array of objects: data attributes on each item's group (as hook) |
+| `[addHook]` | `(string\|Object<string, string>)` | an array of objects: data attributes on its Add button (as hook) |
 | `[parseMessage]` | `string` | the words when typed text does not read as the field's type (default: the form's own) |

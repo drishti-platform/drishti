@@ -36,7 +36,7 @@ The rows of the grid: one per node (its own row's fields, its path of keys (labe
 | `model` | `import('./drishti_tree-model.js').HierarchyModel` |  |
 | `[o]` | `{lazyText: string}` | the waiting row's words (default "loading…") |
 
-Returns `{rows: Object[], idByKeys: Map&lt;string, string&gt;, keysById: Map&lt;string, string[]&gt;}`.
+Returns `{rows: Object[], idByKeys: Map<string, string>, keysById: Map<string, string[]>}`.
 
 ### class `TreeGrid`
 
@@ -190,7 +190,7 @@ Draws every server tree table under a scope (table.tbl-tree not yet drawn) as a 
 | Parameter | Type | Meaning |
 |---|---|---|
 | `scope` | `ParentNode` | a view, a panel a live patch replaced, a shadow root |
-| `[options]` | `{memory: Object&lt;string, TreePanelState&gt;, scope: string, density: string, live: TreePanel[], address: TreeAddress}` | memory: the state by table (kept by the host across calls, so a live patch keeps the mode, the open rows and the filter); scope: a prefix of the keys (the page's address); live: the panels drawn before (those whose table left the page are destroyed); address: the host's page address, which carries each panel's filter (a link or a reload shows the same rows) |
+| `[options]` | `{memory: Object<string, TreePanelState>, scope: string, density: string, live: TreePanel[], address: TreeAddress}` | memory: the state by table (kept by the host across calls, so a live patch keeps the mode, the open rows and the filter); scope: a prefix of the keys (the page's address); live: the panels drawn before (those whose table left the page are destroyed); address: the host's page address, which carries each panel's filter (a link or a reload shows the same rows) |
 
 Returns `TreePanel[]`: the panels drawn now and still in the page.
 
@@ -207,8 +207,8 @@ One row of a server's tree table.
 | `depth` | `number` | 0 at the top |
 | `label` | `string` | the first cell's text |
 | `texts` | `string[]` | each cell's text |
-| `tones` | `Array&lt;?string&gt;` | each cell's tone class (t-...), or null |
-| `cells` | `Array&lt;?Element&gt;` | the server's cells: their content (links, badges) is shown as it is |
+| `tones` | `Array<?string>` | each cell's tone class (t-...), or null |
+| `cells` | `Array<?Element>` | the server's cells: their content (links, badges) is shown as it is |
 | `kids` | `boolean` | whether rows are nested under it |
 | `open` | `boolean` | whether the server showed it open (its expand) |
 | `highlight` | `boolean` | the row the server marked (hl) |

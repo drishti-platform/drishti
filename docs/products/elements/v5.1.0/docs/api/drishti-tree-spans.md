@@ -162,7 +162,7 @@ Returns `void`.
 
 The rows shown, top to bottom: each with its depth and whether it has children and is open.
 
-Returns `Array&lt;{span: Object, depth: number, kids: number, open: boolean}&gt;`.
+Returns `Array<{span: Object, depth: number, kids: number, open: boolean}>`.
 
 #### `SpansModel.extent()`
 
@@ -241,7 +241,7 @@ The layout of the visible rows in a window, as pure data: a bar per row (x and w
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `rows` | `Array&lt;{span: Object, depth: number}&gt;` | from visible(), or a slice of it |
+| `rows` | `Array<{span: Object, depth: number}>` | from visible(), or a slice of it |
 | `width` | `number` | pixels the axis is wide |
 | `[first=0]` | `number` | the index of rows[0] in the whole list (its y) |
 
@@ -262,7 +262,7 @@ Returns `number`.
 
 Every span as a table, the text alternative of the drawing: path, kind, start and end as offsets from the first start, duration, status, one column per figure. A restricted value stays restricted (the caller writes it).
 
-Returns `{head: string[], rows: Array&lt;Array&lt;*&gt;&gt;}`.
+Returns `{head: string[], rows: Array<Array<*>>}`.
 
 ### `spanTime(v)`
 
@@ -460,8 +460,8 @@ One span.
 | `[end]` | `?(number\|string)` | when it ended; none: the span is open and grows to now |
 | `[status]` | `string` | a word the host maps to a tone (options.tones) |
 | `[after]` | `string[]` | the ids this span waits for (a dependency; drawn in mode gantt) |
-| `[markers]` | `Array&lt;{at: (number\|string), label: string, tone: string}&gt;` | points in time on the span (a log line, an error) |
-| `[values]` | `Object&lt;string, (string\|number\|boolean\|null\|import('../../drishti-values/src/drishti_index.js').RestrictedValue)&gt;` | its figures by field name (a restricted value allowed) |
+| `[markers]` | `Array<{at: (number\|string), label: string, tone: string}>` | points in time on the span (a log line, an error) |
+| `[values]` | `Object<string, (string\|number\|boolean\|null\|import('../../drishti-values/src/drishti_index.js').RestrictedValue)>` | its figures by field name (a restricted value allowed) |
 
 ### `SpanMeasure` : `Object`
 
@@ -484,7 +484,7 @@ The options of the spans model.
 | `[mode='tree']` | `('tree'\|'gantt'\|'timeline')` | how the spans are arranged |
 | `[measures]` | `SpanMeasure[]` | the figures shown beside each span |
 | `[now]` | `function(): number` | the clock open spans grow to (default: Date.now; a number in the host's unit) |
-| `[tones]` | `Object&lt;string, string&gt;` | status word to tone, added to the defaults |
+| `[tones]` | `Object<string, string>` | status word to tone, added to the defaults |
 | `[openDepth=1]` | `number` | spans open down to this depth at the start (-1: all) |
 
 ### `SpansOptions` : `Object`
@@ -501,7 +501,7 @@ The options of the spans component.
 | `[height=360]` | `number` | the rows' viewport in pixels |
 | `[now]` | `function(): number` | the clock open spans grow to (a number in the host's unit) |
 | `[liveMs=1000]` | `number` | how often a drawing with open spans is made again (0: only on a change) |
-| `[tones]` | `Object&lt;string, string&gt;` | status word to tone, added to the defaults |
+| `[tones]` | `Object<string, string>` | status word to tone, added to the defaults |
 | `[formatTime]` | `function(number): string` | an offset from the first start as text (default: drishti-core's formatDuration, the unit being milliseconds) |
 | `[openDepth=1]` | `number` | spans open down to this depth at the start (-1: all) |
 | `[modes]` | `string[]` | the modes the toolbar offers (default all; one: no switch) |

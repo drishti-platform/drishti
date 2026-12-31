@@ -43,7 +43,7 @@ A zip archive of files, stored (no compression).
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `files` | `Array&lt;{name: string, data: (Uint8Array\|string), method: number, size: number, crc: number}&gt;` | an entry may arrive compressed already (method 8, with its size and crc before compression; drishti-grid-export does that) |
+| `files` | `Array<{name: string, data: (Uint8Array\|string), method: number, size: number, crc: number}>` | an entry may arrive compressed already (method 8, with its size and crc before compression; drishti-grid-export does that) |
 
 Returns `Uint8Array`.
 

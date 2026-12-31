@@ -42,8 +42,8 @@ The grid's filter model (and quick filter) as the protocol's filter tree, or nul
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `model` | `Object&lt;string, Object&gt;` | column id to its filter (drishti-core's ColumnFilter) |
-| `[o]` | `{quickFilter: string, quickColumns: string[], kinds: Object&lt;string, string&gt;}` | quickFilter: words, each of which must be in one of quickColumns (text columns); kinds: a column's type when its filter does not name one (text, number, decimal, date, list; a decimal column's values travel as exact text) |
+| `model` | `Object<string, Object>` | column id to its filter (drishti-core's ColumnFilter) |
+| `[o]` | `{quickFilter: string, quickColumns: string[], kinds: Object<string, string>}` | quickFilter: words, each of which must be in one of quickColumns (text columns); kinds: a column's type when its filter does not name one (text, number, decimal, date, list; a decimal column's values travel as exact text) |
 
 Returns `?Object`.
 
@@ -53,9 +53,9 @@ The sort model as the query's sort list.
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `sortModel` | `Array&lt;{colId: string, sort: string}&gt;` |  |
+| `sortModel` | `Array<{colId: string, sort: string}>` |  |
 
-Returns `Array&lt;{col: string, dir: string}&gt;`.
+Returns `Array<{col: string, dir: string}>`.
 
 ### `rdpKeyId(key, row)`
 
@@ -129,7 +129,7 @@ A graph of a Data Protocol host.
 |---|---|---|
 | `o` | `Object` | the options of rdpSource (base, fetch, headers, ...) without table, and name: the graph's name |
 
-Returns `{load: function(Object): Promise&lt;Object&gt;, expand: function(Object): Promise&lt;Object&gt;, schema: function(): Promise&lt;Object&gt;, nodes: Object, edgeSource: Object}} load({top, by, keep, filter}) and expand({id, hops, dir, top, by}) answer {nodes, edges, hidden, dropped`: (dropped: edges left out for want of a node the reader may not see).
+Returns `{load: function(Object): Promise<Object>, expand: function(Object): Promise<Object>, schema: function(): Promise<Object>, nodes: Object, edgeSource: Object}} load({top, by, keep, filter}) and expand({id, hops, dir, top, by}) answer {nodes, edges, hidden, dropped`: (dropped: edges left out for want of a node the reader may not see).
 
 ## drishti_rdp-wire.js
 
@@ -162,7 +162,7 @@ The host's `welcome` (PROTOCOL 12: {v, can?, limits?, maskReasons?}), or null wh
 |---|---|---|
 | `[ms]` | `number` | how long to wait for it (default 2000) |
 
-Returns `Promise&lt;?Object&gt;`.
+Returns `Promise<?Object>`.
 
 #### `RdpBridge.request(method, path, body, accept)`
 
@@ -175,7 +175,7 @@ An HTTP-shaped request as its bridge message (tables, a table's schema, its quer
 | `[body]` | `Object` | the query document |
 | `[accept]` | `string` | 'arrow' for an Arrow answer |
 
-Returns `Promise&lt;*&gt;`: the body of the answer (Arrow: its bytes).
+Returns `Promise<*>`: the body of the answer (Arrow: its bytes).
 
 #### `RdpBridge.subscribe(table, after, filter, everyMs, onFrame, onError, window)`
 
@@ -202,7 +202,7 @@ A write (PROTOCOL 12 `write`, 16): answered by res whose body is {change, state,
 | `table` | `string` | the table |
 | `change` | `Object` | the change |
 
-Returns `Promise&lt;Object&gt;`: the answer.
+Returns `Promise<Object>`: the answer.
 
 #### `RdpBridge.window(sub, keys, top)`
 
@@ -214,7 +214,7 @@ A windowed subscription's window changed (PROTOCOL 16 `win`).
 | `keys` | `Array` | the keys the page shows |
 | `top` | `boolean` | whether it starts at the table's top |
 
-Returns `Promise&lt;void&gt;`.
+Returns `Promise<void>`.
 
 ### `rdpHubSubscribe(hub)`
 
@@ -289,4 +289,4 @@ A Data Protocol source as the three things LiveSetGrid takes.
 | `source` | `Object` | an rdpSource (live: true to follow its changes) |
 | `[o]` | `{title: string, snapshotRows: number}` |  |
 
-Returns `Promise&lt;{spec: Object, api: Object, channel: Object, source: Object}&gt;`.
+Returns `Promise<{spec: Object, api: Object, channel: Object, source: Object}>`.

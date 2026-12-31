@@ -33,10 +33,10 @@ The values that continue a line of cells.
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `values` | `Array&lt;*&gt;` | the cells filled from, in the direction of the fill (the last one is nearest the new cells) |
+| `values` | `Array<*>` | the cells filled from, in the direction of the fill (the last one is nearest the new cells) |
 | `count` | `number` | how many cells to make |
 
-Returns `{kind: ('number'\|'date'\|'copy'), values: Array&lt;*&gt;}`: a masked source cell gives null (that target is left alone).
+Returns `{kind: ('number'\|'date'\|'copy'), values: Array<*>}`: a masked source cell gives null (that target is left alone).
 
 ## drishti_fill.js
 
@@ -51,7 +51,7 @@ Fills a range further: its cells continue as a series (numbers by their step, da
 | `dir` | `('down'\|'up'\|'left'\|'right')` |  |
 | `count` | `number` | lines to add |
 
-Returns `Promise&lt;{transaction: ?Object, filled: number, skipped: number, problems: Array}&gt;`.
+Returns `Promise<{transaction: ?Object, filled: number, skipped: number, problems: Array}>`.
 
 ### `fillCopy(model, range, dir)`
 
@@ -63,7 +63,7 @@ Ctrl+D and Ctrl+R: the first row (down) or column (right) of the range copied th
 | `range` | `{r1: number, r2: number, c1: number, c2: number}` |  |
 | `dir` | `('down'\|'right')` |  |
 
-Returns `Promise&lt;{transaction: ?Object, filled: number, skipped: number, problems: Array}&gt;`.
+Returns `Promise<{transaction: ?Object, filled: number, skipped: number, problems: Array}>`.
 
 ## drishti_fill-ui.js
 

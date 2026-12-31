@@ -47,7 +47,7 @@ Docks a chart.
 | `[mode]` | `('range'\|'pivot')` | default: the pivot when the grid is in pivot mode, else the range |
 | `[choice]` | `Object` | the kind, what goes across and the series (range), or the kind, measure and level (pivot) |
 
-Returns `Promise&lt;void&gt;`: when the chart is drawn.
+Returns `Promise<void>`: when the chart is drawn.
 
 #### `GridCharts.dockAt(where)`
 
@@ -67,13 +67,13 @@ Changes the reader's choice (kind, across, series, value, level) and draws again
 |---|---|---|
 | `change` | `Object` |  |
 
-Returns `Promise&lt;void&gt;`.
+Returns `Promise<void>`.
 
 #### `GridCharts.refresh()`
 
 Draws the chart again from the grid's range or pivot as they are now.
 
-Returns `Promise&lt;void&gt;`.
+Returns `Promise<void>`.
 
 #### `GridCharts.filterGrid(members)`
 
@@ -81,9 +81,9 @@ Filters the grid to members, {dimension: member}: set filters on those columns (
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `members` | `Object&lt;string, string&gt;` |  |
+| `members` | `Object<string, string>` |  |
 
-Returns `Promise&lt;void&gt;`.
+Returns `Promise<void>`.
 
 #### `GridCharts.clearFilter(quiet)`
 
@@ -93,7 +93,7 @@ Takes the cross-filter away (the filters the grid had before come back).
 |---|---|---|
 | `[quiet]` | `boolean` | do not draw (a new filter follows) |
 
-Returns `Promise&lt;void&gt;`.
+Returns `Promise<void>`.
 
 #### `GridCharts.image(what)`
 
@@ -148,7 +148,7 @@ The member filters a mark stands for: the row dimension's member of its category
 | `mark` | `{rows: Object[], series: string}` | the mark's data rows (the spec's, with their coordinates) and its series name |
 | `members` | `Object` | pivotChartSpec's members |
 
-Returns `Object&lt;string, string&gt;`.
+Returns `Object<string, string>`.
 
 ## drishti_range-chart.js
 
@@ -175,7 +175,7 @@ A range's cells as a table of headings and rows (values as the model holds them;
 | `model` | `Object` |  |
 | `range` | `{r1: number, r2: number, c1: number, c2: number}` |  |
 
-Returns `{columns: string[], rows: Array&lt;Array&lt;*&gt;&gt;, truncated: number}`.
+Returns `{columns: string[], rows: Array<Array<*>>, truncated: number}`.
 
 ### `rangeChartSpec(model, range, choice)`
 

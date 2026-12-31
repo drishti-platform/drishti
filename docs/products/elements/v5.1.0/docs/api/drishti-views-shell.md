@@ -201,7 +201,7 @@ A page of the host by its route (the ViewModel contract's RouteRef).
 | Name | Type | Meaning |
 |---|---|---|
 | `route` | `string` |  |
-| `[args]` | `Object&lt;string, string&gt;` |  |
+| `[args]` | `Object<string, string>` |  |
 | `[target]` | `('same'\|'new')` |  |
 | `[anchor]` | `string` | the place in the page, without a # |
 
@@ -217,9 +217,9 @@ One effect of a page action (the ViewModel contract's EffectView).
 | `[text]` | `string` |  |
 | `[tone]` | `('ok'\|'warn'\|'bad'\|'accent')` |  |
 | `[action]` | `string` | host: the host's action, a dotted name |
-| `[with]` | `Object&lt;string, JsonValue&gt;` | host: its arguments |
+| `[with]` | `Object<string, JsonValue>` | host: its arguments |
 | `[event]` | `string` |  |
-| `[withEvent]` | `Object&lt;string, string&gt;` |  |
+| `[withEvent]` | `Object<string, string>` |  |
 | `[overlay]` | `string` |  |
 
 ### `PageShellOptions` : `Object`
@@ -229,14 +229,14 @@ One effect of a page action (the ViewModel contract's EffectView).
 | `model` | `Object` | the shell model the host's server built for this request: mode, path, brand, user, menus, section_tabs, rail, section_label (the name of the tabs or the rail, as the host's own pages name them: "Administration"; default: Sections, Section), footer, public_nav, servers, packs, business_date, notices, themes and phone (the same JSON the host's own templates draw) |
 | `[page]` | `Object` | what the page asks of its chrome: ViewModel.page ({title, breadcrumb, section, notices, tools, chrome}) |
 | `[mode]` | `string` | the mode the request decided (full, bare, embed, print); wins over the page's ask and the model's |
-| `[routes]` | `Object&lt;string, string&gt;` | the host's addresses of the chrome's own tools, each a template of {name} words filled and encoded: home, command ({q}), asof ({date}, {known}, {path}), live and pause ({current}, {path}), approvals, bell, server ({id}), servers, signIn, signInHelp, enter; a tool with none is a button that raises its event |
+| `[routes]` | `Object<string, string>` | the host's addresses of the chrome's own tools, each a template of {name} words filled and encoded: home, command ({q}), asof ({date}, {known}, {path}), live and pause ({current}, {path}), approvals, bell, server ({id}), servers, signIn, signInHelp, enter; a tool with none is a button that raises its event |
 | `[fromParam]` | `string` | the query word that carries the page's address on the home link of someone signed in (none: no address) |
 | `[icon]` | `(string\|function(Document, string): ?Node)` | the model's icon names: a class prefix of the host's icon font ('bi bi-', kept as a fallback), or a function; default: the icons part (Bootstrap Icons drawn as SVG), by the name or the nearest name |
 | `[mark]` | `function(Document): Node` | the host's brand mark, drawn before the name when the model has no logo |
 | `[links]` | `{route: function(Object): ?string}` | a breadcrumb's RouteRef as an address (as the painter's links.route) |
 | `[allowed]` | `function(string): boolean` | answers a head tool's requires |
-| `[confirm]` | `function(string): (boolean\|Promise&lt;boolean&gt;)` | asks a head tool's confirm question (default: the Shell's own dialog) |
-| `[messages]` | `Object&lt;string, string&gt;` | the host's words for any of the Shell's |
+| `[confirm]` | `function(string): (boolean\|Promise<boolean>)` | asks a head tool's confirm question (default: the Shell's own dialog) |
+| `[messages]` | `Object<string, string>` | the host's words for any of the Shell's |
 | `[command]` | `string` | the command line's text |
 | `[commandHint]` | `string` | the command line's placeholder |
 | `[footer='auto']` | `string` | auto (none beside a rail), on, off |

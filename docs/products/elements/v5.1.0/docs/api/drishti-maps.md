@@ -111,7 +111,7 @@ The world projected (Equal Earth): countries named by ISO alpha-3, the small one
 | Parameter | Type | Meaning |
 |---|---|---|
 | `geo` | `Object` | world-countries.json |
-| `[pts]` | `Array&lt;{iso3: string, iso2: string, name: string, lon: number, lat: number}&gt;` | world-points.json |
+| `[pts]` | `Array<{iso3: string, iso2: string, name: string, lon: number, lat: number}>` | world-points.json |
 
 Returns `RegionGeo`.
 
@@ -144,9 +144,9 @@ A loader of the shapes: the world once, each country's regions the first time th
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `o` | `{base: string, fetchJson: function(string): Promise&lt;Object&gt;}` | base: the maps folder, required ("/vendor/echarts/maps/"); fetchJson: how to read a file (default: fetch, same origin) |
+| `o` | `{base: string, fetchJson: function(string): Promise<Object>}` | base: the maps folder, required ("/vendor/echarts/maps/"); fetchJson: how to read a file (default: fetch, same origin) |
 
-Returns `{world: function(): Promise&lt;RegionGeo&gt;, regions: function(string): Promise&lt;RegionGeo&gt;, regionLevel: function(string): Promise&lt;RegionGeo&gt;, hasRegions: function(string): boolean, loads: string[]}`.
+Returns `{world: function(): Promise<RegionGeo>, regions: function(string): Promise<RegionGeo>, regionLevel: function(string): Promise<RegionGeo>, hasRegions: function(string): boolean, loads: string[]}`.
 
 ### `holdAntimeridian(g)`
 
@@ -172,7 +172,7 @@ Returns `{center: number[], zoom: number}`.
 
 ## drishti_world-regions.js
 
-### `WORLD_REGIONS` : `{continents: Object&lt;string, string&gt;, subregions: Object&lt;string, {name: string, continent: string, countries: string[]}&gt;, byCountry: Object&lt;string, string&gt;}`
+### `WORLD_REGIONS` : `{continents: Object<string, string>, subregions: Object<string, {name: string, continent: string, countries: string[]}>, byCountry: Object<string, string>}`
 
 The one grouping of countries (ISO alpha-3) into sub-regions and continents, from Natural Earth (public domain): codes CT-&lt;ABC&gt; and SR-&lt;NAME&gt;.
 
@@ -276,27 +276,27 @@ Returns `Object`.
 | `projection` | `string` | equal-earth, albers-usa, albers-canada, albers-fitted or plate-carree |
 | `project` | `function(number, number): number[]` | (lon, lat) to the map's projected [x, y] |
 | `shapes` | `Object[]` | projected GeoJSON features named by place code |
-| `points` | `Array&lt;{code: string, name: string, xy: number[]}&gt;` | the places drawn as points |
+| `points` | `Array<{code: string, name: string, xy: number[]}>` | the places drawn as points |
 | `by` | `{code: Object, name: Object, short: Object}` | lookups (a country's iso3 and iso2 for the world) |
-| `list` | `Array&lt;{code: string, name: string, point: boolean}&gt;` | every place |
+| `list` | `Array<{code: string, name: string, point: boolean}>` | every place |
 | `fit` | `number[]` | [minX, minY, maxX, maxY] the view fits |
 | `all` | `number[]` | [minX, minY, maxX, maxY] of everything drawn |
-| `frames` | `Array&lt;{code: string, box: number[], k: number, dx: number, dy: number}&gt;` | inset frames (Alaska, Hawaii): the box drawn and the scale and offset that place the inset's own projection in it |
+| `frames` | `Array<{code: string, box: number[], k: number, dx: number, dy: number}>` | inset frames (Alaska, Hawaii): the box drawn and the scale and offset that place the inset's own projection in it |
 
 ### `GeoHelperOptions` : `Object`
 
 | Name | Type | Meaning |
 |---|---|---|
 | `[base]` | `string` | the maps folder (default: drishti-core's static root + "vendor/echarts/maps/") |
-| `[fetchJson]` | `function(string): Promise&lt;Object&gt;` | how to read a file (default: fetch, same origin) |
+| `[fetchJson]` | `function(string): Promise<Object>` | how to read a file (default: fetch, same origin) |
 | `[engine]` | `(Object\|function(): Object)` | ECharts, or a function that gives it (default: the page's window.echarts when a map is drawn); the shapes are registered with it under drishti-geo-world and drishti-geo-&lt;ISO3&gt; |
 
 ### `GeoHelper` : `Object`
 
 | Name | Type | Meaning |
 |---|---|---|
-| `world` | `function(): Promise&lt;Object&gt;` | the world (a RegionGeo with by.iso3 and by.iso2 too) |
-| `region` | `function(string): Promise&lt;Object&gt;` | one country's regions by ISO alpha-3 (a RegionGeo) |
+| `world` | `function(): Promise<Object>` | the world (a RegionGeo with by.iso3 and by.iso2 too) |
+| `region` | `function(string): Promise<Object>` | one country's regions by ISO alpha-3 (a RegionGeo) |
 | `find` | `function(Object, *): ?{iso3: string, iso2: ?string, name: string}` | a country of the world by code or name |
 | `place` | `function(Object, *): ?{code: string, name: string}` | a place of a level by code, short code or name |
 | `project` | `function(Object, number, number): number[]` | a longitude and latitude on the level's map |
@@ -312,13 +312,13 @@ Returns `Object`.
 |---|---|---|
 | `level` | `('world'\|'region')` | the world's countries, or one country's regions |
 | `geo` | `Object` | world() or region(iso3) |
-| `[t]` | `Object&lt;string, string&gt;` | the theme's colours (panelTokens: ink, muted, border, surface, link, accent, pos, mono) |
-| `[items]` | `Array&lt;{code: string, value: ?number, text: ?string}&gt;` | the figures that shade the places (a code, short code or name) |
+| `[t]` | `Object<string, string>` | the theme's colours (panelTokens: ink, muted, border, surface, link, accent, pos, mono) |
+| `[items]` | `Array<{code: string, value: ?number, text: ?string}>` | the figures that shade the places (a code, short code or name) |
 | `[highlight]` | `string[]` | places drawn in the accent colour, with their names |
 | `[clickable]` | `?string[]` | null: every place; else the places a click opens (the others say so on hover) |
 | `[linked]` | `boolean` | whether clicking opens anything at all |
 | `[selected]` | `string[]` | the places a cross-filter keeps (the others dimmed) |
-| `[bubbles]` | `Array&lt;{code: string, lon: number, lat: number, value: number, name: string, text: string}&gt;` | a layer of circles sized by value, each at a place (code) or a longitude and latitude |
+| `[bubbles]` | `Array<{code: string, lon: number, lat: number, value: number, name: string, text: string}>` | a layer of circles sized by value, each at a place (code) or a longitude and latitude |
 | `[legend]` | `string` | the title of the colour scale; unit: appended to a figure |
 | `[unit]` | `string` | written after a figure in a hover text |
 | `[numText]` | `function(number): string` | a figure as text (default panelCompact) |

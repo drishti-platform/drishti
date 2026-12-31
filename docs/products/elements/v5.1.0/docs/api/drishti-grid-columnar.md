@@ -122,19 +122,19 @@ E11: the pivot of the rows that pass the filters, in the data worker for a large
 | `view` | `Object` | a PivotView |
 | `o` | `{state: Object, nonAdditive: string[]}` | the open state and the fields that are not additive |
 
-Returns `(Object\|Promise&lt;Object&gt;\|null)`: the answer when the page's thread made it, a promise for the worker's, null when not eligible.
+Returns `(Object\|Promise<Object>\|null)`: the answer when the page's thread made it, a promise for the worker's, null when not eligible.
 
 #### `ColumnarRowModel.idle()`
 
 A promise that settles when no request is waiting for its answer (the rows shown are then the newest request's).
 
-Returns `Promise&lt;void&gt;`.
+Returns `Promise<void>`.
 
 #### `ColumnarRowModel.ensureRange()`
 
 The rows of a range are in when no request is waiting: the contract's ensureRange.
 
-Returns `Promise&lt;void&gt;`.
+Returns `Promise<void>`.
 
 #### `ColumnarRowModel.grow(table)`
 
@@ -155,7 +155,7 @@ Fills the model from an Arrow IPC stream as it arrives: the first batch makes th
 | `source` | `(Response\|ReadableStream\|ArrayBuffer\|Uint8Array)` |  |
 | `o` | `{Arrow: Object, first: number, grow: number}` | Arrow JS and the TableStream's options |
 
-Returns `Promise&lt;ColumnTable&gt;`.
+Returns `Promise<ColumnTable>`.
 
 #### `ColumnarRowModel.applyTransaction(t)`
 
@@ -163,9 +163,9 @@ Adds, updates (by id) and removes (by id) rows, with the client model's result. 
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `t` | `{add: Object[], update: Object[], remove: Array&lt;(Object\|string)&gt;}` |  |
+| `t` | `{add: Object[], update: Object[], remove: Array<(Object\|string)>}` |  |
 
-Returns `{added: number, updated: number, removed: number, changes: Array&lt;{id: string, cells: Object}&gt;, staleGroups: string[][]}`.
+Returns `{added: number, updated: number, removed: number, changes: Array<{id: string, cells: Object}>, staleGroups: string[][]}`.
 
 #### `ColumnarRowModel.destroy()`
 

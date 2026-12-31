@@ -147,7 +147,7 @@ The look every drawing component shares (the chart, the graph, the tree): the to
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `[o]` | `{element: Element, theme: string, density: string, tokens: Object&lt;string, string&gt;}` | element: read the page's computed tokens on it; theme: read a theme of the table instead; tokens: given outright (tests) |
+| `[o]` | `{element: Element, theme: string, density: string, tokens: Object<string, string>}` | element: read the page's computed tokens on it; theme: read a theme of the table instead; tokens: given outright (tests) |
 
 Returns `VisualTheme`.
 
@@ -196,7 +196,7 @@ Returns `function(*): string`.
 | `[limit]` | `number` | the limit, drawn as a marker; a figure above it is drawn over-limit |
 | `[min=0]` | `number` | the scale's start |
 | `[max]` | `number` | the scale's end (default: the largest of the figure, the limit and the last band, with room) |
-| `[bands]` | `Array&lt;{to: number, tone: string}&gt;` | ranges behind the bar, by their upper end, in order (tone: ok, warn, bad, or none) |
+| `[bands]` | `Array<{to: number, tone: string}>` | ranges behind the bar, by their upper end, in order (tone: ok, warn, bad, or none) |
 | `[orientation='horizontal']` | `('horizontal'\|'vertical')` |  |
 | `[label]` | `string` | what it measures ("VaR 99% 1d"), for the reader |
 | `[format]` | `function(number): string` | how a figure is written in the label (default: String) |
@@ -209,13 +209,13 @@ Returns `function(*): string`.
 | `[title]` | `string` | what is explained ("VaR 99% 1d") |
 | `[value]` | `string` | the figure as shown |
 | `[scope]` | `string` | where it holds (the members, the date) |
-| `[steps]` | `Array&lt;{label: string, value: string}&gt;` | how it was made, in order |
-| `[parts]` | `Array&lt;{label: string, value: number, text: string}&gt;` | what it is made of (a bar each; a diversification part too) |
+| `[steps]` | `Array<{label: string, value: string}>` | how it was made, in order |
+| `[parts]` | `Array<{label: string, value: number, text: string}>` | what it is made of (a bar each; a diversification part too) |
 | `[partsTitle]` | `string` | the parts' heading ("Stand-alone by Book") |
-| `[scenarios]` | `Array&lt;{label: string, value: string}&gt;` | the worst scenarios (the terminal's middle pane) |
+| `[scenarios]` | `Array<{label: string, value: string}>` | the worst scenarios (the terminal's middle pane) |
 | `[trend]` | `number[]` | the figure over time (the terminal's right pane) |
 | `[limit]` | `number` | a limit drawn on the trend |
-| `[links]` | `Array&lt;{label: string, href: string}&gt;` | where to go next |
+| `[links]` | `Array<{label: string, href: string}>` | where to go next |
 | `[note]` | `string` | a last word (an approximation, a fallback) |
 
 ### `ExplainState` : `Object`
@@ -250,7 +250,7 @@ Returns `function(*): string`.
 | `[spark]` | `number[]` | a trend, drawn as a sparkline |
 | `[meter]` | `{value: number, limit: number, label: string}` | the figure against a limit, drawn as a native meter |
 | `[visual]` | `(Node\|function(Document): Node)` | a visual the host draws (a bullet bar from drishti-chart) |
-| `[notices]` | `Array&lt;{id: string, text: string, tone: string}&gt;` | the facts about the whole figure ("as of 10:04") |
+| `[notices]` | `Array<{id: string, text: string, tone: string}>` | the facts about the whole figure ("as of 10:04") |
 | `[href]` | `string` | the tile is a link |
 | `[onClick]` | `function(Event): void` | the tile is a button |
 | `[id]` | `string` |  |
@@ -260,10 +260,10 @@ Returns `function(*): string`.
 | Name | Type | Meaning |
 |---|---|---|
 | `dark` | `boolean` |  |
-| `tokens` | `Object&lt;string, string&gt;` | the token values by name without --d- (ink, muted, link ...) |
+| `tokens` | `Object<string, string>` | the token values by name without --d- (ink, muted, link ...) |
 | `palette` | `string[]` | the categorical colours, in order |
 | `density` | `string` |  |
-| `tones` | `Object&lt;string, string&gt;` | good, bad, warn, accent, link, pos, neg, muted, faint, ink |
+| `tones` | `Object<string, string>` | good, bad, warn, accent, link, pos, neg, muted, faint, ink |
 | `sequential` | `string[]` | five colours from faint to strong |
 | `diverging` | `string[]` | five colours, negative to positive through the ground |
 | `nodata` | `string` |  |

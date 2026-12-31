@@ -63,7 +63,7 @@ Returns `function(): void`: takes the language away again.
 
 Every language now: the built-in ones and the host's registered ones (a fresh object each time).
 
-Returns `Object&lt;string, {cm: ?string, ours: (function(): Object\|undefined), vendor: (string\|undefined), label: (string\|undefined)}&gt;`.
+Returns `Object<string, {cm: ?string, ours: (function(): Object\|undefined), vendor: (string\|undefined), label: (string\|undefined)}>`.
 
 ### `defineModes(CM)`
 
@@ -147,7 +147,7 @@ Text as tokens by one of our modes, line by line: [{text, style}] per line (styl
 | `lang` | `string` | a built-in or registered language with a mode of ours (python and text come back plain) |
 | `text` | `string` |  |
 
-Returns `Array&lt;Array&lt;{text: string, style: ?string}&gt;&gt;`.
+Returns `Array<Array<{text: string, style: ?string}>>`.
 
 ## drishti_code-json.js
 
@@ -166,7 +166,7 @@ Where a cursor is in JSON text: the path to the container it is in, whether a ke
 | `text` | `string` |  |
 | `offset` | `number` |  |
 
-Returns `{path: Array&lt;(string\|number)&gt;, expect: ('key'\|'value'), key: ?string, seen: string[], word: string, from: number, inString: boolean, closed: boolean}`.
+Returns `{path: Array<(string\|number)>, expect: ('key'\|'value'), key: ?string, seen: string[], word: string, from: number, inString: boolean, closed: boolean}`.
 
 ### `jsonComplete(schema, text, offset)`
 
@@ -178,7 +178,7 @@ Completion at an offset of JSON text, by a schema: the property names valid ther
 | `text` | `string` |  |
 | `offset` | `number` | the cursor's offset in text |
 
-Returns `Array&lt;{name: string, kind: string, description: string, insert: string, from: number, to: number}&gt;`.
+Returns `Array<{name: string, kind: string, description: string, insert: string, from: number, to: number}>`.
 
 ### `jsonLint(schema, text)`
 
@@ -189,7 +189,7 @@ The problems of JSON text: a parse error (with its line), then, when a schema is
 | `schema` | `?Object` | a JSON Schema, or none (a parse check only) |
 | `text` | `string` |  |
 
-Returns `Array&lt;{line: number, from: number, to: number, severity: string, message: string}&gt;`.
+Returns `Array<{line: number, from: number, to: number, severity: string, message: string}>`.
 
 ## drishti_code-text.js
 
@@ -235,7 +235,7 @@ The lines that changed from a to b (Myers): equal, delete (a line of a only) and
 | `a` | `string` | the original text |
 | `b` | `string` | the new text |
 
-Returns `Array&lt;{op: ('equal'\|'delete'\|'insert'), a: ?number, b: ?number, text: string}&gt;`: a and b are 1-based line numbers.
+Returns `Array<{op: ('equal'\|'delete'\|'insert'), a: ?number, b: ?number, text: string}>`: a and b are 1-based line numbers.
 
 ### `sideBySide(ops)`
 
@@ -243,9 +243,9 @@ A diff as side-by-side rows: equal lines on both sides, a run of deletions paire
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `ops` | `Array&lt;{op: string, a: ?number, b: ?number, text: string}&gt;` | lineDiff's answer |
+| `ops` | `Array<{op: string, a: ?number, b: ?number, text: string}>` | lineDiff's answer |
 
-Returns `Array&lt;{left: ?{n: number, text: string, kind: string}, right: ?{n: number, text: string, kind: string}}&gt;`.
+Returns `Array<{left: ?{n: number, text: string, kind: string}, right: ?{n: number, text: string, kind: string}}>`.
 
 ### `diffStats(ops)`
 
@@ -253,7 +253,7 @@ How many lines a diff adds, removes and keeps.
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `ops` | `Array&lt;{op: string}&gt;` |  |
+| `ops` | `Array<{op: string}>` |  |
 
 Returns `{added: number, removed: number, same: number}`.
 
@@ -267,7 +267,7 @@ CodeMirror on the page: the one given, the page's, or the vendored one loaded no
 |---|---|---|
 | `[given]` | `Object` | a CodeMirror to use |
 
-Returns `Promise&lt;Object&gt;`.
+Returns `Promise<Object>`.
 
 ### `yamlIndentAfter(before)`
 
@@ -304,7 +304,7 @@ Opens the completions at the cursor (forced: even for an empty word).
 |---|---|---|
 | `[forced]` | `boolean` |  |
 
-Returns `Promise&lt;void&gt;`.
+Returns `Promise<void>`.
 
 #### `CodeEditor.accept(entry)`
 
@@ -320,7 +320,7 @@ Returns `void`.
 
 Asks the lint hook now and draws its problems.
 
-Returns `Promise&lt;LintProblem[]&gt;`.
+Returns `Promise<LintProblem[]>`.
 
 #### `CodeEditor.setProblems(problems)`
 
@@ -544,13 +544,13 @@ A lint problem.
 | `[minHeight]` | `number` | px, with height 'auto' |
 | `[maxHeight]` | `number` | px, with height 'auto' (past it the editor scrolls) |
 | `[catalogue]` | `import('./drishti_code-text.js').CatalogueEntry[]` | the functions completion offers |
-| `[complete]` | `function({word: string, line: string, ch: number, mode: string}): (Promise&lt;Array&gt;\|Array)` | the completion hook (the server's catalogue); answers CatalogueEntry objects |
-| `[lint]` | `function(string): (Promise&lt;LintProblem[]&gt;\|LintProblem[])` | the lint hook (mode json without one: parse errors, and with jsonSchema the schema's problems) |
+| `[complete]` | `function({word: string, line: string, ch: number, mode: string}): (Promise<Array>\|Array)` | the completion hook (the server's catalogue); answers CatalogueEntry objects |
+| `[lint]` | `function(string): (Promise<LintProblem[]>\|LintProblem[])` | the lint hook (mode json without one: parse errors, and with jsonSchema the schema's problems) |
 | `[jsonSchema]` | `import('./drishti_code-json.js').EditorSchema` | a JSON Schema for mode json: completion offers the property names valid at the cursor's path (with the schema's description) and, with Ctrl+Space after a colon, the enum values; lint reports type, required, enum and additionalProperties: false, with line numbers. Read: type, properties, required, enum, items, additionalProperties, description and a local $ref (#/$defs/name); every other word is ignored and a remote $ref is never fetched |
 | `[lintDelay=400]` | `number` | ms after typing stops |
 | `[label]` | `string` | the editor's accessible name, read by a screen reader |
 | `[indentUnit=2]` | `number` | spaces an indent is (Python: 4) |
-| `[keys]` | `Object&lt;string, function(): *&gt;` | the page's own keys in the editor, CodeMirror's names ('Ctrl-Enter': run, Esc: close); Tab and Shift-Tab indent and dedent a selection |
+| `[keys]` | `Object<string, function(): *>` | the page's own keys in the editor, CodeMirror's names ('Ctrl-Enter': run, Esc: close); Tab and Shift-Tab indent and dedent a selection |
 | `[CodeMirror]` | `function(HTMLElement, Object): Object` | a CodeMirror to use (default: the vendored one) |
 | `[completeAfter]` | `function(string): boolean` | also opens the completions when the text before the cursor passes this test (a YAML key's "kind: ", a path's "$.") |
 | `[lineWrapping=false]` | `boolean` | long lines wrap inside the editor instead of scrolling sideways |
@@ -576,16 +576,16 @@ The part of a JSON Schema the editor reads for mode json.
 | Name | Type | Meaning |
 |---|---|---|
 | `[type]` | `(string\|string[])` |  |
-| `[properties]` | `Object&lt;string, EditorSchema&gt;` |  |
+| `[properties]` | `Object<string, EditorSchema>` |  |
 | `[required]` | `string[]` |  |
-| `[enum]` | `Array&lt;(string\|number\|boolean\|null)&gt;` |  |
+| `[enum]` | `Array<(string\|number\|boolean\|null)>` |  |
 | `[items]` | `EditorSchema` |  |
 | `[additionalProperties]` | `(boolean\|EditorSchema)` |  |
 | `[description]` | `string` |  |
 | `[title]` | `string` |  |
 | `[$schema]` | `string` |  |
 | `[$ref]` | `string` | a local reference (#/$defs/name) |
-| `[$defs]` | `Object&lt;string, EditorSchema&gt;` |  |
+| `[$defs]` | `Object<string, EditorSchema>` |  |
 
 ### `CatalogueEntry` : `Object`
 

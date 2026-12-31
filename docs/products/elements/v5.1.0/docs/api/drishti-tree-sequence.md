@@ -118,7 +118,7 @@ One event (an arrow between two lifelines, or a self event when `to` is absent o
 | `[status]` | `string` | a host word, a key of `statuses` |
 | `[tone]` | `string` | a SPAN_TONES member |
 | `[link]` | `string` | where the event leads |
-| `[values]` | `Object&lt;string, (string\|number\|boolean\|null\|import('../../drishti-values/src/drishti_index.js').RestrictedValue)&gt;` | other figures the host keeps with the event |
+| `[values]` | `Object<string, (string\|number\|boolean\|null\|import('../../drishti-values/src/drishti_index.js').RestrictedValue)>` | other figures the host keeps with the event |
 
 ### `SequenceOptions` : `Object`
 
@@ -129,8 +129,8 @@ The options of `new Sequence(host, options)` (contract C2 of the wave-2 specs; l
 | `[participants]` | `SequenceParticipant[]` | the lifelines, left to right |
 | `events` | `SequenceEvent[]` | the arrows |
 | `[axis]` | `'time'\|'ordinal'` | default 'ordinal' (equal steps in `at` order) |
-| `[kinds]` | `Object&lt;string, {label: string, glyph?: 'arrow'\|'open'\|'dot'\|'square'\|'none', opens?: boolean, closes?: boolean}&gt;` | default one kind, arrow |
-| `[statuses]` | `Object&lt;string, {label: string, tone?: string, line?: 'solid'\|'dashed'\|'dotted', end?: 'arrow'\|'cross'\|'none'}&gt;` | each status word's look |
+| `[kinds]` | `Object<string, {label: string, glyph?: 'arrow'\|'open'\|'dot'\|'square'\|'none', opens?: boolean, closes?: boolean}>` | default one kind, arrow |
+| `[statuses]` | `Object<string, {label: string, tone?: string, line?: 'solid'\|'dashed'\|'dotted', end?: 'arrow'\|'cross'\|'none'}>` | each status word's look |
 | `[critical]` | `string[]` | event ids drawn emphasised and listed first in the table alternative |
 | `[groups]` | `'open'\|'folded'` | whether groups start folded |
 | `[now]` | `function(): number` | the clock (default: the machine's) |

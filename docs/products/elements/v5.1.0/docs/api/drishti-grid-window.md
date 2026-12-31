@@ -33,7 +33,7 @@ Merges one rows event into the held rows by key and version.
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `byId` | `Map&lt;string, Object&gt;` | the held rows by key |
+| `byId` | `Map<string, Object>` | the held rows by key |
 | `ev` | `{upserts: Object[], removes: string[], top: string[]}` | the server's change |
 | `o` | `{rowOf: function(Object): Object, key: string, version: string, paged: boolean}` | rowOf: a server row as the held row; key and version: the held row's properties of those names; paged: the viewer holds only a window of the set |
 
@@ -175,7 +175,7 @@ The rows of a range of this page are in.
 | `a` | `number` |  |
 | `b` | `number` |  |
 
-Returns `Promise&lt;void&gt;`.
+Returns `Promise<void>`.
 
 #### `PagedRowModel.setSortModel(m)`
 
@@ -183,7 +183,7 @@ Sorts as the inner model does, then shows the first page (the order changes whic
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `m` | `Array&lt;{colId: string, sort: string}&gt;` | the sort model |
+| `m` | `Array<{colId: string, sort: string}>` | the sort model |
 
 Returns `void`.
 

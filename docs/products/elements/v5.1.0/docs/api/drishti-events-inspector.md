@@ -81,7 +81,7 @@ The Connection tab: the states, newest last, and the figures in words.
 |---|---|---|
 | `events` | `Object` |  |
 
-Returns `{states: Array&lt;{time: string, state: string, reason: string}&gt;, figures: Array&lt;{label: string, value: string}&gt;}`.
+Returns `{states: Array<{time: string, state: string, reason: string}>, figures: Array<{label: string, value: string}>}`.
 
 ### class `Inspector`
 
@@ -137,7 +137,7 @@ Opens the inspector: into an element (a dock's panel, a page's own place), or el
 | `[el]` | `HTMLElement` | where to draw it |
 | `[o]` | `{refreshMs: number}` |  |
 
-Returns `Promise&lt;Inspector&gt;`.
+Returns `Promise<Inspector>`.
 
 ### `inspectorCommand(events)`
 
@@ -147,4 +147,4 @@ A command for drishti-core's command palette: "Open the events inspector".
 |---|---|---|
 | `events` | `Object` |  |
 
-Returns `{id: string, title: string, run: function(): Promise&lt;Inspector&gt;}`.
+Returns `{id: string, title: string, run: function(): Promise<Inspector>}`.

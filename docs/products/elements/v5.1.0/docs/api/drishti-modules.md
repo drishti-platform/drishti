@@ -60,7 +60,7 @@ The entries grouped by family, the first families first, the others alphabetical
 | `entries` | `ModuleEntry[]` |  |
 | `[filter]` | `string` | a typed filter |
 
-Returns `Array&lt;{family: string, modules: ModuleEntry[]}&gt;`.
+Returns `Array<{family: string, modules: ModuleEntry[]}>`.
 
 ### `moduleWord(id, on)`
 
@@ -91,11 +91,11 @@ The entries the dropdown lists: lenses first (flagged), then the person's active
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `lenses` | `Array&lt;{id: string, title: string, href: string, current?: boolean}&gt;` |  |
+| `lenses` | `Array<{id: string, title: string, href: string, current?: boolean}>` |  |
 | `modules` | `ModuleEntry[]` |  |
 | `[filter]` | `string` |  |
 
-Returns `Array&lt;{heading: string, items: Array&lt;{kind: string, id: string, title: string, href: ?string, current: boolean, pinned: boolean}&gt;}&gt;`.
+Returns `Array<{heading: string, items: Array<{kind: string, id: string, title: string, href: ?string, current: boolean, pinned: boolean}>}>`.
 
 ## drishti_module-switcher.js
 
@@ -227,7 +227,7 @@ Switches one module through the host and says what came back.
 | `sw` | `HTMLElement` |  |
 | `[thenOpen]` | `boolean` |  |
 
-Returns `Promise&lt;void&gt;`.
+Returns `Promise<void>`.
 
 ## drishti_module-admin.js
 
@@ -262,7 +262,7 @@ The per-module drawer: a side panel (not modal) with sections, a switch action w
 | Parameter | Type | Meaning |
 |---|---|---|
 | `doc` | `Document` |  |
-| `[o]` | `{onClose?: function(): void, onSwitch?: function(string, boolean, string): Promise&lt;(string\|undefined)&gt;}` | onSwitch(id, on, reason) |
+| `[o]` | `{onClose?: function(): void, onSwitch?: function(string, boolean, string): Promise<(string\|undefined)>}` | onSwitch(id, on, reason) |
 
 #### `ModuleDrawer.show(m)`
 
@@ -298,7 +298,7 @@ The per-node summary strip: one chip per node (its name, a "this node" mark, its
 | Parameter | Type | Meaning |
 |---|---|---|
 | `doc` | `Document` |  |
-| `o` | `{nodes: Array&lt;{id: string, self?: boolean, routable?: boolean, fingerprint?: string, agrees?: boolean}&gt;, summary?: string}` |  |
+| `o` | `{nodes: Array<{id: string, self?: boolean, routable?: boolean, fingerprint?: string, agrees?: boolean}>, summary?: string}` |  |
 
 Returns `HTMLElement`.
 
@@ -344,7 +344,7 @@ The empty state of the Shell: a name, one headline and what to do, with the acti
 | Parameter | Type | Meaning |
 |---|---|---|
 | `doc` | `Document` |  |
-| `o` | `{title: string, body: string, actions?: Array&lt;{label: string, href: string, primary?: boolean}&gt;}` |  |
+| `o` | `{title: string, body: string, actions?: Array<{label: string, href: string, primary?: boolean}>}` |  |
 
 Returns `HTMLElement`.
 
@@ -396,7 +396,7 @@ Returns `void`.
 | Name | Type | Meaning |
 |---|---|---|
 | `title` | `string` |  |
-| `[rows]` | `Array&lt;[string, (string\|Node)]&gt;` | label and value |
+| `[rows]` | `Array<[string, (string\|Node)]>` | label and value |
 | `[node]` | `Node` | a ready part instead of rows |
 
 ### `CardsOptions` : `Object`
@@ -406,7 +406,7 @@ Returns `void`.
 | `[modules]` | `import('./drishti_module-model.js').ModuleEntry[]` |  |
 | `[selfService]` | `boolean` | default true |
 | `[focus]` | `string` | a module id to mark (Activate and open) |
-| `[onToggle]` | `function(import('./drishti_module-model.js').ModuleEntry, boolean): Promise&lt;(string\|{text: string})&gt;` |  |
+| `[onToggle]` | `function(import('./drishti_module-model.js').ModuleEntry, boolean): Promise<(string\|{text: string})>` |  |
 | `[onOpen]` | `function(import('./drishti_module-model.js').ModuleEntry): void` | opens the module's landing (the host decides how) |
 | `[switchNote]` | `string` | a sentence that disables every switch and is shown as their reason (the server side of switching is not built) |
 | `[adminHref]` | `string` | where an administrator manages modules (the link is drawn when given) |
@@ -429,7 +429,7 @@ Returns `void`.
 | Name | Type | Meaning |
 |---|---|---|
 | `[current]` | `{title: string, kind?: string}` | what the control shows (default: "No module yet") |
-| `[lenses]` | `Array&lt;{id: string, title: string, href?: string, current?: boolean}&gt;` |  |
+| `[lenses]` | `Array<{id: string, title: string, href?: string, current?: boolean}>` |  |
 | `[modules]` | `import('./drishti_module-model.js').ModuleEntry[]` | the person's modules (the active ones are listed) |
 | `[onPick]` | `function({kind: string, id: string, title: string, href: ?string}): void` | a lens or a module was chosen |
 | `[onMine]` | `function(): void` | "My modules" was chosen |

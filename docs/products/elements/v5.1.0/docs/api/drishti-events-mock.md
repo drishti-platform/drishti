@@ -88,7 +88,7 @@ The transport the client's connection uses (connect(server) calls it for every a
 |---|---|---|
 | `ctx` | `Object` | the connection's transport context (onOpen, onText, onClose) |
 
-Returns `{kind: string, send: function(Object[]): Promise&lt;void&gt;, close: function(number): void, bufferedAmount: function(): number}`.
+Returns `{kind: string, send: function(Object[]): Promise<void>, close: function(number): void, bufferedAmount: function(): number}`.
 
 #### `MockServer.publish(topic, data, o)`
 

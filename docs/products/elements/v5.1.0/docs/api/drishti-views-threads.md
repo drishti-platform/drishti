@@ -67,16 +67,16 @@ The options of the threads component.
 | Name | Type | Meaning |
 |---|---|---|
 | `messages` | `import('./drishti_threads-model.js').ThreadMessage[]` | the messages to show |
-| `[states]` | `Object&lt;string, {label: string, tone?: string, glyph?: string}&gt;` | the host's message states (words are the host's) |
+| `[states]` | `Object<string, {label: string, tone?: string, glyph?: string}>` | the host's message states (words are the host's) |
 | `[markup='basic']` | `('plain'\|'basic')` | how a body is read (always inert) |
-| `[counts]` | `(Object&lt;string, number&gt;\|function(string): ?number)` | the host's message count per thread; without it a thread shows the messages held and says "loaded" |
+| `[counts]` | `(Object<string, number>\|function(string): ?number)` | the host's message count per thread; without it a thread shows the messages held and says "loaded" |
 | `[threadTitle]` | `function(string): string` | a thread's title from its value |
 | `[composer]` | `(HTMLElement\|function(HTMLElement): void)` | the host's own composer, put under the threads (the component never posts) |
 | `[open='all']` | `('all'\|'last'\|string[])` | which threads are open at the start |
 | `[density='compact']` | `('comfortable'\|'compact'\|'terminal')` | how tight the messages are |
 | `[height=420]` | `number` | the scroll window's height in pixels |
 | `[bodyMax=2000]` | `number` | characters of a body drawn before "Show all" |
-| `[words]` | `Object&lt;string, string&gt;` | the component's words over THREADS_WORDS |
+| `[words]` | `Object<string, string>` | the component's words over THREADS_WORDS |
 | `[label]` | `string` | the name for a screen reader (default "Messages") |
 | `[now]` | `function(): number` | the clock (the announcement's pace) |
 
@@ -96,4 +96,4 @@ The `panel.data` of a `thread` panel, a dataset kind like `grid` (ViewModel cont
 | `[state]` | `string` | the field with the state word |
 | `[labels]` | `string` | a list field |
 | `[markup]` | `'plain'\|'basic'` | how a body is read |
-| `[states]` | `Object&lt;string, {label: string, tone?: string}&gt;` | each state word's words and colour |
+| `[states]` | `Object<string, {label: string, tone?: string}>` | each state word's words and colour |

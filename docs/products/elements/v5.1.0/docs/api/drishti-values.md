@@ -158,7 +158,7 @@ Adds or replaces named formats (a pack's or a site's formats.yaml, as the server
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `table` | `Object&lt;string, Object&gt;` | name to {type, decimals, grouping, sign, scale, suffix, pattern} |
+| `table` | `Object<string, Object>` | name to {type, decimals, grouping, sign, scale, suffix, pattern} |
 
 Returns `void`.
 
@@ -275,8 +275,8 @@ One unit for a whole column of figures (a pivot's measure): the largest compact 
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `values` | `Array&lt;*&gt;` | the column's figures (non-numbers ignored) |
-| `[units]` | `Array&lt;Array&lt;*&gt;&gt;` | [suffix, size] largest first (default COMPACT_UNITS without k: a thousand reads in full) |
+| `values` | `Array<*>` | the column's figures (non-numbers ignored) |
+| `[units]` | `Array<Array<*>>` | [suffix, size] largest first (default COMPACT_UNITS without k: a thousand reads in full) |
 
 Returns `{unit: string, size: number}`: unit '' and size 1 when no figure reaches a unit.
 
@@ -592,7 +592,7 @@ A test of rows by a filter model and a quick filter, or null when nothing filter
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `model` | `Object&lt;string, ColumnFilter&gt;` | column id to its filter |
+| `model` | `Object<string, ColumnFilter>` | column id to its filter |
 | `quick` | `string` | words every one of which must appear in one of the columns |
 | `columns` | `Object[]` | the columns the quick filter looks in (and the model's) |
 | `value` | `function(Object, Object): *` |  |
@@ -606,7 +606,7 @@ A filter model in words, for the line above a grid ("Desk in RATES, FX; Notional
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `model` | `Object&lt;string, ColumnFilter&gt;` |  |
+| `model` | `Object<string, ColumnFilter>` |  |
 | `[header]` | `function(string): string` | a column's heading |
 
 Returns `string`.
@@ -618,8 +618,8 @@ The rows that pass a filter model (and a quick filter), each filter's column rea
 | Parameter | Type | Meaning |
 |---|---|---|
 | `rows` | `Object[]` |  |
-| `model` | `Object&lt;string, ColumnFilter&gt;` |  |
-| `[o]` | `{quickFilter: string, columns: Array&lt;{id: string, field: string}&gt;, value: function(Object, Object): *}` | columns: where the quick filter looks (default: the model's columns); value: a row's value in a column (default: row[column.field or column.id]) |
+| `model` | `Object<string, ColumnFilter>` |  |
+| `[o]` | `{quickFilter: string, columns: Array<{id: string, field: string}>, value: function(Object, Object): *}` | columns: where the quick filter looks (default: the model's columns); value: a row's value in a column (default: row[column.field or column.id]) |
 
 Returns `Object[]`.
 
@@ -667,7 +667,7 @@ Registers a host's own aggregation for client-side rows (a named aggregation a c
 | Parameter | Type | Meaning |
 |---|---|---|
 | `name` | `string` |  |
-| `fn` | `function(Array&lt;*&gt;): *` | the figure of the members' values |
+| `fn` | `function(Array<*>): *` | the figure of the members' values |
 | `[o]` | `{label: string, numeric: boolean}` |  |
 
 Returns `AggFunc`.
@@ -688,7 +688,7 @@ The aggregate of some values by a function (a one-off: a selection's figure, a g
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `values` | `Iterable&lt;*&gt;` |  |
+| `values` | `Iterable<*>` |  |
 | `func` | `string` |  |
 
 Returns `*`.
@@ -709,7 +709,7 @@ The aggregate of restricted values: {"$masked": true}, with a reason only when e
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `values` | `Iterable&lt;*&gt;` | (members that are not restricted are ignored) |
+| `values` | `Iterable<*>` | (members that are not restricted are ignored) |
 
 Returns `{$masked: true, reason?: string}`.
 
@@ -721,7 +721,7 @@ Registers the words each reason word is shown as ("entitlement" shows "your enti
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `table` | `Object&lt;string, string&gt;` | reason word to the words a reader sees |
+| `table` | `Object<string, string>` | reason word to the words a reader sees |
 
 Returns `void`.
 
@@ -729,7 +729,7 @@ Returns `void`.
 
 The reasons registered, as a copy.
 
-Returns `Object&lt;string, string&gt;`.
+Returns `Object<string, string>`.
 
 ### `clearMaskReasons()`
 
@@ -1042,7 +1042,7 @@ The headers a call carries for a value, named by the host: {date: 'X-As-Of', ins
 | `v` | `*` |  |
 | `names` | `{date: string, instant: string, position: string}` |  |
 
-Returns `Object&lt;string, string&gt;`.
+Returns `Object<string, string>`.
 
 ## Types of drishti-values
 
@@ -1062,7 +1062,7 @@ Returns `Object&lt;string, string&gt;`.
 
 | Name | Type | Meaning |
 |---|---|---|
-| `[values]` | `Array&lt;string\|number\|boolean&gt;\|string` | the list, or its JSON text (["fx","rates"]) as a promoted column holds it |
+| `[values]` | `Array<string\|number\|boolean>\|string` | the list, or its JSON text (["fx","rates"]) as a promoted column holds it |
 | `[max]` | `number` | chips shown collapsed (default 3; compact: 1) |
 | `[compact]` | `boolean` | a grid cell's form: the first chip and a count badge |
 | `[expanded]` | `boolean` | start expanded |
@@ -1084,8 +1084,8 @@ A table to export.
 
 | Name | Type | Meaning |
 |---|---|---|
-| `columns` | `Array&lt;{header: string, type: string, format: *, width: number}&gt;` |  |
-| `rows` | `Array&lt;Array&lt;*&gt;&gt;` | raw values, one array per row, in the columns' order |
+| `columns` | `Array<{header: string, type: string, format: *, width: number}>` |  |
+| `rows` | `Array<Array<*>>` | raw values, one array per row, in the columns' order |
 | `[levels]` | `number[]` | each row's outline level (0: none), for group rows and their members |
 | `[bold]` | `boolean[]` | rows drawn bold (group rows and totals) |
 
@@ -1104,8 +1104,8 @@ A table to export.
 | `[op]` | `string` | list: has, anyOf, allOf (a list attribute, as Rachana's has / any_of / all_of); text: contains, notContains, equals, notEquals, startsWith, endsWith; number and date: equals, notEquals, lt, lte, gt, gte, between; blank: blank, notBlank |
 | `[value]` | `(string\|number\|boolean\|null)` |  |
 | `[valueTo]` | `(string\|number\|boolean\|null)` | the upper end of between (inclusive) |
-| `[values]` | `Array&lt;(string\|number\|boolean\|null)&gt;` | set: the members kept; list: the values asked for (op has: one; anyOf, allOf: several) |
-| `[excluded]` | `Array&lt;(string\|number\|boolean\|null)&gt;` | set: the members left out |
+| `[values]` | `Array<(string\|number\|boolean\|null)>` | set: the members kept; list: the values asked for (op has: one; anyOf, allOf: several) |
+| `[excluded]` | `Array<(string\|number\|boolean\|null)>` | set: the members left out |
 | `[caseSensitive]` | `boolean` | text: compare as typed (default: case ignored) |
 | `[ignoreAccents]` | `boolean` | text: compare without accents (é as e; default: accents count) |
 | `[join]` | `('and'\|'or')` | compound: how the conditions combine (default and) |
@@ -1133,7 +1133,7 @@ A table to export.
 |---|---|---|
 | `[decimals=1]` | `(number\|function(number, string): number)` | decimals, or a function of (the absolute value, the unit) |
 | `[trim=false]` | `(boolean\|string)` | drop trailing zeros (1.50m reads 1.5m); 'small': only below the smallest unit |
-| `[units]` | `Array&lt;Array&lt;*&gt;&gt;` | [suffix, size, from] largest first; from (default size) is where the unit starts (the server's: bn, m, k; pass [['tn', 1e12], ...] for trillions) |
+| `[units]` | `Array<Array<*>>` | [suffix, size, from] largest first; from (default size) is where the unit starts (the server's: bn, m, k; pass [['tn', 1e12], ...] for trillions) |
 | `[smallDecimals]` | `(number\|null)` | decimals below the smallest unit (default: decimals) |
 | `[smallGrouping=true]` | `boolean` | commas below the smallest unit |
 | `[sign='auto']` | `('auto'\|'always'\|'never')` |  |

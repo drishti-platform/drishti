@@ -76,7 +76,7 @@ A key map: names (in any case, "Mod" for Ctrl or Cmd) to actions; the returned f
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `bindings` | `Object&lt;string, *&gt;` | for example {'Mod+C': 'copy', 'Shift+ArrowDown': 'extendDown'} |
+| `bindings` | `Object<string, *>` | for example {'Mod+C': 'copy', 'Shift+ArrowDown': 'extendDown'} |
 | `[o]` | `{mac: boolean}` |  |
 
 Returns `function(KeyboardEvent): *`.
@@ -113,7 +113,7 @@ Returns `function(): void`.
 
 What is registered, for a keys sheet and the palette: one row per binding in registration order ({id, keys (as written: "Ctrl+K", "G then P"), scope, area, group, description, typing}).
 
-Returns `Array&lt;{id: string, keys: string[], scope: string, area: string, group: string, description: string, typing: boolean}&gt;`.
+Returns `Array<{id: string, keys: string[], scope: string, area: string, group: string, description: string, typing: boolean}>`.
 
 #### `Keys.enter(scope)`
 

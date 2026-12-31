@@ -188,7 +188,7 @@ What the host must give: every node without a figure of a non-additive measure, 
 |---|---|---|
 | `[ids]` | `string[]` | only these nodes (default: all) |
 
-Returns `Array&lt;{id: string, path: string[], fields: string[]}&gt;`.
+Returns `Array<{id: string, path: string[], fields: string[]}>`.
 
 #### `HierarchyModel.invalidate(ids)`
 
@@ -206,7 +206,7 @@ Puts the host's answers in (the figures of non-additive measures; any other fiel
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `answers` | `Array&lt;{id: string, values: Object&lt;string, *&gt;}&gt;` |  |
+| `answers` | `Array<{id: string, values: Object<string, *>}>` |  |
 
 Returns `number`: how many nodes took figures.
 
@@ -272,7 +272,7 @@ Finds the nodes whose label, id or kind holds the words (each word, any case), a
 | `q` | `string` |  |
 | `[o]` | `{open: boolean, limit: number}` | open default true |
 
-Returns `Array&lt;{id: string, label: string, breadcrumbs: string[]}&gt;`.
+Returns `Array<{id: string, label: string, breadcrumbs: string[]}>`.
 
 #### `HierarchyModel.moveProblem(id, to)`
 
@@ -306,7 +306,7 @@ Returns `?{id: string, from: string, to: string}`: the move undone.
 
 The draft as one proposal for review: its moves with each node's label and breadcrumbs before and after.
 
-Returns `{moves: Array&lt;{id: string, label: string, from: string, to: string, fromPath: string[], toPath: string[]}&gt;}`.
+Returns `{moves: Array<{id: string, label: string, from: string, to: string, fromPath: string[], toPath: string[]}>}`.
 
 #### `HierarchyModel.discardMoves()`
 
@@ -343,7 +343,7 @@ The org chart's layout of the nodes shown.
 | `model` | `import('./drishti_tree-model.js').HierarchyModel` |  |
 | `[o]` | `OrgSizes` |  |
 
-Returns `{boxes: Array&lt;{id: string, x: number, y: number, w: number, h: number, depth: number}&gt;, links: Array&lt;{from: string, to: string, shared: boolean, d: string}&gt;, width: number, height: number}`.
+Returns `{boxes: Array<{id: string, x: number, y: number, w: number, h: number, depth: number}>, links: Array<{from: string, to: string, shared: boolean, d: string}>, width: number, height: number}`.
 
 ### `partition(model, o)`
 
@@ -378,7 +378,7 @@ The tone of a node's bar: its status (the field `bar.status` of the node, a word
 | Parameter | Type | Meaning |
 |---|---|---|
 | `n` | `?Object` | a TreeNode (its values first: a host's answer; else the row it was read from) |
-| `bar` | `?{status: string, tones: Object&lt;string, string&gt;}` |  |
+| `bar` | `?{status: string, tones: Object<string, string>}` |  |
 
 Returns `?string`: the tone's name, or null without a status (or one the tones do not name).
 
@@ -390,7 +390,7 @@ The status word of a node (its own, the host's word: within, open, failed ...) a
 |---|---|---|
 | `n` | `?Object` | a TreeNode (its values first, else the row it was read from) |
 | `[field='status']` | `string` | the node's field holding the word |
-| `[tones]` | `Object&lt;string, string&gt;` | word to tone (good, warn, bad, info, muted ...); a word not named has no tone (muted) |
+| `[tones]` | `Object<string, string>` | word to tone (good, warn, bad, info, muted ...); a word not named has no tone (muted) |
 
 Returns `?{word: string, tone: ?string}`.
 
@@ -404,8 +404,8 @@ An SVG element.
 |---|---|---|
 | `doc` | `Document` |  |
 | `tag` | `string` |  |
-| `[attrs]` | `Object&lt;string, *&gt;` |  |
-| `[kids]` | `Array&lt;(Node\|string)&gt;` |  |
+| `[attrs]` | `Object<string, *>` |  |
+| `[kids]` | `Array<(Node\|string)>` |  |
 
 Returns `SVGElement`.
 
@@ -442,7 +442,7 @@ The sunburst or the icicle  of the partition by an additive measure.
 | `shape` | `('sunburst'\|'icicle')` |  |
 | `size` | `{width: number, height: number}` |  |
 
-Returns `{svg: SVGSVGElement, slices: Array&lt;Object&gt;, layer: SVGGElement}`.
+Returns `{svg: SVGSVGElement, slices: Array<Object>, layer: SVGGElement}`.
 
 ### `partitionTable(doc, c, slices)`
 
@@ -452,7 +452,7 @@ The text alternative of a partition: a table of each slice (its breadcrumbs, its
 |---|---|---|
 | `doc` | `Document` |  |
 | `c` | `DrawContext` |  |
-| `slices` | `Array&lt;Object&gt;` | TreeSlice[] |
+| `slices` | `Array<Object>` | TreeSlice[] |
 
 Returns `HTMLTableElement`.
 
@@ -476,10 +476,10 @@ A `loadChildren` for a Tree, over an rdpSource (any object with getRows; the ans
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `source` | `{getRows: function(Object): Promise&lt;{rows: Object[], rowCount: ?number}&gt;}` |  |
+| `source` | `{getRows: function(Object): Promise<{rows: Object[], rowCount: ?number}>}` |  |
 | `options` | `RdpChildrenOptions` |  |
 
-Returns `(function(import('./drishti_tree-hooks.js').TreeChildrenRequest): Promise&lt;Object[]&gt;)`: the hook; .root() reads the top level.
+Returns `(function(import('./drishti_tree-hooks.js').TreeChildrenRequest): Promise<Object[]>)`: the hook; .root() reads the top level.
 
 ## drishti_tree-side.js
 
@@ -529,7 +529,7 @@ A drawing as a PNG data URL (2×).
 | `el` | `SVGSVGElement` |  |
 | `[o]` | `{font: string, ground: string}` |  |
 
-Returns `Promise&lt;string&gt;`.
+Returns `Promise<string>`.
 
 ### `dataText(model, kind)`
 
@@ -565,7 +565,7 @@ Exports a Tree's drawing (png, svg: the org chart and the partitions) or its dat
 | `t` | `Object` | the Tree |
 | `kind` | `('png'\|'svg'\|'csv'\|'json')` |  |
 
-Returns `Promise&lt;{name: string, content: string, type: string}&gt;`.
+Returns `Promise<{name: string, content: string, type: string}>`.
 
 ## drishti_tree-view.js
 
@@ -616,7 +616,7 @@ Replaces the notices of the card chrome (facts about the whole tree).
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `list` | `Array&lt;{id: string, text: string, tone: string}&gt;` |  |
+| `list` | `Array<{id: string, text: string, tone: string}>` |  |
 
 Returns `void`.
 
@@ -624,7 +624,7 @@ Returns `void`.
 
 Asks the host now for every non-additive figure the nodes lack.
 
-Returns `Promise&lt;number&gt;`: how many nodes took figures.
+Returns `Promise<number>`: how many nodes took figures.
 
 #### `Tree.select(id, o)`
 
@@ -645,7 +645,7 @@ Finds nodes by words: marks them, opens their branches, selects the first.
 |---|---|---|
 | `q` | `string` |  |
 
-Returns `Array&lt;{id: string, label: string, breadcrumbs: string[]}&gt;`.
+Returns `Array<{id: string, label: string, breadcrumbs: string[]}>`.
 
 #### `Tree.explainNode(id, field, fromGrid)`
 
@@ -657,7 +657,7 @@ Explains a node (its figure of a measure, or the node): the host's Explain hook,
 | `[field]` | `?string` | the measure |
 | `[fromGrid]` | `boolean` | the grid asked (the grid shows nothing of its own) |
 
-Returns `Promise&lt;*&gt;`.
+Returns `Promise<*>`.
 
 #### `Tree.setMode(mode)`
 
@@ -737,7 +737,7 @@ Returns `boolean`: whether it was taken (a refused move says why: moveRefused).
 
 The draft's proposal (its moves).
 
-Returns `{moves: Array&lt;Object&gt;}`.
+Returns `{moves: Array<Object>}`.
 
 #### `Tree.undoMove()`
 
@@ -765,7 +765,7 @@ Exports the drawing (png, svg: the org chart and the partitions) or the data (cs
 |---|---|---|
 | `kind` | `('png'\|'svg'\|'csv'\|'json')` |  |
 
-Returns `Promise&lt;{name: string, content: string, type: string}&gt;`.
+Returns `Promise<{name: string, content: string, type: string}>`.
 
 #### `Tree.destroy()`
 
@@ -782,9 +782,9 @@ Nested nodes as visible rows (depth first), with their level, parent and positio
 | Parameter | Type | Meaning |
 |---|---|---|
 | `nodes` | `OutlineNode[]` |  |
-| `[closed]` | `Set&lt;string&gt;` | the ids of closed branches |
+| `[closed]` | `Set<string>` | the ids of closed branches |
 
-Returns `Array&lt;{node: OutlineNode, level: number, parent: ?string, index: number, size: number}&gt;`.
+Returns `Array<{node: OutlineNode, level: number, parent: ?string, index: number, size: number}>`.
 
 ### `findNode(nodes, id)`
 
@@ -848,7 +848,7 @@ The filter of an outline: the nodes whose words hold every word of the query (an
 | `q` | `string` |  |
 | `[textOf]` | `function(import('./drishti_tree-model.js').TreeNode): string` | default: label, id and kind |
 
-Returns `{hits: string[], keep: ?Set&lt;string&gt;}`.
+Returns `{hits: string[], keep: ?Set<string>}`.
 
 ### `outlineKey(key, model, order, at)`
 
@@ -1034,13 +1034,13 @@ What a drawing needs: the model, the theme, the formatter of each measure, the v
 | `theme` | `import('../../drishti-visual/src/drishti_index.js').VisualTheme` | the colours of the page |
 | `text` | `function(string, *): string` | a measure's figure as text (field, value) |
 | `selected` | `?string` | the id of the selected node, or null |
-| `hits` | `Set&lt;string&gt;` | the search's matches |
+| `hits` | `Set<string>` | the search's matches |
 | `colourBy` | `?string` | the measure whose bar's status colours a node (else its kind) |
 | `shown` | `string[]` | the measures a box shows |
 | `sizeBy` | `?string` | the additive measure of the partition |
 | `focus` | `?string` | the partition's centre |
 | `editing` | `boolean` | true while a move proposal is being made |
-| `[status]` | `{field: string, tones: Object&lt;string, string&gt;}` | where a node's status word is and its tones (the chip beside the label) |
+| `[status]` | `{field: string, tones: Object<string, string>}` | where a node's status word is and its tones (the chip beside the label) |
 | `[sizes]` | `Object` | OrgSizes |
 
 ### `TreeColumn` : `Object`
@@ -1072,9 +1072,9 @@ The tree grid's hooks for a host (TreeOptions.grid).
 | `[labelColumn]` | `TreeColumn` | drishti-grid ColumnDef properties for the node's column (header, width, pinned, cellRenderer given {value, text, row, doc}: the row carries the node's own row's fields) |
 | `[columns]` | `TreeColumn[]` | more drishti-grid ColumnDefs after the measures', reading the node's own row's fields (valueGetter, format (value, row), cellClass, cellRenderer); left empty on a waiting row |
 | `[rowClass]` | `function(Object): ?string` | more classes for a node's row, from the node's own row (and __id, the node's id) |
-| `[rowData]` | `function(Object): ?Object&lt;string, *&gt;` | data-* attributes for a node's row ({key: 'A-1'}: data-key) |
-| `[widths]` | `Object&lt;string, number&gt;` | column widths by column id (the node's column is __label, a measure's its field) |
-| `[onResize]` | `function(Object&lt;string, number&gt;): void` | a column was resized: every column's width by id (for the host to keep) |
+| `[rowData]` | `function(Object): ?Object<string, *>` | data-* attributes for a node's row ({key: 'A-1'}: data-key) |
+| `[widths]` | `Object<string, number>` | column widths by column id (the node's column is __label, a measure's its field) |
+| `[onResize]` | `function(Object<string, number>): void` | a column was resized: every column's width by id (for the host to keep) |
 | `[fitRows]` | `number` | the grid as tall as its rows, up to this many (then it scrolls) |
 | `[phoneWidth]` | `number` | below this width the grid is drawn for a phone (drishti-grid's; 1: never, a narrow panel is not a phone) |
 
@@ -1125,7 +1125,7 @@ A measure of the nodes.
 | `[additive=true]` | `boolean` | false: never summed here (◆); a node's figure is the host's (TreeOptions.measures hook) |
 | `[rollup=true]` | `boolean` | an additive measure: a node with no figure of its own shows its children's sum |
 | `[childSum=false]` | `boolean` | a non-additive measure: show the children's figures added up beside it (Σ children, not a figure of the measure: the gap is the diversification) |
-| `[bar]` | `{status: string, tones: Object&lt;string, string&gt;, max: number}` | draw the figure as a bar (a ratio such as a limit's use): its tone the node's status (the field `status` names, the host's word such as within, near or breach) in `tones` (status to tone: good, warn, bad ...), none without a status; words (status to the legend's words); max the full bar (default 1) |
+| `[bar]` | `{status: string, tones: Object<string, string>, max: number}` | draw the figure as a bar (a ratio such as a limit's use): its tone the node's status (the field `status` names, the host's word such as within, near or breach) in `tones` (status to tone: good, warn, bad ...), none without a status; words (status to the legend's words); max the full bar (default 1) |
 | `[column]` | `Object` | drishti-grid ColumnDef properties for its column in the tree grid (header, width, format (value, row), cellClass, cellRenderer: drawn where the tree draws nothing of its own, the waiting mark and the bar) |
 
 ### `TreeNode` : `Object`
@@ -1141,7 +1141,7 @@ A node of the hierarchy.
 | `children` | `TreeNode[]` | the nodes below |
 | `also` | `string[]` | further parents' ids (a DAG), shown, never walked |
 | `depth` | `number` | 0 at the root |
-| `values` | `Object&lt;string, *&gt;` | the measures' figures by field (the data's, the host's answers and the roll-ups) |
+| `values` | `Object<string, *>` | the measures' figures by field (the data's, the host's answers and the roll-ups) |
 | `data` | `Object` | the row it was read from |
 | `moved` | `boolean` | part of the draft proposal |
 | `lazy` | `boolean` | its children come later, from the host (TreeOptions.loadChildren), the first time it opens |
@@ -1178,7 +1178,7 @@ A nested node of an outline (OutlineOptions.nodes).
 | `[children]` | `OutlineNode[]` | the nodes below |
 | `[fixed]` | `boolean` | cannot be dragged (a heading, a "drop here" row: still a place to drop on) |
 | `[cls]` | `string` | more classes on its row (the host's look: a drop row, a heading) |
-| `[attrs]` | `Object&lt;string, string&gt;` | the host's own data-* attributes on its row (its selectors: data-panel="trades"); other names are left out, the row's role and state stay the outline's |
+| `[attrs]` | `Object<string, string>` | the host's own data-* attributes on its row (its selectors: data-panel="trades"); other names are left out, the row's role and state stay the outline's |
 
 ### `OutlineMark` : `Object`
 
@@ -1193,7 +1193,7 @@ A mark after a node's label.
 | `[mono=false]` | `boolean` | in the monospace face (a type, an example value) |
 | `[clip=false]` | `boolean` | long text cut with an ellipsis |
 | `[href]` | `string` | a link (Move to the model): drawn after the line, outside its button |
-| `[attrs]` | `Object&lt;string, string&gt;` | the host's data-* attributes on the mark (its selectors) |
+| `[attrs]` | `Object<string, string>` | the host's data-* attributes on the mark (its selectors) |
 
 ### `OutlineAction` : `Object`
 
@@ -1205,7 +1205,7 @@ A small button after a node's line.
 | `[text]` | `string` | what it shows (default: the label) |
 | `[title]` | `string` | the words on hover |
 | `[disabled]` | `boolean` | drawn but not clickable |
-| `[attrs]` | `Object&lt;string, string&gt;` | the host's data-* attributes |
+| `[attrs]` | `Object<string, string>` | the host's data-* attributes |
 | `run` | `function(import('./drishti_tree-model.js').TreeNode): void` | what a click does, given the node |
 
 ### `OutlineOptions` : `Object`
@@ -1227,10 +1227,10 @@ The options of an outline.
 | `[text]` | `function(import('./drishti_tree-model.js').TreeNode): string` | the words a filter looks in (default: label, id, kind) |
 | `[detail]` | `function(import('./drishti_tree-model.js').TreeNode, HTMLElement): (string[]\|void)` | a node's detail: lines of text to show, or nothing after filling the box itself; no lines and an empty box: the node has no detail |
 | `[onKey]` | `function(import('./drishti_tree-model.js').TreeNode, KeyboardEvent): boolean` | the host's keys on the focused node, before the outline's (true: handled) |
-| `[button]` | `function(import('./drishti_tree-model.js').TreeNode): ?{label: string, title: string, attrs: Object&lt;string, string&gt;}` | the node's line as a button (its name for a screen reader, its title, the host's data-* attributes), or null: plain text |
+| `[button]` | `function(import('./drishti_tree-model.js').TreeNode): ?{label: string, title: string, attrs: Object<string, string>}` | the node's line as a button (its name for a screen reader, its title, the host's data-* attributes), or null: plain text |
 | `[activate]` | `function(import('./drishti_tree-model.js').TreeNode, Event): void` | a click on a node's button |
 | `[wire]` | `function(import('./drishti_tree-model.js').TreeNode, HTMLElement): void` | the host's own behaviour on a node's line (a drag from a field list), each time it is drawn |
-| `[attrs]` | `function(import('./drishti_tree-model.js').TreeNode): ?Object&lt;string, string&gt;` | the host's data-* attributes on a node's line (a table, a folder) when it is not a button |
+| `[attrs]` | `function(import('./drishti_tree-model.js').TreeNode): ?Object<string, string>` | the host's data-* attributes on a node's line (a table, a folder) when it is not a button |
 | `[actions]` | `function(import('./drishti_tree-model.js').TreeNode): OutlineAction[]` | small buttons after a node's line |
 | `[startOpen]` | `function(import('./drishti_tree-model.js').TreeNode): boolean` | false: the branch starts closed (a date's parts) |
 | `[fill=false]` | `boolean` | the node's column as wide as the panel (it follows the panel's width) |
@@ -1263,9 +1263,9 @@ The options of a tree.
 | `[title]` | `string` | the tree's name (the grid's first heading, the status line) |
 | `[label]` | `string` | its name for a screen reader (default: the title) |
 | `[modes]` | `string[]` | the modes the toolbar offers (default all four; one: no switch) |
-| `[serverMeasures]` | `function(Array&lt;{id: string, path: string[], fields: string[]}&gt;): Promise&lt;Array&lt;{id: string, values: Object}&gt;&gt;` | the non-additive figures of the nodes that lack them, asked of the host (debounced), never computed here |
+| `[serverMeasures]` | `function(Array<{id: string, path: string[], fields: string[]}>): Promise<Array<{id: string, values: Object}>>` | the non-additive figures of the nodes that lack them, asked of the host (debounced), never computed here |
 | `[serverDebounceMs=60]` | `number` | how long to wait before asking the host for figures, in milliseconds |
-| `[explain]` | `function(Object): Promise&lt;*&gt;` | the Explain hook: given a node's context ({id, label, kind, path, field, measure, value, text, additive, values, childSum}), the explanation (drishti-core's ExplainResult, words or a node) |
+| `[explain]` | `function(Object): Promise<*>` | the Explain hook: given a node's context ({id, label, kind, path, field, measure, value, text, additive, values, childSum}), the explanation (drishti-core's ExplainResult, words or a node) |
 | `[link]` | `{channel: string, bus: import('../../drishti-kernel/src/drishti_index.js').EventBus}` | share the selection on drishti-core's bus (a grid, a chart, a graph on the channel) |
 | `[editable=false]` | `boolean` | offer the edit mode (✎ Edit (propose)): moves become one proposal for four eyes |
 | `[proposalNote]` | `string` | words under the proposal (who approves, the impact) |
@@ -1276,11 +1276,11 @@ The options of a tree.
 | `[status]` | `string[]` | more words for the status line (the business date) |
 | `[toneField]` | `string` | the node's field holding its tone word (ok, warn, bad, ...): it colours the node's mark (sunburst, icicle) in place of its kind; a node without a known word keeps the default colour |
 | `[statusField='status']` | `string` | the node's field holding its status word, drawn as a chip beside the label in the grid, the org chart and the outline (the word is always shown) |
-| `[statusTones]` | `Object&lt;string, string&gt;` | the host's status words to tones (good, warn, bad, info, muted): a word not named is drawn muted |
-| `[notices]` | `Array&lt;{id: string, text: string, tone: string}&gt;` | facts about the whole tree ("partial data", "as of 10:04"), one status line in the card chrome, announced once (setNotices changes them) |
+| `[statusTones]` | `Object<string, string>` | the host's status words to tones (good, warn, bad, info, muted): a word not named is drawn muted |
+| `[notices]` | `Array<{id: string, text: string, tone: string}>` | facts about the whole tree ("partial data", "as of 10:04"), one status line in the card chrome, announced once (setNotices changes them) |
 | `[emptyText]` | `string` | the side panel's words when nothing is selected |
 | `[download]` | `function(string, (string\|Blob), string): void` | saves an export (default: drishti-core's download) |
 | `[chrome=true]` | `boolean` | false: the view alone (no toolbar, breadcrumbs, side panel or status line), for a screen with its own |
 | `[grid]` | `import('./drishti_tree-hooks.js').TreeGridHooks` | the host's look in the tree grid (its columns, a row's class, widths) |
-| `[loadChildren]` | `function(import('./drishti_tree-hooks.js').TreeChildrenRequest): Promise&lt;Object[]&gt;` | a lazy node's children (rows, read as the data's), asked the first time it is open |
+| `[loadChildren]` | `function(import('./drishti_tree-hooks.js').TreeChildrenRequest): Promise<Object[]>` | a lazy node's children (rows, read as the data's), asked the first time it is open |
 | `[lazyText='loading…']` | `string` | the waiting row's words while a lazy node's children are asked |

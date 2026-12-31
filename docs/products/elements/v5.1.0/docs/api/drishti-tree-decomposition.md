@@ -45,7 +45,7 @@ Asks column depth anew (its split changed, or its parent was opened), drops thos
 |---|---|---|
 | `depth` | `number` |  |
 | `split` | `?string` |  |
-| `path` | `Array&lt;{field: string, value: string}&gt;` |  |
+| `path` | `Array<{field: string, value: string}>` |  |
 
 Returns `void`.
 
@@ -98,7 +98,7 @@ One column of the answer the host gives.
 | Name | Type | Meaning |
 |---|---|---|
 | `node` | `{value: ?number, component: ?number, note: (string\|undefined)}` | the node's own figures |
-| `children` | `Array&lt;{member: ?string, label: string, value: ?number, component: ?number, others: boolean, note: (string\|undefined)}&gt;` | each member's own figures |
+| `children` | `Array<{member: ?string, label: string, value: ?number, component: ?number, others: boolean, note: (string\|undefined)}>` | each member's own figures |
 | `additive` | `boolean` | whether the measure adds up (a plain sum) |
 | `[sumStandalone]` | `number` | Σ of the members' standalone figures (a measure that does not add), from the server |
 | `[diversification]` | `number` | Σ members − node, from the server |
@@ -112,7 +112,7 @@ The options of a decomposition tree.
 | Name | Type | Meaning |
 |---|---|---|
 | `title` | `string` | the measure's name (the root box and the first heading) |
-| `splits` | `Array&lt;{field: string, label: string}&gt;` | the dimensions the reader may split by |
-| `load` | `function({split: ?string, path: Array&lt;{field: string, value: string}&gt;}): Promise&lt;DecompositionAnswer&gt;` | one node's answer, asked of the host |
+| `splits` | `Array<{field: string, label: string}>` | the dimensions the reader may split by |
+| `load` | `function({split: ?string, path: Array<{field: string, value: string}>}): Promise<DecompositionAnswer>` | one node's answer, asked of the host |
 | `[first]` | `string[]` | the dimensions the columns start with (default: none open, the reader picks) |
 | `[format]` | `function(?number, string): string` | a figure in words, given the value and the unit (default: compact) |

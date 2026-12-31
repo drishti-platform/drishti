@@ -61,7 +61,7 @@ A business calendar: its weekend, its holidays (from rules and from dates), and 
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `[o]` | `{name: string, rules: HolidayRule[], dates: Array&lt;(string\|{date: string, name: string})&gt;, weekend: number[]}` | weekend: the days that are never business days (default [0, 6], Sunday and Saturday); dates: holidays as given (the server's list) |
+| `[o]` | `{name: string, rules: HolidayRule[], dates: Array<(string\|{date: string, name: string})>, weekend: number[]}` | weekend: the days that are never business days (default [0, 6], Sunday and Saturday); dates: holidays as given (the server's list) |
 
 #### `HolidayCalendar.holidays(y)`
 
@@ -71,7 +71,7 @@ The holidays of a year in order, each with its name.
 |---|---|---|
 | `y` | `number` |  |
 
-Returns `Array&lt;{date: string, name: string}&gt;`.
+Returns `Array<{date: string, name: string}>`.
 
 #### `HolidayCalendar.holidayName(v)`
 
@@ -213,7 +213,7 @@ Defines (or replaces) a named calendar: rules, the server's dates, a weekend.
 | Parameter | Type | Meaning |
 |---|---|---|
 | `name` | `string` |  |
-| `spec` | `{rules: HolidayRule[], dates: Array&lt;(string\|{date: string, name: string})&gt;, weekend: number[]}` |  |
+| `spec` | `{rules: HolidayRule[], dates: Array<(string\|{date: string, name: string})>, weekend: number[]}` |  |
 
 Returns `HolidayCalendar`.
 
@@ -227,7 +227,7 @@ A calendar by name ("US", "UK", "TARGET", "CA", a defined one, "weekends", or a 
 
 Returns `HolidayCalendar`.
 
-### `DATE_PRESETS` : `Array&lt;{id: string, label: string}&gt;`
+### `DATE_PRESETS` : `Array<{id: string, label: string}>`
 
 The date-range presets, in the order a picker shows them.
 
@@ -263,7 +263,7 @@ The days a month view shows: six weeks of seven days from the week the month sta
 | `m` | `number` | 1 to 12 |
 | `[weekStart=1]` | `number` | 0 Sunday, 1 Monday |
 
-Returns `Array&lt;Array&lt;{iso: string, day: number, inMonth: boolean, weekday: number}&gt;&gt;`.
+Returns `Array<Array<{iso: string, day: number, inMonth: boolean, weekday: number}>>`.
 
 ### `shiftDate(v, n, unit)`
 
@@ -402,7 +402,7 @@ A date-range picker with presets. Events: change {from, to, preset}, invalid {re
 
 The presets this picker offers.
 
-Returns `Array&lt;{id: string, label: string}&gt;`.
+Returns `Array<{id: string, label: string}>`.
 
 #### `DateRangePicker.presetRange(id)`
 
@@ -703,7 +703,7 @@ What a date range field sends when its range changes: both ends, or null when it
 | `[value]` | `(DateRange\|string)` | the range at the start, as {from, to} in ISO dates, or a preset's id |
 | `[calendar='weekends']` | `(string\|import('./drishti_calendar.js').HolidayCalendar)` | the business calendar that marks non-working days: a name such as weekends or US, or a calendar object |
 | `[asOf]` | `string` | the business date the presets count from |
-| `[presets=true]` | `(boolean\|Array&lt;(string\|{id: string, label: string, from: string, to: string})&gt;)` | true: every preset; or the ids to offer; or ranges given whole (a server's own presets, already resolved: id, label, from, to), mixed with ids as wished |
+| `[presets=true]` | `(boolean\|Array<(string\|{id: string, label: string, from: string, to: string})>)` | true: every preset; or the ids to offer; or ranges given whole (a server's own presets, already resolved: id, label, from, to), mixed with ids as wished |
 | `[businessOnly=false]` | `boolean` | the ends must be business days |
 | `[min]` | `string` | the earliest date that may be picked (ISO) |
 | `[max]` | `string` | the latest date that may be picked (ISO) |

@@ -55,12 +55,12 @@ Every name below is on [the library's reference](../api/drishti-designer-rules.m
 | Name | Kind | What it is |
 |---|---|---|
 | [`RulesEditor`](../api/drishti-designer-rules.md#class-ruleseditor) | class | The rules editor of a Format pane: |
-| [`OPS`](../api/drishti-designer-rules.md#ops--readonlyarrayltstringgt) | constant | The comparisons of a rule, in the order the format schema lists them (`between` takes a second number, `to`). |
-| [`OP_WORDS`](../api/drishti-designer-rules.md#op_words--readonlyarrayltstringgt) | constant | The words of each comparison, in the order of OPS. |
-| [`KINDS`](../api/drishti-designer-rules.md#kinds--readonlyarrayltstringgt) | constant | The kinds of rule the `rules` key holds. |
-| [`KIND_WORDS`](../api/drishti-designer-rules.md#kind_words--readonlyarrayltstringgt) | constant | The words of each kind, in the order of KINDS. |
-| [`ICON_SETS`](../api/drishti-designer-rules.md#icon_sets--readonlyarrayltstringgt) | constant | The icon sets a rule of kind icons may name. |
-| [`ICON_GLYPHS`](../api/drishti-designer-rules.md#icon_glyphs--readonlyltobjectltstring-stringgtgt) | constant | The glyphs of an icon set, low, middle, high (what a preview shows; |
+| [`OPS`](../api/drishti-designer-rules.md#ops--readonlyarraystring) | constant | The comparisons of a rule, in the order the format schema lists them (`between` takes a second number, `to`). |
+| [`OP_WORDS`](../api/drishti-designer-rules.md#op_words--readonlyarraystring) | constant | The words of each comparison, in the order of OPS. |
+| [`KINDS`](../api/drishti-designer-rules.md#kinds--readonlyarraystring) | constant | The kinds of rule the `rules` key holds. |
+| [`KIND_WORDS`](../api/drishti-designer-rules.md#kind_words--readonlyarraystring) | constant | The words of each kind, in the order of KINDS. |
+| [`ICON_SETS`](../api/drishti-designer-rules.md#icon_sets--readonlyarraystring) | constant | The icon sets a rule of kind icons may name. |
+| [`ICON_GLYPHS`](../api/drishti-designer-rules.md#icon_glyphs--readonlyobjectstring-string) | constant | The glyphs of an icon set, low, middle, high (what a preview shows; |
 | [`kindWord`](../api/drishti-designer-rules.md#kindwordkind) | function | The words of a rule kind. |
 | [`contrastInk`](../api/drishti-designer-rules.md#contrastinkfill) | function | The text colour that reads on a fill: |
 | [`defaultRule`](../api/drishti-designer-rules.md#defaultrulekind-env) | function | A new rule of a kind, as the old designer made it: |

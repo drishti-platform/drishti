@@ -42,7 +42,7 @@ The values as a Float64Array: a Float64Array is returned as it is (read in place
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `x` | `ArrayLike&lt;number&gt;` |  |
+| `x` | `ArrayLike<number>` |  |
 | `[name]` | `string` | the argument's name for the error message |
 
 Returns `Float64Array`.
@@ -53,7 +53,7 @@ Whether any value is NaN.
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `x` | `ArrayLike&lt;number&gt;` |  |
+| `x` | `ArrayLike<number>` |  |
 
 Returns `boolean`.
 
@@ -63,7 +63,7 @@ The compensated (Neumaier) sum: the rounding error of each addition is carried a
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `x` | `ArrayLike&lt;number&gt;` |  |
+| `x` | `ArrayLike<number>` |  |
 
 Returns `number`.
 
@@ -77,7 +77,7 @@ A dense matrix, row-major: element (i, j) is `data[i * cols + j]`. Every matrix 
 |---|---|---|
 | `rows` | `number` |  |
 | `cols` | `number` |  |
-| `[data]` | `ArrayLike&lt;number&gt;` | rows * cols values, row-major (default zeros); a Float64Array is kept, not copied |
+| `[data]` | `ArrayLike<number>` | rows * cols values, row-major (default zeros); a Float64Array is kept, not copied |
 
 #### `Matrix.get(i, j)`
 
@@ -140,7 +140,7 @@ A matrix from an array of equal-length rows.
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `rows` | `ArrayLike&lt;ArrayLike&lt;number&gt;&gt;` |  |
+| `rows` | `ArrayLike<ArrayLike<number>>` |  |
 
 Returns `Matrix`.
 
@@ -160,7 +160,7 @@ A Matrix from a Matrix (returned as it is) or an array of rows.
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `a` | `Matrix\|ArrayLike&lt;ArrayLike&lt;number&gt;&gt;` |  |
+| `a` | `Matrix\|ArrayLike<ArrayLike<number>>` |  |
 | `[name]` | `string` |  |
 
 Returns `Matrix`.
@@ -171,7 +171,7 @@ The values sorted ascending in a new Float64Array (the input is not changed). Na
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `x` | `ArrayLike&lt;number&gt;` |  |
+| `x` | `ArrayLike<number>` |  |
 
 Returns `Float64Array`.
 
@@ -199,7 +199,7 @@ Every descriptive figure of the values: count, mean, min, max, the sample and po
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `x` | `ArrayLike&lt;number&gt;` |  |
+| `x` | `ArrayLike<number>` |  |
 
 Returns `{count: number, mean: number, min: number, max: number, sampleVariance: number, populationVariance: number, sampleSkewness: number, sampleExcessKurtosis: number, populationSkewness: number, populationExcessKurtosis: number}`.
 
@@ -209,7 +209,7 @@ The arithmetic mean; NaN for no values or when any value is NaN.
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `x` | `ArrayLike&lt;number&gt;` |  |
+| `x` | `ArrayLike<number>` |  |
 
 Returns `number`.
 
@@ -219,7 +219,7 @@ The variance with divisor `n - ddof` (1 the sample variance, 0 the population va
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `x` | `ArrayLike&lt;number&gt;` |  |
+| `x` | `ArrayLike<number>` |  |
 | `ddof` | `number` |  |
 
 Returns `number`.
@@ -230,7 +230,7 @@ The standard deviation, the square root of `variance`.
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `x` | `ArrayLike&lt;number&gt;` |  |
+| `x` | `ArrayLike<number>` |  |
 | `ddof` | `number` |  |
 
 Returns `number`.
@@ -241,7 +241,7 @@ The skewness: 'SAMPLE' is the adjusted G1 (NaN below three values), 'POPULATION'
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `x` | `ArrayLike&lt;number&gt;` |  |
+| `x` | `ArrayLike<number>` |  |
 | `b` | `'SAMPLE'\|'POPULATION'` |  |
 
 Returns `number`.
@@ -252,7 +252,7 @@ The excess kurtosis (0 for a normal distribution): 'SAMPLE' is G2 (NaN below fou
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `x` | `ArrayLike&lt;number&gt;` |  |
+| `x` | `ArrayLike<number>` |  |
 | `b` | `'SAMPLE'\|'POPULATION'` |  |
 
 Returns `number`.
@@ -263,7 +263,7 @@ The smallest value; NaN if any value is NaN. No values: a MathError.
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `x` | `ArrayLike&lt;number&gt;` |  |
+| `x` | `ArrayLike<number>` |  |
 
 Returns `number`.
 
@@ -273,7 +273,7 @@ The largest value; NaN if any value is NaN. No values: a MathError.
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `x` | `ArrayLike&lt;number&gt;` |  |
+| `x` | `ArrayLike<number>` |  |
 
 Returns `number`.
 
@@ -283,7 +283,7 @@ The quantile of `p` (0..1) under a rule of Hyndman and Fan (named, no default): 
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `x` | `ArrayLike&lt;number&gt;` |  |
+| `x` | `ArrayLike<number>` |  |
 | `p` | `number` |  |
 | `rule` | `string` |  |
 
@@ -295,8 +295,8 @@ Several quantiles of the same values, from one sort.
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `x` | `ArrayLike&lt;number&gt;` |  |
-| `ps` | `ArrayLike&lt;number&gt;` |  |
+| `x` | `ArrayLike<number>` |  |
+| `ps` | `ArrayLike<number>` |  |
 | `rule` | `string` |  |
 
 Returns `Float64Array`.
@@ -307,7 +307,7 @@ The quantile of values already sorted ascending (the order is trusted, not check
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `s` | `ArrayLike&lt;number&gt;` |  |
+| `s` | `ArrayLike<number>` |  |
 | `p` | `number` |  |
 | `rule` | `string` |  |
 
@@ -319,7 +319,7 @@ The median: the quantile of 0.5 under R7 (the mean of the two middle values for 
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `x` | `ArrayLike&lt;number&gt;` |  |
+| `x` | `ArrayLike<number>` |  |
 
 Returns `number`.
 
@@ -329,8 +329,8 @@ The covariance with divisor `n - ddof`; NaN when the divisor is not positive.
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `x` | `ArrayLike&lt;number&gt;` |  |
-| `y` | `ArrayLike&lt;number&gt;` |  |
+| `x` | `ArrayLike<number>` |  |
+| `y` | `ArrayLike<number>` |  |
 | `ddof` | `number` |  |
 
 Returns `number`.
@@ -341,8 +341,8 @@ The Pearson correlation, clamped to [-1, 1]; NaN for fewer than two values or a 
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `x` | `ArrayLike&lt;number&gt;` |  |
-| `y` | `ArrayLike&lt;number&gt;` |  |
+| `x` | `ArrayLike<number>` |  |
+| `y` | `ArrayLike<number>` |  |
 
 Returns `number`.
 
@@ -352,7 +352,7 @@ The covariance matrix of the columns of `data` (rows are observations), divisor 
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `data` | `Matrix\|ArrayLike&lt;ArrayLike&lt;number&gt;&gt;` |  |
+| `data` | `Matrix\|ArrayLike<ArrayLike<number>>` |  |
 | `ddof` | `number` |  |
 
 Returns `Matrix`.
@@ -363,7 +363,7 @@ The correlation matrix of the columns of `data`: unit diagonal, entries in [-1, 
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `data` | `Matrix\|ArrayLike&lt;ArrayLike&lt;number&gt;&gt;` |  |
+| `data` | `Matrix\|ArrayLike<ArrayLike<number>>` |  |
 
 Returns `Matrix`.
 
@@ -373,7 +373,7 @@ The rank of each value, 1 for the smallest; ties by the rule: 'AVERAGE', 'MIN' o
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `x` | `ArrayLike&lt;number&gt;` |  |
+| `x` | `ArrayLike<number>` |  |
 | `ties` | `'AVERAGE'\|'MIN'\|'MAX'` |  |
 
 Returns `Float64Array`.
@@ -384,8 +384,8 @@ The Spearman rank correlation: the Pearson correlation of the average ranks.
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `x` | `ArrayLike&lt;number&gt;` |  |
-| `y` | `ArrayLike&lt;number&gt;` |  |
+| `x` | `ArrayLike<number>` |  |
+| `y` | `ArrayLike<number>` |  |
 
 Returns `number`.
 
@@ -395,8 +395,8 @@ The weighted mean sum(w x) / sum(w); NaN when the weights sum to zero. Weights m
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `x` | `ArrayLike&lt;number&gt;` |  |
-| `w` | `ArrayLike&lt;number&gt;` |  |
+| `x` | `ArrayLike<number>` |  |
+| `w` | `ArrayLike<number>` |  |
 
 Returns `number`.
 
@@ -406,8 +406,8 @@ The weighted variance about the weighted mean: 'FREQUENCY' divides by sum(w) - d
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `x` | `ArrayLike&lt;number&gt;` |  |
-| `w` | `ArrayLike&lt;number&gt;` |  |
+| `x` | `ArrayLike<number>` |  |
+| `w` | `ArrayLike<number>` |  |
 | `kind` | `'FREQUENCY'\|'RELIABILITY'` |  |
 | `ddof` | `number` |  |
 
@@ -419,7 +419,7 @@ A histogram of `bins` equal-width bins over [lo, hi] (NaN for either takes the v
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `x` | `ArrayLike&lt;number&gt;` |  |
+| `x` | `ArrayLike<number>` |  |
 | `bins` | `number` | at least 1 |
 | `lo` | `number` | NaN for the minimum |
 | `hi` | `number` | NaN for the maximum |
@@ -438,8 +438,8 @@ Ordinary least squares of y on the columns of x (rows are observations), with a 
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `x` | `Matrix\|ArrayLike&lt;ArrayLike&lt;number&gt;&gt;` |  |
-| `y` | `ArrayLike&lt;number&gt;` |  |
+| `x` | `Matrix\|ArrayLike<ArrayLike<number>>` |  |
+| `y` | `ArrayLike<number>` |  |
 | `intercept` | `boolean` |  |
 
 Returns `{coefficients: Float64Array, standardErrors: Float64Array, tStatistics: Float64Array, pValues: Float64Array, rSquared: number, adjustedRSquared: number, residualVariance: number, observations: number, degreesOfFreedom: number, intercept: boolean}`.
@@ -611,7 +611,7 @@ The exponentially weighted moving average: s[0] = x[0], s[t] = alpha x[t] + (1 -
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `x` | `ArrayLike&lt;number&gt;` |  |
+| `x` | `ArrayLike<number>` |  |
 | `alpha` | `number` |  |
 
 Returns `Float64Array`.
@@ -622,7 +622,7 @@ The EWMA variance of returns: h[0] = initial, h[t + 1] = lambda h[t] + (1 - lamb
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `returns` | `ArrayLike&lt;number&gt;` |  |
+| `returns` | `ArrayLike<number>` |  |
 | `lambda` | `number` | e.g. 0.94 |
 | `initial` | `number` | the first variance, or NaN |
 
@@ -634,7 +634,7 @@ The lag-`lag` difference applied `order` times: each pass gives x[i + lag] - x[i
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `x` | `ArrayLike&lt;number&gt;` |  |
+| `x` | `ArrayLike<number>` |  |
 | `lag` | `number` | at least 1 |
 | `order` | `number` | not negative |
 
@@ -646,7 +646,7 @@ The mean of each full window of w values: n - w + 1 values (the first is the mea
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `x` | `ArrayLike&lt;number&gt;` |  |
+| `x` | `ArrayLike<number>` |  |
 | `w` | `number` |  |
 
 Returns `Float64Array`.
@@ -657,7 +657,7 @@ The variance of each full window of w values, divisor w - ddof (0 &lt;= ddof &lt
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `x` | `ArrayLike&lt;number&gt;` |  |
+| `x` | `ArrayLike<number>` |  |
 | `w` | `number` |  |
 | `ddof` | `number` |  |
 
@@ -669,7 +669,7 @@ The largest value of each full window: n - w + 1 values. Values must be finite.
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `x` | `ArrayLike&lt;number&gt;` |  |
+| `x` | `ArrayLike<number>` |  |
 | `w` | `number` |  |
 
 Returns `Float64Array`.
@@ -680,7 +680,7 @@ The smallest value of each full window: n - w + 1 values. Values must be finite.
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `x` | `ArrayLike&lt;number&gt;` |  |
+| `x` | `ArrayLike<number>` |  |
 | `w` | `number` |  |
 
 Returns `Float64Array`.
@@ -713,7 +713,7 @@ The values at every point.
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `points` | `ArrayLike&lt;number&gt;` |  |
+| `points` | `ArrayLike<number>` |  |
 
 Returns `Float64Array`.
 
@@ -723,8 +723,8 @@ The interpolating curve through the nodes (x[i], y[i]): x strictly increasing an
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `x` | `ArrayLike&lt;number&gt;` |  |
-| `y` | `ArrayLike&lt;number&gt;` |  |
+| `x` | `ArrayLike<number>` |  |
+| `y` | `ArrayLike<number>` |  |
 | `kind` | `string` |  |
 | `extrapolation` | `string` |  |
 
@@ -736,7 +736,7 @@ Relative changes of a series: r[i] = values[i + 1] / values[i] - 1 (n - 1 values
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `values` | `ArrayLike&lt;number&gt;` |  |
+| `values` | `ArrayLike<number>` |  |
 
 Returns `Float64Array`.
 
@@ -750,7 +750,7 @@ Log changes of a series: r[i] = ln(values[i + 1] / values[i]) (n - 1 values). Va
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `values` | `ArrayLike&lt;number&gt;` |  |
+| `values` | `ArrayLike<number>` |  |
 
 Returns `Float64Array`.
 
@@ -764,7 +764,7 @@ The running compensated sum: c[i] = x[0] + ... + x[i]; a NaN makes every later v
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `x` | `ArrayLike&lt;number&gt;` |  |
+| `x` | `ArrayLike<number>` |  |
 
 Returns `Float64Array`.
 
@@ -778,7 +778,7 @@ The cumulative return of simple returns: c[i] = (1 + r[0]) ... (1 + r[i]) - 1 (a
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `r` | `ArrayLike&lt;number&gt;` |  |
+| `r` | `ArrayLike<number>` |  |
 
 Returns `Float64Array`.
 
@@ -792,7 +792,7 @@ The drawdown of a series of positive values (a price, a wealth index): dd[i] = x
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `x` | `ArrayLike&lt;number&gt;` |  |
+| `x` | `ArrayLike<number>` |  |
 | `absolute` | `boolean` |  |
 
 Returns `{drawdown: Float64Array, maxDrawdown: number, peak: number, trough: number}`.
@@ -811,9 +811,9 @@ Resamples a series observed at times t (strictly increasing) onto new times: 'LI
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `t` | `ArrayLike&lt;number&gt;` |  |
-| `values` | `ArrayLike&lt;number&gt;` |  |
-| `at` | `ArrayLike&lt;number&gt;` |  |
+| `t` | `ArrayLike<number>` |  |
+| `values` | `ArrayLike<number>` |  |
+| `at` | `ArrayLike<number>` |  |
 | `method` | `'LINEAR'\|'PREVIOUS'` |  |
 
 Returns `Float64Array`.
@@ -834,8 +834,8 @@ The dot product of two vectors of equal length, summed pairwise over blocks of 1
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `x` | `ArrayLike&lt;number&gt;` |  |
-| `y` | `ArrayLike&lt;number&gt;` |  |
+| `x` | `ArrayLike<number>` |  |
+| `y` | `ArrayLike<number>` |  |
 
 Returns `number`.
 
@@ -846,10 +846,10 @@ The general matrix product alpha A B + beta C, in a new Matrix (C is read, never
 | Parameter | Type | Meaning |
 |---|---|---|
 | `alpha` | `number` |  |
-| `a` | `Matrix\|ArrayLike&lt;ArrayLike&lt;number&gt;&gt;` | m by k |
-| `b` | `Matrix\|ArrayLike&lt;ArrayLike&lt;number&gt;&gt;` | k by n |
+| `a` | `Matrix\|ArrayLike<ArrayLike<number>>` | m by k |
+| `b` | `Matrix\|ArrayLike<ArrayLike<number>>` | k by n |
 | `beta` | `number` |  |
-| `[c]` | `Matrix\|ArrayLike&lt;ArrayLike&lt;number&gt;&gt;\|null` | m by n; required unless beta is 0 |
+| `[c]` | `Matrix\|ArrayLike<ArrayLike<number>>\|null` | m by n; required unless beta is 0 |
 
 Returns `Matrix`: m by n.
 
@@ -860,10 +860,10 @@ The matrix-vector product alpha A x + beta y, in a new Float64Array (y is read, 
 | Parameter | Type | Meaning |
 |---|---|---|
 | `alpha` | `number` |  |
-| `a` | `Matrix\|ArrayLike&lt;ArrayLike&lt;number&gt;&gt;` | m by n |
-| `x` | `ArrayLike&lt;number&gt;` | n values |
+| `a` | `Matrix\|ArrayLike<ArrayLike<number>>` | m by n |
+| `x` | `ArrayLike<number>` | n values |
 | `beta` | `number` |  |
-| `[y]` | `ArrayLike&lt;number&gt;\|null` | m values; required unless beta is 0 |
+| `[y]` | `ArrayLike<number>\|null` | m values; required unless beta is 0 |
 
 Returns `Float64Array`: m values.
 
@@ -873,7 +873,7 @@ The Cholesky factorisation A = L L^T of a symmetric positive definite matrix (on
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `a` | `Matrix\|ArrayLike&lt;ArrayLike&lt;number&gt;&gt;` |  |
+| `a` | `Matrix\|ArrayLike<ArrayLike<number>>` |  |
 
 Returns `Cholesky`.
 
@@ -883,7 +883,7 @@ The LU factorisation P A = L U with partial pivoting (the largest absolute value
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `a` | `Matrix\|ArrayLike&lt;ArrayLike&lt;number&gt;&gt;` |  |
+| `a` | `Matrix\|ArrayLike<ArrayLike<number>>` |  |
 
 Returns `Lu`.
 
@@ -893,8 +893,8 @@ Solves A x = b by LU with partial pivoting (relative residual \|\|A x - b\|\| / 
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `a` | `Matrix\|ArrayLike&lt;ArrayLike&lt;number&gt;&gt;` | n by n |
-| `b` | `ArrayLike&lt;number&gt;` | n values |
+| `a` | `Matrix\|ArrayLike<ArrayLike<number>>` | n by n |
+| `b` | `ArrayLike<number>` | n values |
 
 Returns `Float64Array`: x.
 
@@ -904,7 +904,7 @@ The Householder QR factorisation A = Q R of an m by n matrix; \|\|A - Q R\|\| &l
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `a` | `Matrix\|ArrayLike&lt;ArrayLike&lt;number&gt;&gt;` |  |
+| `a` | `Matrix\|ArrayLike<ArrayLike<number>>` |  |
 
 Returns `Qr`.
 
@@ -914,8 +914,8 @@ The least-squares solution of A x = b (m &gt;= n) by Householder QR: the residua
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `a` | `Matrix\|ArrayLike&lt;ArrayLike&lt;number&gt;&gt;` | m by n |
-| `b` | `ArrayLike&lt;number&gt;` | m values |
+| `a` | `Matrix\|ArrayLike<ArrayLike<number>>` | m by n |
+| `b` | `ArrayLike<number>` | m values |
 
 Returns `LeastSquares`.
 
@@ -925,7 +925,7 @@ The eigenvalues (ascending) and eigenvectors of a symmetric matrix by the cyclic
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `a` | `Matrix\|ArrayLike&lt;ArrayLike&lt;number&gt;&gt;` |  |
+| `a` | `Matrix\|ArrayLike<ArrayLike<number>>` |  |
 
 Returns `SymmetricEigen`.
 
@@ -968,7 +968,7 @@ Minimises f from start by the Nelder-Mead simplex (reflection 1, expansion 2, co
 | Parameter | Type | Meaning |
 |---|---|---|
 | `f` | `function(Float64Array): number` |  |
-| `start` | `ArrayLike&lt;number&gt;` |  |
+| `start` | `ArrayLike<number>` |  |
 | `options` | `NelderMeadOptions` | all six options (required, as on the server); start from NELDER_MEAD_DEFAULTS |
 
 Returns `MinResult`.
@@ -1045,7 +1045,7 @@ Runs a function by name, e.g. run('quantiles', [x, [0.01, 0.99], 'R7']). The arg
 | `args` | `Array` |  |
 | `[o]` | `{transfer?: boolean}` |  |
 
-Returns `Promise&lt;*&gt;`.
+Returns `Promise<*>`.
 
 #### `MathRunner.cancel()`
 
@@ -1108,7 +1108,7 @@ Returns `void`.
 | `order` | `number` | the order n of the matrix |
 | `l` | `Matrix` | the lower-triangular factor L, A = L L^T (the strict upper triangle is zero) |
 | `logDeterminant` | `number` | the natural logarithm of the determinant of A, 2 sum log L[i][i] |
-| `solve` | `function(ArrayLike&lt;number&gt;): Float64Array` | solves A x = b by a forward and a backward substitution |
+| `solve` | `function(ArrayLike<number>): Float64Array` | solves A x = b by a forward and a backward substitution |
 
 ### `Lu` : `Object`
 
@@ -1119,7 +1119,7 @@ Returns `void`.
 | `permutation` | `Int32Array` | row i of P A is row permutation[i] of A |
 | `singular` | `boolean` | true when a pivot was exactly zero (solve then refuses) |
 | `determinant` | `number` | the sign of the permutation times the product of the diagonal of U (0 when singular) |
-| `solve` | `function(ArrayLike&lt;number&gt;): Float64Array` | solves A x = b; refuses when singular |
+| `solve` | `function(ArrayLike<number>): Float64Array` | solves A x = b; refuses when singular |
 
 ### `LeastSquares` : `Object`
 
@@ -1136,8 +1136,8 @@ Returns `void`.
 | `cols` | `number` | n |
 | `q` | `Matrix` | the thin Q, m by min(m, n), orthonormal columns |
 | `r` | `Matrix` | the upper-triangular R, min(m, n) by n |
-| `applyQt` | `function(ArrayLike&lt;number&gt;): Float64Array` | Q^T b (all m values) |
-| `leastSquares` | `function(ArrayLike&lt;number&gt;): LeastSquares` | the least-squares solution (m &gt;= n; refuses a rank-deficient matrix) |
+| `applyQt` | `function(ArrayLike<number>): Float64Array` | Q^T b (all m values) |
+| `leastSquares` | `function(ArrayLike<number>): LeastSquares` | the least-squares solution (m &gt;= n; refuses a rank-deficient matrix) |
 
 ### `SymmetricEigen` : `Object`
 

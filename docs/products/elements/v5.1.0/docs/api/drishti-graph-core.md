@@ -117,7 +117,7 @@ Returns `number`.
 
 The node types with their counts, in the order first met.
 
-Returns `Array&lt;{type: string, count: number}&gt;`.
+Returns `Array<{type: string, count: number}>`.
 
 #### `GraphModel.fields()`
 
@@ -152,7 +152,7 @@ The adjacency of a node list: for each id its edges out and in.
 |---|---|---|
 | `g` | `{nodes: Object[], edges: Object[]}` |  |
 
-Returns `Map&lt;string, {out: Object[], in: Object[]}&gt;`.
+Returns `Map<string, {out: Object[], in: Object[]}>`.
 
 ### `shortestPath(g, from, to, o)`
 
@@ -177,7 +177,7 @@ The rings around a node: each node's hops from it (either direction), to a depth
 | `root` | `string` |  |
 | `[depth=Infinity]` | `number` |  |
 
-Returns `Map&lt;string, number&gt;`.
+Returns `Map<string, number>`.
 
 ### `components(g)`
 
@@ -198,7 +198,7 @@ The layers of a directed graph: its cycles broken (the edges back to a node stil
 | `g` | `{nodes: Object[], edges: Object[]}` |  |
 | `[o]` | `{rank: function(Object): ?number}` |  |
 
-Returns `{layer: Map&lt;string, number&gt;, reversed: Set&lt;string&gt;, count: number}`.
+Returns `{layer: Map<string, number>, reversed: Set<string>, count: number}`.
 
 ### `topBy(nodes, measure, n)`
 
@@ -231,9 +231,9 @@ The force layout's positions.
 | Parameter | Type | Meaning |
 |---|---|---|
 | `g` | `{nodes: Object[], edges: Object[]}` |  |
-| `[o]` | `{seed: number, iterations: number, start: Map&lt;string, {x: number, y: number}&gt;, fixed: Map&lt;string, {x: number, y: number}&gt;, spacing: number, theta: number}` | theta: Barnes-Hut's accuracy (0.9; lower is slower and closer) |
+| `[o]` | `{seed: number, iterations: number, start: Map<string, {x: number, y: number}>, fixed: Map<string, {x: number, y: number}>, spacing: number, theta: number}` | theta: Barnes-Hut's accuracy (0.9; lower is slower and closer) |
 
-Returns `Map&lt;string, {x: number, y: number}&gt;`.
+Returns `Map<string, {x: number, y: number}>`.
 
 ### `forceSteps(g, o)`
 
@@ -244,7 +244,7 @@ The force layout step by step (a generator), for a view that lays out a large gr
 | `g` | `{nodes: Object[], edges: Object[]}` |  |
 | `[o]` | `Object` | as forceLayout's |
 
-Returns `Generator&lt;{step: number, steps: number, positions: function(): Map&lt;string, {x: number, y: number}&gt;}, Map&lt;string, {x: number, y: number}&gt;&gt;`.
+Returns `Generator<{step: number, steps: number, positions: function(): Map<string, {x: number, y: number}>}, Map<string, {x: number, y: number}>>`.
 
 ## drishti_graph-layout-solve.js
 
@@ -289,7 +289,7 @@ Runs a request: the layout of its graph. Positions come back as [id, x, y] lists
 |---|---|---|
 | `m` | `LayoutRequest` |  |
 
-Returns `{id: number, ok: boolean, positions: Array&lt;Array&lt;*&gt;&gt;, frames: Object[]}`: the positions as [id, x, y] lists; for a wire request (wireRequest) `ids` and `xy` (a Float64Array of x, y pairs) in place of `positions`.
+Returns `{id: number, ok: boolean, positions: Array<Array<*>>, frames: Object[]}`: the positions as [id, x, y] lists; for a wire request (wireRequest) `ids` and `xy` (a Float64Array of x, y pairs) in place of `positions`.
 
 ### `positionsFromList(list)`
 
@@ -297,9 +297,9 @@ Positions from a worker's answer.
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `list` | `Array&lt;Array&lt;*&gt;&gt;` | [id, x, y] lists |
+| `list` | `Array<Array<*>>` | [id, x, y] lists |
 
-Returns `Map&lt;string, {x: number, y: number}&gt;`.
+Returns `Map<string, {x: number, y: number}>`.
 
 ### `positionsFromWire(ids, xy)`
 
@@ -307,10 +307,10 @@ Positions from a worker's wire answer.
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `ids` | `Array&lt;*&gt;` |  |
+| `ids` | `Array<*>` |  |
 | `xy` | `Float64Array` | x, y pairs in the order of ids |
 
-Returns `Map&lt;string, {x: number, y: number}&gt;`.
+Returns `Map<string, {x: number, y: number}>`.
 
 ## drishti_graph-layout-client.js
 
@@ -348,7 +348,7 @@ Lays a graph out in the worker. Resolves with the positions (a Map) and frames, 
 | `g` | `{nodes: Object[], edges: Object[]}` |  |
 | `[lo]` | `Object` | the layout's options |
 
-Returns `Promise&lt;?{positions: Map&lt;string, {x: number, y: number}&gt;, frames: Object[]}&gt;`.
+Returns `Promise<?{positions: Map<string, {x: number, y: number}>, frames: Object[]}>`.
 
 #### `LayoutClient.destroy()`
 
@@ -372,7 +372,7 @@ The positions of a layout by name.
 | `g` | `{nodes: Object[], edges: Object[]}` |  |
 | `[o]` | `LayoutOptions` |  |
 
-Returns `{positions: Map&lt;string, {x: number, y: number}&gt;, frames: Array&lt;{id: string, label: string, x: number, y: number, w: number, h: number}&gt;}`: frames: the grouped layout's group frames (empty for the others).
+Returns `{positions: Map<string, {x: number, y: number}>, frames: Array<{id: string, label: string, x: number, y: number, w: number, h: number}>}`: frames: the grouped layout's group frames (empty for the others).
 
 ### `layeredLayout(g, o)`
 
@@ -383,7 +383,7 @@ The layered layout: layers of a directed graph (cycles broken), each ordered by 
 | `g` | `{nodes: Object[], edges: Object[]}` |  |
 | `[o]` | `LayoutOptions` |  |
 
-Returns `Map&lt;string, {x: number, y: number}&gt;`.
+Returns `Map<string, {x: number, y: number}>`.
 
 ### `radialLayout(g, o)`
 
@@ -394,7 +394,7 @@ The radial layout: the root at the centre, each ring of hops on a circle, a ring
 | `g` | `{nodes: Object[], edges: Object[]}` |  |
 | `[o]` | `LayoutOptions` |  |
 
-Returns `Map&lt;string, {x: number, y: number}&gt;`.
+Returns `Map<string, {x: number, y: number}>`.
 
 ### `circularLayout(g, o)`
 
@@ -405,7 +405,7 @@ The circular layout: every node on one circle, by type then label.
 | `g` | `{nodes: Object[], edges: Object[]}` |  |
 | `[o]` | `LayoutOptions` |  |
 
-Returns `Map&lt;string, {x: number, y: number}&gt;`.
+Returns `Map<string, {x: number, y: number}>`.
 
 ### `groupedLayout(g, o)`
 
@@ -416,7 +416,7 @@ The grouped layout: a frame per group packed on shelves, the most connected grou
 | `g` | `{nodes: Object[], edges: Object[]}` |  |
 | `[o]` | `LayoutOptions` |  |
 
-Returns `{positions: Map&lt;string, {x: number, y: number}&gt;, frames: Array&lt;{id: string, label: string, x: number, y: number, w: number, h: number}&gt;}`.
+Returns `{positions: Map<string, {x: number, y: number}>, frames: Array<{id: string, label: string, x: number, y: number, w: number, h: number}>}`.
 
 ### `presetLayout(g)`
 
@@ -426,7 +426,7 @@ The preset layout: the positions the nodes carry (x, y); a node without one is p
 |---|---|---|
 | `g` | `{nodes: Object[], edges: Object[]}` |  |
 
-Returns `Map&lt;string, {x: number, y: number}&gt;`.
+Returns `Map<string, {x: number, y: number}>`.
 
 ### `bounds(points)`
 
@@ -434,7 +434,7 @@ The box around positions.
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `points` | `Iterable&lt;{x: number, y: number}&gt;` |  |
+| `points` | `Iterable<{x: number, y: number}>` |  |
 
 Returns `{x: number, y: number, w: number, h: number}`.
 
@@ -471,9 +471,9 @@ The visible graph: filtered, collapsed and grouped (no encodings yet).
 |---|---|---|
 | `model` | `import('./drishti_graph-model.js').GraphModel` |  |
 | `st` | `SceneState` |  |
-| `measures` | `Object&lt;string, GraphMeasure&gt;` |  |
+| `measures` | `Object<string, GraphMeasure>` |  |
 
-Returns `{nodes: Object[], edges: Object[], groups: Map&lt;string, string[]&gt;, memberOf: Map&lt;string, string&gt;}`.
+Returns `{nodes: Object[], edges: Object[], groups: Map<string, string[]>, memberOf: Map<string, string>}`.
 
 ### `encode(vis, st, o)`
 
@@ -483,9 +483,9 @@ The encodings of a visible graph: each node's radius, colour and shape, each edg
 |---|---|---|
 | `vis` | `{nodes: Object[], edges: Object[]}` | from visibleGraph |
 | `st` | `SceneState` |  |
-| `o` | `{theme: import('../../drishti-visual/src/drishti_index.js').VisualTheme, types: Object&lt;string, GraphType&gt;, typeOrder: string[], radius: number[], measures: Object&lt;string, GraphMeasure&gt;, format: function(string, *): string, edgeTypes: Object&lt;string, GraphEdgeType&gt;}` | radius: [smallest, largest] in pixels at zoom 1 |
+| `o` | `{theme: import('../../drishti-visual/src/drishti_index.js').VisualTheme, types: Object<string, GraphType>, typeOrder: string[], radius: number[], measures: Object<string, GraphMeasure>, format: function(string, *): string, edgeTypes: Object<string, GraphEdgeType>}` | radius: [smallest, largest] in pixels at zoom 1 |
 
-Returns `{nodes: Map&lt;string, {r: number, colour: string, shape: string}&gt;, edges: Map&lt;string, {width: number, colour: ?string, line: string, end: string, flow: boolean, word: ?string}&gt;, legend: GraphLegend}`.
+Returns `{nodes: Map<string, {r: number, colour: string, shape: string}>, edges: Map<string, {width: number, colour: ?string, line: string, end: string, flow: boolean, word: ?string}>, legend: GraphLegend}`.
 
 ## drishti_graph-canvas.js
 
@@ -497,7 +497,7 @@ Whether a point is inside a polygon (even-odd rule).
 |---|---|---|
 | `x` | `number` |  |
 | `y` | `number` |  |
-| `poly` | `Array&lt;{x: number, y: number}&gt;` |  |
+| `poly` | `Array<{x: number, y: number}>` |  |
 
 Returns `boolean`.
 
@@ -509,7 +509,7 @@ The buckets of node positions, to find a node under a point without looking at e
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `items` | `Array&lt;{id: string, x: number, y: number, r: number}&gt;` |  |
+| `items` | `Array<{id: string, x: number, y: number, r: number}>` |  |
 | `[cell=40]` | `number` | the bucket's side in layout units |
 
 #### `HitIndex.at(x, y, slack)`
@@ -605,7 +605,7 @@ The nodes as a table (the fields given, each with its header), for CSV, Excel or
 | Parameter | Type | Meaning |
 |---|---|---|
 | `nodes` | `Object[]` |  |
-| `columns` | `Array&lt;{field: string, header: string, type: string, format: *}&gt;` |  |
+| `columns` | `Array<{field: string, header: string, type: string, format: *}>` |  |
 
 Returns `import('../../drishti-values/src/drishti_index.js').ExportTable`.
 
@@ -629,7 +629,7 @@ The nodes and edges as CSV (two sections in one file: the nodes, a blank line, t
 |---|---|---|
 | `nodes` | `Object[]` |  |
 | `edges` | `Object[]` |  |
-| `columns` | `Array&lt;{field: string, header: string, type: string, format: *}&gt;` | the node columns |
+| `columns` | `Array<{field: string, header: string, type: string, format: *}>` | the node columns |
 | `[wordsOf]` | `function(Object): string` | an edge's type words |
 
 Returns `string`.
@@ -645,7 +645,7 @@ The adjacency table, the graph's text alternative: one row per node with its typ
 | `directed` | `boolean` | false: one list of neighbours |
 | `[wordsOf]` | `function(Object): string` | an edge's type words, added after its label |
 
-Returns `Array&lt;{id: string, label: string, type: string, out: string[], in: string[], degree: number}&gt;`.
+Returns `Array<{id: string, label: string, type: string, out: string[], in: string[], degree: number}>`.
 
 ## drishti_graph-terminal.js
 
@@ -676,7 +676,7 @@ Runs one command line on a Graph; resolves with the lines of its answer (an erro
 | `G` | `Object` | the Graph (model, selection, select, findPath, expand, collapse, setLayout, setGroupBy, setSizeBy, setColourBy, setTypes, pin, unpin, hide, explain, export, fit, clearSelection, clearPath, centerOn, fields, layouts, state) |
 | `line` | `string` |  |
 
-Returns `Promise&lt;TerminalLine[]&gt;`.
+Returns `Promise<TerminalLine[]>`.
 
 ### `complete(G, line)`
 
@@ -714,7 +714,7 @@ The marks of a diff against the model: a Map of node ids and a Map of edge ids t
 | `model` | `import('./drishti_graph-model.js').GraphModel` |  |
 | `d` | `GraphDiff` |  |
 
-Returns `{nodes: Map&lt;string, string&gt;, edges: Map&lt;string, string&gt;, rows: Array&lt;{what: string, id: string, label: string, change: string, fields: string}&gt;, unknown: string[]}`.
+Returns `{nodes: Map<string, string>, edges: Map<string, string>, rows: Array<{what: string, id: string, label: string, change: string, fields: string}>, unknown: string[]}`.
 
 ### `diffCounts(marks)`
 
@@ -722,7 +722,7 @@ How many of each mark a diff has (nodes and edges together).
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `marks` | `{nodes: Map&lt;string, string&gt;, edges: Map&lt;string, string&gt;}` |  |
+| `marks` | `{nodes: Map<string, string>, edges: Map<string, string>}` |  |
 
 Returns `{added: number, removed: number, changed: number}`.
 
@@ -733,7 +733,7 @@ The nodes a "changes only" view leaves out: those that carry no mark and touch n
 | Parameter | Type | Meaning |
 |---|---|---|
 | `model` | `import('./drishti_graph-model.js').GraphModel` |  |
-| `marks` | `{nodes: Map&lt;string, string&gt;, edges: Map&lt;string, string&gt;}` |  |
+| `marks` | `{nodes: Map<string, string>, edges: Map<string, string>}` |  |
 
 Returns `string[]`.
 
@@ -768,7 +768,7 @@ What is visible, its encodings and (when the topology changed) its layout; then 
 |---|---|---|
 | `relayout` | `boolean` |  |
 
-Returns `Promise&lt;void&gt;`.
+Returns `Promise<void>`.
 
 #### `GraphBase.draw()`
 
@@ -978,7 +978,7 @@ A visible node's neighbours with the edge and its direction.
 |---|---|---|
 | `id` | `string` |  |
 
-Returns `Array&lt;{node: Object, edge: Object, dir: string}&gt;`.
+Returns `Array<{node: Object, edge: Object, dir: string}>`.
 
 #### `GraphBase.groupCount()`
 
@@ -1026,7 +1026,7 @@ The neighbour of a node that lies best in a direction: the smallest angle off th
 | Parameter | Type | Meaning |
 |---|---|---|
 | `from` | `{x: number, y: number}` |  |
-| `candidates` | `Array&lt;{id: string, x: number, y: number}&gt;` |  |
+| `candidates` | `Array<{id: string, x: number, y: number}>` |  |
 | `dir` | `('left'\|'right'\|'up'\|'down')` |  |
 
 Returns `?string`.
@@ -1130,7 +1130,7 @@ Shows a node's neighbours: the host's lazy hook (expand option) adds them; witho
 |---|---|---|
 | `id` | `string` |  |
 
-Returns `Promise&lt;{added: number}&gt;`.
+Returns `Promise<{added: number}>`.
 
 #### `Graph.expandAround(id)`
 
@@ -1140,7 +1140,7 @@ Expands around a node by the host's `expand` option (the call gets {id, node, ..
 |---|---|---|
 | `id` | `string` |  |
 
-Returns `Promise&lt;{added: number, hidden: ?number}&gt;`.
+Returns `Promise<{added: number, hidden: ?number}>`.
 
 #### `Graph.setCaption(c, o)`
 
@@ -1165,7 +1165,7 @@ Sets the notices under the canvas: [{id, text, tone}] (tone ok is good). The slo
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `list` | `Array&lt;{id: string, text: string, tone: ?string}&gt;` |  |
+| `list` | `Array<{id: string, text: string, tone: ?string}>` |  |
 
 Returns `void`.
 
@@ -1214,7 +1214,7 @@ Hides what is below a node (reached only through it).
 |---|---|---|
 | `id` | `string` |  |
 
-Returns `Promise&lt;void&gt;`.
+Returns `Promise<void>`.
 
 #### `Graph.setGroupBy(attr)`
 
@@ -1224,7 +1224,7 @@ Folds the nodes into groups by an attribute (null: none).
 |---|---|---|
 | `attr` | `?string` |  |
 
-Returns `Promise&lt;void&gt;`.
+Returns `Promise<void>`.
 
 #### `Graph.openGroup(gid)`
 
@@ -1234,7 +1234,7 @@ Opens a group: its members drawn.
 |---|---|---|
 | `gid` | `string` |  |
 
-Returns `Promise&lt;void&gt;`.
+Returns `Promise<void>`.
 
 #### `Graph.setGroupCounts(counts)`
 
@@ -1242,9 +1242,9 @@ Sets the size of each group when its members are not all loaded (see GraphOption
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `counts` | `?(Object&lt;string, number&gt;\|function(string, string): ?number)` |  |
+| `counts` | `?(Object<string, number>\|function(string, string): ?number)` |  |
 
-Returns `Promise&lt;void&gt;`.
+Returns `Promise<void>`.
 
 #### `Graph.pin(ids)`
 
@@ -1274,13 +1274,13 @@ Leaves nodes out of the picture.
 |---|---|---|
 | `ids` | `string[]` |  |
 
-Returns `Promise&lt;void&gt;`.
+Returns `Promise<void>`.
 
 #### `Graph.showAll()`
 
 Draws every node again (hidden and collapsed ones).
 
-Returns `Promise&lt;void&gt;`.
+Returns `Promise<void>`.
 
 #### `Graph.toggleType(type)`
 
@@ -1290,7 +1290,7 @@ Draws a type or leaves it out.
 |---|---|---|
 | `type` | `string` |  |
 
-Returns `Promise&lt;void&gt;`.
+Returns `Promise<void>`.
 
 #### `Graph.setTypes(types)`
 
@@ -1300,7 +1300,7 @@ Draws only these types.
 |---|---|---|
 | `types` | `string[]` |  |
 
-Returns `Promise&lt;void&gt;`.
+Returns `Promise<void>`.
 
 #### `Graph.setSizeBy(m)`
 
@@ -1330,7 +1330,7 @@ Switches the layout (pinned nodes stay; the move is animated unless motion is re
 |---|---|---|
 | `name` | `string` | one of LAYOUTS |
 
-Returns `Promise&lt;void&gt;`.
+Returns `Promise<void>`.
 
 #### `Graph.setMode(mode)`
 
@@ -1360,7 +1360,7 @@ Explains a node through the host's hook, drawn in the inspector (A), the card (B
 |---|---|---|
 | `id` | `string` |  |
 
-Returns `Promise&lt;*&gt;`.
+Returns `Promise<*>`.
 
 #### `Graph.export(kind)`
 
@@ -1396,7 +1396,7 @@ Replaces the data (the view's state stays; a new layout).
 |---|---|---|
 | `data` | `import('./drishti_graph-model.js').GraphData` |  |
 
-Returns `Promise&lt;void&gt;`.
+Returns `Promise<void>`.
 
 #### `Graph.applyTransaction(tx)`
 
@@ -1406,7 +1406,7 @@ A live change by id (nodes and edges added, updated, removed): drawn at most onc
 |---|---|---|
 | `tx` | `import('./drishti_graph-model.js').GraphTransaction` |  |
 
-Returns `Promise&lt;void&gt;`: resolves when it is drawn.
+Returns `Promise<void>`: resolves when it is drawn.
 
 #### `Graph.command(line)`
 
@@ -1416,7 +1416,7 @@ Runs a terminal command (any mode may call it; the terminal mode prints the answ
 |---|---|---|
 | `line` | `string` |  |
 
-Returns `Promise&lt;Array&lt;{text: string, tone: string, node: string}&gt;&gt;`.
+Returns `Promise<Array<{text: string, tone: string, node: string}>>`.
 
 #### `Graph.getState()`
 
@@ -1432,7 +1432,7 @@ Puts a kept state back.
 |---|---|---|
 | `s` | `Object` |  |
 
-Returns `Promise&lt;void&gt;`.
+Returns `Promise<void>`.
 
 #### `Graph.destroy()`
 
@@ -1465,7 +1465,7 @@ A lineage's health: how many nodes of each status, and the nodes downstream of a
 |---|---|---|
 | `spec` | `LineageSpec` |  |
 
-Returns `{counts: Object&lt;string, number&gt;, affected: string[]}`.
+Returns `{counts: Object<string, number>, affected: string[]}`.
 
 ## drishti_graph-panel.js
 
@@ -1535,22 +1535,22 @@ The graph's options.
 | `[layout='force']` | `('force'\|'layered'\|'radial'\|'circular'\|'grouped'\|'preset')` | how the nodes are placed |
 | `[layoutOptions]` | `import('./drishti_graph-layout.js').LayoutOptions` | seed, direction, root, rank, groupBy, spacing |
 | `[title]` | `string` | the heading of the card |
-| `[types]` | `Object&lt;string, import('./drishti_graph-scene.js').GraphType&gt;` | each type's label, shape and colour |
+| `[types]` | `Object<string, import('./drishti_graph-scene.js').GraphType>` | each type's label, shape and colour |
 | `[measures]` | `import('./drishti_graph-scene.js').GraphMeasure[]` | the measures the nodes carry (their words, format, additivity) |
 | `[groupBy]` | `?string` | fold the nodes into groups by this attribute |
-| `[groupCounts]` | `?(Object&lt;string, number&gt;\|function(string, string): ?number)` | the size of each group when its members are not all loaded: a map by group value (or group id), or a function (value, id) to a count; a group without one shows the members loaded |
+| `[groupCounts]` | `?(Object<string, number>\|function(string, string): ?number)` | the size of each group when its members are not all loaded: a map by group value (or group id), or a function (value, id) to a count; a group without one shows the members loaded |
 | `[toolbar='top']` | `('top'\|'overlay'\|'none')` | the toolbar above the canvas, floating over it, or left out (a host draws its own and calls the API) |
 | `[sizeBy]` | `?string` | node size by this measure |
 | `[colourBy='type']` | `?string` | node colour by an attribute or a measure |
 | `[typesOff]` | `string[]` | types not drawn at first |
 | `[link]` | `{channel: string}` | linked selection on drishti-core's bus (a drishti-grid joins with linkGrid, a chart with its link) |
-| `[explain]` | `function(Object): Promise&lt;*&gt;` | the Explain hook: a node's context ({kind: 'node', id, label, type, node, members}) to an explanation (drishti-core's ExplainResult); a host's hook |
-| `[expand]` | `function(Object): Promise&lt;{nodes: Object[], edges: Object[]}&gt;` | the neighbours of a node, asked on demand (lazy) |
+| `[explain]` | `function(Object): Promise<*>` | the Explain hook: a node's context ({kind: 'node', id, label, type, node, members}) to an explanation (drishti-core's ExplainResult); a host's hook |
+| `[expand]` | `function(Object): Promise<{nodes: Object[], edges: Object[]}>` | the neighbours of a node, asked on demand (lazy) |
 | `[onLink]` | `function(Object, Object): void` | a node that names an entity ({kind, id}) was opened |
-| `[edgeTypes]` | `Object&lt;string, import('./drishti_graph-scene.js').GraphEdgeType&gt;` | the look of an edge by its status word, else by its type word: label, tone, line (solid, dashed, dotted), end (arrow, cross, none), flow |
+| `[edgeTypes]` | `Object<string, import('./drishti_graph-scene.js').GraphEdgeType>` | the look of an edge by its status word, else by its type word: label, tone, line (solid, dashed, dotted), end (arrow, cross, none), flow |
 | `[layoutWorker]` | `(boolean\|{threshold: number, url: string, Worker: function})` | lay a graph of threshold (default 3,000) nodes plus edges out in a module worker (needs worker-src 'self'); false: always on the page |
 | `[caption]` | `{hidden: ?number, text: ?string}` | the status line under the canvas: the host's own text, or its count of edges not sent (the library never counts what it was not sent) |
-| `[notices]` | `Array&lt;{id: string, text: string, tone: ?string}&gt;` | lines the host wants shown on the card, each announced once |
+| `[notices]` | `Array<{id: string, text: string, tone: ?string}>` | lines the host wants shown on the card, each announced once |
 | `[live]` | `{throttleMs: number}` | changes by applyTransaction are drawn at most once a window (default 200 ms) |
 | `[minimap=true]` | `boolean` | show the small overview map |
 | `[animate=true]` | `boolean` | false (or the page's reduced motion): no animated layout |
@@ -1580,21 +1580,21 @@ What one frame draws.
 |---|---|---|
 | `nodes` | `Object[]` | the visible nodes (id, label, status, pinned, _group) |
 | `edges` | `Object[]` | the visible edges (id, source, target, label) |
-| `pos` | `Map&lt;string, {x: number, y: number}&gt;` | each node's place in layout coordinates, by id |
-| `look` | `Map&lt;string, {r: number, colour: string, shape: string}&gt;` | each node's radius, colour and shape, by id |
-| `edgeLook` | `Map&lt;string, {width: number, colour: ?string, line: string, end: string, flow: boolean}&gt;` | each edge's width, colour, line, end and flow, by id |
-| `frames` | `Array&lt;{id: string, label: string, x: number, y: number, w: number, h: number}&gt;` | group frames |
-| `selected` | `Set&lt;string&gt;` | the ids of the selected nodes |
-| `path` | `?{nodes: Set&lt;string&gt;, edges: Set&lt;string&gt;}` | the nodes and edges of the shortest path shown, or null |
+| `pos` | `Map<string, {x: number, y: number}>` | each node's place in layout coordinates, by id |
+| `look` | `Map<string, {r: number, colour: string, shape: string}>` | each node's radius, colour and shape, by id |
+| `edgeLook` | `Map<string, {width: number, colour: ?string, line: string, end: string, flow: boolean}>` | each edge's width, colour, line, end and flow, by id |
+| `frames` | `Array<{id: string, label: string, x: number, y: number, w: number, h: number}>` | group frames |
+| `selected` | `Set<string>` | the ids of the selected nodes |
+| `path` | `?{nodes: Set<string>, edges: Set<string>}` | the nodes and edges of the shortest path shown, or null |
 | `hover` | `?string` | the node under the pointer, or null |
 | `focus` | `?string` | the keyboard's node |
 | `directed` | `boolean` | draw arrowheads |
 | `theme` | `Object` | drishti-core's VisualTheme |
 | `labelSize` | `number` | the size of the node names in pixels |
-| `lasso` | `?Array&lt;{x: number, y: number}&gt;` | screen points |
-| `[highlight]` | `?Set&lt;string&gt;` | nodes a search or a host marked: each drawn with a ring, the others dimmed unless dim is false |
+| `lasso` | `?Array<{x: number, y: number}>` | screen points |
+| `[highlight]` | `?Set<string>` | nodes a search or a host marked: each drawn with a ring, the others dimmed unless dim is false |
 | `[dim=true]` | `boolean` | false: the highlight rings its nodes and dims nothing |
-| `[marks]` | `?{nodes: Map&lt;string, string&gt;, edges: Map&lt;string, string&gt;}` | a diff's marks (added, removed, changed) |
+| `[marks]` | `?{nodes: Map<string, string>, edges: Map<string, string>}` | a diff's marks (added, removed, changed) |
 | `[phase=0]` | `number` | the dash offset of the edges that flow |
 
 ### `GraphDiff` : `Object`
@@ -1605,7 +1605,7 @@ The diff a host computed: what is new, what is gone, what changed (by id, with t
 |---|---|---|
 | `[added]` | `{nodes: ?import('./drishti_graph-model.js').GraphNodeInput[], edges: ?import('./drishti_graph-model.js').GraphEdgeInput[]}` | the new nodes and edges |
 | `[removed]` | `{nodes: ?string[], edges: ?string[]}` | the ids of the nodes and edges that are gone |
-| `[changed]` | `{nodes: ?Array&lt;{id: string, fields: ?string[]}&gt;, edges: ?Array&lt;{id: string, fields: ?string[]}&gt;}` | the ids of what changed, each with the names of the changed fields |
+| `[changed]` | `{nodes: ?Array<{id: string, fields: ?string[]}>, edges: ?Array<{id: string, fields: ?string[]}>}` | the ids of what changed, each with the names of the changed fields |
 
 ### `LayoutRequest` : `Object`
 
@@ -1630,8 +1630,8 @@ A layout's input and result.
 | `[root]` | `string` | the radial layout's centre (default the node with most edges) |
 | `[rank]` | `function(Object): ?number` | the layered layout's layer of a node (the lineage's stages) |
 | `[groupBy]` | `string` | the grouped layout's attribute (default group, else type) |
-| `[fixed]` | `Map&lt;string, {x: number, y: number}&gt;` | positions kept (pinned nodes) |
-| `[start]` | `Map&lt;string, {x: number, y: number}&gt;` | positions to start from (force: the last picture, so a change moves little) |
+| `[fixed]` | `Map<string, {x: number, y: number}>` | positions kept (pinned nodes) |
+| `[start]` | `Map<string, {x: number, y: number}>` | positions to start from (force: the last picture, so a change moves little) |
 | `[iterations]` | `number` | force: the steps (default by size) |
 | `[spacing=1]` | `number` | a factor on every gap |
 
@@ -1641,10 +1641,10 @@ A lineage: nodes with their stage and status, edges from what feeds to what is f
 
 | Name | Type | Meaning |
 |---|---|---|
-| `nodes` | `Array&lt;{id: string, label: string, stage: string, status: string}&gt;` | stage: one of stages (the column); status: a badge |
-| `edges` | `Array&lt;{source: string, target: string, label: string}&gt;` | what feeds what; label: words on the edge |
+| `nodes` | `Array<{id: string, label: string, stage: string, status: string}>` | stage: one of stages (the column); status: a badge |
+| `edges` | `Array<{source: string, target: string, label: string}>` | what feeds what; label: words on the edge |
 | `[stages]` | `string[]` | the columns, in order (default LINEAGE_STAGES) |
-| `[stageLabels]` | `Object&lt;string, string&gt;` | each stage's words (default the stage, capitalised and plural) |
+| `[stageLabels]` | `Object<string, string>` | each stage's words (default the stage, capitalised and plural) |
 | `[title]` | `string` | the heading of the card |
 
 ### `GraphNodeInput` : `Object`
@@ -1741,11 +1741,11 @@ The view's state the scene is made from.
 
 | Name | Type | Meaning |
 |---|---|---|
-| `[typesOff]` | `Set&lt;string&gt;` | types not drawn |
-| `[hidden]` | `Set&lt;string&gt;` | nodes not drawn |
-| `[collapsed]` | `Set&lt;string&gt;` | nodes whose descendants (reached only through them) are not drawn |
+| `[typesOff]` | `Set<string>` | types not drawn |
+| `[hidden]` | `Set<string>` | nodes not drawn |
+| `[collapsed]` | `Set<string>` | nodes whose descendants (reached only through them) are not drawn |
 | `[groupBy]` | `?string` | an attribute whose members fold into one node each |
-| `[openGroups]` | `Set&lt;string&gt;` | groups drawn as their members |
+| `[openGroups]` | `Set<string>` | groups drawn as their members |
 | `[sizeBy]` | `?string` | a measure (null: every node the same) |
 | `[colourBy]` | `?string` | an attribute or a measure (default type) |
 
@@ -1755,11 +1755,11 @@ The legend of a scene.
 
 | Name | Type | Meaning |
 |---|---|---|
-| `colour` | `?{kind: string, field: string, label: string, items: Array&lt;{value: string, label: string, colour: string, shape: string}&gt;, lo: number, hi: number, loText: string, hiText: string, colours: string[]}` | what the node colours mean: the groups or the scale of the encoding, or null |
-| `size` | `?{field: string, label: string, samples: Array&lt;{value: number, text: string, r: number}&gt;}` | what the node sizes mean: sample figures with their radius, or null |
-| `types` | `Array&lt;{type: string, label: string, count: number, shown: number, off: boolean, shape: string, colour: string}&gt;` | each node type with its count, how many are drawn and whether it is switched off |
+| `colour` | `?{kind: string, field: string, label: string, items: Array<{value: string, label: string, colour: string, shape: string}>, lo: number, hi: number, loText: string, hiText: string, colours: string[]}` | what the node colours mean: the groups or the scale of the encoding, or null |
+| `size` | `?{field: string, label: string, samples: Array<{value: number, text: string, r: number}>}` | what the node sizes mean: sample figures with their radius, or null |
+| `types` | `Array<{type: string, label: string, count: number, shown: number, off: boolean, shape: string, colour: string}>` | each node type with its count, how many are drawn and whether it is switched off |
 | `[changes]` | `?{label: string, added: number, removed: number, changed: number}` | the diff's counts, while one is shown |
-| `edges` | `Array&lt;{key: string, label: string, colour: ?string, line: string, end: string, count: number}&gt;` | the edge words in use, each with its line and end |
+| `edges` | `Array<{key: string, label: string, colour: ?string, line: string, end: string, count: number}>` | the edge words in use, each with its line and end |
 
 ### `TerminalLine` : `Object`
 

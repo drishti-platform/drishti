@@ -150,7 +150,7 @@ Every name below is on [the library's reference](../api/drishti-maps.md) with it
 | [`createGeoLoader`](../api/drishti-maps.md#creategeoloadero) | function | A loader of the shapes: |
 | [`holdAntimeridian`](../api/drishti-maps.md#holdantimeridiang) | function | A copy of a geometry whose rings cross the antimeridian (a ring spanning more than 180 degrees of longitude, as Fiji's and Russia's do at 1:110m) held on the side most of the ring is on, so no ring draws a line across th |
 | [`fitView`](../api/drishti-maps.md#fitviewgeo-width-height) | function | The view that shows a level's fit box in a drawing of a size: |
-| [`WORLD_REGIONS`](../api/drishti-maps.md#world_regions--continents-objectltstring-stringgt-subregions-objectltstring-name-string-continent-string-countries-stringgt-bycountry-objectltstring-stringgt) | constant | The one grouping of countries (ISO alpha-3) into sub-regions and continents, from Natural Earth (public domain): |
+| [`WORLD_REGIONS`](../api/drishti-maps.md#world_regions--continents-objectstring-string-subregions-objectstring-name-string-continent-string-countries-string-bycountry-objectstring-string) | constant | The one grouping of countries (ISO alpha-3) into sub-regions and continents, from Natural Earth (public domain): |
 | [`REGION_START_LEVELS`](../api/drishti-maps.md#region_start_levels) | constant | The level names the map starts at: |
 | [`isRegionLevel`](../api/drishti-maps.md#isregionlevellevel) | function | Whether a level string is one of the region levels (continents, a continent's code CT-…, a sub-region's code SR-…). |
 | [`regionOf`](../api/drishti-maps.md#regionofiso3) | function | A country's region: |

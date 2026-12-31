@@ -85,7 +85,7 @@ Publishes a message to the server: sent now, or held (in order) until the connec
 | `m` | `Object` | the message |
 | `o` | `Object` | the publish's options |
 
-Returns `Promise&lt;{acked: boolean}&gt;`.
+Returns `Promise<{acked: boolean}>`.
 
 #### `Connection.request(m, o)`
 
@@ -96,25 +96,25 @@ Sends a request and waits for its answer (res); the Events times it out. Abortin
 | `m` | `Object` | the message |
 | `o` | `{timeoutMs: number, signal: AbortSignal}` |  |
 
-Returns `Promise&lt;Object&gt;`: the answer, a message.
+Returns `Promise<Object>`: the answer, a message.
 
 #### `Connection.flush()`
 
 Sends what waits now (it is sent on its own when the connection opens).
 
-Returns `Promise&lt;number&gt;`: how many were sent.
+Returns `Promise<number>`: how many were sent.
 
 #### `Connection.clearOutbox()`
 
 Empties the queue: what waits is not sent (each publish rejects).
 
-Returns `Promise&lt;number&gt;`: how many were dropped.
+Returns `Promise<number>`: how many were dropped.
 
 #### `Connection.signOut()`
 
 The person signs out: the queue emptied, the stream positions forgotten.
 
-Returns `Promise&lt;void&gt;`.
+Returns `Promise<void>`.
 
 #### `Connection.reconnect()`
 
@@ -200,7 +200,7 @@ Returns `Object[]`: messages to deliver now.
 
 Where each stream was: the `after` of a `sub` after a reconnect.
 
-Returns `Object&lt;string, {epoch: ?string, seq: number, token: (string\|undefined)}&gt;`: token: the server's resume token for the position, when it gave one and nothing newer has been heard since.
+Returns `Object<string, {epoch: ?string, seq: number, token: (string\|undefined)}>`: token: the server's resume token for the position, when it gave one and nothing newer has been heard since.
 
 #### `Sequencer.resumed(streams, recovered)`
 
@@ -208,7 +208,7 @@ The server's answer to a `sub` (`subd`): the streams as they stand now, and whet
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `streams` | `Object&lt;string, {epoch: string, seq: number}&gt;` |  |
+| `streams` | `Object<string, {epoch: string, seq: number}>` |  |
 | `recovered` | `boolean` |  |
 
 Returns `string[]`: the streams that must resync.
@@ -219,7 +219,7 @@ Takes positions heard elsewhere (the tabs of a shared hub that took over): a str
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `positions` | `Object&lt;string, {epoch: ?string, seq: number}&gt;` |  |
+| `positions` | `Object<string, {epoch: ?string, seq: number}>` |  |
 
 Returns `number`: how many streams were taken.
 
@@ -287,7 +287,7 @@ The events of a fetch answer that streams Server-Sent Events, as an async iterat
 | `response` | `Response` |  |
 | `[o]` | `{signal: AbortSignal}` |  |
 
-Returns `AsyncIterable&lt;SseEvent&gt;`.
+Returns `AsyncIterable<SseEvent>`.
 
 ## drishti_outbox.js
 
@@ -382,13 +382,13 @@ What an earlier page left on disk, taken back (under a Web Lock, so one tab at a
 | `send` | `function(): void` | called when the restored messages are in the queue |
 | `[holdMs=10000]` | `number` |  |
 
-Returns `Promise&lt;number&gt;`: how many were restored.
+Returns `Promise<number>`: how many were restored.
 
 #### `Outbox.clear()`
 
 Empties the queue (and the disk): every waiting publish is rejected.
 
-Returns `Promise&lt;number&gt;`: how many were dropped.
+Returns `Promise<number>`: how many were dropped.
 
 #### `Outbox.metrics()`
 
@@ -436,7 +436,7 @@ The hub: one Connection serving many tabs (in a SharedWorker or the leader tab).
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `o` | `{address: *, options: Object, clock: Object, env: Object, id: string, post: function(string, Object): void, auth: function(Object): Promise&lt;Object&gt;}` | post(clientId, frame) sends to a tab; auth (optional) answers auth in place |
+| `o` | `{address: *, options: Object, clock: Object, env: Object, id: string, post: function(string, Object): void, auth: function(Object): Promise<Object>}` | post(clientId, frame) sends to a tab; auth (optional) answers auth in place |
 
 #### `HubHost.frame(cid, f)`
 
@@ -506,7 +506,7 @@ Publishes through the hub; resolves when the server acknowledges. Kept until the
 | `m` | `Object` |  |
 | `o` | `Object` |  |
 
-Returns `Promise&lt;{acked: boolean}&gt;`.
+Returns `Promise<{acked: boolean}>`.
 
 #### `HubClient.request(m, o)`
 
@@ -517,25 +517,25 @@ Asks the server through the hub. Aborting tells the hub (which tells the server)
 | `m` | `Object` |  |
 | `o` | `{timeoutMs: number, signal: AbortSignal}` |  |
 
-Returns `Promise&lt;Object&gt;`.
+Returns `Promise<Object>`.
 
 #### `HubClient.flush()`
 
 Sends what waits at the hub now.
 
-Returns `Promise&lt;number&gt;`.
+Returns `Promise<number>`.
 
 #### `HubClient.clearOutbox()`
 
 Empties the hub's queue.
 
-Returns `Promise&lt;number&gt;`.
+Returns `Promise<number>`.
 
 #### `HubClient.signOut()`
 
 The person signs out: the hub's queue and positions are forgotten, and so are this tab's.
 
-Returns `Promise&lt;void&gt;`.
+Returns `Promise<void>`.
 
 #### `HubClient.reconnect()`
 
@@ -699,9 +699,9 @@ The options of connect (with those of an Events: routes, clock, limits, signal, 
 |---|---|---|
 | `[transport]` | `('websocket'\|'sse'\|'fetch'\|function(Object): Object)` | default by the address: ws: and wss: a WebSocket, else fetch when auth or headers are given, else sse (EventSource); or a function making a transport (a stand-in, the mock server) |
 | `[protocol=1]` | `(1\|'raw')` | raw: a server that only sends its own JSON (each value a message by topicOf, seqOf, idOf, keyOf, kindOf) |
-| `[auth]` | `function({reason: string, status: number}): Promise&lt;{token: string, expiresAt: number}&gt;` | asked before every connect ('connect'), a minute before the token runs out ('expiring') and once after a refusal ('refused') |
+| `[auth]` | `function({reason: string, status: number}): Promise<{token: string, expiresAt: number}>` | asked before every connect ('connect'), a minute before the token runs out ('expiring') and once after a refusal ('refused') |
 | `[wsAuth='hello']` | `('hello'\|'subprotocol'\|'cookie')` | how a WebSocket carries the token: in the first frame, as a second sub-protocol (bearer.&lt;token, base64url&gt;), or not at all (the site's cookie) |
-| `[headers]` | `(Object&lt;string, string&gt;\|function(): Object&lt;string, string&gt;)` | fetch: more headers |
+| `[headers]` | `(Object<string, string>\|function(): Object<string, string>)` | fetch: more headers |
 | `[credentials='same-origin']` | `string` | fetch and EventSource ('include': cross-site cookies) |
 | `[heartbeatMs]` | `number` | silence allowed before the connection is taken as dead (1.5 times this); default the server's figure from welcome, else 45,000; EventSource cannot see comment lines, so its watch is on only when this is given |
 | `[backoff]` | `{baseMs: number, maxMs: number, factor: number, jitter: boolean}` | how long to wait before each new attempt |
@@ -726,10 +726,10 @@ Where persisted publishes rest: IndexedDB, or a stand-in with the same calls.
 | Name | Type | Meaning |
 |---|---|---|
 | `kind` | `string` | 'indexeddb' or 'memory' |
-| `put` | `function(Object): Promise&lt;void&gt;` | saves one queued message |
-| `delete` | `function(string): Promise&lt;void&gt;` | removes one by its key |
-| `all` | `function(): Promise&lt;Object[]&gt;` | everything still queued |
-| `clear` | `function(): Promise&lt;void&gt;` | empties the queue |
+| `put` | `function(Object): Promise<void>` | saves one queued message |
+| `delete` | `function(string): Promise<void>` | removes one by its key |
+| `all` | `function(): Promise<Object[]>` | everything still queued |
+| `clear` | `function(): Promise<void>` | empties the queue |
 
 ### `OutboxOptions` : `Object`
 
@@ -784,7 +784,7 @@ What a transport is given (the connection makes it for each attempt).
 | `url` | `string` | the address (for SSE in protocol 1, the events address: /stream and /send are under it) |
 | `protocol` | `(1\|'raw')` | 1 for the Events protocol, 'raw' for a server's own JSON |
 | `env` | `{WebSocket: Function, EventSource: Function, fetch: Function}` | the browser's classes (stand-ins in tests) |
-| `headers` | `Object&lt;string, string&gt;` | fetch: the request's headers (the token's included) |
+| `headers` | `Object<string, string>` | fetch: the request's headers (the token's included) |
 | `credentials` | `string` | fetch: 'same-origin' by default |
 | `protocols` | `string[]` | WebSocket: the sub-protocols |
 | `lastEventId` | `?string` | SSE: the last cursor heard |
@@ -806,6 +806,6 @@ A transport: sends frames, closes.
 | Name | Type | Meaning |
 |---|---|---|
 | `kind` | `string` | 'websocket', 'sse' or 'fetch' |
-| `send` | `function(Object[]): Promise&lt;void&gt;` | sends frames |
+| `send` | `function(Object[]): Promise<void>` | sends frames |
 | `close` | `function(number): void` | closes with a code |
 | `bufferedAmount` | `function(): number` | bytes the transport has not sent yet |

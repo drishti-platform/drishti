@@ -62,7 +62,7 @@ Draws a table with children as the tree grid or the org chart (loads drishti-tre
 | `panel` | `Object` | a table PanelView |
 | `ctx` | `Object` | the painter's context |
 
-Returns `Promise&lt;{update: function(Object): void, dispose: function(): void}&gt;`: settled when the first drawing is done.
+Returns `Promise<{update: function(Object): void, dispose: function(): void}>`: settled when the first drawing is done.
 
 ### `readTree(panel, ctx)`
 

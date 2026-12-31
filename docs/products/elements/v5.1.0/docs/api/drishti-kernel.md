@@ -154,8 +154,8 @@ Makes an element: classes, text, attributes, data, CSSOM styles (never a style a
 |---|---|---|
 | `doc` | `Document` |  |
 | `tag` | `string` |  |
-| `[p]` | `{cls: string, text: string, attrs: Object&lt;string, string&gt;, data: Object&lt;string, string&gt;, style: Object&lt;string, string&gt;, on: Object&lt;string, function(Event): void&gt;}` |  |
-| `[children]` | `Array&lt;(Node\|string\|null)&gt;` |  |
+| `[p]` | `{cls: string, text: string, attrs: Object<string, string>, data: Object<string, string>, style: Object<string, string>, on: Object<string, function(Event): void>}` |  |
+| `[children]` | `Array<(Node\|string\|null)>` |  |
 
 Returns `HTMLElement`.
 
@@ -167,7 +167,7 @@ The plain button of drishti-core's own parts (the shell, the as-of control, the 
 |---|---|---|
 | `doc` | `Document` |  |
 | `[p]` | `Object` | as for h (the type attribute is set) |
-| `[children]` | `Array&lt;(Node\|string\|null)&gt;` |  |
+| `[children]` | `Array<(Node\|string\|null)>` |  |
 
 Returns `HTMLButtonElement`.
 
@@ -234,7 +234,7 @@ The anchor attributes an address needs: an address on another origin than the pa
 | `doc` | `Document` |  |
 | `href` | `*` |  |
 
-Returns `Object&lt;string, string&gt;`.
+Returns `Object<string, string>`.
 
 ## drishti_a11y.js
 
@@ -526,7 +526,7 @@ The grounds text sits on.
 
 Every theme: its name, light or dark.
 
-Returns `Array&lt;{name: string, scheme: string}&gt;`.
+Returns `Array<{name: string, scheme: string}>`.
 
 ### `scheme(name)`
 
@@ -608,7 +608,7 @@ Every token of a theme.
 |---|---|---|
 | `[name]` | `string` | default: the theme in force |
 
-Returns `Object&lt;string, string&gt;`.
+Returns `Object<string, string>`.
 
 ### `parseColor(c)`
 
@@ -661,7 +661,7 @@ The text tokens of a theme that read under 4.5:1 on one of its grounds (opaque c
 |---|---|---|
 | `name` | `string` |  |
 
-Returns `Array&lt;{text: string, ground: string, ratio: number}&gt;`.
+Returns `Array<{text: string, ground: string, ratio: number}>`.
 
 ## drishti_trusted.js
 
@@ -795,7 +795,7 @@ Where the libraries are: base, the elements folder ("/elements/"); staticBase, t
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `o` | `{base: string, staticBase: string, modules: ?string[], endpoints: Object&lt;string, string&gt;, minified: boolean}` |  |
+| `o` | `{base: string, staticBase: string, modules: ?string[], endpoints: Object<string, string>, minified: boolean}` |  |
 
 Returns `void`.
 
@@ -816,7 +816,7 @@ Registers a library that lives outside the manifest (a host's own, or a domain m
 | Parameter | Type | Meaning |
 |---|---|---|
 | `name` | `string` | for example "drishti-extra" |
-| `o` | `{base: string, entry: string, bundle: string, requires: string[], uses: string[], provides: Object&lt;string, string[]&gt;, legacy: string[], css: string[], scripts: string[], module: string}` | base: the folder holding the bundle (default: the elements folder); bundle: the file below it ("drishti-extra/drishti_extra.js", `entry` is the same thing under its older name); requires: library names; uses: libraries it may load by name at run time; provides: the registry points and names it adds as it loads ({"views.kind": ["gauge"]}), which need() follows to it; legacy: the libraries its one file holds (a pack, so they are not fetched again); css and scripts: addresses below the static root; module: the module it belongs to |
+| `o` | `{base: string, entry: string, bundle: string, requires: string[], uses: string[], provides: Object<string, string[]>, legacy: string[], css: string[], scripts: string[], module: string}` | base: the folder holding the bundle (default: the elements folder); bundle: the file below it ("drishti-extra/drishti_extra.js", `entry` is the same thing under its older name); requires: library names; uses: libraries it may load by name at run time; provides: the registry points and names it adds as it loads ({"views.kind": ["gauge"]}), which need() follows to it; legacy: the libraries its one file holds (a pack, so they are not fetched again); css and scripts: addresses below the static root; module: the module it belongs to |
 
 Returns `void`.
 
@@ -824,7 +824,7 @@ Returns `void`.
 
 The manifest: every library by name, its files and requirements, and the one Elements version.
 
-Returns `{elements: string, libraries: Object&lt;string, Object&gt;}`.
+Returns `{elements: string, libraries: Object<string, Object>}`.
 
 ### `ELEMENTS_VERSION` : `string`
 
@@ -868,7 +868,7 @@ Loads libraries (and what they require) into the page, each once; resolves with 
 |---|---|---|
 | `names` | `(string\|string[])` | for example "drishti-grid-view" |
 
-Returns `Promise&lt;(Object\|Object[])&gt;`.
+Returns `Promise<(Object\|Object[])>`.
 
 ```js
 Drishti.elements.kernel.load('drishti-grid-model').then((grid) => grid.createGridModel({...}))
@@ -883,7 +883,7 @@ Loads a part of a library (a file beside its bundle: drishti-events' inspector),
 | `name` | `string` | the library ("drishti-events-link") |
 | `part` | `string` | the part ("inspector") |
 
-Returns `Promise&lt;Object&gt;`.
+Returns `Promise<Object>`.
 
 ### `refused(name)`
 
@@ -913,7 +913,7 @@ Loads a classic script into the page once (a vendored engine a library wraps: EC
 |---|---|---|
 | `src` | `string` | its address (staticUrl for a vendored file) |
 
-Returns `Promise&lt;void&gt;`.
+Returns `Promise<void>`.
 
 ### `loadStyle(href)`
 
@@ -933,7 +933,7 @@ Who provides the names of a registry point, from the manifest and from register(
 |---|---|---|
 | `point` | `string` | for example "tree.layout" |
 
-Returns `Object&lt;string, string[]&gt;`.
+Returns `Object<string, string[]>`.
 
 ## drishti_registry.js
 
@@ -970,7 +970,7 @@ Asks for what a point's owner needs: answers at once when it is on the page, els
 | `point` | `string` |  |
 | `name` | `string` |  |
 
-Returns `Promise&lt;*&gt;`: rejected, in words, when no library provides it.
+Returns `Promise<*>`: rejected, in words, when no library provides it.
 
 ### `providers(point)`
 
@@ -1000,7 +1000,7 @@ Returns `boolean`: whether this call warned (false: said before on this page).
 
 The earlier spellings met on this page so far, in order.
 
-Returns `Array&lt;{name: string, instead: string, removedIn: string}&gt;`.
+Returns `Array<{name: string, instead: string, removedIn: string}>`.
 
 ### `resetDeprecations()`
 
@@ -1017,7 +1017,7 @@ Adds a language's words (a locale library calls it as it loads); a key already d
 | Parameter | Type | Meaning |
 |---|---|---|
 | `language` | `string` | for example "fr" |
-| `table` | `Object&lt;string, string&gt;` | key -&gt; text, with {name} places |
+| `table` | `Object<string, string>` | key -&gt; text, with {name} places |
 
 Returns `void`.
 
@@ -1044,7 +1044,7 @@ A fixed label or a composed sentence of the grid in the current language: the ke
 | Parameter | Type | Meaning |
 |---|---|---|
 | `text` | `string` | the English text, for example "Select all rows" or "Saved {n} changes" |
-| `[vars]` | `Object&lt;string, *&gt;` |  |
+| `[vars]` | `Object<string, *>` |  |
 
 Returns `string`.
 
@@ -1055,7 +1055,7 @@ A fixed label of a library in the current language: the key is "ui:" + the Engli
 | Parameter | Type | Meaning |
 |---|---|---|
 | `text` | `string` | the English text, for example "Move {name} up" |
-| `[vars]` | `Object&lt;string, *&gt;` |  |
+| `[vars]` | `Object<string, *>` |  |
 
 Returns `string`.
 
@@ -1067,7 +1067,7 @@ A key's text in the current language, then in English, then the fallback, then t
 |---|---|---|
 | `key` | `string` | for example "grid.noRows" |
 | `[fallback]` | `string` | the text the library carries itself |
-| `[vars]` | `Object&lt;string, *&gt;` |  |
+| `[vars]` | `Object<string, *>` |  |
 
 Returns `string`.
 
@@ -1149,7 +1149,7 @@ A listener: the event's payload and its name.
 | `[html]` | `string` | the message as markup (escape what is not yours) |
 | `[href]` | `string` | the toast is a link |
 | `[className]` | `string` | the toast's classes |
-| `[attrs]` | `Object&lt;string, string&gt;` | more attributes (data-toast ...) |
+| `[attrs]` | `Object<string, string>` | more attributes (data-toast ...) |
 | `[action]` | `{label: string, run: function(): void, className: string}` | a button in the toast; a click runs it and closes the toast |
 | `[timeout]` | `number` | ms before it goes (the tray's default; 0: it stays) |
 

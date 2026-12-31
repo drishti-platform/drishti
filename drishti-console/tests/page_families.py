@@ -38,10 +38,10 @@ SKELETON_LOGIC = 3
 LAYOUTS = {"web/base.html", "web/rupaka/shell.html", "web/kernel/page.html"}
 
 FAMILIES: dict[str, list[str]] = {
-    "shell": [  # 15
+    "shell": [  # 16
         "web/_dyk.html", "web/_footer.html", "web/_macros/house.html", "web/_macros/ui.html", "web/_nav_public.html",
         "web/_theme_menu.html", "web/admin/_modules_available.html", "web/admin/_nav.html", "web/base.html", "web/rupaka/shell.html", "web/help/_nav.html",
-        "web/kernel/elements.html", "web/kernel/page.html", "web/kernel/phone.html", "web/modules/_scripts.html", "web/terminal/_topbar.html",
+        "web/kernel/elements.html", "web/kernel/page.html", "web/kernel/phone.html", "web/modules/_scripts.html", "web/terminal/_topbar.html", "web/terminal/_events.html",
     ],
     "entity-view": [  # 15
         "web/_macros/about.html", "web/_macros/panels.html", "web/_macros/phone.html", "web/_macros/view.html",
@@ -99,8 +99,9 @@ FAMILIES: dict[str, list[str]] = {
     "auth-embed": [  # 3
         "web/auth/login.html", "web/auth/logout.html", "web/embed/sign_in.html",
     ],
-    "genui": [  # 3
+    "genui": [  # 7
         "web/genui/ask.html", "web/genui/board.html", "web/genui/boards.html",
+        "web/genui/apps.html", "web/genui/app.html", "web/genui/review.html", "web/genui/_painter_css.html",
     ],
     "mail": [  # 8
         "mail/alert.html", "mail/digest.html", "mail/load.html", "mail/mention.html", "mail/reply.html", "mail/share.html",

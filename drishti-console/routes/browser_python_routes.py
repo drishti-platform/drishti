@@ -22,13 +22,12 @@ import re
 from fastapi import APIRouter, Request
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 
-from core import base_path, elements_pin
+from core import base_path, elements_pin, ids
 from routes.common import ident
 
 router = APIRouter(include_in_schema=False)
 PYTHON_WORKER_PATH = "elements/drishti-python/drishti_python-worker.js"   # core/app.py PYTHON_WORKER, under the pinned Elements
 SHA = re.compile(r"^[0-9a-f]{64}$")
-MODULE = re.compile(r"^[a-z][a-z0-9_-]{0,63}$")   # the module id as installed (the table's names write _ as -, core/browser_python.table_id)
 
 
 def _shown(request: Request, module: str) -> bool:
@@ -63,7 +62,7 @@ async def python_table(request: Request):
 async def python_file(request: Request, module: str, sha: str, path: str):
     """An accepted browser function's file: immutable (its address names its SHA-256); anything else of a module is not served here."""
     st = request.app.state
-    if not getattr(st, "python_enabled", False) or not MODULE.match(module) or not SHA.match(sha):
+    if not getattr(st, "python_enabled", False) or not ids.module_id(module) or not SHA.match(sha):
         return _off()
     st.python_functions.refresh(st.module_parts)
     f = st.python_functions.file(module, sha, path)

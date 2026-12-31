@@ -214,7 +214,7 @@ def problems(folder: Path, manifest) -> dict[str, list[str]]:
 
 
 def table_id(module_id: str) -> str:
-    """A module id as the runner's function names write it (Elements: ``<module>.<function>``, the module part ``[a-z][a-z0-9-]*``): ``_`` as ``-``."""
+    """A module id as the runner's function names write it (Elements: ``<module>.<function>``, whose module part takes no ``_``): ``_`` as ``-``."""
     return str(module_id).replace("_", "-")
 
 

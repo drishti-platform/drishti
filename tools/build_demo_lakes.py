@@ -92,7 +92,7 @@ REPLACE = "overwrite-dates"                      # the load rules' mode replace 
 def drishti_cmd(py: str, *args: str) -> list[str]:
     """A child ``drishti.py`` command with the settings files this command was given (``--settings``, ``--app``, ``--profile``: the
     comma-joined files javacmd holds) handed down, so every step reads the same settings as the parent, never the default
-    ~/drishti-envs/dev.ini; the environment (DRISHTI_ENVS and the folders the files set) is inherited as it is."""
+    settings file of the folder DRISHTI_ENVS names; the environment (DRISHTI_ENVS and the folders the files set) is inherited as it is."""
     sys.path.insert(0, str(ROOT / "tools"))
     import javacmd
     named = javacmd.settings()[0]

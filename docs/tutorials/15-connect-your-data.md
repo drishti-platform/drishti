@@ -13,6 +13,12 @@
 
   See the LICENSE file in the root of this repository for the full terms.
 -->
+<!-- help
+kind: tutorial
+track: data
+minutes: 25
+level: intermediate
+-->
 # Tutorial 15 · Connect your data
 
 

@@ -116,7 +116,7 @@ def test_two_modules_naming_one_playground_measure_is_a_fault():
     assert d.play_clashes(rows) == {"CVA": ["cva_two", "sa_cva_py"]}, "one module naming a measure twice is its own C19 fault, not ambiguity"
 
 
-def test_the_servers_doors_table_missing_is_red_a_hidden_module_lens_a_warning():
+def test_the_servers_doors_table_missing_and_a_measure_clash_are_red():
     class O:
         def api(self, path, body=None, method=None):
             assert path == "/api/v1/modules/doors"
@@ -126,11 +126,9 @@ def test_the_servers_doors_table_missing_is_red_a_hidden_module_lens_a_warning()
                 {"module": "market_data", "kind": "lens", "id": "market", "state": "open", "address": "/lens/market"},
                 {"module": "a", "kind": "playground", "id": "VAR", "state": "open"}, {"module": "b", "kind": "playground", "id": "VAR", "state": "open"}]}
     t = d.Table()
-    d.server_doors(O(), d.Who("admin", True), t, ["market", "risk"])
+    d.server_doors(O(), d.Who("admin", True), t)
     assert [(r["kind"], r["door"]) for r in t.reds()] == [("menu", "Desk"), ("playground", "PLAY VAR")]
-    assert [(r["module"], r["door"]) for r in t.warnings()] == [("sa_cva_py", "sa_cva_py")], "the site's lens list wins: a warning, not red"
-    out = d.render(t)
-    assert out.startswith("[WARN] admin") and "1 warning(s)" in out
+    assert t.warnings() == [], "a lens the lens list hides is told once, by hidden_lenses, from the server's own list"
 
 
 def test_without_the_token_secret_the_real_administrators_home_state_is_never_changed():
@@ -176,7 +174,7 @@ def test_without_the_token_secret_the_lists_the_server_refuses_are_red_and_said(
             raise AssertionError("nothing is changed")
     o, t = NoSecret(), d.Table()
     d.check_person(o, d.Who("admin", True, mutate=False), t, [], {})
-    d.server_doors(o, d.Who("admin", True, mutate=False), t, [])
+    d.server_doors(o, d.Who("admin", True, mutate=False), t)
     reds = [r for r in t.reds() if r["kind"] == "list"]
     assert [r["door"] for r in reds] == ["modules", "Homes", "doors table"], reds
     assert all("token secret is missing" in r["why"] and r["http"] == 401 for r in reds)
@@ -209,3 +207,97 @@ import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]
+
+
+def _fake_stack(monkeypatch, delete_status):
+    deleted = []
+
+    class FakeOpener:
+        def __init__(self, console, server, user, roles=(), secret=""):
+            self.user = user
+
+        def sign_in(self, password):
+            return None
+
+        def page(self, path):
+            return 200, "http://c" + path, ""
+
+        def api(self, path, body=None, method=None):
+            if method == "DELETE":
+                deleted.append(path.rsplit("/", 1)[1])
+                return delete_status, None
+            return 200, {}
+
+    def boom(*a, **k):
+        raise RuntimeError("a check person's pass failed")
+
+    monkeypatch.setattr(d, "Opener", FakeOpener)
+    monkeypatch.setattr(d, "distribution", lambda o: {})
+    monkeypatch.setattr(d, "site_role", lambda o, wanted: "viewer")
+    monkeypatch.setattr(d, "make_person", lambda admin, user, roles: "pw")
+    monkeypatch.setattr(d, "page_lenses", lambda page: [])
+    monkeypatch.setattr(d, "check_person", boom)
+    return deleted
+
+
+def test_every_check_account_is_deleted_even_when_a_pass_fails(monkeypatch):
+    import pytest
+    deleted = _fake_stack(monkeypatch, 204)
+    with pytest.raises(RuntimeError):
+        d.run("http://c", "http://s", secret="s", password="p")
+    assert deleted == [d.CHECK_PREFIX + "admin"]
+
+
+def test_a_check_account_that_is_not_deleted_is_a_red_row(monkeypatch):
+    _fake_stack(monkeypatch, 500)
+    monkeypatch.setattr(d, "check_person", lambda *a, **k: None)
+    monkeypatch.setattr(d, "playgrounds", lambda *a, **k: None)
+    monkeypatch.setattr(d, "help_pass", lambda *a, **k: None)
+    monkeypatch.setattr(d, "mine", lambda o: {"modules": []})
+    t = d.run("http://c", "http://s", secret="s", password="p")
+    red = [r for r in t.reds() if r["kind"] == "cleanup"]
+    assert {r["door"] for r in red} == {d.CHECK_PREFIX + n for n in ("admin", "role", "none")}
+    assert all(r["http"] == 500 for r in red)
+
+
+def test_a_lens_the_list_hides_is_a_warning_never_a_red():
+    t = d.Table()
+    d.hidden_lenses(t, {"id": "drishti.banking", "all": False, "lenses": {"offered": ["risk"], "hidden": ["sa_cva_py", "sa_ccr_py"]}}, True)
+    t.add("admin", "banking", "home", "risk", "/home/risk", True, 200)
+    assert not t.reds() and [r["door"] for r in t.warnings()] == ["sa_cva_py", "sa_ccr_py"]
+    assert all(r["ok"] and r["state"] == "warning: hidden by the lens list drishti.lenses (distribution drishti.banking)" for r in t.warnings())
+    out = d.render(t)
+    assert "warnings (2, not red):" in out and "[WARN] admin" in out and "[RED]" not in out
+    assert out.splitlines()[-1].startswith("PASS doors: 3 of 3 open, 2 warnings")
+    j = d.as_json(t)
+    assert j["reds"] == 0 and [r["door"] for r in j["warnings"]] == ["sa_cva_py", "sa_ccr_py"] and len(j["rows"]) == 3
+    none = d.Table()
+    d.hidden_lenses(none, {}, False)
+    assert not none.warnings() and none.rows[0]["state"].startswith("skipped: no token secret")
+
+
+def test_doctor_does_not_count_a_warning_as_a_red():
+    import doctor
+
+    class Runner:
+        @staticmethod
+        def role_of(env):
+            return ""
+
+        @staticmethod
+        def run(*a, **k):
+            t = d.Table()
+            d.hidden_lenses(t, {"id": "drishti.banking", "lenses": {"hidden": ["sa_cva_py"]}}, True)
+            return t
+
+    out = doctor.module_doors("http://c", "http://s", "admin", "p", env={}, runner=Runner)
+    assert not [a for a in out if a["level"] == "fail"] and any(a["level"] == "ok" for a in out)
+    assert [a["name"] for a in out if a["level"] == "warn"] == ["door sa_cva_py lens sa_cva_py"]
+
+
+def test_a_listed_lens_without_its_module_is_a_warning_row():
+    t = d.Table()
+    d.hidden_lenses(t, {"id": "drishti.banking", "lenses": {"notices": ["Lens sa_cva_py is listed but its module is not installed"]}}, True)
+    assert not t.reds() and [(r["module"], r["door"]) for r in t.warnings()] == [("sa_cva_py", "sa_cva_py")]
+    assert t.warnings()[0]["state"] == "warning: Lens sa_cva_py is listed but its module is not installed (drishti.lenses (distribution drishti.banking))"
+    assert "[WARN]" in d.render(t) and d.render(t).splitlines()[-1].startswith("PASS doors")

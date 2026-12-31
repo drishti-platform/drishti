@@ -100,8 +100,8 @@ def test_the_hub_keys_place_the_modules_tile_and_add_its_most_used_pages(backend
     app, client, everyone, menus = _hosted_client(backend, monkeypatch, tmp_path)
     monkeypatch.setattr(menus, "shown_parts", lambda request: everyone)
     page = client.get("/help").text
-    tiles = [t.split('"')[0] for t in page.split('href="/help/section/')[1:]]
-    assert tiles.index("module-demo") == 2, tiles                                       # position: 2, not appended at the end
+    cards = page.split("data-help-modules>")[1].split("Browse everything")[0]
+    assert 'href="/help/section/module-demo"' in cards                                  # the module's card under "Your modules"
     row = page.split("data-help-most>")[1].split("</div>")[0]
     assert row.index("Demo Guide") < row.index("User guide")                              # most-used: in the Most used row, at its position (0: first)
 

@@ -69,6 +69,7 @@ _SEARCH = re.compile(r"(?is)^\s*\S+\s+(where|order\s+by|limit)\s+.+")
 FORM_WORD = "FORM"        # a reserved command word: query by form (routes/form_routes.py)
 FUNC_WORD = "FUNC"        # a reserved command word: the command directory, Functions (routes/functions_routes.py)
 WHAT_WORD = "WHAT"        # a reserved command word: the Knowledge pages and their glossary (routes/help_routes.py, docs/knowledge/README.md)
+HELP_WORD = "HELP"        # a reserved command word: Help; HELP <WORD> that command's page, HELP KEYS the keys and commands (core/help_words.py)
 DATAMAP_WORD = "DATAMAP"  # a reserved command word: the data map, the packs' kinds and joins (routes/datamap_routes.py)
 ADMIN_WORD = "ADMIN"       # a reserved command word: the Admin pages by command (a lens whose bar draws no Admin menu: Drishti Trading)
 #: Kernel words that open a kernel page: what a Home's panels, cards and alerts run (LOADS, HEALTH ...), Java or Python module alike. Each is a
@@ -174,6 +175,9 @@ async def run_go(request: Request, q: str, confirmed: bool):
     if words and words[0].upper() == WHAT_WORD:                    # reserved too: WHAT the Knowledge home; WHAT <term> its glossary entry, else a search
         rest = " ".join(words[1:])
         return RedirectResponse("/what" + (f"?q={quote(rest)}" if rest else ""), status_code=303)
+    if words and words[0].upper() == HELP_WORD:                    # reserved too: HELP opens Help; HELP <WORD> the page of that command (core/help_words.py)
+        rest = " ".join(words[1:])
+        return RedirectResponse(f"/help/word/{quote(rest)}" if rest else "/help", status_code=303)
     if words and words[0].upper() == DATAMAP_WORD:                 # reserved too: DATAMAP the data map; DATAMAP <domain|kind> it focused
         rest = " ".join(words[1:])
         return RedirectResponse("/datamap" + (f"?q={quote(rest)}" if rest else ""), status_code=303)
@@ -236,6 +240,8 @@ def play_redirect(request: Request, typed: str):
     words = typed.split()
     if len(words) == 1:
         return None if request.app.state.module_parts.word(PLAY_WORD) is not None else RedirectResponse("/playgrounds", status_code=303)
+    if len(words) != 2:
+        return None                     # PLAY <MEASURE> <scope>: the module's own PLAY keeps its scope
     hit = next((g for g in playgrounds(request) if g["measure"] == words[1].upper()), None)
     return RedirectResponse(hit["address"], status_code=303) if hit else None
 

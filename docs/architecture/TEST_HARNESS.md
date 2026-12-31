@@ -541,7 +541,7 @@ python3 tools/drillkit/container_smoke.py full-needed --base origin/main        
 
 `tools/drill.sh --fix` is the drill after a failed one. Every part (section 3.36) that passes records the commit it passed at in
 `<data>/drill/lanes-state.json`, keyed by part; a console part that fails records the files that failed (a part stopped by another's failure,
-or refused at its start, records nothing). A part is reached through its from-lane (`drill_parts.py`: E-console's is `browser`, N-java's
+or refused at its start, records nothing). A part is reached through its from-lane (`drill_parts.py`: E-console's is `browser`, N-java-1's
 `java-core`), so the lane rules below hold for parts unchanged. A fix drill runs the gate, then (`tools/drillkit/drill_lanes.py fix --parts`):
 
 - every part that has not passed at an ancestor of HEAD (a pass on another branch does not count);
@@ -573,7 +573,7 @@ the drill's.
 - **Budgets.** Each part has a wall budget (`drill_parts.py`; the drill names every part over it at the end, a report, not a failure; the
   drill's total stays `drill_plan.py budgets`, 3000 s). The threads and GB are budgeted by window (`drill_plan.py windows`, section 3.36):
   over 20 threads, 40 GB, or 5 server JVMs (6 in a window with no browser part) the drill refuses to start, and `tools/drill.sh --plan` prints the parts and the windows and runs nothing.
-- **The Java parts.** N-java, E-java, P-java, O-java and T-java each run their classes (`drill_parts.py java-runs`) in a copy of the committed
+- **The Java parts.** N-java-1, N-java-2, E-java, P-java, O-java and T-java each run their classes (`drill_parts.py java-runs`) in a copy of the committed
   tree made from the gate's build: the reactor's `target/` folders are copied (not the run folders), and Maven runs only
   `test-compile surefire:test` with `-Dmaven.compiler.useIncrementalCompilation=false`, so nothing is compiled again.
   The Net* cluster tests take their three ports from the operating system (`NetNodes.PORTS`, bind port 0, once per JVM) and hold no lock between
@@ -794,7 +794,7 @@ section 3.37), and a file over the lane's budget is split or listed in `tools/dr
 | E-pristine | S1 | marked `pristine`, or importing `snapshot_pages` / `snapshots` or the walk (`page_walk.sitemap_addresses`): shipped content only | W1 |
 | P-console, P-java | S1 + S2 | `lane_stack(profile="in-tree")`; modules-it classes on `PackagedServer.shared(Profile.IN_TREE)` (through their helpers); after E-pristine | W1-W2 |
 | O-console, O-java, O-tools, O-anywhere, O-dropin | own slots | `own-browser-servers.txt`; `own-test-servers.txt` (every reason but timing); `test_own_tool_servers.py` OWN; the release from another folder; the drop-in test | W1-W3 |
-| N-java | - | every other Java class (the gate's, the timing tag and Testcontainers left out); modules-it classes with no server | W1 |
+| N-java-1, N-java-2 | - | every other Java class (the gate's, the timing tag and Testcontainers left out); modules-it classes with no server. Two shards: a class's shard follows its simple name alone (`drill_parts.n_java_shard`, a hash), so it stays put when others come or go and namesakes share one; each shard's run keeps the other's classes out by name. `--parts N-java` selects both | W1, W3 |
 | E-console, E-java | S1 | every other browser file (`drill_plan.classify`); modules-it classes on `Profile.OPEN` only | W2 |
 | N-console, N-tools, L-tools | - | every other console file; every other tools test (with the compute SDK and `deploy/aws`); `tools/drillkit/lake-writers.txt` | fillers |
 | C-containers | - | the images' smoke test and the Testcontainers classes | fillers |

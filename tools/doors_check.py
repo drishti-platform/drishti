@@ -26,7 +26,7 @@ the running stack, as each person, for the doors it offers and then OPENS every 
 * every command word of every module, through the command line (``/go?q=<WORD> <GO>``), lands on a page and not on a refusal;
 * ``PLAY`` and ``PLAY <MEASURE>`` for the playgrounds the modules declare;
 * the server's doors table (``GET /api/v1/modules/doors``): a declared door with no address is red, two modules naming one playground measure
-  is red, a module's own lens a site's or distribution's lens list leaves out is a warning (the lists win).
+  is red.
 
 A door the server offered a person (their landing, Home, word, menu entry or card) that answers HTTP 403 is red. Without the token secret the
 administrator's pass runs as the real administrator and changes nothing of theirs: no View as, no Home layout, no lens switch (said, skipped);
@@ -35,7 +35,9 @@ a list the server refuses (HTTP 401 from /api/v1/modules without the secret) is 
 People: the administrator (the development administrator, or DRISHTI_SEED_USERNAME / DRISHTI_SEED_PASSWORD), and with the token secret two
 short-lived check accounts it makes and removes again: one with an ordinary role (``--role``) and one entitled to no module, so a door a person
 may not use is proved to answer the gate's words and never a blank or a dead click. Module-agnostic: it enumerates what the server answers, no
-per-module list. Any red fails the run (exit 1); ``--json`` writes the whole table (module x kind x person x state x HTTP).
+per-module list. Any red fails the run (exit 1); ``--json`` writes the whole table (module x kind x person x state x HTTP) and its warnings.
+A lens of a module that is on which the lens list leaves out (``drishti.lenses``, a distribution's ``lenses: offered``) is a warning, never a
+red: the list wins, so the lens is not offered (read from the bootstrap with the token secret; skipped without it).
 Standard library only (the browser half, ``--browser``, needs Playwright and says skipped when it is not there).
 """
 from __future__ import annotations
@@ -170,6 +172,7 @@ class Table:
         return [r for r in self.rows if not r["ok"]]
 
     def warnings(self) -> list[dict]:
+        """The rows that are told, never a red: a lens of a module that is on which the lens list leaves out."""
         return [r for r in self.rows if r["ok"] and str(r["state"]).startswith("warning")]
 
 
@@ -385,11 +388,10 @@ def check_person(o: Opener, who: Who, t: Table, lenses: list[str], lens_specs: d
                   f"{why} (from {src})", "not-for-you" if ok and why.startswith("not-for-you") else "open", o.landed)
 
 
-def server_doors(o: Opener, who: Who, t: Table, offered_lenses: list[str]) -> None:
+def server_doors(o: Opener, who: Who, t: Table) -> None:
     """The server's doors table as this person (``GET /api/v1/modules/doors``, ModuleDoors): a door a module declares that has no address
     (``missing``) is red with the server's reason and fix; two modules naming one playground measure (``PLAY <MEASURE>`` cannot tell which)
-    is red; a module's own lens the person's top bar does not offer is a warning (a site's or distribution's lens list leaves it out on
-    purpose: the lists win). Skipped, said once, on a server without the table."""
+    is red (a lens the lens list hides is told by :func:`hidden_lenses`). Skipped, said once, on a server without the table."""
     c, d = o.api("/api/v1/modules/doors")
     if c == 404:
         t.add(who.label, "core", "doors-table", "/api/v1/modules/doors", "GET /api/v1/modules/doors", True, c, state="skipped: no doors table here (HTTP 404)")
@@ -405,11 +407,6 @@ def server_doors(o: Opener, who: Who, t: Table, offered_lenses: list[str]) -> No
     for measure, mods in play_clashes(rows).items():
         t.add(who.label, ",".join(mods), "playground", "PLAY " + measure, "GET /api/v1/modules/doors", False, c,
               f"PLAY {measure} is ambiguous: the modules {', '.join(mods)} each name the measure {measure}")
-    for r in rows:
-        if r.get("kind") == "lens" and r.get("state") == "open" and str(r.get("id") or "").split(":", 1)[-1] not in offered_lenses:
-            lens = str(r.get("id") or "").split(":", 1)[-1]
-            t.add(who.label, str(r.get("module")), "lens", lens, str(r.get("address") or ""), True, c,
-                  state=f"warning: the module's own lens {lens} is not offered here (a site's or distribution's lens list leaves it out)")
 
 
 def play_clashes(rows: list[dict]) -> dict[str, list[str]]:
@@ -462,8 +459,8 @@ def make_person(admin: Opener, user: str, roles: list[str]) -> str:
     return pw
 
 
-def lens_specs(o: Opener) -> dict:
-    """{lens: its file as the server resolves it} (the console's own bootstrap, read with the service identity), or {} without the token secret."""
+def distribution(o: Opener) -> dict:
+    """The distribution as the console's own bootstrap has it (read with the service identity), or {} without the token secret."""
     if not o.secret:
         return {}
     sys.path.insert(0, str(HERE))
@@ -473,7 +470,27 @@ def lens_specs(o: Opener) -> dict:
         d = json.loads(b) if c == 200 else {}
     except ValueError:
         d = {}
-    return ((d.get("distribution") or {}).get("lenses") or {}).get("specs") or {}
+    return d.get("distribution") or {} if isinstance(d, dict) else {}
+
+
+def lens_specs(o: Opener, dist: dict | None = None) -> dict:
+    """{lens: its file as the server resolves it}, or {} without the token secret."""
+    return (((distribution(o) if dist is None else dist).get("lenses") or {}).get("specs")) or {}
+
+
+def hidden_lenses(t: Table, dist: dict, secret: bool) -> None:
+    """A lens of a module that is on which the lens list (drishti.lenses, a distribution's lenses: offered) leaves out: the list wins, so the lens
+    is not offered and a direct /lens/<name> answers as for any lens the server does not offer. A warning row each, never a red."""
+    if not secret:
+        t.add("admin", "core", "lens-list", "hidden lenses", "-", True, 0, state="skipped: no token secret, so the lenses the list hides are not read")
+        return
+    did = str(dist.get("id") or "")
+    source = f"drishti.lenses (distribution {did})" if did and not dist.get("all") else "drishti.lenses"
+    for name in ((dist.get("lenses") or {}).get("hidden") or []):
+        t.add("admin", str(name), "lens", str(name), "/lens/" + urllib.parse.quote(str(name)), True, 0, state=f"warning: hidden by the lens list {source}")
+    for line in ((dist.get("lenses") or {}).get("notices") or []):   # "Lens X is listed but its module is not installed" (or switched off)
+        name = str(line).split()[1] if len(str(line).split()) > 1 else str(line)
+        t.add("admin", name, "lens", name, "/lens/" + urllib.parse.quote(name), True, 0, state=f"warning: {line} ({source})")
 
 
 def help_pass(o: Opener, who: Who, t: Table, everyone: dict | None) -> dict | None:
@@ -496,7 +513,9 @@ def run(console: str, server: str, role: str = "", secret: str = "", password: s
     if why:
         t.add("admin", "core", "sign-in", admin.user, "/login", False, 0, why)
         return t
-    specs = lens_specs(admin)
+    dist = distribution(admin)
+    specs = lens_specs(admin, dist)
+    hidden_lenses(t, dist, bool(secret))
     role = site_role(admin, role) if secret else role
     made = []
     try:
@@ -516,7 +535,7 @@ def run(console: str, server: str, role: str = "", secret: str = "", password: s
             _, _, page = a_op.page("/home")
             a = Who("admin", True, a_op is not admin)       # the real administrator (no token secret): nothing of theirs is changed
             check_person(a_op, a, t, [x["id"] for x in page_lenses(page)], specs)
-            server_doors(a_op, a, t, [x["id"] for x in page_lenses(page)])
+            server_doors(a_op, a, t)
             playgrounds(a_op, a, t, list(measures))
             everyone = help_pass(a_op, a, t, None)
             if hot and everyone is not None:
@@ -541,7 +560,7 @@ def run(console: str, server: str, role: str = "", secret: str = "", password: s
             _, _, page = o.page("/home")
             w = Who(label, False)
             check_person(o, w, t, [x["id"] for x in page_lenses(page)], specs)
-            server_doors(o, w, t, [x["id"] for x in page_lenses(page)])
+            server_doors(o, w, t)
             playgrounds(o, w, t, list(measures))
             help_pass(o, w, t, everyone)
             # a door of a module this person does not have: the gate's words, never a blank page or a dead click
@@ -556,7 +575,10 @@ def run(console: str, server: str, role: str = "", secret: str = "", password: s
     finally:
         if not keep:
             for name in made:
-                admin.api("/api/v1/admin/users/" + name, method="DELETE")
+                c, _ = admin.api("/api/v1/admin/users/" + name, method="DELETE")
+                if c not in (200, 204, 404):            # a check account left behind (one of them is an administrator) is a red row
+                    t.add("admin", "core", "cleanup", name, "DELETE /api/v1/admin/users/" + name, False, c,
+                          f"HTTP {c}: the check account {name} was not deleted; delete it by hand")
     return t
 
 
@@ -579,14 +601,24 @@ def site_role(admin: Opener, wanted: str) -> str:
 
 
 def render(t: Table) -> str:
-    reds = t.reds()
-    lines = [f"[WARN] {r['person']:<18} {r['module']:<20} {r['kind']:<10} {r['door']:<28} {r['state'][len('warning: '):]}" for r in t.warnings()]
+    reds, warns = t.reds(), t.warnings()
+    lines = []
     for r in reds:
         lines.append(f"[RED] {r['person']:<18} {r['module']:<20} {r['kind']:<10} {r['door']:<28} {r['why']}")
+    if warns:
+        lines.append(f"warnings ({len(warns)}, not red):")
+        for r in warns:
+            lines.append(f"[WARN] {r['person']:<17} {r['module']:<20} {r['kind']:<10} {r['door']:<28} {r['state']}")
     n = len(t.rows)
     lines.append(("PASS" if not reds else "FAIL") + f" doors: {n - len(reds)} of {n} open"
-                 + (f", {len(reds)} red" if reds else "") + (f", {len(t.warnings())} warning(s)" if t.warnings() else "") + f" ({len({r['module'] for r in t.rows})} modules, people: {', '.join(sorted({r['person'] for r in t.rows}))})")
+                 + (f", {len(reds)} red" if reds else "") + (f", {len(warns)} warning{'s' if len(warns) != 1 else ''}" if warns else "")
+                 + f" ({len({r['module'] for r in t.rows})} modules, people: {', '.join(sorted({r['person'] for r in t.rows}))})")
     return "\n".join(lines)
+
+
+def as_json(t: Table) -> dict:
+    """The whole table and its warnings (the --json file)."""
+    return {"rows": t.rows, "warnings": t.warnings(), "reds": len(t.reds())}
 
 
 def main(argv=None) -> int:
@@ -600,7 +632,7 @@ def main(argv=None) -> int:
     ap.add_argument("--json", help="write the whole doors table here")
     ap.add_argument("--keep", action="store_true", help="keep the check accounts (debugging)")
     ap.add_argument("--hot", default="", help="help-module-hot: switch this module off and on again and check its Help leaves and comes back "
-                    "(changes the stack while it runs: a lane or clean-room stack, never a live one)")
+                    "(changes the stack while it runs: a test or clean-room stack, never a live one)")
     a = ap.parse_args(argv)
     sys.path.insert(0, str(HERE / "launch"))
     pw = (os.environ.get("DRISHTI_SEED_PASSWORD") or "").strip()
@@ -610,7 +642,7 @@ def main(argv=None) -> int:
     t = run(a.console, a.server, a.role or role_of(), (os.environ.get("DRISHTI_TOKEN_SECRET") or "").strip(), pw, (os.environ.get("DRISHTI_SEED_USERNAME") or "").strip(),
             a.measure, tuple(x.strip() for x in a.people.split(",") if x.strip()), a.keep, a.hot)
     if a.json:
-        pathlib.Path(a.json).write_text(json.dumps(t.rows, indent=1), encoding="utf-8")
+        pathlib.Path(a.json).write_text(json.dumps(as_json(t), indent=1), encoding="utf-8")
     print(render(t))
     return 1 if t.reds() else 0
 

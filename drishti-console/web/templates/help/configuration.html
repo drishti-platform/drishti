@@ -14,14 +14,16 @@
   See the LICENSE file in the root of this repository for the full terms.
 #}
 {% extends "base.html" %}
+{% from "help/_rail.html" import rail_nav %}
 {% block title %}{{ guide.title }} · Help · {{ PRODUCT }}{% endblock %}
 {% block body_class %}terminal help-page{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ BASE }}/static/css/drishti_help-config.css?v={{ ASSET_V }}">{% endblock %}
 {% block nav %}{% include "help/_nav.html" %}{% endblock %}
 {% block content %}
-<div class="help-wrap help-guide cfg-page" data-cfg-page>
-  <nav class="crumbs help-crumbs" aria-label="Breadcrumb"><a href="{{ BASE }}/help">Help</a><span class="sep">/</span>
-    <a href="{{ BASE }}/help/section/{{ category.id }}">{{ category.name }}</a><span class="sep">/</span><span>{{ guide.title }}</span></nav>
+<div class="help-wrap help-guide cfg-page hc-frame hc-two" data-cfg-page>
+  {{ rail_nav(rail, guide.slug) }}
+  <div class="hc-main">
+  <nav class="crumbs help-crumbs" aria-label="Breadcrumb">{% for x in (model or {}).breadcrumb or [] %}{% if x.href %}<a href="{{ BASE }}{{ x.href }}">{{ x.name | product }}</a>{% else %}<span>{{ x.name | product }}</span>{% endif %}<span class="sep">/</span>{% endfor %}<span>{{ guide.title }}</span></nav>
   <header class="cfg-head">
     <h1>{{ guide.title | product }}</h1>
     <p class="lead">Every setting of every kind, in one document: what it means, its default, the environment variable that sets it,
@@ -44,9 +46,8 @@
   </header>
   <article class="help-article" data-cfg-article>
     {{ page.html | based | safe }}
-    <footer class="help-foot">The source is <span class="mono">{{ guide.path.name }}</span>: its first half is written by hand, its second half is
-      generated from the configuration files by <span class="mono">tools/settings_catalogue.py</span>, so a fixed comment in a file fixes this page.</footer>
   </article>
+  </div>
 </div>
 {% endblock %}
 {% block scripts %}<script src="{{ BASE }}/static/js/drishti_command.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}/static/js/drishti_help.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}/static/js/drishti_configuration.js?v={{ ASSET_V }}"></script>{% endblock %}

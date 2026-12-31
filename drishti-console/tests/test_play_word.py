@@ -57,6 +57,14 @@ def test_play_measure_opens_the_playground_and_the_rest_falls_through(monkeypatc
     assert t.play_redirect(req, "PLAY SACCR") is None                     # a module not drawn for the person: not theirs
 
 
+def test_play_with_a_scope_is_left_to_the_module_even_when_a_part_declares_the_measure(monkeypatch):
+    parts = [_part("banking", [{"id": "var-play", "path": "/var/play", "page": "v.html", "function": "VARPLAY", "playground": ["VAR"]}])]
+    monkeypatch.setattr(menus, "shown_parts", lambda request: parts)
+    req, _ = _request(parts)
+    assert unquote(t.play_redirect(req, "PLAY VAR").headers["location"]) == "/m/banking/var/play"
+    assert t.play_redirect(req, "PLAY VAR DESK RATES") is None            # the scope stays with the module's own PLAY VAR <scope>
+
+
 def test_play_with_nothing_to_open_lists_the_playgrounds(client):
     r = client.get("/go", params={"q": "PLAY NOSUCH <GO>"}, follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"] == "/playgrounds?missing=NOSUCH", r.headers["location"]

@@ -13,6 +13,12 @@
 
   See the LICENSE file in the root of this repository for the full terms.
 -->
+<!-- help
+kind: tutorial
+track: start
+minutes: 15
+level: beginner
+-->
 # Tutorial 1 · Your first 15 minutes
 
 From nothing to a running Drishti: install it, build the demo lakes, start the server and the console with sign-in on, sign in, open an economy, search, try the search form, look at business intelligence and make a token for the command line. Every step says what to do in the UI, on the command line and, where there is one, in YAML. The next four tutorials build on it: [look up anything](02-look-up-anything.md), [query by form](03-query-by-form.md), [share and collaborate](04-share-and-collaborate.md) and [an entity over time](05-an-entity-over-time.md).

@@ -94,27 +94,59 @@ class LensOfferTest {
     void aLensThatCannotBeOfferedIsLeftOutWithAProblemNeverAFailure() {
         LensOffer o = LensOffer.of(List.of("risk", "research", "nosuch"), catalogue(false));
         assertThat(o.names()).containsExactly("risk");
-        assertThat(o.problems()).hasSize(2);
-        assertThat(LensOffer.of(List.of("risk"), catalogue(true, false)).problems()).singleElement().asString().contains("module it needs is off");
+        assertThat(o.problems()).singleElement().asString().contains("lens 'nosuch' is not offered", "no lens file", "Fix:");   // nothing knows it
+        assertThat(o.notices()).containsExactly("Lens research is listed but its module is switched off");                         // a warning
+        LensOffer bankingOff = LensOffer.of(List.of("risk"), catalogue(true, false));
+        assertThat(bankingOff.problems()).isEmpty();
+        assertThat(bankingOff.notices()).containsExactly("Lens risk is listed but its module is switched off");
         assertThat(LensOffer.of(List.of("publicsector"), catalogue(true)).names()).containsExactly("publicsector");   // declared, no file: offered
-        assertThat(o.problems().get(0)).contains("lens 'research' is not offered", "module it needs is off", "Fix:");
-        assertThat(o.problems().get(1)).contains("lens 'nosuch' is not offered", "no lens file", "Fix:");
     }
 
-    /** A module's own lens (sa_cva_py's sa_cva_py.yaml) comes with the module, even when the list (a distribution written before) names others. */
+    /**
+     * A listed lens whose module is not installed (named like a module: sa_cva_py) or is installed and switched off (its lens file then not
+     * read) is a notice, never a problem: Health stays green (its DEGRADED follows problems only) and shows one WARN line per lens.
+     */
     @Test
-    void aModulesOwnLensIsOfferedWhileTheModuleIsOn() {
-        java.util.Map<String, String> files = java.util.Map.of("risk", "banking", "sa_cva_py", "sa_cva_py", "sa_ccr_py", "sa_ccr_py", "other", "sa_cva_py");
-        java.util.function.Function<Set<String>, LensOffer.Catalogue> cat = on -> new LensOffer.Catalogue() {
+    void aListedLensWithoutItsModuleIsANoticeNotAProblem() {
+        LensOffer.Catalogue c = new LensOffer.Catalogue() {
+            public List<String> offered() { return List.of(); }
+            public boolean declared(String name) { return false; }
+            public List<String> files() { return List.of("risk"); }
+            public boolean fileModuleOn(String name) { return true; }
+            public boolean offDefault(String name) { return false; }
+            public boolean moduleInstalled(String id) { return id.equals("sa_ccr_py"); }      // installed, switched off
+        };
+        LensOffer o = LensOffer.of(List.of("risk", "sa_cva_py", "sa_ccr_py", "riks"), c);
+        assertThat(o.names()).containsExactly("risk");
+        assertThat(o.notices()).containsExactly("Lens sa_cva_py is listed but its module is not installed",
+                "Lens sa_ccr_py is listed but its module is switched off");
+        assertThat(o.problems()).singleElement().asString().contains("lens 'riks' is not offered");                // a real misconfiguration
+    }
+
+    /**
+     * A site's or a distribution's list wins: a module's own lens (sa_cva_py's sa_cva_py.yaml) that the list leaves out is not offered, though
+     * its module is on (a direct /lens/sa_cva_py then answers as for any lens the server does not offer: DRS-4023); a list naming it offers it;
+     * with no list (the default word) every lens of the modules that are on is offered, as before.
+     */
+    @Test
+    void theListWinsOverAModulesOwnLens() {
+        java.util.Map<String, String> files = java.util.Map.of("risk", "banking", "sa_cva_py", "sa_cva_py", "sa_ccr_py", "sa_ccr_py");
+        LensOffer.Catalogue c = new LensOffer.Catalogue() {
             public List<String> offered() { return List.of(); }
             public boolean declared(String name) { return false; }
             public List<String> files() { return new java.util.TreeSet<>(files.keySet()).stream().toList(); }
-            public boolean fileModuleOn(String name) { return on.contains(files.get(name)); }
-            public boolean offDefault(String name) { return name.equals("sa_ccr_py"); }
-            public String owner(String name) { return files.getOrDefault(name, ""); }
+            public boolean fileModuleOn(String name) { return files.containsKey(name); }
+            public boolean offDefault(String name) { return false; }
         };
-        assertThat(LensOffer.of(List.of("risk"), cat.apply(Set.of("banking", "sa_cva_py", "sa_ccr_py"))).names())
-                .containsExactly("risk", "sa_cva_py");          // not "other" (named unlike its module), not sa_ccr_py (offered-by-default: false)
-        assertThat(LensOffer.of(List.of("risk"), cat.apply(Set.of("banking"))).names()).containsExactly("risk");
+        LensOffer left = LensOffer.of(List.of("risk"), c);
+        assertThat(left.names()).containsExactly("risk");
+        assertThat(left.problems()).isEmpty();
+        assertThat(left.hidden()).containsExactly("sa_ccr_py", "sa_cva_py");          // told (the doors check warns), never offered
+        LensOffer named = LensOffer.of(List.of("risk", "sa_cva_py", "sa_ccr_py"), c);
+        assertThat(named.names()).containsExactly("risk", "sa_cva_py", "sa_ccr_py");
+        assertThat(named.hidden()).isEmpty();
+        LensOffer def = LensOffer.of(List.of("default"), c);
+        assertThat(def.names()).containsExactlyInAnyOrder("risk", "sa_cva_py", "sa_ccr_py");
+        assertThat(def.hidden()).isEmpty();
     }
 }

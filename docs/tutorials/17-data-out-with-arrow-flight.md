@@ -13,6 +13,12 @@
 
   See the LICENSE file in the root of this repository for the full terms.
 -->
+<!-- help
+kind: tutorial
+track: data
+minutes: 10
+level: intermediate
+-->
 # Tutorial 17 · Data out: from a token to a pandas DataFrame
 
 In this tutorial you turn Arrow Flight on, make a token that may read data, read a kind of the `world-economy` pack into pandas, and see your

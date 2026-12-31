@@ -174,7 +174,7 @@ menus:
         items:
           - { id: help-centre, href: /help, icon: question-circle, label: Help centre, desc: "Guides, concepts and reference (F1)", match: /help }
           - { id: knowledge, href: /what, icon: lightbulb, label: Knowledge, desc: "Market data, entities, economies and more, in plain words · WHAT <term>", requires: [word:WHAT] }
-          - { id: install, href: /help/operations-start#2-install-and-run-on-one-machine, icon: flag, label: Install and run, desc: From nothing to your first view }
+          - { id: install, href: /help/operations-start#2-install-and-run-on-one-machine, icon: flag, label: Install and run, desc: From nothing to your first view, requires: [admin] }
           - { id: release-notes, href: /help/release-notes, icon: tag, label: "What's new", desc: "The release notes: what changed in each release" }
           - { id: about, href: /about, icon: info-circle, label: "About {product}", desc: "Version, licence and credits", match: /about }
           - { id: capability-statement, href: /help/capability-statement, icon: clipboard-check, label: Capability statement, desc: "Strengths, gaps, plans and pitches · internal, administrators only", requires: [admin] }
@@ -197,28 +197,34 @@ footer:
 # The command line's placeholder (an edition's menus.placeholder, or ui.placeholder, wins)
 placeholder: "CRV CRV-USD-OIS, CPTY north, USEQ AAPL, ECON CAN …  then <GO>"
 
-# Help's sections, in order: a tile each on the help centre's front door, opening /help/section/<id>; their pages are listed in
+# Help's sections, in order: the nine heads of the Help rail and the Glossary (the rail's tool), each /help/section/<id>; their pages are listed in
 # config/help.yaml (sections[].groups, by the section's id). roles: only those people (and administrators) see the section; domain: as
 # for a menu item. An edition's (or lens's) help.categories names the sections it keeps.
 help-sections:
-  - { id: get-started, name: Get started, icon: flag, blurb: "Install, the first tour, sharing, and the tutorials" }
-  - { id: analytics, name: Analytics and BI, icon: bar-chart-line, blurb: "Rupaka BI and its languages, groupings and analytics, funds and ETFs" }
-  - { id: data, name: Data, icon: plug, blurb: "Connectors, loads and lakes, external data, the in-memory lake" }
-  - { id: build, name: Build, icon: braces, blurb: "Packs, Sutras, write-back, connectors, views in any web page" }
-  - { id: operate, name: Operate, icon: hdd-stack, blurb: "Configuration, editions, lenses, clusters, deploy, users, troubleshooting" }
-  - { id: reference, name: Reference, icon: book, blurb: "API, command line, tools, the Rachana and ViewModel references, release notes" }
-  - { id: knowledge, name: Knowledge, icon: lightbulb, blurb: "What the words in your data mean: the knowledge pages and the glossary" }
-  - { id: internal, name: Internal, icon: binoculars, roles: [admin], blurb: "Administrators only: the capability statement" }
+  - { id: get-started, name: Get started, icon: flag, blurb: "How it fits and where to begin" }
+  - { id: use, name: Use, icon: hand-index, blurb: "Look things up, forms, sharing, your Home, alerts" }
+  - { id: analyse, name: Analyse, icon: bar-chart-line, blurb: "Reports, boards, pivot and each module's own measures" }
+  - { id: administer, name: Administer, icon: hdd-stack, roles: [admin], blurb: "Install, configuration, users, data loads, lakes, cluster" }
+  - { id: build-modules, name: Build modules, icon: braces, blurb: "Engines and modules: the guides for developers" }
+  - { id: build-apps, name: Build apps, icon: window, blurb: "Packs, Sutras, Rachana, Elements and embedding" }
+  - { id: reference, name: Reference, icon: book, blurb: "API, command line, functions, the language references" }
+  - { id: tutorials, name: Tutorials, icon: mortarboard, blurb: "Hands-on steps, by path and by track" }
+  - { id: whats-new, name: "What's new", icon: stars, blurb: "What this release brings" }
+  - { id: knowledge, name: Glossary, icon: lightbulb, blurb: "What the words in your data mean" }
 
 # Pages the menus do not list because they open from another page (the guard, tests/test_sitemap.py, holds each to a page of a menu):
 # the address and where it is reached from.
 in-context:
+  /playgrounds: "the PLAY command with no measure, or a measure no module has (the playgrounds the person may open)"
   /modules: "the module switcher in the top bar and Home's setup card (the modules the person may use)"
   /admin/modules/setup: "Home's setup card for an administrator (place modules in the module folder)"
   /: "the brand at the left of the top bar (Home)"
   /home: "the brand at the left of the top bar (Home): the person's Home, by role (the picker beside its title chooses another Home; an administrator may view as any)"
-  /help/configuration: "Admin → Configuration (the reference) and Help → Operate"
+  /help/configuration: "Admin → Configuration (the reference) and Help → Administer"
   /help/developer: "Help centre"
+  /help/keys: "Help centre (Keys and commands, on every Help page)"
+  /help/troubleshooting: "Help centre (Troubleshooting, on every Help page)"
+  /help/whats-new: "Help centre (the What's new head)"
   /help/examples: "Help centre and the terminal's examples"
   /help/search: "Help centre (its search box)"
   /admin/bi/runs: "BI settings"

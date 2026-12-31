@@ -389,7 +389,10 @@ def create_app(settings: Settings) -> FastAPI:
         from core.guides import Library
 
         try:
-            Library(WEB.parent, WEB.parent / "config" / "help.yaml", app.state.docs_dir, []).warm()
+            lib = Library(WEB.parent, WEB.parent / "config" / "help.yaml", app.state.docs_dir, [])
+            lib.warm()
+            from core.help_index import index_of
+            index_of(lib)                                  # every document's search chunks read once (shared by every library's index)
         except Exception:  # noqa: BLE001 - only a head start: a search renders what it needs as before
             pass
 
@@ -784,6 +787,8 @@ def create_app(settings: Settings) -> FastAPI:
     app.include_router(quality_routes.router)           # Data quality and the Issues inbox (DATA_QUALITY.md section 6)
     app.include_router(ship_routes.router)
     app.include_router(admin_routes.router)
+    from routes import help_api_routes
+    app.include_router(help_api_routes.router)           # Help's data and generated pages (/help/api/*, /help/word/*, /help/keys): before /help/{slug}
     app.include_router(help_routes.router)
     app.include_router(workspace_routes.router)
     app.include_router(alert_routes.router)

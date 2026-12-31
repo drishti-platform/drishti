@@ -217,6 +217,7 @@ help-sections:
 # the address and where it is reached from.
 in-context:
   /playgrounds: "the PLAY command with no measure, or a measure no module has (the playgrounds the person may open)"
+  /doors/open: "a module's door (a Home card, a link of the module's doors): goes where the door opens now, or says in the shell why it is not the person's"
   /modules: "the module switcher in the top bar and Home's setup card (the modules the person may use)"
   /admin/modules/setup: "Home's setup card for an administrator (place modules in the module folder)"
   /: "the brand at the left of the top bar (Home)"
@@ -225,7 +226,6 @@ in-context:
   /help/developer: "Help centre"
   /help/keys: "Help centre (Keys and commands, on every Help page)"
   /help/troubleshooting: "Help centre (Troubleshooting, on every Help page)"
-  /help/whats-new: "Help centre (the What's new head)"
   /help/examples: "Help centre and the terminal's examples"
   /help/search: "Help centre (its search box)"
   /admin/bi/runs: "BI settings"
@@ -256,5 +256,5 @@ in-context:
 not-pages: [/about/competitive, /admin, /admin/commands, /asof, /auth/oidc/callback, /auth/oidc/login, /bi, /bi/explore, /bi/model-api/consumers,
             /bi/model-api/dataset, /bi/model-api/datasets, /bi/model-api/fields, /bi/model-api/roles, /bi/notebook/status, /bi/python/status,
             /bi/transform/snippets, /build/binding, /build/pack/new, /build/reviews, /build/shape, /build/tables/workspaces, /datamap/data, /designer,
-            /dist/status, /favicon.ico, /go, /healthz, /healthz/backend, /help/address, /lens/leave, /login, /logout, /manifest.webmanifest, /pyconsole,
+            /dist/status, /favicon.ico, /go, /healthz, /healthz/backend, /help/address, /help/word, /lens/leave, /login, /logout, /manifest.webmanifest, /pyconsole,
             /readyz, /render/demo, /render/demo/start, /review/changes, /studio, /studio/schema]

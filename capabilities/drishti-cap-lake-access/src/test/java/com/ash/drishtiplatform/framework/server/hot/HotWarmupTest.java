@@ -141,6 +141,7 @@ class HotWarmupTest {
                 .isEqualTo(java.time.Instant.parse("2026-03-08T07:30:00Z"));
         // the node's delay is in the line's seconds
         assertThat(HotWarmup.cronLine(LocalTime.of(6, 0), 17)).isEqualTo("17 0 6 * * *");
+        assertThat(HotWarmup.cronLine(LocalTime.of(6, 0, 30), 45)).as("the seconds of warmup.at are kept").isEqualTo("15 1 6 * * *");
     }
 
     @Test

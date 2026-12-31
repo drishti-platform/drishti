@@ -61,7 +61,6 @@ capabilities/drishti-cap-lake-access/src/main/java/com/ash/drishtiplatform/frame
 capabilities/drishti-cap-lake-access/src/main/java/com/ash/drishtiplatform/framework/server/disk/DiskConfiguration.java : scheduled executor x1
 capabilities/drishti-cap-lake-access/src/main/java/com/ash/drishtiplatform/framework/server/feeds/DataFeeds.java : fixed rate or delay x1
 capabilities/drishti-cap-lake-access/src/main/java/com/ash/drishtiplatform/framework/server/feeds/DataFeeds.java : scheduled executor x1
-capabilities/drishti-cap-lake-access/src/main/java/com/ash/drishtiplatform/framework/server/feeds/DataFeedsConfiguration.java : scheduled executor x1
 capabilities/drishti-cap-lake-access/src/main/java/com/ash/drishtiplatform/framework/server/hot/HotMemoryConfiguration.java : scheduled executor x1
 capabilities/drishti-cap-lake-access/src/main/java/com/ash/drishtiplatform/framework/server/hot/HotMemoryService.java : Thread.sleep x1
 capabilities/drishti-cap-lake-access/src/main/java/com/ash/drishtiplatform/framework/server/lakes/maintain/LakeMaintenanceService.java : fixed rate or delay x1

@@ -310,6 +310,14 @@ class LoadsApiTest {
             assertThat(late).anyMatch(s -> s.businessDate().toString().equals("2026-10-06") && s.state().equals("late"));
             assertThat(expectations.attention(clock.instant())).anyMatch(s -> s.line().equals("data late: finance/fx-spot 2026-10-06"));
             assertThat(expectations.check(clock.instant())).as("told once").isEmpty();
+            try (TestJobs t = new TestJobs(TestRun.temp("load-expectations"), clock.instant())) {          // the check as a job of the node's scheduler
+                expectations.start(t.jobs);
+                assertThat(t.jobs.next(ExpectationService.JOB)).contains(clock.instant().plus(props.checkInterval()));
+                t.runDueAt(clock.instant().plus(props.checkInterval()));
+                assertThat(t.states(ExpectationService.JOB)).containsExactly("done");
+                expectations.close();
+                assertThat(t.jobs.list()).isEmpty();
+            }
             mvc.perform(get("/api/v1/me/inbox").header("Authorization", admin)).andExpect(jsonPath("$[?(@.type=='load-late')].title")
                     .value(org.hamcrest.Matchers.hasItem(containsString("fx-spot for 2026-10-06 is LATE"))));
             mvc.perform(get("/api/v1/admin/health").header("Authorization", admin)).andExpect(jsonPath("$.status").value("DEGRADED"))

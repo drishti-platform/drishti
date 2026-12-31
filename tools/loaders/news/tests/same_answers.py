@@ -42,7 +42,7 @@ import urllib.request
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
-for p in (HERE, HERE.parent, ROOT / "tools" / "testdata", ROOT / "tools"):
+for p in (HERE, HERE.parent, ROOT / "modules" / "news_and_events" / "python", ROOT / "tools" / "testdata", ROOT / "tools"):
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))
 

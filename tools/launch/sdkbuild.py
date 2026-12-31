@@ -484,8 +484,9 @@ def assemble(root: Path, sdk: Path, server_jar: Path | None = None, lenient: boo
     written.append("settings.xml")
     if framework:
         check_one_build(server_jar, repo, version)
-        (sdk / "README.md").write_text(_framework_readme(version, [a for _, a, _ in artifacts]), encoding="utf-8")
-        written.append("README.md")
+    names = [a for _, a, _ in artifacts]
+    (sdk / "README.md").write_text(_framework_readme(version, names) if framework else _module_readme(version, names), encoding="utf-8")
+    written.append("README.md")
     return written
 
 
@@ -536,6 +537,17 @@ def leak_words_json(root: Path) -> str:
     identity = [[x, "word"] for x in t1.get("as_written") or []] + [[x, "word_any"] for x in (t1.get("any_case") or []) + (t1.get("any_case_outside_data") or [])]
     foreign = [[x, "sub_any"] for x in fr.get("any_case") or []]
     return json.dumps({"identity": identity, "foreign": foreign}, indent=1) + "\n"
+
+
+def _module_readme(version: str, artifacts: list[str]) -> str:
+    """The README of the Module SDK (every ``build sdk`` without ``--framework``): what the folder holds and how to use it."""
+    return (f"# Drishti Module SDK, revision {version}\n\n"
+            f"Written by `python tools/drishti.py build sdk`.\n\n"
+            f"- `repo/`: a Maven file repository with the artifacts a module builds against: {', '.join(f'`{a}`' for a in artifacts)}, "
+            f"and the Drishti products at the versions the product pins.\n"
+            f"- `settings.xml`: that repository by absolute path, for `mvn -s <this folder>/settings.xml verify`.\n"
+            f"- `drishti-module-parent/`: the parent pom of a module project, for a `relativePath`.\n"
+            f"- `typings/`, `schemas/` and `harness/`: the Elements and renderer typings, the JSON schemas and the module start harness.\n")
 
 
 def _framework_readme(version: str, artifacts: list[str]) -> str:

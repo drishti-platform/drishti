@@ -1,0 +1,129 @@
+# Project Drishti · Any data. Any domain. One grammar.
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Proprietary and confidential.
+# reason: Drishti Jobs is the one scheduler: no private clock (scheduled executor, Timer, @Scheduled, TaskScheduler, fixed-rate or fixed-delay task) and no sleep loop (Thread.sleep, TimeUnit sleep, parkNanos) outside kernel/drishti-jobs, counted per file
+# Today's violations of the guard mk-g14 (docs/architecture/MICROKERNEL.md, section "Guards"). The list only shrinks: a NEW violation is fixed, never added here.
+capabilities/drishti-cap-analytics-host/src/main/java/com/ash/drishtiplatform/framework/server/analytics/host/mq/StandingQueryRegistry.java : Thread.sleep x1
+capabilities/drishti-cap-analytics-host/src/main/java/com/ash/drishtiplatform/framework/server/analytics/host/mq/StandingQueryRegistry.java : fixed rate or delay x1
+capabilities/drishti-cap-analytics-host/src/main/java/com/ash/drishtiplatform/framework/server/analytics/host/mq/StandingQueryRegistry.java : scheduled executor x1
+capabilities/drishti-cap-analytics-host/src/main/java/com/ash/drishtiplatform/framework/server/analytics/host/query/DuckDbEngine.java : scheduled executor x1
+capabilities/drishti-cap-analytics-host/src/main/java/com/ash/drishtiplatform/framework/server/analytics/host/query/GenerationBus.java : Thread.sleep x1
+capabilities/drishti-cap-analytics-host/src/main/java/com/ash/drishtiplatform/framework/server/analytics/host/query/LiveFeed.java : fixed rate or delay x2
+capabilities/drishti-cap-analytics-host/src/main/java/com/ash/drishtiplatform/framework/server/analytics/host/query/LiveTables.java : fixed rate or delay x2
+capabilities/drishti-cap-analytics-host/src/main/java/com/ash/drishtiplatform/framework/server/analytics/host/query/LiveTables.java : scheduled executor x1
+capabilities/drishti-cap-analytics-host/src/main/java/com/ash/drishtiplatform/framework/server/analytics/host/runs/RunLeases.java : Thread.sleep x1
+capabilities/drishti-cap-analytics-host/src/main/java/com/ash/drishtiplatform/framework/server/analytics/host/sql/SqlService.java : scheduled executor x1
+capabilities/drishti-cap-analytics-items/src/main/java/com/ash/drishtiplatform/framework/server/alerts/AlertService.java : Thread.sleep x1
+capabilities/drishti-cap-analytics-items/src/main/java/com/ash/drishtiplatform/framework/server/alerts/AlertService.java : fixed rate or delay x1
+capabilities/drishti-cap-analytics-items/src/main/java/com/ash/drishtiplatform/framework/server/alerts/AlertService.java : scheduled executor x1
+capabilities/drishti-cap-analytics-items/src/main/java/com/ash/drishtiplatform/framework/server/alerts/DeliveryRetry.java : Thread.sleep x1
+capabilities/drishti-cap-analytics-items/src/main/java/com/ash/drishtiplatform/framework/server/analytics/items/runs/RunsController.java : Thread.sleep x1
+capabilities/drishti-cap-analytics-items/src/main/java/com/ash/drishtiplatform/framework/server/compute/ReactiveConfiguration.java : fixed rate or delay x1
+capabilities/drishti-cap-analytics-items/src/main/java/com/ash/drishtiplatform/framework/server/compute/ReactiveConfiguration.java : scheduled executor x1
+capabilities/drishti-cap-api/src/main/java/com/ash/drishtiplatform/framework/server/api/PoolMetrics.java : fixed rate or delay x1
+capabilities/drishti-cap-api/src/main/java/com/ash/drishtiplatform/framework/server/api/PoolMetrics.java : scheduled executor x1
+capabilities/drishti-cap-cluster/src/main/java/com/ash/drishtiplatform/framework/server/engines/EngineRegistry.java : Thread.sleep x2
+capabilities/drishti-cap-cluster/src/main/java/com/ash/drishtiplatform/framework/server/net/DigestService.java : Thread.sleep x1
+capabilities/drishti-cap-cluster/src/main/java/com/ash/drishtiplatform/framework/server/net/NetService.java : Thread.sleep x1
+capabilities/drishti-cap-cluster/src/main/java/com/ash/drishtiplatform/framework/server/net/PeerSource.java : Thread.sleep x1
+capabilities/drishti-cap-cluster/src/main/java/com/ash/drishtiplatform/framework/server/net/StateSync.java : Thread.sleep x1
+capabilities/drishti-cap-cluster/src/main/java/com/ash/drishtiplatform/framework/server/node/DirectoryWatcher.java : Thread.sleep x1
+capabilities/drishti-cap-cluster/src/main/java/com/ash/drishtiplatform/framework/server/node/NodeDrainOnStop.java : Thread.sleep x1
+capabilities/drishti-cap-cluster/src/main/java/com/ash/drishtiplatform/framework/server/placement/PlacementConfiguration.java : fixed rate or delay x1
+capabilities/drishti-cap-cluster/src/main/java/com/ash/drishtiplatform/framework/server/placement/PlacementConfiguration.java : scheduled executor x1
+capabilities/drishti-cap-cluster/src/main/java/com/ash/drishtiplatform/framework/server/switches/SwitchSync.java : Thread.sleep x1
+capabilities/drishti-cap-collab/src/main/java/com/ash/drishtiplatform/framework/server/collab/InboxHub.java : fixed rate or delay x1
+capabilities/drishti-cap-collab/src/main/java/com/ash/drishtiplatform/framework/server/collab/InboxHub.java : scheduled executor x1
+capabilities/drishti-cap-collab/src/main/java/com/ash/drishtiplatform/framework/server/collab/mail/OutboxDispatcher.java : fixed rate or delay x1
+capabilities/drishti-cap-collab/src/main/java/com/ash/drishtiplatform/framework/server/collab/mail/OutboxDispatcher.java : scheduled executor x1
+capabilities/drishti-cap-entitlements/src/main/java/com/ash/drishtiplatform/framework/server/security/ViewAudit.java : Thread.sleep x1
+capabilities/drishti-cap-genui/src/main/java/com/ash/drishtiplatform/framework/server/genui/GenUiServiceConfiguration.java : fixed rate or delay x1
+capabilities/drishti-cap-genui/src/main/java/com/ash/drishtiplatform/framework/server/genui/GenUiServiceConfiguration.java : scheduled executor x1
+capabilities/drishti-cap-lake-access/src/main/java/com/ash/drishtiplatform/framework/server/caches/CachesConfiguration.java : Thread.sleep x1
+capabilities/drishti-cap-lake-access/src/main/java/com/ash/drishtiplatform/framework/server/connectors/IndexReloadController.java : Thread.sleep x1
+capabilities/drishti-cap-lake-access/src/main/java/com/ash/drishtiplatform/framework/server/dataload/LoadActions.java : Thread.sleep x1
+capabilities/drishti-cap-lake-access/src/main/java/com/ash/drishtiplatform/framework/server/disk/DiskConfiguration.java : fixed rate or delay x1
+capabilities/drishti-cap-lake-access/src/main/java/com/ash/drishtiplatform/framework/server/disk/DiskConfiguration.java : scheduled executor x1
+capabilities/drishti-cap-lake-access/src/main/java/com/ash/drishtiplatform/framework/server/feeds/DataFeeds.java : fixed rate or delay x1
+capabilities/drishti-cap-lake-access/src/main/java/com/ash/drishtiplatform/framework/server/feeds/DataFeeds.java : scheduled executor x1
+capabilities/drishti-cap-lake-access/src/main/java/com/ash/drishtiplatform/framework/server/hot/HotMemoryConfiguration.java : scheduled executor x1
+capabilities/drishti-cap-lake-access/src/main/java/com/ash/drishtiplatform/framework/server/hot/HotMemoryService.java : Thread.sleep x1
+capabilities/drishti-cap-lake-access/src/main/java/com/ash/drishtiplatform/framework/server/loads/RefreshCoalescer.java : scheduled executor x1
+capabilities/drishti-cap-lake-access/src/main/java/com/ash/drishtiplatform/framework/server/metrics/MetricsConfiguration.java : fixed rate or delay x1
+capabilities/drishti-cap-lake-access/src/main/java/com/ash/drishtiplatform/framework/server/metrics/MetricsConfiguration.java : scheduled executor x1
+capabilities/drishti-cap-live-tables/src/main/java/com/ash/drishtiplatform/framework/server/edit/EditRuntime.java : fixed rate or delay x2
+capabilities/drishti-cap-live-tables/src/main/java/com/ash/drishtiplatform/framework/server/edit/EditRuntime.java : scheduled executor x1
+capabilities/drishti-cap-live-tables/src/main/java/com/ash/drishtiplatform/framework/server/edit/Lanes.java : Thread.sleep x1
+capabilities/drishti-cap-live-tables/src/main/java/com/ash/drishtiplatform/framework/server/edit/Lanes.java : fixed rate or delay x1
+capabilities/drishti-cap-live-tables/src/main/java/com/ash/drishtiplatform/framework/server/edit/Lanes.java : scheduled executor x1
+capabilities/drishti-cap-live-tables/src/main/java/com/ash/drishtiplatform/framework/server/edit/Outbox.java : fixed rate or delay x1
+capabilities/drishti-cap-live-tables/src/main/java/com/ash/drishtiplatform/framework/server/edit/Outbox.java : scheduled executor x1
+capabilities/drishti-cap-live-tables/src/main/java/com/ash/drishtiplatform/framework/server/live/LiveTablesController.java : fixed rate or delay x1
+capabilities/drishti-cap-live-tables/src/main/java/com/ash/drishtiplatform/framework/server/live/LiveTablesController.java : scheduled executor x1
+capabilities/drishti-cap-live-tables/src/main/java/com/ash/drishtiplatform/framework/server/live/mcp/McpFeeds.java : scheduled executor x1
+capabilities/drishti-cap-module-host/src/main/java/com/ash/drishtiplatform/framework/server/bindings/BindingsConfiguration.java : fixed rate or delay x1
+capabilities/drishti-cap-module-host/src/main/java/com/ash/drishtiplatform/framework/server/bindings/BindingsConfiguration.java : scheduled executor x1
+capabilities/drishti-cap-module-host/src/main/java/com/ash/drishtiplatform/framework/server/enginehost/EngineBuildMetrics.java : fixed rate or delay x1
+capabilities/drishti-cap-module-host/src/main/java/com/ash/drishtiplatform/framework/server/enginehost/EngineBuildMetrics.java : scheduled executor x1
+capabilities/drishti-cap-module-host/src/main/java/com/ash/drishtiplatform/framework/server/lifecycle/PackReloader.java : Thread.sleep x1
+capabilities/drishti-cap-module-host/src/main/java/com/ash/drishtiplatform/framework/server/modules/ModuleSets.java : Thread.sleep x1
+capabilities/drishti-cap-module-host/src/main/java/com/ash/drishtiplatform/framework/server/modules/ModuleTraffic.java : Thread.sleep x1
+capabilities/drishti-cap-module-host/src/main/java/com/ash/drishtiplatform/framework/server/modules/host/ModuleExecutorsImpl.java : scheduled executor x1
+capabilities/drishti-cap-pivot/src/main/java/com/ash/drishtiplatform/framework/server/flight/LakeFlightForm.java : Thread.sleep x1
+capabilities/drishti-cap-pivot/src/main/java/com/ash/drishtiplatform/framework/server/pivot/PivotLiveConfiguration.java : fixed rate or delay x1
+capabilities/drishti-cap-pivot/src/main/java/com/ash/drishtiplatform/framework/server/pivot/PivotLiveConfiguration.java : scheduled executor x1
+capabilities/drishti-cap-pivot/src/main/java/com/ash/drishtiplatform/framework/server/pivot/PivotScaleConfiguration.java : fixed rate or delay x1
+capabilities/drishti-cap-pivot/src/main/java/com/ash/drishtiplatform/framework/server/pivot/PivotScaleConfiguration.java : scheduled executor x1
+compute/drishti-compute/src/main/java/com/ash/drishtiplatform/framework/compute/ComputeService.java : Thread.sleep x1
+compute/drishti-compute/src/main/java/com/ash/drishtiplatform/framework/compute/reactive/Triggers.java : fixed rate or delay x1
+compute/drishti-compute/src/main/java/com/ash/drishtiplatform/framework/compute/reactive/samples/VectorSumEngine.java : Thread.sleep x1
+compute/drishti-rachana/src/main/java/com/ash/drishtiplatform/framework/rachana/SutraRegistry.java : Thread.sleep x1
+compute/drishti-tables/src/main/java/com/ash/drishtiplatform/framework/tables/materialize/FileSwap.java : Thread.sleep x1
+examples/connector/src/main/java/com/ash/drishtiplatform/framework/examples/dayfolder/DayFolderSourcePlugin.java : fixed rate or delay x1
+kernel/drishti-common/src/main/java/com/ash/drishtiplatform/framework/common/lifecycle/LifecycleMachine.java : Thread.sleep x1
+kernel/drishti-common/src/main/java/com/ash/drishtiplatform/framework/common/pool/ResourcePool.java : fixed rate or delay x1
+kernel/drishti-common/src/main/java/com/ash/drishtiplatform/framework/common/pool/ResourcePool.java : scheduled executor x1
+kernel/drishti-common/src/main/java/com/ash/drishtiplatform/framework/common/support/IdMapFolder.java : fixed rate or delay x1
+kernel/drishti-common/src/main/java/com/ash/drishtiplatform/framework/diskcache/DiskCache.java : fixed rate or delay x1
+kernel/drishti-common/src/main/java/com/ash/drishtiplatform/framework/messaging/MessageStateSource.java : Thread.sleep x1
+kernel/drishti-common/src/main/java/com/ash/drishtiplatform/framework/messaging/MessageStateSource.java : fixed rate or delay x1
+kernel/drishti-engine-host/src/main/java/com/ash/drishtiplatform/framework/enginehost/EngineHost.java : Thread.sleep x1
+kernel/drishti-engine-host/src/main/java/com/ash/drishtiplatform/framework/enginehost/EngineHost.java : fixed rate or delay x3
+kernel/drishti-engine-host/src/main/java/com/ash/drishtiplatform/framework/enginehost/EngineHost.java : scheduled executor x1
+kernel/drishti-engine-host/src/main/java/com/ash/drishtiplatform/framework/enginehost/HostedEngine.java : Thread.sleep x1
+kernel/drishti-engine/src/main/java/com/ash/drishtiplatform/framework/engine/EngineConfiguration.java : scheduled executor x1
+kernel/drishti-engine/src/main/java/com/ash/drishtiplatform/framework/engine/source/ConnectionProbe.java : scheduled executor x2
+kernel/drishti-engine/src/main/java/com/ash/drishtiplatform/framework/engine/source/SourceRegistry.java : Thread.sleep x1
+kernel/drishti-engine/src/main/java/com/ash/drishtiplatform/framework/engine/source/SourceRegistry.java : fixed rate or delay x1
+kernel/drishti-engine/src/main/java/com/ash/drishtiplatform/framework/engine/source/SourceRegistry.java : scheduled executor x1
+kernel/drishti-engine/src/main/java/com/ash/drishtiplatform/framework/engine/source/derived/DerivedSourcePlugin.java : Thread.sleep x2
+kernel/drishti-identity/src/main/java/com/ash/drishtiplatform/framework/identity/AccessLog.java : fixed rate or delay x1
+kernel/drishti-identity/src/main/java/com/ash/drishtiplatform/framework/identity/AccessLog.java : scheduled executor x1
+kernel/drishti-identity/src/main/java/com/ash/drishtiplatform/framework/identity/IdentityConfiguration.java : fixed rate or delay x1
+kernel/drishti-identity/src/main/java/com/ash/drishtiplatform/framework/identity/IdentityConfiguration.java : scheduled executor x1
+kernel/drishti-identity/src/main/java/com/ash/drishtiplatform/framework/identity/IdentityDatabase.java : Thread.sleep x1
+kernel/drishti-identity/src/main/java/com/ash/drishtiplatform/framework/identity/content/ContentWatch.java : Thread.sleep x1
+kernel/drishti-identity/src/main/java/com/ash/drishtiplatform/framework/identity/content/FileContentStore.java : Thread.sleep x1
+kernel/drishti-module-runtime/src/main/java/com/ash/drishtiplatform/framework/module/conformance/ModuleConformance.java : scheduled executor x1
+kernel/drishti-module-runtime/src/main/java/com/ash/drishtiplatform/framework/module/runtime/LeakCheck.java : Thread.sleep x1
+kernel/drishti-registry/src/main/java/com/ash/drishtiplatform/framework/registry/AccessStore.java : fixed rate or delay x1
+kernel/drishti-registry/src/main/java/com/ash/drishtiplatform/framework/registry/AccessStore.java : scheduled executor x1
+kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/Restarter.java : Thread.sleep x1
+plugins/drishti-connectors/src/main/java/com/ash/drishtiplatform/framework/plugin/demo/DemoSourcePlugin.java : fixed rate or delay x1
+plugins/drishti-connectors/src/main/java/com/ash/drishtiplatform/framework/plugin/feeds/FeedSourcePlugin.java : fixed rate or delay x1
+plugins/drishti-connectors/src/main/java/com/ash/drishtiplatform/framework/plugin/file/FileSourcePlugin.java : fixed rate or delay x1
+plugins/drishti-plugin-activemq/src/main/java/com/ash/drishtiplatform/framework/plugin/activemq/ActiveMqSourcePlugin.java : Thread.sleep x1
+plugins/drishti-plugin-cassandra/src/main/java/com/ash/drishtiplatform/framework/plugin/cassandra/CassandraSourcePlugin.java : fixed rate or delay x1
+plugins/drishti-plugin-duckdb/src/main/java/com/ash/drishtiplatform/framework/plugin/duckdb/DuckDbSourcePlugin.java : fixed rate or delay x1
+plugins/drishti-plugin-iceberg-external/src/main/java/com/ash/drishtiplatform/framework/plugin/icebergext/IcebergExternalPlugin.java : fixed rate or delay x1
+plugins/drishti-plugin-iceberg-external/src/main/java/com/ash/drishtiplatform/framework/plugin/icebergext/StarterSchemas.java : scheduled executor x1
+plugins/drishti-plugin-jdbc/src/main/java/com/ash/drishtiplatform/framework/plugin/jdbc/JdbcSourcePlugin.java : fixed rate or delay x1
+plugins/drishti-plugin-kafka/src/main/java/com/ash/drishtiplatform/framework/plugin/kafka/KafkaSourcePlugin.java : Thread.sleep x1
+plugins/drishti-plugin-lake/src/main/java/com/ash/drishtiplatform/framework/plugin/lake/LakeSourcePlugin.java : fixed rate or delay x2
+plugins/drishti-plugin-lake/src/main/java/com/ash/drishtiplatform/framework/plugin/lake/VectorBatches.java : parkNanos x1
+plugins/drishti-plugin-mongodb/src/main/java/com/ash/drishtiplatform/framework/plugin/mongodb/MongoSourcePlugin.java : fixed rate or delay x2
+plugins/drishti-plugin-rabbitmq/src/main/java/com/ash/drishtiplatform/framework/plugin/rabbitmq/RabbitMqSourcePlugin.java : Thread.sleep x1
+plugins/drishti-plugin-redis/src/main/java/com/ash/drishtiplatform/framework/plugin/redis/FailFast.java : Thread.sleep x1
+plugins/drishti-plugin-redis/src/main/java/com/ash/drishtiplatform/framework/plugin/redis/RedisLoadJournal.java : fixed rate or delay x1
+plugins/drishti-plugin-redis/src/main/java/com/ash/drishtiplatform/framework/plugin/redis/RedisLoadJournal.java : scheduled executor x1
+plugins/drishti-plugin-redis/src/main/java/com/ash/drishtiplatform/framework/plugin/redis/RedisSourcePlugin.java : fixed rate or delay x2
+plugins/drishti-plugin-s3/src/main/java/com/ash/drishtiplatform/framework/plugin/s3/S3SourcePlugin.java : fixed rate or delay x1

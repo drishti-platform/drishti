@@ -47,9 +47,6 @@ import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Tags;
 import java.nio.file.Path;
 import java.time.Duration;
-import java.time.Instant;
-import java.time.ZoneId;
-import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -67,7 +64,6 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.event.EventListener;
 import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.MapPropertySource;
-import org.springframework.scheduling.support.CronExpression;
 
 /**
  * Drishti hosts engines (docs/architecture/ENGINES_IN_DRISHTI.md): the {@link EngineHost} built over the server's router, access rules,
@@ -218,7 +214,7 @@ public class EngineHostConfiguration {
             ObjectProvider<AuditLog> audit, ObjectProvider<EngineRegistry> registry,
             ObjectProvider<com.ash.drishtiplatform.framework.server.caches.MemoryBudget> memory, com.ash.drishtiplatform.framework.common.support.WorkerCap workerCap,
             ObjectProvider<com.ash.drishtiplatform.framework.server.disk.DiskBudget> disk, ObjectProvider<com.ash.drishtiplatform.framework.server.net.NetService> net,
-            ObjectProvider<com.ash.drishtiplatform.api.kernel.quality.Quality> quality) {
+            ObjectProvider<com.ash.drishtiplatform.api.kernel.quality.Quality> quality, ObjectProvider<com.ash.drishtiplatform.framework.jobs.JobService> jobs) {
         Path home = Roots.home();
         Path config = Path.of(env.getProperty(Roots.SITE, Roots.site()));     // the site folder: the engines' files and the licence (never the release)
         Path data = Path.of(env.getProperty("drishti.data.dir", Roots.data()));
@@ -233,7 +229,7 @@ public class EngineHostConfiguration {
         EngineHost.Ports ports = new EngineHost.Ports(new RouterKindData(router, Duration.ofSeconds(env.getProperty("drishti.engine-lib.read-seconds",
                 Long.class, 60L)), vectorReads(env.getProperty("drishti.engine-lib.read-decoders", Integer.class, 0)), RouterKindData.contractsOf(packs)), KindContracts.of(manifests), PackUses.of(manifests), new ElWhere(), outputs, auditor, VISIBILITY_RULES,
                 env::resolvePlaceholders, id -> catalogue.get(id).isPresent() || builtIn(registry.getIfAvailable(), id),
-                EngineHostConfiguration::nextCron,
+                new EngineScheduleJobs(jobs::getIfAvailable),
                 (id, file) -> env.getProperty("drishti.engines." + id + ".enabled", Boolean.class, file),   // the ledger above the file: the one precedence
                 workerSupervisor);
         EngineHost host = new EngineHost(settings, EngineHost.class.getClassLoader(), ports);
@@ -349,11 +345,6 @@ public class EngineHostConfiguration {
     static com.ash.drishtiplatform.framework.common.support.VectorReads.Options vectorReads(int decoders) {
         int n = decoders > 0 ? decoders : Math.max(1, Math.min(8, Runtime.getRuntime().availableProcessors()));
         return new com.ash.drishtiplatform.framework.common.support.VectorReads.Options(n, n * READ_BUFFER_MB_PER_DECODER << 20);
-    }
-
-    static Instant nextCron(String cron, String zone, Instant now) {
-        ZonedDateTime next = CronExpression.parse(cron).next(ZonedDateTime.ofInstant(now, ZoneId.of(zone)));
-        return next == null ? null : next.toInstant();
     }
 
     /**

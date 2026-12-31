@@ -1261,7 +1261,8 @@ and everywhere else
 Your role may show you part of a kind's records, for example one vendor's tasks. The page of such a record says so at the top. Pages, search and
 lists work as usual and show what you may see; a record outside your part reads as one that does not exist. The raw JSON, history and comparison, impact, exports
 of the whole page and subscriptions, the Data page, the pivot over the kind, Calc, alerts on a field, comments, shares and changes are not available to you for that kind, and say so when asked.
-A published table or a BI dataset over the kind follows its own rules. What decides this: [KERNEL_AND_MODULES.md section 19.10](../architecture/KERNEL_AND_MODULES.md#1910-row-rules).
+A published table or a BI dataset over the kind follows its own rules; one without rules shows you no rows unless it is declared open to
+every reader (`rows: open`). What decides this: [KERNEL_AND_MODULES.md section 19.10](../architecture/KERNEL_AND_MODULES.md#1910-row-rules).
 
 ### Masked fields
 

@@ -118,8 +118,15 @@ public final class EditRuntime implements AutoCloseable {
         });
     }
 
-    /** Starts what this node runs: its lanes and their workers, the outbox, the follower of an edit primary, retention. */
-    public void start() {
+    /** The edit-log retention's job (Drishti Jobs). */
+    public static final String RETENTION_JOB = "host/edit-log-retention";
+    private volatile AutoCloseable retentionJob;
+
+    /**
+     * Starts what this node runs: its lanes and their workers, the outbox, the follower of an edit primary, and the edit-log retention as the
+     * job {@value #RETENTION_JOB} of the node's scheduler (a minute after the start, then a day after each run).
+     */
+    public void start(com.ash.drishtiplatform.framework.jobs.JobService jobs) {
         if (!settings.enabled()) {
             LOG.info("write-back: off ({}); every page reads as before", settings.origin());
             return;
@@ -152,7 +159,9 @@ public final class EditRuntime implements AutoCloseable {
                 throw new DrishtiException(ErrorCode.EDIT_PAUSED, plan.why() + ". Reading is not affected.");
             });
         }
-        chores.scheduleWithFixedDelay(this::retention, 1, 24 * 60, TimeUnit.MINUTES);
+        if (jobs != null) {
+            retentionJob = jobs.everyOnEachNode(RETENTION_JOB, "Write-back: edit-log retention", Duration.ofDays(1), Duration.ofMinutes(1), this::retention);
+        }
         if (plan.mode() == EditCluster.Mode.SHARED) {
             chores.scheduleWithFixedDelay(records::forgetAll, 30, 30, TimeUnit.SECONDS);   // a missed broadcast heals within 30 s
         }
@@ -442,6 +451,14 @@ public final class EditRuntime implements AutoCloseable {
 
     @Override
     public void close() {
+        AutoCloseable j = retentionJob;
+        if (j != null) {
+            try {
+                j.close();
+            } catch (Exception e) {
+                LOG.debug("write-back retention job: {}", e.toString());
+            }
+        }
         chores.shutdownNow();
         Outbox o = outbox;
         if (o != null) {

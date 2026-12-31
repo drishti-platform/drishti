@@ -31,7 +31,7 @@
 .dg-sutra-h { padding: var(--d-sp-6) var(--d-sp-10); border-bottom: 1px solid var(--d-border); font-family: var(--d-font-mono); font-size: var(--d-fs-11); letter-spacing: 0.06em; text-transform: uppercase; color: var(--d-accent-strong); }
 .dg-sutra-h span { margin-left: var(--d-sp-10); color: var(--d-muted); text-transform: none; letter-spacing: 0; }
 .dg-sutra-b { padding: var(--d-sp-10) var(--d-sp-12); }
-.dg-failed, .dg-gone { padding: var(--d-sp-10) var(--d-sp-12); border: 1px solid var(--d-border); border-radius: var(--d-radius-4); background: var(--d-surface); color: var(--d-ink); }
+.dg-failed, .dg-gone, .dg-done { padding: var(--d-sp-10) var(--d-sp-12); border: 1px solid var(--d-border); border-radius: var(--d-radius-4); background: var(--d-surface); color: var(--d-ink); }
 .dg-raw-table { margin-bottom: var(--d-sp-16); }
 .dg-raw-table h2 { font-size: var(--d-fs-13); margin: 0 0 var(--d-sp-6); font-family: var(--d-font-mono); }
 .dg-raw-note { color: var(--d-muted); font-size: var(--d-fs-12); }

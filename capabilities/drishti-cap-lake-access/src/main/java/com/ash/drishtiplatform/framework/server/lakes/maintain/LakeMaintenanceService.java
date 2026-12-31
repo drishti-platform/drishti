@@ -30,7 +30,9 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import com.ash.drishtiplatform.framework.jobs.schedule.Schedules;
 import java.time.Duration;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -39,8 +41,6 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -96,8 +96,10 @@ public final class LakeMaintenanceService {
         t.setDaemon(true);
         return t;
     });
-    private ScheduledExecutorService ticker;
     private volatile boolean told;
+    private com.ash.drishtiplatform.framework.jobs.JobService jobs;
+    /** The timed schedules' jobs registered here: job id to the text, zone and seed they were registered with. */
+    private final Map<String, String> timed = new LinkedHashMap<>();
 
     /**
      * @param data the data folder ({@code drishti.data.dir}): the YAML, history and work files live under {@code <data>/lakes}
@@ -145,6 +147,19 @@ public final class LakeMaintenanceService {
     /** Tables with owner and settings, schedules, the last 50 history entries and the runs going now. */
     public Map<String, Object> overview() {
         Map<String, Object> o = new LinkedHashMap<>(call("overview", Map.of("figures", tables.figures(), "roots", roots())));
+        ZoneId zone = zone(o.get("zone"));
+        if (o.get("schedules") instanceof List<?> list) {
+            List<Map<String, Object>> withWords = new ArrayList<>();
+            for (Object x : list) {
+                @SuppressWarnings("unchecked")
+                Map<String, Object> sch = new LinkedHashMap<>((Map<String, Object>) x);
+                String when = str(sch.get("when"));
+                sch.put("friendly", LakeSchedules.friendly(when == null ? "" : when));
+                sch.put("next", next(when, Boolean.TRUE.equals(sch.get("paused")), zone));
+                withWords.add(sch);
+            }
+            o.put("schedules", withWords);
+        }
         List<Map<String, Object>> running = new ArrayList<>();
         synchronized (guard) {
             runs.values().stream().filter(r -> !r.finished).forEach(r -> running.add(view(r)));
@@ -170,7 +185,37 @@ public final class LakeMaintenanceService {
         req.put("by", by.user());
         req.put("roles", by.roles());
         req.put("roots", roots());
-        return call("schedule-add", req);
+        try {
+            req.put("when", LakeSchedules.when(body == null ? Map.of() : body));
+        } catch (IllegalArgumentException e) {
+            req.put("whenError", e.getMessage());                    // said after the tables and the name are checked, as always
+        }
+        Map<String, Object> added = new LinkedHashMap<>(call("schedule-add", req));
+        added.put("friendly", LakeSchedules.friendly(String.valueOf(added.get("when"))));
+        return added;
+    }
+
+    /** When a timed schedule fires next ({@code Tue 2027-03-02 02:30} in the schedule zone); null for after-build, paused or a text that does not read. */
+    static String next(String when, boolean paused, ZoneId zone) {
+        if (when == null || when.isBlank() || when.equals(LakeSchedules.AFTER_BUILD) || paused) {
+            return null;
+        }
+        try {
+            java.time.ZonedDateTime n = Schedules.classic(when).next(java.time.ZonedDateTime.now(zone), zone, null);
+            return n == null ? null : n.format(SHOWN);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    private static final java.time.format.DateTimeFormatter SHOWN = java.time.format.DateTimeFormatter.ofPattern("EEE yyyy-MM-dd HH:mm", java.util.Locale.ENGLISH);
+
+    private static ZoneId zone(Object name) {
+        try {
+            return name == null ? ZoneId.of("America/New_York") : ZoneId.of(String.valueOf(name));
+        } catch (java.time.DateTimeException e) {
+            return ZoneId.of("America/New_York");
+        }
     }
 
     /** Pauses or resumes a schedule ({@code root, name, paused}). */
@@ -370,27 +415,48 @@ public final class LakeMaintenanceService {
 
     // ------------------------------------------------------------------------------------------------------------------ schedules
 
-    /** Starts the schedule tick (every {@value #TICK_SECONDS} seconds). */
-    public synchronized void start() {
-        if (ticker == null) {
-            ticker = Executors.newSingleThreadScheduledExecutor(r -> {
-                Thread t = new Thread(r, "lake-maintenance-schedules");
-                t.setDaemon(true);
-                return t;
-            });
-            ticker.scheduleWithFixedDelay(this::tick, TICK_SECONDS, TICK_SECONDS, TimeUnit.SECONDS);
+    /** The look at the schedules (Drishti Jobs): after-build runs and the timed schedules' jobs, on the node that owns the schedules. */
+    public static final String LOOK_JOB = "host/lake-maintenance-schedules";
+
+    /**
+     * Puts the schedules on the node's scheduler: every {@value #TICK_SECONDS} seconds, on the node that owns them, a look ({@link
+     * #LOOK_JOB}) starts the after-build runs due and keeps a job per timed schedule ({@code host/lake-maintenance-<name>}) in step with the
+     * file. A timed job fires at the schedule's cron time in the schedule zone; a time missed while no node ran it is caught up once at the
+     * next start ("catch-up"); a lake with a run going waits {@value #TICK_SECONDS} seconds and tries again. With no scheduler nothing runs on a schedule.
+     */
+    public synchronized void scheduleOn(com.ash.drishtiplatform.framework.jobs.JobService jobs, String owner) {
+        if (jobs == null) {
+            LOG.info("lake maintenance: no scheduler on this server, so no schedule runs here");
+            return;
         }
+        this.jobs = jobs;
+        Duration every = Duration.ofSeconds(TICK_SECONDS);
+        jobs.register(com.ash.drishtiplatform.api.kernel.preview.JobDefinition.hostChore(LOOK_JOB, "Lake maintenance: the schedules due",
+                com.ash.drishtiplatform.api.kernel.preview.JobSchedule.every(every, every, false),
+                com.ash.drishtiplatform.api.kernel.preview.JobDefinition.Target.host("lake-maintenance"),
+                com.ash.drishtiplatform.api.kernel.preview.JobDefinition.Where.CLUSTER_ONCE).ownedBy(owner), ctx -> {
+                    List<Map<String, Object>> started = tick();
+                    return com.ash.drishtiplatform.api.kernel.preview.JobResult.ok(started.size() + " after-build runs started");
+                });
+        this.owner = owner;
     }
 
-    /** Ends the tick and the run threads (the server's shutdown); a child already started ends on its own limit. */
+    private String owner;
+
+    /** Ends the schedules' jobs and the run threads (the server's shutdown); a child already started ends on its own limit. */
     public synchronized void stop() {
-        if (ticker != null) {
-            ticker.shutdownNow();
+        if (jobs != null) {
+            jobs.remove(LOOK_JOB);
+            timed.keySet().forEach(jobs::remove);
+            timed.clear();
         }
         pool.shutdownNow();
     }
 
-    /** One tick: the schedules due now run, once, on the node that owns them. A failing tick is logged once and the next one tries again. */
+    /**
+     * One look: the after-build schedules due now run, once; the timed schedules' jobs follow the file (a new one is registered, a changed one
+     * replaced, a paused or removed one goes). A failing look is logged once and the next one tries again.
+     */
     @SuppressWarnings("unchecked")
     public List<Map<String, Object>> tick() {
         List<Map<String, Object>> started = new ArrayList<>();
@@ -398,14 +464,12 @@ public final class LakeMaintenanceService {
             if (!scheduleOwner.getAsBoolean() || roots().isEmpty()) {
                 return started;
             }
-            Set<String> busy = new TreeSet<>();
-            synchronized (guard) {
-                runs.values().stream().filter(r -> !r.finished).forEach(r -> busy.addAll(r.selection.keySet()));
-            }
+            Set<String> busy = busyRoots();
             Map<String, Object> req = new LinkedHashMap<>();
             req.put("roots", roots());
             req.put("busy", List.copyOf(busy));
-            for (Object o : (List<Object>) call("due", req).getOrDefault("due", List.of())) {
+            Map<String, Object> answer = call("due", req);
+            for (Object o : (List<Object>) answer.getOrDefault("due", List.of())) {
                 Map<String, Object> d = (Map<String, Object>) o;
                 Principal by = new Principal(String.valueOf(d.get("by")), (List<String>) d.getOrDefault("roles", List.of("admin")));
                 try {
@@ -414,16 +478,101 @@ public final class LakeMaintenanceService {
                     LOG.warn("lake maintenance: schedule {} could not start: {}", d.get("schedule"), e.getMessage());
                 }
             }
+            follow((List<Map<String, Object>>) answer.getOrDefault("timed", List.of()), zone(answer.get("zone")));
             told = false;
         } catch (DrishtiException e) {
-            if (!told) {                                                      // no tools folder, no Python, a broken file: said once, not every tick
+            if (!told) {                                                      // no tools folder, no Python, a broken file: said once, not every look
                 LOG.warn("lake maintenance schedules: {}", e.getMessage());
                 told = true;
             }
         } catch (RuntimeException e) {
-            LOG.warn("lake maintenance schedules: a tick failed", e);
+            LOG.warn("lake maintenance schedules: a look failed", e);
         }
         return started;
+    }
+
+    private Set<String> busyRoots() {
+        Set<String> busy = new TreeSet<>();
+        synchronized (guard) {
+            runs.values().stream().filter(r -> !r.finished).forEach(r -> busy.addAll(r.selection.keySet()));
+        }
+        return busy;
+    }
+
+    /** The job id of a timed schedule of a lake root. */
+    static String jobId(String root, String name) {
+        return "host/lake-maintenance-" + com.ash.drishtiplatform.api.kernel.preview.JobDefinition.idPart(name + "-" + Integer.toHexString(root.hashCode()));
+    }
+
+    /** Keeps a job per timed schedule in step with the file's list ({@code root, name, when, since}). */
+    private synchronized void follow(List<Map<String, Object>> list, ZoneId zone) {
+        if (jobs == null) {
+            return;
+        }
+        Map<String, String> seen = new LinkedHashMap<>();
+        for (Map<String, Object> t : list) {
+            String root = String.valueOf(t.get("root"));
+            String name = String.valueOf(t.get("name"));
+            String when = String.valueOf(t.get("when"));
+            String id = jobId(root, name);
+            String sig = when + "|" + zone;
+            seen.put(id, sig);
+            if (sig.equals(timed.get(id))) {
+                continue;
+            }
+            Schedules.Classic schedule;
+            try {
+                schedule = Schedules.classic(when);
+            } catch (IllegalArgumentException e) {
+                LOG.warn("lake maintenance: schedule {} has a time that does not read ({}): it does not run", name, e.getMessage());
+                continue;
+            }
+            if (!timed.containsKey(id) && t.get("since") != null) {
+                try {
+                    jobs.seedLastFired(id, java.time.OffsetDateTime.parse(String.valueOf(t.get("since"))).toInstant());
+                } catch (java.time.DateTimeException e) {
+                    LOG.debug("lake maintenance: schedule {} has no last run to catch up from: {}", name, e.getMessage());
+                }
+            }
+            jobs.register(com.ash.drishtiplatform.api.kernel.preview.JobDefinition.hostChore(id, "Lake maintenance: " + name,
+                    com.ash.drishtiplatform.api.kernel.preview.JobSchedule.at(when, zone),
+                    com.ash.drishtiplatform.api.kernel.preview.JobDefinition.Target.host("lake-maintenance"),
+                    com.ash.drishtiplatform.api.kernel.preview.JobDefinition.Where.CLUSTER_ONCE).ownedBy(owner)
+                    .misfire(com.ash.drishtiplatform.api.kernel.preview.JobDefinition.Misfire.RUN_ONCE, null),
+                    ctx -> fire(root, name, "catch-up".equals(ctx.trigger()) ? "catch-up: the run due "
+                            + ctx.scheduledFor().atZone(zone).format(SHOWN) + " was missed while nothing was running; run once at start" : null), schedule);
+            timed.put(id, sig);
+        }
+        for (String id : List.copyOf(timed.keySet())) {
+            if (!seen.containsKey(id)) {
+                jobs.remove(id);
+                timed.remove(id);
+            }
+        }
+    }
+
+    /** A timed schedule's fire: the run starts now, or, while a run of its lake is going, every {@value #TICK_SECONDS} seconds until it can. */
+    @SuppressWarnings("unchecked")
+    com.ash.drishtiplatform.api.kernel.preview.JobResult fire(String root, String name, String note) {
+        if (busyRoots().contains(root)) {
+            com.ash.drishtiplatform.framework.jobs.JobService j = jobs;
+            if (j != null) {
+                j.later(Duration.ofSeconds(TICK_SECONDS), "lake maintenance " + name, () -> fire(root, name, note));
+            }
+            return com.ash.drishtiplatform.api.kernel.preview.JobResult.ok("waits for the run going on this lake");
+        }
+        Map<String, Object> req = new LinkedHashMap<>();
+        req.put("roots", roots());
+        req.put("root", root);
+        req.put("name", name);
+        Map<String, Object> answer = call("fire", req);
+        if (!(answer.get("fire") instanceof Map<?, ?> f)) {
+            return com.ash.drishtiplatform.api.kernel.preview.JobResult.skipped(String.valueOf(answer.get("why")));
+        }
+        Map<String, Object> d = (Map<String, Object>) f;
+        Principal by = new Principal(String.valueOf(d.get("by")), (List<String>) d.getOrDefault("roles", List.of("admin")));
+        Map<String, Object> run = start(Map.of("tables", Map.of(String.valueOf(d.get("root")), d.get("tables"))), by, name, note);
+        return com.ash.drishtiplatform.api.kernel.preview.JobResult.ok("run " + run.get("id") + " started");
     }
 
     // ------------------------------------------------------------------------------------------------------------------ the tools

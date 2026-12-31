@@ -16,22 +16,22 @@
 # The Help listing of the documents copied beside this file: the console's Help library reads it (core/guides.py).
 product: lake
 repo: drishti-lake
-pin: v0.11.2
+pin: v0.11.3
 sections:
 - id: build-modules
   groups:
   - title: Lake
     guides:
     - slug: lake-guide
-      doc: products/lake/v0.11.2/docs/GUIDE.md
+      doc: products/lake/v0.11.3/docs/GUIDE.md
       title: 'Lake: Guide'
       domain: core
     - slug: lake-postgres
-      doc: products/lake/v0.11.2/docs/POSTGRES.md
+      doc: products/lake/v0.11.3/docs/POSTGRES.md
       title: Reading a Drishti lake from PostgreSQL (pg_duckdb)
       domain: core
     - slug: lake-tck
-      doc: products/lake/v0.11.2/docs/TCK.md
+      doc: products/lake/v0.11.3/docs/TCK.md
       title: 'Lake: The parity kit (TCK): for backend authors and maintainers'
       domain: core
 downloads: []

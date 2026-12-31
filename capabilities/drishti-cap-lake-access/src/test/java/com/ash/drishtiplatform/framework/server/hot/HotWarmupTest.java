@@ -39,8 +39,6 @@ import java.util.Map;
 import java.util.OptionalInt;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledFuture;
-import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Tag;
@@ -54,20 +52,19 @@ class HotWarmupTest {
     static final ZoneId NY = ZoneId.of("America/New_York");
     static final LocalDate D0 = LocalDate.of(2026, 12, 16);
 
-    /** Captures what is scheduled instead of waiting for it. */
-    static final class Capture extends ScheduledThreadPoolExecutor {
-        final List<Long> delays = new ArrayList<>();
-        final List<Runnable> jobs = new ArrayList<>();
-
-        Capture() {
-            super(1);
-        }
+    /** Captures the clock trigger the warm-up arms instead of waiting for it. */
+    static final class Capture implements HotWarmup.DailyClock {
+        final List<String> lines = new ArrayList<>();
+        final List<ZoneId> zones = new ArrayList<>();
+        final List<Runnable> fires = new ArrayList<>();
+        int stopped;
 
         @Override
-        public ScheduledFuture<?> schedule(Runnable r, long delay, TimeUnit unit) {
-            delays.add(unit.toSeconds(delay));
-            jobs.add(r);
-            return null;
+        public AutoCloseable at(String cronLine, ZoneId zone, Runnable fire) {
+            lines.add(cronLine);
+            zones.add(zone);
+            fires.add(fire);
+            return () -> stopped++;
         }
     }
 
@@ -107,7 +104,6 @@ class HotWarmupTest {
     @AfterEach
     void tearDown() {
         pool.shutdownNow();
-        capture.shutdownNow();
     }
 
     HotMemoryService service(Instant now, Map<String, String> settings, boolean warmAtStart) throws IOException {
@@ -129,30 +125,40 @@ class HotWarmupTest {
         return java.time.LocalDateTime.parse(local).atZone(NY).toInstant();
     }
 
-    @Test
-    void nextRunIsTodayBeforeTheTimeTomorrowAfterItAndSurvivesTheClockChange() {
-        LocalTime six = LocalTime.of(6, 0);
-        assertThat(HotWarmup.nextRun(ZonedDateTime.of(2026, 12, 17, 5, 0, 0, 0, NY), six)).isEqualTo(ZonedDateTime.of(2026, 12, 17, 6, 0, 0, 0, NY));
-        assertThat(HotWarmup.nextRun(ZonedDateTime.of(2026, 12, 17, 6, 0, 0, 0, NY), six)).isEqualTo(ZonedDateTime.of(2026, 12, 18, 6, 0, 0, 0, NY));
-        // the night the clocks go forward (2026-03-08, 02:00 does not exist): 02:30 runs at the first valid time that day, never skipped
-        ZonedDateTime n = HotWarmup.nextRun(ZonedDateTime.of(2026, 3, 8, 0, 30, 0, 0, NY), LocalTime.of(2, 30));
-        assertThat(n.toLocalDate()).isEqualTo(LocalDate.of(2026, 3, 8));
-        assertThat(n.isAfter(ZonedDateTime.of(2026, 3, 8, 0, 30, 0, 0, NY))).isTrue();
+    /** The next fire of the armed line after {@code after}, as the node's scheduler reads it. */
+    private static ZonedDateTime next(String line, ZonedDateTime after) {
+        return com.ash.drishtiplatform.framework.jobs.schedule.Schedules.cron(line).next(after, after.getZone(), null);
     }
 
     @Test
-    void theClockTriggerWaitsForTheTimeInTheBusinessZonePlusTheJitterThenRearms() throws Exception {
+    void theClockFiresTodayBeforeTheTimeTomorrowAfterItAndOnceOnTheDayClocksGoForward() {
+        String six = HotWarmup.cronLine(LocalTime.of(6, 0), 0);
+        // as the warm-up's own timer gave them (now.with(at), else tomorrow), written down from it
+        assertThat(next(six, ZonedDateTime.of(2026, 12, 17, 5, 0, 0, 0, NY))).isEqualTo(ZonedDateTime.of(2026, 12, 17, 6, 0, 0, 0, NY));
+        assertThat(next(six, ZonedDateTime.of(2026, 12, 17, 6, 0, 0, 0, NY))).isEqualTo(ZonedDateTime.of(2026, 12, 18, 6, 0, 0, 0, NY));
+        // the night the clocks go forward (2026-03-08, 02:00 to 03:00): 02:30 runs that day, shifted by the gap (03:30 EDT), never skipped
+        assertThat(next(HotWarmup.cronLine(LocalTime.of(2, 30), 0), ZonedDateTime.of(2026, 3, 8, 0, 30, 0, 0, NY)).toInstant())
+                .isEqualTo(java.time.Instant.parse("2026-03-08T07:30:00Z"));
+        // the node's delay is in the line's seconds
+        assertThat(HotWarmup.cronLine(LocalTime.of(6, 0), 17)).isEqualTo("17 0 6 * * *");
+    }
+
+    @Test
+    void theClockTriggerIsTheTimeInTheBusinessZonePlusTheNodesDelayAndEachFireWarms() throws Exception {
         Instant now = ny("2026-12-17T05:00:00");
         HotMemoryService s = service(now, Map.of(), false);
         java.util.concurrent.atomic.AtomicReference<Instant> t = new java.util.concurrent.atomic.AtomicReference<>(now);
         Clock moving = new Moving(t, ZoneOffset.UTC);
-        new HotWarmup(s, capture, moving, () -> NY, () -> 17).start();
-        assertThat(capture.delays).containsExactly(3600L + 17);          // one hour to 06:00 New York, plus the node's 17 s
+        HotWarmup w = new HotWarmup(s, capture, moving, () -> NY, () -> 17);
+        w.start();
+        assertThat(capture.lines).containsExactly("17 0 6 * * *");        // 06:00 New York plus the node's 17 s, every day
+        assertThat(capture.zones).containsExactly(NY);
+        assertThat(next(capture.lines.get(0), now.atZone(NY)).toInstant()).isEqualTo(now.plusSeconds(3600 + 17));
         t.set(now.plusSeconds(3600 + 17));                                // 06:00:17: the run fires
-        capture.jobs.get(0).run();                                        // warms 3 dates, arms the next day
+        capture.fires.get(0).run();                                       // warms 3 dates
         awaitEntries(s, 3);
-        assertThat(capture.delays).hasSize(2);
-        assertThat(capture.delays.get(1)).isEqualTo(24 * 3600L - 17 + 17);   // tomorrow 06:00 from 06:00:17, plus the jitter
+        w.stop();
+        assertThat(capture.stopped).isEqualTo(1);
     }
 
     @Test
@@ -235,7 +241,7 @@ class HotWarmupTest {
         HotMemoryService s = service(now, Map.of(), false);
         warmup(s, now, 0).start();
         builder.gate = new CountDownLatch(1);
-        var fired = java.util.concurrent.CompletableFuture.runAsync(capture.jobs.get(0));
+        var fired = java.util.concurrent.CompletableFuture.runAsync(capture.fires.get(0));
         try {
             fired.get(5, TimeUnit.SECONDS);                               // the timer's job ends although no date is built
             assertThat(s.status(HotFilter.ALL).entries()).isEmpty();

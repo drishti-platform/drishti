@@ -89,7 +89,16 @@ PIVOT <GO>                                     →  any table or measure as a pi
 
 ## Compatibility
 
-This is **Drishti**, the domain-free framework (its version is the `revision` in `.mvn/maven.config`; `pom.xml` carries the pins). It is built from products that live in their own
+This is **Drishti 2.9.11.i15** (release s15, tag `v2.9.11.i_15`). It goes with Drishti API 1.3.0, Rachana 1.12.0, Drishti Elements 5.1.0, Drishti Lake 0.11.3, Drishti Math 0.4.0,
+Drishti AI 0.10.3, Drishti Platform Engines 0.7.1 and, if you use it, Drishti Events 0.1.0. What is new for its reader:
+
+- **Every way into a module works from one table**: Home, View as, menus, words and `PLAY <measure>` (`drishti.py doors` opens each); a link the person may not open is drawn disabled, with the reason.
+- **A new Help centre front**, with search and `HELP <WORD>`.
+- **GenUI applications**: several pages kept as reviewed, versioned folders, checked by the server, with declared actions and code panels in their own sandbox site.
+- **Behaviour changes**: a person limited by a row rule no longer sees tables without row rules unless the table declares `rows: open`; a form's rules are checked at submit;
+  news and quotes are read from the lake that the feeds load (the server fetches none itself).
+
+It is the domain-free framework (its version is the `revision` in `.mvn/maven.config`; `pom.xml` carries the pins). It is built from products that live in their own
 repositories under [github.com/drishti-platform](https://github.com/drishti-platform): Rachana (the Sutra language), Drishti Elements (JavaScript libraries), Drishti Lake,
 Drishti Tools, Drishti Math (maths, statistics and frames), Drishti API (module API, engine API and kit, HTTP spec, Python SDK), Drishti AI (optional add-on: providers, guards, MCP client),
 Drishti Platform Engines and the GenUI sample. The index repository's

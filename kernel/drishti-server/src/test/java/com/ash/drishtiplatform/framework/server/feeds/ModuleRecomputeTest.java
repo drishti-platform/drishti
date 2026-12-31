@@ -225,10 +225,5 @@ class ModuleRecomputeTest {
         @Override
         public void audit(String actor, String action, String subject, String detail) {
         }
-
-        @Override
-        public Optional<Instant> nextCron(String cron, String zone, Instant after) {
-            return Optional.empty();
-        }
     }
 }

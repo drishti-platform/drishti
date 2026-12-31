@@ -136,7 +136,7 @@ public class ComputeConfiguration {
     public com.ash.drishtiplatform.framework.compute.functions.FunctionCatalogue functionCatalogue(com.ash.drishtiplatform.framework.compute.functions.PythonFunctions python,
             com.ash.drishtiplatform.framework.server.security.Entitlements entitlements, ObjectProvider<AuditLog> audit,
             com.ash.drishtiplatform.framework.packs.PackRegistry packs, ObjectProvider<com.ash.drishtiplatform.framework.enginehost.EngineHost> engines,
-            com.ash.drishtiplatform.framework.common.Scope scope) {
+            com.ash.drishtiplatform.framework.common.Scope scope, ObjectProvider<com.ash.drishtiplatform.framework.compute.functions.WebGet> web) {
         AuditLog log = audit.getIfAvailable();
         PackFunctionsWiring wiring = new PackFunctionsWiring(packs, python);
         com.ash.drishtiplatform.framework.compute.functions.FunctionGate gate = new FunctionsGate(new FunctionsGate.Rules(entitlements::isAdmin,
@@ -145,6 +145,10 @@ public class ComputeConfiguration {
         com.ash.drishtiplatform.framework.compute.functions.FunctionCatalogue catalogue = new com.ash.drishtiplatform.framework.compute.functions.FunctionCatalogue(gate);
         python.catalogue(catalogue);
         catalogue.add(wiring);
+        com.ash.drishtiplatform.framework.compute.functions.WebGet broker = web.getIfAvailable();
+        if (broker != null) {
+            catalogue.add(broker);                                     // host/web-get@1: the live lookup's one way out (LookupConfiguration)
+        }
         com.ash.drishtiplatform.framework.enginehost.EngineHost host = engines.getIfAvailable();
         if (host != null) {
             catalogue.add(EngineFunctionsSource.of(host));

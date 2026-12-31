@@ -2070,26 +2070,27 @@ public final class HostedEngine implements AutoCloseable {
     }
 
     /**
-     * A {@code schedule} trigger's asks, dispatched from the host's watch thread to a thread of this engine (review D3): a slow scheduled
-     * ask never stalls another engine's health poll or data-version look. A fire while the trigger's last asks still run is skipped.
+     * A {@code schedule} trigger's asks, run to their end on the caller's thread (the scheduler's run, never a thread of the host's, so a slow
+     * scheduled ask never stalls another engine's health poll or data-version look). Returns null when the asks ran, else why nothing ran: the
+     * engine is not running, or the trigger's last asks still run (this fire is skipped). An ask that does not answer throws.
      */
-    void fireSoon(Object trigger, List<String> asks) {
+    String fireScheduled(Object trigger, List<String> asks) throws EngineException {
         if (!"running".equals(state())) {
-            return;
+            return id + " is not running (" + state() + "): its scheduled asks did not run";
         }
         if (!firing.add(trigger)) {
             LOG.info("engine {}: the scheduled asks {} still run; this fire is skipped", id, asks);
-            return;
+            return "the scheduled asks " + asks + " of " + id + " still run";
         }
-        background("schedule", () -> {
-            try {
-                runAsks(asks, RequestClass.BATCH);
-            } catch (EngineException | RuntimeException e) {
-                LOG.warn("engines: {}'s scheduled asks {} did not answer: {}", id, asks, e.getMessage());
-            } finally {
-                firing.remove(trigger);
-            }
-        });
+        try {
+            runAsks(asks, RequestClass.BATCH);
+            return null;
+        } catch (EngineException | RuntimeException e) {
+            LOG.warn("engines: {}'s scheduled asks {} did not answer: {}", id, asks, e.getMessage());
+            throw e;
+        } finally {
+            firing.remove(trigger);
+        }
     }
 
     /** True from a start's preparation queued until it ended (it may wait for another engine's turn: {@link #preparingWords}). */

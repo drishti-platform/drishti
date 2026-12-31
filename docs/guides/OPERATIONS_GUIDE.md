@@ -2853,9 +2853,13 @@ lakes:
 
 **Schedules.** Tick tables (from one lake), open **Schedules**, name it, and choose **at a time** (tick days and pick the time; the cron text and its plain
 words, *Tue–Sat 02:30*, are written as you pick; or type cron, `*/30 * * * *`; in `schedule.zone`) or **after every build of the table** (whether from
-the page, the command line or cron). **Pause**, **Resume** and **Delete**. A run missed while the console was stopped runs **once** at its next start
-(*catch-up*). Schedules run **on the server**, one place only: it checks them every 30 seconds, and in a cluster the node that does is the first live
-node by name (when it stops, the next one takes over; one run, never two). There is no daemon and no console loop; a terminal or cron runs
+the page, the command line or cron). **Pause**, **Resume** and **Delete**. A run missed while the server was stopped runs **once** at its next start
+(*catch-up*). Schedules run **on the server**, one place only, as jobs of its scheduler (Drishti Jobs; `GET /api/v1/admin/jobs` lists them as
+`host/lake-maintenance-<name>`): a timed schedule fires at its cron time (classic five-field cron: weekday 0 or 7 is Sunday, day and month names, and a
+day matching either day-of-month or weekday when both are given). On the day clocks go forward a time in the skipped hour runs once, shifted by the
+gap, and a time in the repeated autumn hour runs once, at its first occurrence. Every 30 seconds the scheduler also looks for builds (*after every
+build*) and for changes to the file. In a cluster the node that runs them is the first live node by name (when it stops, the next one takes over;
+one run, never two); a lake with a run going waits and its schedule starts when that run ends. There is no daemon and no console loop; a terminal or cron runs
 `drishti.py lake maintain --once` for a single run, on the same file. A manual run runs on the node the console is connected to; a lake's lock
 keeps two nodes' runs apart. The state is `<data>/lakes/maintenance-schedule-state.json`:
 
@@ -3008,6 +3012,38 @@ The shipped example configuration is `deploy/lake-maintenance.yaml`. **The sched
 Rules for all of them: run as a service user that owns the lake or data folder; pass the server explicitly (`--server`, `--signal`); keep tokens in a
 file only that user reads (`--token-file`), never on the command line; send standard output to a log file or the journal; alert on a non-zero exit, and
 on `2` read the summary before re-running.
+
+### 16.6 The server's own clock: Drishti Jobs
+
+Everything the server does on a clock is a **job** of its one scheduler, Drishti Jobs: there is no other timer inside the server. Outside work keeps
+its outside clock: the lake build, `lake maintain --once`, data feeds (`feed run`) and backups stay with cron, systemd or the Task Scheduler (16.5).
+
+**What runs as a job** (`host/<name>`; a module's own jobs are `<module>/<name>`):
+
+| Job | What | Where in a cluster |
+|---|---|---|
+| `host/hot-tick`, `host/hot-keeper`, `host/hot-warmup` | hot memory: freshness every 30 s and the keeper (one at a time), the daily warm-up at `drishti.hot.warmup.at` plus a fixed per-node delay of 0–59 s, so nodes do not warm together (06:00 shows as, say, 06:00:37) | each node |
+| `host/reports-due`, `host/subscriptions-due` | scheduled reports and subscriptions | one node when the nodes share one PostgreSQL identity database, else each node |
+| `host/bi-refresh-due`, `host/bi-run-schedules`, `host/bi-run-sweep`, `host/bi-store-trim` | dataset refresh, scheduled runs, their sweep, the result store's trim | each node (scheduled runs claim each run in the store) |
+| `host/alerts`, `host/measure-snapshot` | alert evaluation, the home page's measure snapshots | each node |
+| `host/data-inbox`, `host/load-expectations` | the data inbox's cycles ([7.5](#75-the-data-inbox-its-folders-disk-and-retention)), the late-load check | each node (the inbox's owner loads) |
+| `host/memory-lake-<table>` | an in-memory table's refill by its `every` or `cron` | the node that owns the table's store |
+| `host/lake-maintenance-<name>`, `host/lake-maintenance-schedules` | lake maintenance schedules (16.2) | the node that owns the schedules |
+| `host/inbox-purge`, `host/collab-purge`, `host/access-log-prune`, `host/edit-log-retention`, `host/upload-retention`, `host/artifact-prune`, `host/quality-housekeeping`, `host/genui-board-sweep`, `host/design-sweep` | retention and clean-up | each node |
+| `host/source-<connector>-<n>` | a connector's own refresh or rescan of 30 s or more (shorter ones and one-off waits use the scheduler's timer and have no row) | each node that runs the connector |
+
+**The jobs API.** `GET /api/v1/admin/jobs` (administrators only) lists this node's jobs with their schedule, next fire, last run and state;
+`GET /api/v1/admin/jobs/{module}/{name}` shows one with its runs. `POST …/{module}/{name}/run` runs it now, `…/pause` and `…/resume` stop and
+restart its fires (kept in the switches ledger, so a pause survives a restart), `…/skip-next` skips one fire, and `POST /api/v1/admin/jobs/runs/{id}/cancel`
+asks a run to stop. Each is audited (`job-run`, `job-pause`, …). Runs are journalled under `<data>/jobs/journal`; a job that fires more often than
+every 5 minutes journals only a change of state (ok to failed and back) and a summary each hour. Budgets and the journal's keep are the
+`drishti.jobs.*` settings ([CONFIGURATION.md](../admin/CONFIGURATION.md)).
+
+**Times and the clock change.** A cron time is read in its zone (a report's site zone, a schedule's `schedule.zone`, the JVM's zone for the in-memory
+lake). On the day clocks go forward a fixed time in the skipped hour (02:30 in New York) runs **once**, shifted by the gap (03:30); a fixed time in the
+repeated autumn hour (01:30) runs **once**, at its first occurrence. A line that runs every hour runs at each real hour. **Missed fires**: a lake maintenance
+schedule runs once at the next start for the fires missed while the server was down (*catch-up*), the start-up catch-ups spaced by
+`drishti.jobs.catch-up-stagger`; the other jobs wait for their next fire.
 
 ## 17. Backups and restore
 

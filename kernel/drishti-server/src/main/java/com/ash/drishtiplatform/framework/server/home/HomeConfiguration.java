@@ -64,9 +64,9 @@ public class HomeConfiguration {
 
     @Bean(destroyMethod = "close")
     public MeasureSnapshotJob measureSnapshotJob(HomeProperties props, HomeCatalogue catalogue, HomeStore store, HomeClock clock,
-            ObjectProvider<MeasureSource> sources) {
+            ObjectProvider<MeasureSource> sources, ObjectProvider<com.ash.drishtiplatform.framework.jobs.JobService> jobs) {
         MeasureSnapshotJob job = new MeasureSnapshotJob(catalogue, store, clock, sources.orderedStream().toList());
-        return props.enabled() ? job.start() : job;
+        return props.enabled() ? job.start(jobs.getIfAvailable()) : job;
     }
 
     @Bean

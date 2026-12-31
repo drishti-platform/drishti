@@ -35,7 +35,8 @@ PERMISSIONS = [("var:system-baskets", "VaR system baskets: create, edit, retire 
                ("quality:run", "Data quality: check a kind's date again (DATA_QUALITY.md)"),
                ("quality:hold", "Data quality: place a data hold on a kind's date (DATA_QUALITY.md)"),
                ("quality:release", "Data quality: release a data hold, with a reason (DATA_QUALITY.md)"),
-               ("issues:manage", "Data issues: acknowledge, assign, resolve, waive and reopen them (DATA_QUALITY.md)")]
+               ("issues:manage", "Data issues: acknowledge, assign, resolve, waive and reopen them (DATA_QUALITY.md)"),
+               ("data:lookup", "Live lookup: fetch one quote or name's headlines from outside the site; the typed name leaves the site (WORLD_DATA_GUIDE.md, Live lookup)")]
 
 
 def role(*, roots=(), **_) -> Markup:

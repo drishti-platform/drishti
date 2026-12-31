@@ -193,14 +193,15 @@ public final class Catalogue {
      * (an own column of the same name replaces the base's). A table over anything else is itself.
      */
     public Optional<TableDef> effective(TableName.Ref ref) {
-        return table(ref).map(t -> effective(t, 0));
+        return table(ref).map(t -> effective(t, new java.util.HashSet<>()));
     }
 
-    private TableDef effective(TableDef t, int depth) {
-        if (t.from() == null || t.from().form() != TableDef.Source.Form.TABLE || depth > 10) {
+    /** {@code seen}: the tables already on the way down; a table that comes back (a cycle, reported by {@link #check}) stops the walk, never a depth. */
+    private TableDef effective(TableDef t, Set<String> seen) {
+        if (t.from() == null || t.from().form() != TableDef.Source.Form.TABLE || !seen.add(t.name())) {
             return t;
         }
-        Optional<TableDef> base = table(t.from().table()).map(b -> effective(b, depth + 1));
+        Optional<TableDef> base = table(t.from().table()).map(b -> effective(b, seen));
         if (base.isEmpty()) {
             return t;
         }
@@ -210,7 +211,7 @@ public final class Catalogue {
         rules.addAll(t.rules());
         List<String> keys = t.keys().isEmpty() ? base.get().keys() : t.keys();
         return new TableDef(t.name(), t.version(), t.about(), t.from(), t.grain(), t.filter(), columns, keys, t.keepLatest(), t.says(),
-                t.materialize(), t.asOf(), t.retention(), t.refresh(), rules, t.hiddenFor(), t.tests());
+                t.materialize(), t.asOf(), t.retention(), t.refresh(), rules, t.hiddenFor(), t.tests(), t.rowsOpen());
     }
 
     /**
@@ -398,6 +399,28 @@ public final class Catalogue {
         return now == null ? "" : " ('" + name + "' is retired: use '" + now + "')";
     }
 
+    /**
+     * The kind a table's rows come from: its own {@code from: { kind }}, or its base's at the end of its tables over tables; null for any
+     * other source (a lake, a query, Python, a model, a run) or a base that is not there.
+     */
+    public String rootKind(TableDef t) {
+        TableDef at = t;
+        Set<String> seen = new java.util.HashSet<>();
+        while (at != null && seen.add(at.name())) {                     // however deep; a cycle (reported by check) has no kind
+            if (at.from() == null) {
+                return null;
+            }
+            if (at.from().form() == TableDef.Source.Form.KIND) {
+                return at.from().kind();
+            }
+            if (at.from().form() != TableDef.Source.Form.TABLE) {
+                return null;
+            }
+            at = table(at.from().table()).orElse(null);
+        }
+        return null;
+    }
+
     /** Every problem: each file's reading, each definition's checks, and the catalogue's own (duplicates, references, cycles). */
     public List<Problem> check() {
         return check(new LayerExpressionChecker());
@@ -412,7 +435,14 @@ public final class Catalogue {
             out.addAll(e.readProblems());
             if (e.table() != null) {
                 String folder = e.source().contains("/") && !e.source().startsWith("item:") ? e.source().substring(0, e.source().indexOf('/')) : null;
-                tc.check(effective(e.table(), 0), folder).forEach(p -> out.add(p.in(e.source())));
+                TableDef eff = effective(e.table(), new java.util.HashSet<>());
+                tc.check(eff, folder).forEach(p -> out.add(p.in(e.source())));
+                String kind = TableName.isPersonal(eff.name()) ? null : rootKind(eff);
+                if (eff.rules().isEmpty() && !eff.rowsOpen() && kind != null) {
+                    out.add(Problem.warning(TableCodes.RULE, "rules", "no row rules and no rows: open: a person whose role has a row rule on " + kind
+                            + " sees none of its rows; give the table rules, or write rows: open if every reader of " + kind + " may see every row")
+                            .in(e.source()));
+                }
                 references(e.table(), e.source(), out);
             } else if (e.model() != null) {
                 mc.check(e.model(), this::effective).forEach(p -> out.add(p.in(e.source())));

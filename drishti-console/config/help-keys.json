@@ -190,6 +190,28 @@
    "source": "web/static/js/drishti_app.js"
   },
   {
+   "id": "help.peek.close",
+   "scope": "dialog",
+   "area": "help",
+   "group": "Help",
+   "description": "Close the Help beside the work",
+   "keys": [
+    "Escape"
+   ],
+   "source": "web/static/js/drishti_help-drawer.js"
+  },
+  {
+   "id": "help.search",
+   "scope": "screen",
+   "area": "help",
+   "group": "Help",
+   "description": "Search Help",
+   "keys": [
+    "/"
+   ],
+   "source": "web/static/js/drishti_help.js"
+  },
+  {
    "id": "keys.overlay",
    "scope": "global",
    "group": "Help",
@@ -455,6 +477,12 @@
   "PIVOT",
   "MODULE",
   "HELP",
+  "HEALTH",
+  "LOADS",
+  "FEEDS",
+  "ALERTS",
+  "APPROVALS",
+  "MODULES",
   "ADMIN"
  ]
 }

@@ -522,6 +522,10 @@ public final class SandboxService implements GenUiLayers.SandboxHealth {
         if (label == null) {
             throw new Refusal(200, "BR-403", "this action is not declared by the panel and the application, or not yours");
         }
+        String refused = actions.bridgeRefusal(action);            // no secret, file or records input, no job or upload
+        if (refused != null) {
+            throw new Refusal(200, "BR-403", refused);
+        }
         rate(who, f, "request", settings.requestsPerMinute());
         String open = openKey(who, f);
         long now = clock.getAsLong();

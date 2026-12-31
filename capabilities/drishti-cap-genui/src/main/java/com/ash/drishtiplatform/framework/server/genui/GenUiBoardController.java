@@ -56,6 +56,7 @@ public class GenUiBoardController {
     private final String urlTemplate;
     private final GenUiBoardView views;
     private com.ash.drishtiplatform.framework.server.security.ViewAudit viewAudit = com.ash.drishtiplatform.framework.server.security.ViewAudit.off();
+    private com.ash.drishtiplatform.framework.server.data.InternalOnlyExits exits;
 
     public GenUiBoardController(GenUiBoards boards, GenUiCheck check, GenUiAudit audit, @Value("${drishti.genui.board-url:}") String urlTemplate) {
         this(boards, check, audit, urlTemplate, null);
@@ -125,6 +126,14 @@ public class GenUiBoardController {
         if (b == null || views == null) {
             throw GenUiException.notFound("board");
         }
+        if (exits != null && !exits.open()) {                  // a live lookup's answers never leave through a board without the terms acknowledgement
+            for (String kind : views.kinds(who, b.tables())) {
+                exits.checkKind(kind, com.ash.drishtiplatform.framework.server.data.InternalOnlyExits.GENUI);
+            }
+            exits.refusalFor(b.sutra(), com.ash.drishtiplatform.framework.server.data.InternalOnlyExits.GENUI).ifPresent(w -> {
+                throw new com.ash.drishtiplatform.api.error.DrishtiException(com.ash.drishtiplatform.api.error.ErrorCode.FORBIDDEN, w);
+            });
+        }
         ViewModel model = views.view(who, id, b.sutra());
         if (!viewAudit.kinds().isEmpty()) {                     // no audited kind on this server: not even the catalogue is asked
             String query = "board " + b.name() + " v" + b.version() + ": " + (model.panels() == null ? 0 : model.panels().size()) + " fragments over tables "
@@ -135,6 +144,12 @@ public class GenUiBoardController {
             }
         }
         return model;
+    }
+
+    /** The exits a live lookup's answer may not leave by (absent on a server without the Data view's guard: nothing to refuse). */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void exits(com.ash.drishtiplatform.framework.server.data.InternalOnlyExits exits) {
+        this.exits = exits;
     }
 
     /** The view audit; off unless the server has one (a server with no audited kind asks nothing more). */

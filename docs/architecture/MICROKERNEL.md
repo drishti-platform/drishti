@@ -76,7 +76,7 @@ An engine sees the JDK and the platform packages only: `com.ash.drishtiplatform.
 | What | Value | Where it is stated |
 |---|---|---|
 | Kernel API | 1.0 | `drishti-api` repository, `java/drishti-kernel-api/src/main/resources/META-INF/drishti/kernel-api.properties`; a module states the range it accepts in `module.yaml` (`kernel:`) |
-| Engine API | 0.1.12 (the contract version, `engine.api.contract.version` in drishti-api; its artefacts are 1.2.0) | `drishti-api/java/pom.xml`; `EngineApi.VERSION` |
+| Engine API | 0.1.12 (the contract version, `engine.api.contract.version` in drishti-api; its artefacts are 1.3.0) | `drishti-api/java/pom.xml`; `EngineApi.VERSION` |
 | Elements, Rachana, Tools, Lake | the pins `drishti.elements.version`, `drishti.rachana.version`, `drishti.tools.version` and `drishti.lake.version` | the root `pom.xml` |
 
 A host that provides engine API a.b.c runs the engines built for a.b.x with x not above c.
@@ -107,6 +107,7 @@ The table is generated from the `# reason:` line of each baseline, `ceilings.txt
 | G11 | catch (Throwable\|Error\|VirtualMachineError) only in ModuleCallGuard (server/modules/host, the module call guard) in this repository; EngineInstance and Supervisor are guarded in drishti-engine | `MicrokernelThreadGuardsTest` | `testing/drishti-it/src/test/resources/guards/mk-g11.baseline` | 11 |
 | G12 | an engine is found and loaded only in EngineJar; the literal module.yaml appears only in DmodManifest (the one constant, DmodManifest.FILE) | `MicrokernelLauncherAndMemoryGuardsTest` | `testing/drishti-it/src/test/resources/guards/mk-g12.baseline` | 8 |
 | G13 | each containment code has a sentence in the codes file (docs/architecture/ENGINES_IN_DRISHTI.md) | `MicrokernelBoundaryGuardsTest` | `testing/drishti-it/src/test/resources/guards/mk-g13.baseline` | 0 |
+| G14 | Drishti Jobs is the one scheduler: no private clock (scheduled executor, Timer, @Scheduled, TaskScheduler, fixed-rate or fixed-delay task) and no sleep loop (Thread.sleep, TimeUnit sleep, parkNanos) outside kernel/drishti-jobs, counted per file | `MicrokernelThreadGuardsTest` | `testing/drishti-it/src/test/resources/guards/mk-g14.baseline` | 125 |
 | Ga-doc | every shipped Sutra carries a valid doc block (summary + description; Rachana doc schema) | `SutraDocBlockGuardTest` | `testing/drishti-it/src/test/resources/guards/sutra-doc.baseline` | 0 |
 <!-- guards-table:end -->
 
@@ -127,6 +128,7 @@ The table is generated from the `# reason:` line of each baseline, `ceilings.txt
 | G11 | Errors are caught in three places across the family: `EngineInstance` and `Supervisor` (guarded in `drishti-api`) and, here, only `ModuleCallGuard` (`kernel/drishti-server/.../server/modules/host/`), the module call guard of section 8. The baseline lists the older catches still to remove. |
 | G12 | The literal `module.yaml` appears only in `DmodManifest` (`DmodManifest.FILE` is the one constant); an engine is found and loaded only in `EngineJar`. |
 | G13 | Each containment code (`ENG-xxxx`) has a sentence in `docs/architecture/ENGINES_IN_DRISHTI.md`. |
+| G14 | Source patterns, counted per file: one more sleep or timer in a file is a new line. A one-shot task that re-arms itself (`schedule(` from its own body) is not seen. Retry back-offs count too. Each clock that moves onto Jobs deletes its lines. |
 
 ### Guards of the other repositories
 

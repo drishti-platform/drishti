@@ -16,50 +16,60 @@
 package com.ash.drishtiplatform.framework.server.sources;
 
 import jakarta.annotation.PreDestroy;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import com.ash.drishtiplatform.framework.jobs.JobService;
+import java.time.Duration;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
-/** The daily retention pass of the upload space ({@link UploadsController#sweep()}): a notice to the owner first, a deletion only after the grace. */
+/**
+ * The daily retention pass of the upload space ({@link UploadsController#sweep()}): a notice to the owner first, a deletion only after the grace.
+ * It is the job {@value #JOB} of the node's scheduler, on each node: ten minutes after the server is ready, then a day after the end of each run.
+ */
 @Component
 public class UploadRetention {
 
     private static final Logger LOG = LoggerFactory.getLogger(UploadRetention.class);
+    /** The pass's job (Drishti Jobs). */
+    public static final String JOB = "host/upload-retention";
 
     private final UploadsController uploads;
-    private ScheduledExecutorService timer;
+    private final ObjectProvider<JobService> jobs;
+    private AutoCloseable job;
 
     @Autowired
-    UploadRetention(UploadsController uploads) {
+    UploadRetention(UploadsController uploads, ObjectProvider<JobService> jobs) {
         this.uploads = uploads;
+        this.jobs = jobs;
     }
 
     @EventListener(ApplicationReadyEvent.class)
     void start() {
-        timer = Executors.newSingleThreadScheduledExecutor(r -> {
-            Thread t = new Thread(r, "upload-retention");
-            t.setDaemon(true);
-            return t;
-        });
-        timer.scheduleWithFixedDelay(() -> {
+        register(jobs.getIfAvailable());
+    }
+
+    void register(JobService scheduler) {
+        if (scheduler == null) {
+            return;
+        }
+        job = scheduler.everyOnEachNode(JOB, "Uploads: retention pass", Duration.ofDays(1), Duration.ofMinutes(10), () -> {
             try {
                 uploads.sweep();
             } catch (RuntimeException e) {
                 LOG.warn("upload retention pass failed: {}", e.getClass().getSimpleName());
+                throw e;
             }
-        }, 10, 24 * 60, TimeUnit.MINUTES);
+        });
     }
 
     @PreDestroy
-    void stop() {
-        if (timer != null) {
-            timer.shutdownNow();
+    void stop() throws Exception {
+        if (job != null) {
+            job.close();
         }
     }
 }

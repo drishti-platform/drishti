@@ -123,12 +123,8 @@ public final class FrameToken {
 
     /** The first 16 bytes of SHA-256 over the text, base64url (a person's {@code sub}). */
     public static String id16(String text) {
-        try {
-            byte[] h = MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8));
-            return b64(java.util.Arrays.copyOf(h, 16));
-        } catch (GeneralSecurityException e) {
-            throw new IllegalStateException(e);
-        }
+        byte[] h = com.ash.drishtiplatform.tools.codec.Hashes.of(com.ash.drishtiplatform.tools.codec.Hashes.SHA_256, text);
+        return b64(java.util.Arrays.copyOf(h, 16));
     }
 
     public String mint(Payload p) {

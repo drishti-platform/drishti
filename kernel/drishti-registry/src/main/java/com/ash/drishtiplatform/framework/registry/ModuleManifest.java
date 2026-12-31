@@ -16,6 +16,7 @@
 package com.ash.drishtiplatform.framework.registry;
 
 import com.ash.drishtiplatform.api.kernel.preview.ActionContract;
+import com.ash.drishtiplatform.api.kernel.preview.NoticeContract;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -48,11 +49,14 @@ import java.util.Map;
  *                   screen or a generated application may ask for, each through one Sutra form with {@code save:}
  * @param apps       the promoted applications it ships (module.yaml {@code apps:}, drishti-api {@code spec/module/apps.schema.json}): each the name of
  *                   a folder {@code apps/<name>/} holding an approved application exported with its lock and review record
+ * @param notices    the notice kinds it may raise (module.yaml {@code notices:}, drishti-api {@code spec/module/notices.schema.json}): each one inbox row
+ *                   of the person it is for, read as {@code kernel.notices}
  * @param source     where the manifest was read, in words
  */
 public record ModuleManifest(String id, String domain, String title, String about, String version, List<String> requires, String feature,
         boolean code, boolean shipped, boolean installed, List<String> packages, List<String> engines, List<String> packs,
-        List<String> connectors, List<String> api, List<FunctionSpec> functions, List<String> libraries, List<ActionContract> actions, List<String> apps, String source) {
+        List<String> connectors, List<String> api, List<FunctionSpec> functions, List<String> libraries, List<ActionContract> actions, List<String> apps, List<NoticeContract> notices,
+        String source) {
 
     /** The core's id: always installed, licensed and on; it cannot be switched off. */
     public static final String CORE = "core";
@@ -80,7 +84,23 @@ public record ModuleManifest(String id, String domain, String title, String abou
         libraries = libraries == null ? List.of() : libraries.stream().filter(x -> x != null && !x.isBlank()).map(x -> libraryName(x, src)).distinct().toList();
         actions = actions == null ? List.of() : List.copyOf(actions);
         apps = apps == null ? List.of() : apps.stream().filter(x -> x != null && !x.isBlank()).map(String::strip).distinct().toList();
+        notices = notices == null ? List.of() : List.copyOf(notices);
         source = source == null ? "" : source;
+    }
+
+    /** A manifest without notice kinds (as before level 1.13). */
+    public ModuleManifest(String id, String domain, String title, String about, String version, List<String> requires, String feature, boolean code,
+            boolean shipped, boolean installed, List<String> packages, List<String> engines, List<String> packs, List<String> connectors, List<String> api,
+            List<FunctionSpec> functions, List<String> libraries, List<ActionContract> actions, List<String> apps, String source) {
+        this(id, domain, title, about, version, requires, feature, code, shipped, installed, packages, engines, packs, connectors, api, functions,
+                libraries, actions, apps, List.of(), source);
+    }
+
+    /** A module's {@code reads:} is refused, never ignored: only the kernel publishes reads in this release (no declared gap). */
+    static void refuseReads(Map<String, Object> m, String source) {
+        if (m.containsKey("reads")) {
+            throw new IllegalArgumentException(source + ": `reads` of a module come with level 1.13: in this release only the kernel publishes reads");
+        }
     }
 
     /** The manifest a YAML map describes ({@code module: {id, domain, ...}} or the keys at the top). */
@@ -91,11 +111,13 @@ public record ModuleManifest(String id, String domain, String title, String abou
         if (id == null || String.valueOf(id).isBlank()) {
             throw new IllegalArgumentException(source + ": a module manifest needs an id");
         }
+        refuseReads(m, source);
         Map<String, Object> c = m.get("contributes") instanceof Map<?, ?> x ? (Map<String, Object>) x : Map.of();
         return new ModuleManifest(String.valueOf(id), str(m.get("domain")), str(m.get("title")), str(m.get("about")), str(m.get("version")),
                 list(m.get("requires")), str(m.get("feature")), !Boolean.FALSE.equals(bool(m.get("code"))), !Boolean.FALSE.equals(bool(m.get("enabled"))),
                 installed, list(c.get("packages")), list(c.get("engines")), list(c.get("packs")), list(c.get("connectors")), list(c.get("api")),
-                functions(c.get("functions")), list(m.get("libraries")), ActionContract.listOf(m.get("actions"), source), list(m.get("apps")), source);
+                functions(c.get("functions")), list(m.get("libraries")), ActionContract.listOf(m.get("actions"), source), list(m.get("apps")),
+                NoticeContract.listOf(m.get("notices"), source), source);
     }
 
     /**
@@ -105,6 +127,7 @@ public record ModuleManifest(String id, String domain, String title, String abou
      */
     @SuppressWarnings("unchecked")
     static ModuleManifest ofDmod(Map<String, Object> m, boolean installed, String source) {
+        refuseReads(m, source);
         Object id = m.get("id");
         if (id == null || String.valueOf(id).isBlank()) {
             throw new IllegalArgumentException(source + ": a module manifest needs an id");
@@ -136,7 +159,8 @@ public record ModuleManifest(String id, String domain, String title, String abou
         }
         return new ModuleManifest(String.valueOf(id), str(m.get("domain")), str(m.get("title")), str(m.get("about")), str(m.get("version")),
                 requires, str(licence.get("feature")), m.get("java") != null, true, installed, list(java.get("packages")), engines,
-                list(packs.get("list")), list(compute.get("connectors")), paths, functions(m.get("functions")), list(m.get("libraries")), ActionContract.listOf(m.get("actions"), source), list(m.get("apps")), source);
+                list(packs.get("list")), list(compute.get("connectors")), paths, functions(m.get("functions")), list(m.get("libraries")), ActionContract.listOf(m.get("actions"), source), list(m.get("apps")),
+                NoticeContract.listOf(m.get("notices"), source), source);
     }
 
     /**

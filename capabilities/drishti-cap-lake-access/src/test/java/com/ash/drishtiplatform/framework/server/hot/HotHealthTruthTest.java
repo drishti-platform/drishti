@@ -159,9 +159,26 @@ class HotHealthTruthTest {
         assertThat(svc.problems()).isEmpty();
     }
 
+    /** Captures what the settle tick schedules instead of waiting for it. */
+    static final class Timers extends java.util.concurrent.ScheduledThreadPoolExecutor {
+        final java.util.List<Long> delays = new java.util.ArrayList<>();
+        final java.util.List<Runnable> jobs = new java.util.ArrayList<>();
+
+        Timers() {
+            super(1);
+        }
+
+        @Override
+        public java.util.concurrent.ScheduledFuture<?> schedule(Runnable r, long delay, java.util.concurrent.TimeUnit unit) {
+            delays.add(unit.toSeconds(delay));
+            jobs.add(r);
+            return null;
+        }
+    }
+
     @Test
     void theTimersRunOnAfterAnErrorInARun() {
-        HotWarmupTest.Capture timers = new HotWarmupTest.Capture();
+        Timers timers = new Timers();
         AtomicInteger runs = new AtomicInteger();
         HotMemoryConfiguration.every(timers, 30, "tick", () -> {
             if (runs.incrementAndGet() == 1) {

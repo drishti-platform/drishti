@@ -226,7 +226,12 @@ class GenUiServiceActionsTest {
         assertThatThrownBy(() -> actions.describe(CAL, "kernel.users.set-roles")).satisfies(t -> assertThat(code(t)).isEqualTo("ACT-404"));
         assertThatThrownBy(() -> actions.dryRun(CAL, "kernel.users.set-roles", body("input", in("username", "x"))))
                 .as("two sessions, two answers to one body").satisfies(t -> assertThat(code(t)).isEqualTo("ACT-404"));
-        assertThat(actions.pins(ADA)).containsKeys("kernel.users.set-roles", "var-limit.explain-breach");
+        assertThat(actions.pins(ADA)).as("the admin edits no limit form: service actions only")
+                .containsKeys("kernel.users.set-roles", "kernel.users.reset-password", "kernel.users.set-roles-many")
+                .doesNotContainKey("var-limit.explain-breach");
+        Principal ria = new Principal("ria", List.of("risk-manager"));
+        assertThat(actions.pins(ria)).as("a risk manager who edits the form holds the form action and no service action")
+                .containsKey("var-limit.explain-breach").noneSatisfy((id, pin) -> assertThat(id).startsWith("kernel."));
     }
 
     @Test

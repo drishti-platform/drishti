@@ -29,6 +29,7 @@ LEVEL_1_2 = "level-1-2-panels"
 #: and the four of Level 1.3 (spans, sequence, thread, board) are in the server's own example of that level
 LEVEL_1_3 = EXAMPLES.parents[2] / "kernel" / "drishti-server" / "src" / "test" / "resources" / "viewmodel" / "level-1-3-panels"
 LEVEL_1_4 = LEVEL_1_3.with_name("level-1-4-panels")      # Rachana 1.4's content kinds: alert, group, image, prose
+LEVEL_1_10 = LEVEL_1_3.with_name("level-1-10-panels")    # Level 1.10's flow (a guided form of steps)
 
 NAMES = r"""() => {
   const box = document.querySelector('[data-inspector]'), out = new Set(), unnamed = [];
@@ -44,9 +45,10 @@ NAMES = r"""() => {
 
 def kinds_of(page, base):
     schema = page.request.get(base + "/studio/schema").json()
-    # the entries that say what a kind of panel takes; the schema's other conditions (one that does not name a kind) are not a kind's options
+    # the entries that say what a kind of panel takes; the schema's other conditions (one that does not name a kind) are not a kind's options,
+    # and a kind whose entry lists no options of its own (the code layer's panel, written with its bundle) is not edited here
     return {a["if"]["properties"]["kind"]["const"]: a["then"] for a in schema["$defs"]["panel"]["allOf"]
-            if "const" in ((a.get("if") or {}).get("properties") or {}).get("kind", {})}
+            if "const" in ((a.get("if") or {}).get("properties") or {}).get("kind", {}) and "x-rachana-options" in a["then"]}
 
 
 def pick(page, panel):
@@ -64,10 +66,12 @@ def test_every_option_of_every_kind_in_the_schema_has_a_labelled_editor(live_con
     doc14 = yaml.safe_load(Path(f"{LEVEL_1_4}.sutra.yaml").read_text())
     doc14["panels"] = [p for p in doc14["panels"] if p["kind"] != "bi.report"]      # a host kind (Drishti's): not in the grammar's schema
     level14 = yaml.safe_dump(doc14, sort_keys=False, allow_unicode=True)
+    level110 = Path(f"{LEVEL_1_10}.sutra.yaml").read_text()
     designs = [("every option", showcase_sutra(), {"showcase.json": showcase_json()}, "trade"),
                ("every option, level 1.2", level, {f"{LEVEL_1_2}.json": (EXAMPLES / f"{LEVEL_1_2}.json").read_text()}, yaml.safe_load(level)["match"]["kind"]),
                ("every option, level 1.3", level13, {"level-1-3-panels.json": Path(f"{LEVEL_1_3}.json").read_text()}, yaml.safe_load(level13)["match"]["kind"]),
-               ("every option, level 1.4", level14, {"level-1-4-panels.json": Path(f"{LEVEL_1_4}.json").read_text()}, yaml.safe_load(level14)["match"]["kind"])]
+               ("every option, level 1.4", level14, {"level-1-4-panels.json": Path(f"{LEVEL_1_4}.json").read_text()}, yaml.safe_load(level14)["match"]["kind"]),
+               ("every option, level 1.10", level110, {"level-1-4-panels.json": Path(f"{LEVEL_1_4}.json").read_text()}, yaml.safe_load(level110)["match"]["kind"])]
     kinds, seen, missing = None, set(), []
     for name, sutra, files, kind_of in designs:
         open_design(page, live_console, name, sutra=sutra, files=files, kind=kind_of)
@@ -83,7 +87,7 @@ def test_every_option_of_every_kind_in_the_schema_has_a_labelled_editor(live_con
             assert not got["yamlOnly"], f"{kind}: an option is left to the YAML tab"
             assert not got["unnamed"], f"{kind}: controls without a name {got['unnamed']}"
             missing += [f"{kind}.{o}" for o in then["x-rachana-options"] if o not in ("id", "kind") and o not in got["names"]]
-    assert seen == set(kinds) and len(kinds) == 37, sorted(set(kinds) ^ seen)      # the showcase's 22, the Level 1.2 grammar's 7, the Level 1.3 grammar's 4 and the Level 1.4 grammar's 4
+    assert seen == set(kinds) and len(kinds) == 38, sorted(set(kinds) ^ seen)      # the showcase's 22, the Level 1.2 grammar's 7, the Level 1.3 grammar's 4, the Level 1.4 grammar's 4 and Level 1.10's flow
     assert not missing, missing
 
 

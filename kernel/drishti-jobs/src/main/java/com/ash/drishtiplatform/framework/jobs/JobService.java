@@ -363,8 +363,15 @@ public final class JobService implements JobsAdmin, AutoCloseable {
 
     /** Registers (or replaces) a job; a schedule text the job dialect does not read is refused in words. */
     public void register(JobDefinition definition, JobTarget target) {
+        register(definition, target, Schedules.of(definition.when()));
+    }
+
+    /**
+     * Registers (or replaces) a job whose schedule text the host read in its own dialect (a lake maintenance time, {@link
+     * Schedules.Dialect#LAKE}); the definition's text and zone are what the pages show. Host only.
+     */
+    public void register(JobDefinition definition, JobTarget target, Schedule schedule) {
         Objects.requireNonNull(target, "target");
-        Schedule schedule = Schedules.of(definition.when());
         synchronized (this) {
             Instant now = clock.instant();
             Entry old = jobs.get(definition.id());

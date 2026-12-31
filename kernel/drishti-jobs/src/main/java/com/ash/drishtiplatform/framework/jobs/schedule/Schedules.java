@@ -22,8 +22,10 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.YearMonth;
 import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -57,7 +59,7 @@ import org.springframework.scheduling.support.CronExpression;
 public final class Schedules {
 
     /** Which place wrote the text: what it accepts and the words of its refusal. */
-    public enum Dialect { CRON, REPORT, SUBSCRIPTION, REFRESH, JOB }
+    public enum Dialect { CRON, REPORT, SUBSCRIPTION, REFRESH, JOB, LAKE }
 
     private static final Pattern AT = Pattern.compile("(daily|weekdays|business-days)\\s+([01]?\\d|2[0-3]):([0-5]\\d)");
     private static final Pattern WEEKLY = Pattern.compile("weekly (mon|tue|wed|thu|fri|sat|sun) ([01]?\\d|2[0-3]):([0-5]\\d)( business)?");
@@ -88,6 +90,7 @@ public final class Schedules {
             case SUBSCRIPTION -> subscription(raw);
             case REFRESH -> subscription(normaliseRefresh(raw));
             case JOB -> job(raw);
+            case LAKE -> classic(raw);
         };
     }
 
@@ -223,7 +226,176 @@ public final class Schedules {
         return t;
     }
 
+    /**
+     * A lake maintenance time ({@link Dialect#LAKE}): classic five-field cron, {@code minute hour day-of-month month weekday}, in the
+     * schedule zone. Weekday 0 or 7 is Sunday; day names {@code sun..sat} and month names {@code jan..dec} (their first three letters
+     * count); {@code a/n} runs from {@code a} to the end of the field; when both day-of-month and weekday are restricted (neither is
+     * {@code *}) a day matching either fires, as in cron.
+     *
+     * @throws IllegalArgumentException a text that is not five such fields, with what is accepted
+     */
+    public static Classic classic(String raw) {
+        String[] f = (raw == null ? "" : raw.trim()).split("\\s+");
+        if (raw == null || raw.isBlank() || f.length != 5) {
+            throw new IllegalArgumentException("'" + (raw == null ? "" : raw) + "' needs five fields: minute hour day-of-month month weekday (30 2 * * 2-6)");
+        }
+        java.util.BitSet minutes = classicField(f[0], 0, 59, null, 0);           // read in field order: the first wrong field is the one named
+        java.util.BitSet hours = classicField(f[1], 0, 23, null, 0);
+        java.util.BitSet dom = classicField(f[2], 1, 31, null, 0);
+        java.util.BitSet months = classicField(f[3], 1, 12, CLASSIC_MONTHS, 1);
+        java.util.BitSet dow = classicField(f[4], 0, 7, CLASSIC_DAYS, 0);
+        if (dow.get(7)) {
+            dow.set(0);
+            dow.clear(7);
+        }
+        return new Classic(String.join(" ", f), minutes, hours, dom, months, dow, f[2].equals("*"), f[4].equals("*"));
+    }
+
+    private static final List<String> CLASSIC_DAYS = List.of("sun", "mon", "tue", "wed", "thu", "fri", "sat");
+    private static final List<String> CLASSIC_MONTHS = List.of("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec");
+
+    private static java.util.BitSet classicField(String text, int lo, int hi, List<String> names, int base) {
+        java.util.BitSet out = new java.util.BitSet(hi + 1);
+        for (String item : text.toLowerCase(Locale.ROOT).split(",", -1)) {
+            String part = item;
+            int step = 1;
+            int slash = part.indexOf('/');
+            if (slash >= 0) {
+                String st = part.substring(slash + 1);
+                part = part.substring(0, slash);
+                if (!st.matches("[0-9]+") || Integer.parseInt(st) < 1) {
+                    throw new IllegalArgumentException("bad step '/" + st + "'");
+                }
+                step = Integer.parseInt(st);
+            }
+            int a;
+            int b;
+            if (part.equals("*") || part.isEmpty()) {
+                a = lo;
+                b = hi;
+            } else if (part.contains("-")) {
+                a = classicNumber(part.substring(0, part.indexOf('-')), names, base);
+                b = classicNumber(part.substring(part.indexOf('-') + 1), names, base);
+            } else {
+                a = classicNumber(part, names, base);
+                b = step > 1 ? hi : a;
+            }
+            if (a < lo || b > hi || a > b) {
+                throw new IllegalArgumentException("'" + part + "' is outside " + lo + "-" + hi);
+            }
+            for (int v = a; v <= b; v += step) {
+                out.set(v);
+            }
+        }
+        return out;
+    }
+
+    private static int classicNumber(String x, List<String> names, int base) {
+        if (names != null && names.contains(x.length() > 3 ? x.substring(0, 3) : x)) {
+            return names.indexOf(x.length() > 3 ? x.substring(0, 3) : x) + base;
+        }
+        if (!x.matches("[0-9]+")) {
+            throw new IllegalArgumentException("'" + x + "' is not a number" + (names == null ? "" : " or one of " + String.join(", ", names)));
+        }
+        return Integer.parseInt(x);
+    }
+
     // ------------------------------------------------------------------------------------------------------------------- the kinds
+
+    /**
+     * A classic five-field cron time ({@link #classic}). Its fields are read-only views for the words a page shows ({@code friendly}).
+     * Fixed-time lines (their hours do not cover all 24) follow the daylight-saving rule: a time in the gap fires once, shifted by the
+     * gap, a time in the repeated hour once, at its first occurrence; a line of every hour fires at each real instant.
+     */
+    public record Classic(String text, java.util.BitSet minutes, java.util.BitSet hours, java.util.BitSet daysOfMonth, java.util.BitSet months,
+            java.util.BitSet weekdays, boolean anyDayOfMonth, boolean anyWeekday) implements Schedule {
+
+        public Classic {
+            minutes = (java.util.BitSet) minutes.clone();
+            hours = (java.util.BitSet) hours.clone();
+            daysOfMonth = (java.util.BitSet) daysOfMonth.clone();
+            months = (java.util.BitSet) months.clone();
+            weekdays = (java.util.BitSet) weekdays.clone();
+        }
+
+        @Override
+        public java.util.BitSet minutes() {
+            return (java.util.BitSet) minutes.clone();
+        }
+
+        @Override
+        public java.util.BitSet hours() {
+            return (java.util.BitSet) hours.clone();
+        }
+
+        @Override
+        public java.util.BitSet weekdays() {
+            return (java.util.BitSet) weekdays.clone();
+        }
+
+        @Override
+        public java.util.BitSet daysOfMonth() {
+            return (java.util.BitSet) daysOfMonth.clone();
+        }
+
+        @Override
+        public java.util.BitSet months() {
+            return (java.util.BitSet) months.clone();
+        }
+
+        /** Whether the day fires: its month, then day-of-month and weekday (either, when both are restricted). */
+        public boolean day(LocalDate d) {
+            if (!months.get(d.getMonthValue())) {
+                return false;
+            }
+            boolean dom = daysOfMonth.get(d.getDayOfMonth());
+            boolean dow = weekdays.get(d.getDayOfWeek().getValue() % 7);
+            return anyDayOfMonth || anyWeekday ? dom && dow : dom || dow;
+        }
+
+        @Override
+        public boolean afterLoad() {
+            return false;
+        }
+
+        @Override
+        public String loadKind() {
+            return null;
+        }
+
+        @Override
+        public ZonedDateTime next(ZonedDateTime after, ZoneId zone, BusinessCalendar calendar) {
+            ZonedDateTime from = after.withZoneSameInstant(zone);
+            boolean fixed = hours.cardinality() < 24;
+            LocalDate d = from.toLocalDate().minusDays(1);
+            for (int k = 0; k < CLASSIC_DAYS_AHEAD; k++, d = d.plusDays(1)) {
+                if (!day(d)) {
+                    continue;
+                }
+                ZonedDateTime best = null;
+                for (int h = hours.nextSetBit(0); h >= 0; h = hours.nextSetBit(h + 1)) {
+                    for (int m = minutes.nextSetBit(0); m >= 0; m = minutes.nextSetBit(m + 1)) {
+                        LocalDateTime local = d.atTime(h, m);
+                        List<ZoneOffset> offsets = zone.getRules().getValidOffsets(local);
+                        List<ZonedDateTime> at = fixed || offsets.isEmpty() ? (fixed ? List.of(ZonedDateTime.ofLocal(local, zone, null)) : List.of())
+                                : offsets.stream().map(o -> ZonedDateTime.ofStrict(local, o, zone)).toList();
+                        for (ZonedDateTime t : at) {
+                            if (t.isAfter(from) && (best == null || t.isBefore(best))) {
+                                best = t;
+                            }
+                        }
+                    }
+                }
+                if (best != null) {
+                    return best;
+                }
+            }
+            return null;
+        }
+    }
+
+    /** How far a classic line looks for its next day (as the lake's scheduler always did). */
+    private static final int CLASSIC_DAYS_AHEAD = 1500;
 
     /** A cron line, optionally on business days only. */
     private record Cron(String text, String line, CronExpression cron, boolean fixedHour, boolean businessDaysOnly) implements Schedule {

@@ -17,6 +17,10 @@
 
 ## 2.9.11.i15 (unreleased; tag `v2.9.11.i_15`)
 
+- **Every Module SDK folder has a README.** `build sdk` writes `<home>/sdk/README.md` with what the folder holds and how to use it, with or
+  without `--framework`.
+- **The world economy Sutras of politics and society declare the newest Rachana level.** The six generated Sutras read 1.12; their content
+  is unchanged.
 - **Row-ruled people no longer see rule-less tables unless the table declares rows: open (a deliberate behaviour change).** A person whose
   row rule shows them part of a kind now sees no rows of a published table over that kind that has no rules of its own, the same in Core
   panels (`source: { table }`), the pivot, Sutras, GenUI code panels, BI and SQL (BI and SQL already answered so). A table meant for every

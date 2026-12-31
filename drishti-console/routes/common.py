@@ -79,7 +79,17 @@ def render(request: Request, template: str, status_code: int = 200, **context: A
                 context.setdefault(g, edition.branding(key))
     from core import shell_model
     context.setdefault("shell", shell_model.build(request, context))     # the chrome's model, built once here (the templates read it; captured by tests)
-    return templates.TemplateResponse(request, template, context, status_code=status_code)
+    response = templates.TemplateResponse(request, template, context, status_code=status_code)
+    closed = (getattr(request.state, "person", None) or {}).get("closed") or []
+    if closed:                                           # links to what the server closes to the person: disabled with its words (core/closed_links.py)
+        from core.closed_links import disable
+
+        page = response.body.decode("utf-8")
+        drawn = disable(page, closed, str(templates.env.globals.get("BASE", "") or ""))
+        if drawn != page:
+            response.body = drawn.encode("utf-8")
+            response.headers["content-length"] = str(len(response.body))
+    return response
 
 
 def ident(request: Request):

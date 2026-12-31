@@ -158,6 +158,7 @@ a:hover { text-decoration: underline; }
 .lp-quick-card { display: flex; flex-direction: column; gap: var(--d-sp-4_8); min-height: 44px; padding: var(--d-sp-16) var(--d-sp-17_6); border-radius: var(--d-radius-10); border: 1px solid var(--d-border);
   background: var(--d-surface); color: var(--d-ink); text-decoration: none; transition: border-color .2s; }
 .lp-quick-card.lp-quick-card-off { opacity: .55; cursor: not-allowed; }
+.link-off { opacity: .55; cursor: not-allowed; }                 /* a link to an address the server closes to the person (core/closed_links.py) */
 .lp-quick-card:hover, .lp-quick-card:focus-visible { border-color: var(--d-accent); color: var(--d-ink); text-decoration: none; }
 .lp-quick-card .bi { color: var(--d-accent); }
 .lp-quick-card span { color: var(--d-muted); font-size: var(--d-fs-14_4); font-family: var(--d-font-mono); }

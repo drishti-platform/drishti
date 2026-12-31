@@ -1,0 +1,43 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# This file is the confidential and proprietary property of Ashutosh Sinha.
+# Unauthorised copying, use, modification, distribution or disclosure of this
+# file, via any medium, is strictly prohibited except with the express prior
+# written permission of the copyright holder.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+
+"""Links to addresses the server closes to the person are drawn disabled with its words (core/closed_links.py; the server's DoorGate)."""
+from core import closed_links as cl
+
+CLOSED = [{"address": "/live/trade", "prefix": False, "reason": "you may not read trades: ask your administrator"},
+          {"address": "/bi/", "prefix": True, "reason": "needs the bi power"}]
+
+
+def test_a_link_to_a_closed_address_becomes_a_disabled_span_with_the_servers_words():
+    page = ('<nav><a class="mega-item" href="/live/trade"><i></i> Trade blotter</a><a href="/live/trades">Positions</a></nav>'
+            '<p><a class="btn btn-primary" href="/drishti/bi/catalogue?kind=report">Open catalogue</a> <a href="/home">Home</a></p>')
+    out = cl.disable(page, CLOSED, "/drishti")
+    assert '<span class="link-off mega-item" aria-disabled="true" data-why="you may not read trades: ask your administrator"' in out
+    assert "<i></i> Trade blotter</span>" in out and '<a href="/live/trades">Positions</a>' in out, "an exact address closes only itself"
+    assert 'data-why="needs the bi power"' in out and ">Open catalogue</span>" in out, "a prefix closes all under it, BASE and query aside"
+    assert '<a href="/home">Home</a>' in out
+
+
+def test_nothing_closed_leaves_the_page_as_it_is():
+    page = '<a href="/bi/catalogue">x</a>'
+    assert cl.disable(page, [], "") is page
+    assert not cl.covers({"address": "/bi/", "prefix": True}, "/bin/x") and cl.covers({"address": "/bi/", "prefix": True}, "/bi")
+    assert cl.why(CLOSED, "https://elsewhere/bi/x") == "", "only the console's own paths"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

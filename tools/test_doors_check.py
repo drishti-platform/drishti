@@ -44,6 +44,14 @@ def test_links_a_dead_hash_and_what_is_never_followed():
     assert not d.skip_link("/m/sa_cva_py/play") and not d.skip_link("/home/sa_cva_py")
 
 
+def test_a_link_drawn_disabled_with_the_servers_words_is_read_as_such():
+    p = d.Links()
+    p.feed('<nav><span class="link-off mega-item" aria-disabled="true" data-why="you may not read trades" title="you may not read trades">Trade blotter'
+           '</span></nav><span class="link-off" aria-disabled="true">x</span><a href="/home">Home</a>')
+    assert p.off == [{"why": "you may not read trades", "nav": True, "text": "you may not read trades"}, {"why": "", "nav": False, "text": ""}]
+    assert [a["href"] for a in p.out] == ["/home"], "a disabled link is never followed"
+
+
 def test_a_homes_panel_commands_are_found_wherever_they_sit():
     view = {"panels": [{"actions": [{"do": "host", "action": "open", "with": {"command": "LOADS trade"}}]}, {"rows": [{"cmd": "SACVA X-1"}]}]}
     assert d.commands_in(view, []) == ["LOADS trade", "SACVA X-1"]
@@ -88,7 +96,30 @@ def test_help_rows_open_every_target_and_refuse_what_is_not_the_persons():
     assert reds == [("help-anchors", "/help/a -> /help/b#x")], reds          # /help/b has no id="x"
     kinds = {r["kind"] for r in t.rows}
     assert kinds == {"help-pages", "help-anchors", "help-f1", "help-words", "help-tools", "help-off", "help-admin"}
-    assert sum(1 for r in t.rows if r["kind"] == "help-admin") == len(h.ADMINISTER) + 2 and len(h.ADMINISTER) == 47
+    assert sum(1 for r in t.rows if r["kind"] == "help-admin") == len(h.ADMINISTER) + 2 and len(h.ADMINISTER) >= 40
+
+
+def test_the_administer_guides_come_from_the_help_sources():
+    import doors_help as h
+    text = """sections:
+  - id: use
+    groups:
+      - guides:
+          - { slug: user-guide, title: U }
+  - id: administer
+    groups:
+      - guides:
+          - { slug: configuration, title: C, children: [
+              { slug: configuration-how, title: H },
+              { slug: configuration-server, title: S } ] }
+          - { slug: capability-statement, roles: [admin], title: Secret }
+          - { slug: cluster, title: K }
+knowledge:
+  - { slug: not-a-section }
+"""
+    assert h.administer_slugs(text) == ("configuration", "configuration-how", "configuration-server", "cluster")
+    assert {"deployment-qa", "configuration", "stores-aerospike", "load-market-data", "operations-start", "benchmark"} <= set(h.ADMINISTER)
+    assert "capability-statement" not in h.ADMINISTER
 
 
 class _Page:

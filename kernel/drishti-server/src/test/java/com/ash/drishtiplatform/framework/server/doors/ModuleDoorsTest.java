@@ -158,4 +158,24 @@ class ModuleDoorsTest {
         List<ModuleDoors.Row> rows = doors(both, List.of(), "doors_f", "doors_g").of(ana);
         assertThat(rows.stream().filter(r -> r.kind().equals("playground"))).hasSize(2).allMatch(r -> r.state().equals("missing") && r.reason().contains("two modules"));
     }
+
+    @Test
+    void aDoorUnderAnAddressAGateClosesIsNotForYouWithTheGatesWordsNeverALive403() {
+        var closed = java.util.List.of(new com.ash.drishtiplatform.framework.identity.DoorGate.Closed("/live/trade", false, "you may not read trades"),
+                new com.ash.drishtiplatform.framework.identity.DoorGate.Closed("/bi/", true, "needs the bi power"));
+        var rows = java.util.List.of(
+                new ModuleDoors.Row("trading_systems", "menu", "Trade blotter", "Trade blotter", "/live/trade", "open", null, null),
+                new ModuleDoors.Row("trading_systems", "menu", "Positions", "Positions", "/live/trades", "open", null, null),
+                new ModuleDoors.Row("rupaka", "card", "Catalogue", "Catalogue", "/bi/catalogue?kind=report", "open", null, null),
+                new ModuleDoors.Row("rupaka", "menu", "Off", "Off", null, "missing", "no route", "declare it"));
+        var got = ModuleDoors.gated(rows, closed);
+        assertThat(got.get(0).state()).isEqualTo("not-for-you");
+        assertThat(got.get(0).reason()).isEqualTo("you may not read trades");
+        assertThat(got.get(1).state()).isEqualTo("open");                     // an exact address closes that address only
+        assertThat(got.get(2).state()).isEqualTo("not-for-you");              // a prefix closes everything under it, whatever the query
+        assertThat(got.get(3).state()).isEqualTo("missing");                  // a missing door stays missing
+        assertThat(ModuleDoors.gated(rows, java.util.List.of())).isSameAs(rows);
+        assertThat(new com.ash.drishtiplatform.framework.identity.DoorGate.Closed("/bi/", true, "x").covers("/bi")).isTrue();
+        assertThat(new com.ash.drishtiplatform.framework.identity.DoorGate.Closed("/bi/", true, "x").covers("/bin/x")).isFalse();
+    }
 }

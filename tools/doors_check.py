@@ -28,7 +28,8 @@ the running stack, as each person, for the doors it offers and then OPENS every 
 * the server's doors table (``GET /api/v1/modules/doors``): a declared door with no address is red, two modules naming one playground measure
   is red.
 
-A door the server offered a person (their landing, Home, word, menu entry or card) that answers HTTP 403 is red. Without the token secret the
+A door the server offered a person (their landing, Home, word, menu entry or card) that answers HTTP 403 is red; a link the console drew disabled
+because the server closes its address to the person (``span.link-off`` with the server's words, core/closed_links.py) is not-for-you, green. Without the token secret the
 administrator's pass runs as the real administrator and changes nothing of theirs: no View as, no Home layout, no lens switch (said, skipped);
 a list the server refuses (HTTP 401 from /api/v1/modules without the secret) is red, said plainly: a door never checked is never a pass.
 
@@ -130,16 +131,20 @@ class Opener:
 
 
 class Links(html.parser.HTMLParser):
-    """Every ``a[href]`` of a page, with whether it sits in the top bar's menus (``nav``) and its text."""
+    """Every ``a[href]`` of a page, with whether it sits in the top bar's menus (``nav``) and its text; and every link the console drew
+    disabled because the server closes its address to the person (``span.link-off``, its words in ``data-why``: core/closed_links.py)."""
 
     def __init__(self):
         super().__init__()
         self.out, self._nav, self._a = [], 0, None
+        self.off: list[dict] = []
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
         if tag in ("nav", "header"):
             self._nav += 1
+        if tag == "span" and "link-off" in (a.get("class") or "").split():
+            self.off.append({"why": a.get("data-why") or "", "nav": self._nav > 0, "text": (a.get("title") or "")[:80]})
         if tag == "a" and "href" in a:
             self._a = {"href": a.get("href") or "", "nav": self._nav > 0, "text": "", "disabled": "aria-disabled" in a or "data-disabled" in a,
                        "role": a.get("role") or "", "js": any(k.startswith("data-") and k not in ("data-module",) for k in a)}
@@ -374,6 +379,9 @@ def check_person(o: Opener, who: Who, t: Table, lenses: list[str], lens_specs: d
         _, url, body = o.page(src)
         p = Links()
         p.feed(body)
+        for a in p.off:                            # drawn disabled: OK with the server's words, red without them
+            t.add(who.label, module_of(src, ids) or "core", "menu" if a["nav"] else "card", a["why"][:60] or "(disabled link)", src + " span.link-off",
+                  bool(a["why"]), 0, "a link drawn disabled with no reason (data-why)", "not-for-you: " + a["why"] if a["why"] else "open")
         for a in p.out:
             href = a["href"].strip()
             if href in ("#", "") and not a["js"] and not a["disabled"] and a["role"] != "button":

@@ -334,6 +334,30 @@ public class DrishtiLiveTables {
         }
     }
 
+    /** The live tables a person may not read (/live/<name>), each with the authoriser's words (DoorGate): a link to one is drawn disabled. */
+    @Bean
+    public com.ash.drishtiplatform.framework.identity.DoorGate liveDoors(LiveTables lt) {
+        return p -> closed(lt, p);
+    }
+
+    /** {@link #liveDoors}: every declared table the authoriser refuses the person, as a closed address. */
+    static List<com.ash.drishtiplatform.framework.identity.DoorGate.Closed> closed(LiveTables lt, com.ash.drishtiplatform.api.kernel.security.Principal p) {
+        DrishtiAuthoriser a = AUTHORISERS.get(lt);
+        if (a == null || p == null) {
+            return List.of();
+        }
+        List<com.ash.drishtiplatform.framework.identity.DoorGate.Closed> out = new java.util.ArrayList<>();
+        for (LiveTableSpec spec : lt.specs()) {
+            try {
+                a.view(p, spec.name());
+            } catch (com.ash.drishtiplatform.rachana.live.spi.Authoriser.Refusal e) {
+                out.add(new com.ash.drishtiplatform.framework.identity.DoorGate.Closed("/live/" + spec.name(), false,
+                        e.getMessage() == null || e.getMessage().isBlank() ? "you may not read this table: ask your administrator" : e.getMessage()));
+            }
+        }
+        return out;
+    }
+
     /** The kinds' default declarations of one engine (made on first use). */
     static final Map<LiveTables, DefaultTables> DEFAULTS = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
 

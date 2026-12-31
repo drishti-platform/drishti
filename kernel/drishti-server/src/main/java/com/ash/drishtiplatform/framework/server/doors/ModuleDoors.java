@@ -103,6 +103,14 @@ public class ModuleDoors {
         this.sources = sources;
     }
 
+    private List<com.ash.drishtiplatform.framework.identity.DoorGate> gates = List.of();
+
+    /** The door gates (the BI pages, the live tables): an open door under an address one closes to the person is not-for-you, with its words. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void doorGates(List<com.ash.drishtiplatform.framework.identity.DoorGate> all) {
+        this.gates = List.copyOf(all);
+    }
+
     // ---- the table ---------------------------------------------------------------------------------------------------------------
 
     /** Every door of every module that is on, as {@code p} sees it, then the Homes offered to {@code p} that no module declares. */
@@ -140,6 +148,19 @@ public class ModuleDoors {
                 String owner = d.modules().size() == 1 ? d.modules().get(0) : "core";
                 out.add(new Row(owner, "home", d.name(), d.title(), "/home/" + d.name(), "open", null, null));
             }
+        }
+        return gated(out, com.ash.drishtiplatform.framework.identity.DoorGate.all(gates, p));
+    }
+
+    /** The open doors whose address a gate closes to the person: not-for-you, with the gate's words (a disabled entry, never a live 403). */
+    static List<Row> gated(List<Row> rows, List<com.ash.drishtiplatform.framework.identity.DoorGate.Closed> closed) {
+        if (closed.isEmpty()) {
+            return rows;
+        }
+        List<Row> out = new ArrayList<>(rows.size());
+        for (Row r : rows) {
+            var hit = "open".equals(r.state()) ? com.ash.drishtiplatform.framework.identity.DoorGate.find(closed, r.address()) : java.util.Optional.<com.ash.drishtiplatform.framework.identity.DoorGate.Closed>empty();
+            out.add(hit.map(c -> new Row(r.module(), r.kind(), r.id(), r.title(), r.address(), "not-for-you", c.reason(), null)).orElse(r));
         }
         return out;
     }

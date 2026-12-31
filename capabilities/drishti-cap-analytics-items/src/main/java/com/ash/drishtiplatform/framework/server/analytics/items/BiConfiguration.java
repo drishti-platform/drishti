@@ -51,6 +51,13 @@ public class BiConfiguration {
         return new ItemAccess(security, roles);
     }
 
+    /** The BI pages (/bi/...) are closed to a person without the bi power: a link to one is drawn disabled with these words (DoorGate). */
+    @Bean
+    public com.ash.drishtiplatform.framework.identity.DoorGate biDoors(ItemAccess access) {
+        return p -> access.has(p, ItemAccess.BI) ? java.util.List.of() : java.util.List.of(new com.ash.drishtiplatform.framework.identity.DoorGate.Closed(
+                "/bi/", true, "needs the bi power: an administrator grants it on a role"));
+    }
+
     @Bean(initMethod = "start", destroyMethod = "close")
     public ItemFolder biFolder(ItemProperties props, org.springframework.core.env.Environment env, ItemKinds kinds) {
         var dirs = com.ash.drishtiplatform.framework.packs.PackPaths.resourceDirs(env);      // the one resolution's folders

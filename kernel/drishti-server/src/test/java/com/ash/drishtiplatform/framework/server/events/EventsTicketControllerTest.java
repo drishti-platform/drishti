@@ -127,16 +127,18 @@ class EventsTicketControllerTest {
 
     @Test
     void theHealthLineSaysOffConnectedOrUnreachableAndTheMode() {
-        Map<String, Object> off = new EventsTicketController(false, "https://events.test", "K", "key", n -> KEY, () -> 0).health(ALICE);
+        Map<String, Object> off = new EventsTicketController(false, "https://events.test", "K", "key", n -> KEY, () -> 0).line(ALICE);
         assertEquals("off", off.get("state"), "not joined: off, and nothing is asked");
         EventsTicketController byKey = new EventsTicketController(new Fake(), up(), () -> 0, EventsTicketController.KEY);
-        assertEquals("connected", byKey.health(ALICE).get("state"));
-        assertEquals("key", byKey.health(ALICE).get("signIn"));
-        assertTrue(String.valueOf(byKey.health(ALICE).get("words")).contains("application key"));
+        assertEquals("connected", byKey.line(ALICE).get("state"));
+        assertEquals("key", byKey.line(ALICE).get("signIn"));
+        assertTrue(String.valueOf(byKey.line(ALICE).get("words")).contains("application key"));
         EventsTicketController byToken = new EventsTicketController(new Fake(), () -> new EventsTickets.Health("unreachable", "refused"), () -> 0,
                 EventsTicketController.ID_TOKEN);
-        assertEquals("unreachable", byToken.health(ALICE).get("state"));
-        assertEquals("id-token", byToken.health(ALICE).get("signIn"));
-        assertThrows(org.springframework.web.server.ResponseStatusException.class, () -> byKey.health(null), "no one signed in");
+        assertEquals("unreachable", byToken.line(ALICE).get("state"));
+        assertEquals("DEGRADED", byToken.line(ALICE).get("status"), "the line carries the Health form");
+        assertEquals("UP", byKey.line(ALICE).get("status"));
+        assertEquals("id-token", byToken.line(ALICE).get("signIn"));
+        assertThrows(org.springframework.web.server.ResponseStatusException.class, () -> byKey.line(null), "no one signed in");
     }
 }

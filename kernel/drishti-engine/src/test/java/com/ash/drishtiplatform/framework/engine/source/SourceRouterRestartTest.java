@@ -33,13 +33,27 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** QA2-202: a read of a kind whose connector is being restarted (its file swapped) waits for the new instance instead of "no source". */
 @Tag("kernel")
 class SourceRouterRestartTest {
+
+    /** Holds the start of the instance of one {@code store} until the test releases it: the connector stays out of routing meanwhile. */
+    record Gate(CountDownLatch entered, CountDownLatch release) {
+        static Gate hold(String store) {
+            Gate g = new Gate(new CountDownLatch(1), new CountDownLatch(1));
+            GATES.put(store, g);
+            return g;
+        }
+    }
+
+    static final Map<String, Gate> GATES = new ConcurrentHashMap<>();
 
     /** Holds every trade; says which instance answered (its setting {@code store}). */
     public static final class Holder implements SourcePlugin {
@@ -51,6 +65,15 @@ class SourceRouterRestartTest {
 
         public void start(SourceContext c) {
             store = c.setting("store", "-");
+            Gate g = GATES.get(store);
+            if (g != null) {
+                g.entered().countDown();
+                try {
+                    g.release().await(10, TimeUnit.SECONDS);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }
         }
 
         public Optional<EntityDocument> fetch(EntityRef ref) {
@@ -71,11 +94,14 @@ class SourceRouterRestartTest {
         EntityRef ref = EntityRef.of("trade", "1000001");
         assertThat(router.fetch(ref, AsOf.LATEST).join().data().get("store").asText()).isEqualTo("delta");
 
+        Gate gate = Gate.hold("cassandra");
         Thread swap = Thread.ofVirtual().start(() -> registry.apply("trade-endur", cs("cassandra")));
-        Thread.sleep(200);                                                         // mid-drain: the connector is out of routing
+        assertThat(gate.entered().await(10, TimeUnit.SECONDS)).as("the new instance is starting").isTrue();   // out of routing
         assertThat(registry.plugin("trade-endur")).isEmpty();
         assertThat(registry.restartingFor("trade", "trade-endur")).containsExactly("trade-endur");
-        EntityDocument d = router.fetch(ref, AsOf.LATEST).join();                  // was 404 DRS-1002 "connector trade-endur is running"
+        var read = router.fetch(ref, AsOf.LATEST);                                 // was 404 DRS-1002 "connector trade-endur is running"
+        gate.release().countDown();
+        EntityDocument d = read.join();
         assertThat(d.data().get("store").asText()).isEqualTo("cassandra");
         swap.join();
         assertThat(registry.restartingFor("trade", "trade-endur")).isEmpty();
@@ -91,12 +117,15 @@ class SourceRouterRestartTest {
         SourceRouter router = new SourceRouter(registry, props, Executors.newVirtualThreadPerTaskExecutor());
         EntityRef ref = EntityRef.of("trade", "1000001");
         assertThat(router.fetch(ref, AsOf.LATEST).join().data().get("store").asText()).isEqualTo("samples");
+        Gate gate = Gate.hold("samples-2");
         Thread swap = Thread.ofVirtual().start(() -> registry.apply("samples", new SourcesProperties.ConnectorSettings("holder", true, List.of(),
                 Map.of("store", "samples-2"))));
-        Thread.sleep(200);                                                         // mid-drain: out of routing, and still starting
+        assertThat(gate.entered().await(10, TimeUnit.SECONDS)).as("the new instance is starting").isTrue();   // out of routing
         assertThat(registry.connectorsStarting()).containsExactly("samples");
         assertThat(registry.restartingFor("trade", null)).containsExactly("samples");
-        assertThat(router.fetch(ref, AsOf.LATEST).join().data().get("store").asText()).isEqualTo("samples-2");   // was 404 DRS-1001
+        var read = router.fetch(ref, AsOf.LATEST);                                 // was 404 DRS-1001
+        gate.release().countDown();
+        assertThat(read.join().data().get("store").asText()).isEqualTo("samples-2");
         swap.join();
         assertThat(registry.connectorsStarting()).isEmpty();
     }

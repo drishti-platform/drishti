@@ -29,6 +29,7 @@ import com.ash.drishtiplatform.framework.server.genui.sandbox.SandboxData;
 import com.ash.drishtiplatform.framework.server.genui.sandbox.SandboxFiles;
 import com.ash.drishtiplatform.framework.server.genui.sandbox.SandboxService;
 import com.ash.drishtiplatform.framework.server.genui.sandbox.SandboxSettings;
+import com.ash.drishtiplatform.tools.codec.Hashes;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -36,11 +37,9 @@ import com.zaxxer.hikari.HikariDataSource;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Base64;
-import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -207,11 +206,7 @@ class GenUiSandboxBridgeTest {
     }
 
     static String hex(byte[] b) {
-        try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(b));
-        } catch (java.security.NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
+        return Hashes.sha256Hex(b);
     }
 
     SandboxData data() {
@@ -621,8 +616,8 @@ class GenUiSandboxBridgeTest {
         }
     }
 
-    static String b64sha(String s) throws Exception {
-        return Base64.getEncoder().encodeToString(MessageDigest.getInstance("SHA-256").digest(s.getBytes(StandardCharsets.UTF_8)));
+    static String b64sha(String s) {
+        return Base64.getEncoder().encodeToString(Hashes.of(Hashes.SHA_256, s));
     }
 
     @Test

@@ -17,9 +17,8 @@ package com.ash.drishtiplatform.framework.server.data;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.security.MessageDigest;
+import com.ash.drishtiplatform.tools.codec.Hashes;
 import java.util.ArrayList;
-import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -106,8 +105,8 @@ class ArrowAnswersBitEqualTest {
                 "rows", rows));
     }
 
-    static String sha(byte[] b) throws Exception {
-        return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(b));
+    static String sha(byte[] b) {
+        return Hashes.sha256Hex(b);
     }
 
     @Test

@@ -15,11 +15,16 @@
  */
 package com.ash.drishtiplatform.framework.server.events;
 
+import com.ash.drishtiplatform.api.engine.Health;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
+import com.ash.drishtiplatform.api.lifecycle.HealthView;
 import com.ash.drishtiplatform.events.client.EventsException;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
 import com.ash.drishtiplatform.events.client.EventsTickets;
+import com.ash.drishtiplatform.framework.common.Branding;
 import java.net.URI;
+import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -135,12 +140,13 @@ public class EventsTicketController {
 
     /**
      * The Events line of Admin, Health (administrators): {@code off} while this instance has not joined, else what the Events Java client
-     * finds: {@code connected} or {@code unreachable}, with the reason in words. Answers within about two seconds.
+     * finds: {@code connected} or {@code unreachable}, with the reason in words, and the line's {@link Health} in its one JSON form
+     * ({@code status}, {@code reasons}, {@code checkedAt}). Answers within about two seconds.
      * @param p the signed-in administrator
-     * @return {state, words, url}
+     * @return {state, words, url, signIn, status, reasons, checkedAt}
      */
     @GetMapping("/api/v1/admin/events")
-    public Map<String, Object> health(@RequestAttribute(name = Principal.ATTRIBUTE, required = false) Principal p) {
+    public Map<String, Object> line(@RequestAttribute(name = Principal.ATTRIBUTE, required = false) Principal p) {
         if (p == null) {
             throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.UNAUTHORIZED);
         }
@@ -148,11 +154,28 @@ public class EventsTicketController {
             entitlements.requireAdmin(p);       // DRS forbidden for anyone else
         }
         if (!enabled) {
-            return Map.of("state", "off", "words", "this instance has not joined Drishti Events", "url", "", "signIn", signIn);
+            String words = "this instance has not joined " + events();
+            return line("off", words, "", Health.up(Instant.ofEpochMilli(clock.getAsLong())));
         }
-        EventsTickets.Health h = prober.health();
-        return Map.of("state", h.state(), "words", h.words() + "; tickets by " + (ID_TOKEN.equals(signIn) ? "the person's ID token" : "the application key"),
-                "url", url, "signIn", signIn);
+        EventsTickets.Health found = prober.health();
+        Instant at = Instant.ofEpochMilli(clock.getAsLong());
+        String words = found.words() + "; tickets by " + (ID_TOKEN.equals(signIn) ? "the person's ID token" : "the application key");
+        // the console works without the Events server, so an unreachable one degrades this line and nothing more
+        return line(found.state(), words, url, "connected".equals(found.state()) ? Health.up(at) : Health.degraded(at, found.words()));
+    }
+
+    private Map<String, Object> line(String state, String words, String address, Health health) {
+        Map<String, Object> out = new LinkedHashMap<>(HealthView.of(health));
+        out.put("state", state);
+        out.put("words", words);
+        out.put("url", address);
+        out.put("signIn", signIn);
+        return out;
+    }
+
+    /** The events server by the product's name. */
+    private static String events() {
+        return Branding.current().feature("Events");
     }
 
     /**
@@ -163,7 +186,7 @@ public class EventsTicketController {
     public ResponseEntity<Map<String, Object>> ticket(@RequestAttribute(name = Principal.ATTRIBUTE, required = false) Principal p,
             @RequestBody(required = false) Map<String, Object> body) {
         if (!enabled) {
-            return ResponseEntity.status(404).body(Map.of("error", "this instance has not joined Drishti Events"));
+            return ResponseEntity.status(404).body(Map.of("error", "this instance has not joined " + events()));
         }
         if (p == null || p.user() == null || p.user().isBlank() || p.embedApp() != null) {
             return ResponseEntity.status(401).body(Map.of("error", "a signed-in person is required"));
@@ -181,14 +204,14 @@ public class EventsTicketController {
             return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(Map.of("token", t.token(), "expiresAt", t.expiresAt()));
         } catch (EventsException e) {
             if (!e.retry()) {
-                return ResponseEntity.status(401).body(Map.of("error", "Drishti Events did not accept the sign-in"));
+                return ResponseEntity.status(401).body(Map.of("error", events() + " did not accept the sign-in"));
             }
             long now = clock.getAsLong();
             if (now - loggedAt > LOG_PAUSE_MS) {
                 loggedAt = now;
                 LOG.warn("Drishti Events: no ticket from {}: {} (said at most once a minute)", url, e.getMessage());
             }
-            return ResponseEntity.status(503).body(Map.of("error", "Drishti Events cannot be reached; the console works as before"));
+            return ResponseEntity.status(503).body(Map.of("error", events() + " cannot be reached; the console works as before"));
         }
     }
 }

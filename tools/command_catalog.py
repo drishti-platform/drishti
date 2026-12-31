@@ -120,6 +120,9 @@ def render() -> str:
     out += ["", "## The command line's own forms", "", "| Form | Example | What it does |", "|---|---|---|"]
     out += [f"| `{_cell(f['form'])}` | `{_cell(f['example'])}` | {_cell(f['does'])} |" for f in builtin["forms"]]
     out += ["", "## Reserved words", "", "No pack may define a mnemonic with these names; they work in any case.", "",
+            "**Upgrading:** `HEALTH`, `LOADS`, `FEEDS`, `ALERTS`, `APPROVALS` and `MODULES` are reserved. A site pack that uses one of "
+            "them as its own mnemonic stops loading, with: \"pack '<name>' defines the mnemonic '<word>', which is a reserved command "
+            "word (...): choose another\". Rename the mnemonic in the pack before you upgrade.", "",
             "| Word | Example | What it does |", "|---|---|---|"]
     out += [f"| `{w['word']}` | `{_cell(w['example'])}` | {_cell(w['does'])} |" for w in builtin["words"]]
     out += ["", "## Pack codes", "", "A pack's code typed alone opens the pack's overview.", "", "| Code | Pack | What it holds |", "|---|---|---|"]

@@ -15,7 +15,7 @@
 -->
 # Changelog
 
-## 2.9.11.i15 (unreleased)
+## 2.9.11.i15 (unreleased; tag `v2.9.11.i_15`)
 
 - **Help's Get started page opens on every install.** The console images carry `HOW_IT_FITS.md`, the page Get started lists; without it the
   section answered 404 on a machine without the repository.

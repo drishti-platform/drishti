@@ -57,9 +57,24 @@ public interface DoorGate {
     /** The addresses this gate closes to the person (empty: none). */
     List<Closed> closed(Principal p);
 
-    /** Every gate's closed addresses for the person, in the gates' order. */
+    /**
+     * Every gate's closed addresses for the person, in the gates' order. A gate that throws is caught on its own and logged: it closes nothing
+     * this time and the other gates still answer, so the person's console answer never breaks on one gate (its pages keep their own checks).
+     */
     static List<Closed> all(Collection<? extends DoorGate> gates, Principal p) {
-        return gates.stream().flatMap(g -> g.closed(p).stream()).toList();
+        List<Closed> out = new java.util.ArrayList<>();
+        for (DoorGate g : gates) {
+            try {
+                List<Closed> c = g.closed(p);
+                if (c != null) {
+                    out.addAll(c);
+                }
+            } catch (RuntimeException e) {
+                org.slf4j.LoggerFactory.getLogger(DoorGate.class).warn("door gate {} failed for {}: {}; it closes nothing this time", g.getClass().getName(),
+                        p == null ? "nobody" : p.user(), e.toString());
+            }
+        }
+        return List.copyOf(out);
     }
 
     /** The closed address that covers {@code href}, if one does. */

@@ -89,7 +89,7 @@ class DeclaredDoorsTest {
         assertThat(d.get("card:Hello Bob").literal()).isNull();                       // a page route's parameter is not a record id
         assertThat(d.get("card:Typed").address()).isEqualTo("/go?q=HELLO%20X%20%3CGO%3E");
         assertThat(d.get("word:HELLO").address()).isEqualTo("/go?q=HELLO%20%3CGO%3E");
-        assertThat(d.get("playground:GRT").address()).isEqualTo("/go?q=PLAY%20GRT%20%3CGO%3E");     // the older form: word GRTPLAY on a page
+        assertThat(d.get("playground:GRT")).isNull();                         // the module declares `playground:` (play2): no inference from GRTPLAY
         assertThat(d.get("playground:VAR").title()).isEqualTo("PLAY VAR");
         assertThat(d.get("playground:PNL")).isNotNull();
     }
@@ -141,5 +141,97 @@ class DeclaredDoorsTest {
         python.java = false;
         python.extraFiles.put("console/plugin.yaml", PLUGIN);
         assertThat(doors(python)).isEqualTo(doors(java));
+    }
+
+    @Test
+    void twoEntriesWithOneLabelEachOpenKeyedByTheirTargetAndAnExternalLinkMustBeHttps() {
+        TestModule t = new TestModule("doord");
+        t.extraFiles.put("console/plugin.yaml", """
+                format: 2
+                routes:
+                  - {id: a, path: /a, page: a.html, function: DA}
+                  - {id: b, path: "/b/{x}", page: b.html}
+                menus:
+                  - {menu: m, label: Same, route: a}
+                  - {menu: m, label: Same, cmd: "DA"}
+                  - {menu: m, label: Docs, href: "https://example.org/guide"}
+                  - {menu: m, label: Plain, href: "http://example.org/guide"}
+                home:
+                  cards:
+                    - {title: Twice, route: a}
+                    - {title: Twice, route: a}
+                admin-pages:
+                  - {id: da-settings, label: Settings, route: a}
+                  - {id: da-old, href: /admin/da-old}
+                  - {id: da-plain}
+                  - {id: da-param, route: b}
+                  - {id: da-gone, route: none}
+                """);
+        List<DeclaredDoors.Door> all = doors(t);
+        Map<String, DeclaredDoors.Door> d = byId(all);
+        assertThat(d).doesNotContainKeys("menu:Same", "card:Twice");          // a shared label is no door of its own: each entry keyed by its target
+        assertThat(d.get("menu:Same@a").address()).isEqualTo("/m/doord/a");
+        assertThat(d.get("menu:Same@a").title()).isEqualTo("Same");
+        assertThat(d.get("menu:Same@DA").address()).isEqualTo("/go?q=DA%20%3CGO%3E");
+        assertThat(all.stream().filter(x -> x.kind().equals("card") && x.title().equals("Twice"))).singleElement()
+                .satisfies(x -> assertThat(x.id()).isEqualTo("Twice@a"));
+        assertThat(d.get("menu:Docs").address()).isEqualTo("https://example.org/guide");
+        assertThat(DeclaredDoors.external(d.get("menu:Docs").address())).isTrue();
+        assertThat(d.get("menu:Plain").problem()).contains("neither a console path nor an https: address");
+        assertThat(d.get("admin:da-settings").address()).isEqualTo("/m/doord/a");
+        assertThat(d.get("admin:da-settings").title()).isEqualTo("Settings");
+        assertThat(d.get("admin:da-old").address()).isEqualTo("/admin/da-old");
+        assertThat(d.get("admin:da-plain").address()).isEqualTo("/admin/da-plain");
+        assertThat(d.get("admin:da-param").problem()).contains("needs parameters");
+        assertThat(d.get("admin:da-gone").problem()).contains("names the route none");
+        assertThat(DeclaredDoors.KINDS).contains("admin");
+    }
+
+    @Test
+    void aModuleDeclaringNoPlaygroundKeepsTheOlderWordForOneReleaseAndAWordlessHookRouteHasItsDoor() {
+        TestModule t = new TestModule("sa_ccr_old");                         // as the released sa_ccr_py 0.1.1: CCRPLAY, no `playground:`
+        t.extraFiles.put("console/plugin.yaml", """
+                format: 2
+                routes:
+                  - {id: capital, path: /capital, page: c.html, function: CCRPLAY}
+                  - {id: item, path: "/item/{name}", page: i.html}
+                type-ahead:
+                  - {pattern: '^\\s*it(?:\\s+(.*))?$', title: "Item {text}", route: item, param: name}
+                  - {pattern: '^\\s*no$', title: "No", route: absent}
+                """);
+        Map<String, DeclaredDoors.Door> d = byId(doors(t));
+        assertThat(d.get("playground:CCR").address()).isEqualTo("/go?q=PLAY%20CCR%20%3CGO%3E");
+        assertThat(d.get("hook:item").address()).isEqualTo("/m/sa_ccr_old/item/{name}");
+        assertThat(DeclaredDoors.fill(d.get("hook:item").address(), "box 7")).isEqualTo("/m/sa_ccr_old/item/box%207");
+        assertThat(d.get("hook:absent").problem()).contains("names the route absent");
+        assertThat(DeclaredDoors.inferredPlaygrounds(List.of(Map.of("id", "c", "page", "c.html", "function", "CCRPLAY")))).containsExactly("CCR");
+        assertThat(DeclaredDoors.inferredPlaygrounds(List.of(Map.of("id", "c", "page", "c.html", "function", "CCRPLAY"),
+                Map.of("id", "p", "page", "p.html", "playground", "PNL")))).isEmpty();
+    }
+
+    @Test
+    void aReleasedPackageWithTwoEntriesOfOneLabelKeepsBothOpenAndIsNamedForTheWarningAndC19() {
+        TestModule t = new TestModule("le_old");                              // as the released large_exposures_py 0.1.1
+        t.extraFiles.put("console/plugin.yaml", """
+                format: 2
+                routes:
+                  - {id: concentration, path: /concentration, page: c.html}
+                  - {id: lecp, path: /lecp, page: p.html}
+                  - {id: lex, path: /lex, page: x.html}
+                menus:
+                  - {menu: le_old, label: Large exposures, route: concentration, icon: shield}
+                  - {menu: le_old, label: Large exposure counterparties, route: lecp}
+                  - {menu: le_old, label: Large exposures, route: lex}
+                """);
+        Path work = tmp.resolve("w" + n++);
+        Path dir = t.install(work, work.resolve("modules"));
+        ModuleCandidate c = new ModuleCandidate(ModuleFolder.manifest(dir), dir, null);
+        Map<String, DeclaredDoors.Door> d = byId(DeclaredDoors.of(c));
+        assertThat(d.get("menu:Large exposures@concentration").address()).isEqualTo("/m/le_old/concentration");
+        assertThat(d.get("menu:Large exposures@lex").address()).isEqualTo("/m/le_old/lex");
+        assertThat(d.get("menu:Large exposure counterparties").address()).isEqualTo("/m/le_old/lecp");
+        assertThat(d.values()).noneMatch(DeclaredDoors.Door::missing);
+        assertThat(DeclaredDoors.sharedLabels(c)).singleElement().asString()
+                .startsWith("menu Large exposures: console/plugin.yaml: 2 menu entries are labelled 'Large exposures'");
     }
 }

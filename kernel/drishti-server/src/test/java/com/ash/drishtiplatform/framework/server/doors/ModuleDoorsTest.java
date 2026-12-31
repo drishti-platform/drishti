@@ -60,6 +60,8 @@ class ModuleDoorsTest {
             menus:
               - {menu: m, label: Latest, route: rec, open: latest}
               - {menu: m, label: Gone, route: absent}
+            admin-pages:
+              - {id: grt-tools, label: Tools}
             """;
 
     @TempDir
@@ -71,6 +73,8 @@ class ModuleDoorsTest {
     private String searchFails;
     /** The store's answer for a kind the search does not hold: its rows' key values (null: the store has no such dataset). */
     private List<String> stored;
+    /** A dated store (F10): its days, oldest first, and each day's rows ({greetingId, AT}); null: the undated store of {@link #stored}. */
+    private java.util.TreeMap<java.time.LocalDate, List<Map<String, Object>>> days;
     private SourceRouter router;
     private com.ash.drishtiplatform.framework.server.security.Entitlements entitlements;
 
@@ -122,7 +126,13 @@ class ModuleDoorsTest {
     private com.ash.drishtiplatform.framework.server.data.DataViewService store() {
         var dv = mock(com.ash.drishtiplatform.framework.server.data.DataViewService.class);
         try {
+            when(dv.dates(anyString())).thenAnswer(i -> days == null ? List.of() : List.copyOf(days.keySet()));
             when(dv.dataset(anyString())).thenAnswer(i -> {
+                if (days != null) {
+                    return new com.ash.drishtiplatform.framework.server.data.DataViewService.Dataset(i.getArgument(0), "p", "G", "Greeting", "", "", "",
+                            "greetingId", "c", "jsonl", "t", true, false, List.of(new com.ash.drishtiplatform.framework.server.data.DataViewService.Column("greetingId", "text", ""),
+                                    new com.ash.drishtiplatform.framework.server.data.DataViewService.Column("AT", "timestamp", "")));
+                }
                 if (stored == null) {
                     throw new com.ash.drishtiplatform.api.error.DrishtiException(com.ash.drishtiplatform.api.error.ErrorCode.NO_SOURCE_FOR_KIND, "no stored dataset");
                 }
@@ -132,6 +142,15 @@ class ModuleDoorsTest {
             when(dv.walk(any(), any(), any(), any(), any(), org.mockito.ArgumentMatchers.anyBoolean(), org.mockito.ArgumentMatchers.anyLong(), any())).thenAnswer(i -> {
                 com.ash.drishtiplatform.framework.server.data.DataViewService.RowSink sink = i.getArgument(7);
                 long n = 0;
+                if (days != null) {
+                    for (Map<String, Object> row : days.get((java.time.LocalDate) i.getArgument(1))) {
+                        n++;
+                        if (!sink.row(row)) {
+                            break;
+                        }
+                    }
+                    return new com.ash.drishtiplatform.framework.server.data.DataViewService.Walk(n, n, false, false, "scan");
+                }
                 for (String id : stored) {
                     n++;
                     if (!sink.row(Map.of("greetingId", id))) {
@@ -300,5 +319,42 @@ class ModuleDoorsTest {
         ModuleDoors theirs = doors(mine("doors_m", true), List.of(), "doors_m");
         stored = List.of();
         assertThat(new ModuleDoorsController(theirs, entitlements).firstUse(ana, "doors_m")).containsEntry("module", "doors_m");
+    }
+
+    @Test
+    void latestIsTheNewestByTheKindsDateNotTheLastInTextOrder() {
+        java.time.LocalDate d1 = java.time.LocalDate.of(2026, 12, 1);
+        java.time.LocalDate d2 = java.time.LocalDate.of(2026, 12, 30);
+        days = new java.util.TreeMap<>(Map.of(
+                d1, List.of(Map.of("greetingId", "Z-9", "AT", "2026-12-01T09:00:00Z"), Map.of("greetingId", "Y-1", "AT", "2026-12-01T08:00:00Z")),
+                d2, List.of(Map.of("greetingId", "B-2", "AT", "2026-12-30T17:00:00Z"), Map.of("greetingId", "C-3", "AT", "2026-12-30T09:00:00Z"))));
+        ModuleDoors d = doors(mine("doors_n", true), List.of(home("doors_n")), "doors_n");
+        assertThat(d.open(ana, "doors_n", "menu", "Latest")).contains("/m/doors_n/rec/B-2");    // the newest day's latest row, though Z-9 sorts last
+        assertThat(d.ids("testing/greeting")).containsExactly("Y-1", "Z-9", "C-3", "B-2");
+        assertThat(ModuleDoors.byDate(null, "2026-12-01")).isNegative();
+    }
+
+    @Test
+    void anAdminPageIsADoorForAdministratorsOnly() {
+        ids.add("G-1");
+        ModuleDoors d = doors(mine("doors_o", true), List.of(home("doors_o")), "doors_o");
+        ModuleDoors.Row tools = byId(d.of(ana)).get("admin:grt-tools");
+        assertThat(tools.state()).isEqualTo("not-for-you");
+        assertThat(tools.address()).isEqualTo("/admin/grt-tools");
+        when(entitlements.isAdmin(any())).thenReturn(true);
+        assertThat(byId(d.of(ana)).get("admin:grt-tools").state()).isEqualTo("open");
+    }
+
+    @Test
+    void aGateThatThrowsClosesNothingAndTheOthersStillAnswer() {
+        ids.add("G-1");
+        ModuleDoors d = doors(mine("doors_q", true), List.of(home("doors_q")), "doors_q");
+        com.ash.drishtiplatform.framework.identity.DoorGate broken = p -> {
+            throw new IllegalStateException("the live tables are restarting");
+        };
+        com.ash.drishtiplatform.framework.identity.DoorGate home = p -> List.of(new com.ash.drishtiplatform.framework.identity.DoorGate.Closed("/home/doors_q", false, "not today"));
+        d.doorGates(List.of(broken, home));
+        assertThat(byId(d.of(ana)).get("home:doors_q").reason()).isEqualTo("not today");
+        assertThat(com.ash.drishtiplatform.framework.identity.DoorGate.all(List.of(broken, home), ana)).hasSize(1);
     }
 }

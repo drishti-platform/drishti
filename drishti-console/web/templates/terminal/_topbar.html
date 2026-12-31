@@ -40,7 +40,7 @@
 </div>
 <div class="tbp-sheet" id="tbpNav" role="dialog" aria-modal="true" aria-label="Navigation" hidden>
   {% for m in MENU %}<div class="tbp-group"><div class="tbp-gh">{{ m.label }}</div>
-  {% for col in m.columns %}{% for it in col['items'] %}<a class="tbp-item{% if it.active %} active{% endif %}" href="{{ it.href | u }}"{% if it.active %} aria-current="page"{% endif %}><i class="bi bi-{{ it.icon }}" aria-hidden="true"></i><span>{{ it.label }}</span></a>{% endfor %}{% endfor %}</div>{% endfor %}
+  {% for col in m.columns %}{% for it in col['items'] %}{% set href = it.href %}{% if not href %}<span class="tbp-item tbp-item-off" aria-disabled="true" title="{{ it.desc }}" data-door-missing><i class="bi bi-{{ it.icon }}" aria-hidden="true"></i><span>{{ it.label }}</span></span>{% else %}<a class="tbp-item{% if it.active %} active{% endif %}" href="{{ it.href | u }}"{% if outside(href) %} target="_blank" rel="noopener noreferrer" data-external title="opens outside {{ PRODUCT }}"{% endif %}{% if it.active %} aria-current="page"{% endif %}><i class="bi bi-{{ it.icon }}" aria-hidden="true"></i><span>{{ it.label }}{% if outside(href) %} <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i><span class="visually-hidden">opens outside {{ PRODUCT }}</span>{% endif %}</span></a>{% endif %}{% endfor %}{% endfor %}</div>{% endfor %}
 </div>
 <div class="tbp-sheet tbp-sheet-cmd" id="tbpCmd" role="dialog" aria-modal="true" aria-label="Command" hidden>{# empty: drishti_phone-bar.js moves the one command form (form.cmd, below) in while this sheet is open and back when it closes #}</div>
 <div class="tbp-sheet" id="tbpMore" role="dialog" aria-modal="true" aria-label="Business date, theme, search and account" hidden>
@@ -120,9 +120,9 @@
             <span class="mega-icon"><i class="bi bi-{{ i }}" aria-hidden="true"></i></span>
             <span class="mega-text"><span class="mega-label">{{ l }}</span><span class="mega-desc">{{ d }}</span></span></span>
           {% else %}
-          <a class="mega-item{% if on %} active{% endif %}" href="{{ href | u }}"{% if on %} aria-current="page"{% endif %}{% if c and href.startswith('/t?cmd=') %} data-fill="{{ c }}"{% endif %}>
+          <a class="mega-item{% if on %} active{% endif %}" href="{{ href | u }}"{% if outside(href) %} target="_blank" rel="noopener noreferrer" data-external title="opens outside {{ PRODUCT }}"{% endif %}{% if on %} aria-current="page"{% endif %}{% if c and href.startswith('/t?cmd=') %} data-fill="{{ c }}"{% endif %}>
             <span class="mega-icon"><i class="bi bi-{{ i }}" aria-hidden="true"></i></span>
-            <span class="mega-text"><span class="mega-label">{{ l }}{% if href == '/approvals' %} <span class="rv-count" data-approvals-count hidden></span>{% endif %}{% if c %}<code class="mega-cmd mono">{{ c }}{% if href.startswith('/t?cmd=') %} …{% endif %}</code>{% endif %}</span><span class="mega-desc">{{ d }}</span></span></a>
+            <span class="mega-text"><span class="mega-label">{{ l }}{% if outside(href) %} <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i><span class="visually-hidden">opens outside {{ PRODUCT }}</span>{% endif %}{% if href == '/approvals' %} <span class="rv-count" data-approvals-count hidden></span>{% endif %}{% if c %}<code class="mega-cmd mono">{{ c }}{% if href.startswith('/t?cmd=') %} …{% endif %}</code>{% endif %}</span><span class="mega-desc">{{ d }}</span></span></a>
           {% endif %}
           {% endfor %}
         </div>

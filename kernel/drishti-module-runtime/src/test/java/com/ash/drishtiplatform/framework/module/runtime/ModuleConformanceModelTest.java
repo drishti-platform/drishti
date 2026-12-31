@@ -89,6 +89,12 @@ class ModuleConformanceModelTest {
                 .contains("menu L", "names the route absent");
     }
 
+    @Test
+    void twoMenuEntriesWithOneLabelFailDoorsOpen() {
+        assertThat(run(withMenu("c19_dup", "{menu: m, label: L, route: rec, open: latest}\n  - {menu: m, label: L, cmd: HELLO}")).get("C19").problems())
+                .singleElement().asString().contains("menu L", "2 menu entries are labelled 'L'");
+    }
+
     // ---- C18
 
     private static final String ENGINES = "format: 1\nengines:\n  - {name: Greet, entry: \"g.engines:Greet\", kind: greeting-%s, word: HELLO, reads: [], worked: \"Greet() = 1\", about: \"x\"}\n";

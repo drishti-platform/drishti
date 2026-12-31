@@ -52,6 +52,18 @@ def test_a_link_drawn_disabled_with_the_servers_words_is_read_as_such():
     assert [a["href"] for a in p.out] == ["/home"], "a disabled link is never followed"
 
 
+def test_a_link_out_of_drishti_is_open_only_when_drawn_as_external():
+    p = d.Links()
+    p.feed('<nav><a href="https://example.org/g" target="_blank" rel="noopener noreferrer" data-external>Guide</a>'
+           '<a href="https://example.org/g" target="_blank" rel="noopener noreferrer">Guide <span>opens outside Drishti</span></a>'
+           '<a href="https://example.org/g" target="_blank" rel="noopener noreferrer">Looks internal</a>'
+           '<a href="https://example.org/g" target="_blank" rel="noopener">No noreferrer</a>'
+           '<a href="http://example.org/g" target="_blank" rel="noopener noreferrer" data-external>Plain http</a></nav>')
+    faults = [d.outside_fault(a) for a in p.out]
+    assert faults[0] == "" and faults[1] == ""
+    assert "internal link" in faults[2] and "new tab" in faults[3] and "not https" in faults[4]
+
+
 def test_a_homes_panel_commands_are_found_wherever_they_sit():
     view = {"panels": [{"actions": [{"do": "host", "action": "open", "with": {"command": "LOADS trade"}}]}, {"rows": [{"cmd": "SACVA X-1"}]}]}
     assert d.commands_in(view, []) == ["LOADS trade", "SACVA X-1"]

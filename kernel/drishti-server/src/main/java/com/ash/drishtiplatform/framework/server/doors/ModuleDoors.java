@@ -52,10 +52,13 @@ import org.springframework.stereotype.Component;
  * out of time; said, never taken as no data, and a doors check counts it red) or {@code missing} (drawn disabled with the reason: the file and
  * key at fault, listed in Admin, Modules). A menu entry or card that says {@code open: first|latest} gets the address {@link #OPEN}: the record
  * is picked when it is clicked, within what the person may see (their roles, and their row rule record by record), so no id of any record is
- * in the table. Whether a kind has rows is asked of the search and, for a kind the search does not hold, of the store itself.
+ * in the table. Whether a kind has rows is asked of its store (which knows the kind's dates: first and latest are by date) and, for a kind no
+ * store holds, of the search (text order).
  */
 @Component
 public class ModuleDoors {
+
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(ModuleDoors.class);
 
     /** The address of a door whose record the server picks when it is opened ({@code ?module=&kind=&id=}). */
     public static final String OPEN = DeclaredDoors.OPEN_ADDRESS;
@@ -84,7 +87,8 @@ public class ModuleDoors {
         }
     }
 
-    /** What is known of a record kind's rows: {@link #ROWS} (with up to 500 ids of its newest rows, sorted), {@link #EMPTY}, {@link #UNKNOWN}
+    /** What is known of a record kind's rows: {@link #ROWS} (with up to 500 ids, oldest first by the kind's date when its store has one, else in
+     *  text order), {@link #EMPTY}, {@link #UNKNOWN}
      *  (a source failed or ran out of time: never kept, never read as empty) or {@link #COMPUTED} (no store holds it: made on demand). */
     record Probe(String state, List<String> ids, String why) {
         static final String ROWS = "rows";
@@ -285,6 +289,10 @@ public class ModuleDoors {
 
     /** An open door that picks a record of a kind the person's roles do not open: not-for-you, with the entitlement's words. */
     private Row kindRight(Principal p, Row r) {
+        if (entitlements != null && r.kind().equals("admin") && (r.state().equals("open") || r.state().equals("no-data") || r.state().equals("unknown"))
+                && !entitlements.isAdmin(p)) {
+            return new Row(r.module(), r.kind(), r.id(), r.title(), r.address(), "not-for-you", "an Admin page: for administrators", null);
+        }
         if (entitlements == null || r.address() == null || !r.address().startsWith(OPEN + "?") || r.state().equals("missing") || r.state().equals("not-for-you")) {
             return r;
         }
@@ -364,9 +372,29 @@ public class ModuleDoors {
         return node.entries().stream().filter(e -> e.state() == ModuleNode.State.ACTIVE).map(ModuleNode.Entry::id).sorted().toList();
     }
 
+    /** At start, each module's doors are read once, so a module that leans on the playground fallback is warned about in the start log. */
+    @org.springframework.context.event.EventListener(org.springframework.boot.context.event.ApplicationReadyEvent.class)
+    void readAtStart() {
+        try {
+            on().forEach(this::doors);
+        } catch (RuntimeException e) {
+            LOG.debug("module doors: not read at start ({}); read on first ask", e.toString());
+        }
+    }
+
     private List<DeclaredDoors.Door> doors(String mid) {
         String version = node.entry(mid).map(ModuleNode.Entry::version).orElse("");
-        return declared.computeIfAbsent(mid + "@" + version, k -> node.runtime().candidate(mid).map(DeclaredDoors::of).orElse(List.of()));
+        return declared.computeIfAbsent(mid + "@" + version, k -> node.runtime().candidate(mid).map(c -> {
+            List<String> inferred = DeclaredDoors.inferredPlaygrounds(c);
+            if (!inferred.isEmpty()) {                                  // once per module version: the fallback of one release (F5)
+                LOG.warn("{}: declare playground:, the inference from route names ends next release (inferred {})", mid, inferred);
+            }
+            for (String shared : DeclaredDoors.sharedLabels(c)) {     // once per module version: released packages keep opening (S16 ends it)
+                LOG.warn("{}: two entries labelled '{}'; give each its own label, the runtime check ends next release ({})", mid,
+                        shared.substring(shared.indexOf(' ') + 1, shared.indexOf(": ")), shared);
+            }
+            return DeclaredDoors.of(c);
+        }).orElse(List.of()));
     }
 
     /** measure -> the modules whose package names it as a playground: two modules for one measure leave PLAY ambiguous, a fault of both. */
@@ -464,14 +492,14 @@ public class ModuleDoors {
         return c.manifest().kinds().entrySet().stream().filter(e -> e.getValue().contains(kind)).map(Map.Entry::getKey).findFirst().orElse(c.manifest().domain());
     }
 
-    /** The ids of a record kind ({@code <domain>/<kind>}), sorted: its newest rows' (at most 500), none when it has none or that cannot be told. */
+    /** The ids of a record kind ({@code <domain>/<kind>}), oldest first (at most 500 a day), none when it has none or that cannot be told. */
     List<String> ids(String record) {
         return probe(record).ids();
     }
 
     /**
-     * What is known of a record kind's rows ({@code <domain>/<kind>}, as a Sutra route names it): first the search (the kind's name, then the
-     * domain-qualified one); a kind the search does not hold is asked of its store (DATA: its newest day, its key column). A source that failed
+     * What is known of a record kind's rows ({@code <domain>/<kind>}, as a Sutra route names it): first its store (DATA: its oldest
+     * and newest day, its key and date columns), else the search (the kind's name, then the domain-qualified one). A source that failed
      * or ran out of time makes it unknown, never empty; rows, empty and computed are kept a minute, unknown is asked again next time.
      */
     Probe probe(String record) {
@@ -490,7 +518,24 @@ public class ModuleDoors {
         return probe;
     }
 
+    /**
+     * The store first, because it knows the kind's dates (first and latest are by date, F10); a kind no store holds (computed, or only a
+     * connector's) is asked of the search, whose ids carry no date and are in text order. A store that cannot be read falls back to the search.
+     */
     private Probe listed(String record) {
+        String bare = kindOf(record);
+        Probe stored = stored(bare);
+        if (stored.state().equals(Probe.ROWS) || stored.state().equals(Probe.EMPTY)) {
+            return stored;
+        }
+        Probe searched = searched(record);
+        if (searched.state().equals(Probe.ROWS) || stored.state().equals(Probe.COMPUTED)) {
+            return searched;
+        }
+        return stored;                                                  // the store could not be read and the search found nothing: unknown
+    }
+
+    private Probe searched(String record) {
         SourceRouter router = sources.getIfAvailable();
         if (router == null) {
             return Probe.unknown("no source router on this server");
@@ -515,46 +560,98 @@ public class ModuleDoors {
             return Probe.unknown("the search of " + bare + " did not answer (" + failures.asMap().entrySet().stream()
                     .map(e -> e.getKey() + ": " + e.getValue()).collect(java.util.stream.Collectors.joining("; ")) + ")");
         }
-        return stored(bare);
+        return new Probe(Probe.EMPTY, List.of(), null);
     }
 
-    /** A kind the search found nothing of, asked of its store: its newest day's key values (up to 500), empty, computed, or unknown. */
+    /** Two values of a date column in order (none first): as dates when they compare as one type, else as text (ISO dates sort as text). */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    static int byDate(Object a, Object b) {
+        if (a == null || b == null) {
+            return a == null ? (b == null ? 0 : -1) : 1;
+        }
+        if (a instanceof Comparable ca && a.getClass().equals(b.getClass())) {
+            return ca.compareTo(b);
+        }
+        return String.valueOf(a).compareTo(String.valueOf(b));
+    }
+
+    /** The column that dates a kind's rows: its first {@code timestamp} column, else its first {@code date} column; null when it has none. */
+    static String dateColumn(List<com.ash.drishtiplatform.framework.server.data.DataViewService.Column> columns) {
+        for (String type : List.of("timestamp", "date")) {
+            for (var c : columns) {
+                if (type.equalsIgnoreCase(c.type())) {
+                    return c.name();
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * A kind asked of its store: ids by date, oldest first (a dated kind: its oldest day's rows, then its newest day's; within a day, or for an
+     * undated kind, by its date column, then id), empty, computed (no store holds it) or unknown (the store failed or ran out of time).
+     */
     private Probe stored(String kind) {
         com.ash.drishtiplatform.framework.server.data.DataViewService dv = data;
         if (dv == null) {
-            return Probe.unknown("the search holds no " + kind + " and the stores cannot be asked on this server");
+            return new Probe(Probe.COMPUTED, List.of(), null);
         }
         com.ash.drishtiplatform.framework.server.data.DataViewService.Dataset ds;
         try {
             ds = dv.dataset(kind);
         } catch (com.ash.drishtiplatform.api.error.DrishtiException e) {
-            return new Probe(Probe.COMPUTED, List.of(), null);           // no store holds it: made on demand, never "no data"
+            return new Probe(Probe.COMPUTED, List.of(), null);           // no store holds it: the search is asked
         } catch (RuntimeException e) {
             return Probe.unknown("the store of " + kind + " could not be asked: " + e.getMessage());
         }
+        String key = ds.key();
+        if (key == null) {
+            return new Probe(Probe.COMPUTED, List.of(), null);           // rows with no key name no record: the search is asked
+        }
         try {
-            java.time.LocalDate day = null;
+            List<java.time.LocalDate> days = new ArrayList<>();
             if (ds.dated()) {
                 List<java.time.LocalDate> dates = dv.dates(kind);
                 if (dates.isEmpty()) {
                     return new Probe(Probe.EMPTY, List.of(), null);
                 }
-                day = dates.get(dates.size() - 1);
+                days.add(dates.get(0));
+                if (dates.size() > 1) {
+                    days.add(dates.get(dates.size() - 1));
+                }
+            } else {
+                days.add(null);
             }
-            String key = ds.key();
+            String when = dateColumn(ds.columns());
+            List<String> columns = when == null || when.equals(key) ? List.of(key) : List.of(key, when);
             List<String> ids = new ArrayList<>();
-            var walk = dv.walk(ds, day, com.ash.drishtiplatform.framework.server.data.DataSelection.parse(null, null),
-                    key == null ? List.of() : List.of(key), null, false, System.nanoTime() + SEARCH_BUDGET.toNanos(), row -> {
-                        Object id = key == null ? null : row.get(key);
-                        if (id != null) {
-                            ids.add(String.valueOf(id));
-                        }
-                        return key != null && ids.size() < SEARCH_LIMIT;
-                    });
-            if (walk.seen() > 0) {
-                return new Probe(Probe.ROWS, ids.stream().distinct().sorted().toList(), null);
+            boolean stopped = false;
+            long deadline = System.nanoTime() + SEARCH_BUDGET.toNanos();
+            for (java.time.LocalDate day : days) {
+                List<Object[]> rows = new ArrayList<>();
+                var walk = dv.walk(ds, day, com.ash.drishtiplatform.framework.server.data.DataSelection.parse(null, null), columns, null, false, deadline, row -> {
+                    Object id = row.get(key);
+                    if (id != null) {
+                        rows.add(new Object[] {String.valueOf(id), when == null ? null : row.get(when)});
+                    }
+                    return rows.size() < SEARCH_LIMIT;
+                });
+                stopped |= walk.stopped() && walk.seen() == 0;
+                rows.sort((a, b) -> {
+                    int c = byDate(a[1], b[1]);
+                    return c != 0 ? c : ((String) a[0]).compareTo((String) b[0]);
+                });
+                rows.forEach(r -> ids.add((String) r[0]));
             }
-            return walk.stopped() ? Probe.unknown("the store of " + kind + " ran out of time before its first row") : new Probe(Probe.EMPTY, List.of(), null);
+            if (!ids.isEmpty()) {
+                LinkedHashSet<String> ordered = new LinkedHashSet<>();
+                for (String id : ids) {                                 // an id seen again later stands at its later place: latest is by date
+                    ordered.remove(id);
+                    ordered.add(id);
+                }
+                return new Probe(Probe.ROWS, List.copyOf(ordered), null);
+            }
+            return stopped ? Probe.unknown("the store of " + kind + " ran out of time before its first row") : new Probe(Probe.EMPTY, List.of(), null);
         } catch (java.io.IOException | RuntimeException e) {
             return Probe.unknown("the store of " + kind + " could not be read: " + e.getMessage());
         }

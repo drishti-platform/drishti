@@ -1,0 +1,78 @@
+/*
+ * Project Drishti · Any data. Any domain. One grammar.
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY AND CONFIDENTIAL.
+ *
+ * This file is the confidential and proprietary property of Ashutosh Sinha.
+ * Unauthorised copying, use, modification, distribution or disclosure of this
+ * file, via any medium, is strictly prohibited except with the express prior
+ * written permission of the copyright holder.
+ *
+ * See the LICENSE file in the root of this repository for the full terms.
+ */
+/* Links a script draws (role-Home cards, Elements widgets, a module page's own script) to an address the server closes to the person: drawn
+   disabled with the server's words, as the server-drawn page already is (core/closed_links.py; the server's DoorGate, S15 module doors). The page
+   model carries the person's closed addresses (<meta name="drishti-closed" content="[...]">); this watches the page and turns every
+   such link into <span class="link-off" aria-disabled="true" data-why="...">, never a live link that answers 403. */
+(function () {
+  "use strict";
+  var node = document.querySelector('meta[name="drishti-closed"]');
+  if (!node) { return; }
+  var closed;
+  try { closed = JSON.parse(node.getAttribute("content") || "[]"); } catch (e) { return; }
+  if (!Array.isArray(closed) || !closed.length) { return; }
+  var base = (document.querySelector('meta[name="drishti-base"]') || {}).content || "";
+
+  function covers(c, path) {
+    var address = String(c.address || "");
+    if (!address) { return false; }
+    if (c.prefix) {
+      var bare = address.replace(/\/+$/, "");
+      return path === bare || path.indexOf(bare + "/") === 0;
+    }
+    return path === address;
+  }
+
+  function why(href) {
+    if (!href || href.charAt(0) !== "/" || href.charAt(1) === "/") { return ""; }
+    if (base && (href === base || href.indexOf(base + "/") === 0)) { href = href.slice(base.length) || "/"; }
+    var path = href.split(/[?#]/)[0];
+    for (var i = 0; i < closed.length; i++) {
+      if (covers(closed[i], path)) { return String(closed[i].reason || "not available to you"); }
+    }
+    return "";
+  }
+
+  function disable(a) {
+    var said = why(a.getAttribute("href"));
+    if (!said) { return; }
+    var span = document.createElement("span");
+    span.className = ("link-off " + (a.className || "")).trim();
+    span.setAttribute("aria-disabled", "true");
+    span.setAttribute("data-why", said);
+    span.title = said;
+    while (a.firstChild) { span.appendChild(a.firstChild); }
+    a.parentNode.replaceChild(span, a);
+  }
+
+  function sweep(root) {
+    if (root.nodeType !== 1) { return; }
+    if (root.tagName === "A" && root.hasAttribute("href")) { disable(root); return; }
+    var links = root.querySelectorAll("a[href]");
+    for (var i = 0; i < links.length; i++) { disable(links[i]); }
+  }
+
+  function start() {
+    sweep(document.body);
+    new MutationObserver(function (changes) {
+      changes.forEach(function (ch) {
+        ch.addedNodes.forEach(sweep);
+        if (ch.type === "attributes" && ch.target.tagName === "A") { disable(ch.target); }
+      });
+    }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["href"] });
+  }
+  if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", start); } else { start(); }
+})();

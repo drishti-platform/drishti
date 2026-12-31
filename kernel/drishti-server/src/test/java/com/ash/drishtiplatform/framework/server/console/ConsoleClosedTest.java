@@ -51,7 +51,10 @@ class ConsoleClosedTest {
         ConsoleController c = new ConsoleController(answers, mock(Entitlements.class), mock(PackAccess.class), catalog,
                 mock(ObjectProvider.class), mock(ObjectProvider.class));
         Principal bob = new Principal("bob", List.of("analyst"));
-        c.doorGates(List.of(p -> List.of(new DoorGate.Closed("/bi/", true, "needs the bi power")),
+        DoorGate broken = p -> {
+            throw new IllegalStateException("restarting");               // a gate that throws closes nothing; the answer still comes (F7)
+        };
+        c.doorGates(List.of(broken, p -> List.of(new DoorGate.Closed("/bi/", true, "needs the bi power")),
                 p -> p.user().equals("bob") ? List.of(new DoorGate.Closed("/live/trade", false, "bob may not open trade records")) : List.of()));
 
         assertThatThrownBy(() -> c.me(bob, null)).hasMessage("seen");

@@ -329,12 +329,14 @@ public final class ModuleConformance {
 
     /**
      * C19 (static half of the module doors check): every door the package declares has an address ({@link DeclaredDoors}: the landing, the Home,
-     * each lens, menu entry, card, word and playground), and a menu entry or card to a record says {@code open: first|latest} rather than a
-     * literal id; a literal id is right only with {@code sample: true}, and then the module's shipped data ({@code data/}) holds it.
+     * each lens, menu entry, card, word and playground), no two menu entries (or cards) share a label, and a menu entry or card to a record
+     * says {@code open: first|latest} rather than a literal id; a literal id is right only with {@code sample: true}, and then the module's
+     * shipped data ({@code data/}) holds it.
      */
     static List<String> doors(Path dir, DmodManifest m, List<String> files) {
-        List<String> out = new ArrayList<>();
-        for (DeclaredDoors.Door d : DeclaredDoors.of(new ModuleCandidate(m, dir, null))) {
+        ModuleCandidate c = new ModuleCandidate(m, dir, null);
+        List<String> out = new ArrayList<>(DeclaredDoors.sharedLabels(c));   // refused here; still opens at run time for released packages
+        for (DeclaredDoors.Door d : DeclaredDoors.of(c)) {
             if (d.missing()) {
                 out.add(d.kind() + " " + d.id() + ": " + d.problem() + (d.fix() == null ? "" : " (" + d.fix() + ")"));
             } else if (d.literal() != null && !d.sample()) {

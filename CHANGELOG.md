@@ -40,6 +40,11 @@
 - **A link to a page the person may not open is drawn disabled with the reason, never a live link that answers 403.** The server names
   the addresses it closes to each person (the BI pages without the bi power, each live table they may not read); the doors table, the
   top-bar menus, Home cards and links inside module pages all follow it.
+- **Admin pages, words and hook lines read the doors table too.** A module's Admin tabs, its words, type-ahead and hook lines open only
+  through the server's doors (`admin` doors are for administrators; words go through `/go`). Two menu entries or cards with one label fail
+  C19; a released package's still open, each keyed `<label>@<target>`, with a start-log warning (until next release). An `https:` link a module gives is drawn as external (icon, "opens outside Drishti", new tab, `rel="noopener noreferrer"`); a module
+  that declares no `playground:` keeps its `<MEASURE>PLAY` playgrounds for one more release, with a start-log warning. `open: latest` is the newest by the kind's date. Links a script draws
+  follow the person's closed addresses, and a door gate that fails never breaks the console answer.
 - **A connector's detail says, per kind, whether search finds it** (`indexed`, from the plugin's own `SearchScope`).
 - **`news-feed-store` is on by default.** It reads the lake only, never the web, and starts with nothing loaded: until
   `feed run news-and-markets` has run it is healthy (`empty: nothing loaded yet`), searches are whole, and the committed snapshot

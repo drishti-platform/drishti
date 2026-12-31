@@ -640,6 +640,12 @@ class Library:
         if not path.exists():
             if "/" not in target and "." not in target:
                 return m.group(0)                    # a console guide's link to another guide by slug: /help/<slug>
+            try:
+                gone = path.relative_to(self.docs_dir.resolve()).as_posix()
+            except ValueError:
+                gone = ""
+            if gone in self.moved:                   # a removed document (help.yaml moved:): the link opens its new home
+                return f'<a href="/help/{html.escape(self.address(self.moved[gone]))}"{m.group(2)}>{m.group(3)}</a>'
             return f'<a href="#" data-unavailable="{html.escape(target)}"{m.group(2)}>{m.group(3)}</a>'
         try:
             shown = path.relative_to(self.docs_dir.parent.resolve())

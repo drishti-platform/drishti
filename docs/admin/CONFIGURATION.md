@@ -4662,7 +4662,7 @@ The console's content files under `drishti-console/config/`: menus, the help cen
 | `knowledge` | map | `shipped` |  | console | "What does this mean?" beside a data page: screen or kind -&gt; the Knowledge page or glossary entry that explains it | live |  | admin |
 | `knowledge.<name>` | string | none |  | console | One screen or kind and its Knowledge target | live |  | admin |
 | `contextual` | map | `shipped` |  | console | F1: screen -&gt; the guide it opens | live |  | admin |
-| `moved` | map | `shipped` |  | console | A page merged into another: its old address (slug) -&gt; the address it leads to now (a slug, with an optional #anchor) | live |  | admin |
+| `moved` | map | `shipped` |  | console | A page merged into another: its old address (slug) -&gt; the address it leads to now (a slug, with an optional #anchor); a removed document's path under docs/ -&gt; its new home, where a link to it opens | live |  | admin |
 | `contextual.<name>` | string | none |  | console | One screen and its guide's slug | live |  | admin |
 | `moved.<name>` | string | none |  | console | One old page address and where it leads now | live |  | admin |
 | `section-moved` | map | `shipped` |  | console | An old section id -&gt; the head that holds its pages now (an old /help/section/&lt;id&gt; address leads there) | live |  | admin |

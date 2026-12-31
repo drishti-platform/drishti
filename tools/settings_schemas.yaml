@@ -146,7 +146,7 @@ schemas:
       - { key: knowledge, type: map, default: shipped, meaning: "\"What does this mean?\" beside a data page: screen or kind -> the Knowledge page or glossary entry that explains it" }
       - { key: "knowledge.<name>", type: string, meaning: "One screen or kind and its Knowledge target" }
       - { key: contextual, type: map, default: shipped, meaning: "F1: screen -> the guide it opens" }
-      - { key: moved, type: map, default: shipped, meaning: "A page merged into another: its old address (slug) -> the address it leads to now (a slug, with an optional #anchor)" }
+      - { key: moved, type: map, default: shipped, meaning: "A page merged into another: its old address (slug) -> the address it leads to now (a slug, with an optional #anchor); a removed document's path under docs/ -> its new home, where a link to it opens" }
       - { key: "contextual.<name>", type: string, meaning: "One screen and its guide's slug" }
       - { key: "moved.<name>", type: string, meaning: "One old page address and where it leads now" }
       - { key: section-moved, type: map, default: shipped, meaning: "An old section id -> the head that holds its pages now (an old /help/section/<id> address leads there)" }

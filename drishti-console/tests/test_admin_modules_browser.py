@@ -85,8 +85,8 @@ def test_the_modules_page_on_a_desktop(url, browser):
         same = pg.query_selector('[data-module="trading"] [data-cell="drishti-main"] .mod-cell')
         red = lambda e: e.evaluate("e => getComputedStyle(e).color")           # noqa: E731
         assert red(diff[0]) != red(same)
-        # the four tabs, Installed first; the detail is in the drawer a click opens
-        assert [t.inner_text().split()[0] for t in pg.query_selector_all("[role=tab]")] == ["Installed", "Available", "Access", "Activity"]
+        # the five tabs, Installed first (Doors: every way into every module, the missing ones counted); the detail is in the drawer a click opens
+        assert [t.inner_text().split()[0] for t in pg.query_selector_all("[role=tab]")] == ["Installed", "Available", "Access", "Doors", "Activity"]
         assert not pg.is_visible("[data-module-drawer]")
         pg.click('[data-pick="trading"]')
         pg.wait_for_selector("[data-module-drawer]:not([hidden])")

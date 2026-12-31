@@ -18,7 +18,7 @@
 The library runs a page's slices, groups and tails in one Web Worker over the first-party kernel of drishti-math (a WebAssembly file that
 ships inside the pinned Elements, ``elements/drishti-analytics/kernel/``). Every figure it answers is a **preview**: the server computes risk,
 and no route that stores, exports, pins, approves or checks a limit takes a figure from a page. The browser analytics never replaces a server
-answer (owner 12-29: additive; server VaR stays).
+answer (additive: server VaR stays).
 
 The console:
 
@@ -27,7 +27,8 @@ The console:
   our code and signed files without imports; no message carries code;
 * **hands the page its host-set options** (``GET /api/elements/analytics``, routes/browser_analytics_routes.py): the worker's address, the
   kernel's address and SHA-256 (checked here against the vendored ``.sha256`` file; a mismatch leaves the kernel out), the accepted
-  ``browser.wasm`` rows of the modules drawn for the person, and the server's desktop policy for that person (``GET /api/v1/desktop/policy``).
+  ``browser.wasm`` rows of the modules (none offered yet: they are read and checked here, and offered once a route serves their files),
+  and the server's desktop policy for that person (``GET /api/v1/desktop/policy``).
   A page, a Sutra or generated code can name none of it.
 
 Two switches, both needed: the console's ``elements.analytics.enabled`` (off as shipped: the worker's address and the options answer 404) and

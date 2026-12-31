@@ -22,6 +22,7 @@ figure the runner answers is a preview: the server computes risk."""
 from __future__ import annotations
 
 import json
+import logging
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse, PlainTextResponse, StreamingResponse
@@ -33,6 +34,7 @@ from core.backend import DESKTOP_SURFACE, BackendError
 from core.csrf import BodyError, json_body
 
 router = APIRouter(include_in_schema=False)
+log = logging.getLogger(__name__)
 NO_STORE = {"Cache-Control": "private, no-store"}
 
 
@@ -40,17 +42,11 @@ def _off() -> PlainTextResponse:
     return PlainTextResponse("Not found", status_code=404, headers={"Cache-Control": "no-store"})
 
 
-def _shown(request: Request, module: str) -> bool:
-    """A module's files are offered only where its own surfaces are drawn (core/menus.py hosted_shown: in the distribution, listed, on)."""
-    from core.menus import hosted_shown
-    return hosted_shown(request, module)
-
-
 @router.get("/api/elements/analytics")
 async def analytics_options(request: Request):
     """The runner's host-set options: ``workerUrl`` (empty while the pinned Elements has no drishti-analytics: the runner says unavailable),
-    ``kernel`` (address and SHA-256; null while the vendored file and its hash file disagree), ``functions`` (the accepted ``browser.wasm``
-    rows of the modules drawn for this person), ``policy`` (the server's caps and sources for this person) and ``preview: true``. Asked
+    ``kernel`` (address and SHA-256; null while the vendored file and its hash file disagree), ``functions`` (empty for now: a module's
+    ``browser.wasm`` rows are read and checked, but no route serves their files yet, so none is offered), ``policy`` (the server's caps and sources for this person) and ``preview: true``. Asked
     of the server per request and kept nowhere (session isolation)."""
     st = request.app.state
     who = getattr(request.state, "identity", None)
@@ -68,8 +64,7 @@ async def analytics_options(request: Request):
     base = base_path.of(request)                             # every address under the console's URL sub-path behind a proxy (core/base_path.py)
     kernel = st.analytics_kernel
     sha = kernel.sha256()
-    st.analytics_files.refresh(st.module_parts)
-    functions = [dict(f, url=base_path.prefixed(base, f["url"])) for f in st.analytics_files.table() if _shown(request, f["module"])]
+    functions: list[dict] = []                               # module browser.wasm files: offered once a route serves them, not before
     return JSONResponse({"workerUrl": base_path.prefixed(base, ba.worker_url()) if kernel.worker() and sha else "",
                          "kernel": {"url": base_path.prefixed(base, ba.kernel_url()), "sha256": sha} if sha else None,
                          "functions": functions, "policy": policy, "preview": True}, headers=NO_STORE)
@@ -102,6 +97,11 @@ async def desktop_forward(request: Request, route: str):
                                                 read_timeout=600.0)
     except BackendError as e:
         headers = dict(NO_STORE, **({"Retry-After": e.retry_after} if e.retry_after else {}))
+        if e.status >= 500 and not str(e.code or "").startswith("DSK-"):
+            # not one of the desktop routes' own answers (an unreachable server, a proxy, a crash): fixed words, nothing of the cause
+            log.warning("desktop %s: the server could not answer (%s %s)", route, e.status, e.code)
+            return JSONResponse({"code": e.code, "detail": "The server could not answer the desktop ask; try again in a moment"},
+                                status_code=503 if e.status in (502, 504) else e.status, headers=headers)
         return JSONResponse({"code": e.code, "detail": e.detail, **({"title": e.extra["title"]} if isinstance(e.extra.get("title"), str) else {})},
                             status_code=e.status, headers=headers)
     headers = {k: v for k, v in upstream.headers.items() if k.lower() in PASSED}

@@ -19,12 +19,13 @@
 
 - **Browser analytics for previews, the console's side (preview, off as shipped).** New console setting `elements.analytics.enabled`
   (`DRISHTI_ELEMENTS_ANALYTICS`, default `false`). On, and with the server's `drishti.desktop.analytics.enabled` on, `GET /api/elements/analytics`
-  hands a page the analytics worker's address, the vendored kernel's address and SHA-256 (held equal to its `.sha256` file), the accepted
-  `browser.wasm` files of the modules drawn for the person and the server's desktop policy for that person, asked per request. The analytics
+  hands a page the analytics worker's address, the vendored kernel's address and SHA-256 (held equal to its `.sha256` file) and the server's
+  desktop policy for that person, asked per request (no module `browser.wasm` file is offered yet: none is served). The analytics
   worker, the third response allowed to compile WebAssembly, gets the second form of the worker policy: static files and `/api/v1/desktop/` only, no other API route. The console forwards the worker's
   `POST /api/v1/desktop/estimates` and `POST /api/v1/desktop/grants` to the server as the signed-in person (naming the console as the surface,
-  which the server requires) and streams the answer back as sent: never held whole, never compressed (`no-transform`), `no-store`. A module's
-  `browser.wasm` rows are read from the module part the server hands the console, never from the module's files. Every figure the worker answers
+  which the server requires) and streams the answer back as sent: never held whole, never compressed (`no-transform`), `no-store`; a server
+  failure that is not a desktop answer reaches the worker in fixed words. A module's `browser.wasm` rows are read and checked from the module
+  part the server hands the console, never from the module's files. Every figure the worker answers
   is a preview; the server computes risk, and server VaR is unchanged.
 
 ## 2.9.11.i15 (unreleased)

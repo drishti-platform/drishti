@@ -18,8 +18,8 @@
   'wasm-unsafe-eval' exception is served on exactly the worker paths of WORKER_REACH, on no page; the worker answers 404 while
   elements.analytics.enabled is off;
 * the options route: 404 while off, while the server's desktop switch is off and with no signed-in person; 503 in words when the server
-  cannot say; on, the worker, the kernel (its hash held equal to the vendored .sha256), the accepted browser.wasm rows of the modules drawn
-  for the person and the server's policy for that person, asked per request and kept nowhere;
+  cannot say; on, the worker, the kernel (its hash held equal to the vendored .sha256), no module browser.wasm rows (no route serves their
+  files yet) and the server's policy for that person, asked per request and kept nowhere;
 * the setting is in application.yaml, off as shipped; the kernel and module files are served as application/wasm."""
 import asyncio
 import hashlib
@@ -198,28 +198,19 @@ def test_no_person_no_options(tmp_path):
     assert _call(request)[0] == 404
 
 
-def test_every_address_carries_the_base_path(tmp_path, monkeypatch):
-    import routes.browser_analytics_routes as R
-    monkeypatch.setattr(R, "_shown", lambda r, m: True)
+def test_every_address_carries_the_base_path(tmp_path):
     folder = _module(tmp_path)
     parts = SimpleNamespace(snapshot=SimpleNamespace(fingerprint="fb", parts={"rust_sample": _part(folder)}))
     status, body = _call(_request(_state(tmp_path, parts), "/drishti"))
     sha = hashlib.sha256(WASM).hexdigest()
     assert status == 200
     assert body["workerUrl"] == "/drishti" + B.worker_url() and body["kernel"] == {"url": "/drishti" + B.kernel_url(), "sha256": sha}
-    assert body["functions"] == [{"module": "rust_sample", "file": "lib/kernel.wasm", "url": f"/drishti/static/modules/rust_sample/{sha}/lib/kernel.wasm",
-                                  "sha256": sha, "functions": ["tail_stats", "group_sum"], "maxMemoryMb": 64}]
 
 
-def test_only_the_modules_drawn_for_the_person_are_offered(tmp_path, monkeypatch):
-    import routes.browser_analytics_routes as R
+def test_no_module_file_is_offered_while_no_route_serves_it(tmp_path):
     folder = _module(tmp_path)
     parts = SimpleNamespace(snapshot=SimpleNamespace(fingerprint="fs", parts={"rust_sample": _part(folder)}))
-    st = _state(tmp_path, parts)
-    monkeypatch.setattr(R, "_shown", lambda r, m: False)
-    assert _call(_request(st))[1]["functions"] == []
-    monkeypatch.setattr(R, "_shown", lambda r, m: m == "rust_sample")
-    assert [f["module"] for f in _call(_request(st))[1]["functions"]] == ["rust_sample"]
+    assert _call(_request(_state(tmp_path, parts)))[1]["functions"] == [], "an address the console does not serve is never offered"
 
 
 def test_a_kernel_whose_hash_differs_from_its_sha256_file_is_left_out(tmp_path):
@@ -446,6 +437,23 @@ def test_the_servers_refusal_passes_through_in_its_words(forward):
     assert r.status_code == 429 and r.headers["retry-after"] == "30"
 
 
+def test_a_server_failure_that_is_not_a_desktop_answer_reaches_the_worker_in_fixed_words(forward):
+    e = BackendError(500, "DRS-5000", "java.lang.IllegalStateException at /srv/drishti/lake/trade-pnl: secret detail")
+    e.retry_after = None
+    forward.upstream.answer = e
+    r = forward.post("/api/v1/desktop/grants", json={"source": "kind:trade", "columns": ["x"]})
+    assert r.status_code == 500 and "could not answer" in r.json()["detail"] and "secret" not in r.text and "/srv" not in r.text
+    gone = BackendError(502, "DRS-5003", "backend unreachable at 10.0.0.7:18480")
+    gone.retry_after = None
+    forward.upstream.answer = gone
+    r = forward.post("/api/v1/desktop/estimates", json={"source": "kind:trade", "columns": ["x"]})
+    assert r.status_code == 503 and "10.0.0.7" not in r.text
+    own = BackendError(503, "DSK-503", "The desktop grant was refused: its audit line could not be written; nothing was sent")
+    own.retry_after = None
+    forward.upstream.answer = own
+    assert "audit line" in forward.post("/api/v1/desktop/grants", json={"source": "kind:trade", "columns": ["x"]}).json()["detail"]
+
+
 def test_the_forward_is_off_while_the_switch_is_off_and_takes_only_json(client, backend, monkeypatch, forward):
     r = forward.post("/api/v1/desktop/grants", content=b"source=kind:trade", headers={"content-type": "text/plain"})
     assert r.status_code == 415
@@ -471,3 +479,10 @@ def test_the_policy_read_names_the_console_surface():
     c._client = httpx.AsyncClient(base_url="http://server", transport=httpx.MockTransport(handler), timeout=5.0)
     assert asyncio.run(c.desktop_policy(None))["enabled"] is True
     assert seen[0].url.path == "/api/v1/desktop/policy" and seen[0].headers["x-drishti-surface"] == "console"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

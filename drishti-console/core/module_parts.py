@@ -145,6 +145,7 @@ class Part:
     chash: str = ""             # the first 16 hex of the SHA-256 of its DMOD.MF the server lists (empty: a development folder or an older server)
     under_construction: tuple = ()   # what it registers as unbuilt (``under-construction:`` of plugin.yaml): ``{id, treatment, menus, help, ...}``, drawn by core/under_construction.py
     admin_pages: tuple = ()      # its Admin pages (``admin-pages:`` of plugin.yaml): ``{id, label, href, icon, desc}``, an administrator's tabs beside the kernel's
+    browser: dict = field(default_factory=dict, hash=False, compare=False)   # its manifest's ``browser:`` section as the server's copy has it (core/browser_python.py reads its ``python`` list)
 
     @property
     def tag(self) -> str:
@@ -491,7 +492,8 @@ class ModuleParts:
         parts[mid] = Part(mid, str(manifest.get("version") or ""), title, folder, _routes(mid, plugin.get("routes")), menus, cards, lenses,
                           help_, source, api=module_api.parse(mid, plugin.get("api")), hooks=module_hooks.parse(mid, plugin), visuals=visuals,
                           presets=dict(presets) if isinstance(presets, dict) else {}, in_context=in_context, admin_pages=admin,
-                          under_construction=tuple(dict(x) for x in plugin.get("under-construction") or [] if isinstance(x, dict) and x.get("id")))
+                          under_construction=tuple(dict(x) for x in plugin.get("under-construction") or [] if isinstance(x, dict) and x.get("id")),
+                          browser=dict(manifest["browser"]) if isinstance(manifest.get("browser"), dict) else {})
 
     @staticmethod
     def _alias_clashes(mid: str, plugin: dict, parts: dict) -> list[str]:

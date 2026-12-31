@@ -146,7 +146,13 @@ def browser_python_problems(path) -> int:
                                                   pathlib.Path(__file__).resolve().parents[1] / "drishti-console" / "core" / "browser_python.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
-    bad = {n: why for n, why in mod.problems(folder).items() if why}
+    yaml = need_yaml()
+    try:
+        manifest = yaml.safe_load((folder / "module.yaml").read_text(encoding="utf-8"))
+    except (OSError, ValueError, yaml.YAMLError) as e:
+        print(f"browser.python: module.yaml: cannot read it: {e}", file=sys.stderr)
+        return 1
+    bad = {n: why for n, why in mod.problems(folder, manifest).items() if why}
     for why in bad.values():
         for w in why:
             print(f"browser.python: {w}", file=sys.stderr)

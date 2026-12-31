@@ -37,7 +37,6 @@ import logging
 import re
 from pathlib import Path
 
-import yaml
 
 LOG = logging.getLogger("drishti.console.browser_python")
 
@@ -183,16 +182,12 @@ def declaration_problems(d) -> list[str]:
     return out
 
 
-def problems(folder: Path, manifest: dict | None = None) -> dict[str, list[str]]:
-    """Every ``browser.python`` entry of the module at ``folder`` and what it breaks: {name: [problem, ...]} (an empty list: accepted)."""
+def problems(folder: Path, manifest) -> dict[str, list[str]]:
+    """Every ``browser.python`` entry of the module at ``folder`` (its files) declared by ``manifest`` (the module's manifest as read by its
+    caller) and what it breaks: {name: [problem, ...]} (an empty list: accepted)."""
     folder = Path(folder)
-    if manifest is None:
-        try:
-            manifest = yaml.safe_load((folder / "module.yaml").read_text(encoding="utf-8")) or {}
-        except (OSError, ValueError, yaml.YAMLError) as e:
-            return {"module.yaml": [f"cannot read it: {e}"]}
     if not isinstance(manifest, dict):
-        return {"module.yaml": ["it is not a mapping"]}
+        return {"manifest": ["it is not a mapping"]}
     browser = manifest.get("browser")
     entries = browser.get("python") if isinstance(browser, dict) else None
     if entries is not None and not isinstance(entries, list):
@@ -257,10 +252,7 @@ class Functions:
     def _module(p) -> tuple[list[dict], dict]:
         """One module's accepted functions (its table rows) and their files."""
         folder = Path(p.folder)
-        try:
-            manifest = yaml.safe_load((folder / "module.yaml").read_text(encoding="utf-8")) or {}
-        except (OSError, ValueError, yaml.YAMLError):
-            return [], {}
+        manifest = {"browser": getattr(p, "browser", None) or {}}      # read once by core/module_parts.py from the server's copy of the part
         rows, files = [], {}
         browser = manifest.get("browser") if isinstance(manifest, dict) else None
         entries = {str(d.get("name")): d for d in (browser.get("python") or []) if isinstance(d, dict)} \

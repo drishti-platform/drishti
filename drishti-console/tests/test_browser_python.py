@@ -179,13 +179,25 @@ def _module(tmp: Path, source: str = GOOD, **decl) -> Path:
     return folder
 
 
+def _manifest(folder: Path):
+    """The module's manifest as its reader has it (core/module_parts.py on the console, tools/drishti.py for an author's folder)."""
+    import yaml
+    return yaml.safe_load((folder / "module.yaml").read_text(encoding="utf-8"))
+
+
+def _part(mid: str, folder: Path) -> SimpleNamespace:
+    """A module part as core/module_parts.py makes it: its folder and its manifest's browser section."""
+    m = _manifest(folder)
+    return SimpleNamespace(id=mid, folder=folder, browser=dict(m["browser"]) if isinstance(m, dict) and isinstance(m.get("browser"), dict) else {})
+
+
 def test_the_table_and_the_files_of_the_active_modules(tmp_path, python_on):
     folder = _module(tmp_path)
     sha = hashlib.sha256((folder / "browser" / "var_preview.py").read_bytes()).hexdigest()
     saved = python_on.app.state.module_parts
 
     class Parts:                                     # the module parts as the server answered them: one active module
-        snapshot = SimpleNamespace(fingerprint="f1", parts={"risk": SimpleNamespace(id="risk", folder=folder)})
+        snapshot = SimpleNamespace(fingerprint="f1", parts={"risk": _part("risk", folder)})
 
         async def refresh(self, *a, **k):
             return None
@@ -226,7 +238,7 @@ def test_the_real_hosted_shown_decides_what_is_offered(tmp_path, python_on, monk
     saved = python_on.app.state.module_parts
 
     class Parts:
-        snapshot = SimpleNamespace(fingerprint="f3", parts={"risk": SimpleNamespace(id="risk", folder=folder)})
+        snapshot = SimpleNamespace(fingerprint="f3", parts={"risk": _part("risk", folder)})
 
         async def refresh(self, *a, **k):
             return None
@@ -264,7 +276,7 @@ def test_every_address_of_the_table_carries_the_base_path(tmp_path, monkeypatch)
     import routes.browser_python_routes as R
     folder = _module(tmp_path)
     fns = B.Functions()
-    fns.refresh(SimpleNamespace(snapshot=SimpleNamespace(fingerprint="fb", parts={"risk": SimpleNamespace(id="risk", folder=folder)})))
+    fns.refresh(SimpleNamespace(snapshot=SimpleNamespace(fingerprint="fb", parts={"risk": _part("risk", folder)})))
     runtime = SimpleNamespace(base="/pyodide/314.0.7/", installed=True, version="314.0.7")
     st = SimpleNamespace(python_enabled=True, python_functions=fns, module_parts=None, calc=SimpleNamespace(runtime=runtime))
     request = SimpleNamespace(app=SimpleNamespace(state=st), scope={"app_root_path": "/drishti"})
@@ -282,7 +294,7 @@ def test_every_address_of_the_table_carries_the_base_path(tmp_path, monkeypatch)
 def test_a_module_id_with_an_underscore_is_written_as_the_runner_reads_names(tmp_path):
     folder = _module(tmp_path)
     fns = B.Functions()
-    fns.refresh(SimpleNamespace(snapshot=SimpleNamespace(fingerprint="fu", parts={"reference_data": SimpleNamespace(id="reference_data", folder=folder)})))
+    fns.refresh(SimpleNamespace(snapshot=SimpleNamespace(fingerprint="fu", parts={"reference_data": _part("reference_data", folder)})))
     row = fns.table()[0]
     assert row["name"] == "reference-data.var_preview" and re.match(r"^[a-z][a-z0-9-]*(\.[a-z_][a-z0-9_]*)+$", row["name"])
     assert row["url"].startswith("/static/modules/reference_data/") and fns.file("reference_data", row["sha256"], row["file"]) is not None
@@ -299,11 +311,11 @@ def test_one_malformed_module_or_declaration_never_takes_the_others_down(tmp_pat
     (worse / "module.yaml").write_text("- just\n- a list\n", encoding="utf-8")
     fns = B.Functions()
     fns.refresh(SimpleNamespace(snapshot=SimpleNamespace(fingerprint="fm", parts={
-        "broken": SimpleNamespace(id="broken", folder=bad), "risk": SimpleNamespace(id="risk", folder=good),
-        "worse": SimpleNamespace(id="worse", folder=worse)})))
+        "broken": _part("broken", bad), "risk": _part("risk", good),
+        "worse": _part("worse", worse)})))
     assert [r["name"] for r in fns.table()] == ["risk.var_preview"]
-    assert B.problems(bad) == {"browser.python": ["browser.python is a list of function declarations"]}
-    assert B.problems(worse) == {"module.yaml": ["it is not a mapping"]}
+    assert B.problems(bad, _manifest(bad)) == {"browser.python": ["browser.python is a list of function declarations"]}
+    assert B.problems(worse, _manifest(worse)) == {"manifest": ["it is not a mapping"]}
     # in one module: a malformed entry is refused alone, the good one stays
     two = tmp_path / "d" / "risk"
     _module(tmp_path / "d")
@@ -311,14 +323,14 @@ def test_one_malformed_module_or_declaration_never_takes_the_others_down(tmp_pat
     m["browser"]["python"] += ["not a mapping", {"name": "odd", "file": "browser/var_preview.py", "packages": 5, "in": ["pnl"], "out": {"x": 1},
                                                  "vectors": 7}]
     (two / "module.yaml").write_text(yaml.safe_dump(m), encoding="utf-8")
-    found = B.problems(two)
+    found = B.problems(two, _manifest(two))
     assert found["var_preview"] == [] and found["entry 2"] and found["odd"]
     assert any("packages is a list" in w for w in found["odd"]) and any("vectors is a path" in w for w in found["odd"])
 
 
 def test_a_refused_function_is_left_out_of_the_table(tmp_path):
     folder = _module(tmp_path, GOOD.replace("import math", "import os"))
-    parts = SimpleNamespace(snapshot=SimpleNamespace(fingerprint="f2", parts={"risk": SimpleNamespace(id="risk", folder=folder)}))
+    parts = SimpleNamespace(snapshot=SimpleNamespace(fingerprint="f2", parts={"risk": _part("risk", folder)}))
     fns = B.Functions()
     fns.refresh(parts)
     assert fns.table() == []
@@ -386,7 +398,7 @@ def test_a_refused_function_is_left_out_of_the_table(tmp_path):
 def test_module_check_refuses_each_rule(tmp_path, change, said):
     source = change.pop("source", GOOD)
     folder = _module(tmp_path, source, **change)
-    found = B.problems(folder)
+    found = B.problems(folder, _manifest(folder))
     assert len(found) == 1
     why = next(iter(found.values()))
     assert any(said in w for w in why), why
@@ -394,7 +406,7 @@ def test_module_check_refuses_each_rule(tmp_path, change, said):
 
 def test_module_check_accepts_the_good_function_and_the_drishti_command_runs_it(tmp_path):
     folder = _module(tmp_path)
-    assert B.problems(folder) == {"var_preview": []}
+    assert B.problems(folder, _manifest(folder)) == {"var_preview": []}
     spec = importlib.util.spec_from_file_location("drishti_cli_for_test", REPO / "tools" / "drishti.py")
     assert "browser_python_problems" in (REPO / "tools" / "drishti.py").read_text(encoding="utf-8")
     bad = _module(tmp_path / "bad", GOOD.replace("import math", "import os"))

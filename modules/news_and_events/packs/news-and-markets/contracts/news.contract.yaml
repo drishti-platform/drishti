@@ -99,15 +99,15 @@ fields:
 - name: PROVENANCE
   type: record
   presence: required
-  description: 'Where the headlines come from, one object: FEED (Google News RSS), FETCHED, CACHED_FOR, TERMS and SNAPSHOT.'
+  description: 'Where the headlines come from, one object: FEED (Google News RSS), FETCHED, CACHED_FOR, TERMS and, on a snapshot, SNAPSHOT.'
 - name: SNAPSHOT
   type: text
-  presence: required
+  presence: optional
   description: 'Says the document is a committed snapshot: when it was captured and from where (tools/testdata/capture_market.py).'
   example: Snapshot captured 2026-10-18 03:24 UTC from Google News
 - name: SNAPSHOT_CAPTURED_AT
   type: timestamp
-  presence: required
+  presence: optional
   description: 'When the snapshot was captured, ISO-8601 UTC.'
   example: '2026-10-18T03:24:33Z'
 nested:
@@ -190,7 +190,7 @@ nested:
     example: Headlines and links belong to their publishers; shown for i…
   - name: SNAPSHOT
     type: text
-    presence: required
+    presence: optional
     description: 'Says the document is served from the committed snapshot in the demo lake, not live.'
     example: Snapshot captured 2026-10-18 03:24 UTC from Google News; se…
 links:
@@ -211,8 +211,6 @@ validation:
   - PIPELINE
   - FETCHED
   - PROVENANCE
-  - SNAPSHOT
-  - SNAPSHOT_CAPTURED_AT
 - rule: unique
   key:
   - NEWS_ID

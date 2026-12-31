@@ -80,7 +80,7 @@ def history_range(run: B.Run) -> str:
     return next((f"{r}y" for r in RANGES if years <= r), "max")
 
 
-def snapshot_counts(testdata: Path) -> dict:
+def snapshot_counts(testdata: Path, stamped: bool = True) -> dict:
     """kind -> (file, documents, problems): the written snapshot read back; ids unique and sorted, every document stamped."""
     out = {}
     for kind, (key, _src) in CM.KINDS.items():
@@ -93,7 +93,7 @@ def snapshot_counts(testdata: Path) -> dict:
         problems = []
         if ids != sorted(set(ids)):
             problems.append("ids not unique and sorted")
-        if any(not d.get("SNAPSHOT") for d in docs):
+        if stamped and any(not d.get("SNAPSHOT") for d in docs):
             problems.append("a document is not stamped as a snapshot")
         out[kind] = (files[-1], len(docs), problems)
     return out
@@ -116,7 +116,7 @@ def refresh(a, log=print) -> int:
         raise B.Refusal("refused: offline. Quotes and headlines are read from the web; the lake keeps serving the last snapshot")
     cap = argparse.Namespace(range=history_range(run), delay=a.delay, feed_file=str(CM.FEEDS / f"{PACK}.yaml"),
                              only=",".join(s.name for s in selected), testdata=str(out), packs=str(B.ROOT / "config" / "packs"),
-                             dry_run=a.dry_run, quiet=False, extra=extra)
+                             dry_run=a.dry_run, quiet=False, extra=extra, feed_run=getattr(a, "feed_run", False))
     if a.dry_run:
         log(f"dry run: {PACK}, sources {cap.only}, history {cap.range}, -> {out}" + (f", --scope adds {extra}" if any(extra.values()) else ""))
         return CM.run(cap, say=log)
@@ -124,7 +124,7 @@ def refresh(a, log=print) -> int:
     a.skipped = cap.skipped                  # what could not be fetched: the feed's run summary says which and why
     if rc == 1:
         return 1
-    man, counts = B.Manifest(PACK), snapshot_counts(out)
+    man, counts = B.Manifest(PACK), snapshot_counts(out, stamped=not cap.feed_run)
     bad = []
     for s in selected:
         f, n, problems = counts.get(s.name, (None, 0, ["nothing written"]))
@@ -170,3 +170,15 @@ class NewsAndMarketsFeed(PS.PackFeed):
     `--snapshot --internal-ok` replaces the committed offline snapshot in data/testdata."""
     module, pack, prog = sys.modules[__name__], PACK, "news_and_markets.py"
     data_subdir = None
+    loading = False                          # True while a run pulls for the lake: those documents are not a snapshot
+
+    def pull(self, run):
+        self.loading = True
+        try:
+            super().pull(run)
+        finally:
+            self.loading = False
+
+    def call(self, run, a) -> int:
+        a.feed_run = self.loading
+        return super().call(run, a)

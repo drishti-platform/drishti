@@ -64,9 +64,9 @@ A listed company's quote and daily history.
 | `FIFTY_TWO_WEEK_RANGE` | text | required | FIFTY_TWO_WEEK_LOW – FIFTY_TWO_WEEK_HIGH as text. |
 | `HISTORY_RANGE` | text | required | The span of HISTORY asked of Yahoo (the connector's range setting, 1y). |
 | `INTERVAL` | text | required | The spacing of HISTORY's bars (the connector's interval setting, 1d). |
-| `PROVENANCE` | record | required | Where the quote comes from, one object: FEED (Yahoo Finance's public chart endpoint), FETCHED (ISO-8601 UTC), CACHED_FOR, TERMS and SNAPSHOT. |
-| `SNAPSHOT` | text | required | Says the document is a committed snapshot: when it was captured and from where (tools/testdata/capture_market.py). |
-| `SNAPSHOT_CAPTURED_AT` | timestamp | required | When the snapshot was captured, ISO-8601 UTC. |
+| `PROVENANCE` | record | required | Where the quote comes from, one object: FEED (Yahoo Finance's public chart endpoint), FETCHED (ISO-8601 UTC), CACHED_FOR, TERMS and, on a snapshot, SNAPSHOT. |
+| `SNAPSHOT` | text | optional | Says the document is a committed snapshot: when it was captured and from where (tools/testdata/capture_market.py). |
+| `SNAPSHOT_CAPTURED_AT` | timestamp | optional | When the snapshot was captured, ISO-8601 UTC. |
 | `ANALYTICS` | record | required | The figures computed from HISTORY's closes when the snapshot was captured (tools/loaders/news/quotes.py): one object. |
 
 One row (JSON Lines: one object a line; the values are the contract's examples):
@@ -96,9 +96,9 @@ The headlines of a company or topic.
 | `BY_SOURCE` | record list | required | How many of the headlines each publisher wrote, one element per publisher: SOURCE and COUNT. |
 | `PIPELINE` | record list | required | What each step of the news pipeline did, one element per step in order (relevance, duplicates …): STEP, KEPT and DROPPED (headline counts). |
 | `FETCHED` | integer | required | How many headlines the feed returned before the pipeline (relevance, duplicates, limit) filtered them. |
-| `PROVENANCE` | record | required | Where the headlines come from, one object: FEED (Google News RSS), FETCHED, CACHED_FOR, TERMS and SNAPSHOT. |
-| `SNAPSHOT` | text | required | Says the document is a committed snapshot: when it was captured and from where (tools/testdata/capture_market.py). |
-| `SNAPSHOT_CAPTURED_AT` | timestamp | required | When the snapshot was captured, ISO-8601 UTC. |
+| `PROVENANCE` | record | required | Where the headlines come from, one object: FEED (Google News RSS), FETCHED, CACHED_FOR, TERMS and, on a snapshot, SNAPSHOT. |
+| `SNAPSHOT` | text | optional | Says the document is a committed snapshot: when it was captured and from where (tools/testdata/capture_market.py). |
+| `SNAPSHOT_CAPTURED_AT` | timestamp | optional | When the snapshot was captured, ISO-8601 UTC. |
 
 One row (JSON Lines: one object a line; the values are the contract's examples):
 

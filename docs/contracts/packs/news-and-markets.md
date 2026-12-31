@@ -134,9 +134,9 @@ The headlines for one name, as the news-and-markets feed loaded them: newest fir
 | `BY_SOURCE` | record list | required |  | How many of the headlines each publisher wrote, one element per publisher: SOURCE and COUNT. |  |  |
 | `PIPELINE` | record list | required |  | What each step of the news pipeline did, one element per step in order (relevance, duplicates …): STEP, KEPT and DROPPED (headline counts). |  |  |
 | `FETCHED` | integer | required |  | How many headlines the feed returned before the pipeline (relevance, duplicates, limit) filtered them. | `100` |  |
-| `PROVENANCE` | record | required |  | Where the headlines come from, one object: FEED (Google News RSS), FETCHED, CACHED_FOR, TERMS and SNAPSHOT. |  |  |
-| `SNAPSHOT` | text | required |  | Says the document is a committed snapshot: when it was captured and from where (tools/testdata/capture_market.py). | `Snapshot captured 2026-10-18 03:24 UTC from Google News` |  |
-| `SNAPSHOT_CAPTURED_AT` | timestamp | required |  | When the snapshot was captured, ISO-8601 UTC. | `2026-10-18T03:24:33Z` |  |
+| `PROVENANCE` | record | required |  | Where the headlines come from, one object: FEED (Google News RSS), FETCHED, CACHED_FOR, TERMS and, on a snapshot, SNAPSHOT. |  |  |
+| `SNAPSHOT` | text | optional |  | Says the document is a committed snapshot: when it was captured and from where (tools/testdata/capture_market.py). | `Snapshot captured 2026-10-18 03:24 UTC from Google News` |  |
+| `SNAPSHOT_CAPTURED_AT` | timestamp | optional |  | When the snapshot was captured, ISO-8601 UTC. | `2026-10-18T03:24:33Z` |  |
 
 **Nested `ITEMS[]`**
 
@@ -171,13 +171,13 @@ The headlines for one name, as the news-and-markets feed loaded them: newest fir
 | `FETCHED` | text | required |  | When the connector fetched the feed, as text (YYYY-MM-DD HH:MM UTC). | `2026-10-18 03:25 UTC` |  |
 | `CACHED_FOR` | text | required |  | How long the connector caches a fetch (its cache TTL), as text. | `3600 s` |  |
 | `TERMS` | text | required |  | The terms the headlines may be shown under. | `Headlines and links belong to their publishers; shown for i…` |  |
-| `SNAPSHOT` | text | required |  | Says the document is served from the committed snapshot in the demo lake, not live. | `Snapshot captured 2026-10-18 03:24 UTC from Google News; se…` |  |
+| `SNAPSHOT` | text | optional |  | Says the document is served from the committed snapshot in the demo lake, not live. | `Snapshot captured 2026-10-18 03:24 UTC from Google News; se…` |  |
 
 **Links:** `NEWS_ID` → `news`.
 
 **Validation**
 
-- required: fields `NEWS_ID`, `ENTITY`, `ALIASES`, `EDITION`, `RELEVANCE_FILTER`, `COUNT`, `FETCHED_AT`, `ITEMS`, `BY_SOURCE`, `PIPELINE`, `FETCHED`, `PROVENANCE`, `SNAPSHOT`, `SNAPSHOT_CAPTURED_AT`
+- required: fields `NEWS_ID`, `ENTITY`, `ALIASES`, `EDITION`, `RELEVANCE_FILTER`, `COUNT`, `FETCHED_AT`, `ITEMS`, `BY_SOURCE`, `PIPELINE`, `FETCHED`, `PROVENANCE`
 - unique: key `NEWS_ID`; per snapshot
 - pattern: field NEWS_ID; pattern ^NEWS-
 - link: field NEWS_ID; kind news
@@ -399,9 +399,9 @@ A quote and recent price history for a ticker, as the news-and-markets feed load
 | `FIFTY_TWO_WEEK_RANGE` | text | required |  | FIFTY_TWO_WEEK_LOW – FIFTY_TWO_WEEK_HIGH as text. | `243.42 – 348.15` |  |
 | `HISTORY_RANGE` | text | required |  | The span of HISTORY asked of Yahoo (the connector's range setting, 1y). | `1y` |  |
 | `INTERVAL` | text | required |  | The spacing of HISTORY's bars (the connector's interval setting, 1d). | `1d` |  |
-| `PROVENANCE` | record | required |  | Where the quote comes from, one object: FEED (Yahoo Finance's public chart endpoint), FETCHED (ISO-8601 UTC), CACHED_FOR, TERMS and SNAPSHOT. |  |  |
-| `SNAPSHOT` | text | required |  | Says the document is a committed snapshot: when it was captured and from where (tools/testdata/capture_market.py). | `Snapshot captured 2026-10-18 03:24 UTC from Yahoo Finance` |  |
-| `SNAPSHOT_CAPTURED_AT` | timestamp | required |  | When the snapshot was captured, ISO-8601 UTC. | `2026-10-18T03:24:33Z` |  |
+| `PROVENANCE` | record | required |  | Where the quote comes from, one object: FEED (Yahoo Finance's public chart endpoint), FETCHED (ISO-8601 UTC), CACHED_FOR, TERMS and, on a snapshot, SNAPSHOT. |  |  |
+| `SNAPSHOT` | text | optional |  | Says the document is a committed snapshot: when it was captured and from where (tools/testdata/capture_market.py). | `Snapshot captured 2026-10-18 03:24 UTC from Yahoo Finance` |  |
+| `SNAPSHOT_CAPTURED_AT` | timestamp | optional |  | When the snapshot was captured, ISO-8601 UTC. | `2026-10-18T03:24:33Z` |  |
 | `ANALYTICS` | record | required |  | The figures computed from HISTORY's closes when the snapshot was captured (tools/loaders/news/quotes.py): one object. |  |  |
 
 **Nested `HISTORY[]`**
@@ -438,13 +438,13 @@ A quote and recent price history for a ticker, as the news-and-markets feed load
 | `FETCHED` | timestamp | required |  | When the connector fetched the quote, ISO-8601 UTC. | `2026-10-18T03:24:33.511628799Z` |  |
 | `CACHED_FOR` | text | required |  | How long the connector caches a fetch (its cache TTL), as text. | `3600 s` |  |
 | `TERMS` | text | required |  | The terms the data may be used under. | `Sample and internal demonstration use only; not for product…` |  |
-| `SNAPSHOT` | text | required |  | Says the document is served from the committed snapshot in the demo lake, not live, and that the data belongs to its providers. | `Snapshot captured 2026-10-18 03:24 UTC from Yahoo Finance; …` |  |
+| `SNAPSHOT` | text | optional |  | Says the document is served from the committed snapshot in the demo lake, not live, and that the data belongs to its providers. | `Snapshot captured 2026-10-18 03:24 UTC from Yahoo Finance; …` |  |
 
 **Links:** `QUOTE_ID` → `quote`.
 
 **Validation**
 
-- required: fields `QUOTE_ID`, `SYMBOL`, `NAME`, `EXCHANGE`, `CURRENCY`, `INSTRUMENT_TYPE`, `PRICE`, `PREVIOUS_CLOSE`, `CHANGE`, `CHANGE_PCT`, `DAY_LOW`, `DAY_HIGH`, `FIFTY_TWO_WEEK_LOW`, `FIFTY_TWO_WEEK_HIGH`, `VOLUME`, `MARKET_STATE`, `AS_OF`, `HISTORY`, `DAY_RANGE`, `FIFTY_TWO_WEEK_RANGE`, `HISTORY_RANGE`, `INTERVAL`, `PROVENANCE`, `SNAPSHOT`, `SNAPSHOT_CAPTURED_AT`, `ANALYTICS`
+- required: fields `QUOTE_ID`, `SYMBOL`, `NAME`, `EXCHANGE`, `CURRENCY`, `INSTRUMENT_TYPE`, `PRICE`, `PREVIOUS_CLOSE`, `CHANGE`, `CHANGE_PCT`, `DAY_LOW`, `DAY_HIGH`, `FIFTY_TWO_WEEK_LOW`, `FIFTY_TWO_WEEK_HIGH`, `VOLUME`, `MARKET_STATE`, `AS_OF`, `HISTORY`, `DAY_RANGE`, `FIFTY_TWO_WEEK_RANGE`, `HISTORY_RANGE`, `INTERVAL`, `PROVENANCE`, `ANALYTICS`
 - unique: key `QUOTE_ID`; per snapshot
 - pattern: field QUOTE_ID; pattern ^QUOTE-
 - link: field QUOTE_ID; kind quote

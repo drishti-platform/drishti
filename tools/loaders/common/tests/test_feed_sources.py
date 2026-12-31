@@ -219,6 +219,19 @@ def test_a_ticker_that_fails_is_skipped_and_the_rest_load(data, monkeypatch, sta
     assert any("skipped (the rest loaded)" in x for x in logs) and any(x.startswith("  quote QUOTE-MSFT: ") for x in logs), logs
 
 
+def test_what_the_feed_loads_is_not_stamped_as_the_shipped_snapshot(data, monkeypatch, stand_in_path):
+    fake = _stand_in(monkeypatch)
+    try:
+        rc, _entry, logs = run("news-and-markets", offline=False)
+    finally:
+        fake.close()
+    assert rc == 0, logs
+    for table in ("quote", "news"):
+        for d in rows(data, "news-and-markets", table):
+            assert "SNAPSHOT" not in d and "SNAPSHOT_CAPTURED_AT" not in d and "SNAPSHOT" not in d["PROVENANCE"], d
+            assert "snapshot" not in str(d.get("AS_OF") or d.get("FETCHED_AT")) and d["PROVENANCE"]["FEED"] and "demo lake" not in str(d), d
+
+
 def test_a_whole_source_failing_still_loads_the_other(data, monkeypatch, stand_in_path):
     fake = _stand_in(monkeypatch, quote=lambda s: (403, b"no", "application/json"))
     try:

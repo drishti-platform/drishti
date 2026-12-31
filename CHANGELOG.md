@@ -21,6 +21,8 @@
   `feed run news-and-markets` has run it is healthy (`empty: nothing loaded yet`), searches are whole, and the committed snapshot
   answers (`DRISHTI_NEWS_FEED_ENABLED=false` turns it off). A lake store can say the same of itself with `may-be-empty: true`;
   `us-equities-price-store` does, and stays off.
+  Only a snapshot is stamped as one (`SNAPSHOT`, `SNAPSHOT_CAPTURED_AT`, now optional in the news and quote contracts): what a
+  feed run loads keeps the source's own provenance and is not said to come from the demo lake.
   The server jar now ships the `newslake` and `capitalmarket` lake files beside `demo` (used when a site has no file of its own),
   so a home without them holds an empty store, not a failed one.
 - **A feed over a list of tickers or names skips one that fails.** `feed run news-and-markets` and `feed run yahoo-prices` load the

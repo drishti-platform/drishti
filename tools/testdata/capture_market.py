@@ -26,7 +26,7 @@ exactly the shape the pack's Sutras read (UPPER_SNAKE). No server, no jar and no
     news    NEWS-<name> and NEWS-<name>~all of the twenty companies and the fifteen topics (and the examples' NEWS- ids)
 
 Politely: at least --delay seconds (default 2) between calls; a call that fails (429 Too Many Requests, a 5xx, a timeout) is tried again
-after 5, 10, 20, 40 s. Each document is stamped as a snapshot (SNAPSHOT, SNAPSHOT_CAPTURED_AT, PROVENANCE.SNAPSHOT, and the quote's
+after 5, 10, 20, 40 s. Each document of a snapshot (not of a feed run) is stamped as one (SNAPSHOT, SNAPSHOT_CAPTURED_AT, PROVENANCE.SNAPSHOT, and the quote's
 AS_OF or the headlines' FETCHED_AT end in "(snapshot ...)"), then written, sorted by id, to
 
     data/testdata/news-and-markets/quote/quote.<UTC date>.jsonl.gz
@@ -278,7 +278,7 @@ def run(a, say=print, sleep=time.sleep, sources: dict | None = None) -> int:
                 missing.append(f"{kind} {id_}")
                 a.skipped.append((f"{kind} {id_}", fetch.why.get((kind, id_), "no answer")))
                 continue
-            docs.append(stamp(kind, d, captured))
+            docs.append(d if getattr(a, "feed_run", False) else stamp(kind, d, captured))   # a feed run's documents keep the source's own provenance
             if not a.quiet:
                 extra = len(d.get("HISTORY") or d.get("ITEMS") or [])
                 say(f"  [{n}/{len(want[kind])}] {kind} {id_}: {extra} {'bars' if kind == 'quote' else 'headlines'}")

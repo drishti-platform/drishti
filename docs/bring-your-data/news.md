@@ -57,8 +57,8 @@ A file is **JSON Lines**: one JSON object per line, one line per record, `UPPER_
 | `PIPELINE` | record list | required |  |
 | `FETCHED` | integer | required |  |
 | `PROVENANCE` | record | required |  |
-| `SNAPSHOT` | text | required |  |
-| `SNAPSHOT_CAPTURED_AT` | timestamp | required |  |
+| `SNAPSHOT` | text | optional |  |
+| `SNAPSHOT_CAPTURED_AT` | timestamp | optional |  |
 
 Nested parts (their fields are in the contract): `ITEMS[]` (5 fields), `BY_SOURCE[]` (2 fields), `PIPELINE[]` (3 fields), `PROVENANCE` (5 fields).
 
@@ -124,7 +124,7 @@ A loaded file moves to `outbox/<day>/<run>/` with its report (`<file>.loaded.jso
 1. **The file.** Drop it on the page (or pick one already in the inbox).
 2. **Table.** `news` (kind `news`), filled from the file's name when it can be; the pack, kind and connector it resolves to show beside it.
 3. **Lake and mode.** Lake `newslake`; mode **replace-date** for a full day's file (the page starts on append).
-4. **Checks.** A sample of the rows is checked: the required fields (`NEWS_ID`, `ENTITY`, `ALIASES`, `EDITION`, `RELEVANCE_FILTER`, `COUNT`, `FETCHED_AT`, `ITEMS`, `BY_SOURCE`, `PIPELINE`, `FETCHED`, `PROVENANCE`, `SNAPSHOT`, `SNAPSHOT_CAPTURED_AT`), the key `NEWS_ID` on every row, the rows the table already holds for the date. A refusal blocks Push; replacing a date that has rows asks you to tick that you mean it.
+4. **Checks.** A sample of the rows is checked: the required fields (`NEWS_ID`, `ENTITY`, `ALIASES`, `EDITION`, `RELEVANCE_FILTER`, `COUNT`, `FETCHED_AT`, `ITEMS`, `BY_SOURCE`, `PIPELINE`, `FETCHED`, `PROVENANCE`), the key `NEWS_ID` on every row, the rows the table already holds for the date. A refusal blocks Push; replacing a date that has rows asks you to tick that you mean it.
 5. **Push.** The file goes to the inbox, its `.ready` last; the next cycle (or Load now) loads it as in 4a.
 
 The same from the command line (the same checks, the same endpoints):
@@ -226,7 +226,7 @@ schtasks /Create /F /TN "Drishti load news" /SC WEEKLY /D MON,TUE,WED,THU,FRI /S
 | rejected: *no id (field 'NEWS_ID' is missing or empty)* | a line has no key | fill `NEWS_ID` on every line |
 | rejected: *the id field 'NEWS_ID' is not a single value* | the key holds a list or an object | write one value |
 | rejected: *no business date ...* | neither the name, the `.ready` nor the rows give a date | put the date in the name |
-| Upload refuses: required fields missing | a line lacks `NEWS_ID`, `ENTITY`, `ALIASES`, `EDITION`, `RELEVANCE_FILTER`, `COUNT`, `FETCHED_AT`, `ITEMS`, `BY_SOURCE`, `PIPELINE`, `FETCHED`, `PROVENANCE`, `SNAPSHOT`, `SNAPSHOT_CAPTURED_AT` | fill them (the contract says what each holds) |
+| Upload refuses: required fields missing | a line lacks `NEWS_ID`, `ENTITY`, `ALIASES`, `EDITION`, `RELEVANCE_FILTER`, `COUNT`, `FETCHED_AT`, `ITEMS`, `BY_SOURCE`, `PIPELINE`, `FETCHED`, `PROVENANCE` | fill them (the contract says what each holds) |
 
 More: [the Data lake and data load guide, section 8](../guides/DATA_LAKE_GUIDE.md#8-checking-a-load-and-troubleshooting).
 

@@ -17,6 +17,13 @@
 
 ## 2.9.11.i15 (unreleased)
 
+- **Row-ruled people no longer see rule-less tables unless the table declares rows: open (a deliberate behaviour change).** A person whose
+  row rule shows them part of a kind now sees no rows of a published table over that kind that has no rules of its own, the same in Core
+  panels (`source: { table }`), the pivot, Sutras, GenUI code panels, BI and SQL (BI and SQL already answered so). A table meant for every
+  reader of the kind writes `rows: open` (TABLES_AND_MODELS.md section 7); a table has rules or `rows: open`, not both. The editor's checks,
+  `tables check` and the catalogue check warn of a table over a kind with neither, so the author and the approver, an administrator and a
+  module release see it before publishing. The shipped world and region economics tables declare `rows: open`. A person with no row rule
+  is unaffected. Upgrade: give each module or site table over a row-ruled kind rules, or `rows: open` if it is public reference data.
 - **Drishti Elements 5.1.0.** The vendored release tree is 5.1.0 (commit 2e25b4a5, prepared; the release cut checks it against the tag), with the
   render folder, the pinned paths and drishti-insight moved with it; a module is built for `elements: '>=5.1 <6'`.
 - **The generated path's ladder covers controls and header actions.** An `el.select`, `el.multiselect`, `el.switch`, `el.button-group`,

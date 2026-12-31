@@ -21,6 +21,7 @@ table: bi.live_fx_pair
 version: 1.0.0
 title: Live FX pairs
 from: { kind: fx-spot }
+rows: open                 # public reference data: every reader of the kind sees every row, also one a row rule limits
 keys: [PAIR]
 columns:
   PAIR:       { path: "$.PAIR", type: string, key: true }

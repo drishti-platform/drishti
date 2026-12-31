@@ -49,6 +49,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
+import java.util.Set;
 import java.util.TreeSet;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -67,9 +68,10 @@ import org.springframework.test.context.DynamicPropertySource;
  * A code panel's reads on the real server, over HTTP ({@code POST /api/v1/genui/sandbox/bridge}), through the one data service a Core panel
  * uses (SandboxConfiguration's data port over the real TablesService; only the sandbox files are this test's, as the vendored Elements
  * release has none). An approved application's page has Core table panels and a code panel over T1 (a table rule by role, a masked column,
- * a column hidden for that role) and T2 (no rule), both over the kind task. Each person reads their own rows and total, also one right after
+ * a column hidden for that role), T2 (no rule) and T3 (no rule, {@code rows: open}), all over the kind task. Each person reads their own rows and total, also one right after
  * another inside the 30 s the staged table is kept; the code panel's rows are the Core panel's rows; a person with a row rule on the kind
- * reads T2 (a table with no rules of its own) as the Core panel draws it; a closed kind, an undeclared read, a table over a kind not theirs or one that is not there, another person's personal table (no
+ * reads no rows of T2 (a table with no rules of its own) on every path (the bridge, the Core panel, the pivot, Drishti SQL) and every row of
+ * T3 (which declares rows: open) on every path; a closed kind, an undeclared read, a table over a kind not theirs or one that is not there, another person's personal table (no
  * page can name one, and the data port refuses it), a command switched off and a
  * role taken away are refused; no answer holds a hidden row's key or a masked value. An action over the kind is refused alike for a hidden and
  * a shown record to a person with a row rule on it, at the request and at the confirm.
@@ -123,6 +125,15 @@ class GenUiSandboxBridgeRulesTest {
                     rachana: 3
                     table: plan.t2
                     from: { kind: task }
+                    columns:
+                      TASK:   { path: $.TASK_ID, type: string }
+                      VENDOR: { path: $.VENDOR, type: string }
+                    """);
+            Files.writeString(ROOT.resolve("plan/t3.table.yaml"), """
+                    rachana: 3
+                    table: plan.t3
+                    from: { kind: task }
+                    rows: open
                     columns:
                       TASK:   { path: $.TASK_ID, type: string }
                       VENDOR: { path: $.VENDOR, type: string }
@@ -212,12 +223,13 @@ class GenUiSandboxBridgeRulesTest {
     static String page(String name, String bundle) {
         return "rachana: 1.12\nsutra: " + name + "-list\nversion: 1\napp: " + name + "\n"
                 + "state: { desk: { type: text }, picked: { type: text } }\n"
-                + "data:\n  t1: { table: plan.t1 }\n  t2: { table: plan.t2 }\n  ghost: { table: plan.vendors }\n"
+                + "data:\n  t1: { table: plan.t1 }\n  t2: { table: plan.t2 }\n  t3: { table: plan.t3 }\n  ghost: { table: plan.vendors }\n"
                 + "panels:\n"
                 + "  - { id: core1, kind: table, title: T1, source: { table: plan.t1, limit: 200 }, rows: $src, columns: [ { label: Task, bind: \"@.TASK\" }, { label: Estimate, bind: \"@.ESTIMATE\" } ] }\n"
                 + "  - { id: core2, kind: table, title: T2, source: { table: plan.t2, limit: 200 }, rows: $src, columns: [ { label: Task, bind: \"@.TASK\" } ] }\n"
+                + "  - { id: core3, kind: table, title: T3, source: { table: plan.t3, limit: 200 }, rows: $src, columns: [ { label: Task, bind: \"@.TASK\" } ] }\n"
                 + "  - id: code\n    kind: code\n    bundle: \"" + bundle + "\"\n    why: \"reads the tables as the person\"\n    alt: \"The tables\"\n"
-                + "    reads: { one: t1, two: t2, ghost: ghost }\n    state: { in: [ desk ], out: [ picked ] }\n";
+                + "    reads: { one: t1, two: t2, three: t3, ghost: ghost }\n    state: { in: [ desk ], out: [ picked ] }\n";
     }
 
     @BeforeEach
@@ -370,18 +382,16 @@ class GenUiSandboxBridgeRulesTest {
         JsonNode catT1 = read(cat, "one");
         assertThat(catT1.path("code").asText()).as("a row rule on the kind and no role of T1's rules: " + catT1).isEqualTo("BR-403");
         JsonNode catT2 = read(cat, "two");
-        // A catalogue table's own rules decide its rows (TablesService: a published table); T2 has none, so the person reads it as the Core panel
-        // draws it, whatever row rule they have on the kind. (Drishti SQL over the same table answers such a person no rows.)
+        // A table with no rules of its own and no rows: open shows a person whose row rule limits them on its kind no rows, the same on every
+        // path: the code panel's bridge, the Core panel, the pivot and Drishti SQL (KERNEL_AND_MODULES.md section 19.10)
         assertThat(catT2.path("ok").asBoolean()).as(catT2.toString()).isTrue();
         assertThat(vendors).as("the fixture's T2 has rows").isNotEmpty();
-        assertThat(new TreeSet<>(column(catT2, "TASK"))).as("T2 as the Core panel draws it for the person: every row").isEqualTo(vendors.keySet())
-                .isEqualTo(new TreeSet<>(core(cat, "core2", 0)));
-        assertThat(catT2.path("total").asLong()).isEqualTo(vendors.size());
-        HttpResponse<String> sql = send(HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/v1/bi/sql")).header("Authorization", cat)
-                .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(JSON.writeValueAsString(Map.of("model", "table:plan.t2",
-                        "sql", "SELECT TASK FROM t2")))));
-        assertThat(sql.statusCode()).as(sql.body()).isEqualTo(200);
-        assertThat(JSON.readTree(sql.body()).path("rows").size()).as("today's difference: Drishti SQL answers the same person no rows of T2").isZero();
+        assertThat(column(catT2, "TASK")).as("T2 through the bridge: no rows").isEmpty();
+        assertThat(catT2.path("total").asLong()).isZero();
+        assertThat(core(cat, "core2", 0)).as("T2 as the Core panel draws it: no rows").isEmpty();
+        assertThat(pivot(cat, "plan.t2")).as("T2 through the pivot: no rows").isEmpty();
+        assertThat(sql(cat, "plan.t2", "t2")).as("T2 through Drishti SQL: no rows").isEmpty();
+        assertThat(pivot(bearer("ben", "all"), "plan.t2")).as("a person with no row rule is unaffected").isNotEmpty();
 
         JsonNode danT1 = read(dan, "one");
         JsonNode danT2 = read(dan, "two");
@@ -402,6 +412,48 @@ class GenUiSandboxBridgeRulesTest {
             assertThat(n.toString()).doesNotContain("\"TASK\"");
         }
         assertThat(vendors).isNotEmpty();
+    }
+
+    @Test
+    void aTableThatDeclaresRowsOpenShowsAPersonWithARowRuleEveryRowOnEveryPath() throws Exception {
+        Map<String, String> vendors = vendors();
+        String cat = bearer("cat", "ruled");
+        String ben = bearer("ben", "all");
+        JsonNode catT3 = read(cat, "three");
+        assertThat(catT3.path("ok").asBoolean()).as(catT3.toString()).isTrue();
+        assertThat(new TreeSet<>(column(catT3, "TASK"))).as("T3 through the bridge: every row").isEqualTo(vendors.keySet());
+        assertThat(catT3.path("total").asLong()).isEqualTo(vendors.size());
+        assertThat(new TreeSet<>(core(cat, "core3", 0))).as("T3 as the Core panel draws it").isEqualTo(vendors.keySet());
+        assertThat(sql(cat, "plan.t3", "t3")).as("T3 through Drishti SQL").isEqualTo(vendors.keySet());
+        Set<String> pivoted = pivot(cat, "plan.t3");
+        assertThat(pivoted).as("T3 through the pivot, as for a person with no row rule").isNotEmpty().isEqualTo(pivot(ben, "plan.t3"));
+        assertThat(pivoted).containsAll(vendors.keySet());
+    }
+
+    /** The TASK values of a pivot over the table, grouped by TASK. */
+    Set<String> pivot(String bearer, String table) throws Exception {
+        HttpResponse<String> r = send(HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/v1/pivot/query")).header("Authorization", bearer)
+                .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(JSON.writeValueAsString(Map.of("source", "table:" + table,
+                        "rows", List.of("TASK"), "values", List.of(Map.of("measure", "count()", "as", "N")))))));
+        assertThat(r.statusCode()).as(r.body()).isEqualTo(200);
+        Set<String> out = new TreeSet<>();
+        JSON.readTree(r.body()).path("cells").fieldNames().forEachRemaining(k -> {
+            if (k.startsWith("TASK=")) {
+                out.add(k.substring("TASK=".length()));
+            }
+        });
+        return out;
+    }
+
+    /** The TASK values Drishti SQL answers over the table's own model. */
+    Set<String> sql(String bearer, String table, String alias) throws Exception {
+        HttpResponse<String> r = send(HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/v1/bi/sql")).header("Authorization", bearer)
+                .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(JSON.writeValueAsString(Map.of("model", "table:" + table,
+                        "sql", "SELECT TASK FROM " + alias)))));
+        assertThat(r.statusCode()).as(r.body()).isEqualTo(200);
+        Set<String> out = new TreeSet<>();
+        JSON.readTree(r.body()).path("rows").forEach(row -> out.add(row.isArray() ? row.path(0).asText() : row.path("TASK").asText()));
+        return out;
     }
 
     @Test

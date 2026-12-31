@@ -68,8 +68,20 @@ public final class ModelAnswers {
      * @param roles the reader's roles
      * @param attributes {@code user.x}: name to its values ({@code desks} to a list)
      * @param raw true when the reader has the raw power (masks do not apply)
+     * @param limited the kinds a row rule shows the reader part of: a table over such a kind without rules of its own and without
+     *     {@code rows: open} shows them no rows (KERNEL_AND_MODULES.md section 19.10)
      */
-    public record Reader(Set<String> roles, Map<String, List<Object>> attributes, boolean raw) {}
+    public record Reader(Set<String> roles, Map<String, List<Object>> attributes, boolean raw, java.util.function.Predicate<String> limited) {
+
+        public Reader {
+            limited = limited == null ? k -> false : limited;
+        }
+
+        /** A reader no row rule limits on any kind. */
+        public Reader(Set<String> roles, Map<String, List<Object>> attributes, boolean raw) {
+            this(roles, attributes, raw, null);
+        }
+    }
 
     /** A filter on a field: {@code eq}, {@code ne}, {@code in}, {@code not-in}, {@code gt}, {@code ge}, {@code lt}, {@code le}, {@code null}, {@code not-null}. */
     public record Where(String field, String op, List<Object> values) {}
@@ -227,7 +239,7 @@ public final class ModelAnswers {
             }
         }
         boolean maySeeAll = m.security().maySeeAll().getOrDefault(alias, List.of()).stream().anyMatch(who.roles()::contains);
-        TableAccess access = TableAccess.of(t, who, maySeeAll);
+        TableAccess access = TableAccess.of(t, who, maySeeAll, catalogue.rootKind(t));
         if (access.none() || !modelNamed) {
             return null;
         }

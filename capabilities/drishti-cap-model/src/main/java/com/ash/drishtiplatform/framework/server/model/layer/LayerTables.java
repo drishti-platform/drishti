@@ -175,8 +175,8 @@ public final class LayerTables {
         } else {
             hiddenRoles.addAll(t.hiddenFor());
         }
-        DatasetDef.Security security = rules.isEmpty() && masked.isEmpty() && hiddenRoles.isEmpty() ? DatasetDef.Security.NONE
-                : new DatasetDef.Security(rules, masked, List.copyOf(hiddenRoles), hiddenColumns);
+        DatasetDef.Security security = rules.isEmpty() && masked.isEmpty() && hiddenRoles.isEmpty() && !t.rowsOpen() ? DatasetDef.Security.NONE
+                : new DatasetDef.Security(rules, masked, List.copyOf(hiddenRoles), hiddenColumns, t.rowsOpen());
         List<JsonNode> tests = new ArrayList<>();
         t.tests().forEach(x -> tests.add(LayerYaml.YAML.valueToTree(x)));
         Object ai = about.get("ai");

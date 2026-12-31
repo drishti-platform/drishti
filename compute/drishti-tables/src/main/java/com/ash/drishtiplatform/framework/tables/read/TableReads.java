@@ -128,7 +128,7 @@ public final class TableReads implements ModelAnswers.Rows {
                 .orElseThrow(() -> new ModelAnswers.Refused(TableCodes.REFERENCE, "no virtual table '" + name + "'"));
         Resolved r = resolve(t);
         LocalDate day = day(r, date);
-        TableAccess access = TableAccess.of(t, who, !rules);
+        TableAccess access = TableAccess.of(t, who, !rules, rules ? catalogue.rootKind(t) : null);
         if (access.none()) {
             throw new ModelAnswers.Refused(TableCodes.READ, "you may not read " + t.name() + ": none of its rules is for your roles");
         }
@@ -258,7 +258,7 @@ public final class TableReads implements ModelAnswers.Rows {
         String filter = filters.isEmpty() ? null : filters.size() == 1 ? filters.get(0)
                 : String.join(" && ", filters.stream().map(f -> "(" + f + ")").toList());
         TableDef def = new TableDef(t.name(), t.version(), t.about(), root, grain, filter, t.columns(), t.keys(), t.keepLatest(), t.says(),
-                t.materialize(), t.asOf(), t.retention(), t.refresh(), t.rules(), t.hiddenFor(), t.tests());
+                t.materialize(), t.asOf(), t.retention(), t.refresh(), t.rules(), t.hiddenFor(), t.tests(), t.rowsOpen());
         return new Resolved(def, root);
     }
 

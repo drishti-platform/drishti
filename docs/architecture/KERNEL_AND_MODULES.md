@@ -2712,8 +2712,13 @@ question. `RecordExitsTest` names the way of every route of the running server, 
 **What row rules do not decide:**
 
 - **Published tables and BI have their own rules.** A published table with a rule of `true` shows records that a kind's row rule hides; whoever
-  publishes a table over a kind with row rules must give the table a rule. A person with a limited view cannot read a dataset that has no rule
-  of its own over the kind (a pack's generated datasets have none), nor one they wrote themself.
+  publishes a table over a kind with row rules must give the table a rule. A person with a limited view sees **no rows** of a published table
+  or dataset that has no rule of its own over the kind (a pack's generated datasets have none), the same on every path: Core panels
+  (`source: { table }`), the pivot, Sutras, GenUI code panels, BI and SQL. A table meant for every reader of the kind declares
+  `rows: open` ([TABLES_AND_MODELS.md section 7](../guides/rupaka/TABLES_AND_MODELS.md)); the editor's checks and the catalogue check warn of a
+  table over a kind with neither rules nor `rows: open`, so the author and the approver, an administrator and a module release see it before it
+  is published. A person with a limited view cannot read a dataset they wrote themself. In code, `TableAccess` closes such a table for a
+  reader whose `ModelAnswers.Reader.limited` names its root kind, and `DatasetService.reads` opens a BI table only for rules or `rows: open`.
 - **Another kind made from the records** (a derived kind, a module's figures on a page) is a kind of its own: give it a rule too.
 - **What is already open keeps its rule.** A rule that comes, changes or goes with a pack while the server runs holds for every new request at once;
   a live page, table or pivot that is open keeps the rule it was opened with for as long as it stays open. There is no time limit: it ends when the reader

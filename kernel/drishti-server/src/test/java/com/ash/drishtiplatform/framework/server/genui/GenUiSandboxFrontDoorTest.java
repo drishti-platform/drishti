@@ -40,7 +40,8 @@ import org.springframework.test.web.servlet.RequestBuilder;
  * the frame path is the one path the token filter lets through without identity, GET only and exactly {@code frame/<token>}; the frame route
  * itself refuses a request that carries a cookie or is not a cross-site iframe load, in plain text with the code alone; a cross-site call to
  * the bridge is refused; the code layer asks this sandbox service (its reason, not "no sandbox service"), and the health row says the same.
- * The Elements release vendored here has no sandbox files, so the sandbox is not available and says so.
+ * The Elements release vendored here holds the sandbox files (drishti-sandbox), so the sandbox is available: a frame token that is not one it
+ * minted is refused at the token, and a mount for a panel the person is not offered is refused as such.
  */
 @Tag("kernel")
 @SpringBootTest(properties = {"drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.settings.ticking=false", "drishti.packs.enabled=workplan",
@@ -80,15 +81,12 @@ class GenUiSandboxFrontDoorTest {
         MockHttpServletResponse st = call(get("/api/v1/genui/sandbox/status").header("Authorization", bearer()));
         assertThat(st.getStatus()).isEqualTo(200);
         JsonNode s = json(st);
-        assertThat(s.path("ok").asBoolean()).isFalse();
-        assertThat(s.path("code").asText()).isEqualTo("BR-503");
-        assertThat(s.path("reason").asText()).contains("sandbox files");
+        assertThat(s.path("ok").asBoolean()).as(s.toString()).isTrue();
         assertThat(s.path("origin").asText()).isEqualTo("https://sbx.example.test");
         assertThat(s.path("contract").asText()).isEqualTo("1.0");
         assertThat(s.path("browsers").toString()).isEqualTo("[{\"family\":\"chromium\",\"min\":156},{\"family\":\"firefox\",\"min\":157}]");
-        assertThat(layers.why("code")).as("the code layer asks this sandbox service").contains("sandbox files").doesNotContain("no sandbox service");
-        assertThat(health.stream().map(h -> h.health().getDetails().get("genui.sandbox")).filter(java.util.Objects::nonNull).toList())
-                .singleElement().asString().contains("sandbox files");
+        assertThat(layers.why("code")).as("the code layer asks this sandbox service, which is available").isNull();
+        assertThat(health.stream().map(h -> h.health().getDetails().get("genui.sandbox")).filter(java.util.Objects::nonNull).toList()).hasSize(1);
     }
 
     @Test
@@ -100,8 +98,9 @@ class GenUiSandboxFrontDoorTest {
         assertThat(bare.getHeader("Set-Cookie")).isNull();
         MockHttpServletResponse facts = call(get(FRAME).header("X-Drishti-Frame-Site", "cross-site").header("X-Drishti-Frame-Dest", "iframe")
                 .header("X-Drishti-Frame-Cookie", "0").header("X-Drishti-Frame-Auth", "0"));
-        assertThat(facts.getStatus()).as("the sandbox is not available here").isEqualTo(503);
-        assertThat(facts.getContentAsString()).isEqualTo("FRAME-503");
+        assertThat(facts.getStatus()).as("a token the sandbox did not mint is refused at the token").isEqualTo(403);
+        assertThat(facts.getContentAsString()).isEqualTo("FRAME-401");
+        assertThat(facts.getContentType()).startsWith("text/plain");
         MockHttpServletResponse cookie = call(get(FRAME).header("X-Drishti-Frame-Site", "cross-site").header("X-Drishti-Frame-Dest", "iframe")
                 .header("X-Drishti-Frame-Cookie", "0").header("X-Drishti-Frame-Auth", "0").header("Cookie", "JSESSIONID=1"));
         assertThat(cookie.getContentAsString()).isEqualTo("FRAME-403");
@@ -128,6 +127,6 @@ class GenUiSandboxFrontDoorTest {
         MockHttpServletResponse mount = call(post("/api/v1/genui/sandbox/mount").header("Authorization", bearer()).header("X-Drishti-Page-Origin", "https://console.example.test")
                 .contentType(MediaType.APPLICATION_JSON).content("{\"app\":\"a\",\"version\":\"0123456789abcdef\",\"page\":\"p\",\"panel\":\"c\"}"));
         assertThat(json(mount).path("ok").asBoolean()).isFalse();
-        assertThat(json(mount).path("code").asText()).as("the sandbox is down: nothing mounts").isEqualTo("BR-503");
+        assertThat(json(mount).path("code").asText()).as("a panel the person is not offered never mounts").isEqualTo("SBX-107");
     }
 }

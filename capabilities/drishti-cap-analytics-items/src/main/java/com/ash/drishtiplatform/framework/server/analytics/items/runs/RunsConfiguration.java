@@ -119,7 +119,8 @@ public class RunsConfiguration {
     RunSources runSources(RunService runs, ModelCatalog catalog, MqService mq, SqlService sql, com.ash.drishtiplatform.framework.server.analytics.host.runs.RunQuestionSource reports, com.ash.drishtiplatform.framework.server.items.ItemService bi,
             ObjectProvider<BiNotifier> notifier,
             ObjectProvider<Principals> principals, ObjectProvider<com.ash.drishtiplatform.framework.server.analytics.items.DatasetController> datasets,
-            ObjectProvider<com.ash.drishtiplatform.framework.identity.AuditLog> audit) {
+            ObjectProvider<com.ash.drishtiplatform.framework.identity.AuditLog> audit,
+            ObjectProvider<com.ash.drishtiplatform.framework.jobs.JobService> jobs) {
         datasets.ifAvailable(c -> c.runs(runs::engineStats));               // GET /api/v1/bi/engine reports runs
         RunSources sources = new RunSources(runs, catalog, mq, sql, reports);
         BiNotifier n = notifier.getIfAvailable();
@@ -138,7 +139,7 @@ public class RunsConfiguration {
                     "message", "rollup " + rollup.get("name") + " suggested by repeated heavy runs (BI runs 8.3a)"));
             return id;
         });
-        runs.startSweeper();
+        runs.startSweeper(jobs.getIfAvailable());
         try {
             runs.recover();
         } catch (RuntimeException ex) {

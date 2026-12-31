@@ -116,6 +116,21 @@ class RunSchedulesTest {
         }
     }
 
+    /** The result store's sweep is a job of the node's scheduler on each node: at once at the start, then every retention.sweep. */
+    @Test
+    void theResultSweepIsAJobAtTheStartThenEverySweep() throws Exception {
+        Instant start = Instant.parse("2027-02-01T12:00:00Z");
+        try (com.ash.drishtiplatform.framework.server.TestJobs t = new com.ash.drishtiplatform.framework.server.TestJobs(data.resolve("sweep-jobs"), start)) {
+            runs.startSweeper(t.jobs);
+            assertThat(t.jobs.next(RunService.SWEEP_JOB)).contains(start);
+            t.runDueAt(start);
+            assertThat(t.states(RunService.SWEEP_JOB)).containsExactly("done");
+            assertThat(t.jobs.next(RunService.SWEEP_JOB)).contains(start.plus(RunsProperties.defaults(data).retention().sweep()));
+            runs.close();
+            assertThat(t.jobs.list()).isEmpty();
+        }
+    }
+
     @Test
     void aDueScheduleRunsAsItsOwnerAndMovesToItsNextTime() throws Exception {
         RunSchedules.Schedule s = schedules.create(done(), ANN, "daily 07:30", "latest");

@@ -1126,24 +1126,27 @@ public final class RunService {
         return n;
     }
 
-    private volatile Thread sweeper;
+    /** The result store's sweep job (Drishti Jobs). */
+    public static final String SWEEP_JOB = "host/bi-run-sweep";
+    private volatile AutoCloseable sweeper;
 
-    /** Sweeps the result store at start and every {@code retention.sweep} (section 8.4); removed results turn their runs {@code expired} when opened. */
-    public void startSweeper() {
-        Duration every = props.retention().sweep();
-        sweeper = Thread.ofVirtual().name("bi-runs-sweeper").start(() -> {
-            while (!Thread.currentThread().isInterrupted()) {
-                try {
-                    List<String> removed = store.sweep(clock.instant());
-                    if (!removed.isEmpty()) {
-                        LOG.info("BI runs: the sweeper removed {} result(s) past retention or the budget", removed.size());
-                    }
-                    Thread.sleep(every.toMillis());
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                } catch (RuntimeException e) {
-                    LOG.warn("BI runs: the sweep failed: {}", e.getMessage());
+    /**
+     * Sweeps the result store at start and every {@code retention.sweep} (section 8.4), as the job {@value #SWEEP_JOB} of the node's
+     * scheduler on each node, measured from the end of a sweep; removed results turn their runs {@code expired} when opened.
+     */
+    public void startSweeper(com.ash.drishtiplatform.framework.jobs.JobService jobs) {
+        if (jobs == null) {
+            return;
+        }
+        sweeper = jobs.everyOnEachNode(SWEEP_JOB, "BI runs: sweep the result store", props.retention().sweep(), Duration.ZERO, () -> {
+            try {
+                List<String> removed = store.sweep(clock.instant());
+                if (!removed.isEmpty()) {
+                    LOG.info("BI runs: the sweeper removed {} result(s) past retention or the budget", removed.size());
                 }
+            } catch (RuntimeException e) {
+                LOG.warn("BI runs: the sweep failed: {}", e.getMessage());
+                throw e;
             }
         });
     }
@@ -1151,9 +1154,13 @@ public final class RunService {
     /** Stops the workers and the sweeper (shutdown); unfinished runs are recovered at the next start. */
     public void close() {
         queue.close();
-        Thread t = sweeper;
+        AutoCloseable t = sweeper;
         if (t != null) {
-            t.interrupt();
+            try {
+                t.close();
+            } catch (Exception e) {
+                LOG.debug("BI runs sweep job: {}", e.toString());
+            }
         }
     }
 }

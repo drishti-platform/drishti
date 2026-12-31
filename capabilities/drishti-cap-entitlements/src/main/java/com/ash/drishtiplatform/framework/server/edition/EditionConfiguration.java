@@ -108,7 +108,10 @@ public class EditionConfiguration {
 
             @Override
             public boolean moduleInstalled(String id) {
-                return access.modules().stream().anyMatch(s -> s.id().equals(id));
+                // the modules that are here: the registry's (on or off), and every module the boot read from the module homes (one a
+                // distribution does not carry is still installed)
+                return access.modules().stream().anyMatch(s -> s.id().equals(id))
+                        || com.ash.drishtiplatform.framework.packs.distribution.Distributions.known(env).containsKey(id);
             }
 
             @Override

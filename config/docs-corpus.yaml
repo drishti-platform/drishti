@@ -742,7 +742,6 @@ files:
   - {path: 'docs/products/rachana/v1.11.0/docs/fragments/core.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/rachana/v1.11.0/docs/fragments/credit-risk.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/rachana/v1.11.0/docs/fragments/finance.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/rachana/v1.11.0/docs/fragments/genomics.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/rachana/v1.11.0/docs/fragments/liquidity.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/rachana/v1.11.0/docs/fragments/market-risk.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/rachana/v1.11.0/docs/fragments/ops.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}

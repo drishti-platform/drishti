@@ -103,10 +103,6 @@ sections:
         doc: products/rachana/v1.11.0/docs/fragments/finance.md
         title: 'Rachana: Finance library (finance 1.1.1)'
         domain: core
-      - slug: rachana-fragments-genomics
-        doc: products/rachana/v1.11.0/docs/fragments/genomics.md
-        title: 'Rachana: Genomics library (genomics 1.0.0)'
-        domain: core
       - slug: rachana-fragments-liquidity
         doc: products/rachana/v1.11.0/docs/fragments/liquidity.md
         title: 'Rachana: Liquidity library (liquidity 1.0.0)'
@@ -185,7 +181,6 @@ files:
 - docs/fragments/core.md
 - docs/fragments/credit-risk.md
 - docs/fragments/finance.md
-- docs/fragments/genomics.md
 - docs/fragments/liquidity.md
 - docs/fragments/market-risk.md
 - docs/fragments/ops.md

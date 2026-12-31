@@ -29,7 +29,9 @@ products:
     repo: drishti-rachana
     tag: v1.11.0
     pom: drishti.rachana.version
-    include: [docs/*.md, docs/fragments/*.md, spec/1/*.md]
+    # the fragment libraries by name: a library of a domain application stays with that application's documents (G19); a new library is listed here
+    include: [docs/*.md, docs/fragments/ai.md, docs/fragments/core.md, docs/fragments/credit-risk.md, docs/fragments/finance.md, docs/fragments/liquidity.md,
+              docs/fragments/market-risk.md, docs/fragments/ops.md, docs/fragments/regulatory.md, docs/fragments/treasury.md, spec/1/*.md]
     exclude: [docs/ROADMAP.md, docs/DESIGN.md, docs/DEVELOPING.md, docs/GENUI_ARCHITECTURE.md, docs/AI_GENUI.md, docs/DECISIONS.md]
     help:
       - {glob: docs/TUTORIAL.md, head: tutorials, group: "Rachana", kind: tutorial, track: build-apps}

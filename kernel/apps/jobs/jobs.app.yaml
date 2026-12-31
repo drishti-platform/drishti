@@ -1,0 +1,18 @@
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved.
+# Proprietary and confidential: see the LICENSE file at the root of this repository.
+# The core's Jobs application: every scheduled job of this server, grouped by module, with a drawer of the job's runs and the
+# administrator's actions on it. It binds only to the kernel's published contracts (kernel.jobs, kernel.job-runs and their actions).
+rachana: 1.12
+app: jobs
+version: 1
+title: Jobs
+doc: {summary: "Every scheduled job of this server, grouped by module; open a job to see its runs and run, pause, resume or skip it."}
+requires: [admin]
+start: jobs
+pages:
+  jobs: {sutra: jobs-board@1, title: Jobs}
+nav:
+- label: Jobs
+  entries:
+  - {page: jobs}
+actions: [kernel.jobs.run, kernel.jobs.pause, kernel.jobs.resume, kernel.jobs.skip-next, kernel.job-runs.cancel]

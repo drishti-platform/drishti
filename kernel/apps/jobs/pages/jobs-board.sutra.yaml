@@ -1,0 +1,104 @@
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved.
+# Proprietary and confidential: see the LICENSE file at the root of this repository.
+# A model wrote this page through the GenUI kit's build loop, from the frozen plan's work order for the page jobs (list-detail); its repairs answer the compiler's and the doc-block check's messages only.
+rachana: 1.12
+sutra: jobs-board
+version: 1
+app: jobs
+title: {id: "'Jobs'"}
+doc:
+  summary: "The scheduled jobs, grouped by module: each job's state and its recent runs."
+  description: >-
+    Admin -> Jobs. One table of every scheduled job, grouped by the module that owns it. Clicking a job opens its panel: its fields, how long its
+    recent runs took, its last runs (a running one can be cancelled), and a form to run it now, pause, resume or skip its next run, with an optional reason.
+state:
+  job: {type: text}
+data:
+  kernel_jobs: {table: kernel.jobs, key: [id], live: true}
+  kernel_job_runs: {table: kernel.job-runs, key: [id], live: true}
+controls:
+  - {id: q, kind: search, label: Find a job, placement: header, panel: jobs}
+  - {id: state, kind: dropdown, label: State, options: [active, paused, not active], placement: header, panel: jobs}
+let:
+  shown: "$.kernel_jobs[?(ctl.state == '' || @.state == ctl.state) && (ctl.q == '' || contains(concat(@.id, ' ', @.title, ' ', @.module), ctl.q))]"
+  trend: "take(sort($.kernel_job_runs[?@.action == state.job && @.seconds != null], @.started, true), 20)"
+overlays:
+  job:
+    kind: drawer
+    side: right
+    size: l
+    title: "${state.job}"
+    panels:
+      - id: job-fields
+        kind: kv
+        title: The job
+        rows: "first($.kernel_jobs[?@.id == state.job])"
+        columns:
+          - {label: Job, bind: "@.title"}
+          - {label: Module, bind: "@.module"}
+          - {label: Schedule, bind: "@.schedule"}
+          - {label: State, bind: "@.state", tone: status}
+          - {label: Why, bind: "@.why"}
+          - {label: Next fire, bind: "@.next"}
+          - {label: Last run, bind: "@.lastStart"}
+          - {label: Last state, bind: "@.lastState", tone: status}
+          - {label: Last seconds, bind: "@.lastSeconds", fmt: amount2}
+          - {label: Health, bind: "@.health"}
+      - id: job-act
+        kind: form
+        title: Act on this job
+        submitLabel: Send
+        initial: {job: state.job}
+        form:
+          fields:
+            - {id: job, label: Job, type: hidden}
+            - {id: what, label: Action, type: radio, required: true, options: [run, pause, resume, skip-next]}
+            - {id: reason, label: Reason, type: textarea, max-length: 500, placeholder: Why (kept in the audit trail)}
+        on:
+          submit:
+            - {host: kernel.jobs.run, with: {job: event.job, reason: event.reason}, when: "event.what == 'run'"}
+            - {host: kernel.jobs.pause, with: {job: event.job, reason: event.reason}, when: "event.what == 'pause'"}
+            - {host: kernel.jobs.resume, with: {job: event.job, reason: event.reason}, when: "event.what == 'resume'"}
+            - {host: kernel.jobs.skip-next, with: {job: event.job, reason: event.reason}, when: "event.what == 'skip-next'"}
+            - {refresh: page}
+      - id: job-trend
+        kind: line
+        title: Seconds of the last runs
+        rows: "sort(trend, @.started)"
+        x: started
+        y: seconds
+        unit: s
+      - id: job-runs
+        kind: table
+        title: Last runs
+        rows: $.kernel_job_runs
+        where: "@.action == state.job"
+        limit: 20
+        empty: No runs journalled yet
+        columns:
+          - {label: Started by, bind: "@.trigger", sub: "${@.by}"}
+          - {label: For, bind: "@.scheduledFor"}
+          - {label: State, bind: "@.state", tone: status}
+          - {label: Seconds, bind: "@.seconds", fmt: amount2}
+          - {label: Words, bind: "@.words"}
+        row-actions:
+          - {id: cancel, label: Cancel, tone: bad, confirm: "Cancel this run of ${state.job}?", when: "@.cancel == true", do: [{host: kernel.job-runs.cancel, with: {run: "@.id"}}]}
+panels:
+  - id: jobs
+    kind: table
+    title: Scheduled jobs by module
+    rows: "map(unique(shown[*].module), lambda m: {module: m, moduleHealth: first($.kernel_jobs[?@.module == m][*].moduleHealth), jobs: shown[?@.module == m]})"
+    children: "@.jobs"
+    expand: all
+    empty: No job matches
+    columns:
+      - {label: Job, bind: "nonblank(@.title, @.module)", sub: "${nonblank(@.id, @.moduleHealth)}"}
+      - {label: Schedule, bind: "@.schedule"}
+      - {label: State, bind: "@.state", tone: status, sub: "${@.why}"}
+      - {label: Next fire, bind: "@.next"}
+      - {label: Last run, bind: "@.lastState", tone: status, sub: "${@.lastStart}"}
+      - {label: Health, bind: "@.health"}
+    on:
+      row-click:
+        - {set: {state: job, to: "@.id"}, when: "@.id != null"}
+        - {open: job, when: "@.id != null"}

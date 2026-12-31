@@ -17,6 +17,10 @@ person who may approve (``POST /api/v1/genui/apps/{app}/versions/{version}/expor
 * its files are written to ``<module>/apps/<app>/`` (the folder is replaced whole: a file of an older version does not stay behind);
 * the name is added to ``apps:`` of ``<module>/module.yaml`` (the rest of the file is kept as it is, comments included).
 
+With ``--kernel FOLDER`` instead (the core's applications folder, ``kernel/apps`` of the repository, the setting
+``drishti.genui.kernel-apps.dir``) the files go to ``<FOLDER>/<app>/``, replaced whole in the same way; the core names its applications by
+their folders, so there is no manifest to change.
+
 Then the module is packed by the one module packager (``drishti.py module pack``) and released the usual way; the server serves the
 application with the AI layer off and refuses it, with the reason, when its lock no longer matches the installed contracts. Nothing here
 talks to a server and nothing checks the application again: the server does, at install.
@@ -110,9 +114,27 @@ def app_add(export: pathlib.Path, module: pathlib.Path) -> str:
     return f"{app} {version[:12]}: {len(files)} files in {target}; apps: of {manifest} names it. Next: drishti.py module pack {module}"
 
 
+def app_add_kernel(export: pathlib.Path, folder: pathlib.Path) -> str:
+    """Writes the export into the core's applications folder as ``<folder>/<app>/``; answers what was done, in words."""
+    if not folder.is_dir():
+        raise PromoteError(f"{folder} is not a folder (the core's applications folder, kernel/apps)")
+    app, version, files = read_export(export)
+    target = folder / app
+    if target.exists():
+        shutil.rmtree(target)
+    for p, text in sorted(files.items()):
+        f = target / p
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(text, encoding="utf-8", newline="\n")
+    return f"{app} {version[:12]}: {len(files)} files in {target}; the core serves it from its folder (GenUI on)"
+
+
 def cmd_app_add(cli, a, extra) -> int:
     try:
-        print(app_add(pathlib.Path(a.export), pathlib.Path(a.module)))
+        if bool(getattr(a, "kernel", None)) == bool(a.module):
+            raise PromoteError("name one target: --module FOLDER (a module) or --kernel FOLDER (the core's applications folder)")
+        print(app_add_kernel(pathlib.Path(a.export), pathlib.Path(a.kernel)) if getattr(a, "kernel", None)
+              else app_add(pathlib.Path(a.export), pathlib.Path(a.module)))
         return 0
     except PromoteError as e:
         print(f"refused: {e}")

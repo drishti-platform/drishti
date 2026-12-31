@@ -1,0 +1,9 @@
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved.
+# Proprietary and confidential: see the LICENSE file at the root of this repository.
+scenario: cancel sends the run
+about: "A7: a run in flight is cancelled from the drawer's runs; the write names the run."
+steps:
+- as: admin
+- open: jobs
+- action: Cancel
+- expect: {outcome: sent, dryRun: true, confirmation: asked}

@@ -374,11 +374,18 @@ public class GenUiConfiguration {
 
     @Bean
     @ConditionalOnProperty(name = "drishti.genui.enabled", havingValue = "true")
-    com.ash.drishtiplatform.framework.server.genui.promote.GenUiPromoted.Installed genUiPromotedInstalled(AccessRegistry registry) {
+    com.ash.drishtiplatform.framework.server.genui.promote.GenUiPromoted.Installed genUiPromotedInstalled(AccessRegistry registry,
+            org.springframework.core.env.Environment env) {
+        java.nio.file.Path kernelApps = kernelAppsDir(env.getProperty(KERNEL_APPS_DIR));
         return new com.ash.drishtiplatform.framework.server.genui.promote.GenUiPromoted.Installed() {
             @Override
             public List<com.ash.drishtiplatform.framework.server.genui.promote.GenUiPromoted.Shipped> modules() {
                 List<com.ash.drishtiplatform.framework.server.genui.promote.GenUiPromoted.Shipped> out = new java.util.ArrayList<>();
+                List<String> core = kernelAppNames(kernelApps);
+                if (!core.isEmpty()) {
+                    out.add(new com.ash.drishtiplatform.framework.server.genui.promote.GenUiPromoted.Shipped(
+                            com.ash.drishtiplatform.framework.registry.ModuleManifest.CORE, kernelApps, core));
+                }
                 com.ash.drishtiplatform.framework.common.resolution.ModuleHomes homes =
                         com.ash.drishtiplatform.framework.common.resolution.ModuleHomes.current().orElse(com.ash.drishtiplatform.framework.common.resolution.ModuleHomes.none());
                 for (com.ash.drishtiplatform.framework.registry.ModuleState m : registry.modules()) {
@@ -401,9 +408,34 @@ public class GenUiConfiguration {
         };
     }
 
+    /** The setting that names the folder of the core's own applications (one sub-folder each); a relative value is anchored under drishti.home at the start. */
+    public static final String KERNEL_APPS_DIR = "drishti.genui.kernel-apps.dir";
+
+    /** The core's applications folder: the setting's value when it is an absolute folder (the start anchors a relative one), else none. */
+    static java.nio.file.Path kernelAppsDir(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        java.nio.file.Path p = java.nio.file.Path.of(value.strip());
+        return p.isAbsolute() ? p.normalize() : null;                 // never the folder the process happens to start in
+    }
+
+    /** The names of the core's applications: the sub-folders of the folder whose names are application names, sorted; none without the folder. */
+    static List<String> kernelAppNames(java.nio.file.Path dir) {
+        if (dir == null || !java.nio.file.Files.isDirectory(dir, java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
+            return List.of();
+        }
+        try (java.util.stream.Stream<java.nio.file.Path> s = java.nio.file.Files.list(dir)) {
+            return s.filter(p -> java.nio.file.Files.isDirectory(p, java.nio.file.LinkOption.NOFOLLOW_LINKS))
+                    .map(p -> p.getFileName().toString()).filter(n -> GenUiAppFolder.NAME.matcher(n).matches()).sorted().toList();
+        } catch (java.io.IOException e) {
+            return List.of();
+        }
+    }
+
     /**
      * The promoted applications of the installed modules ({@code apps:} of each module that is on, the folders {@code apps/<name>/} in the folder
-     * the module boot gave it), judged against the installed actions, kinds and layers at each call.
+     * the module boot gave it) and of the core (the sub-folders of {@value #KERNEL_APPS_DIR}), judged against the installed actions, kinds and layers at each call.
      */
     @Bean
     @ConditionalOnProperty(name = "drishti.genui.enabled", havingValue = "true")
@@ -428,7 +460,7 @@ public class GenUiConfiguration {
                 layers, check.limits(), new com.ash.drishtiplatform.framework.server.genui.promote.GenUiPromoted.Access() {
                     @Override
                     public boolean moduleOpen(Principal who, String module) {
-                        return visibility.moduleOpen(who, module);
+                        return GenUiServiceConfiguration.moduleOpen(visibility).test(who, module);   // the core's applications: open to whoever holds their requires
                     }
 
                     @Override

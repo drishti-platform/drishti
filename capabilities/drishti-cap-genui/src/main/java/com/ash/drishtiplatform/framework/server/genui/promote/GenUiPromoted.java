@@ -76,8 +76,17 @@ public final class GenUiPromoted {
     private static final Pattern BUNDLE_NAME = Pattern.compile("sha256:([0-9a-f]{64})");
     private static final ObjectMapper JSON = new ObjectMapper();
 
-    /** A module that is on and names applications: its id, its folder, the names of {@code apps:}. */
-    public record Shipped(String module, Path dir, List<String> apps) {}
+    /**
+     * A module that is on and names applications: its id, its folder, the names of {@code apps:}. The core's row ({@code core}) names its
+     * applications folder itself ({@code drishti.genui.kernel-apps.dir}) and its names are that folder's sub-folders.
+     */
+    public record Shipped(String module, Path dir, List<String> apps) {
+
+        /** The folder that holds the applications: a module's {@code apps/}, the core's folder itself. */
+        public Path appsDir() {
+            return com.ash.drishtiplatform.framework.registry.ModuleManifest.CORE.equals(module) ? dir : dir.resolve(FOLDER);
+        }
+    }
 
     /** What is installed now. */
     public interface Installed {
@@ -300,7 +309,7 @@ public final class GenUiPromoted {
                                 out.add(new Read(s.module(), String.valueOf(name), Map.of(), null, Map.of(), Map.of(), null,
                                         List.of("'" + name + "' is not an application name (lower-case letters, digits and -, 2 to 64)")));
                             } else {
-                                out.add(checked(readFolder(s.module(), name, s.dir().resolve(FOLDER).resolve(name), kinds, limits)));
+                                out.add(checked(readFolder(s.module(), name, s.appsDir().resolve(name), kinds, limits)));
                             }
                         }
                     }
@@ -345,7 +354,8 @@ public final class GenUiPromoted {
         String lock = null;
         Map<String, Object> review = Map.of();
         if (!Files.isDirectory(dir, LinkOption.NOFOLLOW_LINKS)) {
-            return new Read(module, name, files, null, review, bundles, null, List.of("its folder apps/" + name + "/ is not in the module"));
+            return new Read(module, name, files, null, review, bundles, null, List.of(com.ash.drishtiplatform.framework.registry.ModuleManifest.CORE.equals(module)
+                    ? "its folder " + name + "/ is not in the core's applications folder" : "its folder apps/" + name + "/ is not in the module"));
         }
         List<Path> all;
         try (Stream<Path> s = Files.walk(dir)) {

@@ -543,6 +543,9 @@ by the normal module release path, and runs it with the AI layer off.
 3. **Into the module.** Save the answer as a file and run `python3 tools/drishti.py module app-add <file> --module <module folder>`: the
    folder is written to `apps/<app>/` of the module (replaced whole) and `apps:` of its `module.yaml` names it
    ([KERNEL_AND_MODULES.md section 3.3](../architecture/KERNEL_AND_MODULES.md#33-the-manifest-moduleyaml)).
+   An application of the core itself (the Jobs page) goes into the core's applications folder instead, with `--kernel kernel/apps`:
+   written to `kernel/apps/<app>/` (replaced whole), served from the setting `drishti.genui.kernel-apps.dir` (default `<home>/kernel/apps`)
+   under the same rules at install, with no manifest and nothing to pack.
 4. **Pack and release.** `python3 tools/drishti.py module pack <module folder>`: the one module packager. The module verifier refuses a
    name in `apps:` whose folder lacks its document, `app.lock` or `review.json`, and a folder under `apps/` that `apps:` does not name.
 

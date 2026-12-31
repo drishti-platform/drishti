@@ -938,6 +938,8 @@ drishti:
       max-pages: ${DRISHTI_GENUI_APPS_MAX_PAGES:12}  # pages an application may have (RGK-202)
       max-panels: ${DRISHTI_GENUI_APPS_MAX_PANELS:60}  # panels a page of an application may have (RGK-202)
       max-files: ${DRISHTI_GENUI_APPS_MAX_FILES:64}  # files in an application's folder (each at most 64 KB)
+    kernel-apps:
+      dir: ${DRISHTI_GENUI_KERNEL_APPS_DIR:kernel/apps}  # the folder of the core's own applications, one sub-folder each (the Jobs page), served as promoted applications once each holds the app.lock and review.json an export writes; a relative folder is taken under drishti.home
     elements:                        # the one Elements source: the compiler of applications and the tools' card (search_elements, get_element) read it
       manifest: ${DRISHTI_GENUI_ELEMENTS_MANIFEST:}  # the kind manifest of Drishti Elements (its drishti_kinds.json or that file's folder); empty: no element panel compiles and the card offers none
       offered: ${DRISHTI_GENUI_ELEMENTS_OFFERED:}  # the kinds this site offers (comma list of el.<name>); empty: every kind its manifest marks offered. Any other kind does not compile (RCH-2021)

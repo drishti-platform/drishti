@@ -1,0 +1,11 @@
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved.
+# Proprietary and confidential: see the LICENSE file at the root of this repository.
+scenario: an action without a reason is sent, one without an action is not
+about: "A6: the reason is optional; the action must be chosen."
+steps:
+- as: admin
+- open: jobs
+- submit: {panel: job-act, values: {job: host/sample, what: pause}}
+- expect: {outcome: sent, dryRun: true}
+- submit: {panel: job-act, values: {job: host/sample, reason: no action chosen}}
+- expect: {outcome: refused}

@@ -2685,6 +2685,7 @@ between them without the menu.
 | BI | `/admin/bi` | Powers per role and who creates workspaces (needs `bi-admin`; [README.md](rupaka/README.md)) |
 | Audit log | `/admin/audit` | Sign-ins, failures, lockouts, user, role and pack changes, Sutra proposals and approvals, cache purges; every read of a kind whose contract says `audit: every-view` ([section 8](#8-who-looked-at-what-the-access-log)) |
 | Health | `/admin/health` | Every connector and pack: up or down, reads, timings. Refreshes every 5 seconds |
+| Jobs | `/admin/jobs` | Every scheduled job of this server, grouped by module: open one to see its runs and their seconds; run it now, pause, resume or skip its next fire; cancel a run in flight ([29.7](#297-admin--jobs-the-scheduled-jobs)) |
 | Caches | `/admin/caches` | Every cache with where it lives and its size against its limit; **Purge** one, **Purge a date**, or **Purge all**, on this server or the whole cluster (safe at any time) |
 | Capacity | `/admin/capacity` | Today against the plan: heap, RAM, disk and cores each with a state and a headroom bar, **what breaks first** in words with the fix, this server beside the plan, growth ×1 to ×3; **Edit the plan** for the single-node planner (inputs, every result with its Why?, the settings and the JVM command line with Copy); **Download the working (.xlsx)**, a live formula workbook ([OPERATIONS_GUIDE.md section 14.6](OPERATIONS_GUIDE.md#146-admin--capacity-today-against-the-plan)) |
 
@@ -2907,6 +2908,32 @@ has them ([DATA_LAKE_GUIDE.md section 2.2.1](DATA_LAKE_GUIDE.md#221-tables-by-sy
 **Admin changes go to the site folder.** Everything an administrator saves in these pages (a lake entry, a connector, a switch, a routing rule) is written
 to the site folder (`drishti.site.dir`), never into the release; the release folder is read only. Which folder it is, how to give it to the service
 user and how the layers combine are in [OPERATIONS_GUIDE.md, Lay out the machine](OPERATIONS_GUIDE.md#production-deployment-linux).
+
+
+### 29.7 Admin → Jobs: the scheduled jobs
+
+Everything the server does on a clock is a job of its one scheduler ([OPERATIONS_GUIDE.md section 16.6](OPERATIONS_GUIDE.md#166-the-servers-own-clock-drishti-jobs)).
+From the command line, as an administrator (`$ADMIN`):
+
+```bash
+curl -s -H "Authorization: Bearer $ADMIN" http://localhost:18480/api/v1/admin/jobs                      # this server's jobs
+curl -s -H "Authorization: Bearer $ADMIN" http://localhost:18480/api/v1/admin/jobs/host/alerts          # one job and its runs
+curl -s -X POST -H "Authorization: Bearer $ADMIN" -H "Content-Type: application/json" \
+     -d '{"reason": "checked by hand"}' http://localhost:18480/api/v1/admin/jobs/host/alerts/run         # run, pause, resume, skip-next
+curl -s -X POST -H "Authorization: Bearer $ADMIN" http://localhost:18480/api/v1/admin/jobs/runs/<run>/cancel
+```
+
+**The page** (*Admin → Jobs*, `/admin/jobs`; GenUI on, `drishti.genui.enabled`) lists the same jobs grouped by module, each module headed by its
+jobs in one line (how many, how many paused, off or unhealthy); find a job by a word of its id, title or module, or narrow by state. Click a job:
+a drawer shows its schedule in words, its state and why, its next fire, its last run and its health, its last 20 runs (what started each, the
+fire it was for, its state, its seconds and its words) and a trend of their seconds. **Act on this job** runs it now, pauses, resumes or skips its
+next fire, with an optional reason; the server asks first, in its own words, and a refused Run now (the job is off, or another node runs it) says
+why. **Cancel** on a run's row asks a run in flight to stop. Every action is audited as the route audits it. The page lists this server's jobs;
+a job that fires more often than every 5 minutes shows few runs (only its changes of state are journalled).
+
+The page is the core's own application `jobs` (`<home>/kernel/apps/jobs`, the setting `drishti.genui.kernel-apps.dir`), served as a promoted
+application: if its folder lacks its `app.lock` or `review.json`, or an action it names changed since its review, the server refuses it and
+*Applications* says why.
 
 ## 30. Drishti Events: join, or stay out
 

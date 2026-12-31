@@ -22,7 +22,7 @@
   <p class="pnl-err" role="alert"><i class="bi bi-lock" aria-hidden="true"></i> {% if error %}{{ error.code }} · {{ error.detail }}{% else %}{% set area = {'users': 'manage users', 'roles': 'manage roles', 'tokens': 'see and revoke every access token', 'packs': 'load, switch, deploy and roll back packs',
     'connectors': 'create, test and change connectors', 'artifacts': 'install, disable and uninstall packs, connectors and BI files', 'health': 'see the server\'s health',
     'audit': 'read the audit log', 'caches': 'manage the caches', 'loads': 'see the data loads of every pack', 'embedding': 'manage embedded applications',
-    'collab': 'manage collaboration', 'access': 'see who may open what'} %}
+    'collab': 'manage collaboration', 'access': 'see who may open what', 'jobs': 'see and run the scheduled jobs'} %}
     {% set seg = (request.url.path.split('/')[2] if request.url.path.split('/') | length > 2 else '') %}
     Only administrators can {{ area.get(seg, 'use the administration pages') }}.{% endif %}</p>
   <p><a href="{{ BASE }}/t">Back to the terminal</a></p></div>

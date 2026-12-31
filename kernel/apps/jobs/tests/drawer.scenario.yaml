@@ -1,0 +1,9 @@
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved.
+# Proprietary and confidential: see the LICENSE file at the root of this repository.
+scenario: a click on a job opens its drawer
+about: "A3: clicking a job opens the drawer with its fields, runs and trend."
+steps:
+- as: admin
+- open: jobs
+- click: {panel: jobs, row: 1}
+- expect: {overlay: job, panel: job-fields}

@@ -862,6 +862,14 @@ def _console_distribution(app) -> dict:
     return {**d.about(), "own": app.state.editions.own_distribution}
 
 
+@router.get("/jobs")
+async def jobs(request: Request):
+    """/admin/jobs: the scheduled jobs of this server, the core's generated Jobs application (/genui/apps/jobs); an administrator's only."""
+    if not ident(request).is_admin:
+        return _forbidden(request)
+    return RedirectResponse("/genui/apps/jobs", status_code=303)
+
+
 @router.get("/caches")
 async def caches(request: Request):
     """Every cache on the server (2.9.7: VaR, exposure, BI and pack access too), with the memory and disk totals; purge one, all, or a date."""

@@ -276,6 +276,8 @@ class GenUiModesTest {
                 .filter(a -> String.valueOf(((Map<?, ?>) a).get("id")).matches("kernel\\.(job-runs|notices)\\..*")).toList();
         assertThat(com.ash.drishtiplatform.api.kernel.preview.ReadContract.listOf(reads, "kernel-contracts.yaml")).extracting(r -> r.provider())
                 .containsExactly("kernel.job-runs", "kernel.notices");
+        assertThat(com.ash.drishtiplatform.api.kernel.preview.ReadContract.listOf(reads, "kernel-contracts.yaml").get(0).columns().keySet())
+                .as("a run's trigger, the fire it ran for and its seconds, as RunRecord.row writes them").contains("trigger", "scheduledFor", "seconds");
         assertThat(ActionContract.listOf(acts, "kernel-contracts.yaml")).extracting(ActionContract::handler)
                 .containsExactly("kernel.job-runs.cancel", "kernel.notices.mark-read", "kernel.notices.subscribe");
     }

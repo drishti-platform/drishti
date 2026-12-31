@@ -271,6 +271,21 @@ public final class JobService implements JobsAdmin, AutoCloseable {
     private volatile boolean closed;
     private volatile Instant lastLook = Instant.EPOCH;
     private Thread clockThread;
+    /** The one-shots waiting on the clock ({@link #later}). */
+    private final List<Later> laters = new ArrayList<>();
+
+    /** A one-shot of a host service: when, a name for its thread, the work. */
+    private static final class Later {
+        final Instant due;
+        final String name;
+        final Runnable work;
+
+        Later(Instant due, String name, Runnable work) {
+            this.due = due;
+            this.name = name;
+            this.work = work;
+        }
+    }
 
     public JobService(Ports ports, RunExecutor executor, Budgets budgets, Clock clock) {
         this.ports = Objects.requireNonNull(ports, "ports");
@@ -422,6 +437,38 @@ public final class JobService implements JobsAdmin, AutoCloseable {
 
     // ------------------------------------------------------------------------------------------------------------ the clock
 
+    /**
+     * Runs {@code work} once, on a virtual thread of its own, when {@code delay} has passed: the scheduler's timer for a short wait inside a
+     * host service (a refresh a little after a load), with no job row and nothing in the journal. A failure is logged. The handle cancels
+     * the work while it waits; a closed scheduler runs nothing more.
+     */
+    public synchronized AutoCloseable later(Duration delay, String name, Runnable work) {
+        Later l = new Later(clock.instant().plus(delay.isNegative() ? Duration.ZERO : delay), name, work);
+        laters.add(l);
+        notifyAll();
+        return () -> {
+            synchronized (JobService.this) {
+                laters.remove(l);
+            }
+        };
+    }
+
+    private void startLaters(Instant now) {
+        for (java.util.Iterator<Later> it = laters.iterator(); it.hasNext(); ) {
+            Later l = it.next();
+            if (!l.due.isAfter(now)) {
+                it.remove();
+                Thread.ofVirtual().name("drishti-jobs-later-" + l.name).start(() -> {
+                    try {
+                        l.work.run();
+                    } catch (RuntimeException e) {
+                        LOG.warn("{}: {}", l.name, e.toString());
+                    }
+                });
+            }
+        }
+    }
+
     /** Starts the clock thread, after the catch-up of the jobs registered so far. */
     public synchronized JobService start() {
         startWithoutThread();
@@ -465,6 +512,11 @@ public final class JobService implements JobsAdmin, AutoCloseable {
                 }
             }
         }
+        for (Later l : laters) {
+            if (s == null || l.due.isBefore(s)) {
+                s = l.due;
+            }
+        }
         return s;
     }
 
@@ -504,6 +556,9 @@ public final class JobService implements JobsAdmin, AutoCloseable {
             }
         }
         drain(now);
+        if (!closed) {
+            startLaters(now);
+        }
     }
 
     /** The next fire after one that is due now: on the clock (never in the past, so a clock that jumped fires once), or by its every. */
@@ -997,6 +1052,9 @@ public final class JobService implements JobsAdmin, AutoCloseable {
     @Override
     public void close() {
         closed = true;
+        synchronized (this) {
+            laters.clear();
+        }
         if (clockThread != null) {
             clockThread.interrupt();
         }

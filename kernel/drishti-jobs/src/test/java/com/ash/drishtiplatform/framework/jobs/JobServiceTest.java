@@ -154,6 +154,48 @@ class JobServiceTest {
         return JobDefinition.hostChore(id, null, when, JobDefinition.Target.host("chore"), Where.EVERY_NODE);
     }
 
+    // ------------------------------------------------------------------------------------------------------------ the timer
+
+    @Test
+    void aOneShotRunsOnceWhenItsDelayHasPassedWithNoJobRowAndCanBeCancelled() throws Exception {
+        JobService s = service(null).startWithoutThread();
+        CountDownLatch ran = new CountDownLatch(1);
+        AtomicInteger n = new AtomicInteger();
+        s.later(Duration.ofSeconds(2), "refresh", () -> {
+            n.incrementAndGet();
+            ran.countDown();
+        });
+        AutoCloseable cancelled = s.later(Duration.ofSeconds(2), "never", n::incrementAndGet);
+        cancelled.close();
+        s.later(Duration.ofSeconds(1), "fails", () -> {
+            throw new IllegalStateException("a failure is logged");
+        });
+        clock.advance(Duration.ofMillis(1999));
+        s.tick();
+        assertThat(n).hasValue(0);
+        clock.advance(Duration.ofMillis(1));
+        s.tick();
+        await(ran);
+        s.tick();
+        Thread.sleep(100);
+        assertThat(n).as("once, and not the cancelled one").hasValue(1);
+        assertThat(s.list()).isEmpty();
+    }
+
+    @Test
+    void theClockThreadWakesForAOneShot() throws Exception {
+        executor = new RunExecutor(new RunJournal(dir.resolve("real"), "n1", Clock.systemUTC(), Duration.ofDays(7)), JobSettings.DEFAULTS, Clock.systemUTC())
+                .recover();
+        JobService real = new JobService(new JobService.Ports(() -> "n1", job -> true, JobService.PauseLedger.inMemory(Clock.systemUTC()),
+                (a, j, b, nd, r) -> { }, null, d -> Optional.empty()), executor, null, Clock.systemUTC()).start();
+        made.add(real);
+        CountDownLatch ran = new CountDownLatch(1);
+        long t0 = System.nanoTime();
+        real.later(Duration.ofMillis(50), "soon", ran::countDown);
+        await(ran);
+        assertThat(Duration.ofNanos(System.nanoTime() - t0)).as("not the clock's 30 s look").isLessThan(Duration.ofSeconds(5));
+    }
+
     // ------------------------------------------------------------------------------------------------------------ fires
 
     @Test

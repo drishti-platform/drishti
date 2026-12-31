@@ -69,6 +69,14 @@ public final class ArrowIpcWriter {
     /** The media type of an Arrow IPC stream answer (the dataset and run doors both answer with it). */
     public static final String ARROW = "application/vnd.apache.arrow.stream";
 
+    /**
+     * Whether {@code bytes} is a whole stream: the framing walked to the end-of-stream marker as its last message. A stream this writer
+     * stopped part-way has no marker, so a reader that asks this never takes a cut answer for a short one.
+     */
+    public static boolean complete(byte[] bytes) {
+        return com.ash.drishtiplatform.framework.server.net.ArrowFraming.complete(bytes);
+    }
+
     /** The most rows in one record batch. */
     public static final int BATCH_ROWS = 65_536;
 

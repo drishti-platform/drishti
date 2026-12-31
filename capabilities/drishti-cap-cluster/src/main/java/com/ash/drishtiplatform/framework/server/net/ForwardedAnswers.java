@@ -27,7 +27,8 @@ import java.util.Set;
  * data-transport design: forwarded answers are byte-safe): the status, every header the answering node sent but the connection's own (hop-by-hop, the length, the
  * date and server, the cluster's {@code X-Drishti-Net-*}), so {@code Content-Type}, {@code Content-Encoding}, {@code Vary},
  * {@code Cache-Control}, {@code Content-Disposition}, {@code Location}, {@code Retry-After} and the answer's own headers pass unchanged, and
- * the body byte for byte with its exact length.
+ * the body byte for byte with its exact length. An Arrow stream is passed on only when it is whole ({@link ArrowFraming#complete}, on the
+ * decoded bytes when it came compressed): one the answering node cut short is {@code 503 DRS-1032} in words, and not one of its bytes is passed.
  */
 public final class ForwardedAnswers {
 
@@ -43,8 +44,15 @@ public final class ForwardedAnswers {
         return !DROP.contains(n) && !n.startsWith("x-drishti-net") && !n.startsWith(":");
     }
 
-    /** Writes the answer back: status, the passed headers, the bytes. */
+    /** The words of {@code 503 DRS-1032} for an Arrow stream that ended before its end-of-stream marker. */
+    public static final String CUT = "the node that answered sent an Arrow stream that ended before its end-of-stream marker: nothing of it is passed on; ask again";
+
+    /** Writes the answer back: status, the passed headers, the bytes; an Arrow stream that is not whole is {@code 503 DRS-1032} instead. */
     public static void write(HttpServletResponse res, int status, Map<String, List<String>> headers, byte[] body) throws IOException {
+        if (status >= 200 && status < 300 && !whole(headers, body)) {
+            NetCallFilter.problem(res, 503, "DRS-1032", CUT);
+            return;
+        }
         res.setStatus(status);
         if (headers != null) {
             headers.forEach((k, v) -> {
@@ -61,5 +69,38 @@ public final class ForwardedAnswers {
         res.setContentLength(b.length);
         res.getOutputStream().write(b);
         res.getOutputStream().flush();
+    }
+
+    /** False only for an Arrow answer that is not a whole stream (its decoded bytes when compressed; an encoding it cannot undo is not whole). */
+    static boolean whole(Map<String, List<String>> headers, byte[] body) {
+        String type = first(headers, "content-type");
+        if (type == null || !type.toLowerCase(Locale.ROOT).startsWith(ArrowFraming.ARROW)) {
+            return true;
+        }
+        String encoding = first(headers, "content-encoding");
+        byte[] b = body == null ? new byte[0] : body;
+        if (encoding == null || encoding.isBlank() || encoding.equalsIgnoreCase("identity")) {
+            return ArrowFraming.complete(b);
+        }
+        if (!encoding.strip().equalsIgnoreCase("gzip")) {
+            return false;
+        }
+        try (java.util.zip.GZIPInputStream in = new java.util.zip.GZIPInputStream(new java.io.ByteArrayInputStream(b))) {
+            return ArrowFraming.complete(in.readAllBytes());
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    private static String first(Map<String, List<String>> headers, String name) {
+        if (headers == null) {
+            return null;
+        }
+        for (Map.Entry<String, List<String>> e : headers.entrySet()) {
+            if (e.getKey() != null && e.getKey().equalsIgnoreCase(name) && e.getValue() != null && !e.getValue().isEmpty()) {
+                return e.getValue().get(0);
+            }
+        }
+        return null;
     }
 }

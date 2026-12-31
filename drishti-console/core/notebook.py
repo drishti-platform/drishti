@@ -93,8 +93,12 @@ def short_names(columns: list[str]) -> list[str]:
 
 
 def from_arrow(content: bytes, limit: int, masked: list[str] | None = None) -> Extract:
-    """An extract from the server's Arrow stream: the row ``id`` is dropped, names are shortened, and rows past ``limit`` are cut."""
+    """An extract from the server's Arrow stream: the row ``id`` is dropped, names are shortened, and rows past ``limit`` are cut. A stream
+    that is not whole (no end-of-stream marker: the server stopped part-way) is refused, never read as a shorter table."""
     import pyarrow as pa
+    from core import arrow_answer
+    if not arrow_answer.whole(content):
+        raise NotebookError("DRS-1032", 503, arrow_answer.CUT["detail"])
     table = pa.ipc.open_stream(io.BytesIO(content)).read_all()
     keep = [i for i, n in enumerate(table.column_names) if n.split(".")[-1] != "id"]
     table = table.select(keep)

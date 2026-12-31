@@ -17,6 +17,12 @@
 
 ## 2.9.11.i15 (unreleased)
 
+- **A cut Arrow answer is never a shorter table.** Every reader of an Arrow stream answer walks its framing to the end-of-stream marker:
+  a node that forwards another node's answer (placement, BI runs, engines) answers `503 DRS-1032` in words, with `X-Drishti-Placement`,
+  instead of passing a stream that ended early, over HTTP/2 as over HTTP/1.1; the console's BI and Notebook paths answer the same, and a
+  module's API proxy breaks such a stream off.
+- **A streamed GenUI board checks each frame as the person now.** Every panel frame and the end are compiled with the rights the caller
+  holds at that call, so a role taken away after `begin_ui` narrows the next frame at once.
 - **GenUI in Help.** The GenUI guide is a page of Help under Build apps; F1 on GenUI › Applications, an application and a version's
   review opens its applications section. A link to a removed document (help.yaml `moved:` with its path under docs/) opens the page that
   took its subject over.

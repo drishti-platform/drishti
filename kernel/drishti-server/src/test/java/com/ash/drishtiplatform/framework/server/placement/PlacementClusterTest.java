@@ -106,7 +106,12 @@ class PlacementClusterTest {
 
     /** A GET read as bytes (an Arrow answer), as a browser asks for it. */
     static HttpResponse<byte[]> bytes(String node, String path, String accept) throws Exception {
-        return java.net.http.HttpClient.newHttpClient().send(java.net.http.HttpRequest.newBuilder(java.net.URI.create(cluster.node(node).url() + path))
+        return bytes(node, path, accept, java.net.http.HttpClient.Version.HTTP_2);
+    }
+
+    /** As {@link #bytes(String, String, String)}, over HTTP/1.1 or HTTP/2 ({@code h2c}: the server's port speaks both). */
+    static HttpResponse<byte[]> bytes(String node, String path, String accept, java.net.http.HttpClient.Version version) throws Exception {
+        return java.net.http.HttpClient.newBuilder().version(version).build().send(java.net.http.HttpRequest.newBuilder(java.net.URI.create(cluster.node(node).url() + path))
                 .header("X-Drishti-User", "reader").header("Accept", accept).GET().build(), HttpResponse.BodyHandlers.ofByteArray());
     }
 
@@ -120,6 +125,7 @@ class PlacementClusterTest {
         NetNodes.folder(root.resolve("a/net"), P[0], List.of("web"), List.of(), List.of());
         NetNodes.folder(root.resolve("b/net"), P[1], List.of("heavy", "web"), List.of(), List.of(P[0]));
         NetNodes.folder(root.resolve("c/net"), P[2], List.of(), List.of(), List.of(P[0]));
+        java.nio.file.Files.writeString(root.resolve("c/net/routing.yaml"), "peer-protocol: http1\n");   // a forwards to b over HTTP/2, c over HTTP/1.1
         cluster = new NetNodes(root);
         for (int i = 0; i < 3; i++) {
             cluster.start(String.valueOf((char) ('a' + i)), P[i], List.of(SampleCompute.class), "--drishti.placement.refresh-seconds=1");
@@ -216,6 +222,7 @@ class PlacementClusterTest {
         HttpResponse<byte[]> direct = bytes("b", "/api/v1/sample/compute/table/70000", ArrowIpcWriter.ARROW);
         assertThat(direct.statusCode()).isEqualTo(200);
         assertThat(direct.body()).isEqualTo(arrowTable(70_000));
+        assertThat(ArrowIpcWriter.complete(direct.body())).as("a whole stream").isTrue();
         for (String via : List.of("a", "c")) {
             HttpResponse<byte[]> f = bytes(via, "/api/v1/sample/compute/table/70000", ArrowIpcWriter.ARROW);
             assertThat(f.statusCode()).as(via).isEqualTo(200);
@@ -228,6 +235,7 @@ class PlacementClusterTest {
         assertThat(streamed.statusCode()).isEqualTo(200);
         assertThat(streamed.headers().firstValue("Content-Length")).isEmpty();
         assertThat(streamed.body()).isEqualTo(arrowTable(70_000));
+        assertThat(ArrowIpcWriter.complete(streamed.body())).isTrue();
         for (String via : List.of("a", "c")) {
             HttpResponse<byte[]> f = bytes(via, "/api/v1/sample/compute/streamed/70000", ArrowIpcWriter.ARROW);
             assertThat(f.body()).as(via).isEqualTo(streamed.body());
@@ -236,11 +244,32 @@ class PlacementClusterTest {
             assertThat(java.util.Arrays.stream(String.join(",", f.headers().allValues("Vary")).split(",")).map(v -> v.trim().toLowerCase(java.util.Locale.ROOT)))
                     .as(via).contains("accept");
         }
-        // an answer that fails half way is broken off: the caller gets an error, never a valid shorter table; forwarded, a 503
-        org.assertj.core.api.Assertions.assertThatThrownBy(() -> bytes("b", "/api/v1/sample/compute/broken", ArrowIpcWriter.ARROW))
-                .isInstanceOf(java.io.IOException.class);
-        HttpResponse<byte[]> brokenVia = bytes("a", "/api/v1/sample/compute/broken", ArrowIpcWriter.ARROW);
-        assertThat(brokenVia.statusCode()).isEqualTo(503);
+        // a zero-row answer is a whole stream too, forwarded byte for byte
+        HttpResponse<byte[]> none = bytes("b", "/api/v1/sample/compute/table/0", ArrowIpcWriter.ARROW);
+        assertThat(none.statusCode()).isEqualTo(200);
+        assertThat(ArrowIpcWriter.complete(none.body())).isTrue();
+        for (String via : List.of("a", "c")) {
+            assertThat(bytes(via, "/api/v1/sample/compute/table/0", ArrowIpcWriter.ARROW).body()).as(via).isEqualTo(none.body());
+        }
+        // an answer that fails half way has no end-of-stream marker: asked directly the caller gets an error (HTTP/1.1 breaks the chunked body off)
+        // or a body that is not whole (HTTP/2 ends the stream cleanly), never a valid shorter table
+        for (java.net.http.HttpClient.Version v : java.net.http.HttpClient.Version.values()) {
+            try {
+                HttpResponse<byte[]> cut = bytes("b", "/api/v1/sample/compute/broken", ArrowIpcWriter.ARROW, v);
+                assertThat(ArrowIpcWriter.complete(cut.body())).as(v + ": the body of a broken answer is not whole").isFalse();
+            } catch (java.io.IOException e) {
+                // broken off: the caller is told
+            }
+        }
+        // forwarded, through a (peers over HTTP/2) and c (peers over HTTP/1.1): 503 DRS-1032 in words, where it ran, and no Arrow byte
+        for (String via : List.of("a", "c")) {
+            HttpResponse<byte[]> brokenVia = bytes(via, "/api/v1/sample/compute/broken", ArrowIpcWriter.ARROW);
+            String text = new String(brokenVia.body(), java.nio.charset.StandardCharsets.UTF_8);
+            assertThat(brokenVia.statusCode()).as(via + ": " + text).isEqualTo(503);
+            assertThat(brokenVia.headers().firstValue("Content-Type")).as(via).hasValueSatisfying(t -> assertThat(t).contains("json"));
+            assertThat(JSON.readTree(text).path("code").asText()).as(via).isEqualTo("DRS-1032");
+            assertThat(brokenVia.headers().firstValue(PlacementGuardFilter.HEADER)).as(via).contains(id("b"));
+        }
         assertThat(cluster.node("a").bean(SampleCompute.class).ran.get()).isZero();
         assertThat(cluster.node("c").bean(SampleCompute.class).ran.get()).isZero();
 

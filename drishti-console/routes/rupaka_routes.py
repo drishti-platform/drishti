@@ -175,6 +175,8 @@ async def proxy(request: Request, path: str):
             return _problem(e)
         kept = {k: v for k, v in headers.items() if k.lower() in ("x-bi-rows", "x-bi-masked", "x-bi-live")}
         kept["Cache-Control"] = "no-store"
+        if not arrow_answer.whole(content):
+            return arrow_answer.cut_answer()
         return Response(content, media_type="application/vnd.apache.arrow.stream", headers=kept)
     arrow = (request.method == "POST" and head == "reports" and path.endswith("/query") and "format" not in params
              and arrow_answer.wanted(request.headers.get("accept")))          # 2.9.7: a visual's answer as Arrow (DATA_GUIDE.md › Data formats: JSON Lines is the standard, section 6)

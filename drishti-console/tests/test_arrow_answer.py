@@ -139,6 +139,72 @@ def test_a_visual_is_negotiated_on_both_bi_paths(client, backend, monkeypatch):
     assert r.json() == a and calls[-1][0] == "json"                                                    # an old client: JSON, as before
 
 
+
+def _two_batches():
+    import io
+    t = pa.table({"n": pa.array(list(range(10)) + [4294967295], pa.int64())})
+    sink = io.BytesIO()
+    with pa.ipc.new_stream(sink, t.schema) as w:
+        w.write_table(t.slice(0, 5))
+        w.write_table(t.slice(5))
+    return sink.getvalue()
+
+
+def test_a_stream_is_whole_only_with_its_end_marker_and_every_cut_is_not():
+    """The framing is walked, never the last eight bytes compared: cut at every byte, at each message boundary and inside each message, a
+    stream is not whole; the cut right after a batch whose last value is the int64 4294967295 ends in the marker's bytes and is not whole."""
+    b = _two_batches()
+    assert arrow_answer.whole(b)
+    assert [c for c in range(len(b)) if arrow_answer.whole(b[:c])] == []
+    eos = b"\xff\xff\xff\xff\x00\x00\x00\x00"
+    assert b[-16:-8] == eos and not arrow_answer.whole(b[:-8])            # the batch ends in the marker's bytes
+    assert not arrow_answer.whole(b + eos) and not arrow_answer.whole(eos) and not arrow_answer.whole(b"") and not arrow_answer.whole(None)
+    f = arrow_answer.Framing()
+    for i in range(0, len(b), 3):
+        f.feed(b[i:i + 3])
+    assert f.whole()
+    assert arrow_answer.whole(server_stream(bi_answer(0), "rows", "rows")) and arrow_answer.whole(server_stream(bi_answer(70), "rows", "rows"))
+
+
+def test_a_cut_stream_is_never_passed_on_as_a_shorter_table(client, backend, monkeypatch, tmp_path):
+    """The BI paths answer 503 DRS-1032 in words for a cut stream; a module's API proxy breaks the answer off."""
+    whole_stream = server_stream(bi_answer(20), "rows", "rows")
+    cut = whole_stream[:-8]
+
+    async def bi_accepting(path, ident, body, accept, wait=None, **params):
+        return cut, _Headers({"content-type": MEDIA})
+
+    async def bi_arrow(path, ident, body, wait=None, **params):
+        return cut, _Headers({"content-type": MEDIA, "x-bi-rows": "20"})
+    monkeypatch.setattr(backend, "bi_accepting", bi_accepting, raising=False)
+    monkeypatch.setattr(backend, "bi_arrow", bi_arrow, raising=False)
+    body = {"page": "p", "visual": "v", "state": {}}
+    for url in ("/bi/api/reports/file:report:x/query", "/bi/api/reports/file:report:x/query?format=arrow"):
+        r = client.post(url, json=body, headers={"Accept": MEDIA})
+        assert r.status_code == 503 and r.json()["code"] == "DRS-1032" and MEDIA not in r.headers["content-type"], url
+
+    from module_api_fake import Calls, Upstream, host_reports
+    host_reports(client.app, monkeypatch, tmp_path)
+    calls = Calls(backend, monkeypatch, answer=lambda m, p: Upstream(cut, media=MEDIA))
+    url = "/m/reports/api/scope/contributions?scope=BANK&by=trade"
+    try:
+        r = client.get(url, headers={"Accept": MEDIA})
+    except Exception as e:                                                  # broken off: the caller is told
+        assert "end-of-stream" in str(e)
+    else:
+        assert not arrow_answer.whole(r.content)
+    calls.answer = lambda m, p: Upstream(whole_stream, media=MEDIA)
+    assert client.get(url, headers={"Accept": MEDIA}).content == whole_stream
+
+
+def test_the_notebook_refuses_a_cut_stream():
+    from core.notebook import NotebookError, from_arrow
+    b = _two_batches()
+    assert from_arrow(b, 100).total == 11
+    with pytest.raises(NotebookError) as e:
+        from_arrow(b[:-8], 100)
+    assert e.value.code == "DRS-1032" and e.value.status == 503
+
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']

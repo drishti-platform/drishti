@@ -30,7 +30,7 @@ One piece of code for every module: no module's name, path or parameter is in it
 asked. A write (POST, PUT, DELETE) is checked by the console's same-origin rule (core/csrf.py, for every non-GET request) and a body is JSON
 (415 otherwise), at most ``limits.max-body`` bytes. The query string and the body go on as they came: the server checks every value and
 applies its gates (module, function, permission, audit), so this adds nothing it could bypass. The answer is streamed back with its status and
-media type (JSON, JSON Lines, CSV, Arrow, xlsx), its ``Content-Disposition``, and a busy refusal's words and ``Retry-After``. Nothing about a
+media type (JSON, JSON Lines, CSV, Arrow, xlsx; an Arrow stream that ends without its end-of-stream marker is broken off), its ``Content-Disposition``, and a busy refusal's words and ``Retry-After``. Nothing about a
 person is kept here: the person is the request's, the module's part is the app's.
 """
 from __future__ import annotations
@@ -43,7 +43,7 @@ from urllib.parse import quote
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from starlette.background import BackgroundTask
 
-from core import busy
+from core import arrow_answer, busy
 from core.backend import BackendError
 from core.csrf import BodyError, limited_body
 from core.ids import MODULE_ID
@@ -215,4 +215,22 @@ async def forward(request, module: str, api: Api | None, rest: str, backend, ide
     if upstream.status_code == 204 or request.method == "HEAD":
         await upstream.aclose()
         return Response(status_code=upstream.status_code, headers=out)
-    return StreamingResponse(upstream.aiter_bytes(), status_code=upstream.status_code, background=BackgroundTask(upstream.aclose), headers=out)
+    body = upstream.aiter_bytes()
+    if arrow_answer.MEDIA in (upstream.headers.get("content-type") or "").lower():
+        body = _whole_arrow(body)
+    return StreamingResponse(body, status_code=upstream.status_code, background=BackgroundTask(upstream.aclose), headers=out)
+
+
+class CutStream(Exception):
+    """An Arrow stream that ended before its end-of-stream marker: the answer is broken off, so the caller never takes it for a shorter table."""
+
+
+async def _whole_arrow(chunks):
+    """The upstream's Arrow bytes as they come, their framing walked (core/arrow_answer.py ``Framing``); a stream that ends without its marker
+    is broken off rather than ended cleanly."""
+    framing = arrow_answer.Framing()
+    async for c in chunks:
+        framing.feed(c)
+        yield c
+    if not framing.whole():
+        raise CutStream(arrow_answer.CUT["detail"])

@@ -123,11 +123,11 @@ public final class PlacementGuardFilter extends OncePerRequestFilter {
         }
         String path = req.getRequestURI() + (req.getQueryString() == null ? "" : "?" + req.getQueryString());
         PeerCalls.Answer a = peers.forward(r.node(), req.getMethod(), path, body, req.getContentType(), req.getHeader("Accept"), p, Duration.ofSeconds(60));
+        res.setHeader(HEADER, r.node());
         if (a.status() == 0) {
             NetCallFilter.problem(res, 503, "DRS-1032", unanswered(m.module(), part, r.node()));
             return;
         }
-        res.setHeader(HEADER, r.node());
-        a.writeTo(res);                                               // byte for byte, its own content type and encoding, never read as text
+        a.writeTo(res);                       // byte for byte, its own content type and encoding, never read as text; a cut Arrow stream is 503 DRS-1032
     }
 }

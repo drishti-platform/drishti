@@ -126,3 +126,14 @@ def test_the_page_model_carries_the_closed_addresses_for_script_drawn_links(clie
     assert "needs the bi power" in r.text
     js = (Path(__file__).resolve().parents[1] / "web" / "static" / "js" / "drishti_closed-links.js").read_text(encoding="utf-8")
     assert "MutationObserver" in js and 'meta[name="drishti-closed"]' in js and "link-off" in js
+
+
+def test_a_missing_door_is_drawn_disabled_in_the_menu_and_the_compact_panel_never_as_an_empty_link():
+    """Both drawings of the top bar's menus (the wide mega menu and the compact panel) draw a door the table holds as missing as a disabled
+    item with its reason, never an ``<a href="">`` (the lane doors check found the compact panel drawing one)."""
+    import re as _re
+    top = (Path(__file__).resolve().parents[1] / "web" / "templates" / "terminal" / "_topbar.html").read_text(encoding="utf-8")
+    loops = [m.group(0) for m in _re.finditer(r"\{% for it in col\['items'\] %\}.*?\{% endfor %\}", top, _re.S) if "href" in m.group(0)]
+    assert len(loops) >= 2
+    for loop in loops:
+        assert "{% if not href %}" in loop and 'aria-disabled="true"' in loop and "data-door-missing" in loop, loop[:200]

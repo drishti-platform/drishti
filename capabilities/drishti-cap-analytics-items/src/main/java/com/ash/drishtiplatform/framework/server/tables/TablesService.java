@@ -236,7 +236,7 @@ public final class TablesService {
             if (l.refused().contains(t.name())) {
                 continue;
             }
-            String kind = rootKind(c, t);
+            String kind = c.rootKind(t);
             if (kind != null && who.mayOpenKind(kind) && edition.kindShown(kind)) {
                 out.add(new Visible(t, kind));
             }
@@ -342,7 +342,7 @@ public final class TablesService {
         String name = table;
         Catalogue c = catalogue(l, who);
         TableDef t = c.table(name).orElse(null);
-        String kind = t == null || l.refused().contains(name) || router == null ? null : rootKind(c, t);
+        String kind = t == null || l.refused().contains(name) || router == null ? null : c.rootKind(t);
         if (kind == null) {
             return null;
         }
@@ -368,7 +368,8 @@ public final class TablesService {
         TableScope scope = c.scopeOf(name);
         String mine = scope.isPersonal() ? "|" + personal.stamp(scope.owner()) : "";
         return scope.key() + mine + "|" + l.stamp() + "|" + name + "|" + day + "|" + dv.get() + "|" + who.user() + "|" + new java.util.TreeSet<>(who.roles()) + "|"
-                + who.attributes() + "|" + who.raw() + "|" + enforce.getAsBoolean();
+                + who.attributes() + "|" + who.raw() + "|" + enforce.getAsBoolean()
+                + "|" + who.mayOpen(kind) + "|" + who.mayOpenKind(kind);                 // a row rule gained or lost at runtime: a rule-less table opens or closes (section 19.10)
     }
 
     /** Reads {@code table} for {@code p} through {@code reads}; the layer's refusals become the server's codes. */
@@ -399,9 +400,9 @@ public final class TablesService {
         }
     }
 
-    /** What a table's row rules know of the viewer. */
+    /** What a table's row rules know of the viewer: also the kinds a row rule shows them part of (section 19.10). */
     static ModelAnswers.Reader reader(ViewerContext who) {
-        return new ModelAnswers.Reader(who.roles(), who.attributes(), who.raw());
+        return new ModelAnswers.Reader(who.roles(), who.attributes(), who.raw(), k -> !who.mayOpen(k) && who.mayOpenKind(k));
     }
 
     /** A refusal of the layer as the server's error: its code kept. */
@@ -414,23 +415,6 @@ public final class TablesService {
         return new DrishtiException(code, e.getMessage());
     }
 
-    /** The kind a table is rooted in (through tables over tables), or null for a source that is not a kind. */
-    static String rootKind(Catalogue c, TableDef t) {
-        TableDef at = t;
-        for (int depth = 0; at != null && depth < 10; depth++) {
-            if (at.from() == null) {
-                return null;
-            }
-            if (at.from().form() == TableDef.Source.Form.KIND) {
-                return at.from().kind();
-            }
-            if (at.from().form() != TableDef.Source.Form.TABLE) {
-                return null;
-            }
-            at = c.table(at.from().table()).orElse(null);
-        }
-        return null;
-    }
 
     // ---- the catalogue ---------------------------------------------------------------------------------------------------------
 

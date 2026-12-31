@@ -70,7 +70,7 @@ public final class PackTables {
         TableDef.Materialize mat = k.live() ? new TableDef.Materialize(TableDef.Materialize.MODE_LIVE, null, null) : TableDef.Materialize.ON_LOAD;
         out.add(new TableDef(base, version(k.version()), about, new TableDef.Source(k.kind(), k.pack(), null, null, null,
                 null, null, null, null, null, null), null, null, columns, k.live() ? List.of("id") : List.of(), null, "one row per " + k.kind(), mat, null, null,
-                Map.of("on-load", true), List.of(), List.of(), List.of()));
+                Map.of("on-load", true), List.of(), List.of(), List.of(), false));
         for (Map.Entry<String, Map<String, String>> a : k.arrays().entrySet()) {
             Map<String, ColumnDef> elements = new LinkedHashMap<>();
             elements.put("PARENT_ID", ColumnDef.ofPath("PARENT_ID", "$.id", "string"));
@@ -79,7 +79,7 @@ public final class PackTables {
             aboutList.put("title", k.kind() + " " + a.getKey() + " (pack " + k.pack() + ")");
             out.add(new TableDef(base + "_" + part(a.getKey()), version(k.version()), aboutList, new TableDef.Source(k.kind(), k.pack(), null, null,
                     null, null, null, null, null, null, null), "$." + a.getKey() + "[*]", null, elements, List.of("PARENT_ID", "index"), null,
-                    "one row per element of " + a.getKey(), TableDef.Materialize.ON_LOAD, null, null, Map.of("on-load", true), List.of(), List.of(), List.of()));
+                    "one row per element of " + a.getKey(), TableDef.Materialize.ON_LOAD, null, null, Map.of("on-load", true), List.of(), List.of(), List.of(), false));
         }
         return out;
     }

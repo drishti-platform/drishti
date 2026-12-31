@@ -322,7 +322,7 @@ public final class DeclaredTables implements PersonalTables {
             about.put("drift", e.driftWords());
         }
         TableDef.Source from = new TableDef.Source(null, null, null, e.root(), e.path(), null, null, null, null, null, null);
-        return new TableDef(e.id(), null, about, from, null, null, cols, List.of(), null, e.says(), null, null, null, null, null, null, null);
+        return new TableDef(e.id(), null, about, from, null, null, cols, List.of(), null, e.says(), null, null, null, null, null, null, null, false);
     }
 
     // ---- keys and rows --------------------------------------------------------------------------------------------

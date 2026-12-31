@@ -124,6 +124,7 @@ materialize: on-load
 | `as-of` | `business-date` or `latest-load` | |
 | `refresh` | `{ on-load: true, schedule: ... }` | |
 | `rules` | `- { role: analyst, where: "$.REGION_NAME in user.desks" }` | section 7 |
+| `rows` | `open`: every reader of the source kind sees every row, also a person whose row rule shows them part of it | without rules and without `rows: open`, such a person sees no rows (section 7) |
 | `hidden-for` | roles that see none of the table | |
 | `tests` | `unique`, `not-null`, `references-exist`, `agg` | the item's own tests |
 
@@ -226,6 +227,19 @@ on its group columns.
 
 Before the table's own rules, a read is a read of the source as the reader: their row rules and masks on the source kind apply to every
 document. A table hidden from a role (`hidden-for`) gives that role no rows; a column hidden from a role is left out of what they read.
+
+**A table without rules is closed to a limited view.** A person whose row rule shows them part of the source kind sees **no rows** of a
+table that has no rules of its own, on every path (pages and panels, the pivot, Sutras, GenUI code panels, BI and SQL), unless the table
+declares it is meant for everyone:
+
+```yaml
+rows: open      # public reference data: every reader of the kind sees every row
+```
+
+Write `rows: open` only for data every reader of the kind may see whole (economies, regions, market prices); give any other table rules.
+A table has rules or `rows: open`, not both. A table over a table declares it itself. A person with no row rule is unaffected. The
+editor's checks, `tables check` and the server's catalogue check warn of a table over a kind that has neither, so the author and the
+approver see it before it is published (a module's tables and an administrator's file the same way).
 Administrators and BI authors (the power to edit BI tables) define tables and models; definitions are audited and versioned like BI's
 items.
 

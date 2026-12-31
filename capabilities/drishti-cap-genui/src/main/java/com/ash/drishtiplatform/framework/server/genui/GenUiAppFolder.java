@@ -20,7 +20,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
@@ -467,17 +466,13 @@ public final class GenUiAppFolder {
     public static String hash(Map<String, String> files, String lock) {
         Map<String, String> all = new TreeMap<>(files);
         all.put(LOCK, lock);
-        try {
-            MessageDigest d = MessageDigest.getInstance("SHA-256");
-            for (Map.Entry<String, String> e : all.entrySet()) {
-                byte[] text = e.getValue().getBytes(StandardCharsets.UTF_8);
-                d.update((e.getKey() + "\n" + text.length + "\n").getBytes(StandardCharsets.UTF_8));
-                d.update(text);
-            }
-            return HexFormat.of().formatHex(d.digest());
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
+        MessageDigest d = com.ash.drishtiplatform.tools.codec.Hashes.sha256();
+        for (Map.Entry<String, String> e : all.entrySet()) {
+            byte[] text = e.getValue().getBytes(StandardCharsets.UTF_8);
+            d.update((e.getKey() + "\n" + text.length + "\n").getBytes(StandardCharsets.UTF_8));
+            d.update(text);
         }
+        return HexFormat.of().formatHex(d.digest());
     }
 
     /**
@@ -576,11 +571,7 @@ public final class GenUiAppFolder {
     }
 
     public static String sha256(String s) {
-        try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(s.getBytes(StandardCharsets.UTF_8)));
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
+        return com.ash.drishtiplatform.tools.codec.Hashes.sha256Hex(s);
     }
 
     private static String str(Object o) {

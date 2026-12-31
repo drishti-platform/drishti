@@ -101,7 +101,7 @@ public final class Flattener {
             }
             boolean grouped = table.shape() != null && table.shape().grouped() && !r.filters().isEmpty();
             List<String> filters = grouped ? List.of() : r.filters().stream().map(f -> RuleText.qualify(f, d.name(), cols, use.alias())).toList();
-            security.put(use.alias(), new Dataset.TableSecurity(filters, layers, "dimension".equals(use.role())));
+            security.put(use.alias(), new Dataset.TableSecurity(filters, layers, "dimension".equals(use.role()), r.def().security().rowsOpen()));
             r.masked().forEach(c -> masked.add(use.alias() + "." + c));
         }
         m.security().masked().forEach(x -> {

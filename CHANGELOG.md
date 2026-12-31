@@ -17,6 +17,13 @@
 
 ## 2.9.11.i15 (unreleased; tag `v2.9.11.i_15`)
 
+- **Row-ruled people no longer see rule-less tables unless the table declares rows: open (a deliberate behaviour change).** A person whose
+  row rule shows them part of a kind now sees no rows of a published table over that kind that has no rules of its own, the same in Core
+  panels (`source: { table }`), the pivot, Sutras, GenUI code panels, BI and SQL (BI and SQL already answered so). A table meant for every
+  reader of the kind writes `rows: open` (TABLES_AND_MODELS.md section 7); a table has rules or `rows: open`, not both. The editor's checks,
+  `tables check` and the catalogue check warn of a table over a kind with neither, so the author and the approver, an administrator and a
+  module release see it before publishing. The shipped world and region economics tables declare `rows: open`. A person with no row rule
+  is unaffected. Upgrade: give each module or site table over a row-ruled kind rules, or `rows: open` if it is public reference data.
 - **Help's Get started page opens on every install.** The console images carry `HOW_IT_FITS.md`, the page Get started lists; without it the
   section answered 404 on a machine without the repository.
 - **Admin, BI settings and BI usage answer an administrator where Rupaka is not installed.** The page says the module is not installed or is

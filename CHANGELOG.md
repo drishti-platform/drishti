@@ -76,6 +76,18 @@
   Lake's own public archive check (the loaders' listing, name guard and `lake.archive.*` caps; zip, xlsx, tar, tar.gz or tgz, tar.zip, gz and
   zst), given the person's file name, used when the Lake on the class path carries it (0.11.3 and later); with an older Lake no archive is
   refused by the hook. A failure Lake does not call a refusal is a server error, not the person's.
+- **One scheduler: Drishti Jobs.** Everything the server does on a clock is now a job of its one scheduler: hot memory's tick, keeper and
+  warm-up, scheduled reports and subscriptions, dataset refresh, scheduled runs and their sweep, alerts, measure snapshots, the data inbox, the
+  late-load check, in-memory table refills, lake maintenance schedules, the retention and clean-up timers, and connectors' own refreshes of
+  30 s or more (`host/source-<connector>-<n>`). Admin, Jobs and `GET /api/v1/admin/jobs` list them with their next fire and last run; run now,
+  pause, resume, skip next and cancel are audited; a pause survives a restart. Each keeps its old timing and placement (one node or each node).
+  Lake maintenance times are read by the scheduler (classic five-field cron, refused in the same words) and a time missed while the server was
+  down still runs once at the next start. Data feeds, the lake build and `lake maintain --once` keep their outside scheduler. The server's
+  own schedule readers (reports, subscriptions, refresh texts) are one reader now, with the same answers. Drishti Lake 0.11.4.
+- **Fix: a fixed time on the day clocks change runs once.** A schedule at a fixed time inside the skipped spring hour (02:30 in New York on
+  14 March 2027) was skipped that day by most schedules; it now runs once, shifted by the gap (03:30). A fixed time inside the repeated autumn hour (01:30) ran
+  twice; it now runs once, at its first occurrence. This holds for engine and reactive triggers, reports, subscriptions, dataset refresh,
+  in-memory table refills and lake maintenance schedules. A schedule that runs every hour still runs at each real hour.
 - **Fix: scheduled mail sent once in a cluster on one database.** When the nodes of a cluster share one PostgreSQL identity database, every
   node looked for due scheduled reports and subscriptions, so the same report could be delivered, and the same mail sent, by every node. The
   look is now a job of the node's scheduler (Drishti Jobs) that runs on one node of such a cluster, the owner of the job; a failover moves it.

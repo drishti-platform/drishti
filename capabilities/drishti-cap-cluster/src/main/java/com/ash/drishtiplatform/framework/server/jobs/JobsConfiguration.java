@@ -129,9 +129,10 @@ public class JobsConfiguration {
                 return name == null || name.isBlank() ? (dates == null ? BusinessCalendar.of("USNY") : dates.calendar()) : BusinessCalendar.of(name);
             }
 
+            /** The site's business today when the run starts (as every clock before Jobs read it); no business dates: the fire's date in the zone. */
             @Override
             public LocalDate businessDate(Instant at) {
-                return at.atZone(zone()).toLocalDate();
+                return dates == null ? at.atZone(zone()).toLocalDate() : dates.current();
             }
         };
     }

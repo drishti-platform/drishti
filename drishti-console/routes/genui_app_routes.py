@@ -231,6 +231,19 @@ async def _action(request: Request, name: str, path: str) -> JSONResponse:
     return JSONResponse(answer if answer is not None else {}, status_code=status, headers=ACTION_HEADERS)
 
 
+@router.get("/api/genui/actions/{name}")
+async def action_describe_api(request: Request, name: str):
+    """One action as the server offers it to this person (its mode and inputs, never a value): what a page's host needs to send a bulk save
+    to the contract's one records input. An action that is not offered is not found."""
+    if not ACTION.match(name or "") or not await genui.refresh(request):
+        return JSONResponse({"code": "DRS-404", "detail": "no such action"}, status_code=404, headers=ACTION_HEADERS)
+    try:
+        got = await _get(request, f"/genui/actions/{name}")
+    except BackendError as e:
+        return JSONResponse({"code": e.code, "detail": e.detail}, status_code=e.status if 400 <= (e.status or 0) < 600 else 502, headers=ACTION_HEADERS)
+    return JSONResponse(got if isinstance(got, dict) else {}, headers=ACTION_HEADERS)
+
+
 @router.post("/api/genui/actions/{name}/confirm")
 async def action_confirm_api(request: Request, name: str):
     """A service action's confirmation: the server's words and a single-use token, or its problems."""

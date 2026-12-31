@@ -92,7 +92,7 @@ window.Drishti.pageArgs = function (search) {
    the permissions the person holds, as the server told the page, services: true on a page whose `host:` effects name action contracts (an
    application page): such an effect goes to Drishti.serviceAction (the host's confirmation with the server's words, then the confirmed submit),
    say: fn(words, tone) where the answer's words are shown}. host.pickFiles({accept, multiple}) is the host's own file picker (the painter makes
-   no file input). */
+   no file input); host.bulk({action, panel, records}) one bulk save of a table's held cell changes (Drishti.bulkSave). */
 window.Drishti.hostOptions = function (cfg) {
   cfg = cfg || {};
   var D = window.Drishti, actions = cfg.actions || {}, held = cfg.permissions || [], args = D.pageArgs();
@@ -113,6 +113,7 @@ window.Drishti.hostOptions = function (cfg) {
         return undefined;
       },
       pickFiles: function (spec) { return D.pickFiles(spec); },
+      bulk: function (req) { return cfg.services ? D.bulkSave(req, { say: cfg.say }) : Promise.resolve(refused('This page saves no rows.')); },
       post: function (sent) {
         if (!cfg.entity) { return Promise.resolve(refused('This page sends no forms.')); }
         return fetch(withArgs(cfg.entity.replace(/\/+$/, '') + '/form/' + encodeURIComponent(sent.panel)), { method: 'POST', credentials: 'same-origin',
@@ -193,6 +194,23 @@ window.Drishti.serviceAction = function (effect, o) {
       return send(token);
     });
   }, function () { return refused(null, 'The console did not answer; try again.'); });
+};
+/* One bulk save (painter host hook bulk, Rachana 1.13 2.21.6): the records of a table's held cell changes go to the contract's one records input,
+   named by the server's own description of the action (GET /api/genui/actions/{id}); then confirmed and submitted as any write
+   (Drishti.serviceAction). Answers serviceAction's answer: {outcome, answer, problems, words}. */
+window.Drishti.bulkSave = function (req, o) {
+  var D = window.Drishti, name = req && typeof req.action === 'string' ? req.action : '';
+  var no = function (words) { if (o && typeof o.say === 'function') { o.say(words, 'bad'); } return { done: false, outcome: 'refused', answer: { outcome: 'refused', problems: [{ message: words }] }, problems: [{ message: words }], words: words }; };
+  if (!/^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)+$/.test(name) || !Array.isArray(req.records) || !req.records.length) { return Promise.resolve(no('Nothing to save.')); }
+  return fetch(drishti_url('/api/genui/actions/' + encodeURIComponent(name)), { credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' } })
+    .then(function (r) { return r.json().catch(function () { return {}; }).then(function (b) { return { ok: r.ok, body: b }; }); })
+    .then(function (r) {
+      var inputs = r.ok && Array.isArray(r.body.input) ? r.body.input.filter(function (i) { return i && i.type === 'records'; }) : [];
+      if (inputs.length !== 1) { return no(r.ok ? 'This action does not take many rows at once.' : D.drsMessage(r.body, 'The action is not offered to you.')); }
+      var w = {};
+      w[inputs[0].id] = req.records;
+      return D.serviceAction({ action: name, 'with': w, contract: { mode: 'write' } }, { say: o && o.say });
+    }, function () { return no('The console did not answer; try again.'); });
 };
 /* The host's file picker (painter host hook pickFiles): a file input the host makes for one choice and removes; answers the chosen files (none when
    the person walks away). accept: endings and media types, multiple: how many the field takes. The painter makes no file input of its own. */

@@ -50,7 +50,8 @@ public record KernelFacts(Map<String, String> versions, Set<String> reservedPath
             "/api", "/embed", "/public", "/healthz", "/readyz", "/login", "/logout");
 
     /** The kernel's reserved words (section 9.9). */
-    public static final Set<String> RESERVED_WORDS = Set.of("PIVOT", "BI", "FUNC", "FORM", "HELP", "WHAT", "DATAMAP", "EXPORT", "MODULE");
+    public static final Set<String> RESERVED_WORDS = Set.of("PIVOT", "BI", "FUNC", "FORM", "HELP", "WHAT", "DATAMAP", "EXPORT", "MODULE",
+            "HEALTH", "LOADS", "FEEDS", "ALERTS", "APPROVALS", "MODULES");
 
     public KernelFacts {
         versions = Map.copyOf(versions);

@@ -46,14 +46,16 @@ from starlette.background import BackgroundTask
 from core import busy
 from core.backend import BackendError
 from core.csrf import BodyError, limited_body
+from core.ids import MODULE_ID
 
 METHODS = ("GET", "POST", "PUT", "DELETE")
 TIMEOUT = 60.0
 MAX_BODY = 4 * 1048576
-_PREFIX = re.compile(r"^(?=[^a-z]*[a-z])[a-z0-9][a-z0-9_]{0,63}$")  # the kernel's ModuleIds rule (ModuleIds; no hyphen since i9f)
+_PREFIX = MODULE_ID                                # the kernel's ModuleIds rule (core/ids.py, the console's one mirror)
 _PARAM = re.compile(r"{(\w+)}")
 _SEGMENT = re.compile(r"^(?:[A-Za-z0-9_.~:@!$&'()*+,;=-]|{\w+})+$")
 _PASSED = ("content-type", "content-disposition")
+
 
 
 @dataclass(frozen=True)

@@ -52,6 +52,11 @@ ALLOWED = {
     "core/guides.py:_ANCHORS": "the anchors of a help page by file and mtime (a cache of the same documents for everyone, filled lazily)",
     "core/guides.py:_FAMILIES": "the families of help pages by library (a cache of the same documents for everyone, filled lazily)",
     "core/guides.py:_RENDER_LOCKS": "one lock per rendered page (a lock holds no data): requests for one big page wait for one render",
+    "core/help_meta.py:_CACHE": "Help's product listings, page front matter and sitemap items, parsed from the files by path and file stamp: "
+                                "the same for everyone (who sees what is decided per request, after the read)",
+    "core/help_words.py:_CACHE": "the command catalogue's word to page map by file, mtime and size: the same for everyone (HELP <word> checks "
+                                 "the person per request, after the read)",
+    "routes/help_routes.py:_DATA": "config/help.yaml parsed by file mtime: configuration, the same for everyone",
     "core/external_lib.py:_paths": "folders added to sys.path for the console's own libraries: configuration",
     "core/channel_relay.py:HANDLERS": "relay operation to its handler function, registered at import by the routes (code, not data); "
                                       "what a relay holds is per app (app.state.relay)",

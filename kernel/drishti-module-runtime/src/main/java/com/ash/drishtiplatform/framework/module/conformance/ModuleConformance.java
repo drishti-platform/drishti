@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.module.conformance;
 
+import com.ash.drishtiplatform.framework.module.runtime.DeclaredDoors;
 import com.ash.drishtiplatform.framework.module.runtime.Dmod;
 import com.ash.drishtiplatform.framework.module.runtime.FirstParty;
 import com.ash.drishtiplatform.framework.module.runtime.ModuleCandidate;
@@ -50,7 +51,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
 /**
- * The conformance suite of section 8.6: eighteen checks, C1 to C18, run on a packed {@code .dmod} (and, for C10, the project's sources).
+ * The conformance suite of section 8.6: nineteen checks, C1 to C19, run on a packed {@code .dmod} (and, for C10, the project's sources).
  * C1-C10, C12 and C15 read the files; C11, C13 and C14 load the module into the module runtime (load, route, unload). Every failure is a sentence
  * that names the file and says what to do. Signing (and the publisher key's refusal of a module that has not passed) comes in release j.
  */
@@ -59,7 +60,7 @@ public final class ModuleConformance {
     /** A check's outcome. */
     public enum Status { PASS, FAIL }
 
-    /** One check: its id (C1-C18), its title, its outcome and the problems in plain words. */
+    /** One check: its id (C1-C19), its title, its outcome and the problems in plain words. */
     public record Check(String id, String title, Status status, List<String> problems) {
 
         /** One line for the build log. */
@@ -94,7 +95,7 @@ public final class ModuleConformance {
     }
 
     /**
-     * Runs C1-C18 on a package. {@code project} is the module project's folder (C10 reads its Java sources; null: only the package's
+     * Runs C1-C19 on a package. {@code project} is the module project's folder (C10 reads its Java sources; null: only the package's
      * scripts and styles are read); {@code work} an empty folder for the runtime's checks.
      */
     public static List<Check> run(Path dmod, Path project, Path work) {
@@ -102,7 +103,7 @@ public final class ModuleConformance {
     }
 
     /**
-     * Runs C1-C18 for a kernel: its build and first-party list decide whether a kernel-internals allowance is honoured (C1) and the
+     * Runs C1-C19 for a kernel: its build and first-party list decide whether a kernel-internals allowance is honoured (C1) and the
      * runtime checks load the module as that kernel would.
      */
     public static List<Check> run(Path dmod, Path project, Path work, KernelFacts facts) {
@@ -149,6 +150,7 @@ public final class ModuleConformance {
         out.add(check("C16", "Leaves nothing behind", leavesNothing(classes)));
         out.add(check("C17", "Landing resolves", landing(dir, m, files, facts)));
         out.add(check("C18", "Feed refresh resolves", feedRefresh(dir, m, files)));
+        out.add(check("C19", "Doors open", doors(dir, m, files)));
         return out;
     }
 
@@ -323,6 +325,58 @@ public final class ModuleConformance {
             }
         }
         return List.of();
+    }
+
+    /**
+     * C19 (static half of the module doors check): every door the package declares has an address ({@link DeclaredDoors}: the landing, the Home,
+     * each lens, menu entry, card, word and playground), and a menu entry or card to a record says {@code open: first|latest} rather than a
+     * literal id; a literal id is right only with {@code sample: true}, and then the module's shipped data ({@code data/}) holds it.
+     */
+    static List<String> doors(Path dir, DmodManifest m, List<String> files) {
+        List<String> out = new ArrayList<>();
+        for (DeclaredDoors.Door d : DeclaredDoors.of(new ModuleCandidate(m, dir, null))) {
+            if (d.missing()) {
+                out.add(d.kind() + " " + d.id() + ": " + d.problem() + (d.fix() == null ? "" : " (" + d.fix() + ")"));
+            } else if (d.literal() != null && !d.sample()) {
+                out.add(d.kind() + " " + d.id() + ": opens the record " + d.literal() + " by a literal id, right only for the sample data of one day: write `open: first`"
+                        + " or `open: latest` (the server picks the record), or mark it `sample: true`");
+            } else if (d.literal() != null && !inSampleData(dir, files, d.literal())) {
+                out.add(d.kind() + " " + d.id() + ": `sample: true`, but the module's data/ holds no record " + d.literal());
+            }
+        }
+        return out;
+    }
+
+    /** Whether a text or gzip file under {@code data/} holds {@code id} (the sample data a {@code sample: true} entry points into). */
+    private static boolean inSampleData(Path dir, List<String> files, String id) {
+        byte[] want = id.getBytes(StandardCharsets.UTF_8);
+        for (String f : files) {
+            if (!f.startsWith("data/")) {
+                continue;
+            }
+            try (InputStream raw = Files.newInputStream(dir.resolve(f));
+                    InputStream in = f.endsWith(".gz") ? new java.util.zip.GZIPInputStream(raw) : raw) {
+                if (contains(in.readNBytes(64 << 20), want)) {
+                    return true;
+                }
+            } catch (IOException e) {
+                // a file that does not read holds nothing
+            }
+        }
+        return false;
+    }
+
+    private static boolean contains(byte[] hay, byte[] needle) {
+        outer:
+        for (int i = 0; i + needle.length <= hay.length; i++) {
+            for (int j = 0; j < needle.length; j++) {
+                if (hay[i + j] != needle[j]) {
+                    continue outer;
+                }
+            }
+            return true;
+        }
+        return false;
     }
 
     /**

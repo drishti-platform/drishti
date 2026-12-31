@@ -31,6 +31,7 @@
   </header>
   <div class="home-viewas" data-home-viewas hidden><span class="home-viewas-label" id="home-viewas-label">View as</span><div data-home-viewas-group></div></div>
   <div class="home-hidden" data-home-hidden hidden><span class="home-hidden-label">Hidden</span><div data-home-hidden-group></div></div>
+  <p class="adm-warn home-notice" role="alert" data-home-notice hidden></p>{# a refused action (View as, layout, pin ...) says the server's sentence here, never nothing #}
   {% if failure %}<p class="adm-warn" role="alert" data-role-home-failed>This Home could not be drawn: {{ failure.code }} {{ failure.detail }}</p>{% else %}
   <div data-role-home-view></div>
   <div id="role-home-data" data-home="{{ home | tojson | forceescape }}" hidden></div>

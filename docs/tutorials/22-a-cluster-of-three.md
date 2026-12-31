@@ -13,6 +13,12 @@
 
   See the LICENSE file in the root of this repository for the full terms.
 -->
+<!-- help
+kind: tutorial
+track: operate
+minutes: 35
+level: advanced
+-->
 # Tutorial 22 · A cluster of three (Drishti\*net)
 
 One Drishti server answers everything it holds. **Drishti*net** joins several servers into one: each keeps its own packs, connectors and data,

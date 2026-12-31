@@ -23,6 +23,7 @@ import zipfile
 from pathlib import Path
 
 import api_client_home
+import server_answers
 
 ROOT = Path(__file__).resolve().parents[2]
 ARCHETYPE = api_client_home.home() / "java" / "drishti-module-archetype" / "src" / "main" / "resources" / "archetype-resources"   # the drishti-api checkout (DRISHTI_API_HOME)
@@ -100,6 +101,18 @@ class Registry:
                 theirs = await self._shipped(shipped, path)
                 return {"modules": mine["modules"] + [m for m in theirs["modules"] if m["id"] != "greeter"],
                         "fingerprint": f"{mine['fingerprint']}|{theirs['fingerprint']}"}
+            if path == "/public/modules/doors":
+                theirs = await self._shipped(shipped, path) if shipped is not None else {"doors": []}
+                mine = []
+                if self.state == "active":
+                    import tempfile
+                    import zipfile as _z
+                    with tempfile.TemporaryDirectory(prefix="greeter-doors-") as d:     # the package as a folder: the server's rule reads it
+                        with _z.ZipFile(io.BytesIO(archetype_zip(self.extra))) as z:
+                            z.extractall(d)
+                        mine = server_answers.doors_of(Path(d))
+                rows = mine + [r for r in theirs.get("doors") or [] if r.get("module") != "greeter"]
+                return {"doors": rows, "missing": [r for r in rows if r["state"] == "missing"], "counts": {}}
             if path == f"/public/modules/console/greeter/{self.version}" and self.state == "active":
                 self.fetched += 1
                 return archetype_zip(self.extra)

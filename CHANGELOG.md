@@ -18,8 +18,71 @@
 ## 2.9.11.i15 (unreleased)
 
 - **`DRISHTI_MODULES_HOME` works on its own.** `tools/drishti.py` uses it, also for a folder outside the checkout, and gives the command groups of its modules; it says so in one `[NOTE]` line. Beside another folder variable naming a folder outside the checkout (an old `setx`) it is ignored with them, as before.
-- **A test run over an incomplete environment is refused.** The console and tools tests check, before they start, the inputs the selected tests read (server jar, module packages, the API, Rachana, engines and tools checkouts, the Maven repository, the test interpreter) and end with exit code 4 and one `lane-env: MISSING <item>: ...` line each. `DRISHTI_TESTENV=skip-missing` leaves those tests out instead.
+- **A test run over an incomplete environment is refused.** The console and tools tests check, before they start, the inputs the selected tests read (server jar, module packages, the API, Rachana and its built bundle, engines and tools checkouts, the Maven repository, the test interpreter) and end with exit code 4 and one `lane-env: MISSING <item>: ...` line each. `DRISHTI_TESTENV=skip-missing` leaves those tests out instead.
 - **The API reference's build hint names the right reactor**: a module of the drishti-api checkout is built there, and `tools/api_docs.py build --maven` does so.
+- **A module's contract pages keep their data examples.** `contracts.py docs --packs --testdata --repo` now takes the example records from
+  the packs and test data it is given, with file paths named from that repository.
+- **One doors table for every module link.** `GET /api/v1/modules/doors` lists, for the person, every way into every module that is on
+  (landing, Home, lens, menu entry, card, word, playground) with its state: open, no-data, not-for-you, unknown (whether the module has
+  data could not be told: said, never taken as no data) or missing (the file and key at fault, and the fix). The top-bar module menus,
+  the landing's module cards and the sitemap draw from it: for menu entries and cards the console no longer builds a module address
+  from a route name, and a missing door is drawn disabled with its reason instead of a dead link. `PLAY <MEASURE>` and the Playgrounds
+  page follow the table's one clash rule (two modules naming a measure offer it in neither). Admin, Modules has a Doors tab listing
+  the missing ones.
+- **A menu entry or card opens the kind's first or latest record.** `open: first|latest` in `console/plugin.yaml` replaces a sample id that
+  was right for one day only; a literal id needs `sample: true`. The record is picked within what the person may see (a kind their roles
+  do not open makes the door not-for-you; with a row rule, the newest record the rule lets them see). Whether a kind has rows is asked of
+  the search and, for a kind the search does not hold, of its store. A module with no data yet opens its first-use panel
+  (`/modules/<id>/first-use`): the kinds it needs, which have rows, and the commands that load them (`data/needs.yaml` `load:`, else its CLI).
+- **Conformance C19 "Doors open"** (`module verify --conformance`): every declared door has an address, and record links say `open:` (or
+  `sample: true` with the record in the module's data). Modules whose menus carry dated sample ids fail C19 until they say `open: latest`.
+- **module.yaml `acceptance:`** is a known field (`{proofs: [...]}`), so a module declaring its acceptance proofs installs.
+- **A link to a page the person may not open is drawn disabled with the reason, never a live link that answers 403.** The server names
+  the addresses it closes to each person (the BI pages without the bi power, each live table they may not read); the doors table, the
+  top-bar menus, Home cards and links inside module pages all follow it.
+- **A connector's detail says, per kind, whether search finds it** (`indexed`, from the plugin's own `SearchScope`).
+
+- **A new Help centre front.** `/help` starts with search, "I want to…", your modules and the heads to browse; every page sits in one frame
+  (a rail of nine heads and the Glossary, breadcrumb, release label, "on this page", previous and next, related, "Open this screen"); a
+  Tutorials head with a path per kind of work and the tracks; F1 shows the screen's help beside the work (F1 again opens the guide). The
+  sections are regrouped (old section addresses redirect); Administer is offered to administrators.
+- **Help search, `HELP <WORD>` and the product documents.** Search reads a built index (made once per library, never "still being
+  indexed"): hits at heading level ("found under <heading>"), grouped as commands, glossary terms, pages and tutorials, only what the
+  person may open; Administer pages are not searched or listed for others, though a direct link still opens. `HELP` opens Help,
+  `HELP KEYS` the generated Keys and commands page, `HELP <WORD>` the page of that command. Every screen has an F1 entry (checked).
+  A generated Troubleshooting page gathers every guide's symptoms. The documents of Rachana, Elements, Modules, the engine API, Lake,
+  Tools, Math and the overview decks are copied and listed by their own generated listings under their heads (old addresses kept);
+  `config/help.yaml` no longer lists product pages by hand.
+- **Every module's Home, View as button, layout and lens works whatever its name.** A Home and a lens are named by one rule, `HomeIds`
+  (beside `ModuleIds`): a role's name with `-` (`risk-manager`) or a module's own, named like the module with `_` (`market_data`,
+  `sa_cva_py`). The server's Home state (View as, layout, the stored state), the Home files, the lens files and a person's lens setting all use
+  it; the console mirrors it once (`core/ids.py`). A guard (`tools/test_home_id_rule.py`, `drishti-console/tests/test_home_id_rule_console.py`)
+  fails when any other pattern judges a Home, lens or module name.
+- **A refused Home action is said on the page.** View as, a layout or a panel action the server refuses shows the server's sentence in the
+  Home's notice row; it is never turned into nothing.
+- **A module's own Home is offered to everyone the module is offered to.** A Home named like its one module (`market_data`, `sa_cva_py`) follows
+  the person's role Homes for every person entitled to that module while it is on; before, only an administrator or a role listed in
+  `drishti.homes.roles` was offered it. The module's landing, `MODULE <id>` and the Home picker now open it for an ordinary role.
+- **A lens the lens list leaves out is a warning in the doors check.** The site's `drishti.lenses` or the distribution's lens list wins: a lens
+  of a module that is on which the list leaves out is not offered (as before), and `drishti.py doors` lists it under warnings
+  (`warning: hidden by the lens list ...`), never as a red; `doctor --acceptance` shows it as a warning line. Name the lens in the list to offer it.
+- **A listed lens without its module is a warning, not an error.** A lens named in `drishti.lenses` or a distribution's list whose module is
+  not installed or is switched off is not offered and is one plain WARN line in the log and on Admin → Health ("Lens sa_cva_py is listed but its
+  module is not installed", or "... switched off"); Health stays green and the doors check lists it under warnings. A lens nothing knows (no
+  module declares it, no lens file, not named like a module) stays an ERROR and a red line, as before.
+- **`PLAY <MEASURE>` opens any module's playground.** A plugin route declares `playground: <MEASURE>` (or a list); a module's older word
+  `<MEASURE>PLAY` (`CVAPLAY`, `CCRPLAY`) declares its measure and stays its alias. `PLAY` with nothing to open lists the playgrounds open to the
+  person (`/playgrounds`), never a word search.
+- **Kernel page words.** `HEALTH`, `LOADS [kind]`, `FEEDS`, `ALERTS`, `APPROVALS` and `MODULES` open their pages; they are what the Homes' panels,
+  cards and alerts run, so those open for every module's Home. No pack or module may take them.
+- **A Home's layout never loses its shape.** When an area of a layout has nothing to show, a neighbour whose edge it matches takes its place, else
+  its cells stay empty: every area stays a rectangle and the layout always draws (before, the Banking quant Home's wall layout was refused).
+- **A live table the person may not read says so.** A module's menu entry to a live table (Trade blotter) answers "not available to you: ask
+  your administrator" (403) to someone who may not read it, not "There is no page".
+- **`drishti.py doors`: every door of every installed module is opened.** Landings, `MODULE <id>`, Homes, View as, layouts, lenses, the
+  top-bar menus and cards, the commands a Home's panels run, every module's command words and `PLAY`, as the administrator, an ordinary role
+  and a person with no role (short-lived check accounts it makes and removes). Any red is exit 1. `doctor --acceptance` runs it as the kernel
+  step "module doors": a module whose button, menu entry, word or playground does nothing fails the acceptance run.
 
 ## 2.9.11.i14 (2026-12-30; tag `v2.9.11.i_14`)
 

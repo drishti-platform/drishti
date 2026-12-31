@@ -53,6 +53,16 @@ public final class EditionContext {
         return lenses.get().problems();
     }
 
+    /** The lenses {@code drishti.lenses} names whose module is switched off or not installed, one plain line each (Health shows them as warnings). */
+    public List<String> lensNotices() {
+        return lenses.get().notices();
+    }
+
+    /** The lenses of modules that are on which the list ({@code drishti.lenses}) leaves out: not offered, told by the doors check. */
+    public List<String> lensesHidden() {
+        return lenses.get().hidden();
+    }
+
     /** The distribution's filter ({@link Edition#NONE} for Drishti All). */
     public Edition instance() {
         return instance;

@@ -34,9 +34,9 @@ exceptions:
   - { when: kind-gap,          severity: low,    text: "{subject} misses {value} business days",   open: "LOADS {subject}" }
   - { when: kind-behind,       severity: low,    text: "{subject} is {value} business days behind", open: "LOADS {subject}" }
 mnemonics:
-  - { mnemonic: "WEO", about: "World economic outlook" }
-  - { mnemonic: "FRED", about: "US economic series" }
-  - { mnemonic: "ECO", about: "Economic indicators" }
+  - { mnemonic: "FCST", about: "Economic forecasts" }
+  - { mnemonic: "MACRO", about: "Macro indicators" }
+  - { mnemonic: "LABR", about: "Labour" }
   - { mnemonic: "ECON", about: "An economy" }
   - { mnemonic: "NEWS", about: "News" }
   - { mnemonic: "LOADS", about: "Loads" }

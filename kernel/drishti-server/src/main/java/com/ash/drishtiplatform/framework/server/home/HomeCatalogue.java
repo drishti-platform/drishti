@@ -32,7 +32,8 @@ import java.util.stream.Stream;
 
 /**
  * The Homes there are and who is offered which (ROLE_HOME_SUTRAS.md 1). The three visibility rules, none new: a Home is offered while the
- * modules it names are on; it is offered to a person whose roles name it ({@code drishti.homes.roles}; an administrator: all); and, when it
+ * modules it names are on; it is offered to a person whose roles name it ({@code drishti.homes.roles}; an administrator: all), and a
+ * module's own Home (named like its module) to everyone the module is offered to; and, when it
  * lists {@code requires:}, while at least one of those mnemonics is active. Panels hide by their own {@code requires: mnemonic.<X>}, answered
  * by the host when the screen is drawn. Read once at start and again on {@link #reload()}; a file with a fault is left out and said in
  * {@link #faults()}, never half-loaded.
@@ -162,7 +163,8 @@ public final class HomeCatalogue {
 
     /**
      * The Homes a person is offered, their role's default first: the roles they hold in the order of {@code drishti.homes.roles} (the role priority), each role's Homes in its order. {@code modulesOn} answers whether a module is on; {@code mnemonicActive}
-     * whether a mnemonic is active for the site and the person; {@code admin} sees every offered Home.
+     * whether a mnemonic is active for the site and the person; {@code admin} sees every offered Home. A module's own Home (its name is
+     * one of its modules) follows the role Homes for everyone {@code modulesOn} lets use the module.
      */
     public List<HomeDefinition> offered(Principal p, boolean admin, Predicate<String> modulesOn, Predicate<String> mnemonicActive) {
         List<String> order = new ArrayList<>();
@@ -178,6 +180,8 @@ public final class HomeCatalogue {
         }
         if (admin) {
             homes.keySet().stream().filter(h -> !order.contains(h)).forEach(order::add);
+        } else {            // a module's own Home (named like the module it names): everyone the module is offered to (modulesOn: on and theirs)
+            homes.values().stream().filter(d -> d.modules().equals(List.of(d.name())) && !order.contains(d.name())).map(HomeDefinition::name).sorted().forEach(order::add);
         }
         List<HomeDefinition> out = new ArrayList<>();
         for (String name : order) {

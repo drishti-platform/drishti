@@ -97,6 +97,26 @@ def test_a_home_the_address_names_is_shown_whatever_is_viewed_as_and_view_as_sti
         pg.close()
 
 
+def test_every_view_as_button_shows_its_home(browser, stack):
+    """A real click on EVERY button of the View as row (the stack's role Homes and its modules' own Homes, market_data among them): each one shows
+    the Home it names, and no refusal is left unsaid (the notice row stays empty)."""
+    pg = page_in(browser, "dark", {"width": 1440, "height": 950})
+    pg.goto(f"{stack}/home")
+    drawn(pg)
+    homes = pg.evaluate(f"{HOME_DATA}.homes")
+    assert any("_" in h["home"] for h in homes), f"the stack offers a module's own Home (named like its module): {[h['home'] for h in homes]}"
+    try:
+        for h in homes:
+            pg.locator("[data-home-viewas]").get_by_role("button", name=h["title"], exact=True).first.click()
+            wait(pg, f"document.querySelector('[data-role-home]').getAttribute('data-role-home') === '{h['home']}' "
+                     f"|| !document.querySelector('[data-home-notice]').hidden")
+            assert pg.locator("[data-home-notice]").is_hidden(), pg.locator("[data-home-notice]").inner_text()
+            assert pg.locator("[data-role-home]").get_attribute("data-role-home") == h["home"], h
+    finally:
+        _view_as(pg, "")
+        pg.close()
+
+
 def test_a_home_on_a_phone_does_not_scroll_sideways_and_a_figure_click_opens_its_mnemonic(browser, stack):
     pg = page_in(browser, "light", {"width": 390, "height": 800})
     pg.goto(f"{stack}/home")

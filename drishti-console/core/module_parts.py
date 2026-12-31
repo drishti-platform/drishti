@@ -102,6 +102,7 @@ class Route:
     title: str = ""
     aliases: tuple = ()          # ``alias:``: the older addresses that answer this page too (path patterns outside /m/), the page's canonical address stays /m/<id>/...
     query: tuple = ()            # ``query:``: the query parameters its page may read, as ((name, default), ...); nothing else of the request is seen
+    playground: tuple = ()       # ``playground:``: the measures whose playground this page is (``PLAY <MEASURE>``, the kernel's word), upper case
 
     def match(self, rest: str) -> dict | None:
         m = self.rx.fullmatch("/" + rest.strip("/"))
@@ -144,6 +145,13 @@ class Part:
     chash: str = ""             # the first 16 hex of the SHA-256 of its DMOD.MF the server lists (empty: a development folder or an older server)
     under_construction: tuple = ()   # what it registers as unbuilt (``under-construction:`` of plugin.yaml): ``{id, treatment, menus, help, ...}``, drawn by core/under_construction.py
     admin_pages: tuple = ()      # its Admin pages (``admin-pages:`` of plugin.yaml): ``{id, label, href, icon, desc}``, an administrator's tabs beside the kernel's
+    doors: dict = field(default_factory=dict, hash=False, compare=False)        # its menu, card and playground doors as the server's table has them (``/public/modules/doors``): (kind, id) -> row
+
+    def door(self, item: dict) -> dict | None:
+        """The server's door of one of its menu entries (``label``) or Home cards (``title``): ``{address, state, reason, fix}``, None when the
+        table has no such door (an older server)."""
+        kind, key = ("menu", item.get("label")) if item.get("label") else ("card", item.get("title"))
+        return self.doors.get((kind, str(key or "")))
 
     @property
     def tag(self) -> str:
@@ -177,6 +185,10 @@ class Part:
     def word(self, word: str) -> Route | None:
         w = word.upper()
         return next((r for r in self.routes if r.function and r.function.upper() == w), None)
+
+    def playgrounds(self) -> list[tuple[str, Route]]:
+        """Its playgrounds: (measure, route), each measure once."""
+        return [(m, r) for r in self.routes for m in r.playground]
 
     def alias(self, path: str) -> tuple[Route, dict] | None:
         """The route a declared alias path opens (and its path variables), or None."""
@@ -225,9 +237,24 @@ def _routes(module: str, raw: list) -> tuple:
         path = str(r["path"])
         al = r.get("alias")
         aliases = tuple((str(a), _compile(str(a))) for a in ([al] if isinstance(al, str) else al if isinstance(al, list) else []) if _alias_problem(str(a)) is None)
-        out.append(Route(str(r["id"]), path, _compile(path), str(r.get("page") or ""), str(r.get("sutra") or ""), str(r.get("function") or "").upper(),
-                         str(r.get("title") or r["id"]), aliases, _query(r.get("query"))))
+        fn = str(r.get("function") or "").upper()
+        out.append(Route(str(r["id"]), path, _compile(path), str(r.get("page") or ""), str(r.get("sutra") or ""), fn,
+                         str(r.get("title") or r["id"]), aliases, _query(r.get("query")), _playground(r.get("playground"), fn, bool(r.get("page")))))
     return tuple(out)
+
+
+def _playground(raw, function: str, page: bool) -> tuple:
+    """The measures a route is the playground of: ``playground: SACVA`` or ``[SACVA, CVA]``; a page route of the older form (its word
+    ``<MEASURE>PLAY``, CVAPLAY) is the playground of that measure, so its word and ``PLAY <MEASURE>`` open the same page."""
+    given = [raw] if isinstance(raw, str) else raw if isinstance(raw, list) else []
+    out = [str(m).strip().upper() for m in given if PLAY_MEASURE.fullmatch(str(m).strip().upper())]
+    if not out and page and function.endswith(PLAY_WORD) and PLAY_MEASURE.fullmatch(function[:-len(PLAY_WORD)]):
+        out = [function[:-len(PLAY_WORD)]]
+    return tuple(dict.fromkeys(out))
+
+
+PLAY_WORD = "PLAY"                                 # the kernel's playground word: PLAY <MEASURE> (routes/terminal_routes.py play_redirect)
+PLAY_MEASURE = re.compile(r"[A-Z][A-Z0-9]{1,15}")   # a measure as PLAY takes it: VAR, SACVA, SACCR, FRTB
 
 
 def _alias_problem(alias: str, reserved=frozenset()) -> str | None:
@@ -382,6 +409,17 @@ class ModuleParts:
                 self._read(mid, folder, "server", parts, refused)
                 if mid in parts and h16:
                     parts[mid] = dataclasses.replace(parts[mid], chash=h16)
+            try:                                            # the doors table: every menu entry's and card's address, made by the server
+                table = await backend.public("/public/modules/doors", timeout=5.0, **self._who())
+            except Exception as e:  # noqa: BLE001 - not answered: the links stay unmade (drawn disabled) and the next refresh asks again
+                LOG.warning("module parts: the server's doors table is not available (%s)", e)
+                table, key = None, key + "|no-doors"
+            by: dict[str, dict] = {}
+            for r in (table or {}).get("doors") or []:
+                if isinstance(r, dict) and r.get("module") and r.get("kind") in ("menu", "card", "playground"):
+                    by.setdefault(str(r["module"]), {})[(str(r["kind"]), str(r.get("id") or ""))] = r
+            for mid in list(parts):
+                parts[mid] = dataclasses.replace(parts[mid], doors=by.get(mid, {}))
             self.snapshot = Snapshot(parts, gone, refused, key)
             self.publish_hooks()
             self._envs = {k: v for k, v in self._envs.items() if k[0] in parts and parts[k[0]].tag == k[1]}
@@ -616,14 +654,23 @@ class ModuleParts:
     def help_pages(self) -> list[dict]:
         return [s for p in self.snapshot.parts.values() for s in p.help.get("sections") or []]
 
-    def href(self, item: dict) -> str:
-        """A menu item's or card's link: its route (``route: <id>`` with ``params:``), else ``href``, else its ``cmd`` run as typed."""
+    def door(self, item: dict) -> dict | None:
+        """A menu entry's or card's door in the server's doors table (S15 module doors: the one place a module address is made), or None."""
         p = self.part(str(item.get("module") or ""))
-        if p is not None and item.get("route") and (r := p.route(str(item["route"]))) is not None:
-            return r.url(p.id, **(item.get("params") or {}))
-        if item.get("href"):
-            return str(item["href"])
-        return "/go?q=" + quote(f"{item.get('cmd', '')} <GO>") if item.get("cmd") else "#"
+        return p.door(item) if p is not None else None
+
+    def href(self, item: dict) -> str:
+        """A menu entry's or card's link, read from the server's doors table: its address, or empty when the door is missing (drawn disabled
+        with :meth:`why_not`). Nothing here composes an address from a route name."""
+        d = self.door(item)
+        return str(d.get("address") or "") if d and d.get("state") != "missing" else ""
+
+    def why_not(self, item: dict) -> str:
+        """Why a menu entry or card has no link: the server's reason (the file and key at fault), else that the server has no such door."""
+        d = self.door(item)
+        if d is None:
+            return "this server's doors table has no such entry"
+        return str(d.get("reason") or "") if d.get("state") == "missing" else ""
 
     # ---- the templates: one sandboxed environment per module (section 9.2) -------------------------------------------------------
     def env(self, part: Part, base):

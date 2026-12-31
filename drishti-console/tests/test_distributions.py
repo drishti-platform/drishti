@@ -132,7 +132,7 @@ def test_all_matches_today(backend, monkeypatch):
     assert app.state.settings.get("ui.help_title") is None
     c = _client(app)
     assert '<div class="mega-title">Markets · Rates</div>' in c.get("/t").text          # every module's menus: market data among them
-    assert "<h1>Help</h1>" in c.get("/help").text
+    assert "<h1>How can we help? " in c.get("/help").text                              # the ask-first Help home
 
 
 def test_a_retired_brand_key_stops_the_start_and_names_the_new_one(backend, monkeypatch):

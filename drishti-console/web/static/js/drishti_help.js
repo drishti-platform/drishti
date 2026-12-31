@@ -33,6 +33,14 @@
       .then(function (j) { if (j && j.href && j.href !== at[1] + '#' + wanted) { location.replace(drishti_url('/help/' + j.href)); } })
       .catch(function () { /* the page stays where it is */ });
   }
+  // the rail folds away on a phone ("Browse Help"); "/" puts the focus in Help's search
+  var fold = document.querySelector('[data-help-rail]');
+  if (fold && g.matchMedia && g.matchMedia('(max-width: 900px)').matches) { fold.removeAttribute('open'); }
+  var ask = document.querySelector('[data-help-q]') || document.getElementById('hs');
+  if (ask && window.Drishti.keys) {
+    window.Drishti.keys.register({ id: 'help.search', keys: ['/'], scope: 'screen', area: 'help', group: 'Help', description: 'Search Help',
+      run: function () { if (fold) { fold.setAttribute('open', ''); } ask.focus(); } });
+  }
   var input = document.querySelector('[data-help-filter]');
   if (input) {
     var none = document.querySelector('[data-help-none]');

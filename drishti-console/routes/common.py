@@ -55,6 +55,11 @@ def render(request: Request, template: str, status_code: int = 200, **context: A
     context.setdefault("STORE_WHO", store_who(request))
     templates = context.pop("_templates", None) or request.app.state.templates   # a module's own environment (core/module_parts.py)
     context.setdefault("me", getattr(request.state, "identity", None))
+    if "screen" not in context:                          # F1 on every page: a route that names no screen is on its sitemap item's (core/help_meta.py)
+        from core.help_meta import screen_of
+        found = screen_of(Path(__file__).resolve().parent.parent, request.url.path)
+        if found:
+            context["screen"] = found
     context.setdefault("pack_switcher", getattr(request.state, "pack_switcher", []))
     context.setdefault("AUTH_ENABLED", request.app.state.auth.enabled)
     context.setdefault("SIGN_IN_URL", login_url(request.url.path, request.url.query))
@@ -74,7 +79,17 @@ def render(request: Request, template: str, status_code: int = 200, **context: A
                 context.setdefault(g, edition.branding(key))
     from core import shell_model
     context.setdefault("shell", shell_model.build(request, context))     # the chrome's model, built once here (the templates read it; captured by tests)
-    return templates.TemplateResponse(request, template, context, status_code=status_code)
+    response = templates.TemplateResponse(request, template, context, status_code=status_code)
+    closed = (getattr(request.state, "person", None) or {}).get("closed") or []
+    if closed:                                           # links to what the server closes to the person: disabled with its words (core/closed_links.py)
+        from core.closed_links import disable
+
+        page = response.body.decode("utf-8")
+        drawn = disable(page, closed, str(templates.env.globals.get("BASE", "") or ""))
+        if drawn != page:
+            response.body = drawn.encode("utf-8")
+            response.headers["content-length"] = str(len(response.body))
+    return response
 
 
 def ident(request: Request):

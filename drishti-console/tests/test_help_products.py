@@ -35,8 +35,30 @@ def lib():
     return Library(console, console / "config" / "help.yaml", DOCS, [])
 
 
+def _listed(listing: dict) -> list[str]:
+    """The documents a product listing makes Help pages (its rows and their subpages), as docs/-relative paths."""
+    out = []
+    for sec in listing.get("sections") or []:
+        for grp in sec.get("groups") or []:
+            for g in grp.get("guides") or []:
+                out += [g["doc"], *[c["doc"] for c in g.get("children") or []]]
+    return out
+
+
 def _bundled():
-    return [(n, p["repo"], p["tag"], f) for n, p in PINS.items() for f in p["files"]]
+    """(product, repo, pin, docs/-relative path) of every page a generated listing (docs/products/<product>/help.yaml) names."""
+    out = []
+    for f in sorted((DOCS / "products").glob("*/help.yaml")):
+        listing = yaml.safe_load(f.read_text(encoding="utf-8"))
+        out += [(listing["product"], listing["repo"], listing["pin"], doc) for doc in _listed(listing)]
+    return out
+
+
+def test_every_pinned_product_has_a_listing_and_its_files():
+    for name in PINS:
+        listing = yaml.safe_load((DOCS / "products" / name / "help.yaml").read_text(encoding="utf-8"))
+        folder = next(p for p in (DOCS / "products" / name).iterdir() if p.is_dir())
+        assert listing["files"] and all((folder / f).is_file() for f in listing["files"]), name
 
 
 def test_a_github_link_to_a_bundled_document_opens_the_local_page(lib):
@@ -62,10 +84,10 @@ def test_a_relative_link_that_leaves_a_copy_goes_to_github_at_the_pinned_tag(lib
     assert 'href="/help/rachana-in-your-app#4-editing"' in inside
 
 
-@pytest.mark.parametrize("product,repo,tag,path", _bundled(), ids=lambda v: str(v))
-def test_every_bundled_page_renders(client, lib, product, repo, tag, path):
-    slug = lib.by_file.get((DOCS / "products" / product / tag / path).resolve())
-    assert slug, f"{product}/{path} is not a Help page (help.yaml, Reference > Product documents)"
+@pytest.mark.parametrize("product,repo,pin,path", _bundled(), ids=lambda v: str(v))
+def test_every_bundled_page_renders(client, lib, product, repo, pin, path):
+    slug = lib.by_file.get((DOCS / path).resolve())
+    assert slug, f"{path} is not a Help page (its listing docs/products/{product}/help.yaml)"
     r = client.get(f"/help/{slug}")
     assert r.status_code == 200 and "data-unavailable" not in r.text, slug
 

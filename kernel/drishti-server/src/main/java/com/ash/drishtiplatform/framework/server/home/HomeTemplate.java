@@ -244,12 +244,7 @@ public final class HomeTemplate {
         if (kpis) {
             out.add(String.join(" ", java.util.Collections.nCopies(w, KPIS)));
         }
-        for (String row : picture) {
-            String fixed = HomeComposer.fixRow(row, dropped, alive);
-            if (!fixed.isEmpty()) {
-                out.add(fixed);
-            }
-        }
+        out.addAll(HomeComposer.reflow(picture, dropped, alive));
         if (launch) {
             out.add(String.join(" ", java.util.Collections.nCopies(w, LAUNCH)));
         }

@@ -236,6 +236,8 @@ class FakeBackend:
 
         if path == "/public/modules/console":
             return server_answers.shipped_listing(_modules.state().loaded)
+        if path == "/public/modules/doors":
+            return server_answers.shipped_doors(_modules.state().loaded)
         parts = path.split("/")
         if len(parts) == 6 and path.startswith("/public/modules/console/") and (z := server_answers.shipped_part(parts[4], parts[5])) is not None:
             return z

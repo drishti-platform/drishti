@@ -13,6 +13,12 @@
 
   See the LICENSE file in the root of this repository for the full terms.
 -->
+<!-- help
+kind: tutorial
+track: start
+minutes: 20
+level: beginner
+-->
 # Tutorial 3 · Query by form
 
 Find entities by filling in boxes, not by writing a search. You will combine a choice of region, an income group and a range of growth and inflation, read the search the form wrote for you, turn it into a regular expression, and then keep the search: name it, watch it as a live monitor, or schedule it ([the reports tutorial, Part E](../guides/rupaka/DISTRIBUTION_AND_ALERTS.md)).

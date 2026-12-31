@@ -13,6 +13,12 @@
 
   See the LICENSE file in the root of this repository for the full terms.
 -->
+<!-- help
+kind: tutorial
+track: build-apps
+minutes: 25
+level: intermediate
+-->
 # Tutorial 20 · Embed Drishti
 
 Your own web application can show a live Drishti view **inside its own page**, with no iframe: `<drishti-view>` (Drishti Elements). The user is **your** user, signed in to **your** application; Drishti never sees their password, and your page never sees Drishti's secrets. In this tutorial you register a host application in **Admin → Embedding**, write a host page on its own origin under a strict content-security policy, watch a view appear in it, and meet the token and the limits. The pieces and every attribute are in the [integration guide](../guides/INTEGRATION_GUIDE.md#1-embed-drishti-in-your-pages); this page is the one task.

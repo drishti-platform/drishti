@@ -347,7 +347,7 @@ def _a(level: str, name: str, detail: str, fix: str = "") -> dict:
 
 def acceptance(console: str, password: str | None = None, wait: int = 0, opener=None, server: str | None = None, settings: str | None = None,
                keys: dict | None = None, env=None, checks: list[dict] | None = None, expect: dict | None = None,
-               module_packs: dict | None = None) -> list[dict]:
+               module_packs: dict | None = None, doors: bool | None = None) -> list[dict]:
     """The end-to-end proof that a first run worked: the server answers its health, the console answers and reaches that server, the
     development administrator signs in to the console (ONLY under the demo profile; another profile needs DRISHTI_SEED_PASSWORD, and
     DRISHTI_SEED_USERNAME when not the development administrator), then every DECLARED check (:func:`declared_checks`: the release's and
@@ -356,7 +356,8 @@ def acceptance(console: str, password: str | None = None, wait: int = 0, opener=
     <command>`` per problem (exit 1). ``password``: what drishti.py found (the environment's, else the development one); used only as the
     rules above allow. ``checks``: the declared checks as read (a test's own; None = the resolver's). ``expect``: ``{"<check> <label>":
     value}`` overriding a declared figure (``--expect``). With the token secret set, :func:`platform_checks` follows (``module_packs``: a
-    test's own {module: pack.yaml files}; None = the resolver's). Every call is direct (no proxy)."""
+    test's own {module: pack.yaml files}; None = the resolver's). Then the kernel step "module doors" (:func:`module_doors`; ``doors=False`` leaves it out;
+    a test that hands its own ``checks`` asks for it with ``doors=True``). Every call is direct (no proxy)."""
     import time
     from urllib.parse import urlencode
     procs = _procs()
@@ -433,6 +434,7 @@ def acceptance(console: str, password: str | None = None, wait: int = 0, opener=
     if "/login" in landed and "password" in page.lower():
         return out + [_a("fail", "sign-in", f"{user} was refused", cmd("stop", "all") + "   then   " + start_line)]
     out.append(_a("ok", "sign-in", f"{user} signed in to the console"))
+    given = checks is not None
     if checks is None:
         try:
             seen = loaded_modules(op, srv)
@@ -451,6 +453,44 @@ def acceptance(console: str, password: str | None = None, wait: int = 0, opener=
         out += run_check(op, base, srv, c, cmd, restart, expect or {})
     if _sc().secret(env):                                            # the platform's own state, read as the administrator (the token secret signs it)
         out += platform_checks(srv, user, cmd, env, module_packs)
+    if doors or (doors is None and not given):                       # a test that hands its own checks asks for the doors by name
+        out += module_doors(base, srv, user, password, env)
+    return out
+
+
+#: how many door reds the acceptance run names one by one (the rest are counted; ``drishti.py doors --json`` writes them all)
+DOORS_SHOWN = 25
+
+
+def module_doors(console: str, server: str, user: str, password: str, env=None, runner=None) -> list[dict]:
+    """The kernel step "module doors": every door of every installed module opened, as the administrator and (with the token secret) as an ordinary
+    role and a person with no role (tools/doors_check.py; KERNEL_AND_MODULES.md, "Doors"). Any red fails the run: a module whose button, menu entry,
+    command word or playground does nothing is not accepted. It enumerates what the server answers; no module declares anything for it."""
+    env = os.environ if env is None else env
+    if runner is None:
+        p = str(pathlib.Path(__file__).resolve().parent)
+        if p not in sys.path:
+            sys.path.insert(0, p)
+        import doors_check
+        runner = doors_check
+    secret = _sc().secret(env)
+    t = runner.run(console, server, runner.role_of(env), secret, password, "" if user == ACCEPT_USER else user,
+                   people=("admin", "role", "none") if secret else ("admin",))
+    reds = t.reds()
+    out = [_a("fail", f"door {r['module']} {r['kind']} {r['door']}", f"{r['person']}: {r['address']}: {r['why']}"[:400],
+              "python tools/drishti.py doors --json doors.json   (the whole table), then fix the module's declaration or the page the door names")
+           for r in reds[:DOORS_SHOWN]]
+    if len(reds) > DOORS_SHOWN:
+        out.append(_a("fail", "module doors", f"{len(reds) - DOORS_SHOWN} more doors are red", "python tools/drishti.py doors --json doors.json"))
+    for w in (t.warnings() if hasattr(t, "warnings") else []):          # told, never a red (a lens the lens list leaves out)
+        out.append(_a("warn", f"door {w['module']} {w['kind']} {w['door']}", f"{w['person']}: {w['address']}: {w['state']}"[:400],
+                      "name the lens in the lens list (drishti.lenses, or the distribution's lenses: offered) to offer it"))
+    people = sorted({r["person"] for r in t.rows})
+    if not reds:
+        out.append(_a("ok", "module doors", f"{len(t.rows)} doors of {len({r['module'] for r in t.rows})} modules open for {', '.join(people)}"))
+    if not secret:
+        out.append(_a("skip", "module doors as other people", "DRISHTI_TOKEN_SECRET not set: only the administrator's doors were opened",
+                      "set DRISHTI_TOKEN_SECRET to the token secret the server runs with, then run again"))
     return out
 
 
@@ -468,6 +508,54 @@ def module_packs_of(modules: list[str], resolution=None) -> dict[str, list[pathl
         if pk.module in modules:
             out.setdefault(pk.module, []).append(pathlib.Path(pk.manifest))
     return out
+
+
+def module_proofs(modules: list[str], resolution=None) -> dict[str, list[dict] | None]:
+    """{module: its declared acceptance proofs (``acceptance.proofs`` of its module.yaml), or None when it declares none} for the loaded
+    ``modules``. A proof is ``{kind, query: "search <WORD>"}``, ``{kind, data: true}`` or ``{kind, computed: "<why>"}``, one per kind it provides."""
+    import yaml
+    if resolution is None:
+        import resolved
+        resolution = resolved.current()
+    out: dict[str, list[dict] | None] = {}
+    for mid in modules:
+        m = resolution.modules.get(mid)
+        f = (m.folder or m.home) / "module.yaml" if m is not None else None
+        try:
+            doc = yaml.safe_load(f.read_text(encoding="utf-8")) or {} if f is not None and f.is_file() else {}
+        except (OSError, yaml.YAMLError):
+            doc = {}
+        proofs = (doc.get("acceptance") or {}).get("proofs") if isinstance(doc.get("acceptance"), dict) else None
+        out[mid] = [x for x in proofs if isinstance(x, dict) and x.get("kind")] if isinstance(proofs, list) else None
+    return out
+
+
+def proof_check(get, proof: dict, module: str, status: str, served: dict, off: dict) -> dict:
+    """One declared proof: a search, a DATA count or a computed kind (skipped with its reason); a kind whose connector is off is skipped."""
+    kind = str(proof["kind"])
+    if proof.get("computed"):
+        return _a("skip", f"proof {kind}", f"computed on demand: {str(proof['computed'])[:160]} (the module {module})")
+    if served.get(kind) and served[kind] in off:
+        return _a("skip", f"proof {kind}", f"no record asked: its connector {served[kind]} ({off[served[kind]]}) of the module {module}")
+    query = str(proof.get("query") or "")
+    if query.lower().startswith("search "):
+        got = search_check(get, query.split(None, 1)[1], kind, module, status)
+    elif proof.get("data") or query.lower() == "data":
+        got = data_check(get, "DATA", kind, module, status)
+    else:
+        return _a("fail", f"proof {kind}", f"the module {module}'s proof of {kind} names neither query: search <WORD>, data: true nor computed:", status)
+    want = expected_rows(proof)
+    if want and int(got.get("count") or 0) < want:                  # a declared figure the stack does not reach: a failure, never a warning
+        return _a("fail", got["name"], f"{got.get('count') or 0} row(s) of the module {module}'s kind {kind}; its proof expects at least {want}"
+                  f" (expect.rows): {got['detail']}", status)
+    return _kind(got)
+
+
+def expected_rows(proof: dict) -> int:
+    """The rows a proof expects at least (``expect: {rows: N}``), or 0 when it names none."""
+    e = proof.get("expect")
+    n = e.get("rows") if isinstance(e, dict) else None
+    return int(n) if isinstance(n, (int, float)) and not isinstance(n, bool) and n > 0 else 0
 
 
 def platform_checks(server: str, user: str, cmd, env=None, module_packs: dict | None = None, opener=None) -> list[dict]:
@@ -501,11 +589,16 @@ def platform_checks(server: str, user: str, cmd, env=None, module_packs: dict | 
                    + (" with no JSON document" if code == 200 else ""), status)]
     for name, why in (health.get("packsNotLoaded") or {}).items():
         out.append(_a("fail", f"pack {name}", f"did not load: {str(why)[:300]}", status))
+    proofs: dict[str, list[dict] | None] = {}
     if module_packs is None:
         try:
             module_packs = module_packs_of(loaded_modules(op, srv))
         except Exception as e:                                       # noqa: BLE001 - said in words
             return out + [_a("fail", "module packs", f"the loaded modules' packs could not be read: {str(e)[:200]}", cmd("build", "jar"))]
+        try:
+            proofs = module_proofs(list(module_packs))
+        except Exception as e:                                       # noqa: BLE001 - said in words; the kinds are then asked by inference
+            out.append(_a("warn", "module proofs", f"the loaded modules' acceptance proofs could not be read: {str(e)[:200]}"))
     manifests = {m: [yaml.safe_load(pathlib.Path(f).read_text(encoding="utf-8")) or {} for f in files] for m, files in module_packs.items()}
     rows = {str(r.get("name")): r for r in health.get("packs") or [] if isinstance(r, dict)}
     code, listed = get("/api/v1/admin/connectors")                     # each connector's own state: Health's connectorsOff cannot tell off from failed
@@ -563,7 +656,15 @@ def platform_checks(server: str, user: str, cmd, env=None, module_packs: dict | 
     code, ds = get("/api/v1/data")                                   # the stored kinds and the connector serving each (computed kinds are not listed)
     served = {str(d.get("kind")): str(d.get("connector") or "") for d in (ds.get("datasets") or [] if code == 200 and isinstance(ds, dict) else [])
               if isinstance(d, dict)}
+    for module, declared in proofs.items():                          # a module that declares its proofs: those, and nothing inferred
+        if declared is None:
+            out.append(_a("warn", f"proofs {module}", f"the module {module} declares no acceptance proofs (acceptance.proofs of its module.yaml):"
+                          " its kinds are asked by inference"))
+            continue
+        out += [proof_check(get, pr, module, status, served, off) for pr in declared]
     for module, docs in manifests.items():
+        if proofs.get(module) is not None:
+            continue
         for doc in docs:
             words = {}
             for word, d in (doc.get("mnemonics") or {}).items():
@@ -610,7 +711,7 @@ def search_check(get, word: str, kind: str, module: str, status: str) -> dict:
         code, found = get("/api/v1/search?q=" + urllib.parse.quote(word) + "&asOf=" + urllib.parse.quote(str(latest)))
         n = len(found.get("rows") or []) if code == 200 and isinstance(found, dict) else 0
     said = f" on its latest day {latest}" if latest else ""
-    return _a("ok" if n else "fail", f"{word} {kind}", f"{n} row(s){said}" if n else
+    return {"count": n} | _a("ok" if n else "fail", f"{word} {kind}", f"{n} row(s){said}" if n else
               f"no record of the module {module}'s kind {kind} (search {word}{said}: HTTP {code}, no row"
               + (f"; {found.get('matched')} listed, partial" if isinstance(found, dict) and found.get("partial") else "") + ")",
               "" if n else status)
@@ -632,7 +733,7 @@ def data_check(get, word: str, kind: str, module: str, status: str) -> dict:
     total = int(n.get("total") or 0) if code == 200 and isinstance(n, dict) and isinstance(n.get("total"), (int, float)) else 0
     on = f" on {dates[-1]}" if dates else ""
     if total:
-        return _a("ok", f"{word} {kind}", f"{total}{'' if n.get('complete', True) else '+'} record(s){on} (DATA)")
+        return {"count": total} | _a("ok", f"{word} {kind}", f"{total}{'' if n.get('complete', True) else '+'} record(s){on} (DATA)")
     return _a("fail", f"{word} {kind}", f"no record of the module {module}'s kind {kind} (DATA {kind}{on}: HTTP {code}, no record)", status)
 
 

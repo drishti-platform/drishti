@@ -24,6 +24,7 @@ serves the check (about 25 s, four worker processes). Every test-data folder has
 from __future__ import annotations
 
 import functools
+import gzip
 import importlib.util
 import re
 import sys
@@ -68,6 +69,29 @@ def test_an_example_names_no_release_and_folds_long_arrays():
     assert len(ex) >= 67
     fx = ex["market_data/fx-spot"]["record"]
     assert any(isinstance(v, list) and v and isinstance(v[-1], str) and v[-1].startswith("… ") for v in fx.values()), "a long series is folded"
+
+
+def test_a_modules_examples_come_from_its_own_test_data_and_packs(tmp_path):
+    repo = tmp_path / "module-repo"
+    pack = repo / "modules" / "shop" / "packs" / "shop-floor"
+    (pack / "contracts").mkdir(parents=True)
+    (pack / "samples").mkdir()
+    (pack / "pack.yaml").write_text("pack: shop-floor\nversion: 1.0.0\ntitle: Shop floor\nkinds: [widget, gadget]\n"
+                                    "mnemonics:\n  WDG: {kind: widget}\n  GDG: {kind: gadget}\n", encoding="utf-8")
+    (pack / "contracts" / "gadget.contract.yaml").write_text("kind: gadget\nclass: input\n", encoding="utf-8")
+    (pack / "samples" / "gadget.jsonl").write_text('{"ID": "G-1"}\n', encoding="utf-8")
+    folder = repo / "testdata" / "shop-floor" / "widget"
+    folder.mkdir(parents=True)
+    with gzip.open(folder / "widget.2026-01-02.jsonl.gz", "wt", encoding="utf-8") as f:
+        f.write('{"ID": "W-1"}\n')
+    (repo / "testdata" / "testdata.yaml").write_text("datasets:\n- {folder: shop-floor/widget, pack: shop-floor, kind: widget}\n",
+                                                     encoding="utf-8")
+
+    ex = S.examples(repo / "testdata", pack.parent, repo)
+
+    assert {n: (e["record"], e["source"]) for n, e in ex.items()} == {
+        "shop-floor/widget": ({"ID": "W-1"}, "data/testdata/shop-floor/widget"),
+        "shop-floor/gadget": ({"ID": "G-1"}, "modules/shop/packs/shop-floor/samples/gadget.jsonl")}
 
 
 # --- test tags (tools/test_tags.py) ---

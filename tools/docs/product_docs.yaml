@@ -12,19 +12,97 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-# The product documents copied into docs/products/ so Help shows them offline (tools/docs/product_docs.py). `tag` is the product tag this
-# Drishti release pins (the release's row in the platform index repository's platform.yaml; its version is the pom's); `files` are the
-# repository paths copied. A Drishti document that links one of these files at that tag opens the local Help page.
+# The one intake of the documents Help shows from the other repositories (tools/docs/product_docs.py). Each document keeps one home, its
+# own repository; this release ships byte copies in docs/products/<product>/<pin>/<repo path> so Help works offline and equals the
+# release, and a generated listing docs/products/<product>/help.yaml that places each page under a Help head. Per product:
+#   repo     the repository (a clone beside this checkout)
+#   tag      the pinned release tag (a product cut before Drishti; pom: names the pom property whose version the tag must carry), or
+#   commit   the pinned commit (a repository cut after Drishti: drishti-modules; the release's gate0 row checks the copy against its cut)
+#   include  repository globs copied (* within a folder, ** any depth); exclude: globs left out (roadmaps, design notes, build notes)
+#   help     the listing, first match wins: {glob, head, group, kind, track, roles, parent, listed}. head: a Help head id; parent: the
+#            repository path of the page the matched ones are subpages of; listed: false copies a page reachable by link only.
+#            A repository that carries docs/help.yaml at the pin (the format below) lists its own tree instead.
+# Pictures a copied page shows are found and copied with it (never listed); a PDF is copied and served as a download.
+# A page that already had an address keeps it: tools/docs/product_slugs.yaml (repository path -> slug, title, summary).
 products:
   rachana:
     repo: drishti-rachana
     tag: v1.11.0
-    files: [docs/WRITING_SUTRAS.md, docs/PANEL_KINDS.md, docs/PAGES_AT_LEVEL_1_4.md, docs/FRAGMENT_LIBRARIES.md, docs/IN_YOUR_APP.md, docs/TUTORIAL.md, docs/ROADMAP.md, spec/1/SPEC.md, spec/1/LEVEL-1.4.md]
-    # pictures the copied pages show (copied with them, not Help pages of their own)
-    assets: [docs/img/studio/studio-canvas-b.jpg, docs/img/studio/studio-passage-plan.jpg, docs/img/studio/studio-phone.jpg, docs/img/studio/studio-properties.jpg]
+    pom: drishti.rachana.version
+    include: [docs/*.md, docs/fragments/*.md, spec/1/*.md]
+    exclude: [docs/ROADMAP.md, docs/DESIGN.md, docs/DEVELOPING.md, docs/GENUI_ARCHITECTURE.md, docs/AI_GENUI.md, docs/DECISIONS.md]
+    help:
+      - {glob: docs/TUTORIAL.md, head: tutorials, group: "Rachana", kind: tutorial, track: build-apps}
+      - {glob: "docs/GENUI_*.md", head: build-apps, group: "GenUI"}
+      - {glob: docs/FRAGMENT_LIBRARIES.md, head: reference, group: "Rachana fragment libraries"}
+      - {glob: "docs/fragments/*.md", head: reference, group: "Rachana fragment libraries", parent: docs/FRAGMENT_LIBRARIES.md}
+      - {glob: spec/1/SPEC.md, head: reference, group: "Rachana specification"}
+      - {glob: "spec/1/*.md", head: reference, group: "Rachana specification", parent: spec/1/SPEC.md}
+      - {glob: "docs/*.md", head: build-apps, group: "Rachana and Sutras"}
   elements:
     repo: drishti-elements
     tag: v5.0.0
-    files: [docs/topics/installing.md, docs/POLICY.md, docs/WEB_COMPONENTS.md, docs/VIEWS.md, docs/EVENTS.md, docs/CONTRACTS.md, docs/API.md, docs/DESIGN.md,
-            docs/api/drishti-app.md, docs/api/drishti-chart-core.md, docs/api/drishti-chart-kinds.md, docs/api/drishti-chart-map-zoom.md, docs/api/drishti-chart-map.md, docs/api/drishti-chart-maps.md, docs/api/drishti-chart-panels.md, docs/api/drishti-chart-report.md, docs/api/drishti-chart-vega.md, docs/api/drishti-data-core.md, docs/api/drishti-data-rdp.md, docs/api/drishti-designer-graph.md, docs/api/drishti-designer-rules.md, docs/api/drishti-designer.md, docs/api/drishti-events-agui.md, docs/api/drishti-events-core.md, docs/api/drishti-events-inspector.md, docs/api/drishti-events-link.md, docs/api/drishti-events-mock.md, docs/api/drishti-graph-core.md, docs/api/drishti-graph-table.md, docs/api/drishti-grid-charts.md, docs/api/drishti-grid-chrome.md, docs/api/drishti-grid-clipboard.md, docs/api/drishti-grid-columnar.md, docs/api/drishti-grid-detail.md, docs/api/drishti-grid-export.md, docs/api/drishti-grid-fill.md, docs/api/drishti-grid-formula.md, docs/api/drishti-grid-groups.md, docs/api/drishti-grid-headings.md, docs/api/drishti-grid-live.md, docs/api/drishti-grid-model.md, docs/api/drishti-grid-server.md, docs/api/drishti-grid-tools.md, docs/api/drishti-grid-view.md, docs/api/drishti-grid-window.md, docs/api/drishti-grid-words.md, docs/api/drishti-grid-xlsx.md, docs/api/drishti-icons.md, docs/api/drishti-inputs-approval.md, docs/api/drishti-inputs-code.md, docs/api/drishti-inputs-core.md, docs/api/drishti-inputs-dates.md, docs/api/drishti-inputs-filters.md, docs/api/drishti-inputs-forms.md, docs/api/drishti-kernel.md, docs/api/drishti-keys.md, docs/api/drishti-linked-brush.md, docs/api/drishti-linked-chips.md, docs/api/drishti-linked-live.md, docs/api/drishti-linked.md, docs/api/drishti-maps.md, docs/api/drishti-modules.md, docs/api/drishti-resize.md, docs/api/drishti-tables.md, docs/api/drishti-tree-compare.md, docs/api/drishti-tree-core.md, docs/api/drishti-tree-decomposition.md, docs/api/drishti-tree-grid.md, docs/api/drishti-tree-sequence.md, docs/api/drishti-tree-spans.md, docs/api/drishti-values.md, docs/api/drishti-views-board.md, docs/api/drishti-views-core.md, docs/api/drishti-views-dense.md, docs/api/drishti-views-kinds.md, docs/api/drishti-views-makers.md, docs/api/drishti-views-overlays.md, docs/api/drishti-views-pages.md, docs/api/drishti-views-shell.md, docs/api/drishti-views-spec.md, docs/api/drishti-views-tabletools.md, docs/api/drishti-views-threads.md, docs/api/drishti-visual.md,
-            docs/api/drishti-kits.md, docs/api/drishti-inputs-more.md, docs/api/drishti-math.md, docs/api/drishti-math-finance.md, docs/api/drishti-locale-hi.md]
+    pom: drishti.elements.version
+    include: [docs/*.md, docs/api/*.md, docs/components/*.md, docs/cookbook/*.md, docs/features/*.md, docs/guides/*.md, docs/topics/*.md,
+              docs/tutorials/*.md, docs/kits/**/*.md]
+    exclude: [docs/ROADMAP.md, docs/BENCHMARK.md]
+    help:
+      - {glob: "docs/tutorials/*.md", head: tutorials, group: "Elements", kind: tutorial, track: build-apps}
+      - {glob: docs/API.md, head: reference, group: "Elements API reference", section: "@intro"}
+      - {glob: "docs/api/*.md", head: reference, group: "Elements API reference", parent: docs/API.md}
+      - {glob: "docs/components/*.md", head: build-apps, group: "Elements components", parent: docs/LIBRARIES.md}
+      - {glob: "docs/features/*.md", head: build-apps, group: "Elements features", parent: docs/LIBRARIES.md}
+      - {glob: "docs/cookbook/*.md", head: build-apps, group: "Elements cookbook", parent: docs/RECIPES.md}
+      - {glob: "docs/kits/**", head: build-apps, group: "Elements in other frameworks", parent: docs/KITS.md}
+      - {glob: "docs/*.md", head: build-apps, group: "Elements"}
+      - {glob: "docs/**", head: build-apps, group: "Elements guides"}
+  modules:
+    repo: drishti-modules
+    commit: 9fc9487baedb3bf508ef430eb233a761cdce1792
+    include: [docs/*.md, docs/guide/**/*.md, docs/guide/**/*.pdf, docs/*.pdf]
+    exclude: [docs/EXAMPLE_BOOK_LIBRARY_FILES.md]
+    help:
+      - {glob: "docs/guide/**/tutorial*", head: tutorials, group: "Build modules", kind: tutorial, track: build-modules}
+      - {glob: docs/MODULE_DEVELOPER_GUIDE.md, head: build-modules, group: "Module Developer Guide"}
+      - {glob: "docs/guide/**", head: build-modules, group: "Module Developer Guide", parent: docs/MODULE_DEVELOPER_GUIDE.md}
+      - {glob: docs/QUICKSTART.md, head: build-modules, group: "Module Developer Guide", kind: tutorial, track: build-modules}
+      - {glob: "docs/*.md", head: build-modules, group: "Module Developer Guide"}
+  api:
+    repo: drishti-api
+    tag: v1.2.0
+    pom: drishti.api.version
+    include: [spec/**/*.md, java/drishti-plugin-kit/README.md]
+    help:
+      - {glob: "**", head: build-modules, group: "Engine and module API"}
+  lake:
+    repo: drishti-lake
+    tag: v0.11.2
+    pom: drishti.lake.version
+    include: [docs/GUIDE.md, docs/POSTGRES.md, docs/TCK.md]
+    help:
+      - {glob: "**", head: build-modules, group: "Lake"}
+  tools:
+    repo: drishti-tools
+    tag: v1.3.1
+    pom: drishti.tools.version
+    include: [docs/guides/*.md]
+    help:
+      - {glob: "**", head: build-modules, group: "Tools and the test kit"}
+  math:
+    repo: drishti-math
+    tag: v0.3.1
+    pom: drishti.math.version
+    include: [docs/*.md, docs/guide/*.md, docs/reference/*.md, docs/tutorials/*.md]
+    exclude: [docs/BENCHMARK.md]
+    help:
+      - {glob: "docs/tutorials/*.md", head: tutorials, group: "Math", kind: tutorial, track: build-modules}
+      - {glob: docs/reference/README.md, head: reference, group: "Math reference"}
+      - {glob: "docs/reference/*.md", head: reference, group: "Math reference", parent: docs/reference/README.md}
+      - {glob: "**", head: build-modules, group: "Math"}
+  publication:
+    repo: drishti-publication
+    tag: s14
+    include: [decks/platform-overview/Drishti-Platform-Overview.pdf, decks/elements/Drishti-Elements.pdf, decks/rachana-and-sutra/Drishti-Rachana-and-Sutra.pdf,
+              decks/lake/Drishti-Lake.pdf, decks/math/Drishti-Math.pdf]
+    help:
+      - {glob: "**", head: get-started, group: "Overviews", kind: overview}

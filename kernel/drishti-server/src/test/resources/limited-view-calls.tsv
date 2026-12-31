@@ -28,6 +28,7 @@ FormResults	entitlements.requireOpenKind(p, f.kind());	way: live search
 FunctionsController	if (!entitlements.mayOpenKind(p, c.kind()) || !edition.codeShown(c.code())) {	way: the commands
 GenUiConfiguration	return owned.isEmpty() || owned.stream().anyMatch(k -> entitlements.mayOpenKind(who, k));	test: GenUiBoardViewTest.aBoardOverAKindShowsNothingToAPersonWithARowRuleOnIt; way: a live table's links and description
 LayoutController	entitlements.requireOpenKind(p, kind);	way: the person's own arrangement of a page
+ModuleDoors	if (kind == null || entitlements.mayOpenKind(p, kind)) {	test: ModuleDoorsTest.aPersonWithARowRuleOpensTheNewestRecordTheirRuleLetsThemSee
 NetDataController	entitlements.requireOpenKind(user, kind);	test: NetRowRulesClusterTest.aRuleAddedTightenedAndRemovedHoldsOnEveryNodeWhileTheyRun; test: RecordExitsTest.theRoutesOfAdministratorsAndNodesRefuseThePerson
 PackOverviewController	if (!entitlements.mayOpenKind(principal, kind)) {	way: pack overview, its example; way: Sutra coverage, its example
 PhraseController	if (entitlements.mayOpenKind(p, m.kind())) {	way: phrase; way: phrase, an id alone

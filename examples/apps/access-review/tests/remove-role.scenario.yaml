@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved.
 # Proprietary and confidential: see the LICENSE file at the root of this repository.
 scenario: remove-role
-about: "covers: [A3]. One person, one role; the server's confirmation and a second administrator are the contract's (approval one)."
+about: "covers: [A3]. One person, one role; the server's confirmation and a second administrator are the contract's (approval one). The kit's runner does not judge this write."
 steps:
 - {open: people}
 - set: {control: role, value: auditor}

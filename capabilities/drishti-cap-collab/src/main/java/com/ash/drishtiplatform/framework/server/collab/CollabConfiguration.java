@@ -153,9 +153,11 @@ public class CollabConfiguration {
     }
 
     /** Removes inbox rows older than {@code inbox.keep-days}. */
-    @Bean(destroyMethod = "close", initMethod = "start")
-    public InboxPurge inboxPurge(InboxStore store, CollabProperties props) {
-        return new InboxPurge(store, props, java.time.Clock.systemUTC());
+    @Bean(destroyMethod = "close")
+    public InboxPurge inboxPurge(InboxStore store, CollabProperties props, ObjectProvider<com.ash.drishtiplatform.framework.jobs.JobService> jobs) {
+        InboxPurge purge = new InboxPurge(store, props, java.time.Clock.systemUTC());
+        purge.start(jobs.getIfAvailable());
+        return purge;
     }
 
     @Bean(destroyMethod = "close")

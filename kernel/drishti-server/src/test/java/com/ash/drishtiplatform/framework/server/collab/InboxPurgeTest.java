@@ -53,8 +53,33 @@ class InboxPurgeTest {
         FileInboxStore store = new FileInboxStore(com.ash.drishtiplatform.framework.server.TestRun.temp("inbox-purge-off"), 1000);
         CollabProperties off = new CollabProperties(false, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
                 null);
-        try (InboxPurge purge = new InboxPurge(store, off, Clock.systemUTC())) {
-            purge.start();
+        try (com.ash.drishtiplatform.framework.server.TestJobs t = new com.ash.drishtiplatform.framework.server.TestJobs(
+                com.ash.drishtiplatform.framework.server.TestRun.temp("inbox-purge-off-jobs"), Instant.parse("2027-02-01T12:00:00Z"));
+                InboxPurge purge = new InboxPurge(store, off, Clock.systemUTC())) {
+            purge.start(t.jobs);
+            org.assertj.core.api.Assertions.assertThat(t.jobs.list()).isEmpty();
         }
     }
+
+    @Test
+    void thePurgeIsAJobOnEachNodeAMinuteAfterTheStartThenEveryInterval() throws Exception {
+        Instant now = Instant.parse("2027-02-01T12:00:00Z");
+        FileInboxStore store = new FileInboxStore(com.ash.drishtiplatform.framework.server.TestRun.temp("inbox-purge-job"), 1000);
+        store.add(new Notice(0, "ravi", now.minus(Duration.ofDays(400)), "share", "trade", "MX-1", null, "sh_1", null, null, "ann", null));
+        CollabProperties props = new CollabProperties(true, null, null, null, null, null, null, null, null, null, null,
+                new CollabProperties.Inbox(1000, 180, null, null), null, null, null, null, null, null, null);
+        try (com.ash.drishtiplatform.framework.server.TestJobs t = new com.ash.drishtiplatform.framework.server.TestJobs(
+                com.ash.drishtiplatform.framework.server.TestRun.temp("inbox-purge-jobs"), now);
+                InboxPurge purge = new InboxPurge(store, props, t.clock)) {
+            purge.start(t.jobs);
+            assertThat(t.jobs.next(InboxPurge.JOB)).contains(now.plusSeconds(60));
+            t.runDueAt(now.plusSeconds(60));
+            assertThat(store.list("ravi", null, false, 10, 0)).isEmpty();
+            assertThat(t.states(InboxPurge.JOB)).containsExactly("done");
+            assertThat(t.jobs.next(InboxPurge.JOB)).as("then every retention interval (a day)").contains(now.plusSeconds(60).plus(Duration.ofDays(1)));
+            purge.close();
+            assertThat(t.jobs.list()).isEmpty();
+        }
+    }
+
 }

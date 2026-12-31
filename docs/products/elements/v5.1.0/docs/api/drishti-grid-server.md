@@ -177,4 +177,4 @@ The values a set filter on a column offers: read from a full, unfiltered top lev
 | `colId` | `string` |  |
 | `[limit]` | `number` |  |
 
-Returns `Promise&lt;Array&gt;`.
+Returns `Promise<Array>`.

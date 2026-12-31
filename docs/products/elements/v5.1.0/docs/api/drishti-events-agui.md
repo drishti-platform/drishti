@@ -151,7 +151,7 @@ Applies a patch to a copy of a state and returns the new state; the given state 
 | Parameter | Type | Meaning |
 |---|---|---|
 | `state` | `Object` | the turn's state object |
-| `ops` | `Array&lt;{op: string, path: string, value: *, from: string}&gt;` | add, remove, replace, move, copy, test |
+| `ops` | `Array<{op: string, path: string, value: *, from: string}>` | add, remove, replace, move, copy, test |
 
 Returns `*`: the new state (a root replace may return any JSON value).
 
@@ -228,7 +228,7 @@ The host's journal step landed: every message and tool call that is complete and
 | Parameter | Type | Meaning |
 |---|---|---|
 | `stepRef` | `string` | the journal's reference of the step |
-| `[o]` | `{text: Object&lt;string, string&gt;}` | text: {messageId: the committed text} |
+| `[o]` | `{text: Object<string, string>}` | text: {messageId: the committed text} |
 
 Returns `{messages: string[], toolCalls: string[]}`: the ids committed.
 
@@ -377,6 +377,6 @@ The options of the turn view.
 |---|---|---|
 | `[reducer]` | `TurnReducer` | the turn to draw (default: a new one, view.reducer) |
 | `[label]` | `string` | the name for a screen reader (default "Agent turn") |
-| `[words]` | `Object&lt;string, string&gt;` | words to say differently |
+| `[words]` | `Object<string, string>` | words to say differently |
 | `[maxState=200]` | `number` | the most state values drawn |
 | `[schedule]` | `function(function(): void): *` | how a redraw is deferred (default requestAnimationFrame, else a timer; tests pass a function) |

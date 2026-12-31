@@ -163,7 +163,7 @@ Draws options.
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `items` | `Array&lt;{value: *, label: string, detail: string, disabled: boolean, group: string}&gt;` |  |
+| `items` | `Array<{value: *, label: string, detail: string, disabled: boolean, group: string}>` |  |
 | `selected` | `function(Object): boolean` | whether an option is selected |
 | `[o]` | `{more: number, empty: string}` | more: how many matched beyond these; empty: the words when there are none |
 
@@ -197,9 +197,9 @@ Options as the components take them: strings, numbers, or {value, label, detail,
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `list` | `Array&lt;(string\|number\|Object)&gt;` |  |
+| `list` | `Array<(string\|number\|Object)>` |  |
 
-Returns `Array&lt;{value: *, label: string, detail: string, disabled: boolean, group: string}&gt;`.
+Returns `Array<{value: *, label: string, detail: string, disabled: boolean, group: string}>`.
 
 ### `searchOptions(items, q)`
 
@@ -207,10 +207,10 @@ Options that match a search, best first: the label that is the word, then the la
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `items` | `Array&lt;{label: string, detail: string}&gt;` |  |
+| `items` | `Array<{label: string, detail: string}>` |  |
 | `q` | `string` |  |
 
-Returns `Array&lt;Object&gt;`.
+Returns `Array<Object>`.
 
 ## drishti_tree.js
 
@@ -222,7 +222,7 @@ A tree with lazy children, tri-state checks and search.
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `o` | `{nodes: TreeNode[], loadChildren: function(TreeNode): Promise&lt;TreeNode[]&gt;, multiple: boolean, value: string[]}` | multiple default true (false: one node is picked) |
+| `o` | `{nodes: TreeNode[], loadChildren: function(TreeNode): Promise<TreeNode[]>, multiple: boolean, value: string[]}` | multiple default true (false: one node is picked) |
 
 #### `TreeModel.setNodes(nodes)`
 
@@ -283,7 +283,7 @@ Opens or closes a node; opening an unloaded branch asks the loader for its child
 | `id` | `string` |  |
 | `[open]` | `boolean` | default: the other way |
 
-Returns `Promise&lt;void&gt;`.
+Returns `Promise<void>`.
 
 #### `TreeModel.ensureChildren(n)`
 
@@ -293,7 +293,7 @@ Loads a node's children when they are not known yet.
 |---|---|---|
 | `n` | `TreeNode` |  |
 
-Returns `Promise&lt;void&gt;`.
+Returns `Promise<void>`.
 
 #### `TreeModel.stateOf(id)`
 
@@ -353,9 +353,9 @@ Searches: the loaded nodes whose label or detail holds every word, with their an
 | Parameter | Type | Meaning |
 |---|---|---|
 | `q` | `string` |  |
-| `[server]` | `function(string): Promise&lt;Array&lt;{node: TreeNode, path: TreeNode[]}&gt;&gt;` |  |
+| `[server]` | `function(string): Promise<Array<{node: TreeNode, path: TreeNode[]}>>` |  |
 
-Returns `Promise&lt;number&gt;`: how many matched.
+Returns `Promise<number>`: how many matched.
 
 #### `TreeModel.rows()`
 
@@ -413,7 +413,7 @@ Opens or closes a node (children from the server the first time).
 | `id` | `string` |  |
 | `[open]` | `boolean` |  |
 
-Returns `Promise&lt;void&gt;`.
+Returns `Promise<void>`.
 
 #### `TreePicker.checkAll(on)`
 
@@ -551,7 +551,7 @@ Returns `void`.
 
 The picked values, in the options' order.
 
-Returns `Array&lt;*&gt;`.
+Returns `Array<*>`.
 
 #### `MultiSelect.setValue(values)`
 
@@ -559,7 +559,7 @@ Sets the picked values.
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `values` | `Array&lt;*&gt;` |  |
+| `values` | `Array<*>` |  |
 
 Returns `void`.
 
@@ -589,7 +589,7 @@ Options from a source as a person types: debounced, cached, aborted and in order
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `o` | `{source: (Array\|function(string, AbortSignal): Promise&lt;Array&gt;), debounceMs: number, minChars: number, cacheSize: number, onResult: function({query: string, options: Array, error: ?Error, loading: boolean}): void}` | debounceMs default 200 (0 for a list); minChars default 1 (0 for a list); cacheSize default 50 queries |
+| `o` | `{source: (Array\|function(string, AbortSignal): Promise<Array>), debounceMs: number, minChars: number, cacheSize: number, onResult: function({query: string, options: Array, error: ?Error, loading: boolean}): void}` | debounceMs default 200 (0 for a list); minChars default 1 (0 for a list); cacheSize default 50 queries |
 
 #### `TypeAhead.query(q)`
 
@@ -777,7 +777,7 @@ A Select in its own &lt;drishti-select&gt; element, for a screen or a library th
 |---|---|---|
 | `doc` | `Document` |  |
 | `options` | `SelectOptions` |  |
-| `[attrs]` | `Object&lt;string, *&gt;` | attributes of the element (null, undefined and false are left out; true is the empty value) |
+| `[attrs]` | `Object<string, *>` | attributes of the element (null, undefined and false are left out; true is the empty value) |
 
 Returns `HTMLElement`: the &lt;drishti-select&gt;.
 
@@ -808,13 +808,13 @@ A split pane. Events: resize {sizes: {id: share}, px: {id: px}} (on every move; 
 
 The panes' shares of the container, by id (they add up to one).
 
-Returns `Object&lt;string, number&gt;`.
+Returns `Object<string, number>`.
 
 #### `SplitPane.sizesPx()`
 
 The panes' sizes in px as drawn, by id.
 
-Returns `Object&lt;string, number&gt;`.
+Returns `Object<string, number>`.
 
 #### `SplitPane.setSizes(sizes)`
 
@@ -822,7 +822,7 @@ Sets the shares by id (any numbers; they are scaled to add up to one); a pane le
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `sizes` | `Object&lt;string, number&gt;` |  |
+| `sizes` | `Object<string, number>` |  |
 
 Returns `void`.
 
@@ -840,7 +840,7 @@ Returns `(HTMLElement\|null)`.
 
 The value is the shares by id.
 
-Returns `Object&lt;string, number&gt;`.
+Returns `Object<string, number>`.
 
 #### `SplitPane.setValue(v)`
 
@@ -848,7 +848,7 @@ Sets the shares (as setSizes).
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `v` | `Object&lt;string, number&gt;` |  |
+| `v` | `Object<string, number>` |  |
 
 Returns `void`.
 
@@ -1026,7 +1026,7 @@ Takes many files, as a drop or a folder choice does (multiple: true): the accept
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `items` | `Array&lt;{file: File, path: string}&gt;` | the files with their paths below the dropped folder |
+| `items` | `Array<{file: File, path: string}>` | the files with their paths below the dropped folder |
 
 Returns `number`: how many were accepted.
 
@@ -1037,9 +1037,9 @@ Sends the picked files one after another, each as the body of a POST to urlOf(it
 | Parameter | Type | Meaning |
 |---|---|---|
 | `urlOf` | `function({file: File, path: string}): string` |  |
-| `[headers]` | `Object&lt;string, string&gt;` |  |
+| `[headers]` | `Object<string, string>` |  |
 
-Returns `Promise&lt;Array&lt;{path: string, status: number, body: *}&gt;&gt;`.
+Returns `Promise<Array<{path: string, status: number, body: *}>>`.
 
 #### `FileDrop.send(url, headers)`
 
@@ -1048,9 +1048,9 @@ Sends the file as the body of a POST, streamed by the browser, the bar following
 | Parameter | Type | Meaning |
 |---|---|---|
 | `url` | `string` |  |
-| `[headers]` | `Object&lt;string, string&gt;` |  |
+| `[headers]` | `Object<string, string>` |  |
 
-Returns `Promise&lt;{status: number, body: *}&gt;`.
+Returns `Promise<{status: number, body: *}>`.
 
 #### `FileDrop.showing(name, text)`
 
@@ -1299,7 +1299,7 @@ Adds a library's elements to INPUT_ELEMENTS (it does not define them on a page).
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `table` | `Object&lt;string, Function&gt;` | element name -&gt; the class it draws |
+| `table` | `Object<string, Function>` | element name -&gt; the class it draws |
 | `[flags]` | `{always?: string[], native?: string[], form?: string[]}` | the names that draw on connect with no attributes, the one that takes `native`, and the form-associated ones (their component has getValue, setValue and may have formValue and validity) |
 
 Returns `string[]`: the names it added.
@@ -1367,8 +1367,8 @@ Returns `void`.
 | `[title]` | `string` | the tooltip |
 | `[disabled=false]` | `boolean` | the button cannot be pressed and is left out of the tab order |
 | `[cls]` | `string` | extra classes |
-| `[data]` | `Object&lt;string,string&gt;` | data-* attributes (without the prefix; letters, digits and - only, else left out) |
-| `[attrs]` | `Object&lt;string,string&gt;` | other attributes (aria-controls, tabindex ...); null or undefined values are left out, and so is any name the kernel's attrAllowed refuses (on* handlers, style, src, srcdoc, formaction, names outside its allow-list) |
+| `[data]` | `Object<string,string>` | data-* attributes (without the prefix; letters, digits and - only, else left out) |
+| `[attrs]` | `Object<string,string>` | other attributes (aria-controls, tabindex ...); null or undefined values are left out, and so is any name the kernel's attrAllowed refuses (on* handlers, style, src, srcdoc, formaction, names outside its allow-list) |
 | `[onClick]` | `function(Event): void` | a click listener |
 
 ### `ButtonGroupOptions` : `Object`
@@ -1385,7 +1385,7 @@ Returns `void`.
 
 | Name | Type | Meaning |
 |---|---|---|
-| `source` | `(Array&lt;(string\|number\|import('./drishti_inputs-dom.js').ChoiceOption)&gt;\|function(string, AbortSignal): Promise&lt;Array&gt;)` | the options, or a server search: (text, signal) to options |
+| `source` | `(Array<(string\|number\|import('./drishti_inputs-dom.js').ChoiceOption)>\|function(string, AbortSignal): Promise<Array>)` | the options, or a server search: (text, signal) to options |
 | `[value]` | `({value: (string\|number\|boolean), label: string}\|'')` | the option picked at the start, as {value, label} |
 | `[debounceMs=200]` | `number` | how long typing must pause before a server search is asked, in milliseconds |
 | `[minChars=1]` | `number` | the fewest characters typed before the search is asked |
@@ -1452,8 +1452,8 @@ One choice of a list, given whole.
 
 | Name | Type | Meaning |
 |---|---|---|
-| `options` | `Array&lt;(string\|number\|import('./drishti_inputs-dom.js').ChoiceOption)&gt;` | the choices: plain values or {value, label, detail, group, disabled} |
-| `[value]` | `(Array&lt;(string\|number\|boolean)&gt;\|'')` | the picked values |
+| `options` | `Array<(string\|number\|import('./drishti_inputs-dom.js').ChoiceOption)>` | the choices: plain values or {value, label, detail, group, disabled} |
+| `[value]` | `(Array<(string\|number\|boolean)>\|'')` | the picked values |
 | `[maxChips=3]` | `number` | chips shown before "+N" |
 | `[max]` | `number` | the most that may be picked |
 | `[selectAll=true]` | `boolean` | the Select all and Clear buttons |
@@ -1488,7 +1488,7 @@ One choice of a list, given whole.
 
 | Name | Type | Meaning |
 |---|---|---|
-| `[options]` | `Array&lt;(string\|number\|import('./drishti_inputs-dom.js').ChoiceOption)&gt;` | default: the host's &lt;option&gt; and &lt;optgroup&gt; children |
+| `[options]` | `Array<(string\|number\|import('./drishti_inputs-dom.js').ChoiceOption)>` | default: the host's &lt;option&gt; and &lt;optgroup&gt; children |
 | `[value]` | `?(string\|number\|boolean)` | the value picked (default: the option marked selected, else the first enabled option; null with placeholder) |
 | `[label]` | `string` | the control's accessible name |
 | `[placeholder]` | `string` | the words while nothing is picked (and nothing is picked at first) |
@@ -1555,8 +1555,8 @@ One choice of a list, given whole.
 | Name | Type | Meaning |
 |---|---|---|
 | `nodes` | `import('./drishti_tree.js').TreeNode[]` | the roots (with children, or hasChildren for the loader) |
-| `[loadChildren]` | `function(Object): Promise&lt;Array&gt;` | a node's children from the server, the first time it opens |
-| `[search]` | `function(string): Promise&lt;Array&lt;{node: Object, path: Object[]}&gt;&gt;` | search on the server (else the loaded levels) |
+| `[loadChildren]` | `function(Object): Promise<Array>` | a node's children from the server, the first time it opens |
+| `[search]` | `function(string): Promise<Array<{node: Object, path: Object[]}>>` | search on the server (else the loaded levels) |
 | `[multiple=true]` | `boolean` | several nodes may be ticked; false lets one be picked |
 | `[value]` | `string[]` | the checked ids (compact: a node stands for everything under it) |
 | `[inline=false]` | `boolean` | the tree in the page rather than in a panel |

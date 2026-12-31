@@ -48,4 +48,4 @@ Draws one panel of a dataset or flow kind: loads the kind's library and its shee
 | `ds` | `Object` | the dataset |
 | `ctx` | `Object` | the painter's context |
 
-Returns `Promise&lt;Object&gt;} {component, change(c), destroy()`.
+Returns `Promise<Object>} {component, change(c), destroy()`.

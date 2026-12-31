@@ -42,7 +42,7 @@ Arrow JS: the one given, the page's, or the vendored one loaded now.
 |---|---|---|
 | `[given]` | `Object` |  |
 
-Returns `Promise&lt;Object&gt;`.
+Returns `Promise<Object>`.
 
 ### `readColumn(vec, field, A)`
 
@@ -64,7 +64,7 @@ A table, column by column, from Arrow or from JSON: the same API either way.
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `p` | `{format: string, names: string[], length: number, columns: Object&lt;string, {data: *, get: function(number): *, type: string}&gt;, meta: Object, bytes: number}` |  |
+| `p` | `{format: string, names: string[], length: number, columns: Object<string, {data: *, get: function(number): *, type: string}>, meta: Object, bytes: number}` |  |
 
 #### `DataFrame.column(name)`
 
@@ -91,7 +91,7 @@ Returns `*`.
 
 The columns' types for a grid.
 
-Returns `Array&lt;{name: string, type: string}&gt;`.
+Returns `Array<{name: string, type: string}>`.
 
 #### `DataFrame.rows()`
 
@@ -111,7 +111,7 @@ What a drishti-grid needs: column definitions from the types and the row views.
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `[o]` | `{id: string, formats: Object&lt;string, string&gt;, headers: Object&lt;string, string&gt;}` | id: the column that identifies a row |
+| `[o]` | `{id: string, formats: Object<string, string>, headers: Object<string, string>}` | id: the column that identifies a row |
 
 Returns `{columns: Object[], rows: Object[], getRowId: ?function(Object): string}`.
 
@@ -158,7 +158,7 @@ Reads a fetch Response as a frame: Arrow when it is Arrow (batch by batch to onB
 | `r` | `Response` |  |
 | `[o]` | `{Arrow: Object, onBatch: function(number, number): void}` | onBatch(rowsSoFar, batches) |
 
-Returns `Promise&lt;DataFrame&gt;`.
+Returns `Promise<DataFrame>`.
 
 ### `fetchFrame(url, o)`
 
@@ -169,7 +169,7 @@ Fetches a table: Arrow over HTTP where the server can, JSON where it cannot.
 | `url` | `string` |  |
 | `[o]` | `{method: string, body: Object, headers: Object, fetch: Function, Arrow: Object, signal: AbortSignal, onBatch: function(number, number): void}` |  |
 
-Returns `Promise&lt;DataFrame&gt;`.
+Returns `Promise<DataFrame>`.
 
 ### class `ArrowClient`
 
@@ -185,7 +185,7 @@ A server's data, read the best way it offers: Flight over HTTP (a ticket POSTed 
 
 What the server offers: {flightHttp: ?{doGet: string}} (asked once; a server that does not answer offers Arrow over HTTP only).
 
-Returns `Promise&lt;{flightHttp: ?{doGet: string}}&gt;`.
+Returns `Promise<{flightHttp: ?{doGet: string}}>`.
 
 #### `ArrowClient.read(req)`
 
@@ -195,7 +195,7 @@ Reads a request: {ticket} through Flight over HTTP when offered, else {url} (and
 |---|---|---|
 | `req` | `{ticket: Object, url: string, method: string, body: Object, onBatch: function(number, number): void, signal: AbortSignal}` |  |
 
-Returns `Promise&lt;DataFrame & {via: string}&gt;`.
+Returns `Promise<DataFrame & {via: string}>`.
 
 ## drishti_data-compute.js
 
@@ -222,7 +222,7 @@ A DataFrame from what the worker decoded.
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `p` | `{names: string[], length: number, columns: Array&lt;{name: string, type: string, data: *}&gt;, meta: Object, bytes: number}` |  |
+| `p` | `{names: string[], length: number, columns: Array<{name: string, type: string, data: *}>, meta: Object, bytes: number}` |  |
 
 Returns `DataFrame`.
 
@@ -250,7 +250,7 @@ Arrow IPC bytes as a DataFrame (the bytes are transferred to the worker: do not 
 |---|---|---|
 | `buffer` | `ArrayBuffer` |  |
 
-Returns `Promise&lt;DataFrame&gt;`.
+Returns `Promise<DataFrame>`.
 
 #### `DataWorker.bin(values, options)`
 
@@ -261,7 +261,7 @@ Counts numbers into equal-width bins (a Float64Array is transferred to the worke
 | `values` | `Float64Array` |  |
 | `[options]` | `{bins: number, extent: number[]}` |  |
 
-Returns `Promise&lt;{x0: number, width: number, counts: Uint32Array, n: number}&gt;`.
+Returns `Promise<{x0: number, width: number, counts: Uint32Array, n: number}>`.
 
 #### `DataWorker.putTable(key, table)`
 
@@ -272,7 +272,7 @@ Hands a table to the worker, one column per message (a column is copied, or shar
 | `key` | `string` |  |
 | `table` | `import('./drishti_vectors.js').ColumnTable` |  |
 
-Returns `Promise&lt;void&gt;`: resolved when every column has been posted.
+Returns `Promise<void>`: resolved when every column has been posted.
 
 #### `DataWorker.dropTable(key)`
 
@@ -293,7 +293,7 @@ Filters, sorts and groups a table put with putTable by a specification (drishti_
 | `key` | `string` |  |
 | `spec` | `Object` |  |
 
-Returns `Promise&lt;Object&gt;`: the promise carries requestId, for cancelQuery.
+Returns `Promise<Object>`: the promise carries requestId, for cancelQuery.
 
 #### `DataWorker.run(op, key, payload)`
 
@@ -305,7 +305,7 @@ Runs an operation a library added to the worker (registerOp) over a table put wi
 | `key` | `string` | the table |
 | `[payload]` | `Object` | plain data the operation reads |
 
-Returns `Promise&lt;*&gt;`.
+Returns `Promise<*>`.
 
 #### `DataWorker.cancelQuery(p)`
 
@@ -342,7 +342,7 @@ Rows in the page as a source: filtered, sorted, grouped (a level's members with 
 | Parameter | Type | Meaning |
 |---|---|---|
 | `rows` | `Object[]` |  |
-| `[o]` | `{delay: number, columns: Array&lt;{id: string, field: string, comparator: Function}&gt;}` | delay: ms before answering (a fixture that behaves like a server); columns: what the quick filter searches (default every property of the first row) |
+| `[o]` | `{delay: number, columns: Array<{id: string, field: string, comparator: Function}>}` | delay: ms before answering (a fixture that behaves like a server); columns: what the quick filter searches (default every property of the first row) |
 
 Returns `DataSource & {calls: RowRequest[], setRows: function(Object[]): void}`.
 
@@ -377,7 +377,7 @@ An Arrow table as a source: fetched once (or given as a DataFrame) and served fr
 | `src` | `(string\|Object)` | a url or a DataFrame |
 | `[o]` | `{paged: boolean, fetch: Function, Arrow: Object, rowCount: function(Object): number}` | rowCount: from a page's frame (default its meta.rowCount) |
 
-Returns `DataSource & {frame: function(): Promise&lt;Object&gt;}`.
+Returns `DataSource & {frame: function(): Promise<Object>}`.
 
 ### `liveSource(source, feed)`
 
@@ -400,7 +400,7 @@ Every row a request matches, a page at a time up to a limit (what a chart reads 
 | `[req]` | `Object` | the sort, filter and groups (startRow and endRow are set here) |
 | `[o]` | `{pageSize: number, limit: number}` | pageSize default 5,000; limit default 100,000 rows |
 
-Returns `Promise&lt;{rows: Object[], rowCount: number, truncated: boolean}&gt;`.
+Returns `Promise<{rows: Object[], rowCount: number, truncated: boolean}>`.
 
 ## drishti_vectors.js
 
@@ -889,7 +889,7 @@ Reads a whole stream: every batch, then the final table.
 |---|---|---|
 | `source` | `(Response\|ReadableStream\|ArrayBuffer\|Uint8Array\|AsyncIterable)` |  |
 
-Returns `Promise&lt;ColumnTable&gt;`.
+Returns `Promise<ColumnTable>`.
 
 ### `streamTable(source, o)`
 
@@ -900,7 +900,7 @@ Reads an Arrow IPC stream batch by batch into a table by column, calling onTable
 | `source` | `(Response\|ReadableStream\|ArrayBuffer\|Uint8Array)` | a fetch Response (its body is read as it arrives), a stream or the bytes |
 | `o` | `{Arrow: Object, first: number, grow: number, onTable: function(ColumnTable, {rows: number, batches: number, final: boolean}): void}` |  |
 
-Returns `Promise&lt;ColumnTable&gt;`: the table of every row.
+Returns `Promise<ColumnTable>`: the table of every row.
 
 ## Types of drishti-data-core
 
@@ -912,12 +912,12 @@ A request for rows (the grid's BlockRequest).
 |---|---|---|
 | `startRow` | `number` | the first row wanted (from 0) |
 | `endRow` | `number` | exclusive |
-| `[sortModel]` | `Array&lt;{colId: string, sort: string}&gt;` | the columns sorted, in order |
-| `[filterModel]` | `Object&lt;string, Object&gt;` | the filter of each column |
+| `[sortModel]` | `Array<{colId: string, sort: string}>` | the columns sorted, in order |
+| `[filterModel]` | `Object<string, Object>` | the filter of each column |
 | `[quickFilter]` | `string` | the words every row must contain |
 | `[rowGroupCols]` | `string[]` | the columns grouped by, in order |
 | `[groupKeys]` | `string[]` | the group values above the rows wanted |
-| `[valueCols]` | `Array&lt;{colId: string, agg: string}&gt;` | the figures of a group (`agg`; the earlier key `aggFunc` is sent beside it until 6.0.0) |
+| `[valueCols]` | `Array<{colId: string, agg: string}>` | the figures of a group (`agg`; the earlier key `aggFunc` is sent beside it until 6.0.0) |
 | `[signal]` | `AbortSignal` | aborted when the answer is no longer wanted |
 
 ### `DataSource` : `Object`
@@ -926,6 +926,6 @@ A data source.
 
 | Name | Type | Meaning |
 |---|---|---|
-| `getRows` | `function(RowRequest): Promise&lt;{rows: Object[], rowCount: number}&gt;` | answers one block of rows and the total count |
+| `getRows` | `function(RowRequest): Promise<{rows: Object[], rowCount: number}>` | answers one block of rows and the total count |
 | `capabilities` | `{sort: boolean, filter: boolean, group: boolean, pivot: boolean, live: boolean}` | what the source can do; the component offers only that |
 | `[subscribe]` | `function(function(Object): void): function(): void` | live messages (a liveSource) |

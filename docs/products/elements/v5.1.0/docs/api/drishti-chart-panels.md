@@ -79,7 +79,7 @@ The theme's colours as the console names them (--d-ink, --d-link, ...) and its m
 |---|---|---|
 | `el` | `Element` |  |
 
-Returns `Object&lt;string, string&gt;`: ink, muted, faint, border, link, accent, neg, pos, ok, warn, bad, surface, bg-2, mono.
+Returns `Object<string, string>`: ink, muted, faint, border, link, accent, neg, pos, ok, warn, bad, surface, bg-2, mono.
 
 ### `panelOption(kind, data, tokens, size, view)`
 
@@ -89,7 +89,7 @@ A panel's chart option: the console's, from the panel's data and the theme's tok
 |---|---|---|
 | `kind` | `string` | one of PANEL_KINDS but map, graph and the kinds of VIA_REPORT (A9a: a donut, treemap, ... is drawn by drishti-chart-report's reportOption from panelVisualOf; here: line, area, candlestick, surface; a graph panel is drishti-graph's: PanelCharts hands it over) |
 | `data` | `Object` | the panel's data |
-| `tokens` | `Object&lt;string, string&gt;` | panelTokens of the view |
+| `tokens` | `Object<string, string>` | panelTokens of the view |
 | `[size]` | `{width: number, height: number}` | the drawing's size (the waterfall's labels use it) |
 | `[view]` | `('heatmap'\|'3d')` | the surface's view (default heatmap) |
 
@@ -126,13 +126,13 @@ Draws every chart container in a scope (the whole view by default, or one panel 
 |---|---|---|
 | `[scope]` | `(ShadowRoot\|Element)` |  |
 
-Returns `Promise&lt;void&gt;`.
+Returns `Promise<void>`.
 
 #### `PanelCharts.redraw()`
 
 Draws every chart again (a theme change: the colours are read anew).
 
-Returns `Promise&lt;void&gt;`.
+Returns `Promise<void>`.
 
 #### `PanelCharts.update(el)`
 
@@ -142,7 +142,7 @@ Moves a drawn chart to its container's new data without drawing it anew (a live 
 |---|---|---|
 | `el` | `HTMLElement` | a chart container of this view |
 
-Returns `Promise&lt;void&gt;`.
+Returns `Promise<void>`.
 
 #### `PanelCharts.instances()`
 
@@ -180,7 +180,7 @@ Where a waterfall's step labels go: flat above the bars, turned up, or none, fro
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `steps` | `Array&lt;{text: string}&gt;` |  |
+| `steps` | `Array<{text: string}>` |  |
 | `[size]` | `{width: number, height: number}` |  |
 
 Returns `{mode: ('flat'\|'up'\|'none'), top: number}`.
@@ -195,7 +195,7 @@ The visual and the answer of a console panel kind, for the report part's reportO
 | `data` | `Object` | the panel's data |
 | `[env]` | `Object` | panelReportEnv of the view (a waterfall's colours and the size its labels are fitted to) |
 
-Returns `{spec: Object, res: Object, evs: Array&lt;Object&gt;}} evs: per mark, in the order of the answer's rows, {name, at, s?, i?, ev?, set?, link?`.
+Returns `{spec: Object, res: Object, evs: Array<Object>}} evs: per mark, in the order of the answer's rows, {name, at, s?, i?, ev?, set?, link?`.
 
 ### `panelReportEnv(t, size, kind)`
 
@@ -203,7 +203,7 @@ The report part's adapter for a console panel: the view's colour tokens, palette
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `t` | `Object&lt;string, string&gt;` | panelTokens of the view |
+| `t` | `Object<string, string>` | panelTokens of the view |
 | `[size]` | `{width: number, height: number}` | the drawing's size (a waterfall's labels are fitted to it) |
 | `[kind]` | `string` | the panel kind (a line's and an area's ticks are the console's own: fixed decimals) |
 
@@ -215,15 +215,15 @@ Returns `Object`: ReportEnv.
 
 | Name | Type | Meaning |
 |---|---|---|
-| `engine` | `function(): Promise&lt;Object&gt;` | loads the engine (ECharts) and resolves with it (the host's loader: its own policy for scripts) |
-| `[gl]` | `function(): Promise&lt;void&gt;` | loads ECharts GL (the surface in 3D); without it a 3D surface is drawn as its heatmap |
-| `[geo]` | `function(): Promise&lt;Object&gt;` | resolves with the map helper (load('drishti-maps').then((P) =&gt; P.geoHelper()), or a host's own of the same shape); without it a map says it did not load |
-| `[graph]` | `function(): Promise&lt;Object&gt;` | loads drishti-graph and resolves with its API (drawGraphPanel draws a graph panel); without it a graph panel says it did not load |
-| `[report]` | `function(): Promise&lt;Object&gt;` | loads drishti-chart-report and resolves with its API (reportOption draws the panel kinds of VIA_REPORT: one option builder for a console panel and a report visual); without it such a panel says it did not load |
+| `engine` | `function(): Promise<Object>` | loads the engine (ECharts) and resolves with it (the host's loader: its own policy for scripts) |
+| `[gl]` | `function(): Promise<void>` | loads ECharts GL (the surface in 3D); without it a 3D surface is drawn as its heatmap |
+| `[geo]` | `function(): Promise<Object>` | resolves with the map helper (load('drishti-maps').then((P) =&gt; P.geoHelper()), or a host's own of the same shape); without it a map says it did not load |
+| `[graph]` | `function(): Promise<Object>` | loads drishti-graph and resolves with its API (drawGraphPanel draws a graph panel); without it a graph panel says it did not load |
+| `[report]` | `function(): Promise<Object>` | loads drishti-chart-report and resolves with its API (reportOption draws the panel kinds of VIA_REPORT: one option builder for a console panel and a report visual); without it such a panel says it did not load |
 | `[onLink]` | `function(Object, HTMLElement): void` | a point, a node or a place that names an entity was clicked ({kind, id}, the container) |
 | `[onPoint]` | `function(Object, HTMLElement): void` | a mark that carries its row was clicked ({ev, series?, set?}, the container; contract 1.2) |
 | `[interactOf]` | `function(HTMLElement): ?Object` | a container's panel's interact mapping ({as, by}); a map with `by` reports the place a click picks through onPoint |
-| `[onPlaces]` | `function(HTMLElement, Array&lt;{name: string, link: Object, text: string}&gt;, string): void` | a map's clickable places and its note, for the host to list |
+| `[onPlaces]` | `function(HTMLElement, Array<{name: string, link: Object, text: string}>, string): void` | a map's clickable places and its note, for the host to list |
 | `[selector='[data-r-chart]` | `string` | '] the chart containers |
 | `[specOf]` | `function(HTMLElement): ?{kind: string, data: Object}` | a container's kind and data (default el.__drishti) |
 | `[tokensFrom]` | `function(): Element` | the element the colour tokens are read from (default the root's .view, its host, or the page) |

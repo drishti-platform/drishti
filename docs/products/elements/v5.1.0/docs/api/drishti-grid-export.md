@@ -33,7 +33,7 @@ The workbook as bytes, every part stored.
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `sheets` | `Array&lt;Object&gt;` | see workbookParts |
+| `sheets` | `Array<Object>` | see workbookParts |
 | `[o]` | `Object` | see workbookParts |
 
 Returns `Uint8Array`.
@@ -44,10 +44,10 @@ The workbook as bytes, every part deflated (a context without CompressionStream 
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `sheets` | `Array&lt;Object&gt;` | see workbookParts |
+| `sheets` | `Array<Object>` | see workbookParts |
 | `[o]` | `Object` | see workbookParts |
 
-Returns `Promise&lt;Uint8Array&gt;`.
+Returns `Promise<Uint8Array>`.
 
 ### `WORKBOOK_TYPE`
 
@@ -66,10 +66,10 @@ The file made by the host's server: the hook gets what the grid shows (the state
 | Parameter | Type | Meaning |
 |---|---|---|
 | `model` | `Object` | a grid model |
-| `hook` | `function(Object): (Promise&lt;(string\|Uint8Array\|Blob)&gt;\|string\|Uint8Array\|Blob)` |  |
+| `hook` | `function(Object): (Promise<(string\|Uint8Array\|Blob)>\|string\|Uint8Array\|Blob)` |  |
 | `[o]` | `{format: ('xlsx'\|'csv'), sheetName: string}` |  |
 
-Returns `Promise&lt;(string\|Uint8Array\|Blob)&gt;`.
+Returns `Promise<(string\|Uint8Array\|Blob)>`.
 
 ### `tableOf(model)`
 
@@ -114,7 +114,7 @@ Prints the table with the browser's print dialog: a hidden frame holding printHt
 | `table` | `Object` |  |
 | `[o]` | `Object` | pageSetup's options, and doc (the Document to print from; default the page's) |
 
-Returns `Promise&lt;{pages: number}&gt;`: when the dialog has been asked for (the page count is the PDF layout's, a guide).
+Returns `Promise<{pages: number}>`: when the dialog has been asked for (the page count is the PDF layout's, a guide).
 
 ### `layout(table, o)`
 
@@ -125,7 +125,7 @@ Lays a table out on pages: the same answer for the PDF and for a test. Columns a
 | `table` | `Object` | toTable's answer: {columns:[{header,type,format,width}], rows, levels, bold} |
 | `[o]` | `Object` | pageSetup's options |
 
-Returns `{setup: Object, page: number[], pages: Array&lt;{band: number, from: number, to: number, cols: number[], number: number}&gt;, scale: number, widths: number[], rowHeight: number, headHeight: number, bands: number[][], bodyHeight: number}`.
+Returns `{setup: Object, page: number[], pages: Array<{band: number, from: number, to: number, cols: number[], number: number}>, scale: number, widths: number[], rowHeight: number, headHeight: number, bands: number[][], bodyHeight: number}`.
 
 ### `pageSetup(o)`
 
@@ -163,7 +163,7 @@ Raw deflate of bytes, or null where the platform has no CompressionStream.
 |---|---|---|
 | `bytes` | `Uint8Array` |  |
 
-Returns `Promise&lt;?Uint8Array&gt;`.
+Returns `Promise<?Uint8Array>`.
 
 ### `zipEntries(files, o)`
 
@@ -171,7 +171,7 @@ The zip of entries: drishti-grid-xlsx's zipStore, each entry deflated first when
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `files` | `Array&lt;{name: string, data: (Uint8Array\|string)}&gt;` |  |
+| `files` | `Array<{name: string, data: (Uint8Array\|string)}>` |  |
 | `[o]` | `{deflate: boolean}` | deflate: compress each entry that gets smaller (default false) |
 
-Returns `Promise&lt;Uint8Array&gt;`.
+Returns `Promise<Uint8Array>`.

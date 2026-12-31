@@ -55,7 +55,7 @@ The pseudo-language's table for the grid's word table (language "pseudo").
 |---|---|---|
 | `table` | `readonly string[]` | the English labels |
 
-Returns `Object&lt;string, string&gt;`.
+Returns `Object<string, string>`.
 
 ## drishti_locales.js
 

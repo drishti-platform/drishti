@@ -193,6 +193,8 @@
 
 ## 2.9.11.i15 (unreleased; tag `v2.9.11.i_15`)
 
+- **Legal-entity contracts match the screens.** The `JURISDICTION` field of bank legal entities and GLEIF entities is data, not a link, and
+  their data contracts no longer list one.
 - **Messages name the product as configured.** The Events answers and the refusal when write-back corrections cannot be read take the name
   from `drishti.branding`. The Admin Health line for Events also answers `status`, `reasons` and `checkedAt`, and the approvals kept for
   "How this view was built" are bounded in bytes.

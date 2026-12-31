@@ -54,7 +54,7 @@ A legal entity from its LEI record: key facts, addresses, registration and renew
 | `NAME` | text | required |  | The entity's legal name (GLEIF entity.legalName). | `Apple Inc.` |  |
 | `OTHER_NAMES` | record list | optional |  | The entity's other names in GLEIF (otherNames, then transliteratedOtherNames), at most two, one element each: NAME and TYPE (previous legal name, trading or operating name, …). |  |  |
 | `LEGAL_FORM` | text | required |  | The entity's legal form, as the ISO 20275 entity legal form code's name (GLEIF legalForm), or the code itself (9999 and the like) when it has no name. | `For-Profit Corporation General Stock` |  |
-| `JURISDICTION` | id | optional |  | The jurisdiction the entity is registered in, as ISO 3166-2 (US-DE, CA-QC) when it is a subdivision; absent when it is the whole country (LEI_COUNTRY). | `US-CA` | `jurisdiction` |
+| `JURISDICTION` | id | optional |  | The jurisdiction the entity is registered in, as ISO 3166-2 (US-DE, CA-QC) when it is a subdivision; absent when it is the whole country (LEI_COUNTRY). | `US-CA` |  |
 | `LEI_COUNTRY` | id | required |  | The country of the entity's legal address, ISO 3166-1 alpha-2 (US, GB …): a country of the computed lei-country kind. | `US` | `lei-country` |
 | `COUNTRY_NAME` | text | required |  | The name of the legal address's country (LEI_COUNTRY), from the ISO 3166 list. | `United States of America (the)` |  |
 | `LEGAL_ADDRESS` | text | required |  | The entity's legal address on one line: street lines, postal code, city, region and country, as GLEIF gives them. | `C/O C T Corporation System, 330 N. Brand Blvd, Suite 700, 9…` |  |
@@ -136,14 +136,13 @@ A legal entity from its LEI record: key facts, addresses, registration and renew
 | `LICENCE` | text | required |  | The licence of the source (CC0 1.0). | `CC0 1.0 (GLEIF's terms: free of charge, no restriction; attribution appreciated)` |  |
 | `URL` | text | required |  | The LEI's record on search.gleif.org. | `https://search.gleif.org/#/record/HWUPKR0MPOU8FGXBT394` |  |
 
-**Links:** `JURISDICTION` → `jurisdiction`, `LEI_COUNTRY` → `lei-country`, `LEI_GROUP` → `lei-group`, `MAPPING_IDS` → `lei-mapping`, `US_COMPANY` → `us-company`.
+**Links:** `LEI_COUNTRY` → `lei-country`, `LEI_GROUP` → `lei-group`, `MAPPING_IDS` → `lei-mapping`, `US_COMPANY` → `us-company`.
 
 **Validation**
 
 - required: fields `LEI`, `NAME`, `LEGAL_FORM`, `LEI_COUNTRY`, `COUNTRY_NAME`, `LEGAL_ADDRESS`, `LEGAL_CITY`, `ENTITY_STATUS`, `REGISTRATION_STATUS`, `INITIAL_REGISTRATION`, `LAST_UPDATE`, `NEXT_RENEWAL`, `RENEWAL_LATE`, `MANAGING_LOU`, `LEI_GROUP`, `PROVENANCE`
 - unique: key `LEI`; per snapshot
 - pattern: field LEI; pattern ^[0-9A-Z]{18}[0-9]{2}$
-- link: field JURISDICTION; kind jurisdiction
 - link: field LEI_COUNTRY; kind lei-country
 - range: field BIC_COUNT; min 0
 - range: field ISIN_COUNT; min 0

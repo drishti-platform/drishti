@@ -40,9 +40,9 @@ An answer read into helpers: the index of a column by name, the rows, whether a 
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `res` | `{columns: Array&lt;{name: string}&gt;, rows: Array&lt;Array&lt;*&gt;&gt;, meta: Object}` |  |
+| `res` | `{columns: Array<{name: string}>, rows: Array<Array<*>>, meta: Object}` |  |
 
-Returns `{names: string[], rows: Array&lt;Array&lt;*&gt;&gt;, masked: Set&lt;string&gt;, at: function(string): number, isMasked: function(string): boolean, restricted: function(string): string}`.
+Returns `{names: string[], rows: Array<Array<*>>, masked: Set<string>, at: function(string): number, isMasked: function(string): boolean, restricted: function(string): string}`.
 
 ### `reportSeries(spec, res, other)`
 
@@ -54,7 +54,7 @@ The categories, series and values of a category chart: one series per measure, o
 | `res` | `Object` |  |
 | `[other]` | `string[]` | more measures (a combo's second axis) |
 
-Returns `{tb: Object, axis: string, cats: Array, labels: string[], series: Array&lt;{name: string, measure: string, values: Array}&gt;, seen: Map&lt;string, number&gt;}`.
+Returns `{tb: Object, axis: string, cats: Array, labels: string[], series: Array<{name: string, measure: string, values: Array}>, seen: Map<string, number>}`.
 
 ### `reportMarks(field, s, env)`
 
@@ -66,7 +66,7 @@ The marks of a chart in the order of its first axis (a click, a hover and the ke
 | `s` | `Object` | reportSeries' answer |
 | `env` | `ReportEnv` |  |
 
-Returns `{field: string, items: Array&lt;{value: *, label: string, text: string}&gt;, byName: function(string): Object}`.
+Returns `{field: string, items: Array<{value: *, label: string, text: string}>, byName: function(string): Object}`.
 
 ### `reportOption(spec, res, env)`
 
@@ -98,7 +98,7 @@ An axis in the theme's tokens.
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `t` | `Object&lt;string, string&gt;` |  |
+| `t` | `Object<string, string>` |  |
 
 Returns `Object`.
 
@@ -122,7 +122,7 @@ The line under a card's figure: the measure over the axis, no axes, an area unde
 | Parameter | Type | Meaning |
 |---|---|---|
 | `categories` | `Array` |  |
-| `values` | `Array&lt;number&gt;` |  |
+| `values` | `Array<number>` |  |
 | `colour` | `string` |  |
 
 Returns `Object`.
@@ -177,10 +177,10 @@ Returns `string`.
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `series` | `Array&lt;{values: Array&lt;number&gt;}&gt;` |  |
+| `series` | `Array<{values: Array<number>}>` |  |
 | `count` | `number` |  |
 
-Returns `Array&lt;Object&gt;`.
+Returns `Array<Object>`.
 
 ### `seriesColour(f, name, measure, env)`
 
@@ -306,7 +306,7 @@ Draws an option in a new box in the host: the box's class, words and attributes;
 |---|---|---|
 | `host` | `HTMLElement` |  |
 | `option` | `Object` |  |
-| `[o]` | `{cls: string, label: string, attrs: Object&lt;string, string&gt;, echarts: Object}` |  |
+| `[o]` | `{cls: string, label: string, attrs: Object<string, string>, echarts: Object}` |  |
 
 Returns `{dispose: function(): void, resize: function(): void}`.
 
@@ -357,7 +357,7 @@ The line under a card's figure.
 |---|---|---|
 | `el` | `HTMLElement` |  |
 | `categories` | `Array` |  |
-| `values` | `Array&lt;number&gt;` |  |
+| `values` | `Array<number>` |  |
 | `colour` | `string` |  |
 | `[o]` | `Object` | {echarts} |
 
@@ -383,7 +383,7 @@ An option a program gave (a Python visual's), made safe and readable: the keys t
 | Parameter | Type | Meaning |
 |---|---|---|
 | `option` | `Object` |  |
-| `t` | `Object&lt;string, string&gt;` | the theme tokens |
+| `t` | `Object<string, string>` | the theme tokens |
 
 Returns `Object`.
 
@@ -393,9 +393,9 @@ A measure's rows as bars: one bar per group (the groups joined by " / "), in the
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `res` | `{by: string[], rows: Array&lt;Array&lt;*&gt;&gt;, measure: string}` |  |
+| `res` | `{by: string[], rows: Array<Array<*>>, measure: string}` |  |
 | `title` | `string` |  |
-| `t` | `Object&lt;string, string&gt;` |  |
+| `t` | `Object<string, string>` |  |
 | `colour` | `string` |  |
 
 Returns `Object`.
@@ -406,7 +406,7 @@ The colours of a table chart: the tokens' palette, else the tones.
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `t` | `Object&lt;string, *&gt;` |  |
+| `t` | `Object<string, *>` |  |
 
 Returns `string[]`.
 
@@ -418,7 +418,7 @@ The option of a drawn table-chart model (the host's engine aggregates; this draw
 |---|---|---|
 | `model` | `Object` | {x, xLabel, xField, axis ('category'\|'time'\|'value'), horizontal, series: [{name, label, data, type, axis, fmt, others, sized}], others} |
 | `settings` | `Object` | {type, bars, percent, donut, labels, split, x: {gaps}} |
-| `t` | `Object&lt;string, *&gt;` | the tokens (link, accent, ok, neg, warn, bad, muted, ink, faint, border, surface, mono; palette) |
+| `t` | `Object<string, *>` | the tokens (link, accent, ok, neg, warn, bad, muted, ink, faint, border, surface, mono; palette) |
 | `o` | `{fmt: function(number, string): string, description: string}` | the value's words by its format, the chart's summary |
 
 Returns `Object`.
@@ -502,7 +502,7 @@ The host's adapter: how the report's page reads, formats and colours what a char
 
 | Name | Type | Meaning |
 |---|---|---|
-| `t` | `Object&lt;string, string&gt;` | the theme tokens (ink, muted, border, surface, surface-2, link, pos, neg, mono, accent-soft) |
+| `t` | `Object<string, string>` | the theme tokens (ink, muted, border, surface, surface-2, link, pos, neg, mono, accent-soft) |
 | `palette` | `string[]` | the series colours |
 | `fmt` | `function(*, string, boolean): string` | a value in a named format (null: the mask when masked, else a dash) |
 | `compact` | `function(number): string` | a value for an axis or a tight place |
@@ -512,5 +512,5 @@ The host's adapter: how the report's page reads, formats and colours what a char
 | `[selected]` | `{visual: string, values: Array}` | the report's selection |
 | `[interactive]` | `boolean` | true when marks can be clicked and brushed |
 | `[update]` | `boolean` | a live redraw (the chart is replaced in place) |
-| `[rolling]` | `Object&lt;string, Object&gt;` | where a live visual keeps its points |
+| `[rolling]` | `Object<string, Object>` | where a live visual keeps its points |
 | `[rollingKey]` | `string` | the name a live chart keeps its points under (default the visual's id) |

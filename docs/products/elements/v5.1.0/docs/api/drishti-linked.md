@@ -46,7 +46,7 @@ What a panel's `interact` says, resolved.
 |---|---|---|
 | `panel` | `Object` | a ViewModel panel ({id, kind, interact?, data?}) |
 
-Returns `?{joins: boolean, as: string, brush: ?string, by: string[], group: string, publishes: boolean, to: Object&lt;string, string&gt;, combine: string}`: to: the mode this panel's brush has on a named target (filter, highlight or none), else `as`; combine: 'single' (one brush in the group at a time) or 'all'; null: the view says nothing (the panel is not linked).
+Returns `?{joins: boolean, as: string, brush: ?string, by: string[], group: string, publishes: boolean, to: Object<string, string>, combine: string}`: to: the mode this panel's brush has on a named target (filter, highlight or none), else `as`; combine: 'single' (one brush in the group at a time) or 'all'; null: the view says nothing (the panel is not linked).
 
 ### `entryOf(panel, given)`
 
@@ -114,7 +114,7 @@ A pick of marks by fields: one value per field, or a list of such picks (several
 | Parameter | Type | Meaning |
 |---|---|---|
 | `by` | `string[]` |  |
-| `picks` | `Array&lt;Array&gt;` | each an array of one value per field of by |
+| `picks` | `Array<Array>` | each an array of one value per field of by |
 
 Returns `{kind: string, tree: Object}`.
 
@@ -145,7 +145,7 @@ The AND of trees (nulls left out), flattened; null when there is none.
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `trees` | `Array&lt;?Object&gt;` |  |
+| `trees` | `Array<?Object>` |  |
 
 Returns `?Object`.
 
@@ -178,9 +178,9 @@ The fields a tree names.
 | Parameter | Type | Meaning |
 |---|---|---|
 | `t` | `?Object` |  |
-| `[into]` | `Set&lt;string&gt;` |  |
+| `[into]` | `Set<string>` |  |
 
-Returns `Set&lt;string&gt;`.
+Returns `Set<string>`.
 
 ### `pruneTree(tree, refuse)`
 
@@ -218,7 +218,7 @@ The marks of an answer, normalised and frozen.
 |---|---|---|
 | `a` | `?Object` | an answer: the server's marks in `a.marks` (or the same names flat on `a`), and {version, historical, stale, liveOnly, asOfNotices?} on `a` |
 
-Returns `Readonly&lt;{version: ?{epoch: number, seq: number}, partial: boolean, cap: ?number, rowsSeen: ?number, cut: ?string, reason: ?string, why: ?string, order: ?string, thinned: boolean, thinnedIn: ?number, thinnedOut: ?number, method: ?string, rule: ?string, asOf: ?string, staleSince: ?number, count: ?number, highlighted: string[], historical: boolean, stale: boolean, liveOnly: boolean, notices: string[], quality: ?Object}&gt;`: quality: qualityOf(marks.quality).
+Returns `Readonly<{version: ?{epoch: number, seq: number}, partial: boolean, cap: ?number, rowsSeen: ?number, cut: ?string, reason: ?string, why: ?string, order: ?string, thinned: boolean, thinnedIn: ?number, thinnedOut: ?number, method: ?string, rule: ?string, asOf: ?string, staleSince: ?number, count: ?number, highlighted: string[], historical: boolean, stale: boolean, liveOnly: boolean, notices: string[], quality: ?Object}>`: quality: qualityOf(marks.quality).
 
 ### `qualityOf(q)`
 
@@ -228,7 +228,7 @@ The data-quality summary of an answer, normalised and frozen, or null when the a
 |---|---|---|
 | `q` | `?Object` | the server's `marks.quality` |
 
-Returns `?Readonly&lt;{state: ?string, warn: number, fail: number, notRun: number, held: boolean, runAt: ?string, holds: {id: ?string, reason: ?string, placedBy: ?string, placedAt: ?string, rule: ?string}[], issues: number, links: {issues: ?string, page: ?string}, columns: string[], columnWords: Object&lt;string, string&gt;}&gt;`.
+Returns `?Readonly<{state: ?string, warn: number, fail: number, notRun: number, held: boolean, runAt: ?string, holds: {id: ?string, reason: ?string, placedBy: ?string, placedAt: ?string, rule: ?string}[], issues: number, links: {issues: ?string, page: ?string}, columns: string[], columnWords: Object<string, string>}>`.
 
 ### `withMarks(marks, change)`
 
@@ -379,7 +379,7 @@ The one owner of the columns a page's panels show.
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `[o]` | `{limits: ?Object, reader: ?function(Object): Promise&lt;Object&gt;}` | limits: override of LIMITS; reader: ({entry, query, asOf, signal}) answers an entry (the host's adapter) |
+| `[o]` | `{limits: ?Object, reader: ?function(Object): Promise<Object>}` | limits: override of LIMITS; reader: ({entry, query, asOf, signal}) answers an entry (the host's adapter) |
 
 #### `PageFrame.declare(name, spec)`
 
@@ -400,7 +400,7 @@ The columns of an entry as far as the frame knows: from the table it holds, else
 |---|---|---|
 | `name` | `string` |  |
 
-Returns `?{names: Set&lt;string&gt;, masked: Set&lt;string&gt;}`.
+Returns `?{names: Set<string>, masked: Set<string>}`.
 
 #### `PageFrame.entry(name)`
 
@@ -592,7 +592,7 @@ Registers a panel.
 | Parameter | Type | Meaning |
 |---|---|---|
 | `panel` | `Object` | a ViewModel panel ({id, kind, interact?, asOf?, entry}) |
-| `[o]` | `{entry: ?string, view: ?Object, ask: ?function(Object): Promise&lt;Object&gt;, onAnswer: ?function(Object, Object): void}` | entry: only for a panel whose view carries none (the ViewModel's `PanelView.entry` wins: the painter never infers it); view: its FrameView; ask(request): the server's answer for this panel's figures; onAnswer(answer, request) |
+| `[o]` | `{entry: ?string, view: ?Object, ask: ?function(Object): Promise<Object>, onAnswer: ?function(Object, Object): void}` | entry: only for a panel whose view carries none (the ViewModel's `PanelView.entry` wins: the painter never infers it); view: its FrameView; ask(request): the server's answer for this panel's figures; onAnswer(answer, request) |
 
 Returns `?Object`: the panel's resolved mapping, or null when it is not linked.
 
@@ -656,7 +656,7 @@ The brushes of a group, by panel.
 |---|---|---|
 | `[group]` | `?string` |  |
 
-Returns `Object&lt;string, Object&gt;`.
+Returns `Object<string, Object>`.
 
 #### `LinkCoordinator.filterFor(id)`
 
@@ -760,7 +760,7 @@ Hears the moment every figure of a change has come back (or been dropped): one c
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `fn` | `function({change: ?Object, rows: ?number, counts: Object&lt;string, number&gt;}): void` | rows: the count the server gave for the first row-listing panel that gave one, as given (never a sum) |
+| `fn` | `function({change: ?Object, rows: ?number, counts: Object<string, number>}): void` | rows: the count the server gave for the first row-listing panel that gave one, as given (never a sum) |
 
 Returns `function(): void`: stops listening.
 
@@ -857,7 +857,7 @@ Returns `number`: how many panels will ask.
 
 Runs what is due now instead of waiting for the timer, and resolves when everything asked has been answered or dropped.
 
-Returns `Promise&lt;void&gt;`.
+Returns `Promise<void>`.
 
 #### `LinkCoordinator.dispose()`
 
@@ -977,6 +977,6 @@ A linked painter.
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `o` | `{live: ?function(): void, parts: ?Object, coordinator: Object, views: ?function(Object): ?Object, ask: ?function(Object): ?function(Object): Promise&lt;Object&gt;, now: ?function(): number, announce: ?function(string): void, strip: ?(boolean\|{host: ?Element, group: ?string}), labels: ?function(string): string, brush: ?boolean}` | strip: the chip strip: false for none, {host} for where it goes (default: the top of the panels' container; it exists only on a page whose panels say `interact`); labels(field): a field's label; brush: false turns the dragging and picking off; coordinator: a LinkCoordinator; views(panel): the panel's FrameView, when the host keeps one; ask(panel): the panel's request function (the server's figures) |
+| `o` | `{live: ?function(): void, parts: ?Object, coordinator: Object, views: ?function(Object): ?Object, ask: ?function(Object): ?function(Object): Promise<Object>, now: ?function(): number, announce: ?function(string): void, strip: ?(boolean\|{host: ?Element, group: ?string}), labels: ?function(string): string, brush: ?boolean}` | strip: the chip strip: false for none, {host} for where it goes (default: the top of the panels' container; it exists only on a page whose panels say `interact`); labels(field): a field's label; brush: false turns the dragging and picking off; coordinator: a LinkCoordinator; views(panel): the panel's FrameView, when the host keeps one; ask(panel): the panel's request function (the server's figures) |
 
 Returns `{coordinator: Object, panel: function(Object, Object): void, gone: function(string): void, pills: function(string): ?Object, dispose: function(): void}`.

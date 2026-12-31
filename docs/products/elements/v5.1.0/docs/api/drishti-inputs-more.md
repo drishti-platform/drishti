@@ -83,7 +83,7 @@ The value at a place on a track from 0 to 1, on its step.
 
 Returns `number`.
 
-### `MASK_SLOTS` : `Object&lt;string, RegExp&gt;`
+### `MASK_SLOTS` : `Object<string, RegExp>`
 
 The characters a mask accepts: 9 a digit, A a letter, * a letter or a digit; \ makes the next character a fixed mark.
 
@@ -95,7 +95,7 @@ A mask read once: each place a slot (with its test) or a fixed mark.
 |---|---|---|
 | `mask` | `string` | for example "9999-99-99", "AA-999999", "(999) 999-9999" |
 
-Returns `Array&lt;{slot: boolean, test?: RegExp, ch: string}&gt;`.
+Returns `Array<{slot: boolean, test?: RegExp, ch: string}>`.
 
 ### `applyMask(mask, typed, o)`
 
@@ -164,7 +164,7 @@ Tags added to a list by the rules: a duplicate (in any case) is refused, past ma
 | `adding` | `string[]` |  |
 | `[o]` | `{max?: number, unique?: boolean, check?: function(string): (string\|boolean\|null), caseSensitive?: boolean}` | check: a reason in words to refuse, or nothing to accept; unique defaults to true |
 
-Returns `{tags: string[], added: string[], refused: Array&lt;{tag: string, why: string}&gt;}`: why: duplicate, max or the check's words.
+Returns `{tags: string[], added: string[], refused: Array<{tag: string, why: string}>}`: why: duplicate, max or the check's words.
 
 ### class `WizardModel`
 
@@ -174,7 +174,7 @@ The steps of a wizard and where a person may go: the steps before the current on
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `steps` | `Array&lt;{id: string, optional?: boolean, disabled?: boolean}&gt;` |  |
+| `steps` | `Array<{id: string, optional?: boolean, disabled?: boolean}>` |  |
 | `[o]` | `{linear?: boolean, value?: string}` | linear defaults to true |
 
 #### `WizardModel.current()`
@@ -245,7 +245,7 @@ Returns `string[]`.
 
 Each step's state for drawing: current, done, open (may be gone to) or locked.
 
-Returns `Array&lt;{id: string, state: ('current'\|'done'\|'open'\|'locked'), optional: boolean, disabled: boolean}&gt;`.
+Returns `Array<{id: string, state: ('current'\|'done'\|'open'\|'locked'), optional: boolean, disabled: boolean}>`.
 
 ## drishti_number-input.js
 
@@ -296,7 +296,7 @@ Returns `?string`.
 
 Why the value is not valid, for a surrounding form, or null when it is.
 
-Returns `?{flags: Object&lt;string, boolean&gt;, message: string, anchor: HTMLElement}`.
+Returns `?{flags: Object<string, boolean>, message: string, anchor: HTMLElement}`.
 
 #### `NumberInput.setDisabled(off)`
 
@@ -349,7 +349,7 @@ Sets the value (kept within the bounds and on the step; a range's ends put in or
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `v` | `(number\|string\|Array&lt;(number\|string)&gt;)` |  |
+| `v` | `(number\|string\|Array<(number\|string)>)` |  |
 
 Returns `void`.
 
@@ -436,7 +436,7 @@ Returns `?string`.
 
 Why the value is not valid, for a surrounding form, or null when it is.
 
-Returns `?{flags: Object&lt;string, boolean&gt;, message: string, anchor: HTMLElement}`.
+Returns `?{flags: Object<string, boolean>, message: string, anchor: HTMLElement}`.
 
 #### `MaskedInput.setDisabled(off)`
 
@@ -524,7 +524,7 @@ Returns `?FormData`.
 
 Why the value is not valid, for a surrounding form, or null when it is.
 
-Returns `?{flags: Object&lt;string, boolean&gt;, message: string, anchor: HTMLElement}`.
+Returns `?{flags: Object<string, boolean>, message: string, anchor: HTMLElement}`.
 
 #### `TagsInput.setDisabled(off)`
 
@@ -637,7 +637,7 @@ A wizard. Events: step {value, previous}, refused {value, reason}, finish {value
 
 Goes to the next step once the current step's check passes.
 
-Returns `Promise&lt;boolean&gt;`: whether it moved.
+Returns `Promise<boolean>`: whether it moved.
 
 #### `Wizard.back()`
 
@@ -653,13 +653,13 @@ Goes to a step: back to any step before, forward (linear) only past done steps, 
 |---|---|---|
 | `id` | `string` |  |
 
-Returns `Promise&lt;boolean&gt;`: whether it moved.
+Returns `Promise<boolean>`: whether it moved.
 
 #### `Wizard.finish()`
 
 Finishes: the current step's check, then every step that is not optional must be done; the event finish.
 
-Returns `Promise&lt;boolean&gt;`: whether it finished.
+Returns `Promise<boolean>`: whether it finished.
 
 #### `Wizard.getValue()`
 
@@ -780,7 +780,7 @@ Returns `void`.
 | `[prefix]` | `string` | before the digits of the value shown |
 | `[suffix]` | `string` | after them (" bp", "%") |
 | `[format]` | `function(number): string` | how a value is written (wins over decimals, prefix and suffix) |
-| `[ticks]` | `Array&lt;(number\|{value: number, label: string})&gt;` | marks under the track with their words |
+| `[ticks]` | `Array<(number\|{value: number, label: string})>` | marks under the track with their words |
 | `[showValue=true]` | `boolean` | the value written beside the label |
 | `[help]` | `string` | what the slider is for, said after its name (aria-description) |
 | `[disabled=false]` | `boolean` | the thumbs are off and left out of the tab order |
@@ -792,7 +792,7 @@ Returns `void`.
 |---|---|---|
 | `[label]` | `string` | what the tags are, for a screen reader ("Tags") |
 | `[value]` | `string[]` | the starting tags |
-| `[suggestions]` | `Array&lt;(string\|{value: string, label: string, detail: string})&gt;` | words offered as the person types (any word may still be added unless only is set) |
+| `[suggestions]` | `Array<(string\|{value: string, label: string, detail: string})>` | words offered as the person types (any word may still be added unless only is set) |
 | `[only=false]` | `boolean` | only the suggestions may be added |
 | `[max]` | `number` | the most tags |
 | `[unique=true]` | `boolean` | a tag that is already there (in any case) is refused |
@@ -812,7 +812,7 @@ Returns `void`.
 | `id` | `string` |  |
 | `label` | `string` | the step's name, in the list and as the panel's heading |
 | `[content]` | `(string\|Node\|function(): (string\|Node))` | the step's content; a function is called the first time the step opens |
-| `[check]` | `function(): (string\|boolean\|null\|Promise&lt;(string\|boolean\|null)&gt;)` | asked on Next and Finish: words to refuse (or false), nothing or true to go on |
+| `[check]` | `function(): (string\|boolean\|null\|Promise<(string\|boolean\|null)>)` | asked on Next and Finish: words to refuse (or false), nothing or true to go on |
 | `[optional=false]` | `boolean` | Finish does not wait for it |
 | `[disabled=false]` | `boolean` | skipped |
 

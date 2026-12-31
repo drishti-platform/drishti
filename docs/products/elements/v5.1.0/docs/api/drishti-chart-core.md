@@ -53,7 +53,7 @@ Returns `?KindDef`.
 
 The registered kinds in the order they were registered: name, label and family.
 
-Returns `Array&lt;{name: string, label: string, family: string, cartesian: boolean}&gt;`.
+Returns `Array<{name: string, label: string, family: string, cartesian: boolean}>`.
 
 ### `checkSpec(spec)`
 
@@ -63,7 +63,7 @@ A spec's problems, each with its path: an unknown kind, a missing field, a condi
 |---|---|---|
 | `spec` | `Object` |  |
 
-Returns `Array&lt;{path: string, message: string}&gt;`.
+Returns `Array<{path: string, message: string}>`.
 
 ### `normalizeSpec(spec)`
 
@@ -140,7 +140,7 @@ The sum of a field over rows grouped by keys (a wide table from long rows): {key
 | `key` | `function(Object): string` |  |
 | `field` | `string` |  |
 
-Returns `Map&lt;string, number&gt;`.
+Returns `Map<string, number>`.
 
 ### `bin(values, o)`
 
@@ -151,7 +151,7 @@ The bins of a histogram: equal widths over the values' range (or the extent give
 | `values` | `number[]` |  |
 | `[o]` | `{bins: number, extent: number[]}` | bins default 20 (Sturges' rule when "auto") |
 
-Returns `Array&lt;{x0: number, x1: number, count: number}&gt;`.
+Returns `Array<{x0: number, x1: number, count: number}>`.
 
 ### `quantile(sorted, p)`
 
@@ -180,7 +180,7 @@ The class breaks of a quantile scale: classes - 1 breaks, each the value at its 
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `values` | `Array&lt;?number&gt;` | null: no data |
+| `values` | `Array<?number>` | null: no data |
 | `[classes=5]` | `number` |  |
 
 Returns `{breaks: number[], min: ?number, max: ?number}`.
@@ -228,7 +228,7 @@ The chart's theme: drishti-core's visualTheme (tokens, palette, tones, ramps) an
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `[o]` | `{element: Element, theme: string, density: string, tokens: Object&lt;string, string&gt;}` | as visualTheme's |
+| `[o]` | `{element: Element, theme: string, density: string, tokens: Object<string, string>}` | as visualTheme's |
 
 Returns `ChartTheme`.
 
@@ -352,7 +352,7 @@ The helper series that draws a series' bounds, over its points.
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `p` | `{name: string, colour: string, horizontal: boolean, xs: Array&lt;*&gt;, bounds: Array&lt;{low: ?number, high: ?number}&gt;, values: Array&lt;?number&gt;, given: string[]}` | xs: each point's place on the category or time axis (an index for categories), values: its value, given: which bounds the data has ('low', 'high') |
+| `p` | `{name: string, colour: string, horizontal: boolean, xs: Array<*>, bounds: Array<{low: ?number, high: ?number}>, values: Array<?number>, given: string[]}` | xs: each point's place on the category or time axis (an index for categories), values: its value, given: which bounds the data has ('low', 'high') |
 
 Returns `Object`: an ECharts custom series.
 
@@ -431,7 +431,7 @@ The series a spec draws over x: a list of fields (wide rows), one series per mem
 | `spec` | `Object` |  |
 | `rows` | `Object[]` |  |
 
-Returns `Array&lt;{name: string, field: string, test: ?function(Object): boolean, def: Object}&gt;`.
+Returns `Array<{name: string, field: string, test: ?function(Object): boolean, def: Object}>`.
 
 ### `annotationMarks(spec, rows, th, o)`
 
@@ -576,7 +576,7 @@ The values of a track by member: its values, or its field read from the first ro
 | `keyField` | `string` | the field of the track's axis (x or y) |
 | `keys` | `string[]` | the axis's members, in order |
 
-Returns `Array&lt;*&gt;`: one value per member (null where none).
+Returns `Array<*>`: one value per member (null where none).
 
 ### `trackColour(t, vals, th)`
 
@@ -585,10 +585,10 @@ How a track's (or category cells') values are coloured: a function of a value to
 | Parameter | Type | Meaning |
 |---|---|---|
 | `t` | `HeatTrack` |  |
-| `vals` | `Array&lt;*&gt;` |  |
+| `vals` | `Array<*>` |  |
 | `th` | `Object` | the chart theme |
 
-Returns `{colour: function(*): ?string, category: boolean, keys: Array&lt;{name: string, colour: string, style: string}&gt;}`.
+Returns `{colour: function(*): ?string, category: boolean, keys: Array<{name: string, colour: string, style: string}>}`.
 
 ### `categoryCells(spec, rows, th)`
 
@@ -600,7 +600,7 @@ Category cells: the heatmap's cells coloured by a category (spec.value.type 'cat
 | `rows` | `Object[]` |  |
 | `th` | `Object` |  |
 
-Returns `{colour: function(*): ?string, keys: Array&lt;{name: string, colour: string, style: string}&gt;, codes: string[]}`: codes: the categories in order (a cell's number is its index).
+Returns `{colour: function(*): ?string, keys: Array<{name: string, colour: string, style: string}>, codes: string[]}`: codes: the categories in order (a cell's number is its index).
 
 ### `addTracks(option, spec, rows, axes, env, table)`
 
@@ -615,7 +615,7 @@ Adds a heatmap's tracks to its option: the heatmap's grid keeps index 0 (its axe
 | `env` | `Object` | {theme, fmt} |
 | `table` | `{columns: Array, rows: Array}` | the data table (rows by y member) |
 
-Returns `Array&lt;{name: string, colour: string, style: string}&gt;`: the legend's keys of the category tracks.
+Returns `Array<{name: string, colour: string, style: string}>`: the legend's keys of the category tracks.
 
 ## drishti_chart-overlays.js
 
@@ -625,7 +625,7 @@ The segment a value falls in (by from and to, the segments in order), or -1.
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `segs` | `Array&lt;{from: number, to: number}&gt;` |  |
+| `segs` | `Array<{from: number, to: number}>` |  |
 | `v` | `number` |  |
 
 Returns `number`.
@@ -641,7 +641,7 @@ Adds a scatter's segments, top labels and surface to its option (in place); the 
 | `rows` | `Object[]` |  |
 | `env` | `Object` | {theme, fmt} |
 
-Returns `Array&lt;{name: string, colour: string, style: string}&gt;`: legend keys it adds (none today).
+Returns `Array<{name: string, colour: string, style: string}>`: legend keys it adds (none today).
 
 ## drishti_chart-frames.js
 
@@ -654,7 +654,7 @@ The frames of a field: the values given, or the field's distinct values (numbers
 | `rows` | `Object[]` |  |
 | `frames` | `ChartFrames` |  |
 
-Returns `Array&lt;*&gt;`.
+Returns `Array<*>`.
 
 ### `frameRows(rows, frames, values, index)`
 
@@ -664,7 +664,7 @@ The rows drawn at a frame: the frame's own (mode only) or every frame's up to it
 |---|---|---|
 | `rows` | `Object[]` |  |
 | `frames` | `ChartFrames` |  |
-| `values` | `Array&lt;*&gt;` | the frames in order |
+| `values` | `Array<*>` | the frames in order |
 | `index` | `number` | the frame's index |
 
 Returns `Object[]`.
@@ -697,7 +697,7 @@ Sets the frames (a new spec or new rows); keeps the frame shown when it is still
 | Parameter | Type | Meaning |
 |---|---|---|
 | `frames` | `ChartFrames` |  |
-| `values` | `Array&lt;*&gt;` |  |
+| `values` | `Array<*>` |  |
 
 Returns `number`: the index shown.
 
@@ -755,7 +755,7 @@ The data table: a caption (the chart's description), the columns' headings and e
 | Parameter | Type | Meaning |
 |---|---|---|
 | `doc` | `Document` |  |
-| `table` | `{columns: Array&lt;{header: string, format: *}&gt;, rows: Array&lt;Array&lt;*&gt;&gt;}` |  |
+| `table` | `{columns: Array<{header: string, format: *}>, rows: Array<Array<*>>}` |  |
 | `caption` | `string` |  |
 | `[o]` | `{limit: number}` | limit: the most rows drawn (default 2,000; the CSV has every row) |
 
@@ -768,8 +768,8 @@ The legend's entries: buttons that hide and show their series (aria-pressed), or
 | Parameter | Type | Meaning |
 |---|---|---|
 | `doc` | `Document` |  |
-| `entries` | `Array&lt;{name: string, colour: string, style: string}&gt;` |  |
-| `o` | `{toggles: boolean, hidden: Set&lt;string&gt;, onToggle: function(string): void}` |  |
+| `entries` | `Array<{name: string, colour: string, style: string}>` |  |
+| `o` | `{toggles: boolean, hidden: Set<string>, onToggle: function(string): void}` |  |
 
 Returns `HTMLElement`.
 
@@ -780,7 +780,7 @@ Marks the selected rows' marks: an outline over each (a cartesian chart), or the
 | Parameter | Type | Meaning |
 |---|---|---|
 | `option` | `Object` | the engine's option (changed in place) |
-| `ids` | `Set&lt;string&gt;` | the selected row ids |
+| `ids` | `Set<string>` | the selected row ids |
 | `th` | `Object` | the chart theme |
 
 Returns `number`: how many marks are marked.
@@ -833,7 +833,7 @@ The rectangle brush: a drag on a plot draws a rectangle and, when the mouse is l
 | `engine` | `Object` | the chart's engine instance |
 | `active` | `function(): boolean` | whether the chart brushes now |
 | `look` | `{fill: string, stroke: string}` | the rectangle's fill and edge |
-| `onBrush` | `function({x: Array&lt;number&gt;, y: Array&lt;number&gt;}): void` | given {x: [low, high], y: [low, high]} in the axes' values |
+| `onBrush` | `function({x: Array<number>, y: Array<number>}): void` | given {x: [low, high], y: [low, high]} in the axes' values |
 
 Returns `function(): void`: clears the rectangle.
 
@@ -844,7 +844,7 @@ The marks of an option inside a rectangle of axis values: the row ids of every p
 | Parameter | Type | Meaning |
 |---|---|---|
 | `option` | `Object` | the engine's option (its series' items carry ids) |
-| `box` | `{x: Array&lt;number&gt;, y: Array&lt;number&gt;}` |  |
+| `box` | `{x: Array<number>, y: Array<number>}` |  |
 
 Returns `string[]`.
 
@@ -905,9 +905,9 @@ A table's fields and rows as values: each column's type from its cells, numbers 
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `table` | `{columns: string[], rows: Array&lt;Array&lt;*&gt;&gt;}` | the headings and each row's cells (text as shown, or numbers) |
+| `table` | `{columns: string[], rows: Array<Array<*>>}` | the headings and each row's cells (text as shown, or numbers) |
 
-Returns `{fields: Array&lt;{name: string, type: ('number'\|'date'\|'text')}&gt;, rows: Object[]}`.
+Returns `{fields: Array<{name: string, type: ('number'\|'date'\|'text')}>, rows: Object[]}`.
 
 ### `tableChartSpec(table, choice)`
 
@@ -915,7 +915,7 @@ The chart spec of a table and the reader's choice: what goes across (x), the ser
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `table` | `{columns: string[], rows: Array&lt;Array&lt;*&gt;&gt;, title: string}` |  |
+| `table` | `{columns: string[], rows: Array<Array<*>>, title: string}` |  |
 | `[choice]` | `{kind: string, x: string, series: string[]}` |  |
 
 Returns `{spec: Object, fields: Object[], choice: {kind: string, x: string, series: string[]}}`.
@@ -929,14 +929,14 @@ A table opened as a chart: the dialog, its settings and drishti-chart's card. ne
 | Parameter | Type | Meaning |
 |---|---|---|
 | `root` | `(Element\|ShadowRoot)` | where the dialog goes (the view's root, so its sheets style it) |
-| `table` | `{columns: string[], rows: Array&lt;Array&lt;*&gt;&gt;, title: string}` |  |
+| `table` | `{columns: string[], rows: Array<Array<*>>, title: string}` |  |
 | `[o]` | `{opener: HTMLElement, chart: Object, choice: Object, onClose: function(): void}` | opener: gets the focus back; chart: the chart's own options (ChartOptions); choice: the kind, x and series to start with |
 
 #### `TableChart.open()`
 
 Shows the dialog with the chart drawn.
 
-Returns `Promise&lt;TableChart&gt;`: once the chart is drawn.
+Returns `Promise<TableChart>`: once the chart is drawn.
 
 #### `TableChart.choose(choice)`
 
@@ -946,7 +946,7 @@ Draws another choice (kind, x, series).
 |---|---|---|
 | `choice` | `{kind: string, x: string, series: string[]}` |  |
 
-Returns `Promise&lt;void&gt;`.
+Returns `Promise<void>`.
 
 #### `TableChart.shut()`
 
@@ -961,7 +961,7 @@ Opens a table as a chart in a dialog inside root.
 | Parameter | Type | Meaning |
 |---|---|---|
 | `root` | `(Element\|ShadowRoot)` |  |
-| `table` | `{columns: string[], rows: Array&lt;Array&lt;*&gt;&gt;, title: string}` |  |
+| `table` | `{columns: string[], rows: Array<Array<*>>, title: string}` |  |
 | `[o]` | `Object` | TableChart's options |
 
 Returns `TableChart`.
@@ -1001,13 +1001,13 @@ Replaces the spec (the studio's kind rail does; a page may too) and draws it.
 | `spec` | `Object` |  |
 | `[o]` | `{draw: boolean}` | draw default true |
 
-Returns `Promise&lt;void&gt;`.
+Returns `Promise<void>`.
 
 #### `Chart.draw()`
 
 Draws the chart again from its rows (after a theme, density, data or selection change; live updates come here throttled).
 
-Returns `Promise&lt;void&gt;\|void`: a promise when the kind first loads an engine of its own (trace3d: ECharts GL).
+Returns `Promise<void>\|void`: a promise when the kind first loads an engine of its own (trace3d: ECharts GL).
 
 #### `Chart.setNotices(list)`
 
@@ -1015,7 +1015,7 @@ Sets the notices under the title: [{id, text, tone}] (tone ok is good). The slot
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `list` | `Array&lt;{id: string, text: string, tone: ?string}&gt;` |  |
+| `list` | `Array<{id: string, text: string, tone: ?string}>` |  |
 
 Returns `void`.
 
@@ -1099,7 +1099,7 @@ Explains a mark through the hook, in the side sheet (the grid's drawing of an Ex
 |---|---|---|
 | `ctx` | `Object` | a mark's context (markContext) |
 
-Returns `Promise&lt;*&gt;`.
+Returns `Promise<*>`.
 
 #### `Chart.toggleTable(open)`
 
@@ -1189,7 +1189,7 @@ Applies a transaction by row id (the spec's id field): rows added, updated (merg
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `tx` | `{add: Object[], update: Object[], remove: Array&lt;(string\|Object)&gt;}` |  |
+| `tx` | `{add: Object[], update: Object[], remove: Array<(string\|Object)>}` |  |
 
 Returns `{added: number, updated: number, removed: number}`.
 
@@ -1296,7 +1296,7 @@ One chart per member of a field (small multiples): the spec's rows split by the 
 | `by` | `string` | the field to split by |
 | `[o]` | `FacetOptions` |  |
 
-Returns `{charts: Chart[], members: string[], ready: Promise&lt;void&gt;, destroy: function(): void}`.
+Returns `{charts: Chart[], members: string[], ready: Promise<void>, destroy: function(): void}`.
 
 ## drishti_topics.js
 
@@ -1395,7 +1395,7 @@ A chart's frames.
 | Name | Type | Meaning |
 |---|---|---|
 | `field` | `string` | the field each row's frame is read from |
-| `[values]` | `Array&lt;*&gt;` | the frames in order (default: the field's values, numbers ascending, else text order) |
+| `[values]` | `Array<*>` | the frames in order (default: the field's values, numbers ascending, else text order) |
 | `[at]` | `*` | the frame shown first (default: the first) |
 | `[play=true]` | `boolean` | offer Play |
 | `[interval=900]` | `number` | milliseconds between frames while playing |
@@ -1423,7 +1423,7 @@ A series' interval: the fields holding its bounds.
 | `[height=160]` | `number` | each panel's drawing height |
 | `[chart]` | `ChartOptionsLike` | options for each Chart (explain, link, echarts ...) |
 
-### `ChartOptionsLike` : `Object&lt;string, *&gt;`
+### `ChartOptionsLike` : `Object<string, *>`
 
 ### `ScaleOptions` : `Object`
 
@@ -1456,13 +1456,13 @@ What a kind builds.
 | Name | Type | Meaning |
 |---|---|---|
 | `option` | `Object` | the drawing engine's option (ECharts) |
-| `table` | `{columns: Array&lt;{header: string, format: *}&gt;, rows: Array&lt;Array&lt;*&gt;&gt;}` | the data table and the CSV |
-| `legend` | `Array&lt;{name: string, colour: string, style: string}&gt;` | the entries (style: line, dash, box, dot) |
+| `table` | `{columns: Array<{header: string, format: *}>, rows: Array<Array<*>>}` | the data table and the CSV |
+| `legend` | `Array<{name: string, colour: string, style: string}>` | the entries (style: line, dash, box, dot) |
 | `summary` | `string` | one line a screen reader reads ("Line chart, 3 series, 250 points, from 2025-11-11 to 2026-11-06") |
 | `[badge]` | `Object` | a status the card shows beside its title ({tone, text}: the backtest's zone) |
 | `[notes]` | `string[]` | words about what the kind did not draw, and why (a bound on a stacked series) |
 
-### `ChartAxis` : `(string\|{field: string, type: ('value'\|'category'\|'time'\|'log'\|'temporal'\|'quantitative'\|'nominal'\|'ordinal'), title: string, format: (string\|import('../../drishti-values/src/drishti_index.js').NumberOptions), domain: Array&lt;(number\|string\|null)&gt;, labels: boolean, order: string[], scale: string, min: number, max: number, tones: Object&lt;string, string&gt;, legend: Array&lt;{name: string, value: (string\|number\|boolean\|null)}&gt;})`
+### `ChartAxis` : `(string\|{field: string, type: ('value'\|'category'\|'time'\|'log'\|'temporal'\|'quantitative'\|'nominal'\|'ordinal'), title: string, format: (string\|import('../../drishti-values/src/drishti_index.js').NumberOptions), domain: Array<(number\|string\|null)>, labels: boolean, order: string[], scale: string, min: number, max: number, tones: Object<string, string>, legend: Array<{name: string, value: (string\|number\|boolean\|null)}>})`
 
 An axis or a channel of a spec (x, y, value, size, colour, category, z, axes): a field's name, or the field with how it is drawn.
 
@@ -1524,15 +1524,15 @@ What a chart draws: one engine-neutral spec. The keys every kind reads, then the
 | `[orient]` | `('vertical'\|'horizontal')` |  |
 | `[horizontal]` | `boolean` | bars across (the same as orient horizontal) |
 | `[sort]` | `(string\|boolean)` | the categories' order: asc, desc, by value (value-desc); false: as given |
-| `[marks]` | `Array&lt;{when: string, field: string, as: string, tone: string, name: string}&gt;` | points that match a condition over the row's fields |
-| `[colourWhen]` | `Array&lt;{when: string, tone: string}&gt;` | bars or points coloured by a condition |
-| `[annotations]` | `Array&lt;{type: ('line'\|'band'\|'point'\|'text'), axis: ('x'\|'y'), value: (string\|number\|boolean\|null), from: (string\|number\|boolean\|null), to: (string\|number\|boolean\|null), text: string, label: string, tone: string}&gt;` |  |
+| `[marks]` | `Array<{when: string, field: string, as: string, tone: string, name: string}>` | points that match a condition over the row's fields |
+| `[colourWhen]` | `Array<{when: string, tone: string}>` | bars or points coloured by a condition |
+| `[annotations]` | `Array<{type: ('line'\|'band'\|'point'\|'text'), axis: ('x'\|'y'), value: (string\|number\|boolean\|null), from: (string\|number\|boolean\|null), to: (string\|number\|boolean\|null), text: string, label: string, tone: string}>` |  |
 | `[legend]` | `('bottom'\|'top'\|'right'\|'none'\|false)` |  |
-| `[zoom]` | `(boolean\|{window: Array&lt;(number\|string)&gt;})` | zoom, and the window shown at the start ([start, end]) |
+| `[zoom]` | `(boolean\|{window: Array<(number\|string)>})` | zoom, and the window shown at the start ([start, end]) |
 | `[onClick]` | `('explain'\|'select'\|'none')` |  |
-| `[export]` | `Array&lt;('png'\|'svg'\|'csv'\|'spec')&gt;` |  |
+| `[export]` | `Array<('png'\|'svg'\|'csv'\|'spec')>` |  |
 | `[a11y]` | `{table: boolean}` | the data table beside the drawing |
-| `[tracks]` | `Array&lt;{axis: ('x'\|'y'), title: string, field: string, values: Object&lt;string, (string\|number\|boolean\|null)&gt;, tones: ?Object&lt;string, string&gt;}&gt;` | heatmap: strips of cells along an axis |
+| `[tracks]` | `Array<{axis: ('x'\|'y'), title: string, field: string, values: Object<string, (string\|number\|boolean\|null)>, tones: ?Object<string, string>}>` | heatmap: strips of cells along an axis |
 | `[trackSize]` | `number` | heatmap: a track's height in pixels |
 | `[brush]` | `('rect'\|{type: 'rect'})` | a rectangle that selects points (a scatter) |
 | `[frames]` | `{field: string, play: boolean, interval: number, mode: ('only'\|'upto'), label: string}` | steps a field of the rows with a slider and Play |
@@ -1564,7 +1564,7 @@ What a chart draws: one engine-neutral spec. The keys every kind reads, then the
 | `[top]` | `number` | pie: the slices kept, the rest in Others (default 12) |
 | `[min]` | `number` | gauge: the dial's start |
 | `[max]` | `number` | gauge: the dial's end; radar: the spokes' end |
-| `[bands]` | `Array&lt;{name: string, from: number, to: number, tone: string}&gt;` | gauge: stretches of the dial; lollipop: stretches of the axis |
+| `[bands]` | `Array<{name: string, from: number, to: number, tone: string}>` | gauge: stretches of the dial; lollipop: stretches of the axis |
 | `[levels]` | `string[]` | treemap: the fields, outermost first |
 | `[source]` | `string` | sankey: the field of a flow's start |
 | `[target]` | `string` | sankey: the field of a flow's end |
@@ -1579,14 +1579,14 @@ What a chart draws: one engine-neutral spec. The keys every kind reads, then the
 | `[fallback]` | `('flat'\|'table')` | 3D trace: what is drawn where three dimensions cannot be |
 | `[selected]` | `string[]` | 3D trace: the ids drawn larger |
 | `[gl]` | `boolean` | 3D trace: force the drawing on or off |
-| `[segments]` | `(Array&lt;{name: string, from: number, to: number}&gt;\|{values: string[], tones: Object&lt;string, string&gt;})` | segmented: the named parts of the axis |
-| `[thresholds]` | `Array&lt;{value: number, label: string, tone: string}&gt;` | segmented: lines across the value axis |
+| `[segments]` | `(Array<{name: string, from: number, to: number}>\|{values: string[], tones: Object<string, string>})` | segmented: the named parts of the axis |
+| `[thresholds]` | `Array<{value: number, label: string, tone: string}>` | segmented: lines across the value axis |
 | `[labelTop]` | `{field: string, n: number}` | segmented: the top n points labelled by a field |
 | `[surface]` | `{cell: number[], field: string}` | segmented: a surface of values under the points |
 | `[place]` | `string` | map: the field holding the place's code |
 | `[level]` | `string` | map: the level drawn (world, or a country's ISO alpha-3) |
 | `[drill]` | `string` | map: what a double-click opens (regions) |
-| `[metrics]` | `Array&lt;{field: string, title: string, format: (string\|import('../../drishti-values/src/drishti_index.js').NumberOptions)}&gt;` | map: the figures a reader can switch between |
+| `[metrics]` | `Array<{field: string, title: string, format: (string\|import('../../drishti-values/src/drishti_index.js').NumberOptions)}>` | map: the figures a reader can switch between |
 | `[bubbles]` | `(string\|{field: string, lon: string, lat: string, label: string, title: string})` | map: bubbles sized by a field (at a place, or at lon and lat) |
 | `[flows]` | `{from: string, to: string, value: string, title: string, rows: Object[]}` | map: lines between two places sized by a figure |
 | `[disclaimer]` | `(boolean\|string)` | map: the words on borders (true: the standard words) |
@@ -1599,11 +1599,11 @@ The chart's theme: a VisualTheme (drishti-core) with the chart's sizes.
 | Name | Type | Meaning |
 |---|---|---|
 | `dark` | `boolean` | true when the page's theme is dark |
-| `tokens` | `Object&lt;string, string&gt;` | the token values by name without --d- (ink, muted, link ...) |
+| `tokens` | `Object<string, string>` | the token values by name without --d- (ink, muted, link ...) |
 | `palette` | `string[]` | the categorical colours, in order |
 | `density` | `string` | the density the sizes below belong to |
 | `size` | `{font: number, pad: number, symbol: number, line: number, title: number}` | the text, padding, point, line and title sizes in pixels at this density |
-| `tones` | `Object&lt;string, string&gt;` | good, bad, warn, accent, link, pos, neg, muted, faint, ink |
+| `tones` | `Object<string, string>` | good, bad, warn, accent, link, pos, neg, muted, faint, ink |
 | `sequential` | `string[]` | five colours from faint to strong |
 | `diverging` | `string[]` | five colours, negative to positive through the ground |
 | `nodata` | `string` | the colour of a place or cell with no figure |
@@ -1616,10 +1616,10 @@ A track of a heatmap: a strip of cells on one axis's members.
 |---|---|---|
 | `[axis='x']` | `('x'\|'y')` | x: a strip above the heatmap per column; y: a strip at its right per row |
 | `title` | `string` | the track's name (its label and its column in the data table) |
-| `[values]` | `Object&lt;string, *&gt;` | the value of each member (the member as text) |
+| `[values]` | `Object<string, *>` | the value of each member (the member as text) |
 | `[field]` | `string` | else the value of a member is this field of the first row of that member |
 | `[type]` | `('category'\|'value')` | default: value when every value is a number |
-| `[tones]` | `Object&lt;string, string&gt;` | a category's tone (good, bad, warn, accent, link, muted ...) or colour |
+| `[tones]` | `Object<string, string>` | a category's tone (good, bad, warn, accent, link, muted ...) or colour |
 | `[scale='sequential']` | `('sequential'\|'diverging')` | a number's ramp |
 | `[mid=0]` | `number` | the middle of a diverging ramp |
 | `[min]` | `number` | the ramp's low end (default: the smallest value) |
@@ -1633,15 +1633,15 @@ The options of a chart (the spec says what to draw; these say how it lives in it
 |---|---|---|
 | `[mode='card']` | `('card'\|'studio')` | 'card' is the chart alone; 'studio' adds the choosing of kind and fields |
 | `[density='compact']` | `('comfortable'\|'compact'\|'terminal')` | how tight the text, points and padding are |
-| `[explain]` | `function(Object): Promise&lt;*&gt;` | the Explain hook (the grid's): a mark's context ({kind, title, series, field, value, category, rows, ids}) to an ExplainResult, words or an element |
+| `[explain]` | `function(Object): Promise<*>` | the Explain hook (the grid's): a mark's context ({kind, title, series, field, value, category, rows, ids}) to an ExplainResult, words or an element |
 | `[link]` | `{channel: string, bus: Object}` | linked selection: the bus (default drishti-core's) and the channel a grid shares; also coordinator (a drishti-linked LinkCoordinator: the selection then goes to its selectIds, channel = group) and id (the chart's panel id on it) |
-| `[fetch]` | `function(string): Promise&lt;Object&gt;` | reads a spec's data.source (default: fetch, same origin, JSON) |
+| `[fetch]` | `function(string): Promise<Object>` | reads a spec's data.source (default: fetch, same origin, JSON) |
 | `[echarts]` | `Object` | the engine (default window.echarts) |
 | `[mapsBase]` | `string` | the folder of the map shapes (default: vendor/echarts/maps/ beside the elements folder the core bundle was loaded from; else required) |
-| `[placeData]` | `function(string): Promise&lt;Object[]&gt;` | a map's rows of a level (a country's ISO alpha-3) when it is drilled |
-| `[samples]` | `Object&lt;string, import('./drishti_chart-spec.js').ChartSpec&gt;` | the studio's spec of each kind |
+| `[placeData]` | `function(string): Promise<Object[]>` | a map's rows of a level (a country's ISO alpha-3) when it is drilled |
+| `[samples]` | `Object<string, import('./drishti_chart-spec.js').ChartSpec>` | the studio's spec of each kind |
 | `[mapMode='ranking']` | `('ranking'\|'table')` | a map's mode (A or B) |
 | `[download]` | `function(string, (string\|Blob), string): void` | where exports go (default: a download) |
 | `[height]` | `number` | the drawing's height in pixels (default 300; a map 440) |
 | `[asOf]` | `string` | the data's date, for the status line |
-| `[notices]` | `Array&lt;{id: string, text: string, tone: ?string}&gt;` | facts about the whole chart ("partial data"), one status line under the title; each is announced once (tone ok is good); setNotices changes them |
+| `[notices]` | `Array<{id: string, text: string, tone: ?string}>` | facts about the whole chart ("partial data"), one status line under the title; each is announced once (tone ok is good); setNotices changes them |

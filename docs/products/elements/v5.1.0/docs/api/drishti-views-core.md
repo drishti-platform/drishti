@@ -53,9 +53,9 @@ The words for a message name, with {name} filled in from vars.
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `messages` | `Object&lt;string, string&gt;` | the host's messages over MESSAGES |
+| `messages` | `Object<string, string>` | the host's messages over MESSAGES |
 | `key` | `string` |  |
-| `[vars]` | `Object&lt;string, *&gt;` |  |
+| `[vars]` | `Object<string, *>` |  |
 
 Returns `string`.
 
@@ -329,7 +329,7 @@ A panel's draw hints as column places: {index: how} from {header label: how}.
 | `place` | `?Object` | the panel's layout.place entry |
 | `columns` | `string[]` | the table's header labels |
 
-Returns `Object&lt;number, string&gt;`.
+Returns `Object<number, string>`.
 
 ## drishti_views-patch.js
 
@@ -424,7 +424,7 @@ A new ViewModel (or address) for the same container.
 |---|---|---|
 | `source` | `*` |  |
 
-Returns `Promise&lt;ViewHandle&gt;`.
+Returns `Promise<ViewHandle>`.
 
 #### `ViewHandle.patch(frame)`
 
@@ -485,7 +485,7 @@ Fires a trigger on a mark of a panel as a click does (a row, a bar, a point, a s
 | `[values]` | `Object` | a form's submitted values (event.&lt;field&gt; in its effects) |
 | `[checked=false]` | `boolean` | the values were checked already (the form drawn by the painter checks them as the reader submits) |
 
-Returns `Promise&lt;{effects: Object[], problems: Object[], state: Object&lt;string, *&gt;}&gt;`: effects as run; problems: RCH-5001 for a panel, trigger or mark the screen does not have (nothing runs).
+Returns `Promise<{effects: Object[], problems: Object[], state: Object<string, *>}>`: effects as run; problems: RCH-5001 for a panel, trigger or mark the screen does not have (nothing runs).
 
 #### `ViewHandle.change(control, value)`
 
@@ -496,7 +496,7 @@ A control's change (contract 1.2): the control takes the value and its change ef
 | `control` | `string` | the control's id |
 | `value` | `*` | the new value (a list for a multi-select) |
 
-Returns `Promise&lt;{effects: Object[], problems: Object[], state: Object&lt;string, *&gt;}&gt;`.
+Returns `Promise<{effects: Object[], problems: Object[], state: Object<string, *>}>`.
 
 #### `ViewHandle.setSelection(id, keys, extra)`
 
@@ -520,7 +520,7 @@ The answer to a form the host posted (contract 1.5, FormAnswer {outcome, problem
 | `ans` | `Object` | the FormAnswer |
 | `[where]` | `Object` | {panel, trigger, mark} |
 
-Returns `Promise&lt;{effects: Object[], problems: Object[], state: Object&lt;string, *&gt;, outcome: string}&gt;`.
+Returns `Promise<{effects: Object[], problems: Object[], state: Object<string, *>, outcome: string}>`.
 
 #### `ViewHandle.openOverlay(id)`
 
@@ -530,7 +530,7 @@ Opens an overlay (contract 1.5; the effect {do: open, overlay}): a dialog or a d
 |---|---|---|
 | `id` | `string` |  |
 
-Returns `Promise&lt;boolean&gt;`: whether it is open.
+Returns `Promise<boolean>`: whether it is open.
 
 #### `ViewHandle.closeOverlay(id)`
 
@@ -540,7 +540,7 @@ Closes an overlay (the effect {do: close, overlay?}); with none named, the one o
 |---|---|---|
 | `[id]` | `string` |  |
 
-Returns `Promise&lt;boolean&gt;`: whether one was closed.
+Returns `Promise<boolean>`: whether one was closed.
 
 #### `ViewHandle.markCard(spec)`
 
@@ -548,9 +548,9 @@ Opens the card of a mark (contract 1.6 `tooltip`, `drill-to`): a bottom sheet on
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `spec` | `{id?: string, title: string, mark?: Object, anchor?: Object, sheet?: boolean, ask?: function(Object): Promise&lt;Object&gt;, panels?: Object[], drill?: Object, onFilter?: function(Object): *, onAction?: function(Object): *}` |  |
+| `spec` | `{id?: string, title: string, mark?: Object, anchor?: Object, sheet?: boolean, ask?: function(Object): Promise<Object>, panels?: Object[], drill?: Object, onFilter?: function(Object): *, onAction?: function(Object): *}` |  |
 
-Returns `Promise&lt;{el: HTMLElement, close: function(string=): void}&gt;`.
+Returns `Promise<{el: HTMLElement, close: function(string=): void}>`.
 
 #### `ViewHandle.starMenu(button, spec)`
 
@@ -561,7 +561,7 @@ Opens (or closes) the star menu of a page's bookmarks under a button.
 | `button` | `HTMLElement` |  |
 | `spec` | `Object` |  |
 
-Returns `Promise&lt;void&gt;`.
+Returns `Promise<void>`.
 
 #### `ViewHandle.runHost(action, withArgs, where)`
 
@@ -573,7 +573,7 @@ Hands a host effect to the host (options.host.run and the `host` event) as an ef
 | `[withArgs]` | `Object` |  |
 | `[where]` | `Object` |  |
 
-Returns `Promise&lt;void&gt;`.
+Returns `Promise<void>`.
 
 #### `ViewHandle.controlQuery()`
 
@@ -585,7 +585,7 @@ Returns `string`.
 
 Paint times and counts: firstPaintMs, readyMs, paints, patches applied, ignored and dropped, lastApplyMs.
 
-Returns `Object&lt;string, number&gt;`.
+Returns `Object<string, number>`.
 
 #### `ViewHandle.addDatasets(defs)`
 
@@ -692,13 +692,13 @@ Returns `*`: its value (null when empty or unknown).
 
 Every state's value.
 
-Returns `Object&lt;string, *&gt;`: id to value, the empty ones left out.
+Returns `Object<string, *>`: id to value, the empty ones left out.
 
 #### `StateStore.request()`
 
 The state.&lt;id&gt; parameters of the next bind.
 
-Returns `Object&lt;string, ?string&gt;`: without the prefix (an empty value is not carried).
+Returns `Object<string, ?string>`: without the prefix (an empty value is not carried).
 
 #### `StateStore.readers(ids)`
 
@@ -865,7 +865,7 @@ Where each problem the host answered belongs in the form: a rule's message at th
 | `panel` | `Object` |  |
 | `problems` | `Object[]` |  |
 
-Returns `Object&lt;string, string&gt;`: field id to message.
+Returns `Object<string, string>`: field id to message.
 
 ### `disabledWords(ctx, b, why)`
 
@@ -1060,7 +1060,7 @@ Aggregates values by a view's aggregation name.
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `values` | `Array&lt;*&gt;` |  |
+| `values` | `Array<*>` |  |
 | `name` | `string` |  |
 
 Returns `*`.
@@ -1105,7 +1105,7 @@ The fields of rows given without any: every own key of the first 50 rows, in ord
 |---|---|---|
 | `rows` | `Object[]` |  |
 
-Returns `Array&lt;{name: string, type: string}&gt;`.
+Returns `Array<{name: string, type: string}>`.
 
 ### `derive(rows, q)`
 
@@ -1114,7 +1114,7 @@ A derived read (docs/VIEWS.md, datasets): the rows grouped by x (and by), each m
 | Parameter | Type | Meaning |
 |---|---|---|
 | `rows` | `Object[]` |  |
-| `q` | `{x: ?string, by: ?string, y: Array&lt;{field: string, agg: ?string}&gt;, limit: number}` | also split (a field whose values stay apart) and carry (the fields the server wrote per mark, kept from the first member of a group) |
+| `q` | `{x: ?string, by: ?string, y: Array<{field: string, agg: ?string}>, limit: number}` | also split (a field whose values stay apart) and carry (the fields the server wrote per mark, kept from the first member of a group) |
 
 Returns `Object[]`.
 
@@ -1155,13 +1155,13 @@ Returns `?Object`.
 
 Every row held or read (a source by address is read up to READ_LIMIT rows, a page at a time).
 
-Returns `Promise&lt;Object[]&gt;`.
+Returns `Promise<Object[]>`.
 
 #### `Dataset.source()`
 
 The rows as a source: an array (rows held) or a drishti-data DataSource (by address, or one the page handed).
 
-Returns `Promise&lt;(Object[]\|Object)&gt;`.
+Returns `Promise<(Object[]\|Object)>`.
 
 #### `Dataset.on(fn)`
 
@@ -1192,7 +1192,7 @@ The datasets of a view, by name (made when the view is drawn; nothing is read un
 | `vm` | `Object` | the ViewModel |
 | `env` | `Object` | see Dataset |
 
-Returns `Map&lt;string, Dataset&gt;`.
+Returns `Map<string, Dataset>`.
 
 ## drishti_aggregate.js
 
@@ -1295,7 +1295,7 @@ Draws every control's holder in its place (the frames exist), then fills them wi
 | Parameter | Type | Meaning |
 |---|---|---|
 | `screen` | `Object` | the view's Screen (its header element) |
-| `frames` | `Map&lt;string, Object&gt;` | the panels' frames |
+| `frames` | `Map<string, Object>` | the panels' frames |
 | `[focus]` | `string` | the control that had the focus before a full paint: it gets it back |
 
 Returns `?HTMLElement`: the side bar, when a control is placed there (the caller lays it out beside the panels).
@@ -1358,9 +1358,9 @@ The control values a host gives: a query text ("legs=2&ctl.when=2026-01-01..") o
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `given` | `(string\|Object&lt;string, *&gt;)` |  |
+| `given` | `(string\|Object<string, *>)` |  |
 
-Returns `Object&lt;string, string&gt;`.
+Returns `Object<string, string>`.
 
 ### `controlQuery(values, ids)`
 
@@ -1368,7 +1368,7 @@ The query text of control values (ctl.&lt;id&gt;=&lt;value&gt;&...), commas and 
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `values` | `Object&lt;string, string&gt;` |  |
+| `values` | `Object<string, string>` |  |
 | `[ids]` | `string[]` | these, in this order (default every value) |
 
 Returns `string`.
@@ -1453,7 +1453,7 @@ More options for drishti-events' connect. auth and headers carry the page's cred
 | Name | Type | Meaning |
 |---|---|---|
 | `[auth]` | `(string\|function(): *)` | a token, or a function that gives one |
-| `[headers]` | `Object&lt;string, string&gt;` | headers of the connection |
+| `[headers]` | `Object<string, string>` | headers of the connection |
 | `[namespace]` | `string` | the namespace of the topics |
 | `[share]` | `boolean` | share one connection between the page's views |
 
@@ -1474,10 +1474,10 @@ More options for drishti-events' connect. auth and headers carry the page's cred
 |---|---|---|
 | `[shadow=true]` | `boolean` | draw inside a shadow root (false: into the element itself, styled by the page's sheets) |
 | `[sheets]` | `CSSStyleSheet[]` | the host styles the view: these constructable sheets (Elements' tokens and the painter's and libraries' rules, as the host builds them) are adopted by the view's shadow root, or without one by the root the element is in (a host's shadow root or the document), and the painter links no stylesheet of its own or of a library: a host page whose style-src refuses links works |
-| `[engine]` | `function(): Promise&lt;Object&gt;` | loads the chart engine (ECharts) the host's way (its Trusted Types policy); default: the painter loads the vendored engine the first time a view has a chart (drishti-core's loadScript of drishti-chart's scripts) |
+| `[engine]` | `function(): Promise<Object>` | loads the chart engine (ECharts) the host's way (its Trusted Types policy); default: the painter loads the vendored engine the first time a view has a chart (drishti-core's loadScript of drishti-chart's scripts) |
 | `[tableTools]` | `{filters: boolean, chart: boolean, tree: boolean, menus: boolean}` | tree: a table whose rows have children is drawn as drishti-tree's table tree (the tree grid with the grid's column menus, or the org chart; a switch, a filter box that keeps the matching rows and their ancestors); menus: a menu on each column heading of a table (sort, hide, pin); filters: a funnel on each column heading of a table (its values with counts, Select all, a search, a condition on a number column such as "&gt; 1m"), filters that combine across columns; chart: Chart any table (a table's rows as shown, or a grid's range, opened as a chart in a dialog beside it: drishti-chart's openTableChart) |
 | `[density]` | `('comfortable'\|'compact'\|'terminal')` | the density of the view (default: the page's) |
-| `[messages]` | `Object&lt;string, string&gt;` | the painter's own words, over the bundled English ones |
+| `[messages]` | `Object<string, string>` | the painter's own words, over the bundled English ones |
 | `[header='full']` | `('full'\|'strip'\|'none')` | how much of the header is drawn |
 | `[panels]` | `string[]` | draw only these panel ids |
 | `[validate='warn']` | `('off'\|'warn'\|'refuse')` | warn: paint and report the issues; refuse: do not paint an invalid view |
@@ -1485,19 +1485,19 @@ More options for drishti-events' connect. auth and headers carry the page's cred
 | `[liveMinMs]` | `number` | the live redraw rule for frames pushed with handle.patch (live frames and the streaming ops): at most one paint per this many ms, always the newest values (Drishti.pace); unset: a paint in the next animation frame, as before |
 | `[keys=false]` | `boolean` | the view's function keys answer the keyboard (inside the view) |
 | `[links]` | `{href: function(Object): ?string, resolveView: function(Object): *, pivot: ?function(string): ?string, help: ?function(Object): ?string, sutra: ?function(string, string, ?Object): ?string}` | href: an address for a Link (else a link is a button that raises the link event); resolveView: a ViewModel, an address or a promise of either for a Link, painted in place with a back step Host hooks in the same object: pivot(source) answers an address, and a table that names its pivot source ({data.pivot.source}) draws a Pivot button to it; sutra(name, version, ref) answers an address, and a provenance "Layout" field "Sutra &lt;name&gt; v&lt;N&gt;" draws the Sutra as a link to it; connector(name, ref) answers an address, and a provenance "Source" field "&lt;connector&gt;[, gen N]" draws the connector's name as a link to it |
-| `[fetch]` | `function(string, Object): Promise&lt;Response&gt;` | the host's fetch, for a view given by its address |
+| `[fetch]` | `function(string, Object): Promise<Response>` | the host's fetch, for a view given by its address |
 | `[headingLevel=2]` | `number` | the level of the view's title (1 to 5); panels are one below it, sections and groups one more, never past 6 |
 | `[panelLevel]` | `number` | the level of every panel's title (2 to 6), for a host page whose own outline puts panels below its sections (a title h1, panels h3): a group's title (and a section's heading) then sits one level above its panels and the panels inside an untitled group or a section stay at this level, a titled group nests as ever (default: panels one below the title, a group nests one deeper) |
 | `[label]` | `string` | the region's accessible name (default: the title) |
 | `[locale]` | `string` | how times are printed (default: the page's) |
-| `[libraries]` | `Object&lt;string, Object&gt;` | the libraries a kind draws with, given by the host (drishti-chart, drishti-graph); else the ones on the page, else loaded by drishti-core's loader the first time a view has such a panel |
-| `[geo]` | `(function(): Promise&lt;Object&gt;\|boolean)` | the map helper of map panels (world, region, find, option, codeOf): by default drishti-chart's geo part (loaded the first time a view has a map, with the vendored Natural Earth shapes); a host's own function overrides it; false: no maps (a map panel says so in words) |
+| `[libraries]` | `Object<string, Object>` | the libraries a kind draws with, given by the host (drishti-chart, drishti-graph); else the ones on the page, else loaded by drishti-core's loader the first time a view has such a panel |
+| `[geo]` | `(function(): Promise<Object>\|boolean)` | the map helper of map panels (world, region, find, option, codeOf): by default drishti-chart's geo part (loaded the first time a view has a map, with the vendored Natural Earth shapes); a host's own function overrides it; false: no maps (a map panel says so in words) |
 | `[mapsBase]` | `string` | the folder of the map shapes for the default helper (default: the static root's vendor/echarts/maps/) |
-| `[gl]` | `function(): Promise&lt;void&gt;` | loads the 3D engine for a surface's 3D view |
+| `[gl]` | `function(): Promise<void>` | loads the 3D engine for a surface's 3D view |
 | `[host]` | `{notify: ?function(Object, Object): void, run: ?function(Object, Object): void, bind: ?function(Object): *}` | the host's hooks for the screen's state and effects (contract 1.2). notify(effect, where) shows a notify effect {do, text, tone}; run(effect, where) runs a host effect {do, action, with} (Elements never runs one); bind({state, params}) is the next bind after a click wrote state: state is every value as text (null: cleared, its default stands), params the same as state.&lt;id&gt; request parameters; it answers the new ViewModel (or a promise of one), of which only the panels the changed states' reads name are drawn again (req.panels names them, null for the whole view: a host may ask its server for only those). Without bind the values are kept and nothing is drawn again (a control's change re-reads a view given by its address). where is {panel, trigger, mark}. |
 | `[overlay]` | `function(string, {state: Object, params: Object}): (Array\|Object\|Promise)` | contract 1.5: binds an overlay when it opens: the host asks its server for the overlay's panels (a bind request that names `overlay=&lt;id&gt;` with the state) and answers them (an array of PanelViews, or an object with `panels`); without it the overlay is drawn from the panels the ViewModel holds. host.post({panel, trigger, values}) posts a form (the host sends it with its own sign-in) and answers the FormAnswer; host.file(file, {accept, field, panel}) keeps a file a `file` field was given and answers its handle (text); the painter never uploads one |
 | `[rdp]` | `function({table: string, query?: Object, base?: string}, {asOf: *}): Object` | the page's source of a Data Protocol table for a dataset `{rdp: {table, query?, base?}}`: makes the drishti-data rdpSource (the view's as-of value is given while it reads the past); drishti-views imports nothing of drishti-data. Without it such a dataset's panels say so |
 | `[asOf]` | `(boolean\|Object)` | the view follows an as-of control: true (the page's shared bus) or a bus (or {bus}) that carries asof.changed; a past value marks the view historical (dv-historical, a banner line, the historical event) and, when it says actionsDisabled, refuses what writes (the blocked event); handle.past is the state (set(on, {value, actionsDisabled}) by hand). A ViewModel with historical: true starts so |
 | `[live]` | `import('./drishti_views-live.js').LiveOptions` | the view's live stream over drishti-events (subscribed after the first paint) |
 | `[linked]` | `{panel: function(Object, Object): void, gone: function(string): void}` | a linked painter (drishti-linked's linkedPainter): the view calls panel(frame, panel) each time it draws a panel and gone(id) when the panel leaves; it registers the panel with the page's coordinator and draws the panel's marks. This library never imports drishti-linked |
-| `[controls]` | `(string\|Object&lt;string, (string\|number\|boolean\|null\|string[]\|number[])&gt;\|boolean)` | the view's controls (ViewModel.controls) are drawn by the painter with drishti-inputs' components (in the bar under the title line, a side bar or a panel's header); a query text ("legs=2&ctl.when=2026-01-01..") or an object gives the values the reader had set (sent with every bind and added to a view's address); false: none drawn (the host draws its own and calls change()). A pick runs the control's change effects, then the host's bind with every value the reader set (ctl.&lt;id&gt;); without bind, a view given by its address is read again with them. The control-change event {control, value, values, query} tells the host first. |
+| `[controls]` | `(string\|Object<string, (string\|number\|boolean\|null\|string[]\|number[])>\|boolean)` | the view's controls (ViewModel.controls) are drawn by the painter with drishti-inputs' components (in the bar under the title line, a side bar or a panel's header); a query text ("legs=2&ctl.when=2026-01-01..") or an object gives the values the reader had set (sent with every bind and added to a view's address); false: none drawn (the host draws its own and calls change()). A pick runs the control's change effects, then the host's bind with every value the reader set (ctl.&lt;id&gt;); without bind, a view given by its address is read again with them. The control-change event {control, value, values, query} tells the host first. |

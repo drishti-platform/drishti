@@ -53,7 +53,7 @@ Returns `void`.
 
 Asks the server about the value now (an answer to an older value that arrives later is dropped).
 
-Returns `Promise&lt;void&gt;`.
+Returns `Promise<void>`.
 
 #### `WhatIf.getValue()`
 
@@ -179,7 +179,7 @@ Returns `?FilterField`.
 
 The chips: each filtered field and its words.
 
-Returns `Array&lt;{id: string, label: string, text: string}&gt;`.
+Returns `Array<{id: string, label: string, text: string}>`.
 
 #### `FilterModelBar.set(id, filter)`
 
@@ -265,7 +265,7 @@ Opens a field's editor under an anchor.
 | `id` | `string` |  |
 | `[anchor]` | `Element` |  |
 
-Returns `Promise&lt;void&gt;`.
+Returns `Promise<void>`.
 
 #### `FilterBar.getValue()`
 
@@ -306,8 +306,8 @@ A field the bar may filter.
 | `id` | `string` | the column id the model uses |
 | `[label]` | `string` |  |
 | `[type='set']` | `('set'\|'number'\|'text'\|'date'\|'list')` | list: a list attribute (contains / any of / all of) |
-| `[options]` | `Array&lt;(string\|{value: string, label: string})&gt;` | a set's members (strings or {value, label}) |
-| `[members]` | `function(string): (Promise&lt;Array&gt;\|Array)` | a set's members from a server, by search text |
+| `[options]` | `Array<(string\|{value: string, label: string})>` | a set's members (strings or {value, label}) |
+| `[members]` | `function(string): (Promise<Array>\|Array)` | a set's members from a server, by search text |
 
 ### `FilterBarValue` : `Object`
 
@@ -315,7 +315,7 @@ What the bar holds and emits: the filter model (a column id to its filter) and t
 
 | Name | Type | Meaning |
 |---|---|---|
-| `model` | `Object&lt;string, import('../../drishti-values/src/drishti_index.js').ColumnFilter&gt;` |  |
+| `model` | `Object<string, import('../../drishti-values/src/drishti_index.js').ColumnFilter>` |  |
 | `quickFilter` | `string` |  |
 
 ### `FilterBarOptions` : `Object`
@@ -323,7 +323,7 @@ What the bar holds and emits: the filter model (a column id to its filter) and t
 | Name | Type | Meaning |
 |---|---|---|
 | `fields` | `FilterField[]` | the fields that can be filtered, each with its id, label and type |
-| `[model]` | `Object&lt;string, import('../../drishti-values/src/drishti_index.js').ColumnFilter&gt;` | the filters at the start |
+| `[model]` | `Object<string, import('../../drishti-values/src/drishti_index.js').ColumnFilter>` | the filters at the start |
 | `[bus]` | `import('../../drishti-kernel/src/drishti_index.js').EventBus` | the drishti-core EventBus it emits on (default: the page's shared bus) |
 | `[coordinator]` | `Object` | a drishti-linked LinkCoordinator (its setFilterModel, channel = group, instead of the bus) |
 | `[channel]` | `string` | the filter channel's name (default 'default'); the topic is 'ui.filter.&lt;channel&gt;' (filterTopic) |
@@ -368,6 +368,6 @@ What the bar holds and emits: the filter model (a column id to its filter) and t
 | `[step=1]` | `number` |  |
 | `[value]` | `(number\|number[])` | the starting value (range: [low, high]) |
 | `[format]` | `function(number): string` | how a figure is written ("+25 bp") |
-| `[call]` | `function((number\|number[])): Promise&lt;*&gt;` | the question to the server for a value: its answer is shown by describe |
+| `[call]` | `function((number\|number[])): Promise<*>` | the question to the server for a value: its answer is shown by describe |
 | `[describe]` | `function(*): string` | the answer in words ("VaR 99% 1d: 12.4m, +1.1m") |
 | `[debounce=300]` | `number` | milliseconds of rest before the call |

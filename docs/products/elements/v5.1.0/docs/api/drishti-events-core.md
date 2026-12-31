@@ -87,7 +87,7 @@ Hears every message matching the pattern (as EventBus.on).
 | Parameter | Type | Meaning |
 |---|---|---|
 | `pattern` | `string` | 'prices.*.USDCAD', 'prices.&gt;', '$events.state' |
-| `fn` | `function(Message&lt;*&gt;): void` |  |
+| `fn` | `function(Message<*>): void` |  |
 | `[options]` | `SubscribeOptions` |  |
 
 Returns `function(): void`: stops it.
@@ -99,7 +99,7 @@ The same as on, as an object with state, statistics and helpers (a feed for a gr
 | Parameter | Type | Meaning |
 |---|---|---|
 | `pattern` | `string` |  |
-| `[fn]` | `function(Message&lt;*&gt;): void` |  |
+| `[fn]` | `function(Message<*>): void` |  |
 | `[options]` | `SubscribeOptions` |  |
 
 Returns `Subscription`.
@@ -111,9 +111,9 @@ The next message matching the pattern.
 | Parameter | Type | Meaning |
 |---|---|---|
 | `pattern` | `string` |  |
-| `[options]` | `{timeoutMs: number, signal: AbortSignal, where: function(Message&lt;*&gt;): boolean, scope: string}` |  |
+| `[options]` | `{timeoutMs: number, signal: AbortSignal, where: function(Message<*>): boolean, scope: string}` |  |
 
-Returns `Promise&lt;Message&lt;*&gt;&gt;`.
+Returns `Promise<Message<*>>`.
 
 #### `Events.off(pattern, fn)`
 
@@ -122,7 +122,7 @@ Stops one listener, every listener of a pattern, or (with nothing) every listene
 | Parameter | Type | Meaning |
 |---|---|---|
 | `[pattern]` | `string` |  |
-| `[fn]` | `function(Message&lt;*&gt;): void` |  |
+| `[fn]` | `function(Message<*>): void` |  |
 
 Returns `void`.
 
@@ -135,7 +135,7 @@ Messages as an async iterator: for await (const m of events.stream('prices.&gt;'
 | `pattern` | `string` |  |
 | `[options]` | `SubscribeOptions` |  |
 
-Returns `AsyncIterable&lt;Message&lt;*&gt;&gt;`.
+Returns `AsyncIterable<Message<*>>`.
 
 #### `Events.publish(topic, data, options)`
 
@@ -147,7 +147,7 @@ Publishes; resolves when delivered (the page: at once; a server: when it acknowl
 | `data` | `*` | any JSON value |
 | `[options]` | `PublishOptions` |  |
 
-Returns `Promise&lt;Receipt&gt;`.
+Returns `Promise<Receipt>`.
 
 #### `Events.request(topic, data, options)`
 
@@ -159,7 +159,7 @@ Sends and waits for the one answer; rejects with a TimeoutError after timeoutMs 
 | `data` | `*` |  |
 | `[options]` | `RequestOptions` |  |
 
-Returns `Promise&lt;Message&lt;*&gt;&gt;`.
+Returns `Promise<Message<*>>`.
 
 #### `Events.reply(topic, fn)`
 
@@ -168,7 +168,7 @@ Answers requests on a topic or pattern in the page and the tabs (what the functi
 | Parameter | Type | Meaning |
 |---|---|---|
 | `topic` | `string` |  |
-| `fn` | `function(Message&lt;*&gt;): (*\|Promise&lt;*&gt;)` |  |
+| `fn` | `function(Message<*>): (*\|Promise<*>)` |  |
 
 Returns `function(): void`: stops answering.
 
@@ -179,7 +179,7 @@ A typed handle on a topic or pattern: ticks.on(fn), ticks.publish(data), ticks.r
 | Parameter | Type | Meaning |
 |---|---|---|
 | `name` | `string` |  |
-| `[o]` | `{kind: string, validate: function(*, Message&lt;*&gt;): (boolean\|string), scope: string}` |  |
+| `[o]` | `{kind: string, validate: function(*, Message<*>): (boolean\|string), scope: string}` |  |
 
 Returns `Topic`.
 
@@ -190,7 +190,7 @@ Registers the check of a kind: a message of that kind whose data fails it is dro
 | Parameter | Type | Meaning |
 |---|---|---|
 | `kind` | `string` |  |
-| `validate` | `function(*, Message&lt;*&gt;): (boolean\|string)` | true, or words |
+| `validate` | `function(*, Message<*>): (boolean\|string)` | true, or words |
 
 Returns `void`.
 
@@ -210,19 +210,19 @@ Returns `void`.
 
 Sends what the queue holds now (it is sent on its own when the connection opens).
 
-Returns `Promise&lt;number&gt;`: how many were sent.
+Returns `Promise<number>`: how many were sent.
 
 #### `Events.clearOutbox()`
 
 Empties the queue: what waits is not sent.
 
-Returns `Promise&lt;number&gt;`: how many were dropped.
+Returns `Promise<number>`: how many were dropped.
 
 #### `Events.signOut()`
 
 The person signs out: the queue is emptied, the positions in streams are forgotten and the other tabs are told to do the same.
 
-Returns `Promise&lt;void&gt;`.
+Returns `Promise<void>`.
 
 #### `Events.metrics()`
 
@@ -239,7 +239,7 @@ Opens the events inspector (its own file, loaded now with drishti-grid): into an
 | `[el]` | `HTMLElement` |  |
 | `[o]` | `{refreshMs: number}` |  |
 
-Returns `Promise&lt;Object&gt;`: the Inspector.
+Returns `Promise<Object>`: the Inspector.
 
 #### `Events.explain(query)`
 
@@ -275,7 +275,7 @@ As Events.on, in this scope.
 | Parameter | Type | Meaning |
 |---|---|---|
 | `pattern` | `string` |  |
-| `fn` | `function(Message&lt;*&gt;): void` |  |
+| `fn` | `function(Message<*>): void` |  |
 | `[options]` | `SubscribeOptions` |  |
 
 Returns `function(): void`.
@@ -287,7 +287,7 @@ As Events.subscribe, in this scope.
 | Parameter | Type | Meaning |
 |---|---|---|
 | `pattern` | `string` |  |
-| `[fn]` | `function(Message&lt;*&gt;): void` |  |
+| `[fn]` | `function(Message<*>): void` |  |
 | `[options]` | `SubscribeOptions` |  |
 
 Returns `Subscription`.
@@ -301,7 +301,7 @@ As Events.once, in this scope.
 | `pattern` | `string` |  |
 | `[options]` | `Object` |  |
 
-Returns `Promise&lt;Message&lt;*&gt;&gt;`.
+Returns `Promise<Message<*>>`.
 
 #### `ScopedEvents.off(pattern, fn)`
 
@@ -324,7 +324,7 @@ As Events.publish, to this scope.
 | `data` | `*` |  |
 | `[options]` | `PublishOptions` |  |
 
-Returns `Promise&lt;Receipt&gt;`.
+Returns `Promise<Receipt>`.
 
 #### `ScopedEvents.request(topic, data, options)`
 
@@ -336,7 +336,7 @@ As Events.request, in this scope.
 | `data` | `*` |  |
 | `[options]` | `RequestOptions` |  |
 
-Returns `Promise&lt;Message&lt;*&gt;&gt;`.
+Returns `Promise<Message<*>>`.
 
 #### `ScopedEvents.reply(topic, fn)`
 
@@ -345,7 +345,7 @@ As Events.reply.
 | Parameter | Type | Meaning |
 |---|---|---|
 | `topic` | `string` |  |
-| `fn` | `function(Message&lt;*&gt;): *` |  |
+| `fn` | `function(Message<*>): *` |  |
 
 Returns `function(): void`.
 
@@ -358,7 +358,7 @@ As Events.stream, in this scope.
 | `pattern` | `string` |  |
 | `[options]` | `SubscribeOptions` |  |
 
-Returns `AsyncIterable&lt;Message&lt;*&gt;&gt;`.
+Returns `AsyncIterable<Message<*>>`.
 
 #### `ScopedEvents.topic(name, o)`
 
@@ -389,7 +389,7 @@ Hears this topic's messages.
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `fn` | `function(Message&lt;T&gt;): void` |  |
+| `fn` | `function(Message<T>): void` |  |
 | `[options]` | `SubscribeOptions` |  |
 
 Returns `function(): void`.
@@ -400,7 +400,7 @@ A subscription to this topic.
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `[fn]` | `function(Message&lt;T&gt;): void` |  |
+| `[fn]` | `function(Message<T>): void` |  |
 | `[options]` | `SubscribeOptions` |  |
 
 Returns `Subscription`.
@@ -413,7 +413,7 @@ The next message.
 |---|---|---|
 | `[options]` | `Object` |  |
 
-Returns `Promise&lt;Message&lt;T&gt;&gt;`.
+Returns `Promise<Message<T>>`.
 
 #### `Topic.publish(data, options)`
 
@@ -424,7 +424,7 @@ Publishes data of this topic's kind (options.topic names the topic when the hand
 | `data` | `T` |  |
 | `[options]` | `PublishOptions` |  |
 
-Returns `Promise&lt;Receipt&gt;`.
+Returns `Promise<Receipt>`.
 
 #### `Topic.request(data, options)`
 
@@ -435,7 +435,7 @@ Asks on this topic.
 | `data` | `T` |  |
 | `[options]` | `RequestOptions` |  |
 
-Returns `Promise&lt;Message&lt;*&gt;&gt;`.
+Returns `Promise<Message<*>>`.
 
 #### `Topic.stream(options)`
 
@@ -445,7 +445,7 @@ This topic's messages as an async iterator.
 |---|---|---|
 | `[options]` | `SubscribeOptions` |  |
 
-Returns `AsyncIterable&lt;Message&lt;T&gt;&gt;`.
+Returns `AsyncIterable<Message<T>>`.
 
 ### `createEvents(options)`
 
@@ -519,7 +519,7 @@ Handlers by the message's kind ({ rows: fn, resync: fn, ... }; '*' hears the kin
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `handlers` | `Object&lt;string, function(*, Object): void&gt;` |  |
+| `handlers` | `Object<string, function(*, Object): void>` |  |
 
 Returns `function(): void`: stops them.
 
@@ -897,7 +897,7 @@ Returns `void`.
 
 Resolves when everything received has reached the grid.
 
-Returns `Promise&lt;void&gt;`.
+Returns `Promise<void>`.
 
 ## drishti_tabs.js
 
@@ -924,7 +924,7 @@ Sends a message to the other tabs.
 |---|---|---|
 | `m` | `Object` |  |
 
-Returns `Promise&lt;{acked: boolean}&gt;`.
+Returns `Promise<{acked: boolean}>`.
 
 #### `TabsScope.request(m, o)`
 
@@ -935,7 +935,7 @@ Asks the other tabs; the first answer wins (the Events times it out). Aborting t
 | `m` | `Object` |  |
 | `o` | `{signal: AbortSignal}` |  |
 
-Returns `Promise&lt;Object&gt;`.
+Returns `Promise<Object>`.
 
 #### `TabsScope.subscribe()`
 
@@ -964,7 +964,7 @@ Returns `function(): void`.
 
 Tells the other tabs the person signed out (each empties its queue and forgets its stream positions).
 
-Returns `Promise&lt;void&gt;`.
+Returns `Promise<void>`.
 
 #### `TabsScope.metrics()`
 
@@ -1200,7 +1200,7 @@ A message.
 | `[key]` | `string` | what a later message replaces (conflation) |
 | `[kind]` | `string` | the name of the data's shape ('tick', 'rows') |
 | `[re]` | `string` | the id of the request this answers |
-| `[meta]` | `Object&lt;string, string&gt;` | headers (a trace id) |
+| `[meta]` | `Object<string, string>` | headers (a trace id) |
 | `scope` | `('page'\|'tabs'\|'server')` | where it came from (added on receipt) |
 | `receivedAt` | `number` | this page's clock (added on receipt) |
 | `[retained]` | `boolean` | a last value sent on subscribing |
@@ -1214,7 +1214,7 @@ A check of a message's data: true, or what is wrong in words.
 | Name | Type | Meaning |
 |---|---|---|
 | `data` | `*` |  |
-| `[message]` | `Message&lt;*&gt;` |  |
+| `[message]` | `Message<*>` |  |
 
 ### `Receipt` : `Object`
 
@@ -1237,10 +1237,10 @@ The options of a subscription (section 2.3 of the design).
 |---|---|---|
 | `[scope]` | `('page'\|'tabs'\|'server')` | hear only this scope (default: every scope the routes give) |
 | `[signal]` | `AbortSignal` | ends it |
-| `[where]` | `function(Message&lt;*&gt;): boolean` | false drops the message (recorded as filtered) |
-| `[validate]` | `function(*, Message&lt;*&gt;): (boolean\|string)` | one more check of the data (true, or words) |
+| `[where]` | `function(Message<*>): boolean` | false drops the message (recorded as filtered) |
+| `[validate]` | `function(*, Message<*>): (boolean\|string)` | one more check of the data (true, or words) |
 | `[onInvalid='drop']` | `('drop'\|'deliver')` | a message that fails its check: dropped, or delivered marked invalid |
-| `[conflate]` | `({key: (string\|function(Message&lt;*&gt;): string), merge: function(Message&lt;*&gt;, Message&lt;*&gt;): Message&lt;*&gt;}\|boolean)` | keep only the latest message per key until delivery (key: a field of the message, or of its data, or a function; default the message's key); merge combines an older and a newer one |
+| `[conflate]` | `({key: (string\|function(Message<*>): string), merge: function(Message<*>, Message<*>): Message<*>}\|boolean)` | keep only the latest message per key until delivery (key: a field of the message, or of its data, or a function; default the message's key); merge combines an older and a newer one |
 | `[deliver='now']` | `('now'\|'frame'\|{everyMs: number})` | when to deliver: at once, once per animation frame, at most this often |
 | `[batch=false]` | `boolean` | the listener receives an array per delivery |
 | `[buffer]` | `{max: number, overflow: ('conflate'\|'drop-oldest'\|'drop-newest'\|'error')}` | the most messages held undelivered (default 10,000, overflow conflate) |
@@ -1258,7 +1258,7 @@ The options of a publish.
 | `[to]` | `(string\|string[])` | the scope or scopes (default: the routes) |
 | `[key]` | `string` | what a later message replaces |
 | `[kind]` | `string` | the name of the data's shape |
-| `[meta]` | `Object&lt;string, string&gt;` | headers |
+| `[meta]` | `Object<string, string>` | headers |
 | `[ack]` | `boolean` | wait for a server's acknowledgement (default true to a server) |
 | `[queue='memory']` | `('memory'\|'persist'\|boolean)` | while not connected: held in memory, kept on disk, or false: fail at once |
 | `[ttlMs]` | `number` | dropped from the queue when older |
@@ -1274,7 +1274,7 @@ The options of a request.
 | `[signal]` | `AbortSignal` | aborting tells the server (cancel) |
 | `[to]` | `(string\|string[])` | the scope (default: the routes) |
 | `[kind]` | `string` | the name of the data's shape |
-| `[meta]` | `Object&lt;string, string&gt;` | headers |
+| `[meta]` | `Object<string, string>` | headers |
 
 ### `EventsOptions` : `Object`
 
@@ -1282,11 +1282,11 @@ The options of an Events.
 
 | Name | Type | Meaning |
 |---|---|---|
-| `[routes]` | `Object&lt;string, (string\|string[])&gt;` | pattern to scope or scopes ('ui.&gt;': 'page', '&gt;': 'server'); the most specific pattern wins; a topic no route matches takes the default (with a server: 'ui.&gt;' the page, everything else the server; without one: the page) |
+| `[routes]` | `Object<string, (string\|string[])>` | pattern to scope or scopes ('ui.&gt;': 'page', '&gt;': 'server'); the most specific pattern wins; a topic no route matches takes the default (with a server: 'ui.&gt;' the page, everything else the server; without one: the page) |
 | `[clock]` | `Clock` | every timer, time and random number (testClock() in tests) |
 | `[bus]` | `EventBus` | the page's bus (default drishti-core's shared bus) |
 | `[source='page']` | `string` | the source named on this page's messages |
-| `[limits]` | `Object&lt;string, number&gt;` | the ceilings (DEFAULT_LIMITS) |
+| `[limits]` | `Object<string, number>` | the ceilings (DEFAULT_LIMITS) |
 | `[signal]` | `AbortSignal` | ends the whole Events (a component's life) |
 | `[namespace]` | `string` | differs per application and signed-in person: the tabs' channel, the shared hub and the queue's database carry it, so a second person on the same origin shares nothing |
 | `[tabs=true]` | `boolean` | false: no 'tabs' scope (it is there wherever the browser has a BroadcastChannel) |

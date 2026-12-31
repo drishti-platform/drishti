@@ -74,7 +74,7 @@ Calls the server; resolves with the answer (JSON by default; null for 204) or re
 | `[body]` | `*` | sent as JSON (FormData as it is) |
 | `[c]` | `CallOptions` |  |
 
-Returns `Promise&lt;*&gt;`.
+Returns `Promise<*>`.
 
 #### `ApiClient.send(method, path, body, c)`
 
@@ -87,7 +87,7 @@ The call's outcome as an envelope that never rejects ({ok, status, body, error})
 | `[body]` | `*` |  |
 | `[c]` | `CallOptions` |  |
 
-Returns `Promise&lt;Envelope&gt;`.
+Returns `Promise<Envelope>`.
 
 #### `ApiClient.get(path, c)`
 
@@ -98,7 +98,7 @@ A GET (retried on a network failure or a busy server).
 | `path` | `string` |  |
 | `[c]` | `CallOptions` |  |
 
-Returns `Promise&lt;*&gt;`.
+Returns `Promise<*>`.
 
 #### `ApiClient.post(path, body, c)`
 
@@ -110,7 +110,7 @@ A POST (never retried unless asked).
 | `[body]` | `*` |  |
 | `[c]` | `CallOptions` |  |
 
-Returns `Promise&lt;*&gt;`.
+Returns `Promise<*>`.
 
 #### `ApiClient.put(path, body, c)`
 
@@ -122,7 +122,7 @@ A PUT.
 | `[body]` | `*` |  |
 | `[c]` | `CallOptions` |  |
 
-Returns `Promise&lt;*&gt;`.
+Returns `Promise<*>`.
 
 #### `ApiClient.patch(path, body, c)`
 
@@ -134,7 +134,7 @@ A PATCH.
 | `[body]` | `*` |  |
 | `[c]` | `CallOptions` |  |
 
-Returns `Promise&lt;*&gt;`.
+Returns `Promise<*>`.
 
 #### `ApiClient.del(path, c)`
 
@@ -145,7 +145,7 @@ A DELETE.
 | `path` | `string` |  |
 | `[c]` | `CallOptions` |  |
 
-Returns `Promise&lt;*&gt;`.
+Returns `Promise<*>`.
 
 ### `createClient(o)`
 
@@ -172,7 +172,7 @@ One line of a screen's "call and throw in words" helper: the fetch the console's
 | `[body]` | `*` |  |
 | `[c]` | `CallOptions` |  |
 
-Returns `Promise&lt;*&gt;`.
+Returns `Promise<*>`.
 
 ## drishti_route-state.js
 
@@ -278,7 +278,7 @@ The command line.
 | `doc` | `Document` |  |
 | `[o]` | `Object` |  |
 | `[o.mnemonics]` | `Mnemonic[]` | registered at once |
-| `[o.suggest]` | `function(string): (Promise&lt;Suggestion[]&gt;\|Suggestion[])` | the host's own suggestions for the text now (a search) |
+| `[o.suggest]` | `function(string): (Promise<Suggestion[]>\|Suggestion[])` | the host's own suggestions for the text now (a search) |
 | `[o.fallback]` | `function(string): *` | what Enter does with words that are no mnemonic and no suggestion was chosen |
 | `[o.history]` | `string[]` | words run before, newest first |
 | `[o.historyLimit=20]` | `number` |  |
@@ -303,7 +303,7 @@ Returns `function(): void`.
 
 The mnemonics, by word.
 
-Returns `Array&lt;{word: string, arg: ?{name: string, required: boolean}, title: string}&gt;`.
+Returns `Array<{word: string, arg: ?{name: string, required: boolean}, title: string}>`.
 
 #### `CommandLine.history()`
 
@@ -325,7 +325,7 @@ Runs what was typed (the GO key): a mnemonic with its argument, else the host's 
 |---|---|---|
 | `[text]` | `string` | default: the input's text |
 
-Returns `Promise&lt;{ok: boolean, kind: string, message: ?string}&gt;`: kind: mnemonic, suggestion, fallback, unknown, missing.
+Returns `Promise<{ok: boolean, kind: string, message: ?string}>`: kind: mnemonic, suggestion, fallback, unknown, missing.
 
 #### `CommandLine.destroy()`
 
@@ -528,7 +528,7 @@ Replaces the link tabs; the current one carries aria-current="page".
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `tabs` | `Array&lt;{id: string, label: string, href: string, count: number}&gt;` |  |
+| `tabs` | `Array<{id: string, label: string, href: string, count: number}>` |  |
 | `[current]` | `string` |  |
 
 Returns `AppShell`.
@@ -549,7 +549,7 @@ Replaces the footer.
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `f` | `?{text: string, items: Array&lt;{text: string, href: string}&gt;}` | null hides it |
+| `f` | `?{text: string, items: Array<{text: string, href: string}>}` | null hides it |
 
 Returns `AppShell`.
 
@@ -628,7 +628,7 @@ The commands of the console's keymap registry (Drishti.keys: register/list): eac
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `registry` | `{list: function(): Array&lt;{id: string, keys: string[], description: string, group: string}&gt;}` |  |
+| `registry` | `{list: function(): Array<{id: string, keys: string[], description: string, group: string}>}` |  |
 | `doc` | `Document` |  |
 
 Returns `PaletteCommand[]`.
@@ -899,7 +899,7 @@ Returns `void`.
 
 The history, newest first.
 
-Returns `Array&lt;{channel: string, ids: string[], label: string, at: number}&gt;`.
+Returns `Array<{channel: string, ids: string[], label: string, at: number}>`.
 
 ### class `SelectionChip`
 
@@ -990,14 +990,14 @@ Returns `void`.
 | `[base='']` | `string` | put before every path that does not start with http(s):// or / |
 | `[asOf]` | `(string\|function(): ?string)` | the as-of date sent with every call (a function: asked at each call) |
 | `[asOfHeader='X-Drishti-As-Of']` | `string` | the name of the header that carries the as-of date |
-| `[asOfHeaders]` | `function((string\|Object)): Object&lt;string, string&gt;` | when asOf gives an as-of value ("live" or {date, instant, position}, see drishti_asof.js) the host names the headers it becomes (asOfHeaders(value, names) in drishti_asof.js does it); without it an object value sends its date under asOfHeader |
-| `[headers]` | `Object&lt;string, string&gt;` | sent with every call |
+| `[asOfHeaders]` | `function((string\|Object)): Object<string, string>` | when asOf gives an as-of value ("live" or {date, instant, position}, see drishti_asof.js) the host names the headers it becomes (asOfHeaders(value, names) in drishti_asof.js does it); without it an object value sends its date under asOfHeader |
+| `[headers]` | `Object<string, string>` | sent with every call |
 | `[credentials='same-origin']` | `string` | the fetch credentials: the browser's session |
 | `[retries=2]` | `number` | how many more tries a GET gets after a network failure or 502, 503, 504 |
 | `[retryDelay=300]` | `number` | the first pause in ms (then doubled) |
 | `[timeout=0]` | `number` | ms before a call is given up (0: none) |
 | `[onUnauthorized]` | `function(ApiError): void` | told of a 401 (the session ended) |
-| `[fetch]` | `function(string, Object): Promise&lt;Response&gt;` | the fetch to use (default: globalThis.fetch) |
+| `[fetch]` | `function(string, Object): Promise<Response>` | the fetch to use (default: globalThis.fetch) |
 | `[unreachable]` | `string` | the words when the server cannot be reached |
 | `[errorFrom]` | `function(*, number): ({code: ?string, detail: ?string, issues: ?Array}\|string\|null\|undefined)` | reads an error answer in the server's own shape: given the body and the status it returns {code, detail, issues?} (or just the words as a string); null or undefined leaves the answer to the two shapes errorWords knows. For an engine or a module that answers errors in its own way |
 
@@ -1006,7 +1006,7 @@ Returns `void`.
 | Name | Type | Meaning |
 |---|---|---|
 | `[signal]` | `AbortSignal` | aborts the call |
-| `[headers]` | `Object&lt;string, string&gt;` |  |
+| `[headers]` | `Object<string, string>` |  |
 | `[asOf]` | `?string` | this call's as-of date (null: none) |
 | `[retries]` | `number` | this call's retries (a POST gets none unless given) |
 | `[timeout]` | `number` |  |
@@ -1042,10 +1042,10 @@ Returns `void`.
 | `[commandLine]` | `(CommandLine\|Object\|Node)` | a CommandLine, the options of one (the shell makes it: mnemonics, suggest, ...), or any node the host puts in the middle of the bar |
 | `[asOf]` | `(AsOf\|Object\|Node)` | an AsOf control, the options of one, or any node for the as-of slot |
 | `[bar]` | `ShellBarItem[]` | the icon row |
-| `[subBar]` | `{facts: Array&lt;{label: string, value: string, tone: string}&gt;, actions: Array&lt;{id: string, label: string, href: string, run: function(): void, disabled: boolean}&gt;, title: string}` |  |
-| `[tabs]` | `Array&lt;{id: string, label: string, href: string, count: number}&gt;` |  |
+| `[subBar]` | `{facts: Array<{label: string, value: string, tone: string}>, actions: Array<{id: string, label: string, href: string, run: function(): void, disabled: boolean}>, title: string}` |  |
+| `[tabs]` | `Array<{id: string, label: string, href: string, count: number}>` |  |
 | `[current]` | `string` | the id of the current tab |
-| `[footer]` | `{text: string, items: Array&lt;{text: string, href: string}&gt;}` |  |
+| `[footer]` | `{text: string, items: Array<{text: string, href: string}>}` |  |
 | `[main]` | `Node` | the content |
 | `[route]` | `RouteState` | the page's state in the address |
 | `[state]` | `Object` | the state to start with (default: the address's) |
@@ -1062,8 +1062,8 @@ Returns `void`.
 | `[min]` | `string` | the earliest (a date or an instant, by kind) |
 | `[max]` | `string` | the latest |
 | `[step='day']` | `(string\|number)` | the step: day, hour, minute or a number of milliseconds (kind instant); days for date are always 1 |
-| `[positions]` | `Array&lt;{id: string, label: string}&gt;` | kind position: the host's positions, oldest first |
-| `[markers]` | `Array&lt;{at: string, label: string}&gt;` | marks on the slider: at is a date, an instant or a position id by kind |
+| `[positions]` | `Array<{id: string, label: string}>` | kind position: the host's positions, oldest first |
+| `[markers]` | `Array<{at: string, label: string}>` | marks on the slider: at is a date, an instant or a position id by kind |
 | `[playMs=1000]` | `number` | the pause between steps of Play |
 | `[bus]` | `EventBus` | where asof.changed is published (default: the page's shared bus) |
 | `[onChange]` | `function(Object): void` | also told of a change, with the same payload |

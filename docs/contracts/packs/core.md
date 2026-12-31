@@ -491,7 +491,7 @@ The bank's own booking entity.
 | `ENTITY_ID` | id | required |  | The record's id (the business key) | `LE-FRA` (pattern `^LE-`) |  |
 | `NAME` | text | required |  | The legal entity's registered name. | `Drishti Bank Europe AG` |  |
 | `LEI` | text | required |  | The entity's Legal Entity Identifier: 20 characters, ISO 17442. | `549300Z9DXU4T18OK744` (pattern `^[A-Z0-9]{18}[0-9]{2}$`) |  |
-| `JURISDICTION` | id | required |  | The country the entity is incorporated and regulated in, ISO 3166-1 alpha-2. | `DE` | `jurisdiction` |
+| `JURISDICTION` | id | required |  | The country the entity is incorporated and regulated in, ISO 3166-1 alpha-2. | `DE` |  |
 | `REGULATOR` | text | optional |  | The entity's prudential and conduct regulators, separated by ' / ' (ECB / BaFin, PRA / FCA …). | `ECB / BaFin` |  |
 | `DESKS` | record list | derived |  | The desks that book in the entity: one object per desk. *the reverse of the desk's LEGAL_ENTITY link, derived by Drishti; a master file does not carry it* |  |  |
 | `BOOKS` | record list | derived |  | The books of those desks that hold trades: one object per book, with its P&L, MTM and trade count. *a roll-up Drishti computes from the books, desks and trade valuations; a master file does not carry it and an upstream value is ignored* |  |  |
@@ -513,14 +513,13 @@ The bank's own booking entity.
 | `MTM` | amount | required | USD | The book's mark to market: the sum of its trades' MTM, from the bank's side (positive is owed to the bank). | `8879873` |  |
 | `TRADES` | integer | required |  | The number of trades in the book. | `17` |  |
 
-**Links:** `JURISDICTION` → `jurisdiction`, `BOOKS[].BOOK` → `book`, `BOOKS[].DESK` → `desk`.
+**Links:** `BOOKS[].BOOK` → `book`, `BOOKS[].DESK` → `desk`.
 
 **Validation**
 
 - required: fields `ENTITY_ID`, `NAME`, `LEI`, `JURISDICTION`
 - unique: key `ENTITY_ID`; per business_date
 - pattern: field ENTITY_ID; pattern ^LE-
-- link: field JURISDICTION; kind jurisdiction
 - link: field BOOKS[].BOOK; kind book
 - link: field BOOKS[].DESK; kind desk
 

@@ -80,7 +80,7 @@ The sort badge's number for a column: its place in a sort of several columns (no
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `sortModel` | `Array&lt;{colId: string, sort: string}&gt;` |  |
+| `sortModel` | `Array<{colId: string, sort: string}>` |  |
 | `id` | `string` |  |
 
 Returns `?number`: 1-based, or null.
@@ -115,6 +115,6 @@ Marks the headings of the columns whose data-quality checks failed with a dot; i
 | Parameter | Type | Meaning |
 |---|---|---|
 | `view` | `Object` | the Grid (drishti-grid-view) |
-| `quality` | `?{columns: string[], columnWords: Object&lt;string, string&gt;}` | the data-quality summary of the answer (marks.quality) |
+| `quality` | `?{columns: string[], columnWords: Object<string, string>}` | the data-quality summary of the answer (marks.quality) |
 
-Returns `Object&lt;string, string&gt;`: column id -&gt; the words of its dot.
+Returns `Object<string, string>`: column id -&gt; the words of its dot.

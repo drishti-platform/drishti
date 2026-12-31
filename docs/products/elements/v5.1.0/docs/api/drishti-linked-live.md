@@ -35,7 +35,7 @@ The live-delta adapter of one entry.
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `o` | `{frame: Object, coordinator: Object, clock: ?Object, entry: string, channel: {subscribe: function(Object): function(): void}, key: ?string, names: ?string[], resnap: ?function(): Promise&lt;Object&gt;, askEvery: ?number, maxQueue: ?number, schedule: ?function(function(), number): *, cancel: ?function(*): void, paint: ?function(function()): *, now: ?function(): number}` | key: the row's key field when a delta row has no id; resnap(): the snapshot again as {rows, names?, seq?, epoch?}; schedule/cancel: the ask throttle's timer; paint: the frame-write timer |
+| `o` | `{frame: Object, coordinator: Object, clock: ?Object, entry: string, channel: {subscribe: function(Object): function(): void}, key: ?string, names: ?string[], resnap: ?function(): Promise<Object>, askEvery: ?number, maxQueue: ?number, schedule: ?function(function(), number): *, cancel: ?function(*): void, paint: ?function(function()): *, now: ?function(): number}` | key: the row's key field when a delta row has no id; resnap(): the snapshot again as {rows, names?, seq?, epoch?}; schedule/cancel: the ask throttle's timer; paint: the frame-write timer |
 
 #### `LiveDeltaAdapter.load(m)`
 
@@ -75,7 +75,7 @@ Re-reads the snapshot (a gap, a new epoch, the server's resync, an overflowed pa
 |---|---|---|
 | `[why]` | `string` |  |
 
-Returns `Promise&lt;void&gt;`.
+Returns `Promise<void>`.
 
 #### `LiveDeltaAdapter.onStale(m)`
 

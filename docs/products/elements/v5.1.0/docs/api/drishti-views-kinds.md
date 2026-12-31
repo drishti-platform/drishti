@@ -90,7 +90,7 @@ Whether a cell passes a column's filter (tableTools.filters): the values kept (a
 |---|---|---|
 | `text` | `string` | the cell's text for a condition (a masked cell: '') |
 | `numeric` | `boolean` | whether the column is a number column |
-| `f` | `?{keep?: Set&lt;string&gt;, cond?: Object}` | the column's filter |
+| `f` | `?{keep?: Set<string>, cond?: Object}` | the column's filter |
 | `[shown]` | `string` | what the cell is called in the funnel (a masked cell: the mask's words); the text when omitted |
 
 Returns `boolean`.
@@ -121,7 +121,7 @@ The rows of a chart's data table: its column heads and rows of text (at most 500
 |---|---|---|
 | `kind` | `string` |  |
 | `d` | `Object` | the panel's data |
-| `[messages]` | `Object&lt;string, string&gt;` | the view's words over the painter's |
+| `[messages]` | `Object<string, string>` | the view's words over the painter's |
 
 Returns `{columns: string[], rows: string[][]}`.
 

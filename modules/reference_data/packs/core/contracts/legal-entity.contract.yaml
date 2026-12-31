@@ -59,7 +59,6 @@ fields:
   presence: required
   description: 'The country the entity is incorporated and regulated in, ISO 3166-1 alpha-2.'
   example: DE
-  link: jurisdiction
 - name: REGULATOR
   type: text
   presence: optional
@@ -119,8 +118,6 @@ nested:
     description: 'The number of trades in the book.'
     example: 17
 links:
-- field: JURISDICTION
-  kind: jurisdiction
 - field: BOOKS[].BOOK
   kind: book
 - field: BOOKS[].DESK
@@ -139,9 +136,6 @@ validation:
 - rule: pattern
   field: ENTITY_ID
   pattern: ^LE-
-- rule: link
-  field: JURISDICTION
-  kind: jurisdiction
 - rule: link
   field: BOOKS[].BOOK
   kind: book

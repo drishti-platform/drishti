@@ -33,7 +33,7 @@ Cells as an HTML table (the clipboard's text/html form): one row per line, one c
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `grid` | `Array&lt;Array&lt;*&gt;&gt;` | rows of cell text |
+| `grid` | `Array<Array<*>>` | rows of cell text |
 
 Returns `string`.
 

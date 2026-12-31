@@ -50,7 +50,7 @@ Returns `void`.
 |---|---|---|
 | `field` | `string` | the row's field that names its column |
 | `order` | `string[]` | the column values, left to right |
-| `[labels]` | `Object&lt;string, string&gt;` | the words of a column value |
+| `[labels]` | `Object<string, string>` | the words of a column value |
 | `[other='show']` | `('show'\|'hide')` | rows whose value is not in `order`: an "Other" column, or left out and counted |
 
 ### `BoardOptions` : `Object`
@@ -62,14 +62,14 @@ The options of the board component.
 | `rows` | `Object[]` | the cards' rows |
 | `[key='id']` | `string` | the field that identifies a row |
 | `columns` | `import('./drishti_board-model.js').BoardColumns` | which row field says the column, and the columns in order |
-| `[lanes]` | `{field: string, order?: string[], labels?: Object&lt;string, string&gt;}` | horizontal bands |
-| `card` | `{title: string, chips?: Array&lt;(string\|{field: string, tone?: string})&gt;, measure?: {field: string, format?: function(*): string}, link?: string}` | which fields draw a card |
-| `[counts]` | `(Object&lt;string, (number\|Object&lt;string, number&gt;)&gt;\|function(string, ?string): ?number)` | the host's counts per column (or per lane then column) |
+| `[lanes]` | `{field: string, order?: string[], labels?: Object<string, string>}` | horizontal bands |
+| `card` | `{title: string, chips?: Array<(string\|{field: string, tone?: string})>, measure?: {field: string, format?: function(*): string}, link?: string}` | which fields draw a card |
+| `[counts]` | `(Object<string, (number\|Object<string, number>)>\|function(string, ?string): ?number)` | the host's counts per column (or per lane then column) |
 | `[paged=false]` | `boolean` | the rows arrive in pages: a count the host did not give is said to be "loaded" |
 | `[move=false]` | `boolean` | the keyboard and a drag raise `move` |
 | `[density='compact']` | `('comfortable'\|'compact'\|'terminal')` | how tight the cards are |
 | `[height=360]` | `number` | the height of a column's scroll window in pixels |
-| `[words]` | `Object&lt;string, string&gt;` | the board's words over BOARD_WORDS |
+| `[words]` | `Object<string, string>` | the board's words over BOARD_WORDS |
 | `[label]` | `string` | the name for a screen reader (default "Board") |
 | `[now]` | `function(): number` | the clock (the announcements' pace) |
 
@@ -83,7 +83,7 @@ The `panel.data` of a `board` panel (ViewModel contract 1.4); `columns` and `cou
 | `id` | `string` | the field that identifies a card |
 | `column` | `string` | the field that says which column a card is in |
 | `title` | `string` | the field with the card's title |
-| `columns` | `Array&lt;{value: string, label: string}&gt;` | literal, in order |
+| `columns` | `Array<{value: string, label: string}>` | literal, in order |
 | `[lane]` | `string` | the field that puts a card in a horizontal lane |
 | `[chips]` | `string[]` | fields shown as chips on a card |
 | `[measure]` | `string` | the field with the card's figure |
@@ -106,8 +106,8 @@ The `panel.data` of a `spans` panel (carried kind; registered with the three new
 | `[kind]` | `string` | the field with the span's type |
 | `[after]` | `string` | the field with the ids it waits for |
 | `[mode]` | `'tree'\|'gantt'\|'timeline'` | how the spans are arranged |
-| `[measures]` | `Array&lt;{field: string, label?: string, fmt?: string, additive?: boolean}&gt;` | the figures shown beside each span |
-| `[tones]` | `Object&lt;string, string&gt;` | status word to tone |
+| `[measures]` | `Array<{field: string, label?: string, fmt?: string, additive?: boolean}>` | the figures shown beside each span |
+| `[tones]` | `Object<string, string>` | status word to tone |
 
 ### `SequenceKindData` : `Object`
 
@@ -126,4 +126,4 @@ The `panel.data` of a `sequence` panel (`critical` is a boolean field).
 | `[critical]` | `string` | the boolean field that emphasises an event |
 | `[axis]` | `'time'\|'ordinal'` | whether the axis follows real time or equal steps |
 | `[participants]` | `{dataset: string, id: string, label: string, group?: string}` | the dataset of the lifelines and its fields |
-| `[statuses]` | `Object&lt;string, {label: string, tone?: string, line?: string, end?: string}&gt;` | each status word's look |
+| `[statuses]` | `Object<string, {label: string, tone?: string, line?: string, end?: string}>` | each status word's look |

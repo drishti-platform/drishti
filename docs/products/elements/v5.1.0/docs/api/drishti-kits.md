@@ -22,7 +22,7 @@ Bundle `elements/drishti-kits/drishti_kits.js`, global `Drishti.elements.kits`, 
 
 ## drishti_kits-table.js
 
-### `KIT_ELEMENTS` : `Array&lt;KitElement&gt;`
+### `KIT_ELEMENTS` : `Array<KitElement>`
 
 One row per custom element, by tag.
 
@@ -44,7 +44,7 @@ The plain attributes a kit component gives the element it draws besides the elem
 |---|---|---|
 | `values` | `Object` |  |
 
-Returns `Object&lt;string, *&gt;`.
+Returns `Object<string, *>`.
 
 ### `kitElement(tag)`
 
@@ -106,7 +106,7 @@ Sorts a flat set of values for one element: listeners (by DOM event), properties
 | `values` | `Object` |  |
 | `spec` | `?KitElement` |  |
 
-Returns `{on: Object&lt;string, Function&gt;, props: Object&lt;string, *&gt;, attrs: Object&lt;string, *&gt;}`.
+Returns `{on: Object<string, Function>, props: Object<string, *>, attrs: Object<string, *>}`.
 
 ### `attributeText(value)`
 
@@ -127,7 +127,7 @@ The attributes a kit writes into the markup when it draws the element (so a serv
 | `values` | `Object` |  |
 | `spec` | `?KitElement` |  |
 
-Returns `Object&lt;string, string&gt;`.
+Returns `Object<string, string>`.
 
 ### `bindElement(el, values, opts)`
 
@@ -173,7 +173,7 @@ The attributes a Svelte component writes on the tag it draws (in the server's ma
 | `tag` | `string` |  |
 | `values` | `Object` |  |
 
-Returns `Object&lt;string, *&gt;`.
+Returns `Object<string, *>`.
 
 ### `svelteHeaderRenderer(svelte, Component)`
 
@@ -233,7 +233,7 @@ The grid's menuItems option from the host's items, read again each time a menu o
 | `source` | `(KitMenuItems\|function(): KitMenuItems)` | the items, or a function answering the newest |
 | `[call]` | `function(function(): *): *` | runs each callback (default: calls it), e.g. inside Angular's zone |
 
-Returns `{column: Array&lt;KitMenuItem&gt;, cell: Array&lt;KitMenuItem&gt;}`.
+Returns `{column: Array<KitMenuItem>, cell: Array<KitMenuItem>}`.
 
 ## drishti_kits-react.js
 
@@ -269,7 +269,7 @@ Every Elements custom element as a React component, by its component name (Drish
 |---|---|---|
 | `React` | `{createElement: Function, forwardRef: Function, useRef: Function, useEffect: Function, useImperativeHandle: Function}` |  |
 
-Returns `Object&lt;string, Function&gt;`.
+Returns `Object<string, Function>`.
 
 ### `reactCellRenderer(React, dom, Component)`
 
@@ -316,7 +316,7 @@ A React hook: the grid's menuItems option from the component's items, read again
 | `React` | `{useRef: Function}` |  |
 | `items` | `KitMenuItems` |  |
 
-Returns `{column: Array&lt;KitMenuItem&gt;, cell: Array&lt;KitMenuItem&gt;}`.
+Returns `{column: Array<KitMenuItem>, cell: Array<KitMenuItem>}`.
 
 ## drishti_kits-vue.js
 
@@ -338,7 +338,7 @@ The Vue 3 component of one custom element. events: the DOM events to emit (defau
 |---|---|---|
 | `Vue` | `{defineComponent: Function, h: Function, ref: Function, onMounted: Function, onBeforeUnmount: Function, watch: Function}` |  |
 | `tag` | `string` |  |
-| `[opts]` | `{events?: Array&lt;string&gt;, contractOf?: string}` |  |
+| `[opts]` | `{events?: Array<string>, contractOf?: string}` |  |
 
 Returns `Object`.
 
@@ -350,7 +350,7 @@ Every Elements custom element as a Vue 3 component, by its component name, and c
 |---|---|---|
 | `Vue` | `{defineComponent: Function, h: Function, ref: Function, onMounted: Function, onBeforeUnmount: Function, watch: Function}` |  |
 
-Returns `Object&lt;string, Object&gt;`.
+Returns `Object<string, Object>`.
 
 ### `vueCellRenderer(Vue, Component, opts)`
 
@@ -397,7 +397,7 @@ The grid's menuItems option from a ref, a reactive object or a getter of the ite
 | `Vue` | `{unref: Function, toValue?: Function}` |  |
 | `source` | `*` | a ref, a reactive object or a function answering the items (KitMenuItems) |
 
-Returns `{column: Array&lt;KitMenuItem&gt;, cell: Array&lt;KitMenuItem&gt;}`.
+Returns `{column: Array<KitMenuItem>, cell: Array<KitMenuItem>}`.
 
 ## Types of drishti-kits
 
@@ -410,10 +410,10 @@ One custom element's contract as the kits read it (a row of the generated table)
 | `tag` | `string` | the tag name |
 | `name` | `string` | the component name the kits give it (PascalCase of the tag) |
 | `library` | `string` | the library whose install defines it |
-| `attributes` | `Array&lt;string&gt;` | the attributes it watches or reads, not counting those that are also properties |
-| `properties` | `Array&lt;string&gt;` | the properties a kit sets |
-| `methods` | `Array&lt;string&gt;` | its public methods |
-| `events` | `Array&lt;string&gt;` | the DOM events it sends (a name ending in a placeholder in angle brackets is a family) |
+| `attributes` | `Array<string>` | the attributes it watches or reads, not counting those that are also properties |
+| `properties` | `Array<string>` | the properties a kit sets |
+| `methods` | `Array<string>` | its public methods |
+| `events` | `Array<string>` | the DOM events it sends (a name ending in a placeholder in angle brackets is a family) |
 
 ### `KitBinding` : `Object`
 
@@ -496,7 +496,7 @@ One item of the host's menu: the grid's own item shape. run is the action; disab
 | `[disabled]` | `(boolean\|function(KitMenuContext): boolean)` |  |
 | `[visible]` | `(boolean\|function(KitMenuContext): boolean)` |  |
 | `[why]` | `string` | why it is turned off |
-| `[items]` | `Array&lt;KitMenuItem&gt;` | a submenu |
+| `[items]` | `Array<KitMenuItem>` | a submenu |
 | `[sep]` | `boolean` | a line between items |
 
 ### `KitMenuItems` : `Object`
@@ -505,5 +505,5 @@ The host's items of the two menus.
 
 | Name | Type | Meaning |
 |---|---|---|
-| `[column]` | `Array&lt;KitMenuItem&gt;` | the column menu's |
-| `[cell]` | `Array&lt;KitMenuItem&gt;` | the cell menu's |
+| `[column]` | `Array<KitMenuItem>` | the column menu's |
+| `[cell]` | `Array<KitMenuItem>` | the cell menu's |

@@ -33,10 +33,10 @@ The widths of columns that fill `available` px, each in proportion to its own wi
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `cols` | `Array&lt;{id: string, width: number, minWidth: ?number, maxWidth: ?number}&gt;` |  |
+| `cols` | `Array<{id: string, width: number, minWidth: ?number, maxWidth: ?number}>` |  |
 | `available` | `number` | px |
 
-Returns `Object&lt;string, number&gt;`: the new width by column id (the same ids; nothing when there is no room to share).
+Returns `Object<string, number>`: the new width by column id (the same ids; nothing when there is no room to share).
 
 ### `sizeToFit(view)`
 
@@ -112,7 +112,7 @@ The ids of every row below some rows in a tree of rows that name their parent.
 | `parentOf` | `function(Object): *` | the parent's id of a row (empty for a top row) |
 | `ids` | `string[]` |  |
 
-Returns `Set&lt;string&gt;`: the ids given and all their descendants.
+Returns `Set<string>`: the ids given and all their descendants.
 
 ### `dropWhere(y, height, tree)`
 
@@ -156,6 +156,6 @@ The notes of a grid: a map of `rowId` to `{colId: text}`; empty text takes a not
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `[start]` | `Object&lt;string, Object&lt;string, string&gt;&gt;` |  |
+| `[start]` | `Object<string, Object<string, string>>` |  |
 
 Returns `{get: function(string, string): ?string, set: function(string, string, ?string): void, all: function(): Object, load: function(Object): void}`.

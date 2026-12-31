@@ -47,7 +47,7 @@ Puts the batch bar on a grid (it shows only while there is something unsaved).
 |---|---|---|
 | `v` | `Object` | the Grid |
 
-Returns `{bar: Element, save: function(): Promise&lt;*&gt;, discard: function(): number, problems: function(): Array}`.
+Returns `{bar: Element, save: function(): Promise<*>, discard: function(): number, problems: function(): Array}`.
 
 ### `batchWords(cells, rows)`
 
@@ -81,9 +81,9 @@ What a set filter keeps, as the members' texts.
 | Parameter | Type | Meaning |
 |---|---|---|
 | `f` | `?Object` | the column's filter |
-| `members` | `Array&lt;{text: string, value: *}&gt;` |  |
+| `members` | `Array<{text: string, value: *}>` |  |
 
-Returns `Set&lt;string&gt;`: the texts kept (all of them when the filter is not a set filter).
+Returns `Set<string>`: the texts kept (all of them when the filter is not a set filter).
 
 ### `setFilterOf(kept, members)`
 
@@ -91,8 +91,8 @@ The set filter for the members kept (null when all are kept).
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `kept` | `Set&lt;string&gt;` | texts |
-| `members` | `Array&lt;{text: string, value: *}&gt;` |  |
+| `kept` | `Set<string>` | texts |
+| `members` | `Array<{text: string, value: *}>` |  |
 
 Returns `?Object`.
 
@@ -174,7 +174,7 @@ Binds the drishti-grid element to options, attributes and event handlers. Earlie
 | Parameter | Type | Meaning |
 |---|---|---|
 | `el` | `HTMLElement` | the drishti-grid element |
-| `[s]` | `{options: Object, layout: string, density: string, on: Object&lt;string, Function&gt;}` | the state to show |
+| `[s]` | `{options: Object, layout: string, density: string, on: Object<string, Function>}` | the state to show |
 
 Returns `{set: function(Object): void, release: function(): void}`: set(state) applies a changed state (listeners are swapped, options are set only when they changed).
 

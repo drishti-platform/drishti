@@ -42,7 +42,7 @@ The rules editor of a Format pane: the cards of the rules of one key, drawn into
 
 The list the editor holds now (a copy, each rule tidied).
 
-Returns `Array&lt;Object&gt;`.
+Returns `Array<Object>`.
 
 #### `RulesEditor.setValue(v)`
 
@@ -95,27 +95,27 @@ Returns `void`.
 
 ## drishti_rules-model.js
 
-### `OPS` : `ReadonlyArray&lt;string&gt;`
+### `OPS` : `ReadonlyArray<string>`
 
 The comparisons of a rule, in the order the format schema lists them (`between` takes a second number, `to`).
 
-### `OP_WORDS` : `ReadonlyArray&lt;string&gt;`
+### `OP_WORDS` : `ReadonlyArray<string>`
 
 The words of each comparison, in the order of OPS.
 
-### `KINDS` : `ReadonlyArray&lt;string&gt;`
+### `KINDS` : `ReadonlyArray<string>`
 
 The kinds of rule the `rules` key holds.
 
-### `KIND_WORDS` : `ReadonlyArray&lt;string&gt;`
+### `KIND_WORDS` : `ReadonlyArray<string>`
 
 The words of each kind, in the order of KINDS.
 
-### `ICON_SETS` : `ReadonlyArray&lt;string&gt;`
+### `ICON_SETS` : `ReadonlyArray<string>`
 
 The icon sets a rule of kind icons may name.
 
-### `ICON_GLYPHS` : `Readonly&lt;Object&lt;string, string[]&gt;&gt;`
+### `ICON_GLYPHS` : `Readonly<Object<string, string[]>>`
 
 The glyphs of an icon set, low, middle, high (what a preview shows; the viewer draws its own).
 

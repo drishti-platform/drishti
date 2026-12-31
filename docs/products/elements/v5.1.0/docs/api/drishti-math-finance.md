@@ -47,7 +47,7 @@ Historical value at risk of a P&L vector (gains positive), returned as a positiv
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `pnl` | `ArrayLike&lt;number&gt;` |  |
+| `pnl` | `ArrayLike<number>` |  |
 | `alpha` | `number` | the confidence, e.g. 0.99 |
 | `rule` | `'KTH_WORST'\|'INTERPOLATED'` |  |
 
@@ -59,7 +59,7 @@ Expected shortfall of a P&L vector (gains positive) as a positive loss, the serv
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `pnl` | `ArrayLike&lt;number&gt;` |  |
+| `pnl` | `ArrayLike<number>` |  |
 | `alpha` | `number` | the confidence, e.g. 0.975 |
 
 Returns `number`.
@@ -70,8 +70,8 @@ The normal value at risk of a portfolio of exposures w with covariance cov of th
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `exposures` | `ArrayLike&lt;number&gt;` |  |
-| `cov` | `Matrix\|ArrayLike&lt;ArrayLike&lt;number&gt;&gt;` |  |
+| `exposures` | `ArrayLike<number>` |  |
+| `cov` | `Matrix\|ArrayLike<ArrayLike<number>>` |  |
 | `c` | `number` | the confidence, in (0, 1) |
 
 Returns `number`.
@@ -82,8 +82,8 @@ The component value at risk of each exposure under the normal model, z(c) w_i (c
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `exposures` | `ArrayLike&lt;number&gt;` |  |
-| `cov` | `Matrix\|ArrayLike&lt;ArrayLike&lt;number&gt;&gt;` |  |
+| `exposures` | `ArrayLike<number>` |  |
+| `cov` | `Matrix\|ArrayLike<ArrayLike<number>>` |  |
 | `c` | `number` | the confidence, in (0, 1) |
 
 Returns `Float64Array`.

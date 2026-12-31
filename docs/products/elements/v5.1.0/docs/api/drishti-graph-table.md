@@ -36,7 +36,7 @@ The graph's tables in its shell.
 | Parameter | Type | Meaning |
 |---|---|---|
 | `G` | `Object` | the Graph |
-| `P` | `Object&lt;string, HTMLElement&gt;` | the shell's parts |
+| `P` | `Object<string, HTMLElement>` | the shell's parts |
 
 #### `GraphTables.diffChanged()`
 

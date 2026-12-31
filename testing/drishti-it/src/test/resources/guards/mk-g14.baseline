@@ -115,8 +115,6 @@ kernel/drishti-module-runtime/src/main/java/com/ash/drishtiplatform/framework/mo
 kernel/drishti-registry/src/main/java/com/ash/drishtiplatform/framework/registry/AccessStore.java : fixed rate or delay x1
 kernel/drishti-registry/src/main/java/com/ash/drishtiplatform/framework/registry/AccessStore.java : scheduled executor x1
 kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/Restarter.java : Thread.sleep x1
-kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/admin/ArtifactConfiguration.java : fixed rate or delay x1
-kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/admin/ArtifactConfiguration.java : scheduled executor x1
 plugins/drishti-connectors/src/main/java/com/ash/drishtiplatform/framework/plugin/demo/DemoSourcePlugin.java : fixed rate or delay x1
 plugins/drishti-connectors/src/main/java/com/ash/drishtiplatform/framework/plugin/feeds/FeedSourcePlugin.java : fixed rate or delay x1
 plugins/drishti-connectors/src/main/java/com/ash/drishtiplatform/framework/plugin/file/FileSourcePlugin.java : fixed rate or delay x1

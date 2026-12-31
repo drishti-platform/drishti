@@ -1,140 +1,133 @@
 # Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved.
 # Proprietary and confidential: see the LICENSE file at the root of this repository.
-rachana: 1.10
+# Written through the build loop from the frozen plan's work order for the page person (admin-crud).
+rachana: 1.12
 sutra: access-review-person
 version: 1
 app: access-review
-title: {id: args.user}
+title: {id: "'Account ' + args.user"}
+doc: {summary: "One account: its profile, roles and packs, whether it may sign in, its password, and deleting it."}
 args:
-  user: {type: text, required: true}
+  user: {type: text, required: true, label: Account, missing: "Pick an account in the review queue"}
+controls:
+- {id: add, kind: dropdown, label: Role to add, options: "map($.roles, @.name)"}
 data:
-  one: {table: kernel.users, key: username, as: record, where: '@.username == args.user'}
-  roles: {table: kernel.roles, key: name}
+  account: {table: kernel.users, key: [username], where: "@.username == args.user"}
+  roles: {table: kernel.roles, key: [name]}
 on:
-  user-changed:
-  - refresh:
-      data: [one]
+  user-changed: [{refresh: page, when: "event.user == args.user"}]
+page:
+  breadcrumb: [{label: Review queue, link: {page: people}}, {label: "${args.user}"}]
+  tools:
+  - {id: waiting, label: Waiting changes, do: [{go: requests}]}
+  - id: add-role
+    label: "Add the role ${ctl.add}"
+    icon: add-circle
+    when: "ctl.add != '' && !has($.account[0].roles, ctl.add)"
+    do:
+    - {host: kernel.users.set-roles, with: {username: "args.user", roles: "union($.account[0].roles, [ctl.add])"}}
+    - {fire: user-changed, with: {user: "args.user"}}
+    - {notify: "Sent: a second administrator decides", tone: ok}
 panels:
 - id: self
   kind: alert
   is: info
+  when: "$.account[0].self"
   heading: This is your own account
-  text: You cannot disable or delete your own account, or remove your own administrator role. The server refuses it.
-  when: '$.one.self'
-- id: profile
+  text: "You cannot disable or delete your own account here; another administrator can."
+- id: facts
   kind: kv
   title: Account
-  rows: $.one
+  rows: "$.account"
   fields:
-  - {label: User, bind: '@.username'}
-  - {label: May sign in, bind: '@.enabled'}
-  - {label: Locked, bind: '@.locked'}
-  - {label: Last sign-in, bind: '@.lastLoginAt', fmt: date}
-  - {label: Why stale, bind: '@.staleWhy'}
-  actions:
-  - id: back
-    label: Back to the queue
-    do:
-    - {go: people}
-- id: enable
-  kind: markdown
-  text: The account is disabled.
-  when: '!$.one.enabled && !$.one.self'
-  actions:
-  - id: enable
-    label: Enable
-    do:
-    - host: kernel.users.set-enabled
-      with: {username: args.user, enabled: true}
-    - fire: user-changed
-      with: {user: args.user}
-- id: disable
-  kind: markdown
-  text: Disabling signs the user out everywhere.
-  when: '$.one.enabled && !$.one.self'
-  actions:
-  - id: disable
-    label: Disable
-    tone: bad
-    do:
-    - host: kernel.users.set-enabled
-      with: {username: args.user, enabled: false}
-    - fire: user-changed
-      with: {user: args.user}
-- id: delete
-  kind: markdown
-  text: Deleting removes the account, its preferences, designs, inbox and API tokens.
-  when: '!$.one.self'
-  actions:
-  - id: delete
-    label: Delete user
-    tone: bad
-    do:
-    - host: kernel.users.delete
-      with: {username: args.user}
-    - fire: user-changed
-      with: {user: args.user}
-    - {go: people}
-- id: edit
+  - {label: Sign-in name, bind: "@.username"}
+  - {label: May sign in, bind: "@.enabled"}
+  - {label: Locked out, bind: "@.locked"}
+  - {label: Must change the password, bind: "@.mustChangePassword"}
+  - {label: Last sign-in, bind: "@.lastLoginAt"}
+  - {label: Why stale, bind: "@.staleWhy"}
+  - {label: Reviewed, bind: "@.reviewedAt", sub: "${@.reviewedBy}"}
+- id: profile
   kind: form
-  title: Name, email and desk
+  title: Profile
+  submitLabel: Save the profile
   form:
     fields:
-    - {id: display_name, label: Name, type: text}
-    - {id: email, label: Email, type: text}
-    - {id: desk, label: Desk, type: text}
-  initial: {display_name: '$.one.displayName', email: '$.one.email', desk: '$.one.desk'}
-  submitLabel: Save profile
+    - {id: display_name, label: Name, type: text, max-length: 200}
+    - {id: email, label: E-mail, type: text, max-length: 254}
+    - {id: desk, label: Desk, type: text, max-length: 200}
+  initial: {display_name: "$.account[0].displayName", email: "$.account[0].email", desk: "$.account[0].desk"}
   on:
     submit:
-    - host: kernel.users.update-profile
-      with: {username: args.user, display_name: event.display_name, email: event.email, desk: event.desk}
-    - fire: user-changed
-      with: {user: args.user}
+    - {host: kernel.users.update-profile, with: {username: "args.user", display_name: event.display_name, email: event.email, desk: event.desk}}
+    - {fire: user-changed, with: {user: "args.user"}}
 - id: roles
   kind: table
-  title: Roles (a second administrator approves each change)
-  rows: $.roles
+  title: Roles
+  rows: "map($.account[0].roles, {role: @})"
+  empty: "No roles."
   columns:
-  - {label: Role, bind: '@.name'}
-  - {label: Held, bind: 'let(n = @.name, size($.one.roles[?@ == n]) > 0)'}
+  - {label: Role, bind: "@.role"}
   row-actions:
-  - id: take
+  - id: remove
     label: Remove
-    when: 'let(n = @.name, size($.one.roles[?@ == n]) > 0)'
-    do:
-    - host: kernel.users.set-roles
-      with: {username: args.user, roles: 'let(n = @.name, $.one.roles[?@ != n])'}
-    - fire: user-changed
-      with: {user: args.user}
-  - id: give
-    label: Add
-    when: 'let(n = @.name, size($.one.roles[?@ == n]) == 0)'
-    do:
-    - host: kernel.users.set-roles
-      with: {username: args.user, roles: 'flatten([$.one.roles, [@.name]])'}
-    - fire: user-changed
-      with: {user: args.user}
-- id: packs
-  kind: markdown
-  text: Packs held are removed all at once; a second administrator approves.
-  actions:
-  - id: strip-packs
-    label: Remove every pack
     tone: bad
     do:
-    - host: kernel.users.set-packs
-      with: {username: args.user, packs: '[]'}
-    - fire: user-changed
-      with: {user: args.user}
+    - {host: kernel.users.set-roles, with: {username: "args.user", roles: "difference($.account[0].roles, [@.role])"}}
+    - {fire: user-changed, with: {user: "args.user"}}
+    - {notify: "Sent: a second administrator decides", tone: ok}
+- id: packs
+  kind: table
+  title: Packs
+  rows: "$.account"
+  columns:
+  - {label: Packs, bind: "join(@.packs, ', ')"}
+  row-actions:
+  - id: clear
+    label: Remove all packs
+    tone: bad
+    when: "count(@.packs) > 0"
+    do:
+    - {host: kernel.users.set-packs, with: {username: "args.user", packs: "[]"}}
+    - {fire: user-changed, with: {user: "args.user"}}
+    - {notify: "Sent: a second administrator decides", tone: ok}
 - id: password
   kind: form
   title: Reset the password
+  submitLabel: Reset
   form:
     fields:
     - {id: password, label: New password, type: password, required: true, max-length: 256}
-  submitLabel: Reset password
   on:
     submit:
-    - host: kernel.users.reset-password
-      with: {username: args.user, password: event.password}
+    - {host: kernel.users.reset-password, with: {username: "args.user", password: event.password}}
+    - {fire: user-changed, with: {user: "args.user"}}
+- id: signin
+  kind: table
+  title: Sign-in and deletion
+  rows: "$.account"
+  columns:
+  - {label: May sign in, bind: "@.enabled"}
+  - {label: Note, bind: "if(@.self, 'Your own account: another administrator disables or deletes it', '')"}
+  row-actions:
+  - id: disable
+    label: Disable
+    tone: bad
+    when: "@.enabled && !@.self"
+    do:
+    - {host: kernel.users.set-enabled, with: {username: "args.user", enabled: "false"}}
+    - {fire: user-changed, with: {user: "args.user"}}
+  - id: enable
+    label: Enable
+    when: "!@.enabled"
+    do:
+    - {host: kernel.users.set-enabled, with: {username: "args.user", enabled: "true"}}
+    - {fire: user-changed, with: {user: "args.user"}}
+  - id: delete
+    label: Delete the account
+    tone: bad
+    when: "!@.self"
+    do:
+    - {host: kernel.users.delete, with: {username: "args.user"}}
+    - {fire: user-changed, with: {user: "args.user"}}
+    - {go: people}

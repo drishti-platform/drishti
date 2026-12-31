@@ -4,10 +4,9 @@ scenario: account
 about: "covers: [A9]. Edit the profile and reset the password on the account page."
 steps:
 - {open: people}
-- click: {panel: queue, row: 1}
-- action: Open account
+- action: Open the account
   expect: {page: person}
-- submit: {panel: edit, values: {display_name: Test Person, email: test.person@example.invalid, desk: Operations}}
+- submit: {panel: profile, values: {display_name: Test Person, email: test.person@example.invalid, desk: Operations}}
   expect: {outcome: sent, dryRun: true}
 - submit: {panel: password, values: {password: "x-placeholder-2"}}
   expect: {outcome: sent, dryRun: true}

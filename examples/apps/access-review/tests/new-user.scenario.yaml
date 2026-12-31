@@ -4,7 +4,7 @@ scenario: new-user
 about: "covers: [A8]. A new account takes no role or pack; the password comes from a password field."
 steps:
 - {open: people}
-- action: New user
+- action: New account
   expect: {overlay: new}
-- submit: {panel: create, values: {username: test.newperson, display_name: Test Newperson, password: "x-placeholder-1", enabled: true, must_change_password: true}}
+- submit: {panel: account, values: {username: test.newperson, display_name: Test Newperson, password: "x-placeholder-1", must_change_password: true}}
   expect: {outcome: sent, dryRun: true}

@@ -1,150 +1,91 @@
 # Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved.
 # Proprietary and confidential: see the LICENSE file at the root of this repository.
-# Mock-up A, the queue: the list on the left, the picked person beside it. One person at a time.
-rachana: 1.10
+# Written through the build loop from the frozen plan's work order for the page people (list-detail).
+rachana: 1.12
 sutra: access-review-people
 version: 1
 app: access-review
-title: {id: '''Review queue'''}
-state:
-  picked: {type: text, default: ''}
+title: {id: "'Review queue'"}
+doc: {summary: "Who holds which role: stale accounts first, with why each is stale; keep a person's access or send a change of role or packs for a second administrator."}
 controls:
-- {id: view, kind: segmented, label: Show, options: [stale, everyone], default: stale}
-- {id: role, kind: dropdown, label: Role, options: '$.roles[*].name'}
+- {id: q, kind: search, label: "Search by name or e-mail"}
+- {id: show, kind: segmented, label: Show, options: [{value: stale, label: Stale only}, {value: all, label: Everyone}], default: stale}
+- {id: role, kind: dropdown, label: Role, options: "map($.roles, @.name)"}
 data:
-  users: {table: kernel.users, key: username, where: 'ctl.view == ''everyone'' || @.stale'}
-  roles: {table: kernel.roles, key: name}
-  one: {table: kernel.users, key: username, as: record, where: '@.username == state.picked'}
+  users: {table: kernel.users, key: [username]}
+  roles: {table: kernel.roles, key: [name]}
 on:
-  user-changed:
-  - refresh:
-      data: [users, one]
+  user-changed: [{refresh: {data: [users]}}]
+strip:
+- {label: Stale, bind: "count($.users[?@.stale])", fmt: amount0, tone: warn}
+- {label: Accounts, bind: "count($.users)", fmt: amount0}
 overlays:
   new:
-    kind: drawer
-    title: New user
+    kind: dialog
+    title: New account
     panels:
-    - id: create
+    - id: account
       kind: form
-      title: A new account starts with no roles and no packs
+      submitLabel: Create
       form:
         fields:
-        - {id: username, label: User name, type: text, required: true}
-        - {id: display_name, label: Name, type: text}
-        - {id: email, label: Email, type: text}
-        - {id: desk, label: Desk, type: text}
-        - {id: enabled, label: May sign in, type: bool, default: true}
+        - {id: username, label: Sign-in name, type: text, required: true, max-length: 64}
+        - {id: display_name, label: Name, type: text, max-length: 200}
+        - {id: email, label: E-mail, type: text, max-length: 254}
+        - {id: desk, label: Desk, type: text, max-length: 200}
         - {id: password, label: First password, type: password, required: true, max-length: 256}
-        - {id: must_change_password, label: Must change the password at first sign-in, type: bool, default: true}
-      submitLabel: Create user
-      cancelLabel: Cancel
+        - {id: must_change_password, label: Must change the password at first sign-in, type: bool}
+      initial: {must_change_password: "true"}
       on:
         submit:
-        - host: kernel.users.create
-          with: {username: event.username, display_name: event.display_name, email: event.email, desk: event.desk, enabled: event.enabled, password: event.password, must_change_password: event.must_change_password}
-        - fire: user-changed
-          with: {user: event.username}
-        - close: new
-        cancel:
-        - close: new
-layout:
-  columns: [8, 4]
-  areas: ['main right']
+        - {host: kernel.users.create, with: {username: event.username, display_name: event.display_name, email: event.email, desk: event.desk,
+                                             password: event.password, must_change_password: event.must_change_password}}
+        - {fire: user-changed, with: {user: event.username}}
+        - {notify: "The account starts with no roles and no packs", tone: ok}
+        - {close: new}
+        cancel: [{close: new}]
+page:
+  tools:
+  - {id: new, label: New account, icon: add-circle, do: [{open: new}]}
+  - {id: waiting, label: Waiting changes, do: [{go: requests}]}
 panels:
 - id: queue
   kind: table
-  title: People to review
-  area: main
-  rows: $.users
-  where: 'ctl.role == '''' || size(@.roles[?@ == ctl.role]) > 0'
-  search: true
-  actions:
-  - {id: add, label: New user, do: [{open: new}]}
+  title: Accounts
+  rows: "$.users"
+  where: "(ctl.show == 'all' || @.stale) && (ctl.role == '' || has(@.roles, ctl.role)) && (ctl.q == '' || contains(lower(@.displayName), lower(ctl.q)) || contains(lower(@.email), lower(ctl.q)) || contains(lower(@.username), lower(ctl.q)))"
+  empty: "No account matches."
   columns:
-  - {label: Person, bind: '@.displayName', sub: '${@.username}'}
-  - {label: Desk, bind: '@.desk'}
-  - {label: Roles, bind: '@.roles'}
-  - {label: Packs, bind: '@.packs'}
-  - {label: Last sign-in, bind: '@.lastLoginAt', fmt: date}
-  - {label: Why stale, bind: '@.staleWhy'}
-  - {label: Kept, bind: '@.reviewedAt', fmt: date}
-  on:
-    row-click:
-    - {set: {state: picked, to: '@.username'}}
-- id: hint
-  kind: markdown
-  area: right
-  when: 'state.picked == '''''
-  text: Pick a person in the list to see what they hold.
-- id: person
-  kind: kv
-  title: The person
-  area: right
-  when: 'state.picked != '''''
-  rows: $.one
-  fields:
-  - {label: User, bind: '@.username'}
-  - {label: Name, bind: '@.displayName'}
-  - {label: Desk, bind: '@.desk'}
-  - {label: May sign in, bind: '@.enabled'}
-  - {label: Last sign-in, bind: '@.lastLoginAt', fmt: date}
-  - {label: Why stale, bind: '@.staleWhy'}
-  - {label: Roles held, bind: '@.roles'}
-  - {label: Packs held, bind: '@.packs'}
-  - {label: Last kept, bind: '@.reviewedAt', fmt: date}
-  - {label: Kept by, bind: '@.reviewedBy'}
-  actions:
+  - {label: Person, bind: "@.displayName", sub: "${@.username}", link: {page: person, args: {user: "@.username"}}}
+  - {label: E-mail, bind: "@.email"}
+  - {label: Roles, bind: "join(@.roles, ', ')"}
+  - {label: Packs, bind: "join(@.packs, ', ')"}
+  - {label: Why stale, bind: "@.staleWhy", tone: warn}
+  - {label: Last sign-in, bind: "@.lastLoginAt"}
+  - {label: Reviewed, bind: "@.reviewedAt", sub: "${@.reviewedBy}"}
+  row-actions:
   - id: keep
     label: Keep access
+    icon: check
+    tone: ok
     do:
-    - host: kernel.users.confirm-access
-      with: {username: state.picked}
-    - fire: user-changed
-      with: {user: state.picked}
-  - id: strip-roles
-    label: Remove every role
+    - {host: kernel.users.confirm-access, with: {username: "@.username"}}
+    - {fire: user-changed, with: {user: "@.username"}}
+  - id: remove-role
+    label: "Remove the role ${ctl.role}"
     tone: bad
+    when: "ctl.role != '' && has(@.roles, ctl.role)"
     do:
-    - host: kernel.users.set-roles
-      with: {username: state.picked, roles: '[]'}
-    - fire: user-changed
-      with: {user: state.picked}
-  - id: strip-packs
-    label: Remove every pack
+    - {host: kernel.users.set-roles, with: {username: "@.username", roles: "difference(@.roles, [ctl.role])"}}
+    - {fire: user-changed, with: {user: "@.username"}}
+  - id: open
+    label: Open the account
+    icon: edit
+    do: [{go: person, args: {user: "@.username"}}]
+  - id: packs
+    label: Remove all packs
     tone: bad
+    when: "count(@.packs) > 0"
     do:
-    - host: kernel.users.set-packs
-      with: {username: state.picked, packs: '[]'}
-    - fire: user-changed
-      with: {user: state.picked}
-  - id: account
-    label: Open account
-    do:
-    - go: person
-      args: {user: state.picked}
-- id: remove
-  kind: table
-  title: Roles (a second administrator approves each change)
-  area: right
-  when: 'state.picked != '''''
-  rows: $.roles
-  columns:
-  - {label: Role, bind: '@.name'}
-  - {label: Held, bind: 'let(n = @.name, size($.one.roles[?@ == n]) > 0)'}
-  row-actions:
-  - id: take
-    label: Remove
-    when: 'let(n = @.name, size($.one.roles[?@ == n]) > 0)'
-    do:
-    - host: kernel.users.set-roles
-      with: {username: state.picked, roles: 'let(n = @.name, $.one.roles[?@ != n])'}
-    - fire: user-changed
-      with: {user: state.picked}
-  - id: give
-    label: Add
-    when: 'let(n = @.name, size($.one.roles[?@ == n]) == 0)'
-    do:
-    - host: kernel.users.set-roles
-      with: {username: state.picked, roles: 'flatten([$.one.roles, [@.name]])'}
-    - fire: user-changed
-      with: {user: state.picked}
+    - {host: kernel.users.set-packs, with: {username: "@.username", packs: "[]"}}
+    - {fire: user-changed, with: {user: "@.username"}}

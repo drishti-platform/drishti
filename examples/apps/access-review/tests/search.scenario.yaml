@@ -1,10 +1,11 @@
 # Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved.
 # Proprietary and confidential: see the LICENSE file at the root of this repository.
 scenario: search
-about: "covers: [A1, A2]. Show everyone, narrow by role; the stale reason is a column."
+about: "covers: [A1, A2]. Show everyone, narrow by role and by name; the stale reason is a column."
 steps:
 - {open: people}
 - expect: {page: people, panel: queue}
-- set: {control: view, value: everyone}
+- set: {control: show, value: all}
 - set: {control: role, value: auditor}
+- set: {control: q, value: test}
   expect: {panel: queue}

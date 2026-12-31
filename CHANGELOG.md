@@ -17,6 +17,9 @@
 
 ## 2.9.11.i16 (unreleased)
 
+- **Example application: access review.** `examples/apps/access-review` holds a brief, a frozen plan, three pages written through the
+  GenUI kit's build loop and their scenarios, on the kernel's published user contracts; `yardstick/` holds hand-written pages of the same
+  application. A test compiles both with the kernel's contracts and holds the built pages to the plan.
 - **Service actions and published reads.** An action contract may name a service handler (`handler:`) instead of a form; its inputs are
   typed (`secret` and `records` among them) and every call runs one pipeline in `GenUiActions`: offered to the person, inputs against the
   declaration, the handler's checks as the person, the server's words and a single-use confirmation (`POST /api/v1/genui/actions/{id}/confirm`,

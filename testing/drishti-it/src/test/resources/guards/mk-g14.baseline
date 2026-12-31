@@ -110,8 +110,6 @@ kernel/drishti-identity/src/main/java/com/ash/drishtiplatform/framework/identity
 kernel/drishti-identity/src/main/java/com/ash/drishtiplatform/framework/identity/IdentityDatabase.java : Thread.sleep x1
 kernel/drishti-identity/src/main/java/com/ash/drishtiplatform/framework/identity/content/ContentWatch.java : Thread.sleep x1
 kernel/drishti-identity/src/main/java/com/ash/drishtiplatform/framework/identity/content/FileContentStore.java : Thread.sleep x1
-kernel/drishti-identity/src/main/java/com/ash/drishtiplatform/framework/identity/design/DesignSweeper.java : fixed rate or delay x1
-kernel/drishti-identity/src/main/java/com/ash/drishtiplatform/framework/identity/design/DesignSweeper.java : scheduled executor x1
 kernel/drishti-module-runtime/src/main/java/com/ash/drishtiplatform/framework/module/conformance/ModuleConformance.java : scheduled executor x1
 kernel/drishti-module-runtime/src/main/java/com/ash/drishtiplatform/framework/module/runtime/LeakCheck.java : Thread.sleep x1
 kernel/drishti-registry/src/main/java/com/ash/drishtiplatform/framework/registry/AccessStore.java : fixed rate or delay x1

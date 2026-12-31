@@ -118,8 +118,9 @@ public class IdentityConfiguration {
 
     @Bean(destroyMethod = "close")
     public com.ash.drishtiplatform.framework.identity.design.DesignSweeper designSweeper(com.ash.drishtiplatform.framework.identity.design.DesignService designs,
-            com.ash.drishtiplatform.framework.identity.design.DesignProperties props) {
-        return new com.ash.drishtiplatform.framework.identity.design.DesignSweeper(designs, props.sweepInterval());
+            com.ash.drishtiplatform.framework.identity.design.DesignProperties props,
+            org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.jobs.JobService> jobs) {
+        return new com.ash.drishtiplatform.framework.identity.design.DesignSweeper(designs, props.sweepInterval(), jobs.getIfAvailable());
     }
 
     /**

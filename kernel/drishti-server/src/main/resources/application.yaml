@@ -1467,6 +1467,16 @@ drishti:
     batch-rows: 8192                 # rows a column read hands over at a time while a download streams
     list-limit: 200000               # most entities read from a source that cannot read a day in one pass (it lists them, then reads 500 at a time)
     read-budget: PT30S               # one listing, or one chunk of 500 entities, from such a source
+  desktop:                           # desktop data for browser analytics (docs/guides/DATA_GUIDE.md "Desktop analysis"): columns a person may analyse in their own browser, one Arrow stream per grant; marked previews only, the server's own figures stay the official ones
+    analytics:
+      enabled: false                 # lock 1, OFF by default: off, every /api/v1/desktop route answers 404
+      kinds: []                      # lock 2: the stored kinds the steward allows on the desktop (a kind not listed is never granted; a contract's desktop: never beats this list)
+      max-rows: 1000000              # most rows one grant holds; more is refused in words (DSK-413), never cut short
+      max-grant-mb: 256              # most Arrow body megabytes one grant holds; more is refused in words (DSK-413)
+      max-page-mb: 512               # told to the page: the browser refuses a grant that would take its page past this (64 to 2048)
+      grants-per-minute: 6           # grants one person may take a minute on this node; more: 429 in words (DSK-429)
+      max-in-flight: 2               # grants being built or sent at once on this node; more: 429 "busy, try again" (DSK-430)
+      idle-minutes: 15               # told to the page: the browser drops granted data after this quiet
   datamap:                           # the data map, DATAMAP (docs/admin/CONFIGURATION.md "drishti.datamap"): counts and joins checked in the background
     max-rows: 20000                  # rows of one kind read to count it and check its joins
     ttl: PT15M                       # a built map is read again after this

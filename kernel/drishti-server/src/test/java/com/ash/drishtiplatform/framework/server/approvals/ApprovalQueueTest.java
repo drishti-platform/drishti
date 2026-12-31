@@ -144,6 +144,11 @@ class ApprovalQueueTest {
     void setUp(@TempDir Path dir) {
         AuditLog log = new AuditLog() {
             @Override
+            public void recordAllOrThrow(java.util.List<com.ash.drishtiplatform.framework.identity.AuditLog.Event> events) {
+                recordAll(events);
+            }
+
+            @Override
             public void record(String actor, String action, String subject, String detail) {
                 audit.add(actor + " " + action + " " + subject);
             }
@@ -233,6 +238,11 @@ class ApprovalQueueTest {
     @Test
     void theKindsAreCheckedWhenTheQueueIsBuilt(@TempDir Path dir) {
         AuditLog none = new AuditLog() {
+            @Override
+            public void recordAllOrThrow(java.util.List<com.ash.drishtiplatform.framework.identity.AuditLog.Event> events) {
+                recordAll(events);
+            }
+
             @Override
             public void record(String actor, String action, String subject, String detail) {
             }

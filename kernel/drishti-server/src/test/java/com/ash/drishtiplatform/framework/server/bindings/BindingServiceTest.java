@@ -122,6 +122,11 @@ class BindingServiceTest {
         needs.add(new DataNeeds.Need("sample", "scenario-set", ">=1.0 <2", Set.of("read"), true, List.of(), null, null, true, List.of("VRES")));
         AuditLog audit = new AuditLog() {
             @Override
+            public void recordAllOrThrow(java.util.List<com.ash.drishtiplatform.framework.identity.AuditLog.Event> events) {
+                recordAll(events);
+            }
+
+            @Override
             public void record(String actor, String action, String subject, String detail) {
                 audited.add(actor + " " + action + " " + subject);
             }

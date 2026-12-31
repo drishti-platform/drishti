@@ -68,6 +68,7 @@ Each section keeps its own numbering (section 1's "section 4" is *4. The API ref
     - [6.5 The API](#65-the-api)
     - [6.6 The command line](#66-the-command-line)
     - [6.7 Settings](#67-settings)
+    - [6.8 Desktop analysis: data for browser analytics](#68-desktop-analysis-data-for-browser-analytics)
 7. [The data inbox: drop files and they load](#7-the-data-inbox-drop-files-and-they-load): in [DATA_LAKE_GUIDE.md](DATA_LAKE_GUIDE.md)
 8. [Connectors](#8-connectors)
     - [8.1 One file per connector](#81-one-file-per-connector)
@@ -1046,6 +1047,98 @@ python3 tools/drishti.py data get economy --date 2026-11-27 \
 | console `data_view.*` | 30, 90, 300 s | how long the console waits for the list, a count, and between two parts of a download |
 
 Every setting is also in [CONFIGURATION.md](../admin/CONFIGURATION.md).
+
+### 6.8 Desktop analysis: data for browser analytics
+
+A person may analyse some columns in their own browser: a panel asks the server for a **grant**, one Arrow stream of exactly the columns
+asked, and computes **marked previews** from it in a WebAssembly worker of the page. The server's own engines, routes and figures stay the
+official ones and are never replaced or bypassed: a preview is marked, cannot be exported, saved, shared, pinned or approved, and *Ask the
+server* recomputes it with the server's engine.
+
+**Off by default, three locks, all needed.** (1) the site switch `drishti.desktop.analytics.enabled` (`false`); (2) the steward's list
+`drishti.desktop.analytics.kinds` (empty): a kind not listed is never granted; (3) a data contract may keep a kind, or one of its columns,
+on the server whatever the list says:
+
+```yaml
+# contracts/<kind>.contract.yaml
+kind: trade-valuation
+desktop: never              # the whole kind stays on the server
+fields:
+  - { name: COUNTERPARTY_NAME, type: text, desktop: never }   # or one column
+```
+
+**What a grant holds.** Only what the same person may read through the Data view: the same entitlements, edition, mnemonic switches,
+row rules (applied on the server; nothing says how many rows were left out) and masks. A row rule is applied exactly as the Data view
+applies it to the record: a rule on a field that is not a top-level column of the kind's contract, that is masked for the person, or
+read where masking changes values inside fields, cannot be applied to the columns read, so the grant is refused with the limited view's
+own words. A column masked for the person, for every row or
+for some, refuses the grant by its name; it is never sent masked or empty. Sources: `kind:<kind>` (the numeric and dimension columns of a
+stored kind, read through the Data view's own read; scope `{where: [...]}` in the selection's line syntax; a filter on a column the person may not have (masked, or `desktop: never`) is
+refused, since counts by it would tell its values) and those a module registers
+through the kernel API's `preview.DesktopSource` (Banking's `var.scenario-pnl`). Types on the wire: float64, int64, boolean, text as a
+dictionary, and a fixed-width float64 vector. A module's source names the kinds it reads (`kinds`, which the steward's list must hold) and the kinds whose columns it
+sends beside them (`attributeKinds`, a trade's book and desk next to a P&L vector): `desktop: never`, masks, opening and internal-only
+apply over both, a person with a row rule on an attribute kind is refused in the limited view's words, and the audit line names every kind. A text column with more than 100,000 distinct values is refused unless it is the row key.
+
+**Refused, never cut short.** The server builds the whole stream first, off-heap and counted, so its rows and bytes are exact: over a cap is
+a refusal in words and nothing is sent. Every grant writes one `data.view` line per kind read, surface `desktop`, with the grant's id, the
+source, the scope, the columns, the exact rows and bytes, **before the first byte leaves**; if the audit trail refuses the line, the grant
+is refused. The line is written for every kind, whatever its contract's `audit:` says, and no setting turns it off. What the person then
+does in the browser (slices, what-ifs) is not audited; *Ask the server* calls are ordinary server reads with their ordinary lines.
+Admin → Data out lists the last 50 grants from the audit trail (the listed kinds' lines and the trail's newest lines; the trail itself
+keeps every grant). A refusal for the session (DSK-401), the kind (DSK-403) or a mask (DSK-405) writes one `data.desktop-refused` line:
+who, the source and the code, never a value. A kind marked internal only is never granted, from `kind:` or from a module's source.
+
+**Two meanings of bytes.** The `bytes` of an estimate, of the stream's `drishti.grant` facts and of the caps are **Arrow body bytes**
+(what the page's worker will hold: the batches' buffers and the dictionaries, exactly); the `bytes` of the audit line and of the Admin
+list are **bytes sent** (the stream's length, its `Content-Length`).
+
+**Who may ask.** A person signed in to the console, from the console's own page. API tokens (their door is Data out, Arrow Flight),
+embedded views, GenUI boards, the sandbox site and generated code are refused. The header `X-Drishti-Surface: console`, which the console
+sets on the calls it forwards, is a **label, not a credential**: the server cannot tell the console from a person who signs in to the API
+directly and writes the header. Such a person gets nothing more: the same rows, the same caps, rate and audit line as through the console,
+since their own signed sign-in is the only proof the server trusts.
+
+| Route | Answers |
+|---|---|
+| `GET /api/v1/desktop/policy` | `{enabled, caps{rows, grantMb, pageMb, idleMinutes}, sources[{id, title, kinds, columns[{name, type, unit}]}]}`: only what this person could be granted now |
+| `POST /api/v1/desktop/estimates` `{source, scope, columns, asOf}` | `{rows, bytes, columns, asOf, dataVersion, refusals[{code, words}]}`: counts only (no further than one row past `max-rows`), no rows, no audit line; five times `grants-per-minute` a person a minute, behind busy protection |
+| `POST /api/v1/desktop/grants` (the same body) | the Arrow IPC stream (`application/vnd.apache.arrow.stream`; schema metadata `drishti.grant`: `{id, source, kinds, asOf, dataVersion, rows, bytes, columns, preview: true}`), or a refusal |
+
+The stream has `Content-Length`, `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`, `Cross-Origin-Resource-Policy: same-origin`,
+no body compression, record batches of at most 65,536 rows. Checks run in this order, the first failure answering:
+
+| Code | Status | Words (examples) |
+|---|---|---|
+| `DSK-401` | 401 / 403 | Desktop analysis is for a person signed in to the console; an API token … cannot ask for desktop data |
+| (none) | 404 | not found: the switch is off, or the source is unknown or not open to you (the same answer) |
+| `DSK-400` | 400 | Name the columns to analyse, as a list: nothing is sent that was not asked for |
+| `DSK-403` | 403 | `<kind>` may not be analysed on the desktop here |
+| `DSK-404` | 400 / 403 | `<source>` has no column '`<column>`' · `<column>` may not leave the server: its contract says desktop: never |
+| `DSK-405` | 403 | `<column>` is masked for you |
+| `DSK-429` | 429 | You asked for 6 desktop grants (or 30 desktop estimates) in the last minute, the most allowed here: ask again in `<n>` s |
+| `DSK-430` | 429 | The server is busy with other desktop grants: try again in a moment |
+| `DSK-413` | 413 | At least `<rows>` rows / `<MB>` MB is more than a desktop grant may hold (`<cap>`): ask for a narrower scope or fewer columns, or work from the server |
+| `DSK-406` | 422 | `<column>` has more than 100,000 distinct values: it is an identifier list, not a dimension; leave it out |
+| `DSK-502` | 502 | The desktop source `<id>` wrote `<column>` as `<type>`; it declares `<type>`; nothing was sent |
+| `DSK-503` | 503 | The desktop grant was refused: its audit line could not be written; nothing was sent |
+
+Busy protection answers grants and estimates as for a download, in the download's words ("the download did not start"; nothing was
+read, and the panel keeps the person's choice). A busy answer spends none of the person's grants a minute. Settings (all in [CONFIGURATION.md](../admin/CONFIGURATION.md)):
+
+| Setting | Default | What it does |
+|---|---|---|
+| `drishti.desktop.analytics.enabled` | `false` | lock 1; off, every route above answers 404 |
+| `drishti.desktop.analytics.kinds` | `[]` | lock 2: the kinds the steward allows |
+| `drishti.desktop.analytics.max-rows` | `1000000` | rows a grant may hold |
+| `drishti.desktop.analytics.max-grant-mb` | `256` | Arrow body megabytes a grant may hold; the server's off-heap build stays under it plus 16 MiB |
+| `drishti.desktop.analytics.max-page-mb` | `512` | told to the page: what its grants together may hold (64 to 2048) |
+| `drishti.desktop.analytics.grants-per-minute` | `6` | per person per node; estimates: five times this |
+| `drishti.desktop.analytics.max-in-flight` | `2` | grants built or sent at once on a node |
+| `drishti.desktop.analytics.idle-minutes` | `15` | told to the page: data is dropped after this quiet |
+
+What the controls are, plainly: a person who may see rows can already export them; what is new is volume and speed on their own machine,
+where developer tools can read the worker's memory. The controls are the three locks, the caps and the audit line.
 
 ## 7. The data inbox: drop files and they load
 

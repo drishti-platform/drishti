@@ -40,6 +40,14 @@ public interface AuditLog {
         events.forEach(e -> record(e.actor(), e.action(), e.subject(), e.detail()));
     }
 
+    /**
+     * As {@link #recordAll}, but returns only when every event is stored and throws when the store refuses one, instead of logging it: for an
+     * action that must not happen without its record (a desktop grant's data.view lines, written before its first byte leaves). No default:
+     * every store says how it fails, so none can lose such a record silently. A store that writes events one by one throws at the first
+     * failure; the events before it may stay (a line for an action that was then refused, never an action without its line).
+     */
+    void recordAllOrThrow(List<Event> events);
+
     /** Newest first, at most {@code limit}, optionally only events about or by {@code subject}. */
     List<Event> recent(int limit, String subject);
 }

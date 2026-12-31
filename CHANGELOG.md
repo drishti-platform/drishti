@@ -15,6 +15,23 @@
 -->
 # Changelog
 
+## Unreleased
+
+- **Desktop data for browser analytics (server side; off by default).** New capability `drishti-cap-desktop`: `GET /api/v1/desktop/policy`,
+  `POST /api/v1/desktop/estimates` and `POST /api/v1/desktop/grants` (one Arrow IPC stream per grant, built whole off-heap first, then sent
+  with its `Content-Length`; no state kept). Three locks: `drishti.desktop.analytics.enabled` (false), the steward's list
+  `drishti.desktop.analytics.kinds` (empty), and `desktop: never` on a kind or a column of a data contract, which no list overrides. A
+  person's console session only; masked columns refuse the grant by name; row rules apply on the server; caps refuse in words, never cut
+  short (`DSK-400` to `DSK-503`, DATA_GUIDE.md 6.8). Every grant writes one `data.view` line per kind (surface `desktop`, new field `bytes`)
+  before its first byte, whatever the contract's `audit:` says; a refused audit refuses the grant (`AuditLog.recordAllOrThrow`). The built-in
+  source `kind:<kind>` reads through the Data view's own read; modules add sources through the kernel API's `preview.DesktopSource`. The Arrow
+  writer gains `ArrowIpcWriter.Batches` (many record batches, dictionary text, fixed-size float64 vectors). Admin → Data out lists the last
+  50 grants. Additive only: no server route, engine or screen changes. A row rule that the columns read cannot apply exactly (a nested,
+  undeclared or masked field) refuses the grant; `where` refuses masked and `desktop: never` columns; estimates count no further than one
+  past the cap, behind busy protection and a per-person rate (five times `grants-per-minute`); internal-only kinds are refused for every
+  source; refusals DSK-401/403/405 write a `data.desktop-refused` line; null and masked slots carry zeros on the wire.
+  `AuditLog.recordAllOrThrow` has no default (every store says how it fails).
+
 ## 2.9.11.i15 (unreleased)
 
 - **Help's Get started page opens on every install.** The console images carry `HOW_IT_FITS.md`, the page Get started lists; without it the

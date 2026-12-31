@@ -49,6 +49,11 @@ class SettingProposalsTest {
     void setUp() {
         AuditLog audit = new AuditLog() {
             @Override
+            public void recordAllOrThrow(java.util.List<com.ash.drishtiplatform.framework.identity.AuditLog.Event> events) {
+                recordAll(events);
+            }
+
+            @Override
             public void record(String actor, String action, String subject, String detail) {
                 audited.add(actor + " " + action + " " + subject);
             }

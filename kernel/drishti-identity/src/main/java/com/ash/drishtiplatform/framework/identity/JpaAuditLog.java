@@ -136,16 +136,34 @@ public final class JpaAuditLog implements AuditLog {
         }
     }
 
-    private void saveRow(Event ev) {
+    /**
+     * Without the content store the events are saved one by one and the first failure is thrown (the events before it stay); with it, the
+     * content store writes them as one group and throws its first failure.
+     */
+    @Override
+    public void recordAllOrThrow(List<Event> events) {
+        if (content != null) {
+            content.recordAll(events);
+            return;
+        }
+        events.forEach(this::save);
+    }
+
+    /** Saves and seals one event; a failure is thrown. */
+    private void save(Event ev) {
         AuditEventEntity e = new AuditEventEntity();
         e.at = ev.at();
         e.actor = ev.actor() == null ? "" : ev.actor();
         e.action = ev.action();
         e.subject = ev.subject() == null ? "" : ev.subject();
         e.detail = ev.detail() == null ? "" : ev.detail();
+        audit.save(e);
+        seal(e);
+    }
+
+    private void saveRow(Event ev) {
         try {
-            audit.save(e);
-            seal(e);
+            save(ev);
         } catch (RuntimeException ex) {
             LOG.error("audit write failed for {} {}", ev.action(), ev.subject(), ex);   // never lose the action itself over its record
         }

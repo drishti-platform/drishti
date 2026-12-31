@@ -60,6 +60,21 @@
       <section class="dout-card" aria-label="Limits per role"><h3>Limits per role <span>config/engines/flight.yaml</span></h3>
         <div class="dout-scroll"><table class="dout-tbl" data-dout-limits></table></div></section>
     </div>
+    {% if desktop %}
+    {# desktop grants for browser analytics (DATA_GUIDE.md "Desktop analysis"): from the audit trail, no store of their own #}
+    <section class="dout-card" aria-label="Desktop" data-dout-desktop><h3>Desktop <span>browser analytics · {{ 'on' if desktop.enabled else 'off' }}{% if desktop.kinds %} · {{ desktop.kinds | join(', ') }}{% endif %} · the last {{ desktop.grants | length }} grants</span></h3>
+      <div class="dout-scroll"><table class="dout-tbl">
+        <thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">Source</th><th scope="col">Kinds</th><th scope="col">Rows</th><th scope="col">MB</th><th scope="col">Date</th></tr></thead>
+        <tbody>
+        {% for g in desktop.grants %}
+          <tr><td>{{ g.at }}</td><td>{{ g.user }}</td><td>{{ g.source }}</td><td>{{ g.kinds | join(', ') }}</td><td>{{ '{:,}'.format(g.rows) }}</td><td>{{ '%.1f' | format(g.bytes / 1048576) }}</td><td>{{ g.date }}</td></tr>
+        {% else %}
+          <tr><td colspan="7">No desktop grant yet.{% if not desktop.enabled %} Desktop analysis is off (drishti.desktop.analytics.enabled).{% endif %}</td></tr>
+        {% endfor %}
+        </tbody></table></div>
+      <p class="dout-note">Each grant is one data.view line per kind in the audit trail, written before its first byte left; what a person then computes in their browser is a marked preview, never an official figure.</p>
+    </section>
+    {% endif %}
   </div>
 
   {# view B: the map of clients and nodes, a line per live read, the selected one's detail #}

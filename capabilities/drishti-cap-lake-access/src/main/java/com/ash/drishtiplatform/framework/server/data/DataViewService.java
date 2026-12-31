@@ -550,6 +550,58 @@ public class DataViewService {
         return ContractFiles.read(f).orElseGet(YAML::createObjectNode);       // one that does not parse is logged there, naming the file
     }
 
+    /** The contract value that keeps a kind, or a column, on the server: {@code desktop: never} (browser analytics). */
+    public static final String DESKTOP_NEVER = "never";
+
+    /**
+     * What a kind's contract keeps on the server for browser analytics: the whole kind ({@code desktop: never} at the top) and the columns
+     * whose field says {@code desktop: never}. No site setting overrides it.
+     *
+     * @param kind    the whole kind stays on the server
+     * @param columns the columns that do
+     */
+    public record DesktopRule(boolean kind, Set<String> columns) {
+        public static final DesktopRule NONE = new DesktopRule(false, Set.of());
+
+        /** Whether the column (or the whole kind) stays on the server. */
+        public boolean never(String column) {
+            return kind || columns.contains(column);
+        }
+    }
+
+    private volatile Map<String, DesktopRule> desktopRules = Map.of();
+    private volatile long desktopVersion = -1;
+
+    /** The kind's {@link DesktopRule}, read from its contract in the loaded pack that stores it ({@link DesktopRule#NONE} without one). */
+    public DesktopRule desktopRule(String kind) {
+        long v = registry.version();
+        if (v != desktopVersion) {
+            Map<String, DesktopRule> out = new java.util.HashMap<>();
+            for (Pack p : registry.packs()) {
+                for (String k : p.kinds()) {
+                    if (!out.containsKey(k)) {
+                        out.put(k, desktopRule(contract(p.dir(), k)));
+                    }
+                }
+            }
+            desktopRules = Map.copyOf(out);
+            desktopVersion = v;
+        }
+        return desktopRules.getOrDefault(kind, DesktopRule.NONE);
+    }
+
+    /** The {@link DesktopRule} of one contract. */
+    public static DesktopRule desktopRule(JsonNode c) {
+        boolean kind = DESKTOP_NEVER.equals(c.path("desktop").asText(""));
+        Set<String> cols = new LinkedHashSet<>();
+        c.path("fields").forEach(f -> {
+            if (DESKTOP_NEVER.equals(f.path("desktop").asText(""))) {
+                cols.add(f.path("name").asText());
+            }
+        });
+        return !kind && cols.isEmpty() ? DesktopRule.NONE : new DesktopRule(kind, Set.copyOf(cols));
+    }
+
     private static String oneLine(String text) {
         return String.join(" ", text.trim().split("\\s+")).strip();
     }

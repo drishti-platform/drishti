@@ -155,7 +155,12 @@ class ViewModelSchemaTest {
         } finally {
             leave.run();
         }
+        Sutra level110 = com.ash.drishtiplatform.framework.rachana.DrishtiRachana.parser().parse(Files.readString(flow.resolve("level-1-10-panels.sutra.yaml")),
+                "level-1-10-panels.sutra.yaml", "test");
+        ViewModel z = pipeline.preview(Optional.of(level110), new EntityDocument(EntityRef.of("notice", "NTC-1"),
+                codec.read(Files.readString(flow.resolve("level-1-4-panels.json"))), new Provenance("test", 1, Instant.now(), true)));
         Set<String> shown = new TreeSet<>(kinds(v.panels()));
+        shown.addAll(kinds(z.panels()));
         shown.addAll(kinds(w.panels()));
         shown.addAll(kinds(x.panels()));
         shown.addAll(kinds(y.panels()));
@@ -164,6 +169,7 @@ class ViewModelSchemaTest {
         assertThat(errors(w, null)).isEmpty();
         assertThat(errors(x, null)).isEmpty();
         assertThat(errors(y, null)).isEmpty();
+        assertThat(errors(z, null)).isEmpty();
     }
 
     @Test
@@ -271,7 +277,7 @@ class ViewModelSchemaTest {
     static final class Check {
 
         private static final Set<String> KNOWN = Set.of("$schema", "$id", "title", "description", "$ref", "$defs", "type", "properties",
-                "required", "additionalProperties", "items", "enum", "const", "anyOf", "allOf", "if", "then", "format", "x-since");     // x-since: the contract that brought a member (an annotation)
+                "required", "additionalProperties", "items", "enum", "const", "anyOf", "allOf", "if", "then", "format", "x-since", "minItems", "maxItems");     // x-since: the contract that brought a member (an annotation)
         private final JsonNode root;
         private final List<String> errors;
 
@@ -289,6 +295,12 @@ class ViewModelSchemaTest {
             });
             if (schema.has("$ref")) {
                 validate(root.at(schema.get("$ref").asText().substring(1)), value, at);
+            }
+            if (schema.has("minItems") && value.isArray() && value.size() < schema.get("minItems").asInt()) {
+                errors.add(at + ": at least " + schema.get("minItems").asInt() + " items, got " + value.size());
+            }
+            if (schema.has("maxItems") && value.isArray() && value.size() > schema.get("maxItems").asInt()) {
+                errors.add(at + ": at most " + schema.get("maxItems").asInt() + " items, got " + value.size());
             }
             if (schema.has("type") && !typeOk(schema.get("type").asText(), value)) {
                 errors.add(at + ": expected " + schema.get("type").asText() + ", got " + value);

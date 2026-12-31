@@ -27,7 +27,8 @@ import org.yaml.snakeyaml.nodes.Node;
  * {@code card.generated_check}, one verdict for both backends): RGK-130 text that looks like markup or script, RGK-134 a panel kind that is not
  * Core's, an Elements kind or {@code code} (a host kind), RGK-135 a link written by hand (an application's {@code link: {page, args}} route is
  * allowed), RGK-211 an Elements kind this server does not offer, and RGK-210 the ladder of LEVEL-1.11 2.19.10: an element panel whose every
- * option, column and data place a Core kind says is refused, naming that kind. A page may hold {@code page:} and overlays (level 1.10), so
+ * option, column and data place a Core kind says is refused, naming that kind; its seven control rows (a control of {@code controls:}) and
+ * its button row (a header action of {@code actions:}) are refused the same way. A page may hold {@code page:} and overlays (level 1.10), so
  * RGK-131..133 are not asked. Stateless.
  */
 final class GenUiAppPageRules {
@@ -42,6 +43,14 @@ final class GenUiAppPageRules {
             "el.chart", new Rung("chart", Set.of("spec", "height"), Set.of(), Set.of("spec.data")),
             "el.graph", new Rung("graph", Set.of("title", "layout", "height"), Set.of(), Set.of("data")),
             "el.form", new Rung("form", Set.of("schema", "value", "submitLabel", "cancelLabel", "label", "layout", "readOnly", "steps"), Set.of(), Set.of()));
+    /**
+     * The seven control rows of the same table: the element is refused when it writes only the input options, and at most one bind or one
+     * {@code on.change} whose effects only set a state; el.button-group's buttons and el.tree-picker's nodes stand for options when flat.
+     */
+    private static final Map<String, String> INPUT_LADDER = Map.of("el.select", "control dropdown (controls:)", "el.multiselect",
+            "control multi-select (controls:)", "el.switch", "control toggle (controls:)", "el.button-group", "control segmented (controls:)",
+            "el.date", "control date (controls:)", "el.date-range", "control date-range (controls:)", "el.tree-picker", "control cascading (controls:)");
+    private static final Set<String> INPUT_OPTIONS = Set.of("label", "value", "options", "default", "disabled", "required", "min", "max");
     private static final Set<String> SPEC_KINDS = Set.of("bar", "line", "area", "scatter", "pie", "donut", "heatmap", "histogram", "waterfall",
             "candlestick", "gauge", "treemap", "map", "calendar");
     private static final Set<String> SPEC_KEYS = Set.of("kind", "title", "x", "y", "series", "stack", "orient", "legend", "data");
@@ -103,7 +112,8 @@ final class GenUiAppPageRules {
                     } else if (elements) {
                         String core = covered(kind, p);
                         if (core != null) {
-                            out.add(new GenUiAppFolder.Problem("RGK-210", "'" + kind + "' writes only what Core's " + core + " says: write kind: " + core
+                            String write = core.contains(" ") ? core : "kind: " + core;     // a control or a header action is written in its own list
+                            out.add(new GenUiAppFolder.Problem("RGK-210", "'" + kind + "' writes only what Core's " + core + " says: write " + write
                                     + " (an element is for what Core cannot say)", file, at + "/kind"));
                         }
                     }
@@ -123,8 +133,14 @@ final class GenUiAppPageRules {
 
     /** The Core kind to write when the ladder covers this element panel, else null (it climbs). */
     static String covered(String kind, Map<?, ?> p) {
+        if (INPUT_LADDER.containsKey(kind)) {
+            return coveredInput(kind, p);
+        }
+        if ("el.button".equals(kind)) {
+            return coveredButton(p);
+        }
         Rung rung = LADDER.get(kind);
-        if (rung == null || truthy(p.get("bind")) || truthy(p.get("on"))) {
+        if (rung == null || truthy(p.get("bind")) || truthy(on(p))) {
             return null;
         }
         Object propsRaw = p.get("props") == null ? Map.of() : p.get("props");
@@ -171,6 +187,108 @@ final class GenUiAppPageRules {
                 return null;
             }
         }
+    }
+
+    /** A control row: only the input options, and at most one bind or one {@code on.change} that only sets states. */
+    private static String coveredInput(String kind, Map<?, ?> p) {
+        Object propsRaw = p.get("props") == null ? Map.of() : p.get("props");
+        if (!(propsRaw instanceof Map<?, ?> props) || truthy(p.get("data"))) {
+            return null;
+        }
+        Set<String> extra = keys(props);
+        extra.removeAll(INPUT_OPTIONS);
+        if ("el.button-group".equals(kind) && extra.contains("buttons")) {
+            if (!flatItems(props.get("buttons"), Set.of("value", "label"))) {
+                return null;
+            }
+            extra.remove("buttons");
+        }
+        if ("el.tree-picker".equals(kind) && extra.contains("nodes")) {
+            if (!flatItems(props.get("nodes"), null)) {
+                return null;
+            }
+            extra.remove("nodes");
+        }
+        if (!extra.isEmpty()) {
+            return null;
+        }
+        Object bind = p.get("bind");
+        Object on = on(p);
+        if (truthy(bind) && truthy(on)) {
+            return null;
+        }
+        if (truthy(bind) && (!(bind instanceof Map<?, ?> b) || b.size() > 1)) {
+            return null;
+        }
+        if (truthy(on)) {
+            if (!(on instanceof Map<?, ?> o) || !keys(o).equals(Set.of("change")) || !(o.get("change") instanceof List<?> effects)) {
+                return null;
+            }
+            for (Object e : effects) {
+                if (!setsAState(e)) {
+                    return null;
+                }
+            }
+        }
+        return INPUT_LADDER.get(kind);
+    }
+
+    /** el.button with a label, a variant and no disabled expression, whose clicks set states only: a header action. */
+    private static String coveredButton(Map<?, ?> p) {
+        Object propsRaw = p.get("props") == null ? Map.of() : p.get("props");
+        if (!(propsRaw instanceof Map<?, ?> props) || !Set.of("label", "variant", "disabled").containsAll(keys(props)) || truthy(p.get("data"))
+                || truthy(p.get("bind"))) {
+            return null;
+        }
+        if (props.containsKey("disabled") && !Boolean.FALSE.equals(props.get("disabled"))) {
+            return null;
+        }
+        Object onRaw = on(p) == null ? Map.of() : on(p);
+        if (!(onRaw instanceof Map<?, ?> on) || !Set.of("click").containsAll(keys(on))) {
+            return null;
+        }
+        Object clicks = on.get("click") == null ? List.of() : on.get("click");
+        if (!(clicks instanceof List<?> effects)) {
+            return null;
+        }
+        for (Object e : effects) {
+            if (!(e instanceof Map<?, ?> em) || em.containsKey("set") && !setsAState(e)) {      // set: <control> is not a header action's
+                return null;
+            }
+        }
+        return "a header action (actions:)";
+    }
+
+    /** A panel's {@code on:}; the YAML 1.1 reader takes the bare key {@code on} for the boolean true. */
+    private static Object on(Map<?, ?> p) {
+        return p.containsKey("on") ? p.get("on") : p.get(Boolean.TRUE);
+    }
+
+    private static boolean setsAState(Object effect) {
+        if (!(effect instanceof Map<?, ?> e)) {
+            return false;
+        }
+        Set<String> k = keys(e);
+        k.remove("when");
+        return k.equals(Set.of("set")) && e.get("set") instanceof Map<?, ?> set && set.containsKey("state");
+    }
+
+    /** A literal list of objects with the same keys (within {@code allowed} when given) and no children. */
+    private static boolean flatItems(Object items, Set<String> allowed) {
+        if (!(items instanceof List<?> l)) {
+            return false;
+        }
+        Set<Set<String>> shapes = new java.util.HashSet<>();
+        for (Object i : l) {
+            if (!(i instanceof Map<?, ?> m) || m.containsKey("children")) {
+                return false;
+            }
+            shapes.add(keys(m));
+        }
+        if (shapes.size() > 1) {
+            return false;
+        }
+        return allowed == null || shapes.stream().allMatch(allowed::containsAll);
     }
 
     private static boolean truthy(Object o) {

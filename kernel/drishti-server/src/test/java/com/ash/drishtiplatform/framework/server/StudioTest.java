@@ -136,7 +136,9 @@ class StudioTest {
             (k.at(level) ? atLevel : later).add(k.id());
         }
         java.util.Set<String> offered = new java.util.TreeSet<>();
-        schema.at("/$defs/panel/properties/kind/enum").forEach(n -> offered.add(n.asText()));
+        com.fasterxml.jackson.databind.JsonNode kind = schema.at("/$defs/panel/properties/kind");
+        kind.path("enum").forEach(n -> offered.add(n.asText()));
+        kind.path("anyOf").forEach(alt -> alt.path("enum").forEach(n -> offered.add(n.asText())));   // level 1.11 on: Core's kinds, then el.* by pattern
         org.assertj.core.api.Assertions.assertThat(offered).as("panel kinds of level " + level).isEqualTo(atLevel);
         if (!later.isEmpty()) {   // none while the server runs the newest level Rachana implements
             org.assertj.core.api.Assertions.assertThat(offered).as("no kind of a later level").doesNotContainAnyElementsOf(later);

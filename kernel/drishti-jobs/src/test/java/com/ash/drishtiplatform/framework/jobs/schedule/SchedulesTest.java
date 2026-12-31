@@ -34,8 +34,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.scheduling.support.CronExpression;
 
 /**
- * The one schedule parser against the parsers it replaces: every spelling each place accepts gives the same fires over two fortnights that
- * hold the spring and autumn clock changes of New York and London, in four zones; refusals keep their words. The only differences are the
+ * The one schedule parser against the parsers it replaces: every spelling each place accepts gives the same fires over three windows (two
+ * that hold the spring and autumn clock changes of New York and London, in four zones; refusals keep their words. The only differences are the
  * daylight-saving fix for fixed-hour times in the gap or the repeated hour, pinned on their own below.
  */
 @Tag("kernel")
@@ -44,7 +44,7 @@ class SchedulesTest {
     private static final BusinessCalendar NY = BusinessCalendar.of("USNY");
     private static final List<ZoneId> ZONES = List.of(ZoneId.of("America/New_York"), ZoneId.of("Europe/London"), ZoneId.of("UTC"),
             ZoneId.of("Asia/Kolkata"));
-    /** Two fortnights: 2027-03-14 (New York forward), 2027-03-28 (London forward); 2027-10-31 (London back), 2027-11-07 (New York back). */
+    /** Three windows: 2027-03-14 (New York forward), 2027-03-28 (London forward); 2027-10-31 (London back), 2027-11-07 (New York back). */
     private static final Instant[][] WINDOWS = {
         {Instant.parse("2027-03-08T00:00:00Z"), Instant.parse("2027-03-30T00:00:00Z")},
         {Instant.parse("2027-10-25T00:00:00Z"), Instant.parse("2027-11-09T00:00:00Z")},
@@ -184,7 +184,7 @@ class SchedulesTest {
 
     @Test
     void refusalsKeepTheirWords() {
-        for (String bad : List.of("", "  ", "daily 25:00", "daily 7", "weekly 07:00", "nightly", "cron 1 2 3", "monthly 32 07:00", "every 5m")) {
+        for (String bad : java.util.Arrays.asList(null, "", "  ", "daily 25:00", "daily 7", "weekly 07:00", "nightly", "cron 1 2 3", "monthly 32 07:00", "every 5m")) {
             assertThat(refusal(() -> Schedules.parse(bad, Dialect.REPORT))).as("report '%s'", bad).isEqualTo(refusal(() -> ReportSchedule.parse(bad)))
                     .isNotNull();
             assertThat(refusal(() -> Schedules.parse(bad, Dialect.SUBSCRIPTION))).as("subscription '%s'", bad)
@@ -192,7 +192,7 @@ class SchedulesTest {
             assertThat(refusal(() -> Schedules.parse(bad, Dialect.REFRESH))).as("refresh '%s'", bad)
                     .isEqualTo(refusal(() -> SubscriptionSchedule.parse(oldRefreshNormalise(bad)))).isNotNull();
         }
-        for (String bad : List.of("", "0 30 2 * *", "61 * * * * *", "daily 07:00", "0 0 25 * * *")) {
+        for (String bad : java.util.Arrays.asList(null, "", "0 30 2 * *", "61 * * * * *", "daily 07:00", "0 0 25 * * *")) {
             assertThat(refusal(() -> Schedules.cron(bad))).as("cron '%s'", bad).isEqualTo(refusal(() -> CronExpression.parse(bad))).isNotNull();
         }
         assertThat(Schedules.accepts("weekly mon 07:30", Dialect.SUBSCRIPTION)).isTrue();
@@ -264,5 +264,141 @@ class SchedulesTest {
         assertThat(s.loadKind()).isEqualTo("TRD");
         assertThat(s.next(Instant.parse("2027-01-04T00:00:00Z"), NEW_YORK, NY)).isEmpty();
         assertThatThrownBy(() -> Schedules.parse("after-load TRD", Dialect.REPORT)).hasMessageContaining("is not a schedule");
+    }
+
+    // ------------------------------------------------------------------------------------------- hours 1 and 2 on ordinary days
+
+    @Test
+    void textsAtOneAndTwoFireAsBeforeOnDaysWithoutAClockChange() {
+        Instant from = WINDOWS[2][0];
+        Instant until = WINDOWS[2][1];
+        for (String text : List.of("daily 01:30", "daily 02:30", "business-days 02:30", "weekdays 01:00", "cron 0 30 2 * * *")) {
+            ReportSchedule old = ReportSchedule.parse(text);
+            Schedule now = Schedules.parse(text, Dialect.REPORT);
+            for (ZoneId zone : ZONES) {
+                assertThat(fires(t -> now.next(t, zone, NY), zone, from, until)).as("'%s' in %s", text, zone)
+                        .isEqualTo(fires(t -> old.next(t, zone, NY), zone, from, until));
+            }
+        }
+        for (String text : List.of("weekly sun 01:30", "monthly 1 02:30", "monthly last 02:00 business", "30 2 * * *")) {
+            SubscriptionSchedule old = SubscriptionSchedule.parse(oldRefreshNormalise(text));
+            Schedule now = Schedules.parse(text, Dialect.REFRESH);
+            for (ZoneId zone : ZONES) {
+                assertThat(fires(t -> now.next(t, zone, NY), zone, from, until)).as("'%s' in %s", text, zone)
+                        .isEqualTo(fires(t -> old.next(t, zone, NY), zone, from, until));
+            }
+        }
+        for (String line : List.of("0 30 2 * * *", "0 30 1 * * *", "0 0 1,2 * * *", "0 0 0 * * *")) {
+            CronExpression old = CronExpression.parse(line);
+            for (ZoneId zone : ZONES) {
+                assertThat(fires(t -> Schedules.cron(line).next(t, zone, NY), zone, from, until)).as("'%s' in %s", line, zone)
+                        .isEqualTo(fires(old::next, zone, from, until));
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------------------------- the fix in other zones
+
+    private static List<Instant> firesIn(Schedule s, ZoneId zone, Instant from, Instant until) {
+        return fires(t -> s.next(t, zone, NY), zone, from, until);
+    }
+
+    @Test
+    void londonFiresOnceInTheGapAndOnceInTheRepeatedHour() {
+        ZoneId london = ZoneId.of("Europe/London");
+        // 2027-03-28: 01:00 GMT becomes 02:00 BST, so 01:30 fires at 02:30 BST
+        assertThat(firesIn(Schedules.cron("0 30 1 * * *"), london, Instant.parse("2027-03-28T00:00:00Z"), Instant.parse("2027-03-29T00:00:00Z")))
+                .containsExactly(Instant.parse("2027-03-28T01:30:00Z"));
+        // 2027-10-31: 02:00 BST goes back to 01:00 GMT; 01:30 once, at its BST occurrence
+        assertThat(firesIn(Schedules.cron("0 30 1 * * *"), london, Instant.parse("2027-10-30T23:00:00Z"), Instant.parse("2027-11-01T00:00:00Z")))
+                .containsExactly(Instant.parse("2027-10-31T00:30:00Z"));
+    }
+
+    @Test
+    void aHalfHourZoneShiftsByItsHalfHour() {
+        ZoneId lordHowe = ZoneId.of("Australia/Lord_Howe");
+        java.time.zone.ZoneOffsetTransition gap = lordHowe.getRules().nextTransition(Instant.parse("2027-09-01T00:00:00Z"));
+        assertThat(gap.isGap()).isTrue();
+        assertThat(gap.getDuration()).isEqualTo(java.time.Duration.ofMinutes(30));
+        java.time.LocalDateTime inGap = gap.getDateTimeBefore().plusMinutes(15);        // 02:15, which does not exist
+        String line = "0 " + inGap.getMinute() + " " + inGap.getHour() + " * * *";
+        List<Instant> f = firesIn(Schedules.cron(line), lordHowe, gap.getInstant().minusSeconds(6 * 3600), gap.getInstant().plusSeconds(6 * 3600));
+        assertThat(f).containsExactly(gap.getInstant().plusSeconds(15 * 60));             // 02:45 local, 15 minutes after the change
+        java.time.zone.ZoneOffsetTransition back = lordHowe.getRules().nextTransition(Instant.parse("2027-03-01T00:00:00Z"));
+        assertThat(back.isOverlap()).isTrue();
+        java.time.LocalDateTime twice = back.getDateTimeAfter().plusMinutes(15);         // 01:45, which occurs twice
+        String l2 = "0 " + twice.getMinute() + " " + twice.getHour() + " * * *";
+        assertThat(firesIn(Schedules.cron(l2), lordHowe, back.getInstant().minusSeconds(3 * 3600), back.getInstant().plusSeconds(3 * 3600)))
+                .containsExactly(back.getInstant().minusSeconds(15 * 60));                 // the first 01:45
+    }
+
+    @Test
+    void aMidnightGapMovesADailyMidnightLineAndItsMacroAlike() {
+        ZoneId santiago = ZoneId.of("America/Santiago");
+        java.time.zone.ZoneOffsetTransition gap = santiago.getRules().nextTransition(Instant.parse("2027-08-01T00:00:00Z"));
+        assertThat(gap.isGap()).isTrue();
+        assertThat(gap.getDateTimeBefore().toLocalTime()).isEqualTo(java.time.LocalTime.MIDNIGHT);
+        Instant from = gap.getInstant().minusSeconds(26 * 3600);
+        Instant until = gap.getInstant().plusSeconds(20 * 3600);
+        List<Instant> plain = firesIn(Schedules.cron("0 0 0 * * *"), santiago, from, until);
+        assertThat(firesIn(Schedules.cron("@daily"), santiago, from, until)).isEqualTo(plain);
+        assertThat(plain).hasSize(2).last().isEqualTo(gap.getInstant());               // 01:00 local on the day midnight does not exist
+    }
+
+    // --------------------------------------------------------------------------------- which lines are fixed-time
+
+    @Test
+    void aLineIsElapsedWhenItsHoursCoverTheWholeDay() {
+        for (String elapsed : List.of("0 0 * * * *", "0 0 0-23 * * *", "0 0 0/1 * * *", "0 0 */1 * * *", "0 */15 * * * *", "@hourly", "0 0 0-11,12-23 * * *")) {
+            assertThat(Schedules.cron(elapsed)).as(elapsed).extracting(c -> fixed(elapsed)).isEqualTo(false);
+        }
+        for (String fixed : List.of("0 0 */2 * * *", "@daily", "@weekly", "0 * 1 * * *", "0 30 2 * * *", "0 0 1-22 * * *", "0 0 0/2 * * *")) {
+            assertThat(fixed(fixed)).as(fixed).isTrue();
+        }
+        // 0-23 and 0/1 keep every hour through the autumn change, as * does
+        for (String hourly : List.of("0 0 0-23 * * *", "0 0 0/1 * * *", "0 0 * * * *")) {
+            assertThat(fires(Schedules.cron(hourly), "2027-11-07T04:30:00Z", "2027-11-07T07:30:00Z")).as(hourly).containsExactly(
+                    Instant.parse("2027-11-07T05:00:00Z"), Instant.parse("2027-11-07T06:00:00Z"), Instant.parse("2027-11-07T07:00:00Z"));
+        }
+        // every minute inside one fixed hour: the first 01:xx only
+        assertThat(fires(Schedules.cron("0 * 1 * * *"), "2027-11-07T04:00:00Z", "2027-11-07T08:00:00Z")).hasSize(60)
+                .startsWith(Instant.parse("2027-11-07T05:00:00Z")).endsWith(Instant.parse("2027-11-07T05:59:00Z"));
+    }
+
+    private static boolean fixed(String line) {
+        return Schedules.isFixedTime(line);
+    }
+
+    // ------------------------------------------------------------------------------------------------ the job dialect
+
+    @Test
+    void theJobDialectReadsCronLinesAndEveryTimedText() {
+        for (String text : List.of("0 30 2 * * *", "@daily", "daily 07:00", "daily at 07:00", "0 6 * * *", "weekly mon 07:30 business", "hourly",
+                "cron 0 0 8 * * MON-FRI", "business days 18:30")) {
+            assertThat(Schedules.accepts(text, Dialect.JOB)).as(text).isTrue();
+        }
+        assertThat(refusal(() -> Schedules.parse("after-load TRD", Dialect.JOB))).contains("also-on: load-ready");
+        assertThat(refusal(() -> Schedules.parse("nightly", Dialect.JOB))).startsWith("'nightly' is not a job schedule: use a cron line");
+        assertThat(refusal(() -> Schedules.parse("0 0 25 * * *", Dialect.JOB))).startsWith("'0 0 25 * * *' is not a cron line (six fields");
+        assertThat(refusal(() -> Schedules.parse(null, Dialect.JOB))).contains("is not a job schedule");
+        // the same fires as the dialect the text came from
+        assertThat(fires(Schedules.parse("0 6 * * *", Dialect.JOB), "2027-02-01T00:00:00Z", "2027-02-08T00:00:00Z"))
+                .isEqualTo(fires(Schedules.parse("0 6 * * *", Dialect.REFRESH), "2027-02-01T00:00:00Z", "2027-02-08T00:00:00Z"));
+    }
+
+    @Test
+    void aJobScheduleBecomesASchedule() {
+        var api = com.ash.drishtiplatform.api.kernel.preview.JobSchedule.class;
+        assertThat(api).isNotNull();
+        Schedule every = Schedules.of(com.ash.drishtiplatform.api.kernel.preview.JobSchedule.every(java.time.Duration.ofMinutes(10)));
+        assertThat(every.next(Instant.parse("2027-11-07T05:55:00Z"), NEW_YORK, NY)).contains(Instant.parse("2027-11-07T06:05:00Z"));  // elapsed through the change
+        Schedule daily = Schedules.of(com.ash.drishtiplatform.api.kernel.preview.JobSchedule.at("0 30 2 * * *", NEW_YORK).businessDays(null));
+        assertThat(fires(daily, "2027-03-12T00:00:00Z", "2027-03-16T00:00:00Z")).containsExactly(
+                Instant.parse("2027-03-12T07:30:00Z"), Instant.parse("2027-03-15T06:30:00Z"));   // Friday, then Monday
+        assertThat(Schedules.of(com.ash.drishtiplatform.api.kernel.preview.JobSchedule.none())).isNull();
+        assertThatThrownBy(() -> Schedules.of(com.ash.drishtiplatform.api.kernel.preview.JobSchedule.every(java.time.Duration.ofMinutes(1)).businessDays(null)))
+                .hasMessageContaining("days: business goes with a cron text");
+        assertThatThrownBy(() -> Schedules.of(com.ash.drishtiplatform.api.kernel.preview.JobSchedule.at("after-load", null)))
+                .hasMessageContaining("also-on");
     }
 }

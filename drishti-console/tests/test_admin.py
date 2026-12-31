@@ -275,6 +275,15 @@ def test_the_tokens_page_says_what_each_token_may_do_and_whose_clock_last_used_i
     assert "2026-10-20 08:54 New York" in flat
 
 
+def test_the_bi_admin_pages_answer_an_administrator_where_rupaka_is_not_installed(client, monkeypatch):
+    """An administrator reaches Admin → BI and BI usage and is told the module is not there, instead of a refusal for a power nobody can hold."""
+    from core import modules
+    monkeypatch.setattr(modules, "module_on", lambda m: m != "rupaka")
+    for path in ("/admin/bi", "/admin/bi/usage"):
+        r = client.get(path)
+        assert r.status_code == 200 and "not installed or is switched off" in r.text, path
+
+
 # --- test tags (tools/test_tags.py) ---
 from pathlib import Path
 import pytest as _tag_pytest  # noqa: E402

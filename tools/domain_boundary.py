@@ -64,6 +64,8 @@ G20_TIER1_ALLOW: dict[str, str] = {
     "kernel/drishti-server/src/main/resources/capacity/**": "i9f: M2 Lake per-module tables / F2 planner",
     "kernel/drishti-common/src/main/resources/com/ash/drishtiplatform/framework/common/support/module-id-renames.properties":
         "i10: the table of module ids renamed to underscore form names the old and the new id of each",
+    "config/docs-corpus.yaml": "the corpus lists every document by path, and one path is the pinned Rachana market-risk fragment library's "
+        "(owner approved 2026-12-31)",
 }
 
 SKIP_DIRS = {"node_modules", "target", "__pycache__", ".pytest_cache", "vendor"}
@@ -90,7 +92,9 @@ def owners() -> dict[str, list[str]]:
 
 
 def _glob_match(rel: str, pattern: str) -> bool:
-    """``**`` crosses folders, ``*`` does not."""
+    """``**`` crosses folders, ``*`` does not; a pattern starting ``re:`` is a regular expression over the whole path."""
+    if pattern.startswith("re:"):
+        return re.fullmatch(pattern[3:], rel) is not None
     rx = re.escape(pattern).replace(r"\*\*/", "(?:.*/)?").replace(r"\*\*", ".*").replace(r"\*", "[^/]*")
     return re.fullmatch(rx, rel) is not None
 
@@ -279,6 +283,8 @@ def _words() -> dict:
 FOREIGN = re.compile("|".join(re.escape(w) for w in _words()["foreign"]["any_case"]), re.IGNORECASE)
 FOREIGN_EXEMPT_REASONS = {p: "verbatim copy of the Rachana v1.11.0 tag; the product's own docs, not the framework's" for p in (
     "docs/products/rachana/v1.11.0/docs/FRAGMENT_LIBRARIES.md", "docs/products/rachana/v1.11.0/docs/ROADMAP.md")}
+FOREIGN_EXEMPT_REASONS["docs/products/rachana/v1.11.0/docs/fragments/core.md"] = (
+    "verbatim copy of the Rachana v1.11.0 tag; the product's own docs, not the framework's (owner approved 2026-12-31)")
 FOREIGN_EXEMPT_REASONS["vendor/drishti-elements/5.1.0/gallery/drishti_gallery-demos-shell.js"] = "verbatim vendored Elements v5.1.0 file"
 FOREIGN_EXEMPT = {*FOREIGN_EXEMPT_REASONS, "CHANGELOG.md", "RELEASE_NOTES.md", "tools/domain_boundary.py", "tools/test_domain_boundary.py",
                  "tools/domain_foreign_words.yaml",

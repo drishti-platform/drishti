@@ -147,6 +147,9 @@ exempt:
   # the pinned products' own documents, copied verbatim from the product's tag beside its vendored tree (docs/products/<product>/v<version>/): like the
   # vendored folders they are the product's text, not the framework's, and a reworded copy would differ from the tag
   - "docs/products/*/v*/**"
+  # a product pinned by commit, not by tag (drishti-modules: tools/docs/product_docs.yaml), is copied verbatim under the commit's first 12
+  # characters (docs/products/<product>/<12 hex>/): the same verbatim product text as a tagged copy (owner approved 2026-12-31)
+  - "re:docs/products/[^/]+/[0-9a-f]{12}/.*"
   # generated verbatim from the pinned Rachana fragment catalogue (tools/docs/ui_kit_catalogue.py): the words are the Rachana libraries' own descriptions
   - docs/guides/UI_KIT_FRAGMENTS.md
   - docs/guides/ui-kit-catalogue.json

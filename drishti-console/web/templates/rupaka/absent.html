@@ -1,0 +1,26 @@
+{#
+  Project Drishti · Any data. Any domain. One grammar.
+
+  Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+  All rights reserved.
+
+  PROPRIETARY AND CONFIDENTIAL.
+
+  This file is the confidential and proprietary property of Ashutosh Sinha.
+  Unauthorised copying, use, modification, distribution or disclosure of this
+  file, via any medium, is strictly prohibited except with the express prior
+  written permission of the copyright holder.
+
+  See the LICENSE file in the root of this repository for the full terms.
+#}
+{% extends "base.html" %}
+{% block title %}BI settings · {{ PRODUCT }}{% endblock %}
+{% block body_class %}terminal{% endblock %}
+{% block nav %}{% include "terminal/_topbar.html" %}{% endblock %}
+{% block content %}
+<div class="thome"><h1>BI settings</h1>
+  <p role="status"><i class="bi bi-info-circle" aria-hidden="true"></i> Rupaka (reports and boards) is not installed or is switched off on this site,
+    so there are no BI powers to set and no BI usage to show.</p>
+  <p><a href="{{ BASE }}/admin/modules">Modules</a> · <a href="{{ BASE }}/t">Back to the terminal</a></p></div>
+{% endblock %}
+{% block scripts %}<script src="{{ BASE }}/static/js/drishti_command.js?v={{ ASSET_V }}"></script>{% endblock %}

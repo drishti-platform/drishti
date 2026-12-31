@@ -130,6 +130,17 @@ def _binding_map(server: str) -> dict[str, list[dict]]:
     return out
 
 
+def _feed_stores() -> set[str]:
+    """The connectors a pack declares ``may-be-empty``: a store over what a feed loads, healthy while the feed has not run."""
+    import yaml
+    out: set[str] = set()
+    for f in ROOT.glob("modules/*/packs/*/pack.yaml"):
+        for name, c in ((yaml.safe_load(f.read_text(encoding="utf-8")) or {}).get("connectors") or {}).items():
+            if str(((c or {}).get("settings") or {}).get("may-be-empty", "")).lower() == "true":
+                out.add(name)
+    return out
+
+
 def _hashes(folder: Path) -> dict[str, str]:
     return {str(f.relative_to(folder)): hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(folder.rglob("*")) if f.is_file()}
 
@@ -186,7 +197,10 @@ def test_every_demo_kind_keeps_its_record_count_after_the_upgrade(tmp_path_facto
             for site_name, m in (("fresh", fresh_map), ("upgraded", upgraded_map)) for k in sorted(m) for c in m[k]]
     if os.environ.get("DRISHTI_BINDING_MAP"):
         Path(os.environ["DRISHTI_BINDING_MAP"]).write_text(json.dumps(bmap, indent=1) + "\n", encoding="utf-8")
-    pointing_wrong = [r for r in bmap if r["table"] and (r["main"] or 0) > 0 and (r["exists"] is False or not r["rows"])]
+    # a feed store may be empty (its feed has not run here), as long as another connector of the kind on that site holds rows
+    stores, held = _feed_stores(), {(r["site"], r["kind"]) for r in bmap if r["rows"]}
+    pointing_wrong = [r for r in bmap if r["table"] and (r["main"] or 0) > 0 and (r["exists"] is False or not r["rows"])
+                      and not (r["connector"] in stores and (r["site"], r["kind"]) in held)]
     assert not pointing_wrong, "connectors read a missing or empty table where the release had data:\n" + "\n".join(f"  {r}" for r in pointing_wrong)
     # every kind the release served from the lake is served now, with the same rows on the newest date
     drop = [r for r in table if (r["main"] or 0) > 0 and (r["fresh"] != r["main"] or r["upgraded"] != r["main"])]

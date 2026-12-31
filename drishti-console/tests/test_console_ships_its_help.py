@@ -57,6 +57,13 @@ def test_every_console_image_ships_the_documents_help_renders(image):
         assert got[name].rstrip("/") in (f"{home}/{name}", home), f"{image} copies {name} to {got[name]}, not beside the console ({home})"
 
 
+def test_every_document_help_reads_beside_docs_ships():
+    """A catalogue page outside docs/ (``doc: ../<file>``) is empty where the file does not ship, and a head left with no page answers 404."""
+    outside = re.findall(r"doc:\s*\.\./([\w./-]+)", (REPO / "drishti-console" / "config" / "help.yaml").read_text(encoding="utf-8"))
+    assert outside, "Get started holds a page beside docs/"
+    assert not [f for f in outside if f not in detached_console.SHIPPED]
+
+
 def started_with(rel: str, seen: set[str] | None = None) -> set[str]:
     """The files of tools/ the start of ``rel`` needs: what it and, in turn, those files import at their top, or load by file name (``_tool_file``)."""
     seen = set() if seen is None else seen

@@ -26,7 +26,7 @@ from urllib.parse import quote
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 
-from core import arrow_answer
+from core import arrow_answer, modules
 from core.backend import BackendError
 from core.csrf import json_body
 from routes.common import ident, render
@@ -76,6 +76,14 @@ def async_prefer(request: Request) -> tuple[str, float] | None:
     return f"respond-async, wait={wait:g}", wait + 5.0
 
 
+def _absent(request: Request):
+    """Admin → BI where the rupaka module is not installed or is switched off: an administrator is told so (the pages' powers and figures are
+    the module's, so there is nothing to set); None where the module is here, and for anyone else (refused as before)."""
+    if modules.module_on("rupaka") or not ident(request).is_admin:
+        return None
+    return render(request, "rupaka/absent.html", screen="admin")
+
+
 def _page(request: Request, template: str, page: str, **context):
     """A BI page, or the refusal that explains what is missing."""
     me = getattr(request.state, "bi_me", None) or {}
@@ -122,6 +130,8 @@ async def usage_page(request: Request, limit: int = 2000):
     Python runtime. BI administrators; the audit log itself is the system administrator's, so a bi-admin who is not one sees the engine and the runner only."""
     from core.rupaka_usage import summarise
 
+    if (absent := _absent(request)) is not None:
+        return absent
     me = getattr(request.state, "bi_me", None) or {}
     if "bi-admin" not in (me.get("powers") or []):
         return render(request, "admin/forbidden.html", status_code=403)
@@ -147,6 +157,8 @@ async def usage_page(request: Request, limit: int = 2000):
 
 @router.get("/admin/bi")
 async def settings_page(request: Request):
+    if (absent := _absent(request)) is not None:
+        return absent
     me = getattr(request.state, "bi_me", None) or {}
     if "bi-admin" not in (me.get("powers") or []):
         return render(request, "admin/forbidden.html", status_code=403)

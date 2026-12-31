@@ -106,3 +106,10 @@ def test_approve_asks_first_and_reject_needs_words(browser, site):
     assert [c[1].rsplit("/", 1)[1] for c in calls if c[0] == "POST" and c[1].endswith(("/approve", "/reject"))][before:] == ["approve"]
     clean(pg)
     pg.close()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

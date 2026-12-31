@@ -85,3 +85,10 @@ def test_only_the_listed_templates_write_a_secret():
 
 def test_secret_headers_stop_compression():
     assert not compressible(200, Headers({"content-type": "text/html", **SECRET_HEADERS}))
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

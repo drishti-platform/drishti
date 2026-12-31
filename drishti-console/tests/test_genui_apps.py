@@ -253,3 +253,10 @@ def test_the_lines_around_a_change_only_are_kept():
     got = genui_apps.line_rows({"diff": {"rows": rows}})
     assert [r["left"] for r in got] == ["\u2026", "7", "8", "9", "10", "11", "12", "13"]
     assert genui_apps.line_rows({"diff": {}}) == [] and genui_apps.load_yaml("a: [") == {} and json.dumps(got)
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

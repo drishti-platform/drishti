@@ -25,6 +25,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -32,6 +33,7 @@ import org.junit.jupiter.api.io.TempDir;
  * One Elements source for the compiler and the tools: the manifest the setting names, read by Rachana's own reader and held to
  * the site's list. A kind the source offers compiles; a kind the site does not offer is unknown to the compiler ({@code RCH-2021}).
  */
+@Tag("kernel")
 class GenUiElementsSourceTest {
 
     static final Path MANIFEST;

@@ -24,9 +24,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** A code panel's windows are cut from one staged table per version of the read (gate GB, bridge condition 1), proven on 10K rows. */
+@Tag("kernel")
 class GenUiSandboxReadsTest {
 
     static final int ROWS = 10_000;

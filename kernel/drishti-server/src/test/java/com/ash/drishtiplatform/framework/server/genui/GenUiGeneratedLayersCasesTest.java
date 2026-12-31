@@ -27,6 +27,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -36,6 +37,7 @@ import org.junit.jupiter.api.Test;
  * check_code report's ladder, the code permission) and RGK-214 the layers'; their cases are held to "no page-rule problem" here. Read from
  * the class path, else from {@code DRISHTI_RACHANA_HOME}'s spec folder; never skipped: a build without the file fails.
  */
+@Tag("kernel")
 class GenUiGeneratedLayersCasesTest {
 
     static final String RESOURCE = "rachana/genui/generated-layers-cases.json";

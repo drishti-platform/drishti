@@ -155,3 +155,10 @@ def test_every_planned_page_is_scored_a_missing_one_fails_the_task():
     assert ev.score(task, {"outcome": "declined", "pages": []})["compile_within_3"] is False
     rows = [ev.score(task, {"outcome": "declined", "pages": []}), ev.score(task, {"outcome": "built", "plan": plan, "pages": three})]
     assert ev.summarise(rows, "m", "heldout", "gpu", None)["compile_within_3"] == 50.0      # the decline counts in the whole
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

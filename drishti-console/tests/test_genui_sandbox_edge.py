@@ -240,3 +240,10 @@ def test_the_session_cookie_set_at_sign_in_has_no_domain():
     text = (CONSOLE / "routes" / "auth_routes.py").read_text(encoding="utf-8")
     calls = re.findall(r"set_cookie\(auth\.cookie[^\n]*(?:\n[^\n]*){0,2}", text)
     assert calls and all("domain" not in c for c in calls)
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

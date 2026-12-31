@@ -37,6 +37,7 @@ import java.util.Optional;
 import java.util.TreeMap;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.yaml.snakeyaml.Yaml;
 
@@ -49,6 +50,7 @@ import org.yaml.snakeyaml.Yaml;
  * is skipped on a desk and FAILS under the gate and the drill ({@code DRISHTI_GOLDEN_REQUIRED=1}, which tools/drill.sh sets). The {@code el.*} panels of
  * some applications need Drishti Elements' kind manifest: {@code DRISHTI_ELEMENTS_KINDS} names it (or its folder), else the vendored one.
  */
+@Tag("kernel")
 class GenUiGoldenAppTest {
 
     static final List<String> MODULES = List.of("DRISHTI_BANKING_MODULE", "DRISHTI_LARGE_EXPOSURES_MODULE");

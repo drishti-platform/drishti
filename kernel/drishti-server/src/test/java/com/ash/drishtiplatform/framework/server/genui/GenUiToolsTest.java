@@ -39,6 +39,7 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -46,6 +47,7 @@ import org.junit.jupiter.api.Test;
  * its owner's alone, the open count holds, a quiet stream ends and its end op stays readable for a short time, AI off streams nothing, the end
  * stores a board only after its own check, a frame that throws is refused in words, and the ops are numbered and bounded.
  */
+@Tag("kernel")
 class GenUiToolsTest {
 
     static final Principal ANA = new Principal("ana", List.of("author"));

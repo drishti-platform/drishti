@@ -69,7 +69,7 @@ class AppAdd(unittest.TestCase):
 
     def test_what_is_not_an_export_is_refused_and_nothing_written(self):
         for doc, words in ((export(**{"../evil.sutra.yaml": "x"}), "is not a file"), (export(**{"pages/x.py": "x"}), "is not a file"),
-                           ({"app": "x", "version": V, "files": {}}, "no files"), ({"app": "Bad", "version": V, "files": {"a": "b"}}, "no application"),
+                           ({"app": "ok-app", "version": V, "files": {}}, "no files"), ({"app": "Bad", "version": V, "files": {"a": "b"}}, "no application"),
                            ({"app": "ok-app", "version": "short", "files": {"a": "b"}}, "no version")):
             with self.assertRaises(genui_promote.PromoteError) as e:
                 genui_promote.app_add(self.write(doc), self.module)
@@ -85,3 +85,10 @@ class AppAdd(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

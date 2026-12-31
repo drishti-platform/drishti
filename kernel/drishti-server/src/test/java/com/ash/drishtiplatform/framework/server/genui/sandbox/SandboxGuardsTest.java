@@ -21,9 +21,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Gate GB, drishti bridge conditions 2 and 4: the confirmation's words are inert, and a short secret never signs frames in silence. */
+@Tag("kernel")
 class SandboxGuardsTest {
 
     @Test

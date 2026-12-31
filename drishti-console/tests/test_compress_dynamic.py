@@ -173,3 +173,10 @@ def test_the_console_registers_it_with_its_settings():
     settings = load_settings(Path(__file__).resolve().parents[1] / "config", [])
     mine = [m for m in create_app(settings).user_middleware if m.cls is CompressDynamic]
     assert len(mine) == 1 and mine[0].kwargs == {"enabled": True, "min_bytes": 1024}
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

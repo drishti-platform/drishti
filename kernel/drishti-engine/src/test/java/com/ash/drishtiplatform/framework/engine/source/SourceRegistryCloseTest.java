@@ -86,6 +86,45 @@ class SourceRegistryCloseTest {
         assertThat(FINISHED).as("close waited for it").isTrue();
     }
 
+    /** Remembers the scheduler its context handed out. */
+    public static final class Clocked implements SourcePlugin {
+        static final java.util.List<java.util.concurrent.ScheduledExecutorService> SEEN = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+        @Override
+        public PluginManifest manifest() {
+            return new PluginManifest("clocked", "t", Set.of("note"), SourceCapabilities.FETCH_ONLY);
+        }
+
+        @Override
+        public void start(SourceContext c) {
+            SEEN.add(c.scheduler());
+        }
+
+        @Override
+        public Optional<EntityDocument> fetch(EntityRef ref) {
+            return Optional.empty();
+        }
+    }
+
+    @Test
+    void eachConnectorGetsTheSchedulerOfTheServersClocksByNameOnceAndCloseShutsIt() throws Exception {
+        SourcesProperties props = new SourcesProperties(Map.of(), null, Map.of("clocked", new SourcesProperties.PluginSettings(false, Map.of())),
+                Duration.ofSeconds(1), null, Map.of(), null, "off", null, Duration.ZERO);
+        java.util.List<String> asked = new java.util.concurrent.CopyOnWriteArrayList<>();
+        java.util.concurrent.ScheduledExecutorService own = java.util.concurrent.Executors.newSingleThreadScheduledExecutor();
+        SourceRegistry r = new SourceRegistry(List.of(new Clocked()), props, new JsonCodec(), RetryPolicy.defaults(), OfflineMode.OFF, (name, work) -> {
+            asked.add(name);
+            assertThat(work).as("the work runs on the registry's pool").isNotNull();
+            return own;
+        });
+        r.apply("notes", new SourcesProperties.ConnectorSettings("clocked", true, List.of("note"), Map.of()));
+        r.apply("notes", new SourcesProperties.ConnectorSettings("clocked", true, List.of("note"), Map.of("changed", "yes")));
+        assertThat(Clocked.SEEN).isNotEmpty().allMatch(s -> s == own);
+        assertThat(asked).as("one scheduler per connector name").containsExactly("notes");
+        r.close();
+        assertThat(own.isShutdown()).isTrue();
+    }
+
     /** A connector that cannot start until the test says so; once the test arms it, a start blocks until it is released. */
     static final AtomicBoolean ARMED = new AtomicBoolean();
     static final AtomicInteger STARTS_WHILE_ARMED = new AtomicInteger();

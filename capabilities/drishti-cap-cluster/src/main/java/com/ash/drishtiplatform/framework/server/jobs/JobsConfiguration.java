@@ -76,6 +76,15 @@ public class JobsConfiguration {
         return new JobService(ports, executor, JobService.Budgets.of((k, d) -> env.getProperty(k, d)), Clock.systemUTC());
     }
 
+    /**
+     * The connectors' clocks: each connector's {@code scheduler()} is timed by the node's scheduler (a task of 30 s or more is a job,
+     * {@code host/source-<connector>-<n>}); the work runs on the source registry's pool.
+     */
+    @Bean
+    public com.ash.drishtiplatform.framework.engine.source.SourceClocks sourceClocks(JobService jobs) {
+        return (name, work) -> new com.ash.drishtiplatform.framework.jobs.JobsScheduler(jobs, name, work);
+    }
+
     /** Starts the scheduler's clock once the server is ready (every job registered at start is in by then). */
     @Bean
     public JobsClock jobsClock(JobService jobs) {

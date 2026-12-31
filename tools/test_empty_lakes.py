@@ -84,7 +84,7 @@ def test_each_public_sector_pack_reads_its_lake_and_its_feed_loads_it():
         assert {d["kind"] for d in feed["datasets"].values()} == set(m["kinds"]), pack
 
 
-def test_a_feed_store_reads_the_lake_its_feed_loads_and_only_that_store_leaves_the_demo_lake():
+def test_a_feed_store_reads_the_lake_its_feed_loads_and_only_it_and_a_lookup_cache_leave_the_demo_lake():
     for pack, (store, lake, feed) in FEED_STORES.items():
         m = yaml.safe_load((pack_dir(pack) / "pack.yaml").read_text(encoding="utf-8"))
         lakes = {name: (c.get("settings") or {}).get("lake") for name, c in m["connectors"].items() if (c.get("settings") or {}).get("lake")}

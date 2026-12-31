@@ -496,6 +496,22 @@ class LookupSourcePluginTest {
     }
 
     @Test
+    void aBadIdIsRefusedBeforeItIsCountedAuditedOrKeyed() {
+        String longId = "QUOTE-" + "A".repeat(LookupSourcePlugin.MAX_ID);
+        for (String id : new String[] {longId, "QUOTE-AC\nME", "QUOTE-AC\u0000ME", "QUOTE-\u2028X"}) {
+            LookupSourcePlugin.Outcome o = plugin.lookup(new EntityRef("quote", id), ADMIN);
+            assertThat(o.status()).as(id).isEqualTo("refused");
+            assertThat(o.words()).as(id).startsWith("an id");
+        }
+        assertThat(host.calls.get()).isZero();
+        assertThat(host.audit).isEmpty();
+        assertThat(plugin.cacheStats()).containsEntry("lookups", 0L);
+        assertThat(plugin.offer(new EntityRef("quote", longId), ADMIN).why()).isEqualTo("Live lookup cannot take it: an id is at most 96 characters long.");
+        host.answers.put("QUOTE-" + "A".repeat(LookupSourcePlugin.MAX_ID - 6), ok("A".repeat(LookupSourcePlugin.MAX_ID - 6), 1));
+        assertThat(plugin.lookup(new EntityRef("quote", "QUOTE-" + "A".repeat(LookupSourcePlugin.MAX_ID - 6)), ADMIN).ok()).as("96 characters").isTrue();
+    }
+
+    @Test
     void aPersonHasALimitPerMinute() {
         host.answers.put("QUOTE-ACME", ok("ACME", 10));
         for (int i = 0; i < 5; i++) {

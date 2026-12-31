@@ -323,6 +323,10 @@ public final class LookupSourcePlugin implements SourcePlugin, NotHeldNote {
      * given without a fetch; else ONE fetch per id (others asking wait on it) within the budget. Never throws.
      */
     public Outcome lookup(EntityRef ref, Viewer person) {
+        Optional<String> bad = badId(ref.id());                 // before the count, the audit and the cache key (the grammar is Python's)
+        if (bad.isPresent()) {
+            return new Outcome("refused", null, bad.get(), false);
+        }
         KindConf k = kinds.get(ref.kind());
         LookupHost host = hub.host();
         if (k == null) {
@@ -530,6 +534,10 @@ public final class LookupSourcePlugin implements SourcePlugin, NotHeldNote {
         if (k == null || cache == null) {
             return new Offer(false, "Live lookup does not look up kind " + ref.kind() + ".", "", "");
         }
+        Optional<String> bad = badId(ref.id());
+        if (bad.isPresent()) {
+            return new Offer(false, "Live lookup cannot take it: " + bad.get() + ".", "", k.source());
+        }
         LookupHost host = hub.host();
         String notice = notice(k, ref.id());
         if (host.offline()) {
@@ -548,6 +556,23 @@ public final class LookupSourcePlugin implements SourcePlugin, NotHeldNote {
             return new Offer(false, "The " + k.source() + " service is paused: " + paused.get() + ".", notice, k.source());
         }
         return new Offer(true, "", notice, k.source());
+    }
+
+    /** The longest id a lookup takes. */
+    static final int MAX_ID = 96;
+
+    /** A cheap bound on an id before anything is made of it: at most {@value #MAX_ID} characters, no control character; the words of why not. */
+    static Optional<String> badId(String id) {
+        if (id == null || id.isBlank()) {
+            return Optional.of("an id is needed to look up");
+        }
+        if (id.length() > MAX_ID) {
+            return Optional.of("an id is at most " + MAX_ID + " characters long");
+        }
+        if (id.chars().anyMatch(ch -> Character.isISOControl(ch) || ch == 0x2028 || ch == 0x2029)) {
+            return Optional.of("an id has no control characters");
+        }
+        return Optional.empty();
     }
 
     /** The offer of {@link #offer}: {@code why} is empty when offered; {@code notice} always says where the name would go. */

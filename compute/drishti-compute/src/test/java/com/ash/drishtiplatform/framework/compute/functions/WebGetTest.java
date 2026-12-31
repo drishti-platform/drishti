@@ -16,6 +16,7 @@
 package com.ash.drishtiplatform.framework.compute.functions;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.ash.drishtiplatform.api.engine.EngineException;
@@ -120,6 +121,20 @@ class WebGetTest {
                     status = 302;
                     ex.getResponseHeaders().add("Location", "/ok");
                 }
+                case "/trickle" -> {                                    // the head at once, then the body stalls past the time
+                    ex.getResponseHeaders().add("Content-Type", "application/json");
+                    ex.sendResponseHeaders(200, 100);
+                    ex.getResponseBody().write(new byte[10]);
+                    ex.getResponseBody().flush();
+                    try {
+                        Thread.sleep(WebGet.REQUEST.toMillis() + 3000);
+                        ex.getResponseBody().write(new byte[90]);
+                    } catch (InterruptedException | IOException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                    ex.close();
+                    return;
+                }
                 case "/slow" -> {
                     try {
                         Thread.sleep(WebGet.REQUEST.toMillis() + 1500);
@@ -195,7 +210,7 @@ class WebGetTest {
     @Test
     void aRedirectIsFollowedOnlyOnTheAllowList() throws Exception {
         assertThat(body(get("/hop"))).contains("\"path\":\"/ok\"");
-        assertThatThrownBy(() -> get("/away")).hasMessageContaining("redirected to elsewhere.example, which is not on the allow-list");
+        assertThatThrownBy(() -> get("/away")).hasMessageContaining("redirected to elsewhere.example, which is refused").hasMessageContaining("elsewhere.example is not on the allow-list");
     }
 
     @Test
@@ -273,5 +288,48 @@ class WebGetTest {
     @Test
     void theGuardRefusesAnOutsideAddress() {
         assertThatThrownBy(() -> LOOPBACK_ONLY.select(URI.create("https://query1.finance.yahoo.com/"))).isInstanceOf(AssertionError.class);
+    }
+
+    @Test
+    void aBodyThatStallsAfterTheHeadIsCutOffWithinTheRequestTime() {
+        long t0 = System.nanoTime();
+        assertThatThrownBy(() -> get("/trickle")).isInstanceOf(EngineException.class).hasMessageContaining("did not answer within 4 s");
+        assertThat(Duration.ofNanos(System.nanoTime() - t0)).isLessThan(WebGet.REQUEST.plusSeconds(2));
+    }
+
+    /** A redirect goes through the address check: never from https to http, never to another scheme, a bad Location refused in words. */
+    @Test
+    void aRedirectIsCheckedLikeAnAddress() {
+        Map<String, String> to = new java.util.HashMap<>();
+        WebGet w = new WebGet(() -> false, (uri, accept, max) -> {
+            String loc = to.get(uri.getPath());
+            return loc == null ? new WebGet.Answer(200, "text/plain", "ok".getBytes(StandardCharsets.UTF_8), null, null)
+                    : new WebGet.Answer(302, "", new byte[0], loc, null);
+        }, clock);
+        w.register("news-and-markets", List.of(new WebGet.Source("quotes", java.util.Set.of("a.example"), 30, 50, 1000)));
+        to.put("/down", "http://a.example/plain");
+        to.put("/ftp", "ftp://a.example/x");
+        to.put("/bad", "http://[not an address");
+        to.put("/user", "https://me@a.example/x");
+        to.put("/one", "/two");
+        to.put("/two", "/three");
+        to.put("/three", "/four");
+        java.util.function.Function<String, FunctionCall> call = path -> new FunctionCall(WebGet.REF, Map.of(), Map.of("url", "https://a.example" + path,
+                "source", "quotes", "accept", "text/plain"), new ComputeRequest.Viewer("pack:news-and-markets", List.of(), ""), null);
+        assertThatThrownBy(() -> w.call(call.apply("/down"))).isInstanceOf(EngineException.class).hasMessageContaining("from https to http");
+        assertThatThrownBy(() -> w.call(call.apply("/ftp"))).isInstanceOf(EngineException.class).hasMessageContaining("only an http or https");
+        assertThatThrownBy(() -> w.call(call.apply("/bad"))).isInstanceOf(EngineException.class).hasMessageContaining("redirected to an address that is not one");
+        assertThatThrownBy(() -> w.call(call.apply("/user"))).isInstanceOf(EngineException.class).hasMessageContaining("only an http or https");
+        assertThatThrownBy(() -> w.call(call.apply("/one"))).isInstanceOf(EngineException.class).hasMessageContaining("redirected more than twice");
+        to.remove("/three");
+        assertThatCode(() -> w.call(call.apply("/one"))).doesNotThrowAnyException();          // two hops on the allow-list
+    }
+
+    @Test
+    void anAcceptTextThatIsNotAHeaderValueIsRefusedInWords() {
+        assertThatThrownBy(() -> web.call(new FunctionCall(WebGet.REF, Map.of(), Map.of("url", base + "/ok", "source", "quotes", "accept", "text/plain\r\nX-Evil: 1"),
+                new ComputeRequest.Viewer("pack:news-and-markets", List.of(), ""), null))).isInstanceOf(EngineException.class)
+                .hasMessageContaining("not a header value");
+        assertThat(hits.get()).isZero();
     }
 }

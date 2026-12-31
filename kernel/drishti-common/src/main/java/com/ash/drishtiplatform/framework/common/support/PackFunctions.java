@@ -196,20 +196,22 @@ public record PackFunctions(String versionRange, List<Requirement> requires, Lis
         }
     }
 
-    /** The reading, kept apart so the record stays a value. */
     /**
-     * The Python folder of the module a pack belongs to ({@code <module>/python} for a pack at {@code <module>/packs/<pack>}): a module's packs
-     * share their module's Python part (one copy of a source, as the news_and_events module's headlines.py and quotes.py), so a pack's
-     * {@code python.dir} may name it as well as a folder of its own. For a pack outside a module, the pack's own folder.
+     * The Python folder of the module a pack belongs to ({@code <module>/python} for a pack at {@code <module>/packs/<pack>} where
+     * {@code <module>/module.yaml} exists): a module's packs share their module's Python part (one copy of a source, as the news_and_events
+     * module's headlines.py and quotes.py), so a pack's {@code python.dir} may name it as well as a folder of its own. For any other pack (a
+     * site's or the kernel's {@code packs} folder, which holds no module.yaml beside it), the pack's own folder.
      */
     static Path moduleDir(Path packDir) {
         Path parent = packDir.getParent();
-        if (parent != null && parent.getFileName() != null && "packs".equals(parent.getFileName().toString()) && parent.getParent() != null) {
+        if (parent != null && parent.getFileName() != null && "packs".equals(parent.getFileName().toString()) && parent.getParent() != null
+                && Files.isRegularFile(parent.getParent().resolve("module.yaml"))) {
             return parent.getParent().resolve("python").normalize();
         }
         return packDir;
     }
 
+    /** The reading, kept apart so the record stays a value. */
     private static final class Reader {
         private final String packName;
         private final Path packDir;

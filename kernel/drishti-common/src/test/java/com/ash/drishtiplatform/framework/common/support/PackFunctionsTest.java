@@ -220,10 +220,14 @@ class PackFunctionsTest {
     }
 
     @Test
-    void aModulesPackMayNameItsModulesPythonFolderButNothingElseOutside() {
-        java.nio.file.Path pack = java.nio.file.Path.of("/x/modules/news_and_events/packs/news-and-markets");
-        assertThat(PackFunctions.moduleDir(pack)).isEqualTo(java.nio.file.Path.of("/x/modules/news_and_events/python"));
-        java.nio.file.Path loose = java.nio.file.Path.of("/x/site/packs-extra/mine");
+    void aModulesPackMayNameItsModulesPythonFolderButNothingElseOutside(@org.junit.jupiter.api.io.TempDir java.nio.file.Path tmp) throws Exception {
+        java.nio.file.Path module = tmp.resolve("modules/news_and_events");
+        java.nio.file.Path pack = java.nio.file.Files.createDirectories(module.resolve("packs/news-and-markets"));
+        java.nio.file.Files.writeString(module.resolve("module.yaml"), "id: news_and_events\n");
+        assertThat(PackFunctions.moduleDir(pack)).isEqualTo(module.resolve("python"));
+        java.nio.file.Path site = java.nio.file.Files.createDirectories(tmp.resolve("site/packs/mine"));   // a site's packs folder: no module.yaml beside it
+        assertThat(PackFunctions.moduleDir(site)).isEqualTo(site);
+        java.nio.file.Path loose = tmp.resolve("site/packs-extra/mine");
         assertThat(PackFunctions.moduleDir(loose)).isEqualTo(loose);              // not in a module: only its own folder
     }
 

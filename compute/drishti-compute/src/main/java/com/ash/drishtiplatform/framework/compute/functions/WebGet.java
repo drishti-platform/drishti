@@ -174,6 +174,9 @@ public final class WebGet implements FunctionSource {
         long want = c.params().get("max_bytes") instanceof Number n ? n.longValue() : source.maxBytes();
         long max = Math.max(1, Math.min(want, source.maxBytes()));
         String accept = text(c.params().get("accept"));
+        if (accept.length() > 200 || !accept.chars().allMatch(ch -> ch >= 0x20 && ch < 0x7f)) {
+            throw new EngineException("ENG-7022", Kind.REFUSED, "the accept text is not a header value (printable ASCII, at most 200 characters)");
+        }
         State st = states.computeIfAbsent(pack + "/" + sourceName, k -> new State());
         Answer a = get(pack, source, st, uri, accept.isBlank() ? "*/*" : accept, max, 0);
         Map<String, Object> out = new LinkedHashMap<>();
@@ -211,15 +214,13 @@ public final class WebGet implements FunctionSource {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new EngineException("ENG-7026", Kind.CANCELLED, "the GET was cancelled");
+        } catch (IllegalArgumentException e) {                    // the request could not be made (a header or address the client refuses)
+            log(pack, source, uri, "refused", 0);
+            throw new EngineException("ENG-7022", Kind.REFUSED, "the GET to " + uri.getHost() + " could not be made: " + e.getMessage());
         }
         log(pack, source, uri, String.valueOf(a.status()), a.body().length);
         if (a.status() / 100 == 3 && a.location() != null) {
-            URI next = uri.resolve(a.location());
-            if (next.getHost() == null || !source.hosts().contains(next.getHost().toLowerCase(Locale.ROOT)) || hops >= 2) {
-                failed(st, "redirected to " + next.getHost());
-                throw new EngineException("ENG-7023", Kind.REFUSED, uri.getHost() + " redirected to " + next.getHost() + ", which is not on the allow-list");
-            }
-            return get(pack, source, st, next, accept, max, hops + 1);
+            return get(pack, source, st, redirect(uri, a.location(), source, st, hops), accept, max, hops + 1);
         }
         if (a.status() == 429 || a.status() == 403) {
             pause(st, a.status(), a.retryAfter());
@@ -232,6 +233,38 @@ public final class WebGet implements FunctionSource {
             }
         }
         return a;
+    }
+
+    /**
+     * Where a redirect may go: through {@link #address} (http or https, a named host on the allow-list, no user part), never from https to
+     * http, at most two hops; anything else is refused in words (a Location that is not an address too).
+     */
+    private URI redirect(URI from, String location, Source source, State st, int hops) throws EngineException {
+        String where;
+        URI next;
+        try {
+            next = from.resolve(location.strip());
+            where = next.getHost() == null ? location.strip() : next.getHost();
+        } catch (IllegalArgumentException e) {
+            failed(st, "redirected to an address that is not one");
+            throw new EngineException("ENG-7023", Kind.REFUSED, from.getHost() + " redirected to an address that is not one");
+        }
+        if (hops >= 2) {
+            failed(st, "redirected more than twice");
+            throw new EngineException("ENG-7023", Kind.REFUSED, from.getHost() + " redirected more than twice");
+        }
+        URI checked;
+        try {
+            checked = address(next.toString(), source);
+        } catch (EngineException e) {
+            failed(st, "redirected to " + where);
+            throw new EngineException("ENG-7023", Kind.REFUSED, from.getHost() + " redirected to " + where + ", which is refused: " + e.getMessage());
+        }
+        if ("https".equalsIgnoreCase(from.getScheme()) && !"https".equalsIgnoreCase(checked.getScheme())) {
+            failed(st, "redirected from https to " + checked.getScheme());
+            throw new EngineException("ENG-7023", Kind.REFUSED, from.getHost() + " redirected from https to " + checked.getScheme() + ", which is refused");
+        }
+        return checked;
     }
 
     /** The source's limits and pause, before anything is sent. */
@@ -388,15 +421,43 @@ public final class WebGet implements FunctionSource {
         return (uri, accept, maxBytes) -> {
             HttpRequest req = HttpRequest.newBuilder(uri).timeout(REQUEST).header("User-Agent", USER_AGENT).header("Accept", accept).GET().build();
             HttpResponse<InputStream> r = client.send(req, HttpResponse.BodyHandlers.ofInputStream());
-            byte[] body;
-            try (InputStream in = r.body()) {
-                body = in.readNBytes((int) Math.min(Integer.MAX_VALUE - 1, maxBytes + 1));
-            }
+            byte[] body = readWithin(r.body(), maxBytes, REQUEST);
             if (body.length > maxBytes) {
                 throw new TooLarge("larger than " + maxBytes + " bytes");
             }
             return new Answer(r.statusCode(), r.headers().firstValue("Content-Type").orElse(""), body,
                     r.headers().firstValue("Location").orElse(null), r.headers().firstValue("Retry-After").orElse(null));
         };
+    }
+
+    /**
+     * At most {@code maxBytes + 1} bytes of a body, read within {@code limit} of its head: a site that sends the head and then trickles
+     * (or stalls) is cut off, the stream closed and a time-out raised, so the fetch thread never waits past the call's time.
+     */
+    static byte[] readWithin(InputStream in, long maxBytes, Duration limit) throws IOException {
+        java.util.concurrent.atomic.AtomicBoolean done = new java.util.concurrent.atomic.AtomicBoolean();
+        java.util.concurrent.atomic.AtomicBoolean cut = new java.util.concurrent.atomic.AtomicBoolean();
+        java.util.concurrent.CompletableFuture.delayedExecutor(limit.toMillis(), java.util.concurrent.TimeUnit.MILLISECONDS).execute(() -> {
+            if (done.compareAndSet(false, true)) {
+                cut.set(true);
+                try {
+                    in.close();
+                } catch (IOException ignored) {
+                    // closing is how the read is stopped; nothing more to do
+                }
+            }
+        });
+        try (in) {
+            byte[] body = in.readNBytes((int) Math.min(Integer.MAX_VALUE - 1, maxBytes + 1));
+            if (!done.compareAndSet(false, true) || cut.get()) {
+                throw new java.net.http.HttpTimeoutException("the body did not arrive within " + limit.toSeconds() + " s of the head");
+            }
+            return body;
+        } catch (IOException e) {
+            if (cut.get()) {
+                throw new java.net.http.HttpTimeoutException("the body did not arrive within " + limit.toSeconds() + " s of the head");
+            }
+            throw e;
+        }
     }
 }

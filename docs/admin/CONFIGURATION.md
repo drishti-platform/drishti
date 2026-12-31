@@ -3970,7 +3970,7 @@ Sutras' own configuration keys (the server's `drishti.rachana.*`, `drishti.gover
 
 | Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
 |---|---|---|---|---|---|---|---|---|
-| `drishti.lookup.internal-ok` | boolean | `false` | `DRISHTI_NEWS_LOOKUP_INTERNAL_OK` | server | the terms acknowledgement: without it a looked-up answer never leaves by a download, an API copy or a GenUI read | restart |  | admin |
+| `drishti.lookup.internal-ok` | boolean | `false` | `DRISHTI_NEWS_LOOKUP_INTERNAL_OK` | server | the terms acknowledgement: without it a looked-up answer never leaves by a download, an API copy or a GenUI read. With it, a looked-up answer can be exported inside the site like a feed row; passing it on outside the site is the site's responsibility | restart |  | admin |
 | `drishti.lookup.cache-kinds` | list | `[lookup-news, lookup-quote]` |  | server | the lookup cache kinds, refused whole at those exits without the acknowledgement | restart |  | expert |
 
 #### `drishti.data-view`
@@ -6466,7 +6466,7 @@ Every environment variable a source names (`${NAME:default}`) or the code reads,
 | `DRISHTI_NET_WATCH` | `drishti.net.watch` | `auto` | server | auto (file events, polling as a fallback) \| poll \| off |
 | `DRISHTI_NEWS_FEED_ENABLED` | news-feed-store enabled | `false` | packs | The news-and-markets pack's store over what its feed loaded (newslake), asked before the committed snapshot |
 | `DRISHTI_NEWS_LOOKUP_ENABLED` | news-lookup and news-lookup-cache enabled | `false` | packs | The news-and-markets pack's live lookup: a person holding data:lookup (administrators as shipped) fetches one quote or one name's headlines from outside the site; the typed name goes to Google or Yahoo. Needs DRISHTI\_NEWS\_LOOKUP\_INTERNAL\_OK too, and compute on; offline mode never starts it |
-| `DRISHTI_NEWS_LOOKUP_INTERNAL_OK` | `drishti.lookup.internal-ok`, news-lookup internal-ok | `false` | packs, server | the terms acknowledgement: without it a looked-up answer never leaves by a download, an API copy or a GenUI read |
+| `DRISHTI_NEWS_LOOKUP_INTERNAL_OK` | `drishti.lookup.internal-ok`, news-lookup internal-ok | `false` | packs, server | the terms acknowledgement: without it a looked-up answer never leaves by a download, an API copy or a GenUI read. With it, a looked-up answer can be exported inside the site like a feed row; passing it on outside the site is the site's responsibility |
 | `DRISHTI_NEWS_URL` | options.news base-url of the news-and-markets feed; news.base-url of news-lookup | `https://news.google.com/rss/search` | tools | Where the headlines source asks (a mirror) |
 | `DRISHTI_OFFLINE` | `drishti.offline.enabled` | `false` | server | Offline mode, for a machine with no internet (a demonstration laptop): connectors of the plugins below, whose data comes from public web services, never start, whatever their files say; Admin -&gt; Connectors shows them "off (offline mode)", and their kinds are served by the other connectors that hold them (a store built from a snapshot by `drishti.py lake demo`). |
 | `DRISHTI_OIDC_CLIENT_ID` | `drishti.security.oidc.client-id`, `auth.oidc.client_id` | empty | console, server | the OIDC client id (the token's audience) |

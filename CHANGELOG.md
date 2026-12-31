@@ -43,6 +43,17 @@
   source not paused). Otherwise the server's own words say why. The notice of where the typed name goes (hosts and terms,
   `notice.<source>`) is shown first, and the person ticks it before their first lookup. `LOOKUP` is reserved: no pack or module may use
   it as a mnemonic.
+- **The live lookup, tightened after review.**
+  - A module's pack shares its module's `python/` folder only when `module.yaml` sits beside its `packs` folder; a site's or the
+    kernel's packs never reach outside their own folder. The module package carries `python/` and hashes it.
+  - The web call checks a redirect like an address (http or https, a named host on the allow-list, no user part), never from https to
+    http, at most two hops. An `accept` text that is not a header value is refused in words. The body must arrive within 4 s of the
+    head; a stalled body is cut off.
+  - The host bounds an id before it counts, audits or keys it: at most 96 characters, no control characters.
+  - A looked-up answer follows the same rule as feed data: with the acknowledgement it can be exported inside the site, and passing it
+    on is the site's responsibility. `lake demo` refuses a dataset of a lookup cache kind; the cache tables are never committed or
+    bundled.
+  - A test keeps each lake file under `config/lakes/` equal to the server's own copy.
 - **The live lookup's server IT and browser case.** The server IT is drishti-modules-it `LookupOffAndExitsTest`. It checks the
   shipped state: the offer and the lookup say it is off, and an analyst is refused for lacking `data:lookup`. Without the
   acknowledgement, an API copy and a Data view download of `lookup-quote` and `lookup-news` are refused in the server's words. The Data

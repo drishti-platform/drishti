@@ -1420,19 +1420,27 @@ served marked `STALE` with its age, up to a day (headlines, 7 days). Each docume
 and `VIA: lookup`. A read never reaches the web and never fails because of the lookup. A name that is not held gets one line of why:
 the lookup is off, the site is offline, the service does not know the name, or the lookup was refused or failed.
 
-**Where an answer may go.** A looked-up answer is marked internal only in its document (`PROVENANCE.INTERNAL_ONLY: true`). It
-leaves the server only while the site has given the terms acknowledgement (`DRISHTI_NEWS_LOOKUP_INTERNAL_OK=true`, server setting
-`drishti.lookup.internal-ok`). The exits it may not leave by without it are:
+**Where an answer may go.** A looked-up answer follows the same rule as the feed's quotes and headlines. With the terms
+acknowledgement (`DRISHTI_NEWS_LOOKUP_INTERNAL_OK=true`, server setting `drishti.lookup.internal-ok`), which a site gives before the
+lookup can run at all, a looked-up answer can be read and exported inside the site like a feed row (a download, a pivot export, a
+search as CSV or JSON Lines, an API copy, a GenUI read). Passing it on outside the site is the site's responsibility: Yahoo's terms
+forbid redistribution, and headlines belong to their publishers. Each answer is marked internal only in its document
+(`PROVENANCE.INTERNAL_ONLY: true`).
+
+Nothing the lookup holds leaves with Drishti itself. The cache tables are never committed to test data, built by `lake demo` (which
+refuses a dataset of the kinds `lookup-news` or `lookup-quote` in words) or carried in a bundle.
+
+Without the acknowledgement (a node where it is not given, or rows left after a site withdraws it), the cache kinds `lookup-news` and
+`lookup-quote` (`drishti.lookup.cache-kinds`) are refused whole at every exit, and a marked document that reaches one is refused in
+words. The exits are:
 
 - a download (the Data view, a Flight read, a chart's detail read);
 - a pivot export, or a search as CSV or JSON Lines;
 - an API copy (the raw record, `GET /api/v1/entities/<kind>/<id>/raw`, and the kernel's `Records.raw`);
 - a GenUI read (a board's view).
 
-Without the acknowledgement, the cache kinds `lookup-news` and `lookup-quote` (`drishti.lookup.cache-kinds`) are refused whole at
-those exits, and a marked document that reaches one is refused in words. Rows are never silently left out. The cache kinds are also
-on the Data view's internal-only list (`drishti.data-view.internal-only`), so a site that refuses internal-only downloads refuses
-them too.
+Rows are never silently left out. The cache kinds are also on the Data view's internal-only list
+(`drishti.data-view.internal-only`), so a site that refuses internal-only downloads refuses them too.
 
 **Limits on each node:** quotes 30 a minute and 2000 a day, headlines 20 a minute and 1000 a day, one person 10 a minute. At most four
 fetches run at once on a node (`max-inflight`); one more is refused in words rather than queued behind a slow service. The pack
@@ -1442,7 +1450,7 @@ function runs in its own compute pool, `lookup` (`config/compute/compute.yaml`: 
 address are allowed (`hosts.<source>`), with at most two redirects inside that list. A quote answer is at most 256 KB and a
 headline answer 1 MB, within 4 s. The web call is the host's catalogue function `host/web-get@1`. Only a pack's own Python code
 may call it, never a person. Every GET writes one audit line (host and status, never the query). Every lookup writes one
-`data.lookup` line with the person's name. No person's name goes into a cache row, a key or a document.
+audit line with the person's name (the action is written `data.lookup`; the permission is `data:lookup`). No person's name goes into a cache row, a key or a document.
 
 **Check it.** `python3 tools/drishti.py doctor --server <url>` lists the lookup's checks without fetching anything: the
 acknowledgement, the allow-list against each source's address, the function and compute, the cache tables, and a paused source.

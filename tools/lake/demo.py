@@ -134,6 +134,29 @@ class Manifest:
         self.doc = m
 
 
+def lookup_cache_kinds(raw_packs: dict) -> dict[str, str]:
+    """The live lookup's cache kinds of the packs (``cache-kind.<kind>`` of a ``plugin: lookup`` connector), each to its pack: what a person
+    looked up, internal only (Yahoo's terms; headlines belong to their publishers)."""
+    out: dict[str, str] = {}
+    for pack, m in raw_packs.items():
+        for c in ((m or {}).get("connectors") or {}).values():
+            if (c or {}).get("plugin") == "lookup":
+                for k, v in ((c.get("settings") or {}).items()):
+                    if str(k).startswith("cache-kind.") and v:
+                        out[str(v)] = pack
+    return out
+
+
+def refuse_lookup_caches(datasets: list[dict], packs: "Packs") -> None:
+    """lake demo never builds a lookup cache table: a dataset of a cache kind is refused in words, before anything is written."""
+    caches = lookup_cache_kinds(packs.raw)
+    found = [f"{ds.get('folder')} ({ds.get('kind')})" for ds in datasets if ds.get("kind") in caches]
+    if found:
+        raise SystemExit("lake demo: " + ", ".join(found) + ": a live lookup's cache is what a person looked up, internal only (Yahoo's terms; "
+                         "headlines belong to their publishers): it is never committed to test data, built into a lake or bundled. "
+                         "Remove the dataset from testdata.yaml.")
+
+
 #: the example packs whose samples the saved test data holds (the reactive-panels demo)
 EXAMPLE_PACKS = ("compute-demo",)
 
@@ -245,6 +268,7 @@ class DemoLake:
         self.staging = self.data / "build" / "lake-demo"
         self.packs = Packs(pathlib.Path(a.packs))
         self.manifest = Manifest(self.testdata)
+        refuse_lookup_caches(self.manifest.datasets, self.packs)          # what a person looked up is never committed, built or bundled
         self.extras = local_extras(self.manifest.doc, self.testdata, a.with_real.split(",")) if a.with_real else {}
         self.tables: list[str] = []
         self.written: list[tuple[str, str, str]] = []    # (pack, kind, table) of every table written

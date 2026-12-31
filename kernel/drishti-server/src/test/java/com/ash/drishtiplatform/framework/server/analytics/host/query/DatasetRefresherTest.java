@@ -379,6 +379,20 @@ class DatasetRefresherTest {
         assertThat(dataset().get("status")).isEqualTo("ok");
     }
 
+    /** The BI store's retention is a job of the node's scheduler on each node, a second after the start; it goes with the query service. */
+    @Test
+    void theStoreRetentionIsAJobOfTheNodesScheduler() throws Exception {
+        java.time.Instant before = java.time.Instant.now();
+        service.scheduleTrim(jobs());
+        assertThat(jobs.next(QueryService.TRIM_JOB)).hasValueSatisfying(n -> assertThat(n).isBetween(before, before.plusSeconds(5)));
+        for (int i = 0; i < 100 && !"done".equals(jobs.show(QueryService.TRIM_JOB).lastState()); i++) {
+            Thread.sleep(50);
+        }
+        assertThat(jobs.show(QueryService.TRIM_JOB).lastState()).as("it ran a second after the start").isEqualTo("done");
+        service.close();
+        assertThat(jobs.list()).isEmpty();
+    }
+
     @Test
     void theLookIsAJobOfTheNodesSchedulerOnEachNodeEveryTick() {
         start("daily 06:00", new BiRefreshProperties(null, null, null, null, null));

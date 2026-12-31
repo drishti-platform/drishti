@@ -65,9 +65,11 @@ public class BiQueryConfiguration {
 
     @Bean(destroyMethod = "close")      // stops its live-table and retention threads with the context (the engine closes twice, harmlessly)
     public QueryService biQueries(QueryProperties props, BiLiveProperties live, AnalyticEngine engine, SourceGateway sources,
-            com.ash.drishtiplatform.framework.server.analytics.host.query.ExecProperties exec) {
+            com.ash.drishtiplatform.framework.server.analytics.host.query.ExecProperties exec,
+            org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.jobs.JobService> jobs) {
         QueryService q = new QueryService(props, live, engine, sources, Clock.systemUTC());
-        q.exec(exec);                                                          // wave B: fragment pools and breakers per connector, work classes, budgets
+        q.exec(exec);
+        q.scheduleTrim(jobs.getIfAvailable());                                 // the store's retention: a second after the start, then every ten minutes                                                          // wave B: fragment pools and breakers per connector, work classes, budgets
         return q;
     }
 

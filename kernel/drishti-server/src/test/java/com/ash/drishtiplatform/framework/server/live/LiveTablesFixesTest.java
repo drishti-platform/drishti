@@ -134,6 +134,11 @@ class LiveTablesFixesTest {
     void aLiveAuditRecordNamesTheCallerAndTheChange() {
         List<String[]> got = new ArrayList<>();
         com.ash.drishtiplatform.framework.identity.AuditLog a = new com.ash.drishtiplatform.framework.identity.AuditLog() {
+            @Override
+            public void recordAllOrThrow(java.util.List<com.ash.drishtiplatform.framework.identity.AuditLog.Event> events) {
+                recordAll(events);
+            }
+
             public void record(String actor, String action, String subject, String detail) {
                 got.add(new String[] {actor, action, subject, detail});
             }

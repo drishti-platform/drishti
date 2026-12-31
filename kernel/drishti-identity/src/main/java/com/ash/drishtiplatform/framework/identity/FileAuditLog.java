@@ -76,6 +76,33 @@ public final class FileAuditLog implements AuditLog {
         }
     }
 
+    @Override
+    public void recordAllOrThrow(List<Event> events) {
+        StringBuilder lines = new StringBuilder();
+        try {
+            for (Event e : events) {
+                lines.append(json.writeValueAsString(e)).append('\n');
+            }
+        } catch (IOException ex) {
+            throw new java.io.UncheckedIOException("audit events could not be written", ex);
+        }
+        lock.lock();
+        try {
+            Files.createDirectories(file.getParent());
+            Files.writeString(file, lines, StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+            for (Event e : events) {
+                recent.addFirst(e);
+            }
+            while (recent.size() > KEEP) {
+                recent.removeLast();
+            }
+        } catch (IOException ex) {
+            throw new java.io.UncheckedIOException("audit write failed", ex);
+        } finally {
+            lock.unlock();
+        }
+    }
+
     /** Newest first, at most {@code limit}, optionally only events about {@code subject}. */
     @Override
     public List<Event> recent(int limit, String subject) {

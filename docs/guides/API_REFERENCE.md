@@ -3346,6 +3346,16 @@ the answers leave out the sample keys and the masked figures. Acting needs a per
 | `POST` | `/issues` | `{pack, kind, date, rule?, title, severity?}`: opens an issue by hand |
 | `POST` | `/issues/{id}/{action}` | `acknowledge`, `assign` (`{user}`), `resolve`, `waive` (`{reason, until?}`) or `reopen` (`{reason}`) |
 
+## 44. Desktop data for browser analytics: `/api/v1/desktop`
+
+Grants of columns a person may analyse in their own browser (one Arrow stream per grant; marked previews only, the server's figures stay
+the official ones). Off by default. `GET /api/v1/desktop/policy`, `POST /api/v1/desktop/estimates`, `POST /api/v1/desktop/grants`
+(console sessions only) and `GET /api/v1/admin/desktop` (administrators: the settings and the last 50 grants from the audit trail). The
+locks, the order of checks, the `DSK-` codes and the stream are in
+[DATA_GUIDE.md › 6.8 Desktop analysis](DATA_GUIDE.md#68-desktop-analysis-data-for-browser-analytics). `bytes` in an estimate, in the stream's `drishti.grant`
+facts and in the caps are Arrow body bytes; `bytes` in the audit line and the admin list are bytes sent (`Content-Length`). The header
+`X-Drishti-Surface: console` is a label the console sets, not a credential: the person's signed sign-in is the only proof.
+
 ## Error code table
 
 The complete list (from `ErrorCode` in `drishti-api`). The first digit groups them: 1 sources and data,

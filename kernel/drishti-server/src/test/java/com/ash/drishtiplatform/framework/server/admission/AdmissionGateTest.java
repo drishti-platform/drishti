@@ -85,6 +85,11 @@ class AdmissionGateTest {
     final AtomicLong now = new AtomicLong(1_000_000L);
     final List<String> audited = new ArrayList<>();
     final AuditLog audit = new AuditLog() {
+        @Override
+        public void recordAllOrThrow(java.util.List<com.ash.drishtiplatform.framework.identity.AuditLog.Event> events) {
+            recordAll(events);
+        }
+
         public void record(String actor, String action, String subject, String detail) {
             audited.add(actor + "|" + action + "|" + subject + "|" + detail);
         }

@@ -20,6 +20,23 @@
 - **Example application: access review.** `examples/apps/access-review` holds a brief, a frozen plan, three pages written through the
   GenUI kit's build loop and their scenarios, on the kernel's published user contracts; `yardstick/` holds hand-written pages of the same
   application. A test compiles both with the kernel's contracts and holds the built pages to the plan.
+- **Desktop data for browser analytics (server side; off by default).** New capability `drishti-cap-desktop`: `GET /api/v1/desktop/policy`,
+  `POST /api/v1/desktop/estimates` and `POST /api/v1/desktop/grants` (one Arrow IPC stream per grant, built whole off-heap first, then sent
+  with its `Content-Length`; no state kept). Three locks: `drishti.desktop.analytics.enabled` (false), the steward's list
+  `drishti.desktop.analytics.kinds` (empty), and `desktop: never` on a kind or a column of a data contract, which no list overrides. A
+  person's console session only; masked columns refuse the grant by name; row rules apply on the server; caps refuse in words, never cut
+  short (`DSK-400` to `DSK-503`, DATA_GUIDE.md 6.8). Every grant writes one `data.view` line per kind (surface `desktop`, new field `bytes`)
+  before its first byte, whatever the contract's `audit:` says; a refused audit refuses the grant (`AuditLog.recordAllOrThrow`). The built-in
+  source `kind:<kind>` reads through the Data view's own read; modules add sources through the kernel API's `preview.DesktopSource`. The Arrow
+  writer gains `ArrowIpcWriter.Batches` (many record batches, dictionary text, fixed-size float64 vectors). Admin → Data out lists the last
+  50 grants. Additive only: no server route, engine or screen changes. A row rule that the columns read cannot apply exactly (a nested,
+  undeclared or masked field) refuses the grant; `where` refuses masked and `desktop: never` columns; estimates count no further than one
+  past the cap, behind busy protection and a per-person rate (five times `grants-per-minute`); internal-only kinds are refused for every
+  source; refusals DSK-401/403/405 write a `data.desktop-refused` line; null and masked slots carry zeros on the wire.
+  `AuditLog.recordAllOrThrow` has no default (every store says how it fails).
+  A module's source is refused to any limited reader of its kinds (row rule, limited role, node grants); the built-in source applies a row
+  rule itself and refuses a reader limited by node grants alone. Any `desktop:` value, or a contract that does not parse, keeps the kind or
+  column on the server. One grant in flight a person. The audit line's scope is cut to 100 characters and can never pose as a field of the line.
 - **Service actions and published reads.** An action contract may name a service handler (`handler:`) instead of a form; its inputs are
   typed (`secret` and `records` among them) and every call runs one pipeline in `GenUiActions`: offered to the person, inputs against the
   declaration, the handler's checks as the person, the server's words and a single-use confirmation (`POST /api/v1/genui/actions/{id}/confirm`,

@@ -14,7 +14,9 @@
 
 """Admin → Data out (/admin/data-out; docs/guides/INTEGRATION_GUIDE.md section 2.9; mock-ups A and B of docs/architecture/mockups/data-out/): the
 Arrow Flight service of this server in two views of one screen over one API, the page (A, the default) and the map of clients and nodes
-(B), switched by a toggle. Both draw from ``GET /api/v1/admin/data-out``; Stop is ``POST …/streams/{id}/stop``. Administrators only; the
+(B), switched by a toggle. Both draw from ``GET /api/v1/admin/data-out``; Stop is ``POST …/streams/{id}/stop``. The page view also lists
+desktop grants for browser analytics (``GET /api/v1/admin/desktop``: the switch, the steward's kinds and the last 50 grants, read from the
+audit trail). Administrators only; the
 paths are the engine ``flight``'s, so with the engine off everywhere the screen is gone (core/engines.py)."""
 from __future__ import annotations
 
@@ -43,8 +45,12 @@ async def page(request: Request):
         status = await request.app.state.backend.admin("GET", "/status", me)
     except BackendError as e:
         return render(request, "admin/forbidden.html", status_code=e.page_status, error=e)
+    try:      # desktop grants for browser analytics (GET /api/v1/admin/desktop): from the audit trail; a server without them shows none
+        desktop = await request.app.state.backend.admin("GET", "/desktop", me)
+    except BackendError:
+        desktop = None
     view = "map" if request.query_params.get("view") == "map" else "page"
-    return render(request, "admin/data_out.html", d=data, status=status, view=view, screen="admin")
+    return render(request, "admin/data_out.html", d=data, status=status, view=view, screen="admin", desktop=desktop)
 
 
 @router.get("/api/data-out")

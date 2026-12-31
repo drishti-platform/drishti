@@ -40,6 +40,11 @@ class ViewAuditTest {
 
     /** The audit trail as a list (what {@link AuditLog#record} was given). */
     static final class Lines implements AuditLog {
+        @Override
+        public void recordAllOrThrow(java.util.List<com.ash.drishtiplatform.framework.identity.AuditLog.Event> events) {
+            recordAll(events);
+        }
+
         final List<Event> events = new CopyOnWriteArrayList<>();
         volatile CountDownLatch hold;
 
@@ -207,6 +212,11 @@ class ViewAuditTest {
 
     private static AuditLog over(com.ash.drishtiplatform.framework.identity.ContentAuditLog trail) {
         return new AuditLog() {
+            @Override
+            public void recordAllOrThrow(java.util.List<com.ash.drishtiplatform.framework.identity.AuditLog.Event> events) {
+                recordAll(events);
+            }
+
             @Override
             public void record(String actor, String action, String subject, String detail) {
                 trail.record(actor, action, subject, detail);

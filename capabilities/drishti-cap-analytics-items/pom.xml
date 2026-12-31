@@ -40,6 +40,7 @@
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-common</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-compute</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-engine</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-jobs</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-identity</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-module-runtime</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-net</artifactId></dependency>
@@ -69,5 +70,6 @@
     <dependency><groupId>org.springframework</groupId><artifactId>spring-webmvc</artifactId></dependency>
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.api.engine</groupId><artifactId>engine-processor</artifactId><version>${drishti.engine.version}</version><scope>test</scope></dependency>
+    <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-test</artifactId><scope>test</scope></dependency>
   </dependencies>
 </project>

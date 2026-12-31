@@ -52,6 +52,8 @@ public final class JpaInboxStore implements InboxStore {
         e.commentId = n.commentId();
         e.actor = n.actor();
         e.readAt = n.readAt();
+        e.noticeKind = n.noticeKind();
+        e.fields = n.fields();
         return toNotice(tx.execute(t -> inbox.save(e)));
     }
 
@@ -107,11 +109,17 @@ public final class JpaInboxStore implements InboxStore {
     }
 
     @Override
-    public void prune(String username, int keep) {
+    public void prune(String username, int keep, boolean module) {
         tx.executeWithoutResult(t -> {
-            List<InboxEntity> page = inbox.findByUsernameOrderBySeqDesc(username, PageRequest.of(Math.max(1, keep), 1));
+            PageRequest after = PageRequest.of(Math.max(1, keep), 1);
+            List<InboxEntity> page = module ? inbox.findByUsernameAndTypeOrderBySeqDesc(username, Notice.MODULE, after)
+                    : inbox.findByUsernameAndTypeNotOrderBySeqDesc(username, Notice.MODULE, after);
             if (!page.isEmpty()) {
-                inbox.deleteByUsernameAndSeqLessThan(username, page.get(0).seq + 1);
+                if (module) {
+                    inbox.deleteByUsernameAndTypeAndSeqLessThan(username, Notice.MODULE, page.get(0).seq + 1);
+                } else {
+                    inbox.deleteByUsernameAndTypeNotAndSeqLessThan(username, Notice.MODULE, page.get(0).seq + 1);
+                }
             }
         });
     }
@@ -128,6 +136,6 @@ public final class JpaInboxStore implements InboxStore {
     }
 
     private static Notice toNotice(InboxEntity e) {
-        return new Notice(e.seq, e.username, e.at, e.type, e.kind, e.entityId, e.panelId, e.shareId, e.threadId, e.commentId, e.actor, e.readAt);
+        return new Notice(e.seq, e.username, e.at, e.type, e.kind, e.entityId, e.panelId, e.shareId, e.threadId, e.commentId, e.actor, e.readAt, e.noticeKind, e.fields);
     }
 }

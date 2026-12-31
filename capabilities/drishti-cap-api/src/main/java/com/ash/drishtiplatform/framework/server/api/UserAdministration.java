@@ -23,7 +23,10 @@ import com.ash.drishtiplatform.framework.identity.UserService;
 import com.ash.drishtiplatform.framework.identity.collab.InboxStore;
 import com.ash.drishtiplatform.framework.identity.design.DesignService;
 import com.ash.drishtiplatform.framework.server.security.PackAccess;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 import org.springframework.stereotype.Component;
 
 /**
@@ -44,6 +47,24 @@ public class UserAdministration {
     private final InboxStore inbox;
     private final ApiTokenStore apiTokens;
     private final SessionStore sessions;
+
+    private volatile com.ash.drishtiplatform.framework.server.collab.Principals principals;
+
+    /**
+     * The principals cache (a minute) is told of every change of roles, enabled or existence, so a demoted or disabled user's old rights are
+     * not used for that minute (by a decision on a request, among others). Optional: absent in tests and on a server without it.
+     */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void principals(com.ash.drishtiplatform.framework.server.collab.Principals p) {
+        this.principals = p;
+    }
+
+    private void forgetRights(String user) {
+        var p = principals;
+        if (p != null) {
+            p.invalidate(user);
+        }
+    }
 
     public UserAdministration(UserService users, PackAccess packAccess, PreferenceStore preferences, DesignService designs, InboxStore inbox,
             ApiTokenStore apiTokens, SessionStore sessions) {
@@ -71,15 +92,30 @@ public class UserAdministration {
         packAccess.validate(profile.packs());
         User u = users.update(actor, username, profile);
         packAccess.forget(username);
+        forgetRights(u.username());
         if (!u.enabled()) {
             sessions.endAll(u.username(), actor, "disabled");
         }
         return u;
     }
 
+    /**
+     * Sets the roles of several users in one atomic write, all or nothing ({@link UserService#setRolesMany}); the follow-ups run once per user
+     * only after the write: their packs count as changed from the next request. Nobody is signed out (enabled does not change).
+     */
+    public List<User> setRolesMany(String actor, Map<String, Set<String>> roles) {
+        List<User> written = users.setRolesMany(actor, roles);
+        for (User u : written) {
+            packAccess.forget(u.username());
+            forgetRights(u.username());
+        }
+        return written;
+    }
+
     /** Enables or disables sign-in; disabling signs the user out everywhere (enabling again needs a new sign-in). */
     public User setEnabled(String actor, String username, boolean enabled) {
         User u = users.setEnabled(actor, username, enabled);
+        forgetRights(u.username());
         if (!u.enabled()) {
             sessions.endAll(u.username(), actor, "disabled");
         }
@@ -105,5 +141,6 @@ public class UserAdministration {
         inbox.forget(username);
         apiTokens.forget(username);
         sessions.endAll(username.trim().toLowerCase(Locale.ROOT), actor, "deleted");
+        forgetRights(username.trim().toLowerCase(Locale.ROOT));
     }
 }

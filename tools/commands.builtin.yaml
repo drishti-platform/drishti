@@ -57,6 +57,9 @@ words:
   - word: WHAT
     example: WHAT netting set
     does: "Knowledge: what the words of your data mean. WHAT alone opens the Knowledge home; WHAT <term> opens the term's glossary entry (its long name or a synonym works too, any case: WHAT PFE, WHAT value at risk); other words search the Knowledge pages."
+  - word: LOOKUP
+    example: LOOKUP QUOTE-TSLA
+    does: "Look up live: fetch one quote or one name's headlines that the feed does not hold (the news-and-markets pack's live lookup, off as shipped; it needs the permission data:lookup). Shows where the typed name goes (Yahoo Finance or Google News) and asks you to say you have read it before your first lookup; then opens the page. When it is not offered, says why in the server's words."
   - word: MODULE
     example: MODULE geography COMMANDS
     does: "Your modules. MODULE alone opens My modules; MODULE <id> opens the module's landing page (with an Activate bar when it is yours to use but not in your Drishti); MODULE <id> COMMANDS lists the module's commands (words, command line, API, calc functions, engines, tools), each with its example; MODULE <id> ON or OFF puts it in or out of your Drishti (refused when the module is part of the application or another module of yours needs it). A module that is not there for you, is off or does not exist answers the same one sentence."

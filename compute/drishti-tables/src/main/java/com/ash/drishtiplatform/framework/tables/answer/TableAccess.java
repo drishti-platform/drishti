@@ -34,8 +34,10 @@ import java.util.Set;
  * What one reader may see of one table (docs/architecture/ARCHITECTURE.md §28 Q9; docs/architecture/ARCHITECTURE.md section 10, V9): the table's row rules for the
  * reader's roles (a rule written over the source's paths is read over the table's columns), the table hidden from a role, the columns
  * hidden from a role, and the masked columns for a reader without the raw power. One place for every reader of a table: a model's answer
- * ({@link ModelAnswers}), a direct read ({@code tables.read.TableReads}), and through them the pivot, Sutras and Flight. A table with no
- * rules is open to every reader of its source; a table with rules is closed to a role none of them names.
+ * ({@link ModelAnswers}), a direct read ({@code tables.read.TableReads}), and through them the pivot, Sutras and Flight. A table with
+ * rules is closed to a role none of them names. A table with no rules is open to every reader of its source, except a reader whose row rule
+ * shows them part of the source's kind: they see none of its rows unless the table declares {@code rows: open} (as BI answers them;
+ * KERNEL_AND_MODULES.md section 19.10).
  */
 public final class TableAccess {
 
@@ -69,6 +71,16 @@ public final class TableAccess {
      * its masks.
      */
     public static TableAccess of(TableDef t, ModelAnswers.Reader who, boolean maySeeAll) {
+        return of(t, who, maySeeAll, t.from() != null && t.from().form() == TableDef.Source.Form.KIND ? t.from().kind() : null);
+    }
+
+    /**
+     * As {@link #of(TableDef, ModelAnswers.Reader, boolean)}, {@code kind} the kind the table's rows come from at the end of its tables over
+     * tables (null: none, or rules not applied). A table without rules and without {@code rows: open} over a kind a row rule limits the reader
+     * to part of shows them no rows; {@code maySeeAll} does not lift that, as BI does not.
+     */
+    public static TableAccess of(TableDef t, ModelAnswers.Reader who, boolean maySeeAll, String kind) {
+        boolean closed = t.rules().isEmpty() && !t.rowsOpen() && kind != null && who.limited().test(kind);
         List<Expr> rules = new ArrayList<>();
         boolean named = t.rules().isEmpty();
         for (TableDef.Rule r : t.rules()) {
@@ -90,7 +102,7 @@ public final class TableAccess {
             }
         }
         boolean none = hiddenTable || !named && !maySeeAll;
-        return new TableAccess(t, rules, maySeeAll || rules.isEmpty(), none, masks, hidden,
+        return new TableAccess(t, rules, !closed && (maySeeAll || rules.isEmpty()), none, masks, hidden,
                 DataNode.of(new LinkedHashMap<>(who.attributes())));
     }
 

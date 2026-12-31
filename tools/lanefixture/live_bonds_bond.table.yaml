@@ -21,6 +21,7 @@ table: bi.live_bonds_bond
 version: 1.0.0
 title: Live bonds
 from: { kind: bond }
+rows: open                 # public reference data: every reader of the kind sees every row, also one a row rule limits
 keys: [ISIN]
 columns:
   ISIN:         { path: "$.ISIN", type: string, key: true }

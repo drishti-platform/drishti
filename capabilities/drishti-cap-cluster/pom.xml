@@ -35,6 +35,7 @@
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-compute</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.lake</groupId><artifactId>lake-memory</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-identity</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-jobs</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-packs</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-registry</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-engine-host</artifactId></dependency>

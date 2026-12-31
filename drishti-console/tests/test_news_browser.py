@@ -55,8 +55,8 @@ def _stack(tmp_path_factory, offline=False, lake=False):
 
 
 def _need_snapshot(kind):
-    if not list((news_stack.ROOT / "data" / "testdata" / "news-and-markets" / kind).glob("*.jsonl.gz")):
-        pytest.skip("no captured market snapshot in data/testdata (tools/testdata/capture_market.py)")
+    """The captured market snapshot is committed (tools/testdata/capture_market.py): a checkout without it fails."""
+    assert list((news_stack.ROOT / "data" / "testdata" / "news-and-markets" / kind).glob("*.jsonl.gz")), f"no captured {kind} snapshot in data/testdata"
 
 
 @pytest.fixture

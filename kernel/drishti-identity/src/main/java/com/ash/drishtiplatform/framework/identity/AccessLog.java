@@ -38,7 +38,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 /**
  * Who looked at what, when (the access log, {@code drishti_access}). Recording never slows a read: events go to a
  * bounded queue and are written in batches every second; when the queue is full (the database is down or far behind)
- * events are dropped and counted, never blocked on. Kept {@code keepDays} days, pruned once a day.
+ * events are dropped and counted, never blocked on. Kept {@code keepDays} days, pruned once a day by the job {@value #PRUNE_JOB} of the
+ * node's scheduler.
  */
 public final class AccessLog implements AutoCloseable {
 
@@ -64,7 +65,17 @@ public final class AccessLog implements AutoCloseable {
         this.keepDays = keepDays;
         this.queue = new ArrayBlockingQueue<>(Math.max(100, queueSize));
         worker.scheduleWithFixedDelay(this::flush, 1, 1, TimeUnit.SECONDS);
-        worker.scheduleWithFixedDelay(this::prune, 1, 24 * 60, TimeUnit.MINUTES);
+    }
+
+    /** The prune's job (Drishti Jobs). */
+    public static final String PRUNE_JOB = "host/access-log-prune";
+    private volatile AutoCloseable pruneJob;
+
+    /** Registers the prune on the node's scheduler, on each node: a minute after the start, then a day after the end of each run. */
+    public void schedulePrune(com.ash.drishtiplatform.framework.jobs.JobService jobs) {
+        if (jobs != null) {
+            pruneJob = jobs.everyOnEachNode(PRUNE_JOB, "Access log: remove rows past keep-days", Duration.ofDays(1), Duration.ofMinutes(1), this::prune);
+        }
     }
 
     /** Records a read; never blocks. */
@@ -165,6 +176,14 @@ public final class AccessLog implements AutoCloseable {
 
     @Override
     public void close() {
+        AutoCloseable j = pruneJob;
+        if (j != null) {
+            try {
+                j.close();
+            } catch (Exception e) {
+                LOG.debug("access log prune job: {}", e.toString());
+            }
+        }
         worker.shutdown();
         flush();
     }

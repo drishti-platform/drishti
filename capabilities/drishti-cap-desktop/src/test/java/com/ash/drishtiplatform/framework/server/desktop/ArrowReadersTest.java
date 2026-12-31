@@ -25,6 +25,7 @@ import java.nio.file.Path;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 
@@ -32,6 +33,7 @@ import org.springframework.http.MediaType;
  * A grant's stream as the browser's and the console's readers see it: pyarrow (the one Python, {@code DRISHTI_PYTHON}) and Arrow JS 21.2.0
  * (the copy vendored with Drishti Elements, run by Node). Each is skipped, said so, where its reader is not on this machine.
  */
+@Tag("kernel")
 class ArrowReadersTest {
 
     private static Path stream;

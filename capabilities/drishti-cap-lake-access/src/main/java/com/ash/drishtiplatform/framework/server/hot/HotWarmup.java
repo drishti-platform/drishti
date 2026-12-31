@@ -19,15 +19,12 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
-import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.TimeUnit;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
@@ -35,13 +32,26 @@ import java.util.function.Supplier;
  * The warm-up triggers (i12 H5): the clock ({@code warmup.at} in the business calendar's zone, plus a random delay of up to 60 s per node so
  * stores are not hit at once), the load-ready event of a table a target names ({@code warmup.after-load}), once at start for targets with
  * {@code warmAtStart}, and a run missed because the server was down. Every trigger ends in {@link HotMemoryService#roll}, which ends in the
- * single-flight, idempotent {@code warm(target, date)}: the second trigger of the morning finds matching digests and does nothing. The timer
- * is the server's one scheduler; there is no second one and no version poller here (freshness, H6, asks the one watcher).
+ * single-flight, idempotent {@code warm(target, date)}: the second trigger of the morning finds matching digests and does nothing. The clock
+ * is the server's one scheduler (Drishti Jobs, job {@code host/hot-warmup} on every node), given through {@link DailyClock}; there is no
+ * second one and no version poller here (freshness, H6, asks the one watcher). The node's random delay is drawn once, when the clock is
+ * armed: the job fires at {@code warmup.at} plus that many seconds (0 to 59), every day.
  */
 public final class HotWarmup {
 
+    /** The node's scheduler as the warm-up uses it: fires {@code fire} at each time of a six-field cron line read in {@code zone}; the handle stops it. */
+    @FunctionalInterface
+    public interface DailyClock {
+        AutoCloseable at(String cronLine, ZoneId zone, Runnable fire);
+
+        /** No scheduler: the clock trigger never fires (the other triggers still do). */
+        DailyClock NONE = (line, zone, fire) -> () -> { };
+    }
+
     private final HotMemoryService svc;
-    private final ScheduledExecutorService scheduler;
+    private final DailyClock daily;
+    /** The armed clock trigger, or null. */
+    private AutoCloseable armed;
     private final Clock clock;
     private final Supplier<ZoneId> businessZone;
     private final IntSupplier jitterSeconds;
@@ -59,18 +69,18 @@ public final class HotWarmup {
 
     /**
      * @param businessZone the business calendar's zone (used when {@code drishti.hot.warmup.zone} is empty)
-     * @param jitterSeconds the random delay of one run, 0 to 60 (a fixed value in tests)
+     * @param jitterSeconds the node's random delay, 0 to 59 (a fixed value in tests), drawn when the clock is armed
      */
-    public HotWarmup(HotMemoryService svc, ScheduledExecutorService scheduler, Clock clock, Supplier<ZoneId> businessZone, IntSupplier jitterSeconds) {
-        this(svc, scheduler, Runnable::run, clock, businessZone, jitterSeconds);
+    public HotWarmup(HotMemoryService svc, DailyClock daily, Clock clock, Supplier<ZoneId> businessZone, IntSupplier jitterSeconds) {
+        this(svc, daily, Runnable::run, clock, businessZone, jitterSeconds);
     }
 
     /** @param work runs what asks the stores for their dates and versions (one thread): never the timers, a load or a request */
-    public HotWarmup(HotMemoryService svc, ScheduledExecutorService scheduler, java.util.concurrent.Executor work, Clock clock, Supplier<ZoneId> businessZone,
+    public HotWarmup(HotMemoryService svc, DailyClock daily, java.util.concurrent.Executor work, Clock clock, Supplier<ZoneId> businessZone,
             IntSupplier jitterSeconds) {
         this.work = work;
         this.svc = svc;
-        this.scheduler = scheduler;
+        this.daily = daily;
         this.clock = clock;
         this.businessZone = businessZone;
         this.jitterSeconds = jitterSeconds;
@@ -81,12 +91,6 @@ public final class HotWarmup {
     ZoneId zone() {
         String z = svc.config().warmupZone();
         return z == null || z.isBlank() ? businessZone.get() : ZoneId.of(z);
-    }
-
-    /** The next time after {@code now} that the clock reads {@code at} in {@code zone} (DST-safe: a gap moves to the first valid time). */
-    static ZonedDateTime nextRun(ZonedDateTime now, LocalTime at) {
-        ZonedDateTime t = now.with(at);
-        return t.isAfter(now) ? t : now.plusDays(1).with(at);
     }
 
     /** A target was declared, or its newest dates changed: its window rolls, once the server has started. */
@@ -170,17 +174,30 @@ public final class HotWarmup {
                 .thenComparing(t -> t.spec.target())).toList();
     }
 
+    /** Arms the clock trigger: {@code warmup.at} plus the node's delay, daily, in the warm-up's zone; each fire starts the warm-up and returns. */
     private void arm() {
-        ZonedDateTime now = ZonedDateTime.now(clock.withZone(zone()));
-        ZonedDateTime next = nextRun(now, LocalTime.parse(svc.config().warmupAt().trim()));
-        long delay = Duration.between(now, next).toSeconds() + Math.max(0, Math.min(60, jitterSeconds.getAsInt()));
-        scheduler.schedule(() -> {
+        LocalTime t = LocalTime.parse(svc.config().warmupAt().trim());
+        int delay = Math.max(0, Math.min(59, jitterSeconds.getAsInt()));
+        armed = daily.at(cronLine(t, delay), zone(),
+                () -> work.execute(() -> runAll("clock " + svc.config().warmupAt())));   // the run ends at once: freshness, clean-up and the re-touch run meanwhile
+    }
+
+    /** The six-field cron line of {@code at} plus {@code seconds} (0 to 59), every day. */
+    static String cronLine(LocalTime at, int seconds) {
+        return seconds + " " + at.getMinute() + " " + at.getHour() + " * * *";
+    }
+
+    /** Stops the clock trigger (the server stops). */
+    public void stop() {
+        AutoCloseable a = armed;
+        armed = null;
+        if (a != null) {
             try {
-                work.execute(() -> runAll("clock " + svc.config().warmupAt()));   // the timer goes on: freshness, clean-up and the re-touch run meanwhile
-            } finally {
-                arm();
+                a.close();
+            } catch (Exception e) {
+                svc.audit("hot warm-up: the clock did not stop: " + e.getMessage());
             }
-        }, delay, TimeUnit.SECONDS);
+        }
     }
 
     /** The warm-up of every enabled target now (a trigger of any kind); the answer is done when all are built. */

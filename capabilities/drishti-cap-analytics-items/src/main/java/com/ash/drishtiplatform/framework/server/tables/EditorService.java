@@ -209,7 +209,7 @@ public final class EditorService {
         List<Map<String, Object>> modelList = new ArrayList<>();
         Set<String> listed = new HashSet<>();
         for (TableDef t : c.tables()) {
-            String kind = TablesService.rootKind(c, t);
+            String kind = c.rootKind(t);
             if (kind != null && !who.mayOpen().test(kind)) {
                 continue;
             }
@@ -795,12 +795,34 @@ public final class EditorService {
                 out.add(check("warning", nulls + " of " + read.rows().size() + " rows have no " + c));
             }
         }
-        String kind = TablesService.rootKind(over, t);
+        String kind = over.rootKind(t);
         List<LocalDate> dates = reads.dates(t.name());
         out.add(check("ok", dates.isEmpty() ? "an undated source: its current rows, dated today"
                 : "dates follow the source" + (kind == null ? "" : " (" + kind + ")") + ": " + dates.size() + " business date(s), latest " + dates.get(dates.size() - 1)));
+        Map<String, Object> rows = rowsCheck(over.effective(new com.ash.drishtiplatform.framework.tables.def.TableName.Ref(t.name(), null)).orElse(t), kind);
+        if (rows != null) {
+            out.add(rows);
+        }
         read.problems().forEach(x -> out.add(check(x.isError() ? "error" : "warning", x.message())));
         return out;
+    }
+
+    /**
+     * Who sees the table's rows, as the author and the approver read it before publishing (KERNEL_AND_MODULES.md section 19.10): its rules,
+     * its {@code rows: open}, or a warning when it has neither over a kind; null for a source that is not a kind.
+     */
+    static Map<String, Object> rowsCheck(TableDef t, String kind) {
+        if (!t.rules().isEmpty()) {
+            return check("ok", "rows: " + t.rules().size() + " rule(s) decide what each role sees; a role none of them names sees no rows");
+        }
+        if (kind == null) {
+            return null;
+        }
+        if (t.rowsOpen()) {
+            return check("ok", "rows: open: every reader of " + kind + " sees every row, also a person whose row rule shows them part of " + kind);
+        }
+        return check("warning", "no row rules and no rows: open: a person whose role has a row rule on " + kind + " sees none of its rows; give the table rules, "
+                + "or write rows: open if every reader of " + kind + " may see every row");
     }
 
     private static Map<String, Object> check(String level, String text) {
@@ -814,7 +836,7 @@ public final class EditorService {
     private Map<String, Object> cost(TableDef t, Catalogue over, Counting counting, TableReads.Read read, long ms, ViewerContext who) {
         List<Map<String, Object>> sides = new ArrayList<>();
         String own = connectorOf(over, t);
-        String kind = TablesService.rootKind(over, t);
+        String kind = over.rootKind(t);
         Map<String, Object> base = new LinkedHashMap<>();
         base.put("table", t.name());
         base.put("source", kind == null ? form(t) : kind);
@@ -834,7 +856,7 @@ public final class EditorService {
             if (o == null) {
                 continue;
             }
-            String okind = TablesService.rootKind(over, o);
+            String okind = over.rootKind(o);
             String conn = connectorOf(over, o);
             Map<String, Object> s = new LinkedHashMap<>();
             s.put("table", other);
@@ -1262,7 +1284,7 @@ public final class EditorService {
     }
 
     private String connectorOf(Catalogue c, TableDef t) {
-        String kind = TablesService.rootKind(c, t);
+        String kind = c.rootKind(t);
         if (t.from() != null && t.from().connector() != null) {
             return t.from().connector();
         }

@@ -168,13 +168,22 @@ public final class ContentInboxStore implements InboxStore {
     }
 
     @Override
-    public void prune(String username, int keepRows) {
-        if (rows(username).size() <= Math.max(1, keepRows)) {
+    public void prune(String username, int keepRows, boolean module) {
+        int keep = Math.max(1, keepRows);
+        if (rows(username).stream().filter(n -> n.module() == module).count() <= keep) {
             return;
         }
         store.runRetrying(() -> docs.update(key(username), Doc.class, d -> {
             if (d != null) {
-                trim(d, Math.max(1, keepRows));
+                long family = d.rows.stream().filter(n -> n.module() == module).count();
+                for (int i = 0; i < d.rows.size() && family > keep; ) {
+                    if (d.rows.get(i).module() == module) {
+                        store.deleteLatest(SEQ + ContentDocs.pad(d.rows.remove(i).seq()));
+                        family--;
+                    } else {
+                        i++;
+                    }
+                }
             }
             return d;
         }));

@@ -51,8 +51,8 @@ public class ReactiveConfiguration {
     /** The server's host, installed in the process's one {@link ReactiveHub} at start ({@link #install}). */
     @Bean
     public ReactiveHostImpl reactiveHost(SourceRouter router, Entitlements entitlements, BusinessDates dates, ComputeService compute,
-            ObjectProvider<AuditLog> audit, Environment env) {
-        return new ReactiveHostImpl(router, entitlements, dates, compute, audit.getIfAvailable(), inProcessJava(ComputeConfiguration.file(env)));
+            ObjectProvider<AuditLog> audit, Environment env, ObjectProvider<com.ash.drishtiplatform.framework.jobs.JobService> jobs) {
+        return new ReactiveHostImpl(router, entitlements, dates, compute, audit.getIfAvailable(), inProcessJava(ComputeConfiguration.file(env)), jobs::getIfAvailable);
     }
 
     /**

@@ -69,6 +69,7 @@ class PluginSettingsCatalogueSyncTest {
             Map.entry("demo", List.of(BUILT_IN + "demo")), Map.entry("feed", List.of(BUILT_IN + "feeds")),
             Map.entry("rest", List.of(BUILT_IN + "rest")), Map.entry("s3", List.of("plugins/drishti-plugin-s3")),
             Map.entry("kafka", List.of("plugins/drishti-plugin-kafka")),
+            Map.entry("lookup", List.of("compute/drishti-compute/src/main/java/com/ash/drishtiplatform/framework/compute/lookup")),
             Map.entry("activemq", List.of("plugins/drishti-plugin-activemq", MESSAGING)),
             Map.entry("rabbitmq", List.of("plugins/drishti-plugin-rabbitmq", MESSAGING)));
 

@@ -21,7 +21,6 @@ import time
 import pytest
 
 pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install playwright)")
-pytest.importorskip("uvicorn")
 from playwright.sync_api import sync_playwright  # noqa: E402
 
 import testenv  # noqa: E402

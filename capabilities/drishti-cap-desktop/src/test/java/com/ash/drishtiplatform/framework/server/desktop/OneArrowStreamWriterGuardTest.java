@@ -22,6 +22,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -29,6 +30,7 @@ import org.junit.jupiter.api.Test;
  * {@code ArrowStreams.run} (compute): the table answers' {@code ArrowIpcWriter} (its heap {@code Stream} and a desktop grant's
  * {@code Batches}) and the compute exchange's {@code ArrowIpc} are front ends on it.
  */
+@Tag("kernel")
 class OneArrowStreamWriterGuardTest {
 
     @Test

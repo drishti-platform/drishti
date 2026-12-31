@@ -38,7 +38,7 @@ public final class TableYaml {
     public static final int RACHANA = 3;
 
     static final Set<String> TOP = Set.of("rachana", "table", "version", "from", "grain", "filter", "columns", "keys", "keep", "says",
-            "materialize", "as-of", "refresh", "rules", "hidden-for", "tests");
+            "materialize", "as-of", "refresh", "rules", "rows", "hidden-for", "tests");
     static final Set<String> FROM = Set.of("kind", "pack", "connector", "lake", "table", "query", "params", "python", "inputs", "model", "run");
     static final Set<String> COLUMN = Set.of("path", "expr", "python", "type", "role", "meaning", "references", "unit", "additive", "aggregate",
             "format", "key", "description", "masked", "hidden-for", "title", "id", "term", "means", "sign");
@@ -101,6 +101,10 @@ public final class TableYaml {
         }
         TableDef.Materialize mat = materialize(root.get("materialize"), y);
         List<TableDef.Rule> rules = rules(root.get("rules"), "rules", y);
+        String rows = y.text(root, "rows", "rows", null);
+        if (rows != null && !"open".equals(rows)) {
+            y.error(TableCodes.RULE, "rows", "rows takes one value, open (every reader of the source sees every row); leave it out to close the table to a person a row rule limits");
+        }
         List<Map<String, Object>> tests = new ArrayList<>();
         JsonNode t = root.get("tests");
         if (t != null && t.isArray()) {
@@ -110,7 +114,8 @@ public final class TableYaml {
         }
         TableDef def = name == null ? null : new TableDef(name, y.text(root, "version", "version", null), about, from,
                 y.text(root, "grain", "grain", null), y.text(root, "filter", "filter", null), columns, keys, keepLatest, y.text(root, "says", "says", null),
-                mat, y.text(root, "as-of", "as-of", null), retention, Yaml.map(root.get("refresh")), rules, y.strings(root, "hidden-for", ""), tests);
+                mat, y.text(root, "as-of", "as-of", null), retention, Yaml.map(root.get("refresh")), rules, y.strings(root, "hidden-for", ""), tests,
+                "open".equals(rows));
         return new Result(def, y.problems);
     }
 
@@ -292,6 +297,9 @@ public final class TableYaml {
                 m.put("where", r.where());
                 w.line("  - " + Writer.flow(m));
             }
+        }
+        if (t.rowsOpen()) {
+            w.kv("rows", "open");
         }
         if (!t.hiddenFor().isEmpty()) {
             w.kv("hidden-for", t.hiddenFor());

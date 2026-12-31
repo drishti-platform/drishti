@@ -15,6 +15,10 @@
  */
 package com.ash.drishtiplatform.framework.server.compute;
 
+import com.ash.drishtiplatform.api.kernel.preview.JobDefinition;
+import com.ash.drishtiplatform.api.kernel.preview.JobResult;
+import com.ash.drishtiplatform.api.kernel.preview.JobSchedule;
+import com.ash.drishtiplatform.framework.jobs.JobService;
 import com.ash.drishtiplatform.tools.codec.Hashes;
 import com.ash.drishtiplatform.api.AsOf;
 import com.ash.drishtiplatform.api.DataNode;
@@ -36,7 +40,6 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
-import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.LinkedHashSet;
@@ -45,7 +48,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.LongConsumer;
 import java.util.function.UnaryOperator;
-import org.springframework.scheduling.support.CronExpression;
 
 /**
  * What the server gives reactive connectors (DATA_ARCHITECTURE.md › Reactive connectors, section 6.2): the viewer of the request being served (from the
@@ -64,8 +66,16 @@ final class ReactiveHostImpl implements ReactiveHost {
     private final ComputeService compute;
     private final AuditLog audit;
     private final boolean inProcessJava;
+    /** The node's scheduler (null: schedule triggers never fire). */
+    private final java.util.function.Supplier<JobService> jobs;
 
     ReactiveHostImpl(SourceRouter router, Entitlements entitlements, BusinessDates dates, ComputeService compute, AuditLog audit, boolean inProcessJava) {
+        this(router, entitlements, dates, compute, audit, inProcessJava, null);
+    }
+
+    ReactiveHostImpl(SourceRouter router, Entitlements entitlements, BusinessDates dates, ComputeService compute, AuditLog audit, boolean inProcessJava,
+            java.util.function.Supplier<JobService> jobs) {
+        this.jobs = jobs;
         this.router = router;
         this.entitlements = entitlements;
         this.dates = dates;
@@ -166,14 +176,37 @@ final class ReactiveHostImpl implements ReactiveHost {
         }
     }
 
+    /**
+     * A schedule trigger as a Drishti Jobs job, {@code reactive/<connector>-schedule-<n>}, on every node that runs the connector: each fire
+     * ticks the connector with the fire's instant. A cron line the scheduler cannot read never fires, said in the log as before.
+     */
     @Override
-    public Optional<Instant> nextCron(String cron, String zone, Instant after) {
-        try {
-            ZonedDateTime next = CronExpression.parse(cron).next(after.atZone(ZoneId.of(zone == null ? "UTC" : zone)));
-            return Optional.ofNullable(next).map(ZonedDateTime::toInstant);
-        } catch (RuntimeException e) {
-            return Optional.empty();
+    public AutoCloseable schedule(String connector, int index, String cron, ZoneId zone, Duration every, java.util.function.Consumer<Instant> fire) {
+        JobService j = jobs == null ? null : jobs.get();
+        if (j == null) {
+            return () -> { };
         }
+        JobDefinition def;
+        try {
+            def = definition(connector, index, cron, zone, every);
+            j.register(def, ctx -> {
+                fire.accept(ctx.scheduledFor());
+                return JobResult.ok("ticked " + connector);
+            });
+        } catch (IllegalArgumentException e) {
+            org.slf4j.LoggerFactory.getLogger(ReactiveHostImpl.class).warn("reactive: {}: the schedule '{}' ({}) never fires on this server: {}", connector, cron, zone,
+                    e.getMessage());
+            return () -> { };
+        }
+        String id = def.id();
+        return () -> j.remove(id);
+    }
+
+    /** The job of one schedule trigger: {@code every} from fire to fire, the first one period from now; a cron line in {@code zone}. */
+    static JobDefinition definition(String connector, int index, String cron, ZoneId zone, Duration every) {
+        JobSchedule when = every != null ? JobSchedule.every(every, null, true) : JobSchedule.at(cron, zone);
+        return JobDefinition.hostChore("reactive/" + JobDefinition.idPart(connector) + "-schedule-" + index, connector + " schedule " + index, when,
+                JobDefinition.Target.host("reactive-tick"), JobDefinition.Where.EVERY_NODE);
     }
 
     @Override

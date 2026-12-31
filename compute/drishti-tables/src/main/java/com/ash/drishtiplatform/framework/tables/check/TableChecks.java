@@ -247,6 +247,9 @@ public final class TableChecks {
     }
 
     private void rules(TableDef t, ExpressionChecker.Env env, List<Problem> out) {
+        if (t.rowsOpen() && !t.rules().isEmpty()) {
+            out.add(Problem.error(TableCodes.RULE, "rows", "a table has rules or rows: open, not both: its rules (or its base's) decide its rows"));
+        }
         for (int i = 0; i < t.rules().size(); i++) {
             TableDef.Rule r = t.rules().get(i);
             String p = "rules[" + i + "]";

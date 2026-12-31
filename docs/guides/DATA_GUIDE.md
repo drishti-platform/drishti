@@ -1067,6 +1067,9 @@ fields:
   - { name: COUNTERPARTY_NAME, type: text, desktop: never }   # or one column
 ```
 
+The lock fails closed: any `desktop:` value keeps the kind or column on the server (`never` is the one to write), a contract file that does
+not parse keeps the whole kind there, and when several packs store a kind, what any of their contracts keeps stays on the server.
+
 **What a grant holds.** Only what the same person may read through the Data view: the same entitlements, edition, mnemonic switches,
 row rules (applied on the server; nothing says how many rows were left out) and masks. A row rule is applied exactly as the Data view
 applies it to the record: a rule on a field that is not a top-level column of the kind's contract, that is masked for the person, or
@@ -1117,7 +1120,7 @@ no body compression, record batches of at most 65,536 rows. Checks run in this o
 | `DSK-404` | 400 / 403 | `<source>` has no column '`<column>`' · `<column>` may not leave the server: its contract says desktop: never |
 | `DSK-405` | 403 | `<column>` is masked for you |
 | `DSK-429` | 429 | You asked for 6 desktop grants (or 30 desktop estimates) in the last minute, the most allowed here: ask again in `<n>` s |
-| `DSK-430` | 429 | The server is busy with other desktop grants: try again in a moment |
+| `DSK-430` | 429 | The server is busy with other desktop grants: try again in a moment; or the person already has a grant being built or sent (one at a time each) |
 | `DSK-413` | 413 | At least `<rows>` rows / `<MB>` MB is more than a desktop grant may hold (`<cap>`): ask for a narrower scope or fewer columns, or work from the server |
 | `DSK-406` | 422 | `<column>` has more than 100,000 distinct values: it is an identifier list, not a dimension; leave it out |
 | `DSK-502` | 502 | The desktop source `<id>` wrote `<column>` as `<type>`; it declares `<type>`; nothing was sent |
@@ -1134,7 +1137,7 @@ read, and the panel keeps the person's choice). A busy answer spends none of the
 | `drishti.desktop.analytics.max-grant-mb` | `256` | Arrow body megabytes a grant may hold; the server's off-heap build stays under it plus 16 MiB |
 | `drishti.desktop.analytics.max-page-mb` | `512` | told to the page: what its grants together may hold (64 to 2048) |
 | `drishti.desktop.analytics.grants-per-minute` | `6` | per person per node; estimates: five times this |
-| `drishti.desktop.analytics.max-in-flight` | `2` | grants built or sent at once on a node |
+| `drishti.desktop.analytics.max-in-flight` | `2` | grants built or sent at once on a node (one a person) |
 | `drishti.desktop.analytics.idle-minutes` | `15` | told to the page: data is dropped after this quiet |
 
 What the controls are, plainly: a person who may see rows can already export them; what is new is volume and speed on their own machine,

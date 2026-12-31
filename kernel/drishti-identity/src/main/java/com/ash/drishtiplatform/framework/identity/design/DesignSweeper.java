@@ -16,35 +16,41 @@
 package com.ash.drishtiplatform.framework.identity.design;
 
 import java.time.Duration;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** Deletes expired Designs now and then ({@code drishti.builder.designs.sweep-interval}). One daemon thread; a failed sweep is logged and retried next time. */
+/**
+ * Deletes expired Designs now and then ({@code drishti.builder.designs.sweep-interval}), as the job {@value #JOB} of the node's scheduler on
+ * each node; a failed sweep is logged, fails its run, and is tried again next time.
+ */
 public final class DesignSweeper implements AutoCloseable {
 
     private static final Logger LOG = LoggerFactory.getLogger(DesignSweeper.class);
-    private final ScheduledExecutorService timer = Executors.newSingleThreadScheduledExecutor(r -> {
-        Thread t = new Thread(r, "design-sweeper");
-        t.setDaemon(true);
-        return t;
-    });
+    /** The sweep's job (Drishti Jobs). */
+    public static final String JOB = "host/design-sweep";
+    private final AutoCloseable job;
 
-    public DesignSweeper(DesignService designs, Duration every) {
-        long period = Math.max(1_000L, every.toMillis());
-        timer.scheduleWithFixedDelay(() -> {
+    /** @param jobs the node's scheduler: a sweep every {@code every} (at least a second) after the end of the last; null sweeps never */
+    public DesignSweeper(DesignService designs, Duration every, com.ash.drishtiplatform.framework.jobs.JobService jobs) {
+        Duration period = Duration.ofMillis(Math.max(1_000L, every.toMillis()));
+        this.job = jobs == null ? null : jobs.everyOnEachNode(JOB, "Designs: delete the expired ones", period, period, () -> {
             try {
                 designs.sweep();
             } catch (RuntimeException e) {
                 LOG.warn("design sweep failed: {}", e.toString());
+                throw e;
             }
-        }, period, period, TimeUnit.MILLISECONDS);
+        });
     }
 
     @Override
     public void close() {
-        timer.shutdownNow();
+        if (job != null) {
+            try {
+                job.close();
+            } catch (Exception e) {
+                LOG.debug("design sweep job: {}", e.toString());
+            }
+        }
     }
 }

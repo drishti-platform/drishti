@@ -17,7 +17,12 @@ package com.ash.drishtiplatform.framework.server.dist;
 
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
-import com.ash.drishtiplatform.framework.common.schedule.SubscriptionSchedule;
+import com.ash.drishtiplatform.api.kernel.preview.JobDefinition;
+import com.ash.drishtiplatform.api.kernel.preview.JobResult;
+import com.ash.drishtiplatform.api.kernel.preview.JobSchedule;
+import com.ash.drishtiplatform.framework.jobs.JobService;
+import com.ash.drishtiplatform.framework.jobs.schedule.Schedule;
+import com.ash.drishtiplatform.framework.jobs.schedule.Schedules;
 import com.ash.drishtiplatform.tools.concurrent.RetryPolicy;
 import com.ash.drishtiplatform.framework.engine.time.BusinessDates;
 import com.ash.drishtiplatform.framework.identity.AuditLog;
@@ -46,9 +51,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.regex.Pattern;
 import org.slf4j.Logger;
@@ -168,11 +170,14 @@ public final class SubscriptionService implements AutoCloseable {
     private final Set<String> running = ConcurrentHashMap.newKeySet();
     private volatile Narrator narrator;
     private volatile Outbound outbound;
-    private final ScheduledExecutorService ticker = Executors.newSingleThreadScheduledExecutor(Thread.ofVirtual().name("drishti-subscriptions").factory());
+    /** The job that looks for due subscriptions and deliveries to retry: every {@code drishti.distribution.subscriptions.tick}. */
+    public static final String JOB = "host/subscriptions-due";
+    /** The node's scheduler, once the sweep is registered on it. */
+    private volatile JobService jobs;
 
     @SuppressWarnings("java:S107")
     public SubscriptionService(PreferenceStore store, Renderer renderer, Checker checker, Directory directory, AuditLog audit, MailRenderer mail, MailTransport transport,
-            String from, String consoleUrl, DistProperties.Subscriptions props, RetryPolicy retry, BusinessDates dates, Clock clock, boolean schedule) {
+            String from, String consoleUrl, DistProperties.Subscriptions props, RetryPolicy retry, BusinessDates dates, Clock clock) {
         this.store = store;
         this.renderer = renderer;
         this.checker = checker;
@@ -186,10 +191,33 @@ public final class SubscriptionService implements AutoCloseable {
         this.retry = retry;
         this.dates = dates;
         this.clock = clock;
-        if (schedule && props.enabled()) {
-            long ms = props.tick().toMillis();
-            ticker.scheduleWithFixedDelay(this::tick, ms, ms, TimeUnit.MILLISECONDS);
+    }
+
+    /**
+     * Registers the look for due subscriptions on the node's scheduler (Drishti Jobs): every {@code drishti.distribution.subscriptions.tick},
+     * measured from the end of a look, the first one tick after the start. A look starts each due subscription (and each delivery whose retry
+     * is due) on its own thread and ends. Where it runs follows where subscriptions are kept: with a store every node shares (one PostgreSQL
+     * identity database) the look runs on one node of the cluster, the owner of the job (a failover moves it), so each mail is sent once; with
+     * a store of each node's own (SQLite, where a subscription lives on the node it was saved on) each node looks at its own. Nothing when
+     * subscriptions are off.
+     *
+     * @param sharedStore whether every node of the cluster reads the same subscriptions
+     */
+    public void scheduleOn(JobService scheduler, boolean sharedStore) {
+        if (!props.enabled() || scheduler == null) {
+            return;
         }
+        scheduler.register(definition(props, sharedStore), ctx -> {
+            tick();
+            return JobResult.ok("");
+        });
+        this.jobs = scheduler;
+    }
+
+    /** The look's job: on one node of the cluster when the store is shared, else on each node. */
+    static JobDefinition definition(DistProperties.Subscriptions props, boolean sharedStore) {
+        return JobDefinition.hostChore(JOB, "Subscriptions: start the due ones and the retries", JobSchedule.every(props.tick()),
+                JobDefinition.Target.host("subscriptions-due"), sharedStore ? JobDefinition.Where.CLUSTER_ONCE : JobDefinition.Where.EVERY_NODE);
     }
 
     /** Gives the service its narrative writer and its webhook and text-message senders (each may be null: the option is then refused when saved, skipped when run). */
@@ -244,10 +272,10 @@ public final class SubscriptionService implements AutoCloseable {
             throw invalid("a subscription's name is 1-64 letters, digits, spaces, dots, dashes or underscores");
         }
         ContentExporter.Target target = target(body.path("target"));
-        SubscriptionSchedule schedule;
+        Schedule schedule;
         String scheduleText = body.path("schedule").asText("").trim();
         try {
-            schedule = SubscriptionSchedule.parse(scheduleText);
+            schedule = Schedules.parse(scheduleText, Schedules.Dialect.SUBSCRIPTION);
         } catch (IllegalArgumentException e) {
             throw invalid(e.getMessage());
         }
@@ -315,7 +343,7 @@ public final class SubscriptionService implements AutoCloseable {
         JsonNode cur = get(owner, name).orElseThrow(() -> notFound(name));
         ObjectNode s = cur.deepCopy();
         s.put("enabled", enabled);
-        s.put("nextRun", nextRun(s, SubscriptionSchedule.parse(s.path("schedule").asText())));
+        s.put("nextRun", nextRun(s, Schedules.parse(s.path("schedule").asText(), Schedules.Dialect.SUBSCRIPTION)));
         put(owner, name, s);
         audit.record(actor, enabled ? "subscription.resume" : "subscription.pause", "subscription/" + owner + "/" + name, "");
         return s;
@@ -323,8 +351,8 @@ public final class SubscriptionService implements AutoCloseable {
 
     // ---- the schedule ------------------------------------------------------------------------------------------------
 
-    private String nextRun(JsonNode s, SubscriptionSchedule schedule) {
-        if (!s.path("enabled").asBoolean(true) || schedule.isAfterLoad()) {
+    private String nextRun(JsonNode s, Schedule schedule) {
+        if (!s.path("enabled").asBoolean(true) || schedule.afterLoad()) {
             return null;
         }
         ZonedDateTime next = schedule.next(clock.instant().atZone(dates.zone()), dates.zone(), dates.calendar());
@@ -333,7 +361,7 @@ public final class SubscriptionService implements AutoCloseable {
 
     /** The next time a schedule text runs after {@code after} (for the form's preview); null when it waits for a load. */
     public Instant preview(String scheduleText, Instant after) {
-        ZonedDateTime n = SubscriptionSchedule.parse(scheduleText).next(after.atZone(dates.zone()), dates.zone(), dates.calendar());
+        ZonedDateTime n = Schedules.parse(scheduleText, Schedules.Dialect.SUBSCRIPTION).next(after.atZone(dates.zone()), dates.zone(), dates.calendar());
         return n == null ? null : n.toInstant();
     }
 
@@ -346,8 +374,8 @@ public final class SubscriptionService implements AutoCloseable {
         for (String owner : store.users()) {
             for (String name : store.keys(owner, NS)) {
                 store.get(owner, NS, name).ifPresent(s -> {
-                    SubscriptionSchedule sch = safe(s.path("schedule").asText());
-                    if (s.path("enabled").asBoolean(true) && sch != null && sch.isAfterLoad() && (sch.loadKind() == null || sch.loadKind().equalsIgnoreCase(kind)
+                    Schedule sch = safe(s.path("schedule").asText());
+                    if (s.path("enabled").asBoolean(true) && sch != null && sch.afterLoad() && (sch.loadKind() == null || sch.loadKind().equalsIgnoreCase(kind)
                             || (s.path("target").path("kind").asText("").equalsIgnoreCase(kind)))) {
                         ObjectNode n = s.deepCopy();
                         n.put("nextRun", at.toString());
@@ -359,9 +387,9 @@ public final class SubscriptionService implements AutoCloseable {
         }
     }
 
-    private static SubscriptionSchedule safe(String text) {
+    private static Schedule safe(String text) {
         try {
-            return SubscriptionSchedule.parse(text);
+            return Schedules.parse(text, Schedules.Dialect.SUBSCRIPTION);
         } catch (IllegalArgumentException e) {
             return null;
         }
@@ -776,7 +804,7 @@ public final class SubscriptionService implements AutoCloseable {
             }
             s.set("runs", runs);
             if (newRun || s.path("nextRun").isNull() || s.path("nextRun").asText("").isBlank() || !Instant.parse(s.path("nextRun").asText()).isAfter(clock.instant())) {
-                SubscriptionSchedule sch = safe(s.path("schedule").asText());
+                Schedule sch = safe(s.path("schedule").asText());
                 s.put("nextRun", sch == null ? null : nextRun(s, sch));
             }
             put(owner, name, s);
@@ -862,6 +890,9 @@ public final class SubscriptionService implements AutoCloseable {
 
     @Override
     public void close() {
-        ticker.shutdownNow();
+        JobService j = jobs;
+        if (j != null) {
+            j.remove(JOB);
+        }
     }
 }

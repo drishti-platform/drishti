@@ -72,6 +72,24 @@ class ArchitectureRulesTest {
             .should().dependOnClassesThat().resideInAnyPackage("com.ash.drishtiplatform.framework.server..", "org.springframework..", "com.ash.drishtiplatform.framework.engine..",
                     "com.ash.drishtiplatform.framework.connectors..");
 
+    /**
+     * Drishti Jobs is kernel, beneath every capability: the facts it needs (node name, owner, pause ledger, audit, business date, load-ready
+     * events) come in through its ports. Of Spring it uses the cron parser only.
+     */
+    @ArchTest
+    static final ArchRule jobsDependOnPortsOnly = noClasses()
+            .that().resideInAPackage("com.ash.drishtiplatform.framework.jobs..")
+            .should().dependOnClassesThat().resideInAnyPackage("com.ash.drishtiplatform.framework.server..", "com.ash.drishtiplatform.framework.engine..",
+                    "com.ash.drishtiplatform.framework.enginehost..", "com.ash.drishtiplatform.framework.compute..", "com.ash.drishtiplatform.framework.identity..",
+                    "com.ash.drishtiplatform.framework.packs..", "com.ash.drishtiplatform.framework.net..", "com.ash.drishtiplatform.framework.connectors..",
+                    "org.springframework.context..", "org.springframework.beans..", "org.springframework.boot..", "org.springframework.web..");
+
+    /** Nothing beneath Drishti Jobs sees it: common, Rachana and the SPI know nothing of the scheduler. */
+    @ArchTest
+    static final ArchRule nothingBeneathSeesJobs = noClasses()
+            .that().resideInAnyPackage("com.ash.drishtiplatform.framework.common..", "com.ash.drishtiplatform.framework.rachana..", "com.ash.drishtiplatform.api..")
+            .should().dependOnClassesThat().resideInAPackage("com.ash.drishtiplatform.framework.jobs..");
+
     /** Drishti*net's core (membership, the cluster key, digests, routing) knows nothing of Spring, the engine or the server: the server wires it in. */
     @ArchTest
     static final ArchRule netCoreDependsOneWay = noClasses()

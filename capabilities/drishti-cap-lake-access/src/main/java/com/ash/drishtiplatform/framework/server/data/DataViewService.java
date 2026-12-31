@@ -562,6 +562,21 @@ public class DataViewService {
      */
     public record DesktopRule(boolean kind, Set<String> columns) {
         public static final DesktopRule NONE = new DesktopRule(false, Set.of());
+        /** The whole kind stays on the server (also what a contract that cannot be read gives). */
+        public static final DesktopRule WHOLE = new DesktopRule(true, Set.of());
+
+        /** Both rules at once: what either keeps on the server stays there. */
+        public DesktopRule union(DesktopRule o) {
+            if (o == null || o == NONE) {
+                return this;
+            }
+            if (this == NONE) {
+                return o;
+            }
+            Set<String> cols = new LinkedHashSet<>(columns);
+            cols.addAll(o.columns);
+            return new DesktopRule(kind || o.kind, Set.copyOf(cols));
+        }
 
         /** Whether the column (or the whole kind) stays on the server. */
         public boolean never(String column) {
@@ -572,16 +587,17 @@ public class DataViewService {
     private volatile Map<String, DesktopRule> desktopRules = Map.of();
     private volatile long desktopVersion = -1;
 
-    /** The kind's {@link DesktopRule}, read from its contract in the loaded pack that stores it ({@link DesktopRule#NONE} without one). */
+    /**
+     * The kind's {@link DesktopRule}: the union over every loaded pack that stores it ({@link DesktopRule#NONE} without a contract). A lock
+     * fails closed: a contract file that is there but does not parse keeps the whole kind on the server.
+     */
     public DesktopRule desktopRule(String kind) {
         long v = registry.version();
         if (v != desktopVersion) {
             Map<String, DesktopRule> out = new java.util.HashMap<>();
             for (Pack p : registry.packs()) {
                 for (String k : p.kinds()) {
-                    if (!out.containsKey(k)) {
-                        out.put(k, desktopRule(contract(p.dir(), k)));
-                    }
+                    out.merge(k, desktopRule(p.dir(), k), DesktopRule::union);
                 }
             }
             desktopRules = Map.copyOf(out);
@@ -590,16 +606,32 @@ public class DataViewService {
         return desktopRules.getOrDefault(kind, DesktopRule.NONE);
     }
 
-    /** The {@link DesktopRule} of one contract. */
+    /** The {@link DesktopRule} of a kind in one pack folder: none without a contract file, the whole kind when the file does not parse. */
+    public static DesktopRule desktopRule(Path dir, String kind) {
+        Path f = dir == null ? null : dir.resolve("contracts").resolve(kind + ".contract.yaml");
+        if (f == null || !java.nio.file.Files.isRegularFile(f)) {
+            return DesktopRule.NONE;
+        }
+        return ContractFiles.read(f).map(DataViewService::desktopRule).orElse(DesktopRule.WHOLE);   // unreadable: never
+    }
+
+    /**
+     * The {@link DesktopRule} of one contract. Any {@code desktop:} value keeps it on the server ({@code never} is the one documented; a
+     * misspelt or other value is not taken as permission).
+     */
     public static DesktopRule desktopRule(JsonNode c) {
-        boolean kind = DESKTOP_NEVER.equals(c.path("desktop").asText(""));
+        boolean kind = said(c.path("desktop"));
         Set<String> cols = new LinkedHashSet<>();
         c.path("fields").forEach(f -> {
-            if (DESKTOP_NEVER.equals(f.path("desktop").asText(""))) {
+            if (said(f.path("desktop"))) {
                 cols.add(f.path("name").asText());
             }
         });
         return !kind && cols.isEmpty() ? DesktopRule.NONE : new DesktopRule(kind, Set.copyOf(cols));
+    }
+
+    private static boolean said(JsonNode v) {
+        return !v.isMissingNode() && !v.isNull();
     }
 
     private static String oneLine(String text) {

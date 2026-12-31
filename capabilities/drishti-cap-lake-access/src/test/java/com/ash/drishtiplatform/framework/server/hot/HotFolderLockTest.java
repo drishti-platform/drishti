@@ -62,7 +62,8 @@ class HotFolderLockTest {
         settings.forEach(env::setProperty);
         var f = new StaticListableBeanFactory();
         var node = new HotMemoryConfiguration().hotNode(env, f.getBeanProvider(com.ash.drishtiplatform.framework.server.loads.LoadService.class),
-                f.getBeanProvider(com.ash.drishtiplatform.framework.engine.time.BusinessDates.class), f.getBeanProvider(com.ash.drishtiplatform.framework.engine.source.SourceRegistry.class));
+                f.getBeanProvider(com.ash.drishtiplatform.framework.engine.time.BusinessDates.class), f.getBeanProvider(com.ash.drishtiplatform.framework.engine.source.SourceRegistry.class),
+                f.getBeanProvider(com.ash.drishtiplatform.framework.jobs.JobService.class));
         node.service().register(new HotSpec("tvar", "sample", List.of("t"), builder, OptionalInt.empty(), OptionalInt.empty(), false));
         return node;
     }

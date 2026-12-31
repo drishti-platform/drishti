@@ -363,7 +363,12 @@ public record Dataset(String name, int version, String title, String description
      * {@code layers} is the OR of the reader's matching rules (a layer with rules and none for the reader gives no rows), and the layers are ANDed: the dataset's
      * own rules, then the model's, so a model can only remove rows. {@code dimension} lets the rules reach the facts that reference this table many-to-one.
      */
-    public record TableSecurity(List<String> filters, List<List<RowRule>> layers, boolean dimension) {
+    public record TableSecurity(List<String> filters, List<List<RowRule>> layers, boolean dimension, boolean rowsOpen) {
+
+        /** {@code rowsOpen}: the published table declares {@code rows: open}, so a person a row rule limits on its kind reads it (section 19.10). */
+        public TableSecurity(List<String> filters, List<List<RowRule>> layers, boolean dimension) {
+            this(filters, layers, dimension, false);
+        }
 
         public TableSecurity {
             filters = filters == null ? List.of() : List.copyOf(filters);

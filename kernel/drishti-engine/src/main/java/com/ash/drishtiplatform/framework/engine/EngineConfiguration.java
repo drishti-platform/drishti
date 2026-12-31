@@ -78,7 +78,8 @@ public class EngineConfiguration {
     }
 
     @Bean(destroyMethod = "close")
-    public SourceRegistry sourceRegistry(SourcesProperties props, JsonCodec codec, org.springframework.core.env.Environment env) {
+    public SourceRegistry sourceRegistry(SourcesProperties props, JsonCodec codec, org.springframework.core.env.Environment env,
+            org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.engine.source.SourceClocks> clocks) {
         // a connector plugin of a module that is off is not offered (docs/architecture/KERNEL_AND_MODULES.md: module off = gone everywhere)
         java.lang.ref.WeakReference<org.springframework.core.env.Environment> ref = new java.lang.ref.WeakReference<>(env);
         com.ash.drishtiplatform.framework.registry.AccessRegistry access = com.ash.drishtiplatform.framework.registry.AccessRegistries.shared(env, k -> {
@@ -101,7 +102,7 @@ public class EngineConfiguration {
         java.util.List<com.ash.drishtiplatform.api.SourcePlugin> plugins = new PluginDiscovery().discover().stream()
                 .filter(pl -> access.classOn((pl instanceof com.ash.drishtiplatform.framework.engine.source.ComputedKindSource c ? c.provider() : pl).getClass().getName())).toList();
         return new SourceRegistry(plugins, props, codec, com.ash.drishtiplatform.tools.concurrent.RetryPolicy.of("drishti.retry", env::getProperty, "connectors"),
-                com.ash.drishtiplatform.framework.engine.source.OfflineMode.of(env::getProperty));
+                com.ash.drishtiplatform.framework.engine.source.OfflineMode.of(env::getProperty), clocks.getIfAvailable());
     }
 
     /** One line each for a setting that is no longer read: connector jars and JDBC drivers go in the lib folder ({@code drishti.lib.path}). */

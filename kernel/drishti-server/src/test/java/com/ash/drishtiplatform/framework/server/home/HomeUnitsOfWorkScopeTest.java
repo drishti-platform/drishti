@@ -81,6 +81,34 @@ class HomeUnitsOfWorkScopeTest {
         assertFalse(HotScope.active(), "the scope ended with the snapshot");
     }
 
+    /** The look for the cut-off is a job of the node's scheduler: every minute on each node, the first 30 s after the start; a look takes the snapshot. */
+    @Test
+    void theSnapshotLookIsAJobOfTheNodesSchedulerAndItsRunTakesTheSnapshot() throws Exception {
+        Clock fixed = Clock.fixed(Instant.parse("2026-11-20T18:00:00Z"), ZoneOffset.UTC);
+        HomeClock clock = new HomeClock(new BusinessDates(new BusinessDateProperties(null, "UTC", null, "2026-11-20"), fixed), fixed);
+        var executor = new com.ash.drishtiplatform.framework.jobs.run.RunExecutor(new com.ash.drishtiplatform.framework.jobs.run.RunJournal(data.resolve("jobs"),
+                "n1", fixed, java.time.Duration.ofDays(7)), com.ash.drishtiplatform.framework.jobs.run.JobSettings.DEFAULTS, fixed).recover();
+        var jobs = new com.ash.drishtiplatform.framework.jobs.JobService(new com.ash.drishtiplatform.framework.jobs.JobService.Ports(() -> "n1", job -> false,
+                com.ash.drishtiplatform.framework.jobs.JobService.PauseLedger.inMemory(fixed), (a, j, b, n, r) -> { }, null, d -> java.util.Optional.empty()),
+                executor, null, fixed).startWithoutThread();
+        HomeStore store = new HomeStore(data, 30);
+        MeasureSnapshotJob snapshots = new MeasureSnapshotJob(RoleHomesTest.fixtureCatalogue(data), store, clock, List.of(new RoleHomesTest.FakeVar()));
+        try {
+            snapshots.start(jobs);
+            assertTrue(jobs.next(MeasureSnapshotJob.JOB).orElseThrow().equals(Instant.parse("2026-11-20T18:00:30Z")), "the first look 30 s after the start");
+            assertTrue(MeasureSnapshotJob.definition().where() == com.ash.drishtiplatform.api.kernel.preview.JobDefinition.Where.EVERY_NODE);
+            assertFalse(store.hasSnapshot(LocalDate.parse("2026-11-20")));
+            jobs.runNow(MeasureSnapshotJob.JOB, "admin", null);
+            assertTrue(jobs.awaitIdle(null, java.time.Duration.ofSeconds(10)));
+            assertTrue(store.hasSnapshot(LocalDate.parse("2026-11-20")), "18:00 is past the 17:00 cut-off: the look took today's snapshot");
+        } finally {
+            snapshots.close();
+            assertTrue(jobs.list().isEmpty(), "the job goes with the service");
+            jobs.close();
+            executor.close();
+        }
+    }
+
     /**
      * The Home facts are computed on a virtual thread of their own whose future outlives the request: the engine's {@code FactSource} reads
      * inside a scope named by the day, never a person (the name is shown in the hot memory's status).

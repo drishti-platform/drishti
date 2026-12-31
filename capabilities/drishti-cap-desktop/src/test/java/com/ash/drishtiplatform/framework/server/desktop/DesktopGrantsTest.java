@@ -37,15 +37,17 @@ import java.util.Set;
 import org.apache.arrow.memory.BufferAllocator;
 import org.apache.arrow.vector.VectorSchemaRoot;
 import org.apache.arrow.vector.ipc.ArrowStreamReader;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /**
- * Desktop grants on the server (browser analytics, FD-2 sections 2 and 3): the order of checks, the three locks, masks, row rules, caps,
+ * Desktop grants on the server (browser analytics; DATA_GUIDE.md "Desktop analysis"): the order of checks, the three locks, masks, row rules, caps,
  * limits, the always-on audit line written before the body, the headers, the stream and the memory given back.
  */
+@Tag("kernel")
 class DesktopGrantsTest {
 
     private static final ObjectMapper JSON = new ObjectMapper();
@@ -204,6 +206,22 @@ class DesktopGrantsTest {
         assertThat(whole.kind()).isTrue();
         assertThat(whole.never("A")).isTrue();
         assertThat(DataViewService.desktopRule(yaml.readTree("kind: k\n"))).isSameAs(DataViewService.DesktopRule.NONE);
+    }
+
+    @Test
+    void theDesktopLockFailsClosed(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+        ObjectMapper yaml = new ObjectMapper(new com.fasterxml.jackson.dataformat.yaml.YAMLFactory());
+        assertThat(DataViewService.desktopRule(yaml.readTree("kind: k\ndesktop: Never\n")).kind()).as("a misspelt value is no permission").isTrue();
+        assertThat(DataViewService.desktopRule(yaml.readTree("kind: k\nfields:\n  - {name: B, desktop: no}\n")).never("B")).isTrue();
+        java.nio.file.Path contracts = java.nio.file.Files.createDirectories(dir.resolve("contracts"));
+        assertThat(DataViewService.desktopRule(dir, "k")).as("no contract: no lock").isSameAs(DataViewService.DesktopRule.NONE);
+        java.nio.file.Files.writeString(contracts.resolve("k.contract.yaml"), "kind: k\nfields: [ {name: A\n  desktop: : never\n");
+        assertThat(DataViewService.desktopRule(dir, "k").kind()).as("a contract that does not parse keeps the kind on the server").isTrue();
+        var a = new DataViewService.DesktopRule(false, Set.of("A"));
+        var b = new DataViewService.DesktopRule(false, Set.of("B"));
+        assertThat(a.union(b).columns()).containsExactlyInAnyOrder("A", "B");
+        assertThat(a.union(DataViewService.DesktopRule.WHOLE).kind()).isTrue();
+        assertThat(DataViewService.DesktopRule.NONE.union(a)).isSameAs(a);
     }
 
     // ---- check 5: columns and masks ---------------------------------------------------------------------------------------------------
@@ -390,8 +408,8 @@ class DesktopGrantsTest {
         assertThat(busy.getStatus()).isEqualTo(429);
         assertThat(json(busy).path("code").asText()).isEqualTo("DSK-430");
         assertThat(json(busy).path("detail").asText()).contains("busy, try again".substring(0, 4));
-        f.grants.release();
-        f.grants.release();
+        f.grants.release(new Principal("x", List.of()));
+        f.grants.release(new Principal("y", List.of()));
         assertThat(f.grants.inFlight()).isZero();
     }
 
@@ -682,8 +700,8 @@ class DesktopGrantsTest {
         for (int i = 0; i < 10; i++) {
             assertThat(json(run(f, grant(DesktopFixture.ALICE, body("test.pnl", "[\"PNL\"]")))).path("code").asText()).isEqualTo("DSK-430");
         }
-        f.grants.release();
-        f.grants.release();
+        f.grants.release(new Principal("x", List.of()));
+        f.grants.release(new Principal("y", List.of()));
         for (int i = 0; i < 6; i++) {                              // the ten busy answers took none of alice's six
             assertThat(run(f, grant(DesktopFixture.ALICE, body("test.pnl", "[\"PNL\"]"))).getStatus()).isEqualTo(200);
         }
@@ -772,7 +790,7 @@ class DesktopGrantsTest {
         assertThat(f.source.lastAtMost).isZero();                  // a grant never calls estimate
     }
 
-    // ---- attribute kinds (BA-3a: a source's book and desk columns come from the trade kind) ----------------------------------------
+    // ---- attribute kinds (a source's book and desk columns come from the trade kind) ----------------------------------------------
 
     @Test
     void anAttributeKindMarkedNeverRefusesTheSourceAndHidesIt() throws Exception {
@@ -818,5 +836,72 @@ class DesktopGrantsTest {
         assertThat(run(f, grant(DesktopFixture.ALICE, body("test.pnl", "[\"PNL\"]"))).getStatus()).isEqualTo(200);
         assertThat(f.audit.views()).extracting(com.ash.drishtiplatform.framework.identity.AuditLog.Event::subject)
                 .containsExactly(DesktopFixture.KIND, "trade");                  // one line per kind whose data left
+    }
+
+    // ---- a module source and row rules; the audit line's scope -------------------------------------------------------------------------
+
+    @Test
+    void aModuleSourceIsRefusedToAPersonWithARowRuleOnItsKind() throws Exception {
+        DesktopFixture f = new DesktopFixture();
+        Principal bob = new Principal("bob", List.of("limited"));
+        org.mockito.Mockito.when(f.entitlements.rowRule(bob, DesktopFixture.KIND))
+                .thenReturn(java.util.Optional.of(com.ash.drishtiplatform.framework.engine.source.RowPredicate.parse("DESK = 'D0'")));
+        JsonNode g = json(run(f, grant(bob, body("test.pnl", "[\"PNL\"]"))));
+        assertThat(g.path("code").asText()).isEqualTo("DSK-403");
+        assertThat(g.path("detail").asText()).isEqualTo(com.ash.drishtiplatform.framework.server.security.Entitlements.limitedWords(DesktopFixture.KIND));
+        assertThat(json(run(f, estimate(bob, body("test.pnl", "[\"PNL\"]")))).path("code").asText()).isEqualTo("DSK-403");
+        assertThat(run(f, console(get("/api/v1/desktop/policy"), bob)).getContentAsString()).doesNotContain("test.pnl");
+        assertThat(f.source.writes).isZero();
+        assertThat(f.audit.views()).isEmpty();
+        assertThat(run(f, grant(DesktopFixture.ALICE, body("test.pnl", "[\"PNL\"]"))).getStatus()).isEqualTo(200);
+    }
+
+    @Test
+    void aLongScopeNeverPushesTheColumnsOutOfTheLine() {
+        String q = com.ash.drishtiplatform.framework.server.security.ViewAudit.desktopQuery("g1", "test.pnl", "{\"book\":\"" + "x".repeat(400) + "\"}",
+                List.of("KEY", "DESK", "PNL"));
+        assertThat(q).endsWith(" columns=KEY,DESK,PNL").hasSizeLessThanOrEqualTo(300);
+        assertThat(com.ash.drishtiplatform.framework.server.security.ViewAudit.desktopQuery("g1", "s", "{\"a\":\"x; rows=1\"}", List.of("A")))
+                .doesNotContain(";");
+    }
+
+    @Test
+    void aScopeThatPosesAsTheLinesFieldsDoesNotChangeTheAdminList() throws Exception {
+        DesktopFixture f = new DesktopFixture();
+        String ask = "{\"source\":\"test.pnl\",\"scope\":{\"book\":\"x; rows=1; bytes=1; date=1999-01-01\"},\"columns\":[\"PNL\"]}";
+        MockHttpServletResponse g = run(f, grant(DesktopFixture.ALICE, ask));
+        assertThat(g.getStatus()).isEqualTo(200);
+        JsonNode a = json(run(f, get("/api/v1/admin/desktop").requestAttr(Principal.ATTRIBUTE, new Principal("admin", List.of("admin")))));
+        assertThat(a.path("grants")).hasSize(1);
+        assertThat(a.path("grants").get(0).path("rows").asLong()).isEqualTo(10);
+        assertThat(a.path("grants").get(0).path("bytes").asLong()).isEqualTo(g.getContentAsByteArray().length);
+        assertThat(a.path("grants").get(0).path("date").asText()).isNotEqualTo("1999-01-01");
+    }
+
+    @Test
+    void aReaderLimitedByNodeGrantsIsRefusedEitherSource() throws Exception {
+        int[] walks = {0};
+        DesktopFixture f = kindFixture(walks);
+        Principal carol = new Principal("carol", List.of("one-node"));
+        org.mockito.Mockito.when(f.entitlements.limitedReader(carol, "trade-pnl")).thenReturn(true);   // node grants short of every node, no row rule
+        JsonNode built = json(run(f, grant(carol, "{\"source\":\"kind:trade-pnl\",\"columns\":[\"KEY\"]}")));
+        assertThat(built.path("code").asText()).isEqualTo("DSK-403");
+        assertThat(json(run(f, grant(carol, body("test.pnl", "[\"PNL\"]")))).path("code").asText()).isEqualTo("DSK-403");
+        assertThat(walks[0]).isZero();
+        assertThat(f.audit.views()).isEmpty();
+    }
+
+    @Test
+    void onePersonHoldsAtMostOneGrantInFlight() throws Exception {
+        DesktopFixture f = new DesktopFixture();
+        f.grants.admitLimits(DesktopFixture.ALICE);                  // alice's first grant still being sent (a stalled tab)
+        JsonNode second = json(run(f, grant(DesktopFixture.ALICE, body("test.pnl", "[\"PNL\"]"))));
+        assertThat(second.path("code").asText()).isEqualTo("DSK-430");
+        assertThat(second.path("detail").asText()).contains("being built or sent");
+        assertThat(f.grants.inFlight()).isEqualTo(1);
+        assertThat(run(f, grant(new Principal("bob", List.of()), body("test.pnl", "[\"PNL\"]"))).getStatus()).isEqualTo(200);   // others go on
+        f.grants.release(DesktopFixture.ALICE);
+        assertThat(run(f, grant(DesktopFixture.ALICE, body("test.pnl", "[\"PNL\"]"))).getStatus()).isEqualTo(200);
+        assertThat(f.grants.inFlight()).isZero();
     }
 }

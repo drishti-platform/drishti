@@ -15,12 +15,12 @@
 -->
 # Changelog
 
-## Unreleased
+## 2.9.11.i16 (unreleased)
 
 - **One Arrow stream writer.** Every Arrow IPC stream the server writes (the table answers, the desktop grants and the compute exchange's
   tables between the server and its workers) is framed by one writer in the compute layer, `ArrowStreams.run`; the bytes are those of before.
-  A compute-exchange table that fails part-way is now broken off without its end marker, as a table answer already was, so a reader never
-  takes it for a whole, shorter table.
+  A compute-exchange table that fails part-way is no longer closed with an end marker, as a table answer already was not (a reader that
+  checks for the marker can tell it from a whole table; one that stops at the end of the bytes cannot).
 - **Desktop data for browser analytics (server side; off by default).** New capability `drishti-cap-desktop`: `GET /api/v1/desktop/policy`,
   `POST /api/v1/desktop/estimates` and `POST /api/v1/desktop/grants` (one Arrow IPC stream per grant, built whole off-heap first, then sent
   with its `Content-Length`; no state kept). Three locks: `drishti.desktop.analytics.enabled` (false), the steward's list
@@ -35,9 +35,152 @@
   past the cap, behind busy protection and a per-person rate (five times `grants-per-minute`); internal-only kinds are refused for every
   source; refusals DSK-401/403/405 write a `data.desktop-refused` line; null and masked slots carry zeros on the wire.
   `AuditLog.recordAllOrThrow` has no default (every store says how it fails).
+  A module's source is refused to any limited reader of its kinds (row rule, limited role, node grants); the built-in source applies a row
+  rule itself and refuses a reader limited by node grants alone. Any `desktop:` value, or a contract that does not parse, keeps the kind or
+  column on the server. One grant in flight a person. The audit line's scope is cut to 100 characters and can never pose as a field of the line.
 
-## 2.9.11.i15 (unreleased)
+- **Service actions and published reads.** An action contract may name a service handler (`handler:`) instead of a form; its inputs are
+  typed (`secret` and `records` among them) and every call runs one pipeline in `GenUiActions`: offered to the person, inputs against the
+  declaration, the handler's checks as the person, the server's words and a single-use confirmation (`POST /api/v1/genui/actions/{id}/confirm`,
+  person only), approvals as entries of the existing change store shown in the Approvals queue (kind `action`, never the requester, checked again
+  with the requester's rights at the decision), one audit event without values. Refusals carry `ACT-` codes. Published reads (`GET
+  /api/v1/genui/reads/{table}`, person only) answer service-backed tables as the person and join `describe_data`. A generated page feeds a
+  secret input only from a password field of the form that submits it (`RGK-230`); the code layer's bridge runs no service write. A
+  handler belongs to one module (only its contracts may name it); nobody the request changes may approve it; deciding is never a token's call; a
+  module's `reads:` is refused at load (only the kernel publishes reads in this release).
+- **User administration as published contracts.** The kernel publishes `kernel.users` (with `stale`: no sign-in for 90 days or never, or
+  disabled while holding access; `reviewedAt` from the audit trail), `kernel.roles`, `kernel.role-requests` and the actions
+  `kernel.users.create` (no roles, no packs), `update-profile`, `set-roles`, `set-roles-many` (up to 200 users in one atomic write of the user
+  store, all or nothing) and `set-packs` (a second administrator approves; a one-administrator
+  site may set `drishti.identity.access-change.approval: none`), `set-enabled`, `reset-password`, `delete` and `confirm-access` (an audit event).
+  They change accounts through the same service as the admin routes, which are unchanged. No console screen changes.
+- **Jobs, uploads and notices.** A `job` action starts a run through the same pipeline (a job that changes is
+  confirmed by a person) and answers `{job: <id>}`; runs are kept in a journal under `<data>/jobs/journal` (one file per node and month, no
+  table), checked again as they leave the queue, never repeated, ended as failed after their timeout or when their node stops; the live read
+  `kernel.job-runs` and `GET /api/v1/genui/runs` show a run to its starter, an administrator and the contract's `watch` roles; cancel
+  (`/runs/{id}/cancel/confirm`, `/runs/{id}/cancel`, or the contract `kernel.job-runs.cancel`) is its starter's, an administrator's or the
+  contract's `cancel` roles'. Settings `drishti.jobs.*`. An `upload` action's door (`POST /api/v1/genui/actions/{id}/upload`, raw body, person
+  only) streams the file with its size checked, its type found by content, the site's scan hook run, and answers a handle a `job` or `write`
+  takes as a `file` input once; files are kept apart from the personal files under their own quota (`drishti.uploads.*`) and swept after the
+  contract's `keep`. A module declares `notices:` and raises its own kinds into the inbox (two new columns, `notice_kind` and `fields`),
+  read as `kernel.notices` with the reader's rights asked again, marked with `kernel.notices.mark-read`, turned off with
+  `kernel.notices.subscribe`; at most `drishti.notices.max-per-hour` per module per person, kept apart from shares by `inbox.keep`. On a cluster
+  jobs and uploads need the shared data folder (`drishti.sources.personal-shared`).
+- **Administration as published contracts.** Data loads: the reads `loads.history` and `loads.expectations` and
+  the actions `loads.file` (upload: JSON Lines, plain or `.gz`, or a `.zip` of them; kept a day), `loads.preview` (compute: the exact `.ready`
+  and each field's problem), `loads.push` and `loads.run` (jobs: the file onto the ready desk, checked, pushed with its `.ready` by the route's
+  own push; `loads.run` then starts a load cycle by the route's own Load now). Personal API tokens: `kernel.tokens` (one's own, an
+  administrator's every token, never a token's text), `kernel.tokens.issue` (for oneself, by the rules of `POST /me/tokens`; the token's text
+  is answered once, see below) and `kernel.tokens.revoke`. Modules and packs: `kernel.modules`, `kernel.packs`, `kernel.modules.set-enabled`
+  and `kernel.packs.set-enabled` (one approval), `kernel.modules.set-access` (an access change: at least one approval, as roles and packs).
+  Caches: `kernel.caches`, `kernel.memory`, `kernel.caches.clear`, `kernel.caches.warm` (a job). Health and the cluster: `kernel.health`,
+  `kernel.members`, `kernel.members.set-drained` (one approval), `kernel.members.remove` (two approvals). `kernel.audit`, `kernel.sessions`
+  (never a session's id) and `kernel.sessions.end`. Each read answers what its admin route answers, each action changes through the route's own
+  method (the same audit lines); the routes are unchanged. A site with fewer administrators may lower the module, pack and member approvals
+  with `drishti.admin.change.approval: none`, and module access only with `drishti.identity.access-change.approval: none` (each said at
+  start-up and in each audit event). No console screen changes.
+- **A value shown once.** An action contract may declare `once: <label>` (a write with a handler, no approval, no `records` input). Its
+  confirmed submit answers the value once as `once: {label, value}`, beside the form answer and never in it, the changes, a confirmation, a
+  log line or the audit (which says `shown-once`); nothing keeps it. `describe` says `once: true`. A handler or site policy that would make it
+  wait for approval refuses it (`ACT-503`) before it runs; a value a contract does not declare is dropped and said (`once-dropped`). Every
+  answer of a confirmation or a submit carries `Cache-Control: no-store` and `Pragma: no-cache`. In the console, the confirmation and the
+  submit go through `/api/genui/actions/{id}` (forwarded as the person, never cached, never tried twice). The host script (`drishti_once.js`,
+  on every page) takes `once` out of the answer before the page sees it. It shows the value once in its own dialog, with Copy and "you won't
+  see it again", and clears it on Close, Escape or leaving the page. A code panel reads no published read
+  (`BR-403`).
+- **The console's doors for complete applications.** An application page's host streams a file to an upload contract's door
+  (`POST /api/genui/actions/{id}/upload`), lists the runs of job actions (`GET /api/genui/runs`) and cancels one after the server's
+  confirmation (`POST /api/genui/runs/{id}/cancel/confirm`, then `/cancel`), reads the person's notices (`GET /api/genui/notices`) and runs a
+  field's `check:` as its compute contract; every door forwards as the person, never cached, a write never tried twice. A job whose contract
+  says `changes: false` is sent without a confirmation. `Drishti.once` cannot be replaced, and a guard test keeps every other script off an
+  action's confirmation and submit. The host's own file picker is gone: the Elements file list chooses the files.
+- **Action input names are snake_case** (`^[a-z][a-z0-9_]{0,31}$`, the names a Sutra's `with:` takes): `kernel.users.create` and
+  `update-profile` take `display_name` and `must_change_password`, `kernel.notices.mark-read` takes `up_to`, the load actions
+  `business_date`, `new_table` and `ack_replace`. The REST routes keep their names.
+- **Notices from Java modules.** A started Java module gets its own `Notices` (drishti-api `preview.Notices`) as a bean of its context, bound to
+  its id: it raises only the kinds its manifest declares, by the rules of `notices:`.
+- **An archive hook at the upload door.** The door of an upload contract asks an archive check before a handle exists (`ACT-413` past a cap,
+  `ACT-415` for corrupt data or an entry named as a path out of the archive, nothing kept). The door defines no cap: the check is Drishti
+  Lake's own public archive check (the loaders' listing, name guard and `lake.archive.*` caps; zip, xlsx, tar, tar.gz or tgz, tar.zip, gz and
+  zst), given the person's file name, used when the Lake on the class path carries it (0.11.3 and later); with an older Lake no archive is
+  refused by the hook. A failure Lake does not call a refusal is a server error, not the person's.
+- **Live lookup of one quote or one name's headlines (off as shipped, internal use only).** A person holding the new permission
+  `data:lookup` (administrators as shipped) asks for one id: `POST /api/v1/lookup/quote/QUOTE-TSLA`, or
+  `doctor --server <url> --lookup-probe QUOTE-TSLA`. The news-and-markets pack's Python function `news-and-markets/lookup@1` fetches it
+  through the host's new catalogue function `host/web-get@1`. That function enforces the allow-list, the per-node limits and a pause
+  after a 429 or 403, and only a pack's own code may call it. The answer is cached in memory and in `newslake`
+  (`news.lookup-news`, `news.lookup-quote`, kept 7 days). The kernel connector `news-lookup` (plugin `lookup`) sits after
+  `news-feed-store` and before the snapshot. It serves only what earlier lookups fetched: a read never reaches the web and never fails
+  because of it. A name that is not held now says why (lookup off, offline, unknown, failed). It needs
+  `DRISHTI_NEWS_LOOKUP_ENABLED`, `DRISHTI_NEWS_LOOKUP_INTERNAL_OK` and compute. Offline mode's plugin list is now `feed,lookup`. The
+  typed name goes to Yahoo or Google (WORLD_DATA_GUIDE.md, "Live lookup"). The doctor checks the lookup without fetching anything.
+  `headlines.py`, `quotes.py` and `webread.py` move to `modules/news_and_events/python/`, the module's Python part, shared by the
+  feed and the lookup. A module's pack may name its module's `python/` folder as its `python.dir`.
+- **A looked-up answer never leaves without the terms acknowledgement.** Each answer is marked `PROVENANCE.INTERNAL_ONLY: true`.
+  Without `DRISHTI_NEWS_LOOKUP_INTERNAL_OK` (server setting `drishti.lookup.internal-ok`), the following refuse a marked document, or
+  a lookup cache kind (`drishti.lookup.cache-kinds`), in words: a download (the Data view, Flight, a chart's detail read), a pivot
+  export, a search export (CSV/JSON Lines), an API copy (`/entities/<kind>/<id>/raw`, `Records.raw`) and a GenUI board's view.
+  `lookup-news` and `lookup-quote` join the Data view's internal-only list. The lookup's single fetch per id no longer updates its map
+  from inside another update (a rare race under load).
+- **The live lookup runs in its own bounded compute pool, `lookup`.** It has 2 workers (`DRISHTI_COMPUTE_LOOKUP_WORKERS`), 256 MB and
+  10 s, apart from the pack functions' `functions` pool. The connector runs at most `max-inflight` (4) fetches at once on a node, and
+  refuses one more in words.
+- **Look up live in the console: the button on a not-held page and the reserved word `LOOKUP <id>`.** Both are drawn only when the server
+  offers the lookup to the person (`GET /api/v1/lookup/offer`: the connector running, `data:lookup`, not offline, the function on, the
+  source not paused). Otherwise the server's own words say why. The notice of where the typed name goes (hosts and terms,
+  `notice.<source>`) is shown first, and the person ticks it before their first lookup. `LOOKUP` is reserved: no pack or module may use
+  it as a mnemonic.
+- **The live lookup, tightened after review.**
+  - A module's pack shares its module's `python/` folder only when `module.yaml` sits beside its `packs` folder; a site's or the
+    kernel's packs never reach outside their own folder. The module package carries `python/` and hashes it.
+  - The web call checks a redirect like an address (http or https, a named host on the allow-list, no user part), never from https to
+    http, at most two hops. An `accept` text that is not a header value is refused in words. The body must arrive within 4 s of the
+    head; a stalled body is cut off.
+  - The host bounds an id before it counts, audits or keys it: at most 96 characters, no control characters.
+  - A looked-up answer follows the same rule as feed data: with the acknowledgement it can be exported inside the site, and passing it
+    on is the site's responsibility. `lake demo` refuses a dataset of a lookup cache kind; the cache tables are never committed or
+    bundled.
+  - A test keeps each lake file under `config/lakes/` equal to the server's own copy.
+- **The live lookup's server IT and browser case.** The server IT is drishti-modules-it `LookupOffAndExitsTest`. It checks the
+  shipped state: the offer and the lookup say it is off, and an analyst is refused for lacking `data:lookup`. Without the
+  acknowledgement, an API copy and a Data view download of `lookup-quote` and `lookup-news` are refused in the server's words. The Data
+  view now refuses before it looks the dataset up, so the refusal comes even when the kind holds nothing on the node. The browser case
+  is `drishti-console/tests/test_lookup_browser.py`, run with the real server, its Python worker and the local stand-in. It covers the
+  off words, the notice and its tick box, a live answer fetched once and then read from the cache, the write-behind to newslake, and
+  the lookup's answer coming before the committed snapshot's.
+- **One scheduler: Drishti Jobs.** Everything the server does on a clock is now a job of its one scheduler: hot memory's tick, keeper and
+  warm-up, scheduled reports and subscriptions, dataset refresh, scheduled runs and their sweep, alerts, measure snapshots, the data inbox, the
+  late-load check, in-memory table refills, lake maintenance schedules, the retention and clean-up timers, and connectors' own refreshes of
+  30 s or more (`host/source-<connector>-<n>`). `GET /api/v1/admin/jobs` (administrators) lists them with their next fire and last run; run now,
+  pause, resume, skip next and cancel are audited; a pause survives a restart. Each keeps its old timing and placement (one node or each node).
+  Lake maintenance times are read by the scheduler (classic five-field cron, refused in the same words) and a time missed while the server was
+  down still runs once at the next start. Data feeds, the lake build and `lake maintain --once` keep their outside scheduler. The server's
+  own schedule readers (reports, subscriptions, refresh texts) are one reader now, with the same answers. Drishti Lake 0.11.4.
+- **Fix: a fixed time on the day clocks change runs once.** A schedule at a fixed time inside the skipped spring hour (02:30 in New York on
+  14 March 2027) was skipped that day by most schedules; it now runs once, shifted by the gap (03:30). A fixed time inside the repeated autumn hour (01:30) ran
+  twice; it now runs once, at its first occurrence. This holds for engine and reactive triggers, reports, subscriptions, dataset refresh,
+  in-memory table refills and lake maintenance schedules. A schedule that runs every hour still runs at each real hour.
+- **Fix: scheduled mail sent once in a cluster on one database.** When the nodes of a cluster share one PostgreSQL identity database, every
+  node looked for due scheduled reports and subscriptions, so the same report could be delivered, and the same mail sent, by every node. The
+  look is now a job of the node's scheduler (Drishti Jobs) that runs on one node of such a cluster, the owner of the job; a failover moves it.
+  With SQLite (each node its own store, where a report or subscription lives on the node it was saved on) each node still looks at its own.
 
+## 2.9.11.i15 (unreleased; tag `v2.9.11.i_15`)
+
+- **Built on Drishti AI 0.10.3**, which is built on the Drishti API 1.3.0, so `build sdk` finds every artifact the SDK's poms name.
+- **Help, Keys and commands lists every key and command word.** Search Help, Close the Help beside the work and six command words were
+  missing; the page is now part of `docs generate`.
+- **Every Module SDK folder has a README.** `build sdk` writes `<home>/sdk/README.md` with what the folder holds and how to use it, with or
+  without `--framework`.
+- **The world economy Sutras of politics and society declare the newest Rachana level.** The six generated Sutras read 1.12; their content
+  is unchanged.
+- **Row-ruled people no longer see rule-less tables unless the table declares rows: open (a deliberate behaviour change).** A person whose
+  row rule shows them part of a kind now sees no rows of a published table over that kind that has no rules of its own, the same in Core
+  panels (`source: { table }`), the pivot, Sutras, GenUI code panels, BI and SQL (BI and SQL already answered so). A table meant for every
+  reader of the kind writes `rows: open` (TABLES_AND_MODELS.md section 7); a table has rules or `rows: open`, not both. The editor's checks,
+  `tables check` and the catalogue check warn of a table over a kind with neither, so the author and the approver, an administrator and a
+  module release see it before publishing. The shipped world and region economics tables declare `rows: open`. A person with no row rule
+  is unaffected. Upgrade: give each module or site table over a row-ruled kind rules, or `rows: open` if it is public reference data.
 - **Help's Get started page opens on every install.** The console images carry `HOW_IT_FITS.md`, the page Get started lists; without it the
   section answered 404 on a machine without the repository.
 - **Admin, BI settings and BI usage answer an administrator where Rupaka is not installed.** The page says the module is not installed or is
@@ -6449,7 +6592,7 @@ The release train ships 2.9.11.e, 2.9.11.f, 2.9.11.g and 2.9.11.h as one tag, v2
   `core/request_context.py` the one place that makes a fresh `contextvars.Context()`), and `test_channel_relay_hosts.py` writes a number
   outside the scratch-port range.
 
-## 2.9.11.e — BI's foundation: DEL's language in Rachana, virtual tables and models, the function catalogue complete (unreleased)
+## 2.9.11.e — BI's foundation: DEL's language in Rachana, virtual tables and models, the function catalogue complete (2026-11-08, released in 2.9.11.g)
 
 ### Part A: DEL's language in Rachana
 

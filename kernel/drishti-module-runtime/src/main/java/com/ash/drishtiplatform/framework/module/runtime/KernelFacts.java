@@ -51,7 +51,7 @@ public record KernelFacts(Map<String, String> versions, Set<String> reservedPath
 
     /** The kernel's reserved words (section 9.9). */
     public static final Set<String> RESERVED_WORDS = Set.of("PIVOT", "BI", "FUNC", "FORM", "HELP", "WHAT", "DATAMAP", "EXPORT", "MODULE",
-            "HEALTH", "LOADS", "FEEDS", "ALERTS", "APPROVALS", "MODULES");
+            "HEALTH", "LOADS", "FEEDS", "ALERTS", "APPROVALS", "MODULES", "LOOKUP");
 
     public KernelFacts {
         versions = Map.copyOf(versions);

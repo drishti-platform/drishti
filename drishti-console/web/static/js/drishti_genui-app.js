@@ -16,7 +16,8 @@
 (function (g) {
   'use strict';
   /* The application screens (/genui/apps): behaviour only. A page is painted by the Drishti Elements painter from the server's ViewModel; the
-     review's buttons send the person's decision and words to the console, which forwards them; every rule is the server's. No code panel is
+     review's buttons send the person's decision and words to the console, which forwards them; every rule is the server's. A `host:` effect on
+     an action contract is confirmed by the host and submitted as the person (Drishti.serviceAction, through Drishti.once). No code panel is
      mounted here and no code-panel host is loaded. */
   var D = (g.Drishti = g.Drishti || {});
   function csrf() { var m = document.querySelector('meta[name="csrf-token"]'); return m ? m.getAttribute('content') : ''; }
@@ -27,7 +28,10 @@
   if (pageHost && source && source.getAttribute('data-genui-view')) {
     var shell = document.querySelector('[data-genui-shell]');
     Promise.all([D.elements.load('drishti-views-core'), D.elements.load('drishti-views-kinds')]).then(function () {
-      var hooks = D.hostOptions({});
+      var said = document.querySelector('[data-genui-note]');
+      /* a painted host: effect on an action contract: the host's confirmation with the server's words, then the confirmed submit (drishti_app.js
+         serviceAction); the answer's words in the page's note */
+      var hooks = D.hostOptions({ services: true, say: function (words, tone) { if (said) { say(said, tone === 'bad' ? 'dg-failed' : 'dg-done', words); } } });
       var handle = hooks.follow(D.elements.views_core.paint(pageHost, JSON.parse(source.getAttribute('data-genui-view')),
         { shadow: false, header: 'full', density: 'comfortable', links: hooks.links, host: hooks.host }));
       handle.on('link', function (e) { var to = D.linkHref(e.detail && e.detail.link); if (to) { g.location.href = to; } });

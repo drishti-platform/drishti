@@ -181,6 +181,23 @@ class CapabilityDependencyGuardTest {
         assertThat(dirs).as("a package directory with no capability module (add it to capability-modules.yaml)").isEmpty();
     }
 
+    /**
+     * Drishti Jobs (kernel/drishti-jobs) sits beneath every capability: its pom names no capability module and its sources name no server
+     * class. The facts it needs come in through its ports, implemented where they live.
+     */
+    @Test
+    void jobsDependOnNoCapability() throws IOException {
+        Path jobs = Path.of(TestRoots.repo(), "kernel", "drishti-jobs");
+        assertThat(Files.readString(jobs.resolve("pom.xml"), StandardCharsets.UTF_8)).as("kernel/drishti-jobs/pom.xml").doesNotContain("drishti-cap-")
+                .doesNotContain("<artifactId>drishti-server</artifactId>");
+        try (java.util.stream.Stream<Path> files = Files.walk(jobs.resolve(Path.of("src", "main", "java")))) {
+            for (Path f : files.filter(p -> p.toString().endsWith(".java")).toList()) {
+                assertThat(Files.readString(f, StandardCharsets.UTF_8)).as("%s names a server class", jobs.relativize(f))
+                        .doesNotContain("com.ash.drishtiplatform.framework.server.");
+            }
+        }
+    }
+
     @Test
     void upwardReferencesOnlyShrink() throws IOException {
         Map<String, Integer> now = upwardReferences(spec());

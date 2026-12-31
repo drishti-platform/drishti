@@ -269,10 +269,17 @@ public record DatasetDef(String name, String version, String id, String title, S
         }
     }
 
-    /** The dataset's own security: row rules, masked columns, and (wave W2) columns hidden from some roles. */
-    public record Security(List<Rule> rows, List<String> masked, List<String> hiddenRoles, List<String> hiddenColumns) {
+    /**
+     * The dataset's own security: row rules, masked columns, (wave W2) columns hidden from some roles, and whether the table it publishes
+     * declares {@code rows: open} (a person a row rule limits on its kind reads it; KERNEL_AND_MODULES.md section 19.10).
+     */
+    public record Security(List<Rule> rows, List<String> masked, List<String> hiddenRoles, List<String> hiddenColumns, boolean rowsOpen) {
 
         public static final Security NONE = new Security(List.of(), List.of(), List.of(), List.of());
+
+        public Security(List<Rule> rows, List<String> masked, List<String> hiddenRoles, List<String> hiddenColumns) {
+            this(rows, masked, hiddenRoles, hiddenColumns, false);
+        }
 
         public Security {
             rows = List.copyOf(rows);

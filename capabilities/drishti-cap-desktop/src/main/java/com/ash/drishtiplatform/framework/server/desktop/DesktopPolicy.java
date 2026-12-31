@@ -152,17 +152,36 @@ public final class DesktopPolicy {
             if (data.desktopRule(k).kind() || internal.contains(k)) {
                 return Optional.of(new DesktopRefusal(403, DesktopRefusal.KIND, k + " may not be analysed on the desktop here"));
             }
-            if (p != null && entitlements.rowRule(p, k).isPresent()) {
+            if (p != null && (entitlements.rowRule(p, k).isPresent() || entitlements.limitedReader(p, k))) {
                 return Optional.of(new DesktopRefusal(403, DesktopRefusal.KIND, Entitlements.limitedWords(k)));
             }
         }
         return Optional.empty();
     }
 
-    /** Check 4 for this person: {@link #kindRefusal(DesktopSource)}, then the attribute kinds' locks. */
+    /**
+     * Check 4 for this person: {@link #kindRefusal(DesktopSource)}, then a module source's row-rule lock, then the attribute kinds' locks.
+     * A module's source says it applies a person's row rules, and the kernel cannot check that; until a source can declare it and prove it
+     * by a test, a person limited on any kind a module source reads (a row rule, a limited role, node grants short of every node) is refused
+     * in the limited view's words. The built-in {@code kind:} source applies a row rule itself on the server, row by row; a person limited
+     * otherwise (node grants) is refused there too, since a grant would let them compute over rows the limit keeps from them.
+     */
     public Optional<DesktopRefusal> kindRefusal(Principal p, DesktopSource s) {
         Optional<DesktopRefusal> r = kindRefusal(s);
-        return r.isPresent() ? r : attributeRefusal(p, s, internalKinds());
+        if (r.isPresent()) {
+            return r;
+        }
+        if (p != null) {
+            boolean module = s.id() == null || !s.id().startsWith(KindDesktopSource.PREFIX);
+            for (String k : s.kinds()) {
+                boolean rule = entitlements.rowRule(p, k).isPresent();
+                // a module source: any limit at all; the built-in source applies a row rule, but not node grants short of every node
+                if (module && (rule || entitlements.limitedReader(p, k)) || !module && !rule && entitlements.limitedReader(p, k)) {
+                    return Optional.of(new DesktopRefusal(403, DesktopRefusal.KIND, Entitlements.limitedWords(k)));
+                }
+            }
+        }
+        return attributeRefusal(p, s, internalKinds());
     }
 
     private Set<String> internalKinds() {

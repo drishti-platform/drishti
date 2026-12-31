@@ -29,3 +29,6 @@ tools/test_lake_tools_e2e_load.py	NEED duckdb	owner decides the test interpreter
 tools/test_matrix_console.py	NEED console libraries	owner decides the test interpreter (DRISHTI_PYTHON holds them)
 tools/test_matrix_start.py	NEED console libraries	owner decides the test interpreter (DRISHTI_PYTHON holds them)
 tools/test_settingsfile.py	NEED console libraries	owner decides the test interpreter (DRISHTI_PYTHON holds them)
+kernel/drishti-server/src/test/java/com/ash/drishtiplatform/framework/server/genui/GenUiGoldenAppTest.java	no golden module folder	lead: skipped on a desk only; under DRISHTI_GOLDEN_REQUIRED=1 (the gate and the drill set it) a missing folder fails
+tools/test_distribution_lenses.py	no drishti-modules checkout	lead: the modules' lenses are read from the drishti-modules clone beside; the drill always has it (DRISHTI_MODULES_HOME)
+tools/test_testneeds.py	the index kit's release/lane_env.py is not found	lead: compares with the index kit of DRILL_PLATFORM_ROOT; that kit holds release/lane_env.py from the S15 release on (the host index is at S14 until then)

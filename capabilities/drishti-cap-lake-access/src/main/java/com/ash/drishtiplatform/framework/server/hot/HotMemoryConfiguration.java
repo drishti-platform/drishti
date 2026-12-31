@@ -20,6 +20,7 @@ import com.ash.drishtiplatform.framework.server.loads.LoadService;
 import com.ash.drishtiplatform.framework.server.memlake.LakeTablesController;
 import java.io.IOException;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -44,7 +45,8 @@ public class HotMemoryConfiguration {
     @Bean(destroyMethod = "stop")
     public HotNode hotNode(Environment env, ObjectProvider<LoadService> loads,
             ObjectProvider<com.ash.drishtiplatform.framework.engine.time.BusinessDates> dates,
-            ObjectProvider<com.ash.drishtiplatform.framework.engine.source.SourceRegistry> sources) throws IOException {
+            ObjectProvider<com.ash.drishtiplatform.framework.engine.source.SourceRegistry> sources,
+            ObjectProvider<com.ash.drishtiplatform.framework.jobs.JobService> jobs) throws IOException {
         String node = com.ash.drishtiplatform.framework.identity.IdentityConfiguration.nodeName(env);
         Path data = Path.of(env.getProperty("drishti.data.dir", com.ash.drishtiplatform.api.pluginkit.Roots.data()));
         HotConfig cfg = HotConfig.from(HotKeyAliases.apply(env::getProperty, m -> org.slf4j.LoggerFactory.getLogger(HotMemoryConfiguration.class).warn(m)), HotConfig.nodeFolder(data, node));
@@ -62,7 +64,7 @@ public class HotMemoryConfiguration {
         HotPaths paths = new HotPaths(cfg.dir(), forbidden);
         HotFolderLock lock = HotFolderLock.take(paths.root(), node);   // before anything is read or deleted in it
         try {
-            return hotNode(cfg, env::getProperty, paths, lock, loads, dates, sources);
+            return hotNode(cfg, env::getProperty, paths, lock, loads, dates, sources, jobs.getIfAvailable());
         } catch (RuntimeException e) {
             lock.close();                                              // this server does not start: the folder is free again
             throw e;
@@ -71,7 +73,7 @@ public class HotMemoryConfiguration {
 
     private static HotNode hotNode(HotConfig cfg, java.util.function.Function<String, String> settings, HotPaths paths, HotFolderLock lock, ObjectProvider<LoadService> loads,
             ObjectProvider<com.ash.drishtiplatform.framework.engine.time.BusinessDates> dates,
-            ObjectProvider<com.ash.drishtiplatform.framework.engine.source.SourceRegistry> sources) {
+            ObjectProvider<com.ash.drishtiplatform.framework.engine.source.SourceRegistry> sources, com.ash.drishtiplatform.framework.jobs.JobService jobs) {
         java.util.concurrent.atomic.AtomicInteger n = new java.util.concurrent.atomic.AtomicInteger();
         int building = Math.max(1, cfg.warmupThreads());
         java.util.concurrent.ExecutorService builders = new java.util.concurrent.ThreadPoolExecutor(building, building, 0, java.util.concurrent.TimeUnit.SECONDS, HotMemoryService.queue(), r -> {
@@ -108,9 +110,9 @@ public class HotMemoryConfiguration {
             return new com.ash.drishtiplatform.api.hot.HotInputs(spec.target(), date, s.dayStamps(date), Map.of());   // a source entry: the plugin's own tables
         }, builders, readers, books, java.time.Clock.systemUTC(), log::info);
         sources.ifAvailable(r -> r.useHot(cfg.enabled() ? svc : null));   // switched off: every table is read through the lake. The source plugins lease their date entries through it (SourceContext.hot())
-        HotWarmup warmup = new HotWarmup(svc, timers, job -> warming.execute(() -> guarded(job, log)), java.time.Clock.systemUTC(),
+        HotWarmup warmup = new HotWarmup(svc, jobs == null ? HotWarmup.DailyClock.NONE : warmupClock(jobs), job -> warming.execute(() -> guarded(job, log)), java.time.Clock.systemUTC(),
                 () -> dates.getIfAvailable() == null ? java.time.ZoneId.systemDefault() : dates.getObject().zone(),
-                () -> java.util.concurrent.ThreadLocalRandom.current().nextInt(0, 61));
+                () -> java.util.concurrent.ThreadLocalRandom.current().nextInt(0, 60));
         svc.settings(settings);
         svc.onWindowToRoll(warmup::roll);
         LoadService l = loads.getIfAvailable();
@@ -119,9 +121,57 @@ public class HotMemoryConfiguration {
         }
         sources.ifAvailable(r -> r.onWritten(warmup::onTableReady));   // data this server wrote itself (an official capture) is a load too
         log.info("hot memory: folder {}, window {} dates ({} resident), resident mode {}", paths.root(), cfg.windowDates(), cfg.residentDates(), svc.residentMode());
-        every(timers, 30, "tick", svc::tick, log);
-        every(timers, Math.max(5, cfg.retouch().toSeconds()), "re-touch", svc::retouch, log);
-        return new HotNode(svc, warmup, List.of(builders, readers, books, warming), timers, lock);
+        List<String> jobIds = new ArrayList<>();
+        if (jobs != null) {
+            jobIds.add(every(jobs, TICK, Duration.ofSeconds(30), "Hot memory tick (freshness and clean-up when their interval has passed)", svc::tick, log));
+            jobIds.add(every(jobs, KEEPER, Duration.ofSeconds(Math.max(5, cfg.retouch().toSeconds())), "Hot memory keeper (re-touch of resident dates)",
+                    svc::retouch, log));
+        }
+        return new HotNode(svc, warmup, List.of(builders, readers, books, warming), timers, lock, jobs, jobIds);
+    }
+
+    /** The job of the 30 s tick: it runs the freshness check and the clean-up when their own interval has passed, as the tick always did. */
+    static final String TICK = "host/hot-tick";
+    /** The job of the resident keeper's re-touch. */
+    static final String KEEPER = "host/hot-keeper";
+    /** The tick and the keeper share this group, one run at a time, as they shared one timer thread. */
+    static final String GROUP = "hot-memory";
+    /** The job of the daily warm-up. */
+    static final String WARMUP = "host/hot-warmup";
+
+    /**
+     * A hot-memory chore as a Drishti Jobs job on every node: {@code period} after the last run ended (the first one period after the start), quiet
+     * in the journal, in the group {@link #GROUP} (at most one of the chores runs at a time; a due one waits); a failure is logged as before and
+     * the series goes on.
+     */
+    static String every(com.ash.drishtiplatform.framework.jobs.JobService jobs, String id, Duration period, String title, Runnable job, org.slf4j.Logger log) {
+        jobs.register(com.ash.drishtiplatform.api.kernel.preview.JobDefinition.hostChore(id, title,
+                com.ash.drishtiplatform.api.kernel.preview.JobSchedule.every(period), com.ash.drishtiplatform.api.kernel.preview.JobDefinition.Target.host(id.substring(5)),
+                com.ash.drishtiplatform.api.kernel.preview.JobDefinition.Where.EVERY_NODE)
+                .concurrency(new com.ash.drishtiplatform.api.kernel.preview.JobDefinition.Concurrency(
+                        com.ash.drishtiplatform.api.kernel.preview.JobDefinition.Overlap.SKIP, GROUP, 1)), ctx -> {
+                    try {
+                        job.run();
+                    } catch (RuntimeException e) {
+                        log.warn("hot memory {}: {}", id.substring(5), e.toString());
+                        throw e;
+                    }
+                    return com.ash.drishtiplatform.api.kernel.preview.JobResult.ok("");
+                });
+        return id;
+    }
+
+    /** The warm-up's clock as the job {@link #WARMUP} on every node: each fire starts the warm-up on its thread and ends. */
+    static HotWarmup.DailyClock warmupClock(com.ash.drishtiplatform.framework.jobs.JobService jobs) {
+        return (line, zone, fire) -> {
+            jobs.register(com.ash.drishtiplatform.api.kernel.preview.JobDefinition.hostChore(WARMUP, "Hot memory warm-up",
+                    com.ash.drishtiplatform.api.kernel.preview.JobSchedule.at(line, zone), com.ash.drishtiplatform.api.kernel.preview.JobDefinition.Target.host("hot-warmup"),
+                    com.ash.drishtiplatform.api.kernel.preview.JobDefinition.Where.EVERY_NODE), ctx -> {
+                        fire.run();
+                        return com.ash.drishtiplatform.api.kernel.preview.JobResult.ok("the warm-up started");
+                    });
+            return () -> jobs.remove(WARMUP);
+        };
     }
 
     /** One job of the warm-up: its failure is logged and never ends the thread. */
@@ -215,7 +265,7 @@ public class HotMemoryConfiguration {
 
     /** The node's hot memory with the things to stop. */
     public record HotNode(HotMemoryService service, HotWarmup warmup, List<java.util.concurrent.ExecutorService> workers, ScheduledExecutorService timers,
-            HotFolderLock lock) {
+            HotFolderLock lock, com.ash.drishtiplatform.framework.jobs.JobService jobs, List<String> jobIds) {
         /** The server has started: {@code declare} declares the known targets, then the start-up sweep and the warm-up, on the warm-up's thread. */
         void begin(Runnable declare) {
             workers.getLast().execute(() -> guarded(() -> {
@@ -256,6 +306,10 @@ public class HotMemoryConfiguration {
          * matches. A build that does not end keeps the folder locked until it does (or the process is gone).
          */
         public void stop() {
+            warmup.stop();
+            if (jobs != null) {
+                jobIds.forEach(jobs::remove);
+            }
             timers.shutdownNow();
             workers.forEach(java.util.concurrent.ExecutorService::shutdownNow);
             service.close();

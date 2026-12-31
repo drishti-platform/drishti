@@ -233,6 +233,14 @@ public final class IdentityRepositories {
 
         void deleteByUsernameAndSeqLessThan(String username, long seq);
 
+        List<InboxEntity> findByUsernameAndTypeOrderBySeqDesc(String username, String type, Pageable page);
+
+        List<InboxEntity> findByUsernameAndTypeNotOrderBySeqDesc(String username, String type, Pageable page);
+
+        void deleteByUsernameAndTypeAndSeqLessThan(String username, String type, long seq);
+
+        void deleteByUsernameAndTypeNotAndSeqLessThan(String username, String type, long seq);
+
         @org.springframework.data.jpa.repository.Modifying
         @org.springframework.data.jpa.repository.Query("delete from InboxEntity i where i.at < :before")
         int deleteOlderThan(@org.springframework.data.repository.query.Param("before") java.time.Instant before);

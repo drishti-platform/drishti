@@ -17,6 +17,10 @@
 
 ## Unreleased
 
+- **One Arrow stream writer.** Every Arrow IPC stream the server writes (the table answers, the desktop grants and the compute exchange's
+  tables between the server and its workers) is framed by one writer in the compute layer, `ArrowStreams.run`; the bytes are those of before.
+  A compute-exchange table that fails part-way is now broken off without its end marker, as a table answer already was, so a reader never
+  takes it for a whole, shorter table.
 - **Desktop data for browser analytics (server side; off by default).** New capability `drishti-cap-desktop`: `GET /api/v1/desktop/policy`,
   `POST /api/v1/desktop/estimates` and `POST /api/v1/desktop/grants` (one Arrow IPC stream per grant, built whole off-heap first, then sent
   with its `Content-Length`; no state kept). Three locks: `drishti.desktop.analytics.enabled` (false), the steward's list

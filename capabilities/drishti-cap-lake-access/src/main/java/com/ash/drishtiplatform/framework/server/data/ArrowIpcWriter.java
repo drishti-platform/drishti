@@ -16,6 +16,9 @@
 package com.ash.drishtiplatform.framework.server.data;
 
 import com.ash.drishtiplatform.framework.compute.arrow.ArrowMemory;
+import com.ash.drishtiplatform.framework.compute.arrow.ArrowStreams;
+import com.ash.drishtiplatform.framework.compute.arrow.ArrowStreams.BatchFiller;
+import com.ash.drishtiplatform.framework.compute.arrow.ArrowStreams.CountingSink;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
@@ -37,7 +40,6 @@ import org.apache.arrow.vector.VectorSchemaRoot;
 import org.apache.arrow.vector.complex.FixedSizeListVector;
 import org.apache.arrow.vector.dictionary.Dictionary;
 import org.apache.arrow.vector.dictionary.DictionaryProvider;
-import org.apache.arrow.vector.ipc.ArrowStreamWriter;
 import org.apache.arrow.vector.types.FloatingPointPrecision;
 import org.apache.arrow.vector.types.pojo.ArrowType;
 import org.apache.arrow.vector.types.pojo.DictionaryEncoding;
@@ -204,18 +206,8 @@ public final class ArrowIpcWriter {
         return new Stream(columns, rows, metadata, dictionaries, booleans).bytes();
     }
 
-    // -- the one encode core: field factory, dictionary builder, run, counting sink; every Arrow stream of the
-    // -- server goes through run(): the heap front end (Stream) here, the desktop grants' off-heap accumulator (Batches)
-
-    /** Fills the root with the next batch: the rows it put there (at most {@link #BATCH_ROWS}), or -1 when there are no more. */
-    @FunctionalInterface
-    public interface BatchFiller {
-        /**
-         * @param root  the one root of the stream: its vectors keep their buffers from batch to batch
-         * @param batch 0 for the first batch, then 1, 2...: on 0 allocate ({@link #allocate}), after it reset ({@link #reuse})
-         */
-        int fill(VectorSchemaRoot root, int batch) throws IOException;
-    }
+    // -- the encode core of the table answers: field factory, dictionary builder, run; run() hands the framing to the server's one Arrow
+    // -- stream writer (ArrowStreams, compute): the heap front end (Stream) here, the desktop grants' off-heap accumulator (Batches)
 
     /** A column's field: text, int64, float64 or boolean; text as 32-bit dictionary codes when {@code dictionaryId >= 0}; a fixed-size list of float64 when {@code listSize > 0}. */
     public static Field field(String name, Kind kind, boolean bool, long dictionaryId, int listSize) {
@@ -266,43 +258,16 @@ public final class ArrowIpcWriter {
     }
 
     /**
-     * The one stream writer: schema ({@code fields} and {@code metadata}), the dictionaries of {@code provider} once before the first batch,
+     * A table answer's stream, written by the one stream writer ({@link ArrowStreams#run}, at most {@link #BATCH_ROWS} rows a batch, within
+     * {@link #WRITE_DEADLINE}): schema ({@code fields} and {@code metadata}), the dictionaries of {@code provider} once before the first batch,
      * then the batches {@code filler} puts in one root (at least one, empty when there are no rows), end of stream; {@code out} is flushed
      * after each batch and never closed. The root comes from {@code alloc} and is closed here; {@code alloc} and the dictionaries stay the
      * caller's. A caller that goes away half way: the bytes after the failure are dropped so every buffer is given back, then it is rethrown.
      */
     public static void run(OutputStream target, List<Field> fields, Map<String, String> metadata, DictionaryProvider provider, BufferAllocator alloc,
             BatchFiller filler) throws IOException {
-        Guarded out = new Guarded(target);
-        long deadline = System.nanoTime() + WRITE_DEADLINE.toNanos();
-        try (VectorSchemaRoot root = VectorSchemaRoot.create(new Schema(fields, metadata == null || metadata.isEmpty() ? null : metadata), alloc);
-                ArrowStreamWriter writer = new ArrowStreamWriter(root, provider, java.nio.channels.Channels.newChannel(out))) {
-            try {
-                writer.start();
-                for (int batch = 0; ; batch++) {
-                    int n = filler.fill(root, batch);
-                    if (n < 0) {
-                        break;
-                    }
-                    if (n > BATCH_ROWS) {
-                        throw new IllegalStateException("a batch holds at most " + BATCH_ROWS + " rows, not " + n);
-                    }
-                    root.setRowCount(n);
-                    writer.writeBatch();
-                    out.flush();
-                    if (System.nanoTime() - deadline > 0) {
-                        throw new IOException("the answer took longer than " + WRITE_DEADLINE.toMinutes() + " minutes to write: the caller reads too slowly");
-                    }
-                }
-                writer.end();
-            } catch (Throwable t) {
-                // any failure (a filler, the allocator's cap, the caller gone, the deadline): nothing more goes out, the end marker included,
-                // so the reader sees a broken stream and never a valid one with fewer rows; closing the writer then only gives buffers back
-                out.abort(t);
-                throw t;
-            }
-        }
-        out.rethrow();
+        ArrowStreams.run(target, new Schema(fields, metadata == null || metadata.isEmpty() ? null : metadata), provider, alloc, BATCH_ROWS, WRITE_DEADLINE,
+                "the answer", filler);
     }
 
     /**
@@ -321,25 +286,6 @@ public final class ArrowIpcWriter {
             rowBytes += booleans.contains(c) ? 1 : col.listSize() > 0 ? 8L * col.listSize() : col.kind() == Kind.TEXT ? dictionaries.contains(c) ? 4 : 32 : 8;
         }
         return rowBytes;
-    }
-
-    /** The one counting sink: counts the bytes written to it and keeps none (an exact length before sending). */
-    public static final class CountingSink extends OutputStream {
-        private long count;
-
-        @Override
-        public void write(int b) {
-            count++;
-        }
-
-        @Override
-        public void write(byte[] b, int off, int len) {
-            count += len;
-        }
-
-        public long count() {
-            return count;
-        }
     }
 
     /**
@@ -903,74 +849,6 @@ public final class ArrowIpcWriter {
             dictVectors.forEach(FieldVector::close);
             dictVectors.clear();
             alloc.close();
-        }
-    }
-
-    /**
-     * The caller's stream as the Arrow writer sees it: never closed (the servlet's response belongs to the server), and once a write fails (the
-     * caller went away) every byte after it is dropped, so the writer can still be closed and give its buffers back; the first failure is
-     * rethrown when the stream is done.
-     */
-    private static final class Guarded extends OutputStream {
-        private final OutputStream out;
-        private IOException failed;
-
-        Guarded(OutputStream out) {
-            this.out = out;
-        }
-
-        @Override
-        public void write(int b) throws IOException {
-            if (failed == null) {
-                try {
-                    out.write(b);
-                } catch (IOException e) {
-                    failed = e;
-                    throw e;
-                }
-            }
-        }
-
-        @Override
-        public void write(byte[] b, int off, int len) throws IOException {
-            if (failed == null) {
-                try {
-                    out.write(b, off, len);
-                } catch (IOException e) {
-                    failed = e;
-                    throw e;
-                }
-            }
-        }
-
-        @Override
-        public void flush() throws IOException {
-            if (failed == null) {
-                try {
-                    out.flush();
-                } catch (IOException e) {
-                    failed = e;
-                    throw e;
-                }
-            }
-        }
-
-        @Override
-        public void close() {
-            // never closes the caller's stream
-        }
-
-        /** Nothing more goes out: the stream is broken off where it is (no end marker). */
-        void abort(Throwable t) {
-            if (failed == null) {
-                failed = t instanceof IOException e ? e : new IOException("the answer failed while it was written: " + t, t);
-            }
-        }
-
-        void rethrow() throws IOException {
-            if (failed != null) {
-                throw failed;
-            }
         }
     }
 }

@@ -25,21 +25,22 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
- * One Arrow stream writer on the server: every Arrow IPC stream of the capabilities and the kernel is written by
- * {@code ArrowIpcWriter.run}; a desktop grant's {@code Batches} and the heap {@code Stream} are front ends on it. The compute exchange's own
- * {@code ArrowIpc} (module compute, engine to engine) is outside this scan.
+ * One Arrow stream writer on the server: every Arrow IPC stream of the compute layer, the capabilities and the kernel is written by
+ * {@code ArrowStreams.run} (compute): the table answers' {@code ArrowIpcWriter} (its heap {@code Stream} and a desktop grant's
+ * {@code Batches}) and the compute exchange's {@code ArrowIpc} are front ends on it.
  */
 class OneArrowStreamWriterGuardTest {
 
     @Test
-    void onlyTheEncodeCoreBuildsAnArrowStreamWriter() throws IOException {
+    void onlyTheOneStreamWriterBuildsAnArrowStreamWriter() throws IOException {
         Path root = Path.of("").toAbsolutePath();
         while (root != null && !Files.isDirectory(root.resolve("capabilities"))) {
             root = root.getParent();
         }
         assertThat(root).as("the repository root").isNotNull();
+        Path repo = root;
         List<String> found;
-        try (Stream<Path> files = Stream.concat(Files.walk(root.resolve("capabilities")), Files.walk(root.resolve("kernel")))) {
+        try (Stream<Path> files = Stream.of("compute", "capabilities", "kernel").flatMap(d -> walk(repo.resolve(d)))) {
             found = files.filter(f -> f.toString().endsWith(".java") && f.toString().contains("/src/main/")).filter(f -> {
                 try {
                     return Files.readString(f).contains("new ArrowStreamWriter(");
@@ -48,6 +49,14 @@ class OneArrowStreamWriterGuardTest {
                 }
             }).map(f -> f.getFileName().toString()).toList();
         }
-        assertThat(found).containsExactly("ArrowIpcWriter.java");
+        assertThat(found).containsExactly("ArrowStreams.java");
+    }
+
+    private static Stream<Path> walk(Path dir) {
+        try {
+            return Files.walk(dir);
+        } catch (IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
     }
 }

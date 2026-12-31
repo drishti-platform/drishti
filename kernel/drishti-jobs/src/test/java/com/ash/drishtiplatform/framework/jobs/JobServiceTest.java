@@ -105,7 +105,7 @@ class JobServiceTest {
 
     JobService serviceOn(RunExecutor ex, JobService.Budgets budgets) {
         pauses = JobService.PauseLedger.inMemory(clock);
-        JobService s = new JobService(new JobService.Ports(() -> "n1", key -> owner.get(), pauses,
+        JobService s = new JobService(new JobService.Ports(() -> "n1", job -> owner.get(), pauses,
                 (action, job, by, node, reason) -> audit.add(action + " " + job + " " + by + " " + node + " " + reason), null,
                 d -> Optional.ofNullable(off.get())), ex, budgets, clock);
         made.add(s);

@@ -63,13 +63,15 @@ public final class SwitchLedger {
     public static final String ENGINE = com.ash.drishtiplatform.framework.common.resolution.SwitchSnapshot.ENGINE;
     /** A connector on or off for the whole cluster (i9b lane C, decision S1): its file is never rewritten. */
     public static final String CONNECTOR = com.ash.drishtiplatform.framework.common.resolution.SwitchSnapshot.CONNECTOR;
-    private static final java.util.Set<String> SCOPES = java.util.Set.of(COMMAND, PACK, WRITES, MODULE, ENGINE, CONNECTOR);
+    /** A scheduled job paused for the whole cluster (Drishti Jobs): off while paused; the name is the job's id. */
+    public static final String JOB = "job";
+    private static final java.util.Set<String> SCOPES = java.util.Set.of(COMMAND, PACK, WRITES, MODULE, ENGINE, CONNECTOR, JOB);
     public static final String EVERYONE = "*";
 
     /**
      * One switch's newest state.
      *
-     * @param scope {@link #COMMAND}, {@link #PACK}, {@link #WRITES}, {@link #MODULE}, {@link #ENGINE} or {@link #CONNECTOR}
+     * @param scope {@link #COMMAND}, {@link #PACK}, {@link #WRITES}, {@link #MODULE}, {@link #ENGINE}, {@link #CONNECTOR} or {@link #JOB}
      * @param name the command's mnemonic ({@code FRTB}), the pack's, module's, engine's or connector's name
      * @param grantee {@link #EVERYONE}, a node key (an engine switched for one node), or a role once grants per role exist
      * @param on true when it is on

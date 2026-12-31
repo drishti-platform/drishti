@@ -80,10 +80,13 @@ public final class JobService implements JobsAdmin, AutoCloseable {
 
     // ------------------------------------------------------------------------------------------------------------ ports
 
-    /** Whether this node runs a cluster-once job now: placement's owner of the key (on a single node: true). */
+    /**
+     * Whether this node runs a cluster-once job now (on a single node: true). The host decides from the job: with an owner key, the owner
+     * of that key; without one, a module's job follows the module's placement and a host job is owned by its id.
+     */
     @FunctionalInterface
     public interface OwnerCheck {
-        boolean ownsHere(String key);
+        boolean ownsHere(JobDefinition job);
     }
 
     /** The existing admin switches ledger, for pauses (no table of its own). */
@@ -538,7 +541,7 @@ public final class JobService implements JobsAdmin, AutoCloseable {
         if (!e.def.enabled()) {
             return endWithoutRun(f, RunRecord.REFUSED, "not active: the job is declared off", now);
         }
-        if (e.def.where() == JobDefinition.Where.CLUSTER_ONCE && ports.owner() != null && !ports.owner().ownsHere(e.def.ownerKey())) {
+        if (e.def.where() == JobDefinition.Where.CLUSTER_ONCE && ports.owner() != null && !ports.owner().ownsHere(e.def)) {
             if ("admin".equals(f.trigger())) {
                 return endWithoutRun(f, RunRecord.REFUSED, "another node runs this job (the owner of " + e.def.ownerKey() + "): run it there", now);
             }

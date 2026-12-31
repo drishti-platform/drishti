@@ -453,6 +453,7 @@
       "embed" : [ "embed.enabled" ],
       "facts" : [ "ui.facts.enabled" ],
       "forms" : [ "features.forms" ],
+      "genui" : [ ],
       "governance" : [ ],
       "internal-only-data" : [ ],
       "lakes" : [ "features.lakes" ],

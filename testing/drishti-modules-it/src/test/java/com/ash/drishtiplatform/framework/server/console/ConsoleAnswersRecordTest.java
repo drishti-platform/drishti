@@ -94,7 +94,7 @@ class ConsoleAnswersRecordTest {
     void aDistributionsShortNameReachesTheConsoleAndIsNotPinned() throws Exception {
         Path dir = REPO.resolve("config/distributions");
         Map<String, List<String>> mapping = EditionEnvironmentPostProcessor.featureMapping(dir, "console");
-        Map<String, String> expected = Map.of("all", "Drishti", "kernel", "Drishti", "finance", "Finance", "public-sector", "Public sector");
+        Map<String, String> expected = Map.of("all", "Drishti", "kernel", "Drishti", "finance", "Finance", "public-sector", "Public sector", "kalpana-studio", "Kalpana");
         for (var e : expected.entrySet()) {
             Distribution d = Distributions.read(dir.resolve("drishti." + e.getKey() + ".yaml"), dir.resolve(Distributions.KERNEL),
                     com.ash.drishtiplatform.framework.common.resolution.ModuleHomes.source(REPO), REPO.resolve("config/packs"));

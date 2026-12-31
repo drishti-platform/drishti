@@ -57,6 +57,7 @@ class RunJournalTest {
         assertThat(r.of()).isEqualTo(3);
         assertThat(r.percent()).isEqualTo(40);
         assertThat(r.words()).isEqualTo("Checking 2 of 5 files");
+        assertThat(r.row()).as("no seconds while it runs").containsEntry("seconds", null);
         a.append(RunRecord.DONE, Map.of("runId", "r-1", "words", "Loaded 1200 rows", "output", Map.of("rows", 1200)));
         a.append(RunRecord.FAILED, Map.of("runId", "r-1", "words", "late"));
         r = a.get("r-1").orElseThrow();
@@ -65,6 +66,8 @@ class RunJournalTest {
         assertThat(r.output()).containsEntry("rows", 1200);
         assertThat(r.row()).containsEntry("id", "r-1").containsEntry("action", "loads.run").containsEntry("state", "done").containsEntry("percent", 40)
                 .containsKeys("started", "ended", "result", "by", "step", "of", "words");
+        assertThat(r.row()).containsKeys("trigger", "scheduledFor", "seconds");
+        assertThat((Double) r.row().get("seconds")).as("an ended run's seconds, start to end").isNotNull().isGreaterThanOrEqualTo(0.0);
         assertThat(r.inputNames()).containsExactly("file");
     }
 

@@ -101,7 +101,8 @@ public record RunRecord(String runId, String job, String trigger, String by, Str
 
     /**
      * The row of the read {@code kernel.job-runs} (the names the progress panel reads): id, action, by, state, step, of, percent,
-     * words, started, ended, result, node, and for a scheduled job's run its trigger and the fire it ran for.
+     * words, started, ended, result, node, and for a scheduled job's run its trigger and the fire it ran for; seconds is how long an
+     * ended run took from its start to its end, to a tenth of a second (empty while it runs or when it never started).
      */
     public Map<String, Object> row() {
         Map<String, Object> m = new LinkedHashMap<>();
@@ -119,7 +120,16 @@ public record RunRecord(String runId, String job, String trigger, String by, Str
         m.put("node", node);
         m.put("trigger", trigger);
         m.put("scheduledFor", scheduledFor == null ? null : scheduledFor.toString());
+        m.put("seconds", seconds());
         return m;
+    }
+
+    /** How long an ended run took, start to end, to a tenth of a second; null while it runs or when it never started. */
+    Double seconds() {
+        if (started == null || ended == null) {
+            return null;
+        }
+        return Math.max(0L, java.time.Duration.between(started, ended).toMillis()) / 100L / 10.0;
     }
 
     /** Trims words to what a run keeps: one line, at most {@value #WORDS_MAX} characters. */

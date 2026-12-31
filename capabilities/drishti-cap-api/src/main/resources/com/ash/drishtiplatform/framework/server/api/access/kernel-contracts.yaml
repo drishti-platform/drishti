@@ -74,6 +74,7 @@ reads:
       node: {type: text, words: "the server that runs it"}
       trigger: {type: text, words: "why it runs: action (a person started it), or for a scheduled job schedule, catch-up, retry, event or admin (Run now)"}
       scheduledFor: {type: timestamp, words: "the fire a scheduled job's run is for"}
+      seconds: {type: number, words: "how long an ended run took, start to end; empty while it runs"}
       cancel: {type: boolean, words: "the reader may cancel it now"}
   - name: notices
     title: Notices

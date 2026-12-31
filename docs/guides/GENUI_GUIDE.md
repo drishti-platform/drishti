@@ -389,7 +389,7 @@ The token, its scopes and how to give it to the kit are in [section 8](#8-outsid
 
 A screen that only reads is a board; a screen that works asks for **actions**. An action is a named change a module declares in its
 manifest (`actions:`, [KERNEL_AND_MODULES.md section 3.3](../architecture/KERNEL_AND_MODULES.md#33-the-manifest-moduleyaml)): for example
-Banking's `var-limit.explain-breach` (record the desk's explanation of a VaR limit breach) and `var-limit.request-increase` (ask for a temporary
+a module's `limit.explain-breach` (record the explanation of a limit breach) and `limit.request-increase` (ask for a temporary
 increase, approved by a second person). Each action goes through one Sutra form with `save:`, so it is write-back as every form is: the form
 decides where the change goes, the field types and roles, the masks, whether a reason is needed and how many people approve.
 

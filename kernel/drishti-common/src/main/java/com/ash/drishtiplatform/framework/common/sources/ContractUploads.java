@@ -25,7 +25,6 @@ import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.text.Normalizer;
 import java.time.Clock;
@@ -33,7 +32,6 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Base64;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Optional;
 import java.util.Properties;
@@ -209,12 +207,7 @@ public final class ContractUploads {
         Path dir = area(user);
         Path part = dir.resolve(".part-" + UUID.randomUUID());
         String[] media = new String[1];
-        MessageDigest sha;
-        try {
-            sha = MessageDigest.getInstance("SHA-256");
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
+        MessageDigest sha = com.ash.drishtiplatform.tools.codec.Hashes.sha256();
         try {
             Files.createDirectories(dir);
             long n = UploadSpace.stream(in, part, (b, len) -> {
@@ -234,7 +227,7 @@ public final class ContractUploads {
             if (n == 0) {
                 throw new Refused("ACT-415", "the file is empty");
             }
-            String hash = HexFormat.of().formatHex(sha.digest());
+            String hash = com.ash.drishtiplatform.tools.codec.Hashes.hex(sha);
             ArchiveCheck.Refusal f = archives.check(part, name);
             if (f != null) {
                 throw new Refused(f.tooLarge() ? "ACT-413" : "ACT-415", (f.tooLarge() ? "the file is refused: " : "this file is not accepted: ") + f.words());
@@ -444,11 +437,7 @@ public final class ContractUploads {
 
     /** The handle's hash: the only form in which it is kept. */
     static String key(String handle) {
-        try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(handle.getBytes(StandardCharsets.US_ASCII)));
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
+        return com.ash.drishtiplatform.tools.codec.Hashes.sha256Hex(handle.getBytes(StandardCharsets.US_ASCII));
     }
 
     private static boolean constantEquals(String a, String b) {

@@ -13,14 +13,15 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-package com.ash.drishtiplatform.framework.common.sources;
+package com.ash.drishtiplatform.framework.diskcache;
 
 import java.time.LocalTime;
 import java.time.ZoneId;
 
 /**
  * A connector's scheduler that can also run a task at a fixed time each day as a job with its own row (the node's scheduler does; see
- * the connector context's scheduler). A user of a plain scheduled executor checks for it and keeps its own daily wait otherwise.
+ * the connector context's scheduler). A user of a plain scheduled executor checks for it and keeps its own daily wait otherwise. It lives
+ * beside the disk cache, its user, so that the cache stays plain Java (it sees nothing of the connectors' common package).
  */
 public interface DailyScheduler {
 

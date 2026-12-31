@@ -205,7 +205,7 @@ public record PackFunctions(String versionRange, List<Requirement> requires, Lis
     static Path moduleDir(Path packDir) {
         Path parent = packDir.getParent();
         if (parent != null && parent.getFileName() != null && "packs".equals(parent.getFileName().toString()) && parent.getParent() != null
-                && Files.isRegularFile(parent.getParent().resolve("module.yaml"))) {
+                && Files.isRegularFile(parent.getParent().resolve(com.ash.drishtiplatform.framework.common.resolution.ModuleHomes.MANIFEST))) {
             return parent.getParent().resolve("python").normalize();
         }
         return packDir;

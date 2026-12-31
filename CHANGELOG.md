@@ -17,6 +17,10 @@
 
 ## 2.9.11.i16 (unreleased)
 
+- **Live lookup and jobs follow the platform's one ways.** `GET /api/v1/lookup` gives each lookup connector's health as Admin -> Health
+  does (its state, then its own check through the one bounded guard). The lookup's User-Agent and its refusal of an unmanaged lake name
+  the product from `drishti.branding`. The run journal's file work runs under a lock, not a monitor. The live lookup's checks of the
+  shipped news module moved to the modules' own test project.
 - **Example application: access review.** `examples/apps/access-review` holds a brief, a frozen plan, three pages written through the
   GenUI kit's build loop and their scenarios, on the kernel's published user contracts; `yardstick/` holds hand-written pages of the same
   application. A test compiles both with the kernel's contracts and holds the built pages to the plan.

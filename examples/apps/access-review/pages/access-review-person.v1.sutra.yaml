@@ -6,7 +6,10 @@ sutra: access-review-person
 version: 1
 app: access-review
 title: {id: "'Account ' + args.user"}
-doc: {summary: "One account: its profile, roles and packs, whether it may sign in, its password, and deleting it."}
+doc:
+  summary: "One account: its profile, roles and packs, whether it may sign in, its password, and deleting it."
+  description: >-
+    One account of the access-review example application, opened from the queue: its profile, its roles and packs, whether it may sign in, a new password, and deleting the account. Changes of role or packs wait for a second administrator.
 args:
   user: {type: text, required: true, label: Account, missing: "Pick an account in the review queue"}
 controls:

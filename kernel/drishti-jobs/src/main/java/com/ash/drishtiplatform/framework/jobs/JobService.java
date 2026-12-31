@@ -727,17 +727,12 @@ public final class JobService implements JobsAdmin, AutoCloseable {
             Thread.ofVirtual().name("job-" + e.def.id()).start(() -> quietRun(a));
             return id;
         }
-        Active[] holder = new Active[1];
-        Object ready = new Object();
+        java.util.concurrent.CountDownLatch ready = new java.util.concurrent.CountDownLatch(1);   // the run waits until it is in the active map
         String id;
         try {
             id = executor.submitScheduled(new RunExecutor.Scheduled(e.def.id(), f.trigger(), f.by(), e.def.runAs(), f.scheduledFor(), e.def.timeout(),
                 run -> {
-                    synchronized (ready) {
-                        while (holder[0] == null) {
-                            ready.wait();
-                        }
-                    }
+                    ready.await();
                     JobResult r = e.target.run(new Context(e, f, run::cancelled, run::runId, run::progress, run::step, run::log));
                     return switch (r.state()) {
                         case JobResult.OK -> RunExecutor.Result.done(r.words(), Map.of());
@@ -754,10 +749,7 @@ public final class JobService implements JobsAdmin, AutoCloseable {
         }
         Active a = new Active(id, f, now);
         active.put(id, a);
-        synchronized (ready) {
-            holder[0] = a;
-            ready.notifyAll();
-        }
+        ready.countDown();
         return id;
     }
 
@@ -1056,7 +1048,7 @@ public final class JobService implements JobsAdmin, AutoCloseable {
         String why = !e.def.enabled() ? "the job is declared off"
                 : p.map(x -> "paused by " + x.by() + " at " + x.at() + (x.reason() == null || x.reason().isBlank() ? "" : ": " + x.reason())).orElse("");
         return new JobView(e.def.id(), e.def.title(), e.def.module(), state, why, scheduleWords(e), e.next, e.lastStart,
-                e.running > 0 ? RunRecord.RUNNING : e.lastState, e.lastDuration, node(), health(e, now));
+                e.running > 0 ? RunRecord.RUNNING : e.lastState, e.lastDuration, node(), stateWords(e, now));
     }
 
     private static String scheduleWords(Entry e) {
@@ -1075,8 +1067,8 @@ public final class JobService implements JobsAdmin, AutoCloseable {
         return s % 3600 == 0 ? (s / 3600) + " h" : s % 60 == 0 ? (s / 60) + " min" : s + " s";
     }
 
-    /** {@code ok}, or {@code late: …} / {@code degraded: …} with the words. */
-    private static String health(Entry e, Instant now) {
+    /** A job's state in words for its row ({@code ok}, or {@code late: …} / {@code degraded: …}): a column of the jobs table, not a part's health check. */
+    private static String stateWords(Entry e, Instant now) {
         JobDefinition.Health h = e.def.health();
         if (h.failuresDegrade() > 0 && e.failuresInARow >= h.failuresDegrade()) {
             return "degraded: " + e.failuresInARow + " failed runs in a row";

@@ -6,7 +6,10 @@ sutra: access-review-requests
 version: 1
 app: access-review
 title: {id: "'Waiting changes'"}
-doc: {summary: "Access changes that wait for a second administrator: who asked, what the person holds and what was asked for."}
+doc:
+  summary: "Access changes that wait for a second administrator: who asked, what the person holds and what was asked for."
+  description: >-
+    The waiting changes of the access-review example application: each change of role or packs that a second administrator must approve or refuse, with who asked, what the person holds now and what was asked for.
 data:
   waiting: {table: kernel.role-requests, key: [key]}
 on:

@@ -182,7 +182,7 @@ class LookupOfferControllerTest {
         scheduler = Executors.newSingleThreadScheduledExecutor();
         uninstall = LookupHub.get().install(host);
         when(entitlements.mayOpen(any(), anyString())).thenReturn(true);
-        controller = new LookupController(entitlements);
+        controller = new LookupController(entitlements, org.mockito.Mockito.mock(com.ash.drishtiplatform.framework.engine.source.SourceRegistry.class));
     }
 
     private void running() {

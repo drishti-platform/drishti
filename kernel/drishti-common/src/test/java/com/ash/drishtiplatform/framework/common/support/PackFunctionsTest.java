@@ -230,20 +230,4 @@ class PackFunctionsTest {
         java.nio.file.Path loose = tmp.resolve("site/packs-extra/mine");
         assertThat(PackFunctions.moduleDir(loose)).isEqualTo(loose);              // not in a module: only its own folder
     }
-
-    @Test
-    void theShippedNewsPackDeclaresItsLookupFunctionInTheModulesPythonFolder() throws Exception {
-        java.nio.file.Path repo = java.nio.file.Path.of("").toAbsolutePath();
-        while (repo != null && !java.nio.file.Files.isDirectory(repo.resolve("modules/news_and_events"))) {
-            repo = repo.getParent();
-        }
-        org.junit.jupiter.api.Assumptions.assumeTrue(repo != null, "the repository's modules folder");
-        java.nio.file.Path pack = repo.resolve("modules/news_and_events/packs/news-and-markets");
-        @SuppressWarnings("unchecked")
-        java.util.Map<String, Object> manifest = new com.fasterxml.jackson.databind.ObjectMapper(new com.fasterxml.jackson.dataformat.yaml.YAMLFactory())
-                .readValue(pack.resolve("pack.yaml").toFile(), java.util.Map.class);
-        PackFunctions f = PackFunctions.of("news-and-markets", pack, manifest);
-        assertThat(f.problems()).isEmpty();
-        assertThat(f.usable()).extracting(PackFunctions.Function::name).containsExactly("lookup");
-    }
 }

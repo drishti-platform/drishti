@@ -6,6 +6,10 @@ sutra: access-review-people
 version: 1
 app: access-review
 title: {id: '''Review queue'''}
+doc:
+  summary: "Who holds which role: stale accounts first, with why each is stale; keep a person's access or send a change of role or packs for a second administrator."
+  description: >-
+    The review queue of the access-review example application: every account with its roles and packs, the stale ones first with the reason each is stale. Picking a person shows their access beside the list; an administrator keeps it as it is or sends a change, which waits for a second administrator.
 state:
   picked: {type: text, default: ''}
 controls:

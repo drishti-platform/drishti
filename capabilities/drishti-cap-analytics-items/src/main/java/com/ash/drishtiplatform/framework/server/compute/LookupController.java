@@ -22,6 +22,7 @@ import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.compute.lookup.LookupHost;
 import com.ash.drishtiplatform.framework.compute.lookup.LookupHub;
 import com.ash.drishtiplatform.framework.compute.lookup.LookupSourcePlugin;
+import com.ash.drishtiplatform.framework.engine.source.SourceRegistry;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -45,9 +46,12 @@ public class LookupController {
 
     private final Entitlements entitlements;
     private final LookupHub hub = LookupHub.get();
+    /** The connectors' board: a lookup connector's health is the registry's (its state, then its own check through the one guard). */
+    private final SourceRegistry registry;
 
-    public LookupController(Entitlements entitlements) {
+    public LookupController(Entitlements entitlements, SourceRegistry registry) {
         this.entitlements = entitlements;
+        this.registry = registry;
     }
 
     @PostMapping("/lookup/{kind}/{id}")
@@ -126,7 +130,7 @@ public class LookupController {
         entitlements.requireAdmin(p);
         Map<String, Object> out = new LinkedHashMap<>();
         for (LookupSourcePlugin c : hub.connectors()) {
-            var h = c.health();
+            var h = registry.health(c.name());
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("health", h.state().name());
             m.put("reasons", h.reasons());

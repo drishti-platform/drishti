@@ -1131,6 +1131,7 @@ Every change is audited (`pack-upload-checked`, `pack-deployed`, `pack-rolled-ba
 | `GET` | `/modules/doors/open?module={id}&kind={kind}&id={door}` | where a door that picks its record opens now: `{address}`; `403` with the door's words when it is not the caller's, `404` when the module offers no such door |
 | `GET` | `/modules/{id}/first-use` | the facts of a module's first-use panel for the caller; `404 DRS-1025` when the module is not theirs or is off |
 | `GET` | `/admin/modules/doors` | every door of every module on the site, the missing ones listed apart: the same shape as `GET /modules/doors`. Admin |
+| `GET` | `/public/modules/doors` | the addresses the console's menus and cards are drawn from, with no person and no record id: the same shape as `GET /modules/doors` |
 | `PUT` | `/modules/mine/{id}` | the person's own switch `{active: true\|false}`, the same step as `MODULE <id> ON\|OFF`; answers the person's modules as `GET /modules` with `text` and `changed`. A person's own state: never a token |
 | `DELETE` | `/admin/modules/activation/{user}` | support forgets one person's module choices: `{user, reset}`. Administrators, never a token |
 | `GET` | `/admin/engines/{id}/impact` | What turning the engine off hides: `{engine, title, hides{...}, neededBy[], usedBy[], elsewhere[nodes running it], live}`. Admin; never a token. |

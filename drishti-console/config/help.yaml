@@ -237,6 +237,7 @@ sections:
               { slug: byd-gleif-lei-mapping, doc: bring-your-data/lei-mapping.md, title: "GLEIF legal entities: ISIN or BIC to LEI", icon: upload, summary: "An ISIN, BIC or MIC and the legal entity GLEIF's mapping files give it." },
               { slug: byd-gleif-lei-relationship, doc: bring-your-data/lei-relationship.md, title: "GLEIF legal entities: LEI parent relationship", icon: upload, summary: "One consolidation relationship from GLEIF's level 2 data: the child, its direct or ultimate parent, status and periods." },
             ] }
+          # <<< bring-your-data
   - id: analyse
     groups:
       - title: "Business intelligence"
@@ -263,7 +264,6 @@ sections:
     groups:
       - title: "Set up"
         guides:
-          # <<< bring-your-data
           - { slug: deployment-qa, domain: core, doc: DEPLOYMENT_AND_QA_GUIDE.md, title: "Deployment and QA guide", icon: clipboard-check, summary: "Step by step on Windows, Linux and macOS: prerequisites (Windows with nothing but Java and Python), the release, configuration (data folder, lakes, modules, lenses, secrets), the demo lake, starting the server and the console and running them as services (systemd, a scheduled task, launchd), verifying every part with what you should see (health, modules, sign-in, the Home of each lens, VaR, exposure, BI, the MR cube, the Elements gallery, the data inbox and feeds, modules off and on, the phone, logs and metrics), the QA checklist, a cluster of three end to end, offline QA with your own trade files, troubleshooting. Also as a PDF." }
           - { slug: configuration, domain: core, doc: admin/CONFIGURATION.md, title: Configuration, icon: sliders, summary: "The one configuration document: every setting of every kind (server, console, connectors, packs, editions, stores, BI runs, write-back, {product}*net, AI) with its default, environment variable and meaning, searchable by key, variable or words; administrators see the value in effect and where it came from.", section: "@intro", children: [
               { slug: configuration-how, doc: admin/CONFIGURATION.md, title: "How configuration works", icon: journal-text, summary: "The layers, the settings file, named lakes, placeholders, value formats and recipes.", section: "How configuration works", until: "Server reference" },

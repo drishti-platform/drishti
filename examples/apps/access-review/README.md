@@ -16,8 +16,8 @@ packs waits for a second administrator. It binds only to the kernel's published 
 
 - A test in `kernel/drishti-server` (`GenUiAccessReviewExampleTest`) compiles the application and the yardstick with the kernel's action
   contracts, holds the two to the same tables and actions on every page, and holds the pages to `plan.yaml`.
-- The scenarios in `tests/` are in the GenUI kit's format and run with its `test_app` tool (drishti-rachana,
-  `tools/sajha/docs/TOOLS.md`) on a version made of the application's three parts, not of the build documents or `yardstick/`. The runner
+- The scenarios in `tests/` are in the GenUI kit's format and run with its `test_app` tool (described in the
+  kit's tool guide, in drishti-rachana) on a version made of the application's three parts, not of the build documents or `yardstick/`. The runner
   reads the pages' structure over synthetic rows and every write is a dry run; it paints nothing.
 
 **One removal is not proven by the scenarios.** `remove-role` sends a list computed from the row (`difference(...)`), which the kit's

@@ -47,11 +47,9 @@ public final class MeasureSnapshotJob implements AutoCloseable {
     private final HomeStore store;
     private final HomeClock clock;
     private final Map<String, MeasureSource> sources;
-    private final java.util.concurrent.ScheduledExecutorService timer = java.util.concurrent.Executors.newSingleThreadScheduledExecutor(r -> {
-        Thread t = new Thread(r, "home-snapshot");
-        t.setDaemon(true);
-        return t;
-    });
+    /** The job of the node's scheduler that looks every minute. */
+    public static final String JOB = "host/measure-snapshot";
+    private volatile com.ash.drishtiplatform.framework.jobs.JobService jobs;
     private volatile LocalDate lastDay;
     private volatile String lastCutoff = "";
 
@@ -64,10 +62,27 @@ public final class MeasureSnapshotJob implements AutoCloseable {
         this.sources = Map.copyOf(m);
     }
 
-    /** Checks every minute whether a Home's cut-off has passed today without a snapshot of today's business date. */
-    public MeasureSnapshotJob start() {
-        timer.scheduleWithFixedDelay(this::tick, 30, 60, java.util.concurrent.TimeUnit.SECONDS);
+    /**
+     * Registers the look on the node's scheduler (Drishti Jobs), on each node as before: every minute, measured from the end of a look, the
+     * first 30 s after the start. A look takes the snapshot when a Home's cut-off has passed today without a snapshot of today's business date.
+     */
+    public MeasureSnapshotJob start(com.ash.drishtiplatform.framework.jobs.JobService scheduler) {
+        if (scheduler != null) {
+            scheduler.register(definition(), ctx -> {
+                tick();
+                return com.ash.drishtiplatform.api.kernel.preview.JobResult.ok("");
+            });
+            this.jobs = scheduler;
+        }
         return this;
+    }
+
+    /** The look's job. */
+    static com.ash.drishtiplatform.api.kernel.preview.JobDefinition definition() {
+        return com.ash.drishtiplatform.api.kernel.preview.JobDefinition.hostChore(JOB, "Home measures: the snapshot at the cut-off",
+                com.ash.drishtiplatform.api.kernel.preview.JobSchedule.every(java.time.Duration.ofMinutes(1), java.time.Duration.ofSeconds(30), false),
+                com.ash.drishtiplatform.api.kernel.preview.JobDefinition.Target.host("measure-snapshot"),
+                com.ash.drishtiplatform.api.kernel.preview.JobDefinition.Where.EVERY_NODE);
     }
 
     void tick() {
@@ -126,6 +141,9 @@ public final class MeasureSnapshotJob implements AutoCloseable {
 
     @Override
     public void close() {
-        timer.shutdownNow();
+        var j = jobs;
+        if (j != null) {
+            j.remove(JOB);
+        }
     }
 }

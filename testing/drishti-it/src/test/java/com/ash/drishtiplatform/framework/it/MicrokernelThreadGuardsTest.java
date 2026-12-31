@@ -108,8 +108,9 @@ class MicrokernelThreadGuardsTest {
                 "fixed rate or delay", Pattern.compile("\\.\\s*(?:scheduleAtFixedRate|scheduleWithFixedDelay)\\s*\\("),
                 "Timer", Pattern.compile("\\bnew\\s+(?:java\\.util\\.)?Timer\\s*\\("),
                 "@Scheduled", Pattern.compile("@(?:Scheduled|EnableScheduling)\\b"),
-                "TaskScheduler", Pattern.compile("\\b(?:ThreadPoolTaskScheduler|TaskScheduler)\\b"));
+                "TaskScheduler", Pattern.compile("\\b(?:ThreadPoolTaskScheduler|TaskScheduler)\\b"),
+                "cron parser", Pattern.compile("\\b(?:CronExpression|CronTrigger)\\b"));
         Set<String> found = GuardSources.hits(GuardSources.main(r -> true), kinds, r -> r.startsWith("kernel/drishti-jobs/"));
-        GuardBaseline.check("mk-g14", "Drishti Jobs is the one scheduler: no private clock (scheduled executor, Timer, @Scheduled, TaskScheduler, fixed-rate or fixed-delay task) and no sleep loop (Thread.sleep, TimeUnit sleep, parkNanos) outside kernel/drishti-jobs, counted per file", found);
+        GuardBaseline.check("mk-g14", "Drishti Jobs is the one scheduler: no private clock (scheduled executor, Timer, @Scheduled, TaskScheduler, fixed-rate or fixed-delay task), no cron parser of its own (CronExpression, CronTrigger: Schedules reads every schedule text) and no sleep loop (Thread.sleep, TimeUnit sleep, parkNanos) outside kernel/drishti-jobs, counted per file", found);
     }
 }

@@ -1,4 +1,4 @@
-# What the schedule readers Jobs replaced answered for the schedule table (written by OldParserFiresFixtureTest).
+# What the schedule readers Jobs replaced answered for the schedule table (written once from those readers, before they were deleted).
 # fires: count, first, last and a digest of every fire in the window, each asked from the one before.
 fires	CRON	0 30 18 * * MON-FRI	America/New_York	0	16 2027-03-08T23:30:00Z 2027-03-29T22:30:00Z 174e62faa1cb89dfde9e1e22
 fires	CRON	0 30 18 * * MON-FRI	America/New_York	1	11 2027-10-25T22:30:00Z 2027-11-08T23:30:00Z b01767b8c026dc1bd8db8f5f

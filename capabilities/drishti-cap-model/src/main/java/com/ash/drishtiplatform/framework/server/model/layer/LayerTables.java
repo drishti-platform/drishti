@@ -156,7 +156,7 @@ public final class LayerTables {
         boolean onLoad = Boolean.TRUE.equals(rf.get("on-load")) || TableDef.Materialize.MODE_ON_LOAD.equals(t.materialize().mode());     // materialized on load: rebuilt on load
         if (rf.get("schedule") != null && !String.valueOf(rf.get("schedule")).isBlank()) {
             try {
-                com.ash.drishtiplatform.framework.server.model.dataset.RefreshSpec.parse(String.valueOf(rf.get("schedule")));       // the subscriptions' vocabulary
+                com.ash.drishtiplatform.framework.jobs.schedule.Schedules.parse(String.valueOf(rf.get("schedule")), com.ash.drishtiplatform.framework.jobs.schedule.Schedules.Dialect.REFRESH);
             } catch (IllegalArgumentException e) {
                 problems.add(new DatasetParser.Problem("error", "DRS-9101", "refresh", e.getMessage()));
             }

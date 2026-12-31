@@ -248,4 +248,20 @@ class PackLoaderTest {
         assertThat(got).extracting(Pack::name).containsExactlyInAnyOrder("trading", "alpha");
         assertThat(failed).containsKey("zz-nowhere");
     }
+
+    /**
+     * The news-and-markets pack's read order of a quote and a headline list, which its connector templates' order sets: the feed's own
+     * store, then the live lookup, then the committed snapshot. The feed's row beats the lookup's, and the lookup's beats the snapshot's
+     * (docs/guides/WORLD_DATA_GUIDE.md, "Live lookup"; the router's first hit wins: SourceRouterTest).
+     */
+    @Test
+    void theNewsPacksOrderIsTheFeedThenTheLookupThenTheSnapshot() {
+        PackLoader l = new PackLoader();
+        Path dir = Path.of(TestRoots.repo(), "modules", "news_and_events", "packs").toAbsolutePath().normalize();
+        Map<String, Object> p = l.properties(l.load(dir, List.of("news-and-markets")));
+        for (String kind : List.of("quote", "news")) {
+            assertThat(p).as(kind).containsEntry(PackLoader.DEFAULTS + kind, "news-feed-store,news-lookup,news-store");
+        }
+        assertThat(p).as("the lookup's cache kinds are never in that chain").containsEntry(PackLoader.DEFAULTS + "lookup-quote", "news-lookup-cache");
+    }
 }

@@ -26,6 +26,10 @@ FormController	entitlements.requireOpenKind(principal, kind);	way: a search form
 FormController	if (entitlements.mayOpenKind(principal, k)) {	way: a search form
 FormResults	entitlements.requireOpenKind(p, f.kind());	way: live search
 FunctionsController	if (!entitlements.mayOpenKind(p, c.kind()) || !edition.codeShown(c.code())) {	way: the commands
+GenUiActions	boolean mayOpenKind(Principal p, String kind);	way: a change; way: a change's preview
+GenUiActions	if (!rights.moduleOpen(p, r.declared().module()) || !rights.editingOn() || !rights.mayEdit(p) || !rights.mayOpenKind(p, a.kind())) {	way: a change; way: a change's preview
+GenUiConfiguration	public boolean mayOpenKind(Principal p, String kind) {	way: a change; way: a change's preview
+GenUiConfiguration	return entitlements.mayOpenKind(p, kind);	way: a change; way: a change's preview
 GenUiConfiguration	return owned.isEmpty() || owned.stream().anyMatch(k -> entitlements.mayOpenKind(who, k));	test: GenUiBoardViewTest.aBoardOverAKindShowsNothingToAPersonWithARowRuleOnIt; way: a live table's links and description
 LayoutController	entitlements.requireOpenKind(p, kind);	way: the person's own arrangement of a page
 NetDataController	entitlements.requireOpenKind(user, kind);	test: NetRowRulesClusterTest.aRuleAddedTightenedAndRemovedHoldsOnEveryNodeWhileTheyRun; test: RecordExitsTest.theRoutesOfAdministratorsAndNodesRefuseThePerson

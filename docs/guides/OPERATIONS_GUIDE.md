@@ -2854,7 +2854,7 @@ lakes:
 **Schedules.** Tick tables (from one lake), open **Schedules**, name it, and choose **at a time** (tick days and pick the time; the cron text and its plain
 words, *Tue–Sat 02:30*, are written as you pick; or type cron, `*/30 * * * *`; in `schedule.zone`) or **after every build of the table** (whether from
 the page, the command line or cron). **Pause**, **Resume** and **Delete**. A run missed while the server was stopped runs **once** at its next start
-(*catch-up*). Schedules run **on the server**, one place only, as jobs of its scheduler (Drishti Jobs; Admin, Jobs lists them as
+(*catch-up*). Schedules run **on the server**, one place only, as jobs of its scheduler (Drishti Jobs; `GET /api/v1/admin/jobs` lists them as
 `host/lake-maintenance-<name>`): a timed schedule fires at its cron time (classic five-field cron: weekday 0 or 7 is Sunday, day and month names, and a
 day matching either day-of-month or weekday when both are given). On the day clocks go forward a time in the skipped hour runs once, shifted by the
 gap, and a time in the repeated autumn hour runs once, at its first occurrence. Every 30 seconds the scheduler also looks for builds (*after every
@@ -3022,7 +3022,7 @@ its outside clock: the lake build, `lake maintain --once`, data feeds (`feed run
 
 | Job | What | Where in a cluster |
 |---|---|---|
-| `host/hot-tick`, `host/hot-keeper`, `host/hot-warmup` | hot memory: freshness every 30 s, the keeper, the daily warm-up | each node |
+| `host/hot-tick`, `host/hot-keeper`, `host/hot-warmup` | hot memory: freshness every 30 s and the keeper (one at a time), the daily warm-up at `drishti.hot.warmup.at` plus a fixed per-node delay of 0–59 s, so nodes do not warm together (06:00 shows as, say, 06:00:37) | each node |
 | `host/reports-due`, `host/subscriptions-due` | scheduled reports and subscriptions | one node when the nodes share one PostgreSQL identity database, else each node |
 | `host/bi-refresh-due`, `host/bi-run-schedules`, `host/bi-run-sweep`, `host/bi-store-trim` | dataset refresh, scheduled runs, their sweep, the result store's trim | each node (scheduled runs claim each run in the store) |
 | `host/alerts`, `host/measure-snapshot` | alert evaluation, the home page's measure snapshots | each node |
@@ -3032,7 +3032,7 @@ its outside clock: the lake build, `lake maintain --once`, data feeds (`feed run
 | `host/inbox-purge`, `host/collab-purge`, `host/access-log-prune`, `host/edit-log-retention`, `host/upload-retention`, `host/artifact-prune`, `host/quality-housekeeping`, `host/genui-board-sweep`, `host/design-sweep` | retention and clean-up | each node |
 | `host/source-<connector>-<n>` | a connector's own refresh or rescan of 30 s or more (shorter ones and one-off waits use the scheduler's timer and have no row) | each node that runs the connector |
 
-**Admin, Jobs** (and `GET /api/v1/admin/jobs`, administrators only) lists every job with its schedule, next fire, last run and its state;
+**The jobs API.** `GET /api/v1/admin/jobs` (administrators only) lists this node's jobs with their schedule, next fire, last run and state;
 `GET /api/v1/admin/jobs/{module}/{name}` shows one with its runs. `POST …/{module}/{name}/run` runs it now, `…/pause` and `…/resume` stop and
 restart its fires (kept in the switches ledger, so a pause survives a restart), `…/skip-next` skips one fire, and `POST /api/v1/admin/jobs/runs/{id}/cancel`
 asks a run to stop. Each is audited (`job-run`, `job-pause`, …). Runs are journalled under `<data>/jobs/journal`; a job that fires more often than
@@ -3043,7 +3043,7 @@ every 5 minutes journals only a change of state (ok to failed and back) and a su
 lake). On the day clocks go forward a fixed time in the skipped hour (02:30 in New York) runs **once**, shifted by the gap (03:30); a fixed time in the
 repeated autumn hour (01:30) runs **once**, at its first occurrence. A line that runs every hour runs at each real hour. **Missed fires**: a lake maintenance
 schedule runs once at the next start for the fires missed while the server was down (*catch-up*), the start-up catch-ups spaced by
-`drishti.jobs.catch-up-stagger`; the other jobs wait for their next fire, as their old timers did.
+`drishti.jobs.catch-up-stagger`; the other jobs wait for their next fire.
 
 ## 17. Backups and restore
 

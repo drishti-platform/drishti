@@ -79,7 +79,7 @@
 - **One scheduler: Drishti Jobs.** Everything the server does on a clock is now a job of its one scheduler: hot memory's tick, keeper and
   warm-up, scheduled reports and subscriptions, dataset refresh, scheduled runs and their sweep, alerts, measure snapshots, the data inbox, the
   late-load check, in-memory table refills, lake maintenance schedules, the retention and clean-up timers, and connectors' own refreshes of
-  30 s or more (`host/source-<connector>-<n>`). Admin, Jobs and `GET /api/v1/admin/jobs` list them with their next fire and last run; run now,
+  30 s or more (`host/source-<connector>-<n>`). `GET /api/v1/admin/jobs` (administrators) lists them with their next fire and last run; run now,
   pause, resume, skip next and cancel are audited; a pause survives a restart. Each keeps its old timing and placement (one node or each node).
   Lake maintenance times are read by the scheduler (classic five-field cron, refused in the same words) and a time missed while the server was
   down still runs once at the next start. Data feeds, the lake build and `lake maintain --once` keep their outside scheduler. The server's

@@ -59,7 +59,7 @@ capabilities/drishti-cap-lake-access/src/main/java/com/ash/drishtiplatform/frame
 capabilities/drishti-cap-lake-access/src/main/java/com/ash/drishtiplatform/framework/server/loads/RefreshCoalescer.java : scheduled executor x1
 capabilities/drishti-cap-lake-access/src/main/java/com/ash/drishtiplatform/framework/server/metrics/MetricsConfiguration.java : fixed rate or delay x1
 capabilities/drishti-cap-lake-access/src/main/java/com/ash/drishtiplatform/framework/server/metrics/MetricsConfiguration.java : scheduled executor x1
-capabilities/drishti-cap-live-tables/src/main/java/com/ash/drishtiplatform/framework/server/edit/EditRuntime.java : fixed rate or delay x3
+capabilities/drishti-cap-live-tables/src/main/java/com/ash/drishtiplatform/framework/server/edit/EditRuntime.java : fixed rate or delay x2
 capabilities/drishti-cap-live-tables/src/main/java/com/ash/drishtiplatform/framework/server/edit/EditRuntime.java : scheduled executor x1
 capabilities/drishti-cap-live-tables/src/main/java/com/ash/drishtiplatform/framework/server/edit/Lanes.java : Thread.sleep x1
 capabilities/drishti-cap-live-tables/src/main/java/com/ash/drishtiplatform/framework/server/edit/Lanes.java : fixed rate or delay x1

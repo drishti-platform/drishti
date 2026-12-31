@@ -188,6 +188,7 @@ The manifest is read by `DmodManifest`: **an unknown top-level key refuses the w
 | `console` | no | `plugin:`, `pivot-presets:`, `handlers:`, `elements:` | `console: {plugin: console/plugin.yaml, pivot-presets: console/pivot-presets.yaml}` |
 | `functions` | no | its command words (`word:`), inline; the same words head `functions.yaml` (chapter 8) | `functions: [{word: LIBBK}]` |
 | `libraries` | no | the Rachana fragment libraries its people are offered, as names (`name` or `name@major`); the rule is in `KERNEL_AND_MODULES.md` section 3.3 | `libraries: [finance@1]` |
+| `actions` | no | the named changes screens and generated applications may ask for, each through one Sutra form with `save:` of its packs: `{id, title, about, kind, form: <sutra>#<panel>, input: [field ids], requires, confirm, approval: none\|one\|two, audit}`; the rule is in `KERNEL_AND_MODULES.md` section 3.3, the schema in drishti-api `spec/module/actions.schema.json` | `actions: [{id: le-counterparty.note-connection, kind: le-counterparties, form: le-counterparties#connection, input: [connection_note], confirm: "...", approval: one}]` |
 | `lenses`, `home` | no | lens file; `home: {home: <id>, file: homes/<id>.home.yaml}` | see the example |
 | `docs` | no | `readme`, `help`, `guides`, `tutorials`, `knowledge`, `glossary`, `features` | see the example |
 | `cli` | no | list of command-group files for `drishti.py` | `cli: [cli/book_library_cli.py]` |

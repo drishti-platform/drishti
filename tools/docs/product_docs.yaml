@@ -60,7 +60,7 @@ products:
       - {glob: "docs/**", head: build-apps, group: "Elements guides"}
   modules:
     repo: drishti-modules
-    commit: 9fc9487baedb3bf508ef430eb233a761cdce1792
+    commit: d5bdc05e817125063d5f35b92b7accf07df32c2f
     include: [docs/*.md, docs/guide/**/*.md, docs/guide/**/*.pdf, docs/*.pdf]
     exclude: [docs/EXAMPLE_BOOK_LIBRARY_FILES.md]
     help:

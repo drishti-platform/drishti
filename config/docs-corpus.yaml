@@ -723,13 +723,13 @@ files:
   - {path: 'docs/products/math/v0.4.0/docs/tutorials/12-ranks-and-tests.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/math/v0.4.0/docs/tutorials/13-native-or-java.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/math/v0.4.0/docs/tutorials/14-parallel-chunks.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/modules/9fc9487baedb/docs/DATA_CONVENTIONS.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/modules/9fc9487baedb/docs/JAVA_MODULE_DEVELOPER_GUIDE.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/modules/9fc9487baedb/docs/MODULE_DEVELOPER_GUIDE.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/modules/9fc9487baedb/docs/MODULE_STANDARD.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/modules/9fc9487baedb/docs/PYTHON_MODULE_DEVELOPER_GUIDE.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/modules/9fc9487baedb/docs/QUICKSTART.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/modules/9fc9487baedb/docs/RUST_MODULE_DEVELOPER_GUIDE.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/modules/d5bdc05e8171/docs/DATA_CONVENTIONS.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/modules/d5bdc05e8171/docs/JAVA_MODULE_DEVELOPER_GUIDE.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/modules/d5bdc05e8171/docs/MODULE_DEVELOPER_GUIDE.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/modules/d5bdc05e8171/docs/MODULE_STANDARD.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/modules/d5bdc05e8171/docs/PYTHON_MODULE_DEVELOPER_GUIDE.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/modules/d5bdc05e8171/docs/QUICKSTART.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/modules/d5bdc05e8171/docs/RUST_MODULE_DEVELOPER_GUIDE.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/rachana/v1.12.0/docs/FRAGMENT_LIBRARIES.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/rachana/v1.12.0/docs/GENUI_AGENT_GUIDE.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/rachana/v1.12.0/docs/GENUI_KIT.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}

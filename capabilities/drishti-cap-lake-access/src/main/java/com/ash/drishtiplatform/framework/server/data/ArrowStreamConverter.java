@@ -59,7 +59,8 @@ public final class ArrowStreamConverter extends AbstractHttpMessageConverter<Arr
         Lazy body = new Lazy(output);
         try {
             table.writeTo(body);
-        } catch (IOException | RuntimeException | Error e) {
+        } catch (IOException | RuntimeException e) {
+            // an Error is never caught here: it goes on as it is, the stream already broken off without its end marker by the writer
             if (!body.started) {
                 throw e;                                               // nothing sent (a busy refusal): the error handlers answer it in words
             }

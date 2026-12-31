@@ -73,7 +73,6 @@ fields:
   presence: optional
   description: The jurisdiction the entity is registered in, as ISO 3166-2 (US-DE, CA-QC) when it is a subdivision; absent when it is the whole country (LEI_COUNTRY).
   example: US-CA
-  link: jurisdiction
 - name: LEI_COUNTRY
   type: id
   presence: required
@@ -389,8 +388,6 @@ nested:
     description: 'The LEI''s record on search.gleif.org.'
     example: https://search.gleif.org/#/record/HWUPKR0MPOU8FGXBT394
 links:
-- field: JURISDICTION
-  kind: jurisdiction
 - field: LEI_COUNTRY
   kind: lei-country
 - field: LEI_GROUP
@@ -425,9 +422,6 @@ validation:
 - rule: pattern
   field: LEI
   pattern: ^[0-9A-Z]{18}[0-9]{2}$
-- rule: link
-  field: JURISDICTION
-  kind: jurisdiction
 - rule: link
   field: LEI_COUNTRY
   kind: lei-country

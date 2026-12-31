@@ -1,0 +1,132 @@
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved.
+# The kernel's published contracts of data loads: the reads loads.history and loads.expectations and the
+# actions loads.file (upload), loads.preview (compute), loads.push and loads.run (job). Read by AdminContracts (module core, tables loads.*), in the
+# shape of a module's actions: and reads:. They answer as the admin routes of Admin, Data loads do (the same rules, the same audit lines): an
+# administrator only. A file goes in through loads.file and is handed to the data inbox, where the loaders read it within their own archive caps.
+reads:
+  - name: history
+    title: Loads
+    about: One row per load announced or made, newest first, across the loaded packs.
+    key: id
+    requires: [admin]
+    provider: loads.history
+    live: true
+    search: [pack, kind, receivedBy]
+    columns:
+      id: {type: text, words: "the load"}
+      pack: {type: text}
+      kind: {type: text}
+      businessDate: {type: date}
+      status: {type: text, words: "ready, failed or deleted"}
+      rows: {type: integer, words: "the rows loaded (empty when the reader's access covers part of the rows)"}
+      rejected: {type: integer, words: "the rows refused (empty when the reader's access covers part of the rows)"}
+      source: {type: text}
+      receivedAt: {type: timestamp}
+      receivedBy: {type: text}
+      durationMs: {type: integer}
+      done: {type: boolean, words: "false while its steps still run"}
+      summary: {type: text, words: "the load in words"}
+  - name: expectations
+    title: Expected loads
+    about: One row per kind a pack expects on the current business date, with its state against its deadline.
+    key: key
+    requires: [admin]
+    provider: loads.expectations
+    live: true
+    search: [pack, kind]
+    columns:
+      key: {type: text, words: "the pack, kind and date"}
+      pack: {type: text}
+      kind: {type: text}
+      businessDate: {type: date}
+      state: {type: text, words: "pending, on-time, landed-late, late, missing or failed"}
+      deadline: {type: timestamp}
+      landedAt: {type: timestamp}
+      loadId: {type: text}
+      attention: {type: boolean, words: "late, missing, or a load that failed"}
+actions:
+  - id: loads.file
+    title: A file to load
+    about: JSON Lines (.jsonl, plain or .gz) or a .zip of them; kept a day for loads.push or loads.run.
+    mode: upload
+    accept: [.jsonl, .gz, .zip]
+    max-bytes: 2000000000
+    max-files: 1
+    scan: none
+    keep: 24h
+    requires: [admin]
+  - id: loads.preview
+    title: Preview a load's .ready
+    about: The exact .ready text the inbox would read for a file of this name and these fields, and each field's problem; nothing changes.
+    mode: compute
+    handler: loads.preview
+    input:
+      name: {type: text, required: true, max-length: 200, doc: "the data file's name (trades-2026-12-30.jsonl.gz)"}
+      table: {type: text, max-length: 200}
+      pack: {type: text, max-length: 100}
+      kind: {type: text, max-length: 100}
+      connector: {type: text, max-length: 100}
+      lake: {type: text, max-length: 100}
+      business_date: {type: date}
+      mode: {type: text, values: [append, replace]}
+      new_table: {type: boolean}
+      key: {type: text, max-length: 500}
+      hold: {type: boolean}
+    requires: [admin]
+    confirm: "Preview the .ready of this file"
+    approval: none
+    audit: dataload-preview
+  - id: loads.push
+    title: Push a file into the inbox
+    about: The checks again on the server, then the file and its .ready into the data inbox, which loads it at its next cycle (or holds it).
+    mode: job
+    handler: loads.push
+    changes: true
+    timeout: 2h
+    input:
+      file: {type: file, required: true, from: [loads.file]}
+      table: {type: text, max-length: 200}
+      pack: {type: text, max-length: 100}
+      kind: {type: text, max-length: 100}
+      connector: {type: text, max-length: 100}
+      lake: {type: text, max-length: 100}
+      business_date: {type: date}
+      mode: {type: text, values: [append, replace]}
+      new_table: {type: boolean}
+      key: {type: text, max-length: 500}
+      hold: {type: boolean}
+      ack_replace: {type: boolean, doc: "true when a replace may remove rows already in the table"}
+    requires: [admin]
+    confirm: "Push this file and its .ready into the data inbox"
+    approval: none
+    audit: dataload-push
+    output: {file: text, rows: integer, marker: text, node: text}
+    result: loads.history
+    resources: io
+  - id: loads.run
+    title: Load a file
+    about: loads.push, then a load cycle started at once (none while a cycle still loads; the file waits for the next).
+    mode: job
+    handler: loads.run
+    changes: true
+    timeout: 2h
+    input:
+      file: {type: file, required: true, from: [loads.file]}
+      table: {type: text, max-length: 200}
+      pack: {type: text, max-length: 100}
+      kind: {type: text, max-length: 100}
+      connector: {type: text, max-length: 100}
+      lake: {type: text, max-length: 100}
+      business_date: {type: date}
+      mode: {type: text, values: [append, replace]}
+      new_table: {type: boolean}
+      key: {type: text, max-length: 500}
+      hold: {type: boolean}
+      ack_replace: {type: boolean, doc: "true when a replace may remove rows already in the table"}
+    requires: [admin]
+    confirm: "Load this file into the lake"
+    approval: none
+    audit: dataload-run
+    output: {file: text, rows: integer, started: boolean, skipped: text}
+    result: loads.history
+    resources: io

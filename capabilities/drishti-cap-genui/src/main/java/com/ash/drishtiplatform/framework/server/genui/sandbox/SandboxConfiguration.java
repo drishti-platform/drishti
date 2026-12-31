@@ -93,7 +93,8 @@ public class SandboxConfiguration {
             SecurityProperties security, ObjectProvider<com.ash.drishtiplatform.framework.identity.UserService> users, ObjectProvider<CodeCheck> check,
             com.ash.drishtiplatform.framework.server.genui.GenUiAppCompiler compiler, BundleStore bundleStore,
             @Value("${drishti.genui.code.bridge.max-rows:20000}") long maxRows,
-            @Value("${drishti.genui.code.bridge.max-staged-rows:100000}") long maxStagedRows) {
+            @Value("${drishti.genui.code.bridge.max-staged-rows:100000}") long maxStagedRows,
+            ObjectProvider<com.ash.drishtiplatform.framework.server.genui.GenUiReads> reads) {
         SandboxService.Accounts accounts = user -> {
             if (!security.enabled()) {
                 return Optional.of(Principal.anonymous(user));
@@ -104,7 +105,10 @@ public class SandboxConfiguration {
         };
         SandboxService s = new SandboxService(settings, SandboxFiles.fromClassPath(settings.harness()), tokens, new CodePanels(apps, compiler::declarations, compiler::stamp),
                 bundleStore, new MountLedger(identityDataSource),
-                data(tablesOffered, tables, entitlements, new SandboxReads(16, 30_000L, maxRows, maxStagedRows, System::currentTimeMillis)), actions, apps,
+                data(tablesOffered, tables, entitlements, new SandboxReads(16, 30_000L, maxRows, maxStagedRows, System::currentTimeMillis), table -> {
+                    var r = reads.getIfAvailable();
+                    return r != null && r.publishes(table);
+                }), actions, apps,
                 check.getIfAvailable(() -> CodeCheck.NONE), accounts, accessLog::record, System::currentTimeMillis);
         LoggerFactory.getLogger(SandboxService.class).info("genui.sandbox: {}", s.healthWords());
         return s;
@@ -117,6 +121,15 @@ public class SandboxConfiguration {
      * window is cut from it ({@link SandboxReads}); a table over {@code drishti.genui.code.bridge.max-rows} is {@code BR-413}.
      */
     static SandboxData data(GenUiData offered, TablesService tables, Entitlements entitlements, SandboxReads windows) {
+        return data(offered, tables, entitlements, windows, table -> false);
+    }
+
+    /**
+     * As above; a published read ({@code kernel.audit}, {@code kernel.sessions}, {@code kernel.tokens}: a service-backed table offered to a page
+     * through {@code /api/v1/genui/reads}) is never read by a code panel, whoever runs it ({@code BR-403}).
+     */
+    static SandboxData data(GenUiData offered, TablesService tables, Entitlements entitlements, SandboxReads windows,
+            java.util.function.Predicate<String> published) {
         SandboxReads.Source<ViewerContext> source = new SandboxReads.Source<>() {
             @Override
             public String version(ViewerContext v, String table) {
@@ -140,6 +153,9 @@ public class SandboxConfiguration {
         };
         return (who, entry, bind, start, size) -> {
             String table = SandboxData.table(entry);
+            if (published.test(table)) {
+                throw new SandboxData.Refused("BR-403", "a code panel reads no published read (" + table + "): a page reads it through its host");
+            }
             if (offered.tables(who).stream().noneMatch(t -> t.name().equals(table))) {
                 throw new SandboxData.Refused("BR-403", "the table is not yours");
             }

@@ -32,17 +32,32 @@ import java.time.Instant;
  * @param commentId the comment, or null
  * @param actor who caused it
  * @param readAt when it was read, or null
+ * @param noticeKind for a module's notice ({@code type} {@value #MODULE}), the kind its manifest declares ({@code loads.failed}); else null
+ * @param fields for a module's notice, its declared facts as JSON (at most 4 KB; keys and small facts, never a row value); else null
  */
 public record Notice(long seq, String username, Instant at, String type, String kind, String entityId, String panelId, String shareId,
-        String threadId, String commentId, String actor, Instant readAt) {
+        String threadId, String commentId, String actor, Instant readAt, String noticeKind, String fields) {
 
     public static final String SHARE = "share";
+    /** The type of a notice a module raised: its rows are kept apart from the shares' ({@code inbox.keep} counts them apart). */
+    public static final String MODULE = "module";
+
+    /** A share, mention, reply or other row of the collaboration layer (no module kind, no fields). */
+    public Notice(long seq, String username, Instant at, String type, String kind, String entityId, String panelId, String shareId, String threadId,
+            String commentId, String actor, Instant readAt) {
+        this(seq, username, at, type, kind, entityId, panelId, shareId, threadId, commentId, actor, readAt, null, null);
+    }
+
+    /** Whether a module raised it. */
+    public boolean module() {
+        return MODULE.equals(type);
+    }
 
     public Notice withSeq(long s) {
-        return new Notice(s, username, at, type, kind, entityId, panelId, shareId, threadId, commentId, actor, readAt);
+        return new Notice(s, username, at, type, kind, entityId, panelId, shareId, threadId, commentId, actor, readAt, noticeKind, fields);
     }
 
     public Notice withRead(Instant when) {
-        return new Notice(seq, username, at, type, kind, entityId, panelId, shareId, threadId, commentId, actor, when);
+        return new Notice(seq, username, at, type, kind, entityId, panelId, shareId, threadId, commentId, actor, when, noticeKind, fields);
     }
 }

@@ -62,6 +62,9 @@ import org.slf4j.LoggerFactory;
  *       verdict, never a value.</li>
  *   <li><b>Resolved against the form, not trusted.</b> An action whose form is missing, saves to another kind, lacks an input field or asks for
  *       other approvals than the contract says is not offered, and says why once in the log.</li>
+ *   <li><b>Service actions</b> ({@code handler:} targets) run through {@link GenUiServiceActions}, reached only from here: typed
+ *       inputs, the handler's checks as the person, the server's words and a single-use confirmation ({@link #confirm}), approvals on the same
+ *       change store, one audit line. Their refusals carry the {@code ACT-} codes.</li>
  * </ul>
  */
 public final class GenUiActions {
@@ -107,6 +110,7 @@ public final class GenUiActions {
     private final GenUiAudit audit;
     private final Supplier<LocalDate> today;
     private final Set<String> said = ConcurrentHashMap.newKeySet();
+    private volatile GenUiServiceActions services;
 
     public GenUiActions(Supplier<List<Declared>> declared, Rights rights, FrontDoor door, GenUiAudit audit, Supplier<LocalDate> today) {
         this.declared = declared;
@@ -114,6 +118,28 @@ public final class GenUiActions {
         this.door = door;
         this.audit = audit;
         this.today = today;
+    }
+
+    /** Service actions ({@code handler:} targets) are run by {@code s}; without it (a test, or no handler installed) none is offered. */
+    void services(GenUiServiceActions s) {
+        this.services = s;
+    }
+
+    private volatile GenUiUploads uploads;
+
+    /** Every declared action now (the kernel's first, then each installed module's), before ids are made unique. */
+    List<Declared> declaredNow() {
+        return declared.get();
+    }
+
+    /** The upload mode's door: its contracts are described with the rest. */
+    void uploads(GenUiUploads u) {
+        this.uploads = u;
+    }
+
+    private List<GenUiActions.Declared> offeredUploads(Principal p) {
+        GenUiUploads u = uploads;
+        return u == null ? List.of() : u.contracts().stream().filter(d -> u.offered(p, d.contract().id()).isPresent()).toList();
     }
 
     /** An action resolved against its form: the form's rules of the input fields, in the contract's order. */
@@ -139,9 +165,51 @@ public final class GenUiActions {
                 once(a.id() + "|twice|" + d.module(), "GenUI action {} of module {} is not offered: another module declares the same id", a.id(), d.module());
                 continue;
             }
-            resolve(d).ifPresent(out::add);
+            if (!a.serviceAction() && !a.isUpload()) {             // an upload has no target: its door is GenUiUploads
+                resolve(d).ifPresent(out::add);
+            }
         }
         return out;
+    }
+
+    /** Every declared service action whose handler is installed, in the same one id space as {@link #resolved} (first declaration wins). */
+    List<GenUiServiceActions.Handled> handled() {
+        GenUiServiceActions s = services;
+        List<GenUiServiceActions.Handled> out = new ArrayList<>();
+        if (s == null) {
+            return out;
+        }
+        Set<String> ids = new LinkedHashSet<>();
+        for (Declared d : declared.get()) {
+            if (ids.add(d.contract().id()) && d.contract().serviceAction()) {
+                s.resolve(d).ifPresent(out::add);
+            }
+        }
+        return out;
+    }
+
+    /** The service action of that id, offered to the person; empty when the id is not a service action; ACT-404 when it is one not offered. */
+    private Optional<GenUiServiceActions.Handled> service(Principal p, String id) {
+        GenUiServiceActions s = services;
+        if (s == null) {
+            return Optional.empty();
+        }
+        boolean declaredAsService = false;
+        for (Declared d : declared.get()) {
+            if (d.contract().id().equals(id)) {
+                declaredAsService = d.contract().serviceAction();
+                break;
+            }
+        }
+        if (!declaredAsService) {
+            return Optional.empty();
+        }
+        for (GenUiServiceActions.Handled h : handled()) {
+            if (h.contract().id().equals(id) && s.offered(p, h)) {
+                return Optional.of(h);
+            }
+        }
+        throw new GenUiException(404, "ACT-404", "no such action");
     }
 
     private Optional<Resolved> resolve(Declared d) {
@@ -197,6 +265,13 @@ public final class GenUiActions {
                 out.add(describe(r));
             }
         }
+        GenUiServiceActions s = services;
+        for (GenUiServiceActions.Handled h : handled()) {
+            if (s.offered(p, h)) {
+                out.add(s.describe(h));
+            }
+        }
+        offeredUploads(p).forEach(d -> out.add(uploads.describe(d)));
         audit.actions(p, "genui.actions", null, "offered=" + out.size());
         return out;
     }
@@ -213,6 +288,13 @@ public final class GenUiActions {
                 out.put(r.contract().id(), pin(r));
             }
         }
+        GenUiServiceActions s = services;
+        for (GenUiServiceActions.Handled h : handled()) {
+            if (s.offered(p, h)) {
+                out.put(h.contract().id(), pin(h.declared().module(), s.describe(h)));
+            }
+        }
+        offeredUploads(p).forEach(d -> out.put(d.contract().id(), pin(d.module(), uploads.describe(d))));
         return out;
     }
 
@@ -224,6 +306,9 @@ public final class GenUiActions {
         Map<String, Map<String, String>> out = new LinkedHashMap<>();
         for (Resolved r : resolved()) {
             out.put(r.contract().id(), pin(r));
+        }
+        for (GenUiServiceActions.Handled h : handled()) {
+            out.put(h.contract().id(), pin(h.declared().module(), services.describe(h)));
         }
         return out;
     }
@@ -240,6 +325,12 @@ public final class GenUiActions {
             List<Form.Field> fields = new ArrayList<>();
             r.fields().values().forEach(rule -> fields.add(rule.field()));
             out.add(rachanaContract(r.contract(), fields, r.first().save()));
+        }
+        for (GenUiServiceActions.Handled h : handled()) {
+            var c = GenUiServiceActions.rachanaContract(h.contract(), services.approval(h));
+            if (c != null) {
+                out.add(c);
+            }
         }
         return com.ash.drishtiplatform.rachana.app.ActionContracts.of(out);
     }
@@ -277,21 +368,87 @@ public final class GenUiActions {
     }
 
     private Map<String, String> pin(Resolved r) {
-        Map<String, Object> d = new java.util.TreeMap<>(describe(r));
+        return pin(r.declared().module(), describe(r));
+    }
+
+    private static Map<String, String> pin(String module, Map<String, Object> described) {
+        Map<String, Object> d = new java.util.TreeMap<>(described);
         d.remove("dry_run");
+        d.remove("confirmation");
         String text;
         try {
             text = JSON.writer().with(com.fasterxml.jackson.databind.SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS).writeValueAsString(d);
         } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
             throw new IllegalStateException(e);
         }
-        return Map.of("module", r.declared().module(), "contract", GenUiAppFolder.sha256(text));
+        return Map.of("module", module, "contract", GenUiAppFolder.sha256(text));
     }
 
     /** One offered action, or not found (an action that is not offered is absent). */
     public Map<String, Object> describe(Principal p, String id) {
+        GenUiUploads u = uploads;
+        if (u != null) {
+            Optional<Declared> up = u.offered(p, id);
+            if (up.isPresent()) {
+                return u.describe(up.get());
+            }
+        }
+        Optional<GenUiServiceActions.Handled> h = service(p, id);
+        if (h.isPresent()) {
+            return services.describe(h.get());
+        }
         Resolved r = find(p, id);
         return describe(r);
+    }
+
+    /**
+     * A service action's confirmation: every check as the person, then the server's words and a single-use token for exactly
+     * this request ({@link GenUiServiceActions#confirm}). A form action has no such step here: its host confirms it ({@code ACT-404}).
+     */
+    public Map<String, Object> confirm(Principal p, String id, JsonNode body) {
+        return services.confirm(p, service(p, id).orElseThrow(() -> new GenUiException(404, "ACT-404", "no such action")), body);
+    }
+
+    /** Whether the person may decide requests of this service action: one of its {@code approve-requires} (never their own: decided at the call). */
+    public boolean mayDecideRequest(Principal p, String id) {
+        for (GenUiServiceActions.Handled h : handled()) {
+            if (h.contract().id().equals(id)) {
+                return GenUiServiceActions.holds(p, h.contract().approveRequires());
+            }
+        }
+        return false;
+    }
+
+    /** A decision on a waiting service-action request ({@link GenUiServiceActions#decide}); the action resolved again now. */
+    public GenUiActionRequests.Request decideRequest(Principal p, String requestId, String decision, String comment, boolean admin) {
+        GenUiServiceActions s = services;
+        if (s == null) {
+            throw new GenUiException(503, "ACT-503", "service actions are not available on this server");
+        }
+        String action = s.requestAction(requestId);
+        Optional<GenUiServiceActions.Handled> h = handled().stream().filter(x -> x.contract().id().equals(action)).findFirst();
+        return s.decide(p, requestId, decision, comment, h, admin);
+    }
+
+    /** The secret inputs of each installed service action that has any (the generated path's RGK-230 rule). */
+    public Map<String, List<String>> secretInputs() {
+        Map<String, List<String>> out = new LinkedHashMap<>();
+        for (GenUiServiceActions.Handled h : handled()) {
+            if (!h.contract().secretInputs().isEmpty()) {
+                out.put(h.contract().id(), h.contract().secretInputs());
+            }
+        }
+        return out;
+    }
+
+    /** Why the code layer's bridge may not run this action (a secret, file or records input; a job or upload), or null. */
+    public String bridgeRefusal(String id) {
+        for (Declared d : declared.get()) {
+            if (d.contract().id().equals(id)) {
+                return GenUiServiceActions.bridgeRefusal(d.contract());
+            }
+        }
+        return null;
     }
 
     private Resolved find(Principal p, String id) {
@@ -363,6 +520,10 @@ public final class GenUiActions {
      * {@code {kind, entity, target, where, approvals, reason_required, fields}} (field ids; never a stored value), and the words to confirm.
      */
     public Map<String, Object> dryRun(Principal p, String id, JsonNode body) {
+        Optional<GenUiServiceActions.Handled> h = service(p, id);
+        if (h.isPresent()) {
+            return services.dryRun(p, h.get(), body);
+        }
         Resolved r = find(p, id);
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("action", id);
@@ -396,6 +557,10 @@ public final class GenUiActions {
      * Answers {@code {action, dry_run: true, driven: true, ok, problems[], fields[], confirm}}.
      */
     public Map<String, Object> drivenCall(Principal p, String id, JsonNode body) {
+        Optional<GenUiServiceActions.Handled> h = service(p, id);
+        if (h.isPresent()) {
+            return services.drivenCall(p, h.get(), body);
+        }
         Resolved r = find(p, id);
         Call c = read(r, body);
         boolean ok = c.problems().stream().noneMatch(GenUiActions::error);
@@ -417,6 +582,10 @@ public final class GenUiActions {
      * {@code awaiting} or {@code queued}), or {@code refused} with the problems and nothing submitted.
      */
     public Map<String, Object> submit(Principal p, String id, JsonNode body) {
+        Optional<GenUiServiceActions.Handled> h = service(p, id);
+        if (h.isPresent()) {
+            return services.submit(p, h.get(), body);
+        }
         Resolved r = find(p, id);
         Call c = read(r, body);
         List<FormAnswer.FormProblem> problems = new ArrayList<>(c.problems());

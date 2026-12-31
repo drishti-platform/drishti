@@ -15,11 +15,13 @@
  */
 package com.ash.drishtiplatform.framework.server.analytics.host.query;
 
-import com.ash.drishtiplatform.framework.common.schedule.SubscriptionSchedule;
+import com.ash.drishtiplatform.api.kernel.preview.JobDefinition;
+import com.ash.drishtiplatform.api.kernel.preview.JobResult;
+import com.ash.drishtiplatform.api.kernel.preview.JobSchedule;
+import com.ash.drishtiplatform.framework.jobs.JobService;
 import com.ash.drishtiplatform.framework.engine.time.BusinessDates;
 import com.ash.drishtiplatform.framework.identity.AuditLog;
 import com.ash.drishtiplatform.framework.server.model.dataset.Dataset;
-import com.ash.drishtiplatform.framework.server.model.dataset.RefreshSpec;
 import com.ash.drishtiplatform.framework.server.model.mq.LoadedDataset;
 import com.ash.drishtiplatform.framework.server.model.mq.ModelReader;
 import com.ash.drishtiplatform.tools.concurrent.RetryPolicy;
@@ -33,10 +35,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ThreadLocalRandom;
-import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -175,16 +174,19 @@ public final class DatasetRefresher implements AutoCloseable {
     public void attach(FramedHooks hooks) {
         this.framed = hooks;
     }
-    private final ScheduledExecutorService ticker = Executors.newSingleThreadScheduledExecutor(Thread.ofVirtual().name("drishti-bi-refresh").factory());
+    /** The job that looks for due dataset refreshes and retries: every {@code drishti.analytics.refresh.tick}. */
+    public static final String JOB = "host/bi-refresh-due";
+    /** The node's scheduler: the look's job and the timer of the after-load wait. */
+    private volatile JobService jobs;
 
     public DatasetRefresher(QueryService queries, Supplier<List<LoadedDataset>> published, BiRefreshProperties props, RetryPolicy retry, BusinessDates dates,
-            Clock clock, AuditLog audit, boolean schedule) {
-        this(queries, published, props, retry, dates, clock, audit, schedule, null);
+            Clock clock, AuditLog audit) {
+        this(queries, published, props, retry, dates, clock, audit, null);
     }
 
     /** @param stateFile where the state and history of every job are kept so they survive a restart; null keeps them in memory only */
     public DatasetRefresher(QueryService queries, Supplier<List<LoadedDataset>> published, BiRefreshProperties props, RetryPolicy retry, BusinessDates dates,
-            Clock clock, AuditLog audit, boolean schedule, java.nio.file.Path stateFile) {
+            Clock clock, AuditLog audit, java.nio.file.Path stateFile) {
         this.stateFile = stateFile;
         this.queries = queries;
         this.published = published;
@@ -194,10 +196,29 @@ public final class DatasetRefresher implements AutoCloseable {
         this.clock = clock;
         this.audit = audit;
         load();
-        if (schedule && props.enabled()) {
-            long ms = props.tick().toMillis();
-            ticker.scheduleWithFixedDelay(this::tick, ms, ms, TimeUnit.MILLISECONDS);
+    }
+
+    /**
+     * Registers the look for due refreshes on the node's scheduler (Drishti Jobs): every {@code drishti.analytics.refresh.tick}, measured from the
+     * end of a look, the first one tick after the start, on each node as before. A look starts each due refresh (and each retry whose wait is
+     * over) on its own thread and ends; each refresh keeps its own state and history. The after-load wait ({@code load-delay}) is the
+     * scheduler's timer. Nothing when refresh is off.
+     */
+    public void scheduleOn(JobService scheduler) {
+        if (!props.enabled() || scheduler == null) {
+            return;
         }
+        this.jobs = scheduler;
+        scheduler.register(definition(props), ctx -> {
+            tick();
+            return JobResult.ok("");
+        });
+    }
+
+    /** The look's job. */
+    static JobDefinition definition(BiRefreshProperties props) {
+        return JobDefinition.hostChore(JOB, "Dataset refresh: start the due ones and the retries", JobSchedule.every(props.tick()),
+                JobDefinition.Target.host("bi-refresh-due"), JobDefinition.Where.EVERY_NODE);
     }
 
     // ---- the jobs ----------------------------------------------------------------------------------------------------
@@ -209,7 +230,7 @@ public final class DatasetRefresher implements AutoCloseable {
         }
         for (Dataset.Table t : ds.dataset().tables().values()) {
             if (!t.schedule().isBlank() && "cached".equals(t.mode())) {
-                out.add(new Job(ds, t.name(), RefreshSpec.normalise(t.schedule())));
+                out.add(new Job(ds, t.name(), com.ash.drishtiplatform.framework.jobs.schedule.Schedules.normaliseRefresh(t.schedule())));
             }
         }
         return out;
@@ -217,12 +238,12 @@ public final class DatasetRefresher implements AutoCloseable {
 
     /** True when the dataset refreshes on its own at a load (so the plain on-load rebuild leaves it to the scheduler, which tracks and retries it). */
     public static boolean afterLoad(Dataset d) {
-        return jobs(new LoadedDataset("", "", d, "")).stream().anyMatch(j -> parse(j.schedule()) != null && parse(j.schedule()).isAfterLoad());
+        return jobs(new LoadedDataset("", "", d, "")).stream().anyMatch(j -> parse(j.schedule()) != null && parse(j.schedule()).afterLoad());
     }
 
-    private static SubscriptionSchedule parse(String text) {
+    private static com.ash.drishtiplatform.framework.jobs.schedule.Schedule parse(String text) {
         try {
-            return RefreshSpec.parse(text);
+            return com.ash.drishtiplatform.framework.jobs.schedule.Schedules.parse(text, com.ash.drishtiplatform.framework.jobs.schedule.Schedules.Dialect.REFRESH);
         } catch (IllegalArgumentException e) {
             return null;
         }
@@ -245,7 +266,7 @@ public final class DatasetRefresher implements AutoCloseable {
 
     private void consider(Job j, Instant now) {
         State st = states.compute(j.key(), (k, old) -> old != null && old.schedule.equals(j.schedule()) ? old : new State(j.schedule(), old));
-        SubscriptionSchedule sch = parse(j.schedule());
+        com.ash.drishtiplatform.framework.jobs.schedule.Schedule sch = parse(j.schedule());
         if (sch == null) {
             st.status = "invalid";
             st.error = "the refresh schedule '" + j.schedule() + "' is not one this server reads";
@@ -260,7 +281,7 @@ public final class DatasetRefresher implements AutoCloseable {
             }
             return;
         }
-        if (sch.isAfterLoad()) {
+        if (sch.afterLoad()) {
             return;
         }
         if (st.nextRun == null) {
@@ -277,14 +298,14 @@ public final class DatasetRefresher implements AutoCloseable {
         return dates.current();
     }
 
-    private Instant next(SubscriptionSchedule sch, Instant after) {
+    private Instant next(com.ash.drishtiplatform.framework.jobs.schedule.Schedule sch, Instant after) {
         ZonedDateTime n = sch.next(after.atZone(dates.zone()), dates.zone(), dates.calendar());
         return n == null ? null : n.toInstant();
     }
 
     // ---- running -----------------------------------------------------------------------------------------------------
 
-    private void start(Job j, State st, SubscriptionSchedule sch, String trigger, LocalDate date) {
+    private void start(Job j, State st, com.ash.drishtiplatform.framework.jobs.schedule.Schedule sch, String trigger, LocalDate date) {
         if (!st.running.compareAndSet(false, true)) {
             return;
         }
@@ -515,8 +536,8 @@ public final class DatasetRefresher implements AutoCloseable {
         }
         for (LoadedDataset ds : published.get()) {
             for (Job j : jobs(ds)) {
-                SubscriptionSchedule sch = parse(j.schedule());
-                if (sch == null || !sch.isAfterLoad() || sch.loadKind() != null && !sch.loadKind().equalsIgnoreCase(kind)) {
+                com.ash.drishtiplatform.framework.jobs.schedule.Schedule sch = parse(j.schedule());
+                if (sch == null || !sch.afterLoad() || sch.loadKind() != null && !sch.loadKind().equalsIgnoreCase(kind)) {
                     continue;
                 }
                 Set<String> kinds = new java.util.HashSet<>();
@@ -548,7 +569,13 @@ public final class DatasetRefresher implements AutoCloseable {
      * a refresh after each run before; one running and one waiting now, whatever the signals.
      */
     private void afterLoad(Job j, State st, String trigger) {
-        ticker.schedule(() -> {
+        JobService timer = jobs;
+        if (timer == null) {
+            LOG.warn("dataset refresh: no scheduler on this node, so the after-load refresh of {} does not run", j.key());
+            st.waiting.set(false);
+            return;
+        }
+        timer.later(props.loadDelay(), "bi-refresh-" + j.key(), () -> {
             if (!st.running.compareAndSet(false, true)) {
                 afterLoad(j, st, trigger);                     // the running one ends first; this one keeps waiting
                 return;
@@ -573,7 +600,7 @@ public final class DatasetRefresher implements AutoCloseable {
                     st.running.set(false);
                 }
             });
-        }, props.loadDelay().toMillis(), TimeUnit.MILLISECONDS);
+        });
     }
 
     // ---- what the page shows -----------------------------------------------------------------------------------------
@@ -627,7 +654,10 @@ public final class DatasetRefresher implements AutoCloseable {
      */
     @Override
     public void close() {
-        ticker.shutdownNow();
+        JobService j = jobs;
+        if (j != null) {
+            j.remove(JOB);
+        }
         long until = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(10);
         for (Thread t : List.copyOf(runs)) {
             long left = until - System.nanoTime();

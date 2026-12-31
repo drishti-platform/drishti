@@ -5,8 +5,6 @@
 capabilities/drishti-cap-analytics-host/src/main/java/com/ash/drishtiplatform/framework/server/analytics/host/mq/StandingQueryRegistry.java : Thread.sleep x1
 capabilities/drishti-cap-analytics-host/src/main/java/com/ash/drishtiplatform/framework/server/analytics/host/mq/StandingQueryRegistry.java : fixed rate or delay x1
 capabilities/drishti-cap-analytics-host/src/main/java/com/ash/drishtiplatform/framework/server/analytics/host/mq/StandingQueryRegistry.java : scheduled executor x1
-capabilities/drishti-cap-analytics-host/src/main/java/com/ash/drishtiplatform/framework/server/analytics/host/query/DatasetRefresher.java : fixed rate or delay x1
-capabilities/drishti-cap-analytics-host/src/main/java/com/ash/drishtiplatform/framework/server/analytics/host/query/DatasetRefresher.java : scheduled executor x1
 capabilities/drishti-cap-analytics-host/src/main/java/com/ash/drishtiplatform/framework/server/analytics/host/query/DuckDbEngine.java : scheduled executor x1
 capabilities/drishti-cap-analytics-host/src/main/java/com/ash/drishtiplatform/framework/server/analytics/host/query/GenerationBus.java : Thread.sleep x1
 capabilities/drishti-cap-analytics-host/src/main/java/com/ash/drishtiplatform/framework/server/analytics/host/query/LiveFeed.java : fixed rate or delay x2

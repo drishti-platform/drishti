@@ -82,6 +82,24 @@ class AppAdd(unittest.TestCase):
         with self.assertRaises(genui_promote.PromoteError):
             genui_promote.app_add(self.write(export()), self.root / "nowhere")
 
+    def test_the_kernel_target_replaces_the_cores_folder_whole_and_leaves_the_build_documents_beside_it(self):
+        kernel = self.root / "kernel-apps"
+        (kernel / "limit-review" / "pages").mkdir(parents=True)
+        (kernel / "limit-review" / "pages" / "old.sutra.yaml").write_text("old", encoding="utf-8")
+        (kernel / "limit-review.brief.yaml").write_text("brief: 3\n", encoding="utf-8")
+        out = genui_promote.app_add_kernel(self.write(export()), kernel)
+        self.assertIn("the core serves it", out)
+        self.assertTrue((kernel / "limit-review" / "app.lock").is_file())
+        self.assertFalse((kernel / "limit-review" / "pages" / "old.sutra.yaml").exists(), "the folder is replaced whole")
+        self.assertTrue((kernel / "limit-review.brief.yaml").is_file(), "the build documents beside the folder stay")
+        with self.assertRaises(genui_promote.PromoteError):
+            genui_promote.app_add_kernel(self.write(export()), self.root / "nowhere")
+
+    def test_one_target_is_named(self):
+        import types
+        for a in (types.SimpleNamespace(export="x", module=None, kernel=None), types.SimpleNamespace(export="x", module="m", kernel="k")):
+            self.assertEqual(genui_promote.cmd_app_add(None, a, []), 1)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,9 @@
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved.
+# Proprietary and confidential: see the LICENSE file at the root of this repository.
+scenario: pause sends the job and the reason
+about: "A6: the drawer's form sends kernel.jobs.pause with the job the drawer holds and the reason typed."
+steps:
+- as: admin
+- open: jobs
+- submit: {panel: job-act, values: {job: host/sample, what: pause, reason: checked by hand}}
+- expect: {outcome: sent, dryRun: true, confirmation: asked}

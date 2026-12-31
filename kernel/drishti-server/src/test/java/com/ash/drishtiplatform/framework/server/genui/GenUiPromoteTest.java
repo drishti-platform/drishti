@@ -338,6 +338,54 @@ class GenUiPromoteTest {
     }
 
     @Test
+    void theCoresRowNamesItsApplicationsFolderItselfAndIsJudgedAsAModulesIs() throws Exception {
+        String n = name();
+        GenUiApps.Version v = approved(n);
+        Map<String, String> folder = promotion().export(BEN, n, v.hash());
+        Path core = modules.resolve("kernel-apps-" + n);
+        for (Map.Entry<String, String> e : folder.entrySet()) {
+            if (!e.getKey().equals("app.lock")) {                       // first without its lock: refused in words, never served
+                Path f = core.resolve(n).resolve(e.getKey());
+                Files.createDirectories(f.getParent());
+                Files.writeString(f, e.getValue(), StandardCharsets.UTF_8);
+            }
+        }
+        assertThat(GenUiConfiguration.kernelAppNames(core)).containsExactly(n);
+        shipped.add(new GenUiPromoted.Shipped(com.ash.drishtiplatform.framework.registry.ModuleManifest.CORE, core, GenUiConfiguration.kernelAppNames(core)));
+        modulesOpen.add(com.ash.drishtiplatform.framework.registry.ModuleManifest.CORE);
+        snapshot.incrementAndGet();
+        assertThat(promoted().now().refused()).singleElement().satisfies(r -> assertThat(r.reasons()).anyMatch(x -> x.contains("it has no app.lock")));
+        Files.writeString(core.resolve(n).resolve("app.lock"), folder.get("app.lock"), StandardCharsets.UTF_8);
+        snapshot.incrementAndGet();
+        GenUiPromoted p = promoted();
+        assertThat(p.now().refused()).isEmpty();
+        assertThat(p.app(n).orElseThrow().toMap()).containsEntry("source", "module core");
+        assertThat(p.open(REX, n)).isPresent();
+        installedPins.put("limits.propose", Map.of("module", "banking", "contract", "c2-changed"));
+        assertThat(p.now().refused()).as("a stale lock").singleElement()
+                .satisfies(r -> assertThat(r.reasons()).anyMatch(x -> x.contains("limits.propose changed since the review")));
+        installedPins.put("limits.propose", Map.of("module", "banking", "contract", "c2"));
+        install("acme", n, folder);
+        GenUiPromoted.State both = promoted().now();
+        assertThat(both.apps()).as("a module shipping the core's name: both refused").doesNotContainKey(n);
+        assertThat(both.refused()).hasSize(2).allSatisfy(r -> assertThat(r.reasons().get(0)).contains("each ship an application named " + n));
+    }
+
+    @Test
+    void theCoresApplicationsFolderIsAnAbsoluteSettingAndItsNamesAreItsApplicationFolders() throws Exception {
+        assertThat(GenUiConfiguration.kernelAppsDir(null)).isNull();
+        assertThat(GenUiConfiguration.kernelAppsDir(" ")).isNull();
+        assertThat(GenUiConfiguration.kernelAppsDir("kernel/apps")).as("never the folder the process starts in").isNull();
+        Path dir = modules.resolve("kernel-apps-names");
+        Files.createDirectories(dir.resolve("jobs"));
+        Files.createDirectories(dir.resolve("Bad_Name"));
+        Files.writeString(dir.resolve("jobs.brief.yaml"), "brief: 3\n");
+        assertThat(GenUiConfiguration.kernelAppsDir(dir.toString())).isEqualTo(dir.normalize());
+        assertThat(GenUiConfiguration.kernelAppNames(dir)).containsExactly("jobs");
+        assertThat(GenUiConfiguration.kernelAppNames(dir.resolve("absent"))).isEmpty();
+    }
+
+    @Test
     void aFolderTheModuleNamesButDoesNotHoldIsRefused() {
         shipped.add(new GenUiPromoted.Shipped("acme", modules.resolve("acme"), List.of("ghost-app")));
         assertThat(promoted().now().refused()).singleElement().satisfies(r -> assertThat(r.reasons()).anyMatch(s -> s.contains("is not in the module")));

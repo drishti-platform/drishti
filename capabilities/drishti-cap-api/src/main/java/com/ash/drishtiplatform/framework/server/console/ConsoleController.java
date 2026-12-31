@@ -231,7 +231,7 @@ public class ConsoleController {
      */
     static final List<String> ADMIN_PAGES = List.of("users", "roles", "packs", "commands", "tokens", "access", "connectors", "artifacts", "loads",
             "lakes", "collab", "embedding", "bi", "audit", "net", "edits", "compute", "engines", "health", "caches", "capacity", "scopes", "data-out",
-            "configuration", "bindings", "white-label");
+            "configuration", "bindings", "white-label", "jobs");
 
     /** What the pages ask as "may this person ...": the powers the server enforces, as decisions (step S4). */
     List<String> grants(Principal p) {

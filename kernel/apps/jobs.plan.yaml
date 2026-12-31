@@ -1,0 +1,19 @@
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved.
+# Proprietary and confidential: see the LICENSE file at the root of this repository.
+# The frozen plan (app-plan: 1) of Jobs, written from jobs.brief.yaml. `brief` is that brief's digest.
+app-plan: 1
+brief: sha256:223f40a006859ec437a04be8104ac251613cb4a97911a0b2a57fbdf2d9101df7
+contracts:
+  reads: [kernel.jobs, kernel.job-runs]
+  actions: [kernel.jobs.run, kernel.jobs.pause, kernel.jobs.resume, kernel.jobs.skip-next, kernel.job-runs.cancel]
+app: jobs.app.yaml
+pages:
+  jobs:
+    archetype: list-detail@1
+    layer: core
+    reads: [kernel.jobs, kernel.job-runs]
+    actions: [kernel.jobs.run, kernel.jobs.pause, kernel.jobs.resume, kernel.jobs.skip-next, kernel.job-runs.cancel]
+    state: {reads: [job], writes: [job]}
+    overlays: [job]
+    covers: [A1, A2, A3, A4, A5, A6, A7, A8]
+    writer: page

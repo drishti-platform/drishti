@@ -1,0 +1,33 @@
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved.
+# Proprietary and confidential: see the LICENSE file at the root of this repository.
+# The application brief (brief: 3) of Jobs, the core's page of this server's scheduled jobs. Names and words only.
+brief: 3
+app: jobs
+purpose: "Administrators see every scheduled job of this server grouped by module, open one job to see its runs and how long they took, and run, pause, resume or skip it, or cancel a run in flight."
+readers:
+- {role: admin, does: "everything in this application"}
+pages:
+- id: jobs
+  title: Jobs
+  archetype: list-detail
+  intents: [table-grouped-by-module, module-health-header, search, filter-state, row-opens-drawer, drawer-job-fields, drawer-last-runs, drawer-duration-trend, run-now, pause, resume, skip-next, cancel-running-run]
+  notes: "Layout A: one table of the jobs grouped by module, each group headed by its module's health line; a row opens a drawer with the job's fields, its last runs (trigger, scheduled for, state, seconds, words) and a trend of their seconds."
+states:
+- {id: job, type: string, for: "the job whose drawer is open"}
+data:
+- {use: kernel.jobs, for: "the table, its groups and the drawer's fields"}
+- {use: kernel.job-runs, for: "the drawer's last runs and the trend, filtered to the job (action = the job's id)"}
+actions: [kernel.jobs.run, kernel.jobs.pause, kernel.jobs.resume, kernel.jobs.skip-next, kernel.job-runs.cancel]
+acceptance:
+- {id: A1, text: "An administrator sees every job of this server in one table, grouped by module, each group headed by that module's health line."}
+- {id: A2, text: "An administrator narrows the table by a word of the job's id, title or module, and by state (active, paused, not active)."}
+- {id: A3, text: "Clicking a job opens a drawer with its schedule in words, its state and why, its next fire, its last run and its health."}
+- {id: A4, text: "The drawer lists the job's last runs with what started each, the fire it was for, its state, its seconds and its words."}
+- {id: A5, text: "The drawer draws a trend of the seconds of the job's last runs."}
+- {id: A6, text: "Run now, pause, resume and skip next each ask for confirmation, name the job, and take an optional reason."}
+- {id: A7, text: "A run in flight can be cancelled from the drawer after confirmation; an ended run offers no cancel."}
+- {id: A8, text: "A refused Run now (the job is off, or another node runs it) is said in the server's words, not as started."}
+findings:
+- "The page lists this server's jobs only; a cluster-wide view is not in this release."
+- "A job that fires more often than every 5 minutes journals only changes of state, so its drawer shows few runs."
+- "Cancel takes no reason here: the published cancel has none."

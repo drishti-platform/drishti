@@ -20,6 +20,8 @@ COPY config/engines/ config/engines/
 COPY config/lakes/ config/lakes/
 COPY config/modules/ config/modules/
 COPY config/store/ config/store/
+# the core's own applications (drishti.genui.kernel-apps.dir, <home>/kernel/apps): each folder whole, its build documents beside it left out
+COPY kernel/apps/jobs/ kernel/apps/jobs/
 COPY deploy/jvm/server-container.args /opt/drishti/lib/server.args
 # the server's temp base (<data dir>/tmp/server), made here so the JVM's temp folder exists from its first start
 RUN mkdir -p /opt/drishti/data/tmp/server && chown -R drishti /opt/drishti/data

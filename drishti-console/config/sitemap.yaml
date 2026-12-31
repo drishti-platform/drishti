@@ -163,6 +163,7 @@ menus:
           - { id: net, href: /admin/net, icon: diagram-3, label: Cluster, desc: "{product}*net: the servers acting as one, their packs and data, routing, access", match: /admin/net, requires: [admin, admin-page:net] }
           - { id: collab, href: /admin/collab, icon: chat-square-text, label: Collaboration, desc: "Moderation, legal holds, export, mail outbox, bridges", match: /admin/collab, requires: [admin, admin-page:collab, feature:collaboration] }
           - { id: embedding, href: /admin/embedding, icon: window-stack, label: Embedded views, desc: Host applications that show views in their own pages, match: /admin/embedding, requires: [admin, admin-page:embedding] }
+          - { id: jobs, href: /admin/jobs, icon: clock-history, label: Jobs, desc: "The scheduled jobs of this server by module: their runs and how long each took; run, pause, resume, skip, cancel", match: /admin/jobs, requires: [admin, admin-page:jobs, genui] }
           - { id: health, href: /admin/health, icon: heart-pulse, label: Health, desc: "Connectors, packs, live streams", match: /admin/health, requires: [admin, admin-page:health] }
           - { id: caches, href: /admin/caches, icon: hdd-stack, label: Caches, desc: "What each cache holds; purge", match: "", requires: [admin, admin-page:caches] }
           - { id: hot-memory, href: /admin/caches/hot, icon: lightning-charge, label: Hot memory, desc: "The newest business dates kept ready: what is warm, the budget, the schedules", match: /admin/caches/hot, requires: [admin, admin-page:caches] }

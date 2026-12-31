@@ -99,10 +99,14 @@ public final class ContractUploads {
      */
     public interface ArchiveCheck {
         /** Checks none: every archive passes this hook. */
-        ArchiveCheck NONE = (file, ending) -> null;
+        ArchiveCheck NONE = (file, name) -> null;
 
-        /** Null when the stored file passes; else why not, too large ({@code ACT-413}) or not acceptable ({@code ACT-415}). */
-        Refusal check(Path file, String ending) throws IOException;
+        /**
+         * Null when the stored file passes; else why not, too large ({@code ACT-413}) or not acceptable ({@code ACT-415}). {@code file} is the
+         * stored part under its own name; {@code name} is the person's cleaned file name, whose ending says what kind of archive it is. A
+         * failure that is not a refusal (the check itself could not run) is thrown, and the upload fails as a server error.
+         */
+        Refusal check(Path file, String name) throws IOException;
 
         /** A refusal: too large (an archive past a cap) or not acceptable (an entry named as a path out of it), in the loaders' words. */
         record Refusal(boolean tooLarge, String words) {}
@@ -231,7 +235,7 @@ public final class ContractUploads {
                 throw new Refused("ACT-415", "the file is empty");
             }
             String hash = HexFormat.of().formatHex(sha.digest());
-            ArchiveCheck.Refusal f = archives.check(part, ending);
+            ArchiveCheck.Refusal f = archives.check(part, name);
             if (f != null) {
                 throw new Refused(f.tooLarge() ? "ACT-413" : "ACT-415", (f.tooLarge() ? "the file is refused: " : "this file is not accepted: ") + f.words());
             }

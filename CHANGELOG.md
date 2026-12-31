@@ -69,9 +69,10 @@
 - **Notices from Java modules.** A started Java module gets its own `Notices` (drishti-api `preview.Notices`) as a bean of its context, bound to
   its id: it raises only the kinds its manifest declares, by the rules of `notices:`.
 - **An archive hook at the upload door.** The door of an upload contract asks an archive check before a handle exists (`ACT-413` past a cap,
-  `ACT-415` for an entry named as a path out of the archive, nothing kept). The door defines no cap: the check is Drishti Lake's own public
-  archive check (the loaders' listing, name guard and `lake.archive.*` caps), used when the Lake on the class path carries it (0.11.3 and
-  later); with an older Lake no archive is refused by the hook.
+  `ACT-415` for corrupt data or an entry named as a path out of the archive, nothing kept). The door defines no cap: the check is Drishti
+  Lake's own public archive check (the loaders' listing, name guard and `lake.archive.*` caps; zip, xlsx, tar, tar.gz or tgz, tar.zip, gz and
+  zst), given the person's file name, used when the Lake on the class path carries it (0.11.3 and later); with an older Lake no archive is
+  refused by the hook. A failure Lake does not call a refusal is a server error, not the person's.
 
 ## 2.9.11.i15 (unreleased)
 

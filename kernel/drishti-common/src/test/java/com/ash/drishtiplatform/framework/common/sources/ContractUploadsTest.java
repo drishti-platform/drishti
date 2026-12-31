@@ -157,8 +157,8 @@ class ContractUploadsTest {
     @Test
     void theArchiveHookRefusesBeforeAHandleExistsAndKeepsNothing() throws Exception {
         java.util.List<String> asked = new java.util.ArrayList<>();
-        ContractUploads.ArchiveCheck check = (file, ending) -> {
-            asked.add(ending);
+        ContractUploads.ArchiveCheck check = (file, name) -> {
+            asked.add(name);
             String text = Files.readString(file, StandardCharsets.ISO_8859_1);
             return text.contains("BIG") ? new ContractUploads.ArchiveCheck.Refusal(true, "past lake.archive.max-ratio")
                     : text.contains("OUT") ? new ContractUploads.ArchiveCheck.Refusal(false, "an entry is named as a path out of the archive") : null;
@@ -170,7 +170,7 @@ class ContractUploadsTest {
                 .isInstanceOfSatisfying(ContractUploads.Refused.class, r -> assertThat(r.code()).isEqualTo("ACT-413")).hasMessageContaining("max-ratio");
         assertThatThrownBy(() -> a.store("ana", LOADS, "out.zip", new ByteArrayInputStream(out), 0, Duration.ofSeconds(5)))
                 .isInstanceOfSatisfying(ContractUploads.Refused.class, r -> assertThat(r.code()).isEqualTo("ACT-415")).hasMessageContaining("path out");
-        assertThat(asked).containsExactly(".zip", ".zip");
+        assertThat(asked).as("the person's file name, not the stored part's").containsExactly("big.zip", "out.zip");
         assertThat(files(base)).as("nothing kept, no handle").doesNotContain("BIG").doesNotContain("OUT");
         assertThat(a.store("ana", LOADS, "fine.zip", new ByteArrayInputStream(new byte[] {'P', 'K', 3, 4, 1}), 0, Duration.ofSeconds(5)).handle()).startsWith("u-");
     }

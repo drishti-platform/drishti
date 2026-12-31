@@ -137,10 +137,13 @@ public final class SandboxReads {
             keep(version, s);
             mine.complete(s);
             return s;
-        } catch (RuntimeException | Error ex) {
+        } catch (RuntimeException ex) {
             mine.completeExceptionally(ex);
             throw ex;
         } finally {
+            if (!mine.isDone()) {                   // an Error on the way: the readers waiting on this staging are not left hanging
+                mine.completeExceptionally(new IllegalStateException("the staged read of " + table + " did not finish"));
+            }
             synchronized (this) {
                 staging.remove(version);
             }

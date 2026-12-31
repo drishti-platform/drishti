@@ -49,7 +49,7 @@ modules/<id>/
 ```
 
 A module that has a part the kernel defines (`engines/`, `feeds/`, `reports/`, `blotters/`, `mappings/`, `elements/`, `settings/`, `tokens/`,
-`i18n/`, `NOTICES/`, `dataload.yaml`) may carry it, with the kernel's meaning. These are forbidden: `calc/`, `genui/`, `guides/`,
+`i18n/`, `examples/`, `NOTICES/`, `dataload.yaml`) may carry it, with the kernel's meaning. These are forbidden: `calc/`, `genui/`, `guides/`,
 `connectors/`, `content.yaml`, `dmod/`, a committed `lib/`, and any tracked `*.jar`, `__pycache__` or `target/`. A module that provides no
 kinds may leave out `packs/`, `data/testdata/`, `lakes/` and `tables/`.
 
@@ -97,6 +97,18 @@ tools:                          # GenUI and MCP tool suggestions
 - **COMMANDS.** `README.md` and `docs/GUIDE.md` each have a heading exactly `## COMMANDS`; the generated tables sit between
   `<!-- commands:begin ... -->` and `<!-- commands:end -->`, written from `functions.yaml`. Text outside the markers is yours.
 - A Python module ships engines. Its `calc:` rows come from `python/<pkg>/functions.py` (`FUNCTIONS`, `EXAMPLES`, `WORKED`) when it has one; no module of this repository carries calc functions in Python today.
+
+## 4a. Acceptance proofs and doors
+
+`module.yaml` ends with `acceptance.proofs`: one proof per kind of `provides.kinds`, which `drishti.py doctor --acceptance` asks: `{kind: <kind>, query: search <WORD>}`
+(a kind its store indexes for search), `{kind: <kind>, data: true}` (stored, not indexed: its DATA count) or `{kind: <kind>, computed: "<why>"}` (no store holds it).
+The generators write them from the pack (`tools/modlib.py`); `tools/test_acceptance_proofs.py` fails a kind without one. A route of `console/plugin.yaml`
+that is a playground declares `playground: <MEASURE>` (or a list), opened by `PLAY <MEASURE>`. `tools/conformance.py --doors` opens every door of each module on a
+running kit stack.
+
+Every link of a page Help shows (the manifest's `docs.readme`, `docs.guides`, `docs.tutorials` and the pages of `docs.help`) names a file of the
+module's own package, a picture in `docs/img/` for instance, or a Help address `/help/<slug>`: Help serves the guides from the package, so a link to a
+repository file outside the module is a dead link there. `tools/conformance.py` refuses a module with such a link before it builds it.
 
 ## 5. Java modules
 

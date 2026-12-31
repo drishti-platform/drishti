@@ -19,6 +19,7 @@
 
 - **`DRISHTI_MODULES_HOME` works on its own.** `tools/drishti.py` uses it, also for a folder outside the checkout, and gives the command groups of its modules; it says so in one `[NOTE]` line. Beside another folder variable naming a folder outside the checkout (an old `setx`) it is ignored with them, as before.
 - **A test run over an incomplete environment is refused.** The console and tools tests check, before they start, the inputs the selected tests read (server jar, module packages, the API, Rachana, engines and tools checkouts, the Maven repository, the test interpreter) and end with exit code 4 and one `lane-env: MISSING <item>: ...` line each. `DRISHTI_TESTENV=skip-missing` leaves those tests out instead.
+- **The API reference's build hint names the right reactor**: a module of the drishti-api checkout is built there, and `tools/api_docs.py build --maven` does so.
 
 ## 2.9.11.i14 (2026-12-30; tag `v2.9.11.i_14`)
 

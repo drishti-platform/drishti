@@ -19,6 +19,8 @@ import sys
 import unittest
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import api_docs  # noqa: E402
 
@@ -73,11 +75,22 @@ class K:
         src = '"""m."""\n__all__ = ["ok"]\ndef ok() -> None:\n    """Fine."""\ndef handler(a):\n    pass\n'
         self.assertEqual(api_docs.python_problems(src, "m"), [])
 
+    @pytest.mark.needs_api
+    @pytest.mark.needs_engines
     def test_every_python_surface_is_documented(self):
         self.assertEqual(api_docs.check_python(api_docs.config()), [])
 
 
 class Config(unittest.TestCase):
+    def test_the_build_hint_names_the_reactor_that_holds_the_module(self):
+        self.assertEqual(api_docs.maven_hint("drishti-compute"), "./mvnw -o -P api-docs -pl :drishti-compute -am process-classes")
+
+    @pytest.mark.needs_api
+    def test_the_build_hint_of_an_api_module_runs_in_the_api_checkout(self):
+        self.assertEqual(api_docs.maven_hint("drishti-api"),
+                         f"(cd {api_docs.module_dir('drishti-api').parent} && ./mvnw -o -P api-docs -pl :drishti-api -am process-classes)")
+
+    @pytest.mark.needs_api
     def test_every_java_module_documents_itself_in_its_pom(self):
         for m in api_docs.config()["java"]:
             pom = (api_docs.module_dir(m["module"]) / "pom.xml").read_text(encoding="utf-8")

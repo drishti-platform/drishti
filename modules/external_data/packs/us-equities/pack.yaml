@@ -136,6 +136,7 @@ connectors:
     enabled: ${DRISHTI_US_EQUITIES_PRICES_ENABLED:false}
     kinds: [price-history]
     settings:
+      may-be-empty: true            # nothing until the feed has run: healthy, and the snapshot answers
       lake: capitalmarket
       lake-tables: us-equities.price-history
       mode.price-history: effective

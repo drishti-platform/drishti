@@ -228,6 +228,13 @@ def _default_plugin(c: dict) -> str | None:
     return importlib.import_module("contracts").default_plugin(c)
 
 
+def _on_as_shipped(pack: str, conn: str) -> bool:
+    """Whether the pack's own connector ``conn`` ships enabled (``enabled: ${NAME:true}``, or no ``enabled`` at all)."""
+    manifest = PP.pack_dir(pack) / "pack.yaml"
+    c = ((_load(manifest.read_text(encoding="utf-8")) or {}).get("connectors") or {}).get(conn)
+    return isinstance(c, dict) and str(c.get("enabled", True)).lower().rstrip("}").endswith("true")
+
+
 def _table_path(c: dict) -> str:
     """The binding hint's lake table as a folder under the lake root (risk.scenario-pv → risk/scenario-pv)."""
     return ((c.get("binding-hint") or {}).get("lake-table") or c["kind"]).replace(".", "/", 1)
@@ -296,7 +303,8 @@ def retrieval_section(pack: str, items: list[dict]) -> list[str]:
                 lake = ", ".join(f"`data/testdata/{f}/`" for f in folders) + " → `lake demo` → connector " + \
                        ", ".join(f"`{x.get('connector')}`" for x in td[c["kind"]] if x.get("folder"))
                 if conn and conn not in {x.get("connector") for x in td[c["kind"]]}:
-                    lake += f"; live through connector `{conn}` (plugin `{_default_plugin(c)}`) when it is switched on (off as shipped)"
+                    shipped = "once its feed has run (on as shipped)" if _on_as_shipped(pack, conn) else "when it is switched on (off as shipped)"
+                    lake += f"; live through connector `{conn}` (plugin `{_default_plugin(c)}`) {shipped}"
             elif d and d.get("samples"):
                 lake = f"`{d['samples']}/` → `lake demo` → connector `{d.get('connector')}`"
             elif st.get("test-data"):

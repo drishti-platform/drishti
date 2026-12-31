@@ -94,6 +94,14 @@ def test_a_feed_store_reads_the_lake_its_feed_loads_and_only_that_store_leaves_t
         assert all(m["routes"][k] == store for k in kinds), f"{pack}: what the feed loaded is asked first"
 
 
+def test_a_feed_store_is_healthy_while_empty_and_only_the_news_one_is_on_as_shipped():
+    on = {"news-and-markets": "true", "us-equities": "false"}          # prices are internal use only: off until someone turns them on
+    for pack, (store, _lake, _feed) in FEED_STORES.items():
+        c = yaml.safe_load((pack_dir(pack) / "pack.yaml").read_text(encoding="utf-8"))["connectors"][store]
+        assert c["settings"]["may-be-empty"] is True, f"{store}: nothing is loaded until its feed has run"
+        assert str(c["enabled"]).endswith(":" + on[pack] + "}"), f"{store} enabled: {c['enabled']}"
+
+
 def test_nothing_else_shipped_points_at_them():
     places = [*ROOT.glob("config/connectors/*.yaml"), *ROOT.glob("config/engines/*.yaml"), ROOT / "config" / "dataload.yaml",
               *ROOT.glob("config/packs/**/*.yaml"), *ROOT.glob("modules/**/packs/**/*.yaml"), *ROOT.glob("kernel/drishti-server/src/main/resources/**/*.yaml"),

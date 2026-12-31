@@ -26,6 +26,7 @@ capabilities:
 settings:
 - lake
 - lake-tables
+- may-be-empty
 - lake-name
 - url
 - schema
@@ -104,6 +105,7 @@ scanning documents. The settings below are those of the delta connector's cache 
 |---|---|---|---|
 | `lake` | string |  | The lake this connector reads (config/lakes/<lake>.yaml, docs/guides/DATA_LAKE_GUIDE.md): root, storage, catalog, table folders, promoted columns and vectors come from its file; with lake set, root, domain, table.<kind> and layout.<kind>.* are refused here. Not set: the older form (those keys in this file, one warning) |
 | `lake-tables` | list |  | With lake: the lake file's entries this connector reads (trading.trade_endur), where a kind has several tables; not set: the one table of each kind |
+| `may-be-empty` | boolean | `false` | For a store over what a feed loads: while its folder on local disk is not there (nothing loaded yet) it is healthy ('empty: nothing loaded yet') and searches are not marked partial; false: a missing folder is reported as a fault |
 | `lake-name` | string |  | Written by the server from lake: (the lake's name, so what the connector says when it cannot reach its tables names the lake); not set by hand |
 | `url` | string |  | The database: jdbc:postgresql://host:port/database; from the lake file's database: block |
 | `schema` | string |  | The schema that holds the lake's tables, its log and its segment registry; from the lake file |

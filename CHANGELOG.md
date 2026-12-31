@@ -17,6 +17,13 @@
 
 ## 2.9.11.i15 (unreleased)
 
+- **`news-feed-store` is on by default.** It reads the lake only, never the web, and starts with nothing loaded: until
+  `feed run news-and-markets` has run it is healthy (`empty: nothing loaded yet`), searches are whole, and the committed snapshot
+  answers (`DRISHTI_NEWS_FEED_ENABLED=false` turns it off). A lake store can say the same of itself with `may-be-empty: true`;
+  `us-equities-price-store` does, and stays off.
+- **A feed over a list of tickers or names skips one that fails.** `feed run news-and-markets` and `feed run yahoo-prices` load the
+  rest, say which were skipped and why (also in the run ledger), and fail only when nothing could be fetched.
+
 - **The server no longer fetches news or quotes: the two Java connectors are removed.** The `news` and `yfinance` plugins (and the
   packs' connectors `news`, `yfinance` and `us-equities-prices`) are gone; headlines, quotes and prices are worked out only by the
   Python sources of the feeds (`tools/loaders/news/headlines.py`, `quotes.py`) and read from the lake by the packs' stores. What
@@ -31,8 +38,8 @@
 - **Quotes, headlines and prices are read from the lake the feed loads.** The news-and-markets pack has a second store,
   `news-feed-store`, over `newslake` (`news/news`, `news/quote`: what `feed run news-and-markets` loads), asked before `news-store`
   (the committed snapshot in the demo lake); the us-equities pack has `us-equities-price-store` over `capitalmarket`
-  (`us-equities/price-history`: what `feed run yahoo-prices` loads). Both are off as shipped (`DRISHTI_NEWS_FEED_ENABLED`,
-  `DRISHTI_US_EQUITIES_PRICES_ENABLED`). The two lake files hold the three tables. The settings of the Python sources (address,
+  (`us-equities/price-history`: what `feed run yahoo-prices` loads). `us-equities-price-store` is off as shipped
+  (`DRISHTI_US_EQUITIES_PRICES_ENABLED`); `news-feed-store` is on (below). The two lake files hold the three tables. The settings of the Python sources (address,
   edition, limits, other names, benchmark) moved from the packs' connector templates into the feed files: `options.news` and
   `options.quotes` of `config/feeds/news-and-markets.yaml`, `options.quotes` of `config/feeds/yahoo-prices.yaml`.
 

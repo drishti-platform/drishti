@@ -513,7 +513,7 @@ env:
   - { name: DRISHTI_FEED_FRED, by: packs, default: "false", sets: "fred-feed enabled", meaning: "The FRED feed on (needs FRED_API_KEY)" }
   - { name: FRED_API_KEY, by: packs, default: "", sets: "fred-feed api key", meaning: "The FRED API key (secret)" }
   - { name: DRISHTI_FRED_SERIES, by: packs, default: "DGS10,DFF", sets: "fred-feed series", meaning: "The FRED series read" }
-  - { name: DRISHTI_NEWS_FEED_ENABLED, by: packs, default: "false", sets: "news-feed-store enabled", meaning: "The news-and-markets pack's store over what its feed loaded (newslake), asked before the committed snapshot" }
+  - { name: DRISHTI_NEWS_FEED_ENABLED, by: packs, default: "true", sets: "news-feed-store enabled", meaning: "The news-and-markets pack's store over what its feed loaded (newslake; it reads the lake only, and is healthy while empty), asked before the committed snapshot" }
   - { name: DRISHTI_NEWS_URL, by: tools, default: "the public news service", sets: "options.news base-url of the news-and-markets feed", meaning: "Where the headlines source asks (a mirror)" }
   - { name: DRISHTI_YFINANCE_URL, by: tools, default: "the public quote service", sets: "options.quotes base-url of the news-and-markets and yahoo-prices feeds", meaning: "Where the quotes source asks (a mirror)" }
   - { name: DRISHTI_US_EQUITIES_PRICES_ENABLED, by: packs, default: "false", sets: "us-equities-price-store enabled", meaning: "The us-equities pack's store over the prices its feed loaded (internal use only)" }

@@ -2817,7 +2817,7 @@ $ python3 tools/drishti.py connector list
   fred-feed          file    feed      rate-fixing                                                  disabled        market_data
   macro-store        file    delta     economy,macro-indicator,economic-forecast +4                 running         world-economy
   market-store       file    delta     ir-curve,repo-curve,fx-spot +17                              running         market_data
-  news-feed-store    file    delta     news,quote                                                   disabled        news-and-markets
+  news-feed-store    file    delta     news,quote                                                   running         news-and-markets
   news-store         file    delta     news-topic,listed-company,news,quote                         running         news-and-markets
   nyfed-sofr-feed    file    feed      rate-fixing                                                  disabled        market_data
   reference-store    file    delta     counterparty,counterparty-group,issuer +7                    running         core
@@ -2825,7 +2825,7 @@ $ python3 tools/drishti.py connector list
   ...
 ```
 
-(A few rows of a stock install after `lake demo`; the feeds and `news-feed-store` ship disabled.) The `origin` is `file` (a file in the folder), `pack` (a
+(A few rows of a stock install after `lake demo`; the feeds ship disabled.) The `origin` is `file` (a file in the folder), `pack` (a
 pack's template that has no file yet) or `application` (the deprecated `drishti.sources.connectors` of the server's own configuration, then flagged
 `deprecated` under the table).
 

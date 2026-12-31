@@ -123,7 +123,7 @@ From a running server: `drishti.py dataload status` (waiting files, failures wit
 
 **What it writes.** Lake `newslake`; symbolic table names `news/quote`, `news/news`. The data contract of every field: [the news-and-markets contract page](../../contracts/packs/news-and-markets.md). The day's files are `<data>/datafeeds/news-and-markets/<date>/<table>.<date>.jsonl.gz` with a `manifest.json` (licence, SHA-256 and row count of each file). Settings, datasets and options: [`config/feeds/news-and-markets.md`](../../../config/feeds/news-and-markets.md) (generated from `config/feeds/news-and-markets.yaml`).
 
-**Input and date rules.** Nothing to prepare. The run captures 20 quotes (with a year of daily bars) and 71 news items (headlines per company and per topic) and writes `quote` and `news`. A name or ticker outside the pack's lists is **not held** until you add it to the feed's scope (`feed run news-and-markets -- --scope TSLA,NEWS-Bitcoin`). The pack's `news-feed-store` reads what the feed loaded once you turn it on (`DRISHTI_NEWS_FEED_ENABLED=true`); until then the committed snapshot answers. **Internal only**: Yahoo's terms forbid redistribution and the headlines belong to their publishers.
+**Input and date rules.** Nothing to prepare. The run captures 20 quotes (with a year of daily bars) and 71 news items (headlines per company and per topic) and writes `quote` and `news`. A name or ticker outside the pack's lists is **not held** until you add it to the feed's scope (`feed run news-and-markets -- --scope TSLA,NEWS-Bitcoin`). The pack's `news-feed-store` (on as shipped; it reads the lake only) answers with what the feed loaded; until the feed has run the committed snapshot answers. **Internal only**: Yahoo's terms forbid redistribution and the headlines belong to their publishers.
 
 **A real example** (a `quote` row of the committed demo snapshot (real Yahoo data, internal use); the first row of the file, long values cut):
 
@@ -138,7 +138,7 @@ From a running server: `drishti.py dataload status` (waiting files, failures wit
 | You see | It means | Do this |
 |---|---|---|
 | no quotes in the output | the web refused or timed out (the closing `health quote: down (…)` line says why) | run again later; behind a proxy set `proxy` under `options.quotes` and `options.news`, or name a mirror in `DRISHTI_YFINANCE_URL` and `DRISHTI_NEWS_URL` |
-| a page says a quote or headlines are *not held* | the name or ticker is outside the feed's list, or `news-feed-store` is off | add it to the feed's scope and run the feed; set `DRISHTI_NEWS_FEED_ENABLED=true` |
+| a page says a quote or headlines are *not held* | the name or ticker is outside the feed's list, or the feed has not run | add it to the feed's scope and run the feed (`news-feed-store` is on as shipped; a site that set `DRISHTI_NEWS_FEED_ENABLED=false` removes it) |
 | *no server jar in .../lib* or *Unbuilt* | the load needs the server jar | `python3.13 tools/drishti.py build jar` |
 | HTTP 429, 5xx or a timeout in the log | the source is rate limiting or down | nothing: it retries after 2, 4, 8 s; run again later (it resumes from its cache) |
 | *refused: ... committed folder ... may not be redistributed* | internal-only data headed into the repository | leave the default (the data folder); `--internal-ok` only with `--snapshot`, for an internal demo |

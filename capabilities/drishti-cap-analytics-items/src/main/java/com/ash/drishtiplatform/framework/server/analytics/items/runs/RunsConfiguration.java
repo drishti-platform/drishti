@@ -151,7 +151,8 @@ public class RunsConfiguration {
     @Bean(destroyMethod = "close")
     RunSchedules runSchedules(RunService runs, RunSources sources, ObjectProvider<HikariDataSource> identity, ObjectProvider<Principals> principals,
             ObjectProvider<com.ash.drishtiplatform.framework.engine.time.BusinessDates> dates, Environment env,
-            ObjectProvider<com.ash.drishtiplatform.framework.identity.content.ContentStore> contentStore) {
+            ObjectProvider<com.ash.drishtiplatform.framework.identity.content.ContentStore> contentStore,
+            ObjectProvider<com.ash.drishtiplatform.framework.jobs.JobService> jobs) {
         HikariDataSource ds = identity.getIfAvailable();
         com.ash.drishtiplatform.framework.identity.content.ContentStore content = content(env, contentStore);
         Principals who = principals.getIfAvailable();
@@ -159,7 +160,7 @@ public class RunsConfiguration {
         RunSchedules s = new RunSchedules(runs, content != null ? new ContentRunRecords.Schedules(content) : ds == null ? new RunSchedules.Memory() : new RunSchedules.Jdbc(ds),
                 r -> who == null ? Optional.empty() : sources.replay(r, who.of(r.runner())), d == null ? null : d.zone(),
                 d == null ? com.ash.drishtiplatform.rachana.el.BusinessCalendar.of("WEEKENDS") : d.calendar(), Clock.systemUTC());
-        s.start(java.time.Duration.ofSeconds(30));
+        s.start(jobs.getIfAvailable(), java.time.Duration.ofSeconds(30));
         return s;
     }
 

@@ -13,5 +13,5 @@ mk-g10=2
 mk-g11=11
 mk-g12=8
 mk-g13=0
-mk-g14=147
+mk-g14=146
 sutra-doc=0

@@ -45,11 +45,11 @@ def python_on(client):
     client.app.state.python_functions = B.Functions()
 
 
-def test_wasm_unsafe_eval_is_served_on_exactly_the_two_workers(client, python_on):
-    assert A.WASM_WORKERS == ("/static/js/drishti_calc-worker.js", A.PYTHON_WORKER)
+def test_wasm_unsafe_eval_is_served_on_exactly_the_three_workers(client, python_on):
+    assert A.WASM_WORKERS == ("/static/js/drishti_calc-worker.js", A.PYTHON_WORKER, A.ANALYTICS_WORKER)
     assert A.PYTHON_WORKER.endswith("/elements/drishti-python/drishti_python-worker.js") and A.PYTHON_WORKER.startswith("/static/vendor/drishti-elements/")
     want = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src testserver/static/ testserver/pyodide/"
-    for path in A.WASM_WORKERS:
+    for path in (A.WORKER, A.PYTHON_WORKER):          # the analytics worker's own form of the policy: tests/test_browser_analytics.py
         assert client.get(path).headers["content-security-policy"] == want, path
     for path in ("/t", "/static/js/drishti_calc.js", "/static/vendor/drishti-elements/5.1.0/elements/drishti-kernel/drishti_kernel.js", A.PLAYGROUND_FRAME,
                  "/api/elements/python", "/bi", "/static/vendor/drishti-elements/5.1.0/elements/drishti-python/drishti_python.js"):

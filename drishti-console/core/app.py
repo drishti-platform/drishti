@@ -103,12 +103,21 @@ PLAYGROUND_CSP = ("default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval';
 WORKER_CSP = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src {connect}"
 _HOST = re.compile(r"^[A-Za-z0-9.\-]+(:\d{1,5})?$|^\[[0-9A-Fa-f:.]+\](:\d{1,5})?$")
 WORKER = "/static/js/drishti_calc-worker.js"
-# The Python runner of Drishti Elements (drishti-python, preview; core/browser_python.py): the second and last response with the worker policy above,
+# The Python runner of Drishti Elements (drishti-python, preview; core/browser_python.py): the second response with the worker policy above,
 # the same policy as Calc's (one runtime, one pin, one policy shape). Off unless elements.python.enabled: then this address answers 404.
 PYTHON_WORKER = _elements_pin.URL + "/elements/drishti-python/drishti_python-worker.js"   # routes/browser_python_routes.py names the same path
-WASM_WORKERS = (WORKER, PYTHON_WORKER)     # every response that may compile WebAssembly; a guard test checks no other path gets the exception
 PYODIDE = "/pyodide/"
-# Wave B (ARCHITECTURE.md §28 P3): no BI page loads WebAssembly any more (Perspective and DuckDB-Wasm are gone); only Calc's worker above may compile it.
+# The analytics worker of Drishti Elements (drishti-analytics, preview; core/browser_analytics.py): the third and last response with the worker
+# policy above, in its second form.
+# It runs our code and signed WebAssembly files without imports, never a person's code (no message carries code), so besides the static files
+# it may reach the desktop routes, and only those (DESKTOP: the server's grants, forwarded under the person's session); no other /api route.
+# Off unless elements.analytics.enabled: then this address answers 404.
+ANALYTICS_WORKER = _elements_pin.URL + "/elements/drishti-analytics/drishti_analytics-worker.js"   # core/browser_analytics.py WORKER_PATH
+DESKTOP = "/api/v1/desktop/"
+#: every response that may compile WebAssembly, with the one path past /static/ each may fetch; a guard test holds no other path gets the exception
+WORKER_REACH = {WORKER: PYODIDE, PYTHON_WORKER: PYODIDE, ANALYTICS_WORKER: DESKTOP}
+WASM_WORKERS = tuple(WORKER_REACH)
+# Wave B (ARCHITECTURE.md §28 P3): no BI page loads WebAssembly any more (Perspective and DuckDB-Wasm are gone); only the three workers above may compile it.
 EMBED = "/embed/"                           # embedded views for other web applications: off unless embed.enabled (routes/embed_v2_routes.py)
 
 
@@ -300,13 +309,14 @@ class AuthGate(BaseHTTPMiddleware):
         return response
 
 
-def worker_csp(host: str, base: str = "") -> str:
-    """The worker's policy for the host the browser used (``base``: the console's URL sub-path, core/base_path.py). A host that is not plainly
-    a host (nothing to trust in a header) gets 'none': Calc then cannot start, which is the safe failure."""
+def worker_csp(host: str, base: str = "", reach: str = PYODIDE) -> str:
+    """The worker's policy for the host the browser used (``base``: the console's URL sub-path, core/base_path.py; ``reach``: the one path besides
+    /static/ the worker may fetch, WORKER_REACH). A host that is not plainly a host (nothing to trust in a header) gets 'none': the worker then
+    cannot start, which is the safe failure."""
     host = (host or "").strip()
     if not _HOST.match(host):
         return WORKER_CSP.format(connect="'none'")
-    return WORKER_CSP.format(connect=f"{host}{base}/static/ {host}{base}{PYODIDE}")
+    return WORKER_CSP.format(connect=f"{host}{base}/static/ {host}{base}{reach}")
 
 
 class AppEngines:
@@ -338,13 +348,15 @@ class AppEngines:
 class SecurityHeaders(BaseHTTPMiddleware):
     async def dispatch(self, request, call_next):
         path = request.url.path
-        if path == PYTHON_WORKER and not getattr(request.app.state, "python_enabled", False):
+        if path == PYTHON_WORKER and not getattr(request.app.state, "python_enabled", False) or \
+                path == ANALYTICS_WORKER and not getattr(request.app.state, "analytics_enabled", False):
             return PlainTextResponse("Not found", status_code=404, headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
         response = await call_next(request)
         from core import sandbox_edge
 
-        if path in WASM_WORKERS:
-            policy = worker_csp(request.headers.get("host", ""), _base_path.of(request))
+        reach = WORKER_REACH.get(path)
+        if reach:
+            policy = worker_csp(request.headers.get("host", ""), _base_path.of(request), reach)
         elif path == PLAYGROUND_FRAME:
             policy = PLAYGROUND_CSP
         else:
@@ -783,6 +795,13 @@ def create_app(settings: Settings) -> FastAPI:
     for d in _plugin_dirs.static_dirs():                     # each module's static files, at the same /static/... paths (gated by module)
         static.all_directories.append(d)
     app.state.static = static
+    from core import browser_analytics as _browser_analytics
+    from routes import browser_analytics_routes
+
+    app.state.analytics_enabled = _browser_analytics.enabled(settings)   # browser analytics for previews (drishti-analytics): off as shipped
+    app.state.analytics_kernel = _browser_analytics.Kernel()
+    app.state.analytics_files = _browser_analytics.Files()
+    app.include_router(browser_analytics_routes.router)
 
     from core import browser_python as _browser_python
     from routes import browser_python_routes

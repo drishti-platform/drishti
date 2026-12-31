@@ -3218,8 +3218,11 @@ The value travels only in the body of the confirmed submit answer, as the top-le
 `shown-once`). The server keeps nothing: a lost answer (a dropped connection, a retry; a second submit is `ACT-410`) means the value was never
 seen, and the person revokes that token and makes another. A handler or site policy that would make such an action wait for approval refuses
 it (`ACT-503`) before it runs. Every answer of `POST /genui/actions/{id}/confirm` and `POST /genui/actions/{id}` carries
-`Cache-Control: no-store` and `Pragma: no-cache`. The host takes `once` out of the answer before the page sees it and shows it in its own
-dialog; a page never reads it. Input names of action contracts are snake_case (`^[a-z][a-z0-9_]{0,31}$`). A Java module raises its declared notices through its own `preview.Notices` (a bean of its context,
+`Cache-Control: no-store` and `Pragma: no-cache`. The console forwards both as the person at `POST /api/genui/actions/{id}/confirm` and
+`POST /api/genui/actions/{id}`, with the same headers, the server's status and words, and no second try. The console's host script takes
+`once` out of the answer before the page sees it. It shows the value in its own dialog: the label, the value in a read-only field, Copy, and
+"Copy it now: you won't see it again." Close, Escape or leaving the page clears the value and removes the dialog. Nothing is logged or
+stored, and a page never reads the value. Input names of action contracts are snake_case (`^[a-z][a-z0-9_]{0,31}$`). A Java module raises its declared notices through its own `preview.Notices` (a bean of its context,
 bound to it).
 
 A site with a single administrator may lower the approval of role and pack changes with `drishti.identity.access-change.approval: none`; the

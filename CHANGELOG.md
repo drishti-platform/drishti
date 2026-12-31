@@ -61,7 +61,10 @@
   confirmed submit answers the value once as `once: {label, value}`, beside the form answer and never in it, the changes, a confirmation, a
   log line or the audit (which says `shown-once`); nothing keeps it. `describe` says `once: true`. A handler or site policy that would make it
   wait for approval refuses it (`ACT-503`) before it runs; a value a contract does not declare is dropped and said (`once-dropped`). Every
-  answer of a confirmation or a submit carries `Cache-Control: no-store` and `Pragma: no-cache`. A code panel reads no published read
+  answer of a confirmation or a submit carries `Cache-Control: no-store` and `Pragma: no-cache`. In the console, the confirmation and the
+  submit go through `/api/genui/actions/{id}` (forwarded as the person, never cached, never tried twice). The host script (`drishti_once.js`,
+  on every page) takes `once` out of the answer before the page sees it. It shows the value once in its own dialog, with Copy and "you won't
+  see it again", and clears it on Close, Escape or leaving the page. A code panel reads no published read
   (`BR-403`).
 - **Action input names are snake_case** (`^[a-z][a-z0-9_]{0,31}$`, the names a Sutra's `with:` takes): `kernel.users.create` and
   `update-profile` take `display_name` and `must_change_password`, `kernel.notices.mark-read` takes `up_to`, the load actions

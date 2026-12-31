@@ -30,8 +30,7 @@ the console's own help guides. For each one the checks below compare a name the 
 
 History is exempt from the "still exists" checks, not from the link check: the CHANGELOG and the release notes
 record what was true then, and every link in them, as in every document, goes to a file that
-exists, whatever the line around it says, or to a removed document whose redirect (``how: redirect`` in tools/docs/moved.yaml) leads
-to one: a released entry is never edited. An obsolete design is deleted, not archived: git keeps its history, and a
+exists, whatever the line around it says. An obsolete design is deleted, not archived: git keeps its history, and a
 document that still mentions it names the release tag where it last lived, as text, not as a link. Run this file
 directly to print every finding at once.
 """
@@ -182,13 +181,6 @@ def links(rel: str, at_target: bool = False) -> list[tuple[int, str]]:
     return found
 
 
-@functools.lru_cache(maxsize=None)
-def redirects() -> dict[str, str]:
-    """The removed documents a history link may still name: ``how: redirect`` rows of tools/docs/moved.yaml (old path -> its new home)."""
-    rows = (yaml.safe_load((ROOT / "tools" / "docs" / "moved.yaml").read_text(encoding="utf-8")) or {}).get("moved") or []
-    return {str(r["from"]): str(r["to"]) for r in rows if isinstance(r, dict) and r.get("how") == "redirect" and r.get("to")}
-
-
 def link_problems() -> list[str]:
     bad = []
     for rel in documents():
@@ -201,12 +193,6 @@ def link_problems() -> list[str]:
             if target:
                 path = (ROOT / rel).parent / target.split("?")[0]
                 if not path.exists():
-                    try:
-                        gone = path.resolve().relative_to(ROOT.resolve()).as_posix()
-                    except ValueError:
-                        gone = ""
-                    if rel in HISTORY and gone in redirects() and (ROOT / redirects()[gone]).is_file():
-                        continue                     # history names a removed document whose redirect leads to its new home
                     bad.append(f"{rel}:{line}: {href} (no such file)")
                     continue
                 path = path.resolve()

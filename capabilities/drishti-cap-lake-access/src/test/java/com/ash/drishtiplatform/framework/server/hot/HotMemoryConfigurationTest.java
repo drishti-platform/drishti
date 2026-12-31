@@ -37,7 +37,8 @@ class HotMemoryConfigurationTest {
         var f = new StaticListableBeanFactory();
         return new HotMemoryConfiguration().hotNode(env, f.getBeanProvider(com.ash.drishtiplatform.framework.server.loads.LoadService.class),
                 f.getBeanProvider(com.ash.drishtiplatform.framework.engine.time.BusinessDates.class),
-                f.getBeanProvider(com.ash.drishtiplatform.framework.engine.source.SourceRegistry.class));
+                f.getBeanProvider(com.ash.drishtiplatform.framework.engine.source.SourceRegistry.class),
+                f.getBeanProvider(com.ash.drishtiplatform.framework.jobs.JobService.class));
     }
 
     @Test
@@ -56,6 +57,36 @@ class HotMemoryConfigurationTest {
             node.stop();
         }
         assertThat(node.timers().isShutdown()).isTrue();
+    }
+
+    @Test
+    void theTickTheKeeperAndTheWarmUpAreJobsOfTheNodesSchedulerOnEveryNode() throws Exception {
+        java.time.Clock clock = java.time.Clock.fixed(java.time.Instant.parse("2027-02-01T12:00:00Z"), java.time.ZoneOffset.UTC);
+        var executor = new com.ash.drishtiplatform.framework.jobs.run.RunExecutor(new com.ash.drishtiplatform.framework.jobs.run.RunJournal(tmp.resolve("jobs"), "n1",
+                clock, java.time.Duration.ofDays(7)), com.ash.drishtiplatform.framework.jobs.run.JobSettings.DEFAULTS, clock).recover();
+        var jobs = new com.ash.drishtiplatform.framework.jobs.JobService(new com.ash.drishtiplatform.framework.jobs.JobService.Ports(() -> "n1", job -> false,
+                com.ash.drishtiplatform.framework.jobs.JobService.PauseLedger.inMemory(clock), (a, j, b, n, r) -> { }, null, d -> java.util.Optional.empty()),
+                executor, com.ash.drishtiplatform.framework.jobs.JobService.Budgets.DEFAULTS, clock).startWithoutThread();
+        MockEnvironment env = new MockEnvironment().withProperty("drishti.data.dir", tmp.toString()).withProperty("drishti.hot.resident.mode", "touch")
+                .withProperty("drishti.hot.warmup.at", "06:00").withProperty("drishti.hot.warmup.zone", "America/New_York");
+        var f = new StaticListableBeanFactory();
+        f.addBean("jobs", jobs);
+        var node = new HotMemoryConfiguration().hotNode(env, f.getBeanProvider(com.ash.drishtiplatform.framework.server.loads.LoadService.class),
+                f.getBeanProvider(com.ash.drishtiplatform.framework.engine.time.BusinessDates.class),
+                f.getBeanProvider(com.ash.drishtiplatform.framework.engine.source.SourceRegistry.class),
+                f.getBeanProvider(com.ash.drishtiplatform.framework.jobs.JobService.class));
+        try {
+            assertThat(jobs.list()).extracting(com.ash.drishtiplatform.api.kernel.preview.JobView::id).containsExactlyInAnyOrder("host/hot-tick", "host/hot-keeper");
+            assertThat(jobs.next("host/hot-tick")).contains(java.time.Instant.parse("2027-02-01T12:00:30Z"));   // 30 s after the start, as the tick was
+            node.warmup().start();
+            assertThat(jobs.show("host/hot-warmup").next()).as("06:00 New York plus the node's delay")
+                    .isBetween(java.time.Instant.parse("2027-02-02T11:00:00Z"), java.time.Instant.parse("2027-02-02T11:00:59Z"));
+        } finally {
+            node.stop();
+            jobs.close();
+            executor.close();
+        }
+        assertThat(jobs.list()).as("the jobs go with the node").isEmpty();
     }
 
     @Test

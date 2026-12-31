@@ -91,4 +91,21 @@ class ArrowStreamsTest {
         }
         assertThat(endsWithEos(out.toByteArray())).isFalse();
     }
+
+    @Test
+    void anErrorInTheFillerGoesOnAsItIsAndNoEndMarkerFollows() throws Exception {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        ArrowStreams.BatchFiller first = rows(3, -1);
+        try (BufferAllocator alloc = new RootAllocator()) {
+            assertThatThrownBy(() -> ArrowStreams.run(out, SCHEMA, null, alloc, 100, null, "the table", (root, batch) -> {
+                if (batch == 1) {
+                    throw new AssertionError("an error, not an exception");
+                }
+                return first.fill(root, batch);
+            })).isInstanceOf(AssertionError.class).hasMessage("an error, not an exception");
+            assertThat(alloc.getAllocatedMemory()).isZero();
+        }
+        assertThat(out.toByteArray()).isNotEmpty();
+        assertThat(endsWithEos(out.toByteArray())).isFalse();
+    }
 }

@@ -63,6 +63,7 @@ public final class ArrowStreams {
         long end = deadline == null ? 0 : System.nanoTime() + deadline.toNanos();
         try (VectorSchemaRoot root = VectorSchemaRoot.create(schema, alloc);
                 ArrowStreamWriter writer = new ArrowStreamWriter(root, provider, Channels.newChannel(out))) {
+            boolean ended = false;
             try {
                 writer.start();
                 for (int batch = 0; ; batch++) {
@@ -81,10 +82,13 @@ public final class ArrowStreams {
                     }
                 }
                 writer.end();
-            } catch (Throwable t) {
-                // nothing more goes out, the end marker included; closing the writer then only gives buffers back
-                out.abort(t);
-                throw t;
+                ended = true;
+            } finally {
+                if (!ended) {
+                    // whatever failed propagates as it is; nothing more goes out, the end marker included (closing the writer would
+                    // otherwise write one), so closing it then only gives buffers back
+                    out.abort();
+                }
             }
         }
         out.rethrow();
@@ -162,9 +166,9 @@ public final class ArrowStreams {
         }
 
         /** Nothing more goes out: the stream is broken off where it is (no end marker). */
-        void abort(Throwable t) {
+        void abort() {
             if (failed == null) {
-                failed = t instanceof IOException e ? e : new IOException(what + " failed while it was written: " + t, t);
+                failed = new IOException(what + " was broken off while it was written");
             }
         }
 

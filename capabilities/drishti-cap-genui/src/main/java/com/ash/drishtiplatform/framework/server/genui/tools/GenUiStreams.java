@@ -72,6 +72,8 @@ public final class GenUiStreams {
         long endedAt = -1;
         boolean gone;                                       // forgotten: its bytes are no longer the node's
         String state = "open";
+        /** The person of the call being taken now: each frame is compiled with the rights they hold at that call, never those of the begin. */
+        Principal caller;
 
         Open(String id, String owner, StreamAssembler asm, String title) {
             this.id = id;
@@ -130,9 +132,11 @@ public final class GenUiStreams {
             throw GenUiException.bad("head is required: the Sutra's head frame (rachana, sutra, version, title, data ...)");
         }
         String id = newId();
-        StreamAssembler asm = new StreamAssembler(text -> compile(who, id, text), limits);
+        Open[] self = new Open[1];
+        StreamAssembler asm = new StreamAssembler(text -> compile(self[0].caller, id, text), limits);
         String title = body.get("title") instanceof String t ? t.strip() : "";
         Open o = new Open(id, who.user(), asm, title.length() > 200 ? title.substring(0, 200) : title);
+        self[0] = o;
         synchronized (opening) {                            // the count and the place are taken together: two begins never both pass the limit
             long mine = open.values().stream().filter(x -> x.owner.equals(who.user()) && "open".equals(x.state)).count();
             if (mine >= maxOpen) {
@@ -143,6 +147,7 @@ public final class GenUiStreams {
         StreamStep step;
         try {
             synchronized (o) {
+                o.caller = who;
                 step = asm.begin((Map<String, Object>) head, body.get("plan") instanceof List<?> p ? p : null, clock.getAsLong());
                 keep(o, step);
             }
@@ -164,6 +169,7 @@ public final class GenUiStreams {
             throw GenUiException.bad("panel is required: one panel frame");
         }
         synchronized (o) {
+            o.caller = who;
             StreamStep step = o.asm.panel((Map<String, Object>) frame, clock.getAsLong());
             keep(o, step);
             return answer(o, step);
@@ -176,6 +182,7 @@ public final class GenUiStreams {
         Map<String, Object> out;
         String assembled;
         synchronized (o) {
+            o.caller = who;
             StreamStep step = o.asm.end(clock.getAsLong());
             keep(o, step);
             out = answer(o, step);

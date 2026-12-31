@@ -20,6 +20,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -201,6 +203,26 @@ class GenUiToolsTest {
         s.panel(ANA, b, panel("p", "hello"));
         Map<String, Object> done = s.end(ANA, b);
         assertThat(done).containsEntry("published", true).containsEntry("board", "b1");
+    }
+
+    @Test
+    void eachFrameIsCompiledWithTheRightsOfItsOwnCallNotThoseOfTheBegin() {
+        GenUiStreams s = streams(2, true);
+        Principal wide = new Principal("ana", List.of("author", "all-desks"));
+        Principal narrow = new Principal("ana", List.of("author"));
+        String a = String.valueOf(s.begin(wide, head()).get("board"));
+        clearInvocations(check, views);
+        s.panel(narrow, a, panel("p", "x"));
+        org.mockito.ArgumentCaptor<Principal> checked = org.mockito.ArgumentCaptor.forClass(Principal.class);
+        org.mockito.ArgumentCaptor<Principal> drawn = org.mockito.ArgumentCaptor.forClass(Principal.class);
+        verify(check, atLeastOnce()).verify(checked.capture(), anyString());
+        verify(views, atLeastOnce()).view(drawn.capture(), anyString(), anyString());
+        assertThat(checked.getAllValues()).as("the frame is checked as the person now").containsOnly(narrow);
+        assertThat(drawn.getAllValues()).as("and drawn as the person now: a role taken away after the begin is not kept").containsOnly(narrow);
+        clearInvocations(check, views);
+        s.end(wide, a);
+        verify(check, atLeastOnce()).verify(checked.capture(), anyString());
+        assertThat(checked.getValue()).isEqualTo(wide);
     }
 
     @Test

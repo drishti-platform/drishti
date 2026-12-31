@@ -76,6 +76,7 @@ Packs and screens, the Python functions and frames a pack and an engine use, and
 | 29 | [Python functions in a pack](29-python-functions-in-a-pack.md) | the compute workers on, a pack function in Admin and on the command line, its code and its declaration, a call from an expression, a refused call, a switched-off function, a function of your own | written |
 | 30 | [Frames and table steps](30-frames-and-table-steps.md) | which frame engine serves, Java or Polars, a plan, a table step over the Data Protocol as the caller, the `frame-run` audit line, the same plan from an engine | written |
 | 20 | [Embed Drishti](20-embed-drishti.md) | a host application registered, a view and a report in its page under a strict CSP, tokens and limits, search and About elements | written |
+| 34 | [Generate, review and ship an application](34-generate-review-ship-an-application.md) | a draft application stored, driven on invented rows, proposed, approved by a second person, used, and promoted into a module | written |
 
 ### Operate
 

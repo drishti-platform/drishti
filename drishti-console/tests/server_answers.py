@@ -154,6 +154,11 @@ def _stamp(folder: Path) -> str:
 
 
 def _declared(folders: tuple) -> tuple:
+    import sys
+
+    launch = str(Path(__file__).resolve().parents[2] / "tools" / "launch")   # the packer's helpers (tools/launch), in every xdist worker too
+    if launch not in sys.path:
+        sys.path.insert(0, launch)
     import modulesbuild
     from resolved import Unbuilt
 

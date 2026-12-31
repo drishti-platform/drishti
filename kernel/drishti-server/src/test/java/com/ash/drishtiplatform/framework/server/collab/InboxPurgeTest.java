@@ -82,4 +82,23 @@ class InboxPurgeTest {
         }
     }
 
+    /** The collaboration retention is a job on each node only when some retention is set; the first a minute after the start. */
+    @Test
+    void theRetentionIsAJobOnlyWhenSomeRetentionIsSet() throws Exception {
+        Instant now = Instant.parse("2027-02-01T12:00:00Z");
+        CollabProperties none = new CollabProperties(true, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+        CollabProperties kept = new CollabProperties(true, null, null, null, null, null, null, null, null, null, null, null, null, null,
+                new CollabProperties.Retention(30, null, null), null, null, null, null);
+        try (com.ash.drishtiplatform.framework.server.TestJobs t = new com.ash.drishtiplatform.framework.server.TestJobs(
+                com.ash.drishtiplatform.framework.server.TestRun.temp("collab-purge-jobs"), now)) {
+            var off = new com.ash.drishtiplatform.framework.server.collab.compliance.CollabPurge(none, null, null, null, null, null, null, null, t.clock);
+            off.start(t.jobs);
+            assertThat(t.jobs.list()).as("a default install keeps everything and runs nothing").isEmpty();
+            var on = new com.ash.drishtiplatform.framework.server.collab.compliance.CollabPurge(kept, null, null, null, null, null, null, null, t.clock);
+            on.start(t.jobs);
+            assertThat(t.jobs.next(com.ash.drishtiplatform.framework.server.collab.compliance.CollabPurge.JOB)).contains(now.plusSeconds(60));
+            on.close();
+            assertThat(t.jobs.list()).isEmpty();
+        }
+    }
 }

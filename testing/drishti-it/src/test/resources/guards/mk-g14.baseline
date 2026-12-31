@@ -36,8 +36,6 @@ capabilities/drishti-cap-cluster/src/main/java/com/ash/drishtiplatform/framework
 capabilities/drishti-cap-cluster/src/main/java/com/ash/drishtiplatform/framework/server/switches/SwitchSync.java : Thread.sleep x1
 capabilities/drishti-cap-collab/src/main/java/com/ash/drishtiplatform/framework/server/collab/InboxHub.java : fixed rate or delay x1
 capabilities/drishti-cap-collab/src/main/java/com/ash/drishtiplatform/framework/server/collab/InboxHub.java : scheduled executor x1
-capabilities/drishti-cap-collab/src/main/java/com/ash/drishtiplatform/framework/server/collab/compliance/CollabPurge.java : fixed rate or delay x1
-capabilities/drishti-cap-collab/src/main/java/com/ash/drishtiplatform/framework/server/collab/compliance/CollabPurge.java : scheduled executor x1
 capabilities/drishti-cap-collab/src/main/java/com/ash/drishtiplatform/framework/server/collab/mail/OutboxDispatcher.java : fixed rate or delay x1
 capabilities/drishti-cap-collab/src/main/java/com/ash/drishtiplatform/framework/server/collab/mail/OutboxDispatcher.java : scheduled executor x1
 capabilities/drishti-cap-entitlements/src/main/java/com/ash/drishtiplatform/framework/server/security/ViewAudit.java : Thread.sleep x1

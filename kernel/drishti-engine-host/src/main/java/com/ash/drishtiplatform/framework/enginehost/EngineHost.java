@@ -31,7 +31,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -69,28 +68,54 @@ public final class EngineHost implements AutoCloseable {
 
     private static final Logger LOG = LoggerFactory.getLogger(EngineHost.class);
 
-    /** The next time a {@code cron} schedule fires after {@code now}, in {@code zone}; null when it never does. The server: Spring's CronExpression. */
+    /**
+     * One {@code schedule} trigger of a running engine as the node's scheduler takes it: the engine, its place among the engine file's
+     * schedule triggers (1, 2, ...), its asks, and either {@code every} (elapsed, measured from fire to fire) or a {@code cron} line read in
+     * {@code zone} (the trigger's, else UTC: always given).
+     */
+    public record ScheduledTrigger(String engine, int index, List<String> asks, Duration every, String cron, java.time.ZoneId zone) {
+        public ScheduledTrigger {
+            asks = List.copyOf(asks);
+        }
+    }
+
+    /** One fire of a schedule trigger, run to its end: null when its asks ran, else why nothing ran, in words. */
     @FunctionalInterface
-    public interface CronNext {
-        Instant next(String cron, String zone, Instant now);
+    public interface ScheduledFire {
+        String fire() throws EngineException;
+    }
+
+    /**
+     * Where the engines' {@code schedule} triggers run: the node's scheduler (the server: Drishti Jobs, a job per trigger on every node that
+     * runs the engine). Null: the triggers do not fire.
+     */
+    public interface ScheduleTriggers {
+        /** Starts firing one trigger of a running engine. */
+        void add(ScheduledTrigger trigger, ScheduledFire fire);
+
+        /** Stops every trigger of the engine (it was shut down or replaced). */
+        void remove(String engine);
+
+        /** The engine's triggers that fire now. */
+        int count(String engine);
     }
 
     /** The ports a host is built with. */
     public record Ports(KindData data, KindContracts contracts, PackUses uses, WhereCompiler wheres, Outputs outputs, HostedEngine.Auditor audit,
-            Set<String> visibilityRules, Function<String, String> placeholders, Predicate<String> inTreeEngine, CronNext cron,
+            Set<String> visibilityRules, Function<String, String> placeholders, Predicate<String> inTreeEngine, ScheduleTriggers triggers,
             java.util.function.BiPredicate<String, Boolean> switchedOn, com.ash.drishtiplatform.api.engine.host.process.Supervisor supervisor) {
 
         /** Without a supervisor: an engine is offered no workers. */
         public Ports(KindData data, KindContracts contracts, PackUses uses, WhereCompiler wheres, Outputs outputs, HostedEngine.Auditor audit,
-                Set<String> visibilityRules, Function<String, String> placeholders, Predicate<String> inTreeEngine, CronNext cron,
+                Set<String> visibilityRules, Function<String, String> placeholders, Predicate<String> inTreeEngine, ScheduleTriggers triggers,
                 java.util.function.BiPredicate<String, Boolean> switchedOn) {
-            this(data, contracts, uses, wheres, outputs, audit, visibilityRules, placeholders, inTreeEngine, cron, switchedOn, null);
+            this(data, contracts, uses, wheres, outputs, audit, visibilityRules, placeholders, inTreeEngine, triggers, switchedOn, null);
         }
 
         /** Without a ledger: the engine file's switch decides. */
         public Ports(KindData data, KindContracts contracts, PackUses uses, WhereCompiler wheres, Outputs outputs, HostedEngine.Auditor audit,
-                Set<String> visibilityRules, Function<String, String> placeholders, Predicate<String> inTreeEngine, CronNext cron) {
-            this(data, contracts, uses, wheres, outputs, audit, visibilityRules, placeholders, inTreeEngine, cron, (id, file) -> file);
+                Set<String> visibilityRules, Function<String, String> placeholders, Predicate<String> inTreeEngine, ScheduleTriggers triggers) {
+            this(data, contracts, uses, wheres, outputs, audit, visibilityRules, placeholders, inTreeEngine, triggers, (id, file) -> file);
         }
     }
 
@@ -103,8 +128,6 @@ public final class EngineHost implements AutoCloseable {
     private final Map<String, String> fileProblems = new TreeMap<>();
     private final List<String> packNotes = new ArrayList<>();
     private final List<ScheduledFuture<?>> timers = new ArrayList<>();
-    /** The schedule triggers of each engine (i9f MM06 fix U1): cancelled when its engine is shut down or replaced, never left firing. */
-    private final Map<String, List<ScheduledFuture<?>>> engineTimers = new java.util.concurrent.ConcurrentHashMap<>();
     private volatile EngineLibs lib;
     /**
      * The engines the modules ship: what is on now, and one {@link EngineLibs} for each source (a module's engine JARs, its Python engines), read
@@ -983,55 +1006,42 @@ public final class EngineHost implements AutoCloseable {
         }
     }
 
-    /** The {@code schedule} triggers of a running engine: {@code every} on the host's scheduler, {@code cron} through the server's cron. */
+    /**
+     * The {@code schedule} triggers of a running engine, handed to the node's scheduler ({@link Ports#triggers}): {@code every} from fire to
+     * fire, {@code cron} in the trigger's zone (UTC when it names none). A fire while the trigger's last asks still run is skipped.
+     */
     private void schedule(HostedEngine h) {
-        if (h.file() == null || !h.startable()) {
+        ScheduleTriggers st = ports.triggers();
+        if (st == null || h.file() == null || !h.startable()) {
             return;
         }
+        int index = 0;
         for (EngineFile.Trigger t : h.file().triggers()) {
             if (!"schedule".equals(t.on())) {
                 continue;
             }
-            if (t.every() != null) {
-                long ms = duration(t.every()).toMillis();
-                timer(h.id(), scheduler.scheduleWithFixedDelay(() -> h.fireSoon(t, t.asks()), ms, ms, TimeUnit.MILLISECONDS));
-            } else if (t.cron() != null && ports.cron() != null) {
-                cron(h, t);
+            index++;
+            if (t.every() == null && t.cron() == null) {
+                continue;
             }
+            ScheduledTrigger st1 = new ScheduledTrigger(h.id(), index, t.asks(), t.every() == null ? null : duration(t.every()),
+                    t.every() == null ? t.cron() : null, java.time.ZoneId.of(t.zone() == null ? "UTC" : t.zone()));
+            st.add(st1, () -> engines.get(h.id()) != h ? "the engine was replaced" : h.fireScheduled(t, t.asks()));
         }
     }
 
-    private void cron(HostedEngine h, EngineFile.Trigger t) {
-        Instant next = ports.cron().next(t.cron(), t.zone() == null ? "UTC" : t.zone(), Instant.now());
-        if (next == null || scheduler.isShutdown() || engines.get(h.id()) != h) {
-            return;                                                      // an engine replaced or shut down is never fired again (fix U1)
-        }
-        long delay = Math.max(0, Duration.between(Instant.now(), next).toMillis());
-        timer(h.id(), scheduler.schedule(() -> {
-            h.fireSoon(t, t.asks());
-            cron(h, t);
-        }, delay, TimeUnit.MILLISECONDS));
-    }
-
-    /** Keeps a schedule trigger of an engine (finished one-shot cron timers are dropped as the next is added). */
-    private void timer(String engine, ScheduledFuture<?> f) {
-        List<ScheduledFuture<?>> mine = engineTimers.computeIfAbsent(engine, k -> new java.util.concurrent.CopyOnWriteArrayList<>());
-        mine.removeIf(java.util.concurrent.Future::isDone);
-        mine.add(f);
-    }
-
-    /** Cancels every schedule trigger of an engine (its engine is shut down or replaced). */
+    /** Stops every schedule trigger of an engine (its engine is shut down or replaced; fix U1). */
     private void unschedule(String engine) {
-        List<ScheduledFuture<?>> mine = engineTimers.remove(engine);
-        if (mine != null) {
-            mine.forEach(f -> f.cancel(false));
+        ScheduleTriggers st = ports.triggers();
+        if (st != null) {
+            st.remove(engine);
         }
     }
 
-    /** The schedule triggers of an engine that are still to fire (a test's view; 0 for an engine with none). */
+    /** The schedule triggers of an engine that fire now (a test's view; 0 for an engine with none). */
     int scheduled(String engine) {
-        List<ScheduledFuture<?>> mine = engineTimers.get(engine);
-        return mine == null ? 0 : (int) mine.stream().filter(f -> !f.isDone()).count();
+        ScheduleTriggers st = ports.triggers();
+        return st == null ? 0 : st.count(engine);
     }
 
     /** Data of {@code kind} was written by this server: the engines that read it open fresh sessions (HostedEngine#inputsChanged). */
@@ -1386,7 +1396,7 @@ public final class EngineHost implements AutoCloseable {
         lock.lock();
         try {
             timers.forEach(t -> t.cancel(false));
-            engineTimers.keySet().forEach(this::unschedule);
+            engines.keySet().forEach(this::unschedule);
             if (scheduler != null) {
                 scheduler.shutdownNow();
             }

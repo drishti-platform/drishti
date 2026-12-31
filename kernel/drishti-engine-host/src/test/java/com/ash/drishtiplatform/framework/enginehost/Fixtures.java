@@ -107,7 +107,28 @@ final class Fixtures {
     /** A host over {@code data}, nothing in tree, no packs. */
     static EngineHost host(EngineHostSettings s, KindData data) {
         return new EngineHost(s, Fixtures.class.getClassLoader(), new EngineHost.Ports(data, KindContracts.NONE, PackUses.NONE, Fixtures::where,
-                new Outputs(null), null, Set.of("row-rules"), Function.identity(), id -> false, null));
+                new Outputs(null), null, Set.of("row-rules"), Function.identity(), id -> false, triggers()));
+    }
+
+    /** The node's scheduler as a test sees it: the schedule triggers each engine has now (nothing fires by itself). */
+    static EngineHost.ScheduleTriggers triggers() {
+        java.util.Map<String, java.util.List<EngineHost.ScheduledTrigger>> held = new java.util.concurrent.ConcurrentHashMap<>();
+        return new EngineHost.ScheduleTriggers() {
+            @Override
+            public void add(EngineHost.ScheduledTrigger trigger, EngineHost.ScheduledFire fire) {
+                held.computeIfAbsent(trigger.engine(), k -> new java.util.concurrent.CopyOnWriteArrayList<>()).add(trigger);
+            }
+
+            @Override
+            public void remove(String engine) {
+                held.remove(engine);
+            }
+
+            @Override
+            public int count(String engine) {
+                return held.getOrDefault(engine, java.util.List.of()).size();
+            }
+        };
     }
 
     /** The kind {@code item}: four items in two groups. */

@@ -6442,7 +6442,7 @@ The release train ships 2.9.11.e, 2.9.11.f, 2.9.11.g and 2.9.11.h as one tag, v2
   `core/request_context.py` the one place that makes a fresh `contextvars.Context()`), and `test_channel_relay_hosts.py` writes a number
   outside the scratch-port range.
 
-## 2.9.11.e — BI's foundation: DEL's language in Rachana, virtual tables and models, the function catalogue complete (unreleased)
+## 2.9.11.e — BI's foundation: DEL's language in Rachana, virtual tables and models, the function catalogue complete (2026-11-08, released in 2.9.11.g)
 
 ### Part A: DEL's language in Rachana
 

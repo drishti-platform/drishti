@@ -13,6 +13,12 @@
 
   See the LICENSE file in the root of this repository for the full terms.
 -->
+<!-- help
+kind: tutorial
+track: start
+minutes: 20
+level: beginner
+-->
 # Tutorial 2 · Look up anything
 
 Open any entity in seconds: type a mnemonic and an id, let the type-ahead finish it, follow links from one entity to the next, look at an earlier business day instead of the latest, and compare two days. The examples use the demo lakes' economies (a pack of real public data), foreign-exchange rates (sixty days of market data) and one country's politics.

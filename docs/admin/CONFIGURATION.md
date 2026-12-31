@@ -4185,7 +4185,7 @@ One file per compute engine (the pivot, the query engine, the in-memory lake, th
 | Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
 |---|---|---|---|---|---|---|---|---|
 | `drishti.engines.python.enabled` | boolean | `false` | `DRISHTI_COMPUTE_ENABLED` | server (each node its own) | follows compute.enabled (config/compute/compute.yaml, off as shipped); Admin -&gt; Engines switches it on this node; false: gone everywhere | restart |  | admin |
-| `drishti.engines.python.inputs.code` | map | `{ kinds: [ code-item ] }` |  | server (each node its own) | the approved code items (platform/code-item@1) arrive with the first caller lane (W3) | restart |  | admin |
+| `drishti.engines.python.inputs.code` | map | `{ kinds: [ code-item ] }` |  | server (each node its own) | the approved code items (platform/code-item@1) the Python engine may run; the kinds named here are the only code inputs it reads | restart |  | admin |
 | `drishti.engines.python.options.workers-min` | integer | `0` |  | server (each node its own) | no worker is kept warm at rest | restart |  | expert |
 | `drishti.engines.python.options.workers-max` | integer | `4` |  | server (each node its own) | as many as this node should run | restart |  | expert |
 | `drishti.engines.python.triggers` | list | empty |  | server (each node its own) | what makes the engine run: an ask (request) only; no work at start (the engine loads no data) | restart |  | admin |

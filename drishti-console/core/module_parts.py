@@ -102,6 +102,7 @@ class Route:
     title: str = ""
     aliases: tuple = ()          # ``alias:``: the older addresses that answer this page too (path patterns outside /m/), the page's canonical address stays /m/<id>/...
     query: tuple = ()            # ``query:``: the query parameters its page may read, as ((name, default), ...); nothing else of the request is seen
+    playground: tuple = ()       # ``playground:``: the measures whose playground this page is (``PLAY <MEASURE>``, the kernel's word), upper case
 
     def match(self, rest: str) -> dict | None:
         m = self.rx.fullmatch("/" + rest.strip("/"))
@@ -178,6 +179,10 @@ class Part:
         w = word.upper()
         return next((r for r in self.routes if r.function and r.function.upper() == w), None)
 
+    def playgrounds(self) -> list[tuple[str, Route]]:
+        """Its playgrounds: (measure, route), each measure once."""
+        return [(m, r) for r in self.routes for m in r.playground]
+
     def alias(self, path: str) -> tuple[Route, dict] | None:
         """The route a declared alias path opens (and its path variables), or None."""
         for r in self.routes:
@@ -225,9 +230,24 @@ def _routes(module: str, raw: list) -> tuple:
         path = str(r["path"])
         al = r.get("alias")
         aliases = tuple((str(a), _compile(str(a))) for a in ([al] if isinstance(al, str) else al if isinstance(al, list) else []) if _alias_problem(str(a)) is None)
-        out.append(Route(str(r["id"]), path, _compile(path), str(r.get("page") or ""), str(r.get("sutra") or ""), str(r.get("function") or "").upper(),
-                         str(r.get("title") or r["id"]), aliases, _query(r.get("query"))))
+        fn = str(r.get("function") or "").upper()
+        out.append(Route(str(r["id"]), path, _compile(path), str(r.get("page") or ""), str(r.get("sutra") or ""), fn,
+                         str(r.get("title") or r["id"]), aliases, _query(r.get("query")), _playground(r.get("playground"), fn, bool(r.get("page")))))
     return tuple(out)
+
+
+def _playground(raw, function: str, page: bool) -> tuple:
+    """The measures a route is the playground of: ``playground: SACVA`` or ``[SACVA, CVA]``; a page route of the older form (its word
+    ``<MEASURE>PLAY``, CVAPLAY) is the playground of that measure, so its word and ``PLAY <MEASURE>`` open the same page."""
+    given = [raw] if isinstance(raw, str) else raw if isinstance(raw, list) else []
+    out = [str(m).strip().upper() for m in given if PLAY_MEASURE.fullmatch(str(m).strip().upper())]
+    if not out and page and function.endswith(PLAY_WORD) and PLAY_MEASURE.fullmatch(function[:-len(PLAY_WORD)]):
+        out = [function[:-len(PLAY_WORD)]]
+    return tuple(dict.fromkeys(out))
+
+
+PLAY_WORD = "PLAY"                                 # the kernel's playground word: PLAY <MEASURE> (routes/terminal_routes.py play_redirect)
+PLAY_MEASURE = re.compile(r"[A-Z][A-Z0-9]{1,15}")   # a measure as PLAY takes it: VAR, SACVA, SACCR, FRTB
 
 
 def _alias_problem(alias: str, reserved=frozenset()) -> str | None:

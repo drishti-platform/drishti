@@ -412,7 +412,8 @@ def check_form_block(pack: pathlib.Path) -> list[str]:
     return load_module("packform", "packform.py").validate(m)
 
 
-RESERVED_WORDS = ("ADMIN", "BI", "DATA", "DATAMAP", "EXPORT", "FORM", "FUNC", "MODULE", "RUPAKA", "WHAT")      # command words the console owns (the server's PackLoader.RESERVED_WORDS)
+RESERVED_WORDS = ("ADMIN", "BI", "DATA", "DATAMAP", "EXPORT", "FORM", "FUNC", "HELP", "MODULE", "RUPAKA", "WHAT",
+                  "HEALTH", "LOADS", "FEEDS", "ALERTS", "APPROVALS", "MODULES")      # command words the console owns (the server's PackLoader.RESERVED_WORDS)
 
 
 def check_reserved_mnemonics(pack: pathlib.Path) -> list[str]:
@@ -1178,6 +1179,16 @@ def cmd_doctor(a, extra) -> int:
                          modules=pathlib.Path(mods).expanduser(), python=(keys.get("drishti.python") or "").strip() or None)
     say_json({"ok": doctor.exit_code(results) == 0, "checks": results}) if a.json else doctor.render(results)
     return doctor.exit_code(results)
+
+
+def cmd_doors(a, extra) -> int:
+    """drishti.py doors: tools/doors_check.py against the stack the settings name."""
+    keys = javacmd.settings()[1]
+    console = a.console or f"http://127.0.0.1:{(keys.get('console.server.port') or '').strip() or os.environ.get('DRISHTI_CONSOLE_PORT') or '17480'}"
+    server = a.server or os.environ.get("DRISHTI_SERVER") or f"http://127.0.0.1:{(keys.get('server.port') or '').strip() or os.environ.get('DRISHTI_PORT') or '18480'}"
+    argv = ["--console", console, "--server", server.split(",")[0].strip()] + (["--role", a.role] if a.role else []) + \
+        [x for m in a.measure for x in ("--measure", m)] + (["--json", a.json] if a.json else [])
+    return load_module("doors_check", "doors_check.py").main(argv)
 
 
 def cmd_view(a, extra) -> int:

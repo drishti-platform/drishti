@@ -217,6 +217,7 @@ public class ModuleHostConfiguration {
                 m.put("modules", modules);
                 com.ash.drishtiplatform.framework.server.edition.EditionContext ec = editionContext.getIfAvailable();   // a lens named that is not offered: red on Health (LensOffer)
                 m.put("lensProblems", ec == null ? java.util.List.of() : ec.lensProblems());
+                m.put("lensNotices", ec == null ? java.util.List.of() : ec.lensNotices());     // a listed lens whose module is off or not installed: a warning
                 return m;
             }
         };

@@ -54,7 +54,7 @@ class HomeBackend(FakeBackend):
     def _page(self, user, named=""):
         if user == "qa-broken":
             raise BackendError(400, "DRS-2002", "studio.sutra.yaml:17:1 DRS-2010 missing 'match' mapping with at least 'kind'")
-        homes = {"qa-risk": ["risk-manager"], "qa-admin": ["risk-manager", "trader", "quant"]}.get(user)
+        homes = {"qa-risk": ["risk-manager"], "qa-admin": ["risk-manager", "trader", "quant", "market_data", "sa_cva_py"]}.get(user)
         if not homes:
             raise BackendError(404, "DRS-1001", "no Home is offered to you")
         st = self.state.setdefault(user, {"hidden": [], "viewAs": ""})
@@ -85,6 +85,8 @@ class HomeBackend(FakeBackend):
                 st["hidden"] = [h for h in st["hidden"] if h != body["panel"]]
             elif body["action"] == "viewas":
                 st["viewAs"] = body["panel"]
+            elif body["action"] == "layout":
+                st.setdefault("layouts", {})[(body.get("keys") or [""])[0]] = body["panel"]
             self.params.append(kw.get("params") or {})
             return self._page(user, (kw.get("params") or {}).get("home", ""))
         if path == "/modules/word":
@@ -174,6 +176,34 @@ def test_a_modules_landing_shows_its_own_home_whatever_the_administrator_views_a
     got = admin.post("/api/home/state?home=quant", json={"action": "hide", "panel": "exc"}).json()
     assert got["home"] == "quant", "the page's own actions keep the Home it shows"
     assert _in(app, "qa-risk").get("/home/quant", follow_redirects=False).status_code == 303, "a Home not offered is refused, never another shown"
+
+
+def test_every_kind_of_home_name_goes_through_the_address_view_as_and_layout():
+    """A module's own Home is named like its module (market_data, sa_cva_py): every path the page uses carries it as it is, a role Home's too."""
+    app, fake = _app()
+    admin = _in(app, "qa-admin")
+    for home in ("trader", "market_data", "sa_cva_py"):
+        page = admin.get(f"/home/{home}")
+        assert page.status_code == 200 and f'data-role-home="{home}"' in page.text, home
+        assert fake.params[-1].get("home") == home
+        got = admin.post("/api/home/state", json={"action": "viewas", "panel": home})
+        assert got.status_code == 200 and got.json()["home"] == home, home
+        lay = admin.post(f"/api/home/state?home={home}", json={"action": "layout", "panel": "wall", "keys": [home]})
+        assert lay.status_code == 200 and fake.state["qa-admin"]["layouts"][home] == "wall", home
+        assert fake.params[-1].get("home") == home, "the page's own action names the Home it shows"
+    assert admin.post("/api/home/state", json={"action": "viewas", "panel": ""}).status_code == 200
+
+
+def test_a_refused_action_reaches_the_page_with_the_servers_words_and_the_page_says_them():
+    """The page never swallows a refusal: the console passes the server's status and sentence, and the Home page has the row that shows it."""
+    app, _ = _app()
+    risk = _in(app, "qa-risk")
+    refused = risk.post("/api/home/state", json={"action": "viewas", "panel": "sa_cva_py"})
+    assert refused.status_code == 403 and refused.json()["detail"].startswith("only an administrator")
+    assert "data-home-notice" in risk.get("/home").text
+    js = (CONSOLE / "web" / "static" / "js" / "drishti_role-home.js").read_text(encoding="utf-8")
+    assert "r.ok ? r.json() : null" not in js, "a refused action is said in the notice row, never turned into nothing"
+    assert "was refused: " in js and "b.detail" in js
 
 
 def test_the_start_home_is_chosen_on_the_server():

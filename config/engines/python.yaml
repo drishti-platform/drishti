@@ -23,7 +23,7 @@ drishti:
     python:
       enabled: ${DRISHTI_COMPUTE_ENABLED:false}   # follows compute.enabled (config/compute/compute.yaml, off as shipped); Admin -> Engines switches it on this node; false: gone everywhere
       inputs:
-        code: { kinds: [ code-item ] }   # the approved code items (platform/code-item@1) arrive with the first caller lane (W3)
+        code: { kinds: [ code-item ] }   # the approved code items (platform/code-item@1) the Python engine may run; the kinds named here are the only code inputs it reads
       options:
         workers-min: 0       # no worker is kept warm at rest
         workers-max: 4       # as many as this node should run

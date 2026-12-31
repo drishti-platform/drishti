@@ -1,0 +1,460 @@
+{
+ "generated-by": "tools/docs/help_keys.py",
+ "keys": [
+  {
+   "id": "about.toggle",
+   "scope": "screen",
+   "area": "about",
+   "group": "About this page",
+   "label": "F1 · ?",
+   "description": "Open or close About this page (F1 again: the guide; the Keys button lists every key)",
+   "keys": [
+    "F1",
+    "?"
+   ],
+   "source": "web/static/js/drishti_about.js"
+  },
+  {
+   "id": "artifacts.filter",
+   "scope": "screen",
+   "area": "admin-artifacts",
+   "group": "Artifacts",
+   "description": "Find an installed artifact",
+   "keys": [
+    "/"
+   ],
+   "source": "web/static/js/drishti_admin-artifacts.js"
+  },
+  {
+   "id": "build.home.search",
+   "scope": "screen",
+   "area": "build-home",
+   "group": "Build home",
+   "description": "Search everything you can build",
+   "keys": [
+    "/"
+   ],
+   "source": "web/static/js/drishti_build-home.js"
+  },
+  {
+   "id": "command.focus",
+   "scope": "global",
+   "group": "Command line",
+   "description": "Focus the command line, from anywhere",
+   "keys": [
+    "/"
+   ],
+   "source": "web/static/js/drishti_command.js"
+  },
+  {
+   "id": "command.keys",
+   "scope": "panel",
+   "area": "command-line",
+   "group": "Command line",
+   "label": "↑ ↓ · Tab · Enter · Esc",
+   "description": "In the command line: move through the suggestions (↑ in an empty box: earlier commands), complete, open (<GO>), close",
+   "keys": [
+    "ArrowUp",
+    "ArrowDown",
+    "Tab",
+    "Enter",
+    "Escape"
+   ],
+   "source": "web/static/js/drishti_command.js"
+  },
+  {
+   "id": "connectors.filter",
+   "scope": "screen",
+   "area": "admin-connectors",
+   "group": "Connectors",
+   "description": "Focus the filter",
+   "keys": [
+    "/"
+   ],
+   "source": "web/static/js/drishti_admin-connectors.js"
+  },
+  {
+   "id": "connectors.new",
+   "scope": "screen",
+   "area": "admin-connectors",
+   "group": "Connectors",
+   "description": "A new connector",
+   "keys": [
+    "N"
+   ],
+   "source": "web/static/js/drishti_admin-connectors.js"
+  },
+  {
+   "id": "drill.keys",
+   "scope": "panel",
+   "area": "drill",
+   "group": "Drill-down",
+   "label": "Esc · Backspace · ← →",
+   "description": "In a drill-down: up a level, or open the selected row's level",
+   "keys": [
+    "Escape",
+    "Backspace",
+    "ArrowLeft",
+    "ArrowRight"
+   ],
+   "source": "web/static/js/drishti_drill.js"
+  },
+  {
+   "id": "editors.check",
+   "scope": "screen",
+   "area": "editors",
+   "group": "Editor",
+   "description": "Check it",
+   "keys": [
+    "Ctrl+Enter",
+    "Meta+Enter"
+   ],
+   "source": "web/static/js/drishti_editors.js"
+  },
+  {
+   "id": "editors.save",
+   "scope": "screen",
+   "area": "editors",
+   "group": "Editor",
+   "description": "Save",
+   "keys": [
+    "Ctrl+S",
+    "Meta+S"
+   ],
+   "source": "web/static/js/drishti_editors.js"
+  },
+  {
+   "id": "embedding.filter",
+   "scope": "screen",
+   "area": "admin-embedding",
+   "group": "Embedding",
+   "description": "Focus the filter",
+   "keys": [
+    "/"
+   ],
+   "source": "web/static/js/drishti_admin-embedding.js"
+  },
+  {
+   "id": "embedding.new",
+   "scope": "screen",
+   "area": "admin-embedding",
+   "group": "Embedding",
+   "description": "A new application",
+   "keys": [
+    "N"
+   ],
+   "source": "web/static/js/drishti_admin-embedding.js"
+  },
+  {
+   "id": "functions.find",
+   "scope": "screen",
+   "area": "functions",
+   "group": "Functions",
+   "description": "Find a command",
+   "keys": [
+    "/"
+   ],
+   "source": "web/static/js/drishti_functions.js"
+  },
+  {
+   "id": "inbox.open",
+   "scope": "global",
+   "group": "Go to",
+   "description": "Your inbox: what people sent you",
+   "keys": [
+    "Alt+I"
+   ],
+   "source": "web/static/js/drishti_alerts.js"
+  },
+  {
+   "id": "capacity.help",
+   "scope": "screen",
+   "area": "capacity",
+   "group": "Help",
+   "description": "Help: the Capacity section of the guide",
+   "keys": [
+    "F1",
+    "Alt+Shift+1"
+   ],
+   "source": "web/static/js/drishti_capacity-page.js"
+  },
+  {
+   "id": "help.context",
+   "scope": "global",
+   "group": "Help",
+   "description": "Help for the screen you are on",
+   "keys": [
+    "F1",
+    "Alt+Shift+1"
+   ],
+   "source": "web/static/js/drishti_app.js"
+  },
+  {
+   "id": "keys.overlay",
+   "scope": "global",
+   "group": "Help",
+   "description": "This list: the keys of the screen you are on",
+   "keys": [
+    "?"
+   ],
+   "source": "web/static/js/drishti_keys.js"
+  },
+  {
+   "id": "wire.fire",
+   "scope": "panel",
+   "area": "sutra-wire",
+   "group": "Linked panels",
+   "description": "On a row or point of a linked panel: show its detail in the panels it drives",
+   "keys": [
+    "Enter",
+    "Space"
+   ],
+   "source": "web/static/js/drishti_sutra-wire.js"
+  },
+  {
+   "id": "loads.config",
+   "scope": "screen",
+   "area": "admin-loads",
+   "group": "Loads",
+   "description": "Edit the loads settings",
+   "keys": [
+    "E"
+   ],
+   "source": "web/static/js/drishti_admin-loads.js"
+  },
+  {
+   "id": "loads.filter",
+   "scope": "screen",
+   "area": "admin-loads",
+   "group": "Loads",
+   "description": "Focus the kind filter",
+   "keys": [
+    "/"
+   ],
+   "source": "web/static/js/drishti_admin-loads.js"
+  },
+  {
+   "id": "panel.zoom",
+   "scope": "panel",
+   "area": "panel",
+   "group": "Panels",
+   "label": "Z · Shift+Z · Esc",
+   "description": "On a focused panel: zoom it or restore it; Shift+Z also asks for full screen; Esc restores it",
+   "keys": [
+    "Z",
+    "Shift+Z",
+    "Escape"
+   ],
+   "source": "web/static/js/drishti_zoom.js"
+  },
+  {
+   "id": "pivot.comment",
+   "scope": "screen",
+   "area": "pivot-switches",
+   "group": "Pivot",
+   "description": "Write a comment on the cell shown",
+   "keys": [
+    "M",
+    "Shift+M"
+   ],
+   "source": "web/static/js/drishti_pivot-switches.js"
+  },
+  {
+   "id": "pivot.live",
+   "scope": "screen",
+   "area": "pivot-switches",
+   "group": "Pivot",
+   "description": "Live: follow the source's changes, or stop",
+   "keys": [
+    "L",
+    "Shift+L"
+   ],
+   "source": "web/static/js/drishti_pivot-switches.js"
+  },
+  {
+   "id": "find.open",
+   "scope": "global",
+   "group": "Search",
+   "description": "Search everything: entities, commands, screens, Help, what you can build",
+   "keys": [
+    "Alt+K"
+   ],
+   "source": "web/static/elements/drishti-insight/drishti_insight.js"
+  },
+  {
+   "id": "form.fold",
+   "scope": "screen",
+   "area": "form",
+   "group": "Search form",
+   "description": "Show or hide the search form",
+   "keys": [
+    "Alt+F"
+   ],
+   "source": "web/static/js/drishti_form.js"
+  },
+  {
+   "id": "bi.tabs",
+   "scope": "panel",
+   "area": "bi-tabs",
+   "group": "Tabs",
+   "description": "On a tab: the next or previous tab, the first or the last",
+   "keys": [
+    "ArrowRight",
+    "ArrowLeft",
+    "Home",
+    "End"
+   ],
+   "source": "web/static/js/drishti_rupaka-lib.js"
+  },
+  {
+   "id": "calc.toggle",
+   "scope": "screen",
+   "area": "view",
+   "group": "View",
+   "description": "Calc: Python on this view (Option+C on a Mac)",
+   "keys": [
+    "Alt+C",
+    "Alt+Shift+C"
+   ],
+   "source": "web/static/js/drishti_calc.js"
+  },
+  {
+   "id": "discussion.open",
+   "scope": "screen",
+   "area": "view",
+   "group": "View",
+   "description": "Discussion: the second tab of the side drawer",
+   "keys": [
+    "Alt+N"
+   ],
+   "source": "web/static/js/drishti_discussion.js"
+  },
+  {
+   "id": "share.open",
+   "scope": "screen",
+   "area": "view",
+   "group": "View",
+   "description": "Share this view (or panel) with people, with a note",
+   "keys": [
+    "Alt+S"
+   ],
+   "source": "web/static/js/drishti_share.js"
+  },
+  {
+   "id": "workspace.pane",
+   "scope": "screen",
+   "area": "workspace",
+   "group": "Workspace",
+   "description": "Move to pane 1 to 4; Alt+0: the workspace bar",
+   "keys": [
+    "Alt+0",
+    "Alt+1",
+    "Alt+2",
+    "Alt+3",
+    "Alt+4"
+   ],
+   "source": "web/static/js/drishti_workspace.js"
+  },
+  {
+   "id": "workspace.pane.handup",
+   "scope": "screen",
+   "area": "workspace-pane",
+   "group": "Workspace",
+   "description": "Move to pane 1 to 4 (0: the workspace bar), also from inside a pane",
+   "keys": [
+    "Alt+0",
+    "Alt+1",
+    "Alt+2",
+    "Alt+3",
+    "Alt+4"
+   ],
+   "source": "web/static/js/drishti_app.js"
+  },
+  {
+   "id": "about.close",
+   "scope": "dialog",
+   "area": "about",
+   "description": "Close About this page",
+   "keys": [
+    "Escape"
+   ],
+   "source": "web/static/js/drishti_about.js"
+  },
+  {
+   "id": "calc.close",
+   "scope": "dialog",
+   "area": "calc",
+   "description": "Close Calc",
+   "keys": [
+    "Escape"
+   ],
+   "source": "web/static/js/drishti_calc.js"
+  },
+  {
+   "id": "keys.overlay.close",
+   "scope": "dialog",
+   "area": "keys",
+   "description": "Close this list",
+   "keys": [
+    "Escape"
+   ],
+   "source": "web/static/js/drishti_keys.js"
+  },
+  {
+   "id": "phone.bar.close",
+   "scope": "dialog",
+   "area": "phone-bar",
+   "description": "Close the menu sheet",
+   "keys": [
+    "Escape"
+   ],
+   "source": "web/static/js/drishti_phone-bar.js"
+  },
+  {
+   "id": "records.review.close",
+   "scope": "dialog",
+   "area": "records-review",
+   "description": "Keep editing: close the review",
+   "keys": [
+    "Escape"
+   ],
+   "source": "web/static/js/drishti_record-forms.js"
+  },
+  {
+   "id": "share.dialog",
+   "scope": "dialog",
+   "area": "share",
+   "label": "Ctrl+Enter · Esc",
+   "description": "In Share: send, or close",
+   "keys": [
+    "Ctrl+Enter",
+    "Escape"
+   ],
+   "source": "web/static/js/drishti_share.js"
+  },
+  {
+   "id": "table.walk",
+   "scope": "panel",
+   "area": "table",
+   "keys": [
+    "ArrowUp",
+    "ArrowDown"
+   ],
+   "source": "web/static/js/drishti_keys.js"
+  }
+ ],
+ "words": [
+  "BI",
+  "RUPAKA",
+  "FORM",
+  "FUNC",
+  "WHAT",
+  "DATAMAP",
+  "DATA",
+  "EXPORT",
+  "PIVOT",
+  "MODULE",
+  "HELP",
+  "ADMIN"
+ ]
+}

@@ -117,7 +117,7 @@ class Part:
 
 WINDOWS = ("G", "W1", "W2", "W3", "W4")
 _S1_CLIENTS = ("E-pristine", "E-console", "E-java", "P-console", "P-java")
-_ALL_BUT_T = ("N-console", "N-tools", "N-java", "E-pristine", "E-console", "E-java", "P-console", "P-java", "V-console", "O-console", "O-tools",
+_ALL_BUT_T = ("N-console", "N-tools", "N-java-1", "N-java-2", "E-pristine", "E-console", "E-java", "P-console", "P-java", "V-console", "O-console", "O-tools",
               "O-java", "O-anywhere", "O-dropin", "L-tools", "X-console", "C-containers")
 
 PARTS: tuple[Part, ...] = (
@@ -134,8 +134,12 @@ PARTS: tuple[Part, ...] = (
          3, 1.5, 1.5, ("W1", "W2", "W3"), 1, 2400, marks="not static"),
     Part("O-java", "O", "java", "java-it", ("own",), "testing/drishti-it/.../own-test-servers.txt (every reason but timing)",
          1, 1, 1, ("W1", "W2"), 1, 1800),
-    Part("N-java", "N", "java", "java-core", (), "every Java class outside the gate's, the timing tag and Testcontainers; modules-it classes with no server",
-         2, 2, 2, ("W1",), 2, 1500),
+    # N-java in two shards (release process R7: one part took 2245 s against its 1500): a class's shard follows its simple name alone (n_java_shard),
+    # so it never moves when others come or go and namesakes in two modules share one; the second shard's window is W3, where the plan has room
+    Part("N-java-1", "N", "java", "java-core", (), "N-java, shard 1 (n_java_shard): every Java class outside the gate's, the timing tag and Testcontainers; modules-it classes with no server",
+         2, 2, 2, ("W1",), 2, 1200),
+    Part("N-java-2", "N", "java", "java-core", (), "N-java, shard 2 (n_java_shard): the same selector, the other half of the class names",
+         2, 2, 2, ("W3",), 2, 1200),
     Part("E-console", "E", "console", "browser", ("S1",), "every other browser file (drill_plan.classify): lane_stack(profile=\"auth\"), var_server(shared), the default server",
          5, 5, 5, ("W2",), 0, 1800, after=("E-pristine",), marks="not serial and not static"),
     Part("E-java", "E", "java", "java-it", ("S1",), "testing/drishti-modules-it classes on PackagedServer.shared(Profile.OPEN) only",
@@ -162,6 +166,14 @@ PARTS: tuple[Part, ...] = (
          1, 4, 4, ("W4",), 0, 900, exclusive=True, after=_ALL_BUT_T),
 )
 BY_NAME = {p.name: p for p in PARTS}
+#: a name that selects every shard of a part (tools/drill.sh --parts N-java, drill_lanes.select_parts)
+SHARDS = {"N-java": ("N-java-1", "N-java-2")}
+
+
+def n_java_shard(stem: str) -> str:
+    """The N-java shard of a Java test class, by its simple name alone: stable while other classes come and go, and one shard for namesakes (the
+    shards keep each other out by simple name, surefire's excludes file)."""
+    return SHARDS["N-java"][int(hashlib.sha256(stem.encode("utf-8")).hexdigest(), 16) % len(SHARDS["N-java"])]
 LETTERS = ("N", "E-pristine", "E", "P", "V", "O", "L", "X", "T")
 
 
@@ -374,9 +386,9 @@ def java_units(root: Path = ROOT) -> list[Unit]:
                     elif asks:
                         main = "E-java"
                     else:
-                        main = "N-java"
+                        main = n_java_shard(p.stem)
                 else:
-                    main = "N-java"
+                    main = n_java_shard(p.stem)
                 u.segments["main"] = main
             out.append(u)
     return out
@@ -437,18 +449,18 @@ def part_of(units: list[Unit]) -> dict[tuple[str, str], list[str]]:
 # ---- the Java runs -------------------------------------------------------------------------------------------------------------
 
 def java_runs(name: str, units: list[Unit] | None = None, root: Path = ROOT) -> list[tuple[str, str, str]]:
-    """A Java part's Maven runs: (-pl, -Dtest list or "-", excluded classes or "-"). N-java: the reactor less the two IT modules, less the
-    gate's rule classes and the Testcontainers classes; then its modules-it classes. T-java: the timing execution, the reactor less modules-it,
+    """A Java part's Maven runs: (-pl, -Dtest list or "-", excluded classes or "-"). An N-java shard: the reactor less the two IT modules, less the
+    gate's rule classes, the Testcontainers classes and the other shard's classes; then its own modules-it classes. T-java: the timing execution, the reactor less modules-it,
     then modules-it's own. The modules-it parts: their classes in modules-it (-am, -Ddrishti.only-modules-it)."""
     units = all_units(root) if units is None else units
     java = [u for u in units if u.kind == "java"]
     stem = lambda u: Path(u.path).stem   # noqa: E731
     in_it = lambda u: u.path.startswith(MODULES_IT + "/")   # noqa: E731
-    if name == "N-java":
+    if name in SHARDS["N-java"]:
         outside = [u for u in java if not in_it(u) and not u.path.startswith(RULES_IT + "/")]
-        excl = sorted({stem(u) for u in outside if u.segments.get("main") in ("G", "C-containers")})
+        excl = sorted({stem(u) for u in outside if u.segments.get("main") in ("G", "C-containers") or u.segments.get("main") in SHARDS["N-java"] and u.segments["main"] != name})
         runs = [(f"!{MODULES_IT},!{RULES_IT}", "-", ",".join(excl) or "-")]
-        it = sorted(stem(u) for u in java if in_it(u) and u.segments.get("main") == "N-java")
+        it = sorted(stem(u) for u in java if in_it(u) and u.segments.get("main") == name)
         if it:
             runs.append((MODULES_IT, ",".join(it), "-"))
         return runs

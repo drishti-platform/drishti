@@ -55,6 +55,48 @@
   The tests run against local stand-ins for both sites, and check every figure of the committed snapshot (20 quotes, 71 headline
   documents) against what the Python rules give.
 
+- **A new Help centre front.** `/help` starts with search, "I want to…", your modules and the heads to browse; every page sits in one frame
+  (a rail of nine heads and the Glossary, breadcrumb, release label, "on this page", previous and next, related, "Open this screen"); a
+  Tutorials head with a path per kind of work and the tracks; F1 shows the screen's help beside the work (F1 again opens the guide). The
+  sections are regrouped (old section addresses redirect); Administer is offered to administrators.
+- **Help search, `HELP <WORD>` and the product documents.** Search reads a built index (made once per library, never "still being
+  indexed"): hits at heading level ("found under <heading>"), grouped as commands, glossary terms, pages and tutorials, only what the
+  person may open; Administer pages are not searched or listed for others, though a direct link still opens. `HELP` opens Help,
+  `HELP KEYS` the generated Keys and commands page, `HELP <WORD>` the page of that command. Every screen has an F1 entry (checked).
+  A generated Troubleshooting page gathers every guide's symptoms. The documents of Rachana, Elements, Modules, the engine API, Lake,
+  Tools, Math and the overview decks are copied and listed by their own generated listings under their heads (old addresses kept);
+  `config/help.yaml` no longer lists product pages by hand.
+- **Every module's Home, View as button, layout and lens works whatever its name.** A Home and a lens are named by one rule, `HomeIds`
+  (beside `ModuleIds`): a role's name with `-` (`risk-manager`) or a module's own, named like the module with `_` (`market_data`,
+  `sa_cva_py`). The server's Home state (View as, layout, the stored state), the Home files, the lens files and a person's lens setting all use
+  it; the console mirrors it once (`core/ids.py`). A guard (`tools/test_home_id_rule.py`, `drishti-console/tests/test_home_id_rule_console.py`)
+  fails when any other pattern judges a Home, lens or module name.
+- **A refused Home action is said on the page.** View as, a layout or a panel action the server refuses shows the server's sentence in the
+  Home's notice row; it is never turned into nothing.
+- **A module's own Home is offered to everyone the module is offered to.** A Home named like its one module (`market_data`, `sa_cva_py`) follows
+  the person's role Homes for every person entitled to that module while it is on; before, only an administrator or a role listed in
+  `drishti.homes.roles` was offered it. The module's landing, `MODULE <id>` and the Home picker now open it for an ordinary role.
+- **A lens the lens list leaves out is a warning in the doors check.** The site's `drishti.lenses` or the distribution's lens list wins: a lens
+  of a module that is on which the list leaves out is not offered (as before), and `drishti.py doors` lists it under warnings
+  (`warning: hidden by the lens list ...`), never as a red; `doctor --acceptance` shows it as a warning line. Name the lens in the list to offer it.
+- **A listed lens without its module is a warning, not an error.** A lens named in `drishti.lenses` or a distribution's list whose module is
+  not installed or is switched off is not offered and is one plain WARN line in the log and on Admin → Health ("Lens sa_cva_py is listed but its
+  module is not installed", or "... switched off"); Health stays green and the doors check lists it under warnings. A lens nothing knows (no
+  module declares it, no lens file, not named like a module) stays an ERROR and a red line, as before.
+- **`PLAY <MEASURE>` opens any module's playground.** A plugin route declares `playground: <MEASURE>` (or a list); a module's older word
+  `<MEASURE>PLAY` (`CVAPLAY`, `CCRPLAY`) declares its measure and stays its alias. `PLAY` with nothing to open lists the playgrounds open to the
+  person (`/playgrounds`), never a word search.
+- **Kernel page words.** `HEALTH`, `LOADS [kind]`, `FEEDS`, `ALERTS`, `APPROVALS` and `MODULES` open their pages; they are what the Homes' panels,
+  cards and alerts run, so those open for every module's Home. No pack or module may take them.
+- **A Home's layout never loses its shape.** When an area of a layout has nothing to show, a neighbour whose edge it matches takes its place, else
+  its cells stay empty: every area stays a rectangle and the layout always draws (before, the Banking quant Home's wall layout was refused).
+- **A live table the person may not read says so.** A module's menu entry to a live table (Trade blotter) answers "not available to you: ask
+  your administrator" (403) to someone who may not read it, not "There is no page".
+- **`drishti.py doors`: every door of every installed module is opened.** Landings, `MODULE <id>`, Homes, View as, layouts, lenses, the
+  top-bar menus and cards, the commands a Home's panels run, every module's command words and `PLAY`, as the administrator, an ordinary role
+  and a person with no role (short-lived check accounts it makes and removes). Any red is exit 1. `doctor --acceptance` runs it as the kernel
+  step "module doors": a module whose button, menu entry, word or playground does nothing fails the acceptance run.
+
 ## 2.9.11.i14 (2026-12-30; tag `v2.9.11.i_14`)
 
 - **`doctor --acceptance` asks each kind as the server stores it.** A kind no connector carries (a result the module computes when asked) is skipped as `computed on demand: no stored record` only when its pack declares no connector for it either (a declared connector the server does not list is a warning); a kind its store's layout indexes for search (`search: true` or a type-ahead) is searched; any other stored kind is asked of DATA (`GET /api/v1/data/<kind>` and its count). Searchability and carriers come from the server (its connector list, each connector's effective `layout.<kind>.search`, the DATA list), not from pack files. A store that is running but degraded still fails and now says so with its health text (`is RUNNING, health DEGRADED: <reason>`) instead of "is not running". A store not running is skipped only when every kind it carries is filled by lake feeds on its lake that the server's feed list shows off with no run, and the server shows that lake empty (the store's health says `no such folder`, or no table of the lake exists); a running store is never skipped; a down or empty store fails in every other case. Acceptance fails when a pack did not load, an enabled connector or a store is not running, or a declared check fails. It also asks one record of each kind and reports a kind that returned none as a warning; a warning does not fail acceptance. Each warning is a `[WARN] <check>: <detail>` line, said before the PASS line (`PASS (<n> kind check(s) to review)`) and beside any failure; `--json` carries it as level `warn`. The operations guide says this, and that acceptance is run against the node holding the stores in a distributed placement.

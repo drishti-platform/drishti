@@ -105,17 +105,17 @@ class Parts(unittest.TestCase):
                 self.assertNotIn(p.letter, ("E", "E-pristine", "P", "X", "V"), p.name)
 
     def test_overrides_scale_by_workers(self):
-        with mock.patch.dict(os.environ, {"DRILL_PART_E_CONSOLE_WORKERS": "3", "DRILL_PART_N_JAVA_GB": "7.5"}):
-            e, n = D.part("E-console"), D.part("N-java")
+        with mock.patch.dict(os.environ, {"DRILL_PART_E_CONSOLE_WORKERS": "3", "DRILL_PART_N_JAVA_1_GB": "7.5"}):
+            e, n = D.part("E-console"), D.part("N-java-1")
         self.assertEqual((e.workers, e.threads, e.gb), (3, 3.0, 3.0))
         self.assertEqual(n.gb, 7.5)
 
     def test_the_browser_workers_ceiling_caps_browser_parts_only(self):
         with mock.patch.dict(os.environ, {"DRILL_BROWSER_WORKERS": "2"}):
-            e, pr, n = D.part("E-console"), D.part("E-pristine"), D.part("N-java")
+            e, pr, n = D.part("E-console"), D.part("E-pristine"), D.part("N-java-1")
             self.assertEqual((e.workers, e.threads, e.gb), (2, 2.0, 2.0))
             self.assertEqual(pr.workers, 2)
-            self.assertEqual(n.workers, D.BY_NAME["N-java"].workers)              # a Java part is no browser part
+            self.assertEqual(n.workers, D.BY_NAME["N-java-1"].workers)              # a Java part is no browser part
             self.assertEqual(D.part("P-console").workers, 2)                      # already at the ceiling: unchanged
         with mock.patch.dict(os.environ, {"DRILL_BROWSER_WORKERS": "5"}):
             self.assertEqual(D.part("E-pristine").workers, 4)                     # a part below the ceiling keeps its width
@@ -206,8 +206,9 @@ class Membership(unittest.TestCase):
         _write(self.root, it + "SlowTest.java", "@org.junit.jupiter.api.Tag(\"timing\")\nclass SlowTest {}")
         _write(self.root, it + "RulesOnlyTest.java", "class RulesOnlyTest {}")
         got = {Path(u.path).stem: u.segments for u in D.java_units(self.root)}
-        self.assertEqual(got["AUnitTest"], {"main": "N-java"})
-        self.assertEqual(got["HitTest"], {"timing": "T-java", "main": "N-java"})
+        shard = D.n_java_shard
+        self.assertEqual(got["AUnitTest"], {"main": shard("AUnitTest")})
+        self.assertEqual(got["HitTest"], {"timing": "T-java", "main": shard("HitTest")})
         self.assertEqual(got["TokenScopeGuardTest"], {"main": "G"})
         self.assertEqual(got["KafkaTest"], {"main": "C-containers"})
         self.assertEqual(got["RuleTest"], {"main": "G"})
@@ -215,11 +216,12 @@ class Membership(unittest.TestCase):
         self.assertEqual(got["GoldenTest"], {"main": "E-java"})
         self.assertEqual(got["OwnTest"], {"main": "O-java"})
         self.assertEqual(got["SlowTest"], {"timing": "T-java"})
-        self.assertEqual(got["RulesOnlyTest"], {"main": "N-java"})
+        self.assertEqual(got["RulesOnlyTest"], {"main": shard("RulesOnlyTest")})
         units = D.java_units(self.root)
-        self.assertEqual(D.java_runs("N-java", units, self.root),
-                         [("!testing/drishti-modules-it,!testing/drishti-it", "-", "KafkaTest,TokenScopeGuardTest"),
-                          ("testing/drishti-modules-it", "RulesOnlyTest", "-")])
+        for me in D.SHARDS["N-java"]:            # each shard: the reactor less the gate's, the containers' and the other shard's classes; its own modules-it classes
+            other = sorted(x for x in ("AUnitTest", "HitTest") if shard(x) != me)
+            runs = [("!testing/drishti-modules-it,!testing/drishti-it", "-", ",".join(sorted(["KafkaTest", "TokenScopeGuardTest", *other])))]
+            self.assertEqual(D.java_runs(me, units, self.root), runs + ([("testing/drishti-modules-it", "RulesOnlyTest", "-")] if shard("RulesOnlyTest") == me else []))
         self.assertEqual(D.java_runs("T-java", units, self.root), [("!testing/drishti-modules-it", "-", "-"), ("testing/drishti-modules-it", "SlowTest", "-")])
         self.assertEqual(D.java_runs("P-java", units, self.root), [("testing/drishti-modules-it", "PairTest", "-")])
 
@@ -235,7 +237,7 @@ class Admission(unittest.TestCase):
         return A.decide(_parts(*status), status, monitor or {}, self.OWNER, cap, list(status))
 
     def test_ready_parts_start_by_priority_while_they_fit(self):
-        st = {"E-pristine": "pending", "E-console": "pending", "P-java": "pending", "N-java": "pending", "N-console": "pending"}
+        st = {"E-pristine": "pending", "E-console": "pending", "P-java": "pending", "N-java-1": "pending", "N-console": "pending"}
         got = self.decide(st)
         starts = [w for a, w in got if a == "start"]
         self.assertEqual(starts[0], "E-pristine")
@@ -251,18 +253,18 @@ class Admission(unittest.TestCase):
         self.assertEqual("wait", self.decide(st, cap=(17.0, 40.0))[0][0])
 
     def test_a_lower_part_leaves_room_for_a_higher_blocked_one(self):
-        st = {"N-java": "running", "E-console": "pending", "O-anywhere": "pending"}
-        # E-console (5) does not fit beside N-java in 14 threads; O-anywhere (2) would, but takes room E-console waits for
+        st = {"N-java-1": "running", "E-console": "pending", "O-anywhere": "pending"}
+        # E-console (5) does not fit beside N-java-1 in 14 threads; O-anywhere (2) would, but takes room E-console waits for
         self.assertEqual("wait", self.decide(st, cap=(14.0, 40.0))[0][0])
 
     def test_the_exclusive_part_runs_alone_and_last(self):
-        self.assertEqual("wait", self.decide({"T-java": "pending", "N-java": "running"})[0][0])
-        self.assertEqual([("start", "T-java")], self.decide({"T-java": "pending", "N-java": "ended"}))
+        self.assertEqual("wait", self.decide({"T-java": "pending", "N-java-1": "running"})[0][0])
+        self.assertEqual([("start", "T-java")], self.decide({"T-java": "pending", "N-java-1": "ended"}))
 
     def test_closed_admission_and_the_free_floor(self):
-        self.assertEqual("wait", self.decide({"N-java": "pending"}, {"admit": False, "reason": "load"})[0][0])
-        self.assertEqual("wait", self.decide({"N-java": "pending"}, {"avail_gb": 13.0})[0][0])
-        self.assertEqual([("start", "N-java")], self.decide({"N-java": "pending"}, {"avail_gb": 30.0}))
+        self.assertEqual("wait", self.decide({"N-java-1": "pending"}, {"admit": False, "reason": "load"})[0][0])
+        self.assertEqual("wait", self.decide({"N-java-1": "pending"}, {"avail_gb": 13.0})[0][0])
+        self.assertEqual([("start", "N-java-1")], self.decide({"N-java-1": "pending"}, {"avail_gb": 30.0}))
 
     def test_shed_stops_the_lowest_never_the_only_part(self):
         st = {"E-console": "running", "N-console": "running", "P-java": "running"}
@@ -270,7 +272,7 @@ class Admission(unittest.TestCase):
         self.assertEqual("wait", self.decide({"E-console": "running"}, {"shed": True, "admit": False})[0][0])
 
     def test_done(self):
-        self.assertEqual([("done", "")], self.decide({"N-java": "ended", "T-java": "ended"}))
+        self.assertEqual([("done", "")], self.decide({"N-java-1": "ended", "T-java": "ended"}))
 
     def test_servers_are_held_while_a_part_needs_them(self):
         self.assertEqual(A.held_servers(_parts("E-console", "V-console"), {"E-console": "ended", "V-console": "pending"}), ["S2"])

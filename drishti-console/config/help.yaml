@@ -509,6 +509,7 @@ contextual:
   health: admin#295-admin--health-is-everything-up
   home: user-guide#home-the-fact-of-the-day
   hot-memory: operations-start#77-hot-memory-resident-mapped-and-cold-dates
+  jobs: admin#297-admin--jobs-the-scheduled-jobs   # Admin -> Jobs (the generated Jobs application)
   knowledge: knowledge
   lakes: operations-start#71-the-lakes-folders
   live: user-guide

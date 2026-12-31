@@ -9,8 +9,8 @@ title: {id: "'Jobs'"}
 state:
   job: {type: text}
 data:
-  kernel_jobs: {table: kernel.jobs, live: true}
-  kernel_job_runs: {table: kernel.job-runs, live: true}
+  kernel_jobs: {table: kernel.jobs, key: [id], live: true}
+  kernel_job_runs: {table: kernel.job-runs, key: [id], live: true}
 controls:
   - {id: q, kind: search, label: Find a job, placement: header, panel: jobs}
   - {id: state, kind: dropdown, label: State, options: [active, paused, not active], placement: header, panel: jobs}

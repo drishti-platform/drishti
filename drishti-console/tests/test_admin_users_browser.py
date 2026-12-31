@@ -93,3 +93,10 @@ def test_your_own_account_cannot_be_deleted(people):
     page.click("tr[data-user='grace'] [data-delete]")
     _said(page, "Deleted grace.")
     assert [c[2] for c in backend.calls if c[0] == "admin" and c[1] == "DELETE"][-1] == "/users/grace"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

@@ -41,10 +41,11 @@ public class LakeMaintenanceConfiguration {
 
     static final String SINGLETON = "lake-maintenance.schedules";
 
-    /** The service, its schedule tick started. */
+    /** The service, its schedules on the node's scheduler. */
     @Bean(destroyMethod = "stop")
     public LakeMaintenanceService lakeMaintenanceService(Environment env, Supervisor workerSupervisor, ObjectProvider<LoadService> loads,
-            ObjectProvider<PeerCalls> peers, ObjectProvider<PlacementService> placement) {
+            ObjectProvider<PeerCalls> peers, ObjectProvider<PlacementService> placement,
+            ObjectProvider<com.ash.drishtiplatform.framework.jobs.JobService> jobs) {
         Path root = java.util.Optional.ofNullable(env.getProperty(com.ash.drishtiplatform.api.pluginkit.Roots.HOME)).filter(s -> !s.isBlank()).map(Path::of)
                 .orElseGet(com.ash.drishtiplatform.api.pluginkit.Roots::home);
         LoadForwarding forwarding = new LoadForwarding(peers.getIfAvailable());
@@ -74,7 +75,7 @@ public class LakeMaintenanceConfiguration {
                     PlacementService p = placement.getIfAvailable();
                     return p == null || p.ownsSingleton(SINGLETON);
                 });
-        s.start();
+        s.scheduleOn(jobs.getIfAvailable(), SINGLETON);
         return s;
     }
 

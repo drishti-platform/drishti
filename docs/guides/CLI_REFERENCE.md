@@ -1626,7 +1626,7 @@ The commands above are built from these scripts in `tools/lake/`; a person runs 
 | `tools/lake/maintain_rows.py` | row retention (`retention: {ttl, on, max-rows}`) as a step of `lake maintain` |
 | `tools/lake/maintapi.py` | the server's lake maintenance entry: a verb, a JSON request, a JSON answer (settings, schedules, due schedules, a run), started as a supervised job by `server/lakes/maintain`; not a command to type |
 | `tools/lake/maintconfig.py` | the maintenance YAML (`lake maintain --config`, Admin -> Lakes) and the history of runs |
-| `tools/lake/maintschedule.py` | the one scheduler, run by the server's lake maintenance: cron text or `after-build` |
+| `tools/lake/maintschedule.py` | what the schedules last did and the `after-build` event, for the server's lake maintenance (a timed schedule's cron text is read and fired by Drishti Jobs) |
 | `tools/lake/samplefeed.py` | the file connector's sample feed (`<data>/feeds/fixing.jsonl`, the rate fixing series `FIX SOFR-HISTORY` opens), written by `lake demo` beside the lake |
 
 `drishti.py lake build` reads an export of any size (a JSON array, pretty-printed or on one line, JSON Lines, either gzipped, one

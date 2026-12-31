@@ -2853,9 +2853,13 @@ lakes:
 
 **Schedules.** Tick tables (from one lake), open **Schedules**, name it, and choose **at a time** (tick days and pick the time; the cron text and its plain
 words, *Tue–Sat 02:30*, are written as you pick; or type cron, `*/30 * * * *`; in `schedule.zone`) or **after every build of the table** (whether from
-the page, the command line or cron). **Pause**, **Resume** and **Delete**. A run missed while the console was stopped runs **once** at its next start
-(*catch-up*). Schedules run **on the server**, one place only: it checks them every 30 seconds, and in a cluster the node that does is the first live
-node by name (when it stops, the next one takes over; one run, never two). There is no daemon and no console loop; a terminal or cron runs
+the page, the command line or cron). **Pause**, **Resume** and **Delete**. A run missed while the server was stopped runs **once** at its next start
+(*catch-up*). Schedules run **on the server**, one place only, as jobs of its scheduler (Drishti Jobs; Admin, Jobs lists them as
+`host/lake-maintenance-<name>`): a timed schedule fires at its cron time (classic five-field cron: weekday 0 or 7 is Sunday, day and month names, and a
+day matching either day-of-month or weekday when both are given). On the day clocks go forward a time in the skipped hour runs once, shifted by the
+gap, and a time in the repeated autumn hour runs once, at its first occurrence. Every 30 seconds the scheduler also looks for builds (*after every
+build*) and for changes to the file. In a cluster the node that runs them is the first live node by name (when it stops, the next one takes over;
+one run, never two); a lake with a run going waits and its schedule starts when that run ends. There is no daemon and no console loop; a terminal or cron runs
 `drishti.py lake maintain --once` for a single run, on the same file. A manual run runs on the node the console is connected to; a lake's lock
 keeps two nodes' runs apart. The state is `<data>/lakes/maintenance-schedule-state.json`:
 

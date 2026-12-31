@@ -78,38 +78,20 @@ class YamlTest(unittest.TestCase):
 
 class ScheduleTest(unittest.TestCase):
 
-    def test_cron_and_friendly_words(self):
-        c = ms.Cron("30 2 * * 2-6")
-        self.assertEqual(ms.friendly("30 2 * * 2-6"), "Tue–Sat 02:30")
-        self.assertEqual(ms.friendly("0 7 * * 1-5"), "Mon–Fri 07:00")
-        self.assertEqual(ms.friendly("0 7 * * *"), "every day 07:00")
-        self.assertEqual(ms.friendly("*/15 * * * *"), "cron */15 * * * *")
-        self.assertEqual(ms.cron_of(["tue", "wed", "thu", "fri", "sat"], "02:30"), "30 2 * * 2,3,4,5,6")
-        sat = datetime(2026, 10, 17, 12, 0, tzinfo=NY)                             # a Saturday
-        self.assertEqual(c.next(sat), datetime(2026, 10, 20, 2, 30, tzinfo=NY))     # Sunday and Monday skipped
-        self.assertEqual(c.previous(sat), datetime(2026, 10, 17, 2, 30, tzinfo=NY))
-        for bad in ("30 2 * *", "61 2 * * *", "30 2 * * funday"):
-            with self.assertRaises(ms.CronError):
-                ms.Cron(bad)
-
-    def test_a_missed_run_is_caught_up_once_at_start_and_paused_never_runs(self):
+    def test_a_timed_schedule_is_remembered_and_its_last_run_is_where_a_catch_up_starts(self):
         with tempfile.TemporaryDirectory() as tmp:
             s = {"root": "/lake", "name": "nightly", "when": "30 2 * * *", "tables": ["trading/trade"]}
             sched = ms.Scheduler(Path(tmp) / "state.json")
             t0 = datetime(2026, 10, 14, 12, 0, tzinfo=NY)
-            self.assertEqual(sched.due([s], t0, {}), [])                            # new: remembered, runs from its next time
-            sched.started = False
+            self.assertEqual(sched.due([s], t0, {}), [])                            # remembered; the server's scheduler fires it
+            self.assertEqual(sched.since(s), t0.isoformat())
             first = datetime(2026, 10, 15, 2, 30, 20, tzinfo=NY)
-            (got, why), = sched.due([s], first, {})
-            self.assertTrue(why.startswith("scheduled"))
             sched.ran(s, first, {})
-            self.assertEqual(sched.due([s], first, {}), [])                         # not twice for the same time
-            later = ms.Scheduler(Path(tmp) / "state.json")                          # the console was down two nights
-            (got, why), = later.due([s], datetime(2026, 10, 17, 9, 0, tzinfo=NY), {})
-            self.assertTrue(why.startswith("catch-up"), why)
-            later.ran(s, datetime(2026, 10, 17, 9, 0, tzinfo=NY), {})
-            self.assertEqual(later.due([s], datetime(2026, 10, 17, 9, 1, tzinfo=NY), {}), [])   # one catch-up for both nights
-            self.assertEqual(later.due([{**s, "paused": True}], datetime(2026, 10, 18, 3, 0, tzinfo=NY), {}), [])
+            self.assertEqual(sched.due([s], first, {}), [])                         # never due here: only after-build is
+            later = ms.Scheduler(Path(tmp) / "state.json")
+            self.assertEqual(later.since(s), first.isoformat())
+            later.state[later.key(s)]["lastFire"] = datetime(2026, 10, 16, 2, 30, tzinfo=NY).isoformat()   # as the old scheduler kept it
+            self.assertEqual(later.since(s), datetime(2026, 10, 16, 2, 30, tzinfo=NY).isoformat())
 
     def test_after_build_runs_when_a_table_is_built_again(self):
         with tempfile.TemporaryDirectory() as tmp:

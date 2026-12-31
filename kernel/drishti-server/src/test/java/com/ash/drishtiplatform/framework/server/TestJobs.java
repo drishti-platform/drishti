@@ -28,7 +28,10 @@ import java.time.ZoneOffset;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 
-/** A node's scheduler (Drishti Jobs) for a test: a journal in the test's folder, a clock the test moves, ticks the test drives; owns nothing. */
+/**
+ * A node's scheduler (Drishti Jobs) for a test: a journal in the test's folder, a clock the test moves, ticks the test drives; owns nothing
+ * unless made the owner of every cluster-once job.
+ */
 public final class TestJobs implements AutoCloseable {
 
     /** A clock that stands still until the test moves it. */
@@ -68,9 +71,14 @@ public final class TestJobs implements AutoCloseable {
     private final RunExecutor executor;
 
     public TestJobs(Path dir, Instant start) {
+        this(dir, start, false);
+    }
+
+    /** As {@link #TestJobs(Path, Instant)}; {@code owner}: this node owns every cluster-once job. */
+    public TestJobs(Path dir, Instant start, boolean owner) {
         clock = new HandClock(start);
         executor = new RunExecutor(new RunJournal(dir.resolve("jobs-journal"), "n1", clock, Duration.ofDays(7)), JobSettings.DEFAULTS, clock).recover();
-        jobs = new JobService(new JobService.Ports(() -> "n1", job -> false, JobService.PauseLedger.inMemory(clock), (a, j, b, n, r) -> { }, null,
+        jobs = new JobService(new JobService.Ports(() -> "n1", job -> owner, JobService.PauseLedger.inMemory(clock), (a, j, b, n, r) -> { }, null,
                 d -> Optional.empty()), executor, JobService.Budgets.DEFAULTS, clock).startWithoutThread();
     }
 

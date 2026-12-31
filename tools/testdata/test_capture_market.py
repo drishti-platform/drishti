@@ -33,6 +33,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import capture_market as CM  # noqa: E402
+import pytest
 
 COMPANIES = [{"COMPANY_ID": "CO-AAA", "QUOTE_ID": "QUOTE-AAA", "NEWS_ID": "NEWS-Aaa", "NEWS_ALL_ID": "NEWS-Aaa~all"},
              {"COMPANY_ID": "CO-BBB", "QUOTE_ID": "QUOTE-BBB", "NEWS_ID": "NEWS-Bbb", "NEWS_ALL_ID": "NEWS-Bbb~all"}]
@@ -109,6 +110,7 @@ class CaptureMarketTest(unittest.TestCase):
         self.assertEqual(t["quote"], ["QUOTE-AAA", "QUOTE-BBB"])
         self.assertEqual(t["news"], ["NEWS-Aaa", "NEWS-Aaa~all", "NEWS-Bbb", "NEWS-Bbb~all", "NEWS-X@de-DE", "NEWS-X@de-DE~all", "NEWS-Extra"])
 
+    @pytest.mark.needs_jar
     def test_a_capture_politely_writes_stamped_sorted_snapshots_and_the_manifest(self):
         slept: list[float] = []
         out: list[str] = []
@@ -149,6 +151,7 @@ class CaptureMarketTest(unittest.TestCase):
         self.assertEqual(quote["files"], [quote_files[0].name])
         self.assertTrue(quote["captured"].endswith("Z") and "Yahoo Finance" in quote["source"])
 
+    @pytest.mark.needs_jar
     def test_a_dry_run_fetches_nothing(self):
         out: list[str] = []
         self.assertEqual(CM.run(self.args("--dry-run"), say=out.append, sleep=lambda s: None), 0)

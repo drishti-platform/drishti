@@ -16,6 +16,7 @@
 only entities of packs that are switched on, never a sample id of a pack that may be absent."""
 import re
 from conftest import open_studio  # noqa: E402
+import pytest
 
 
 def _land(client, url, **params):
@@ -40,6 +41,7 @@ def test_studio_keeps_an_entity_asked_for(client, with_packs):
     assert "curve USD-SOFR" in page and "stored entity" in page
 
 
+@pytest.mark.needs_dmod
 def test_landing_commands_come_from_the_installed_packs(client, with_packs):
     with_packs("market_data")
     page = client.get("/?home=none").text

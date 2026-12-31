@@ -26,6 +26,8 @@ import select_helpers
 from test_workbench_browser import browser, open_design, page, settle, state, wait  # noqa: F401 - fixtures and helpers
 from wb_live import live_console, post, showcase_json, showcase_sutra  # noqa: F401 - the fixture
 
+pytestmark = [pytest.mark.needs_jar, pytest.mark.needs_dmod]
+
 pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install playwright)")
 
 

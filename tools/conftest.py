@@ -25,6 +25,7 @@ from tmpguard import pytest_sessionfinish  # noqa: F401 - the session end: its t
 
 tmpguard.install()      # first: every temp path of this session, its workers and its children is inside one folder removed at the end
 import testenv  # noqa: E402
+import testneeds  # noqa: E402
 import sdkwheel  # noqa: E402,F401 - the pinned Drishti API wheel on the path for every tools test (tools/sdkwheel.py)
 
 import liveports  # noqa: E402
@@ -59,6 +60,7 @@ if os.environ.get(_OWNER) != str(os.getpid()):   # a caller's DRISHTI_DATA_DIR i
 
 def pytest_sessionstart(session):
     """R2: refuse a session over packages older than their module folders (the tests would pass on old content), naming the fix."""
+    testneeds.register(session.config)                               # the inputs the selected tests read (tools/testneeds.py)
     if os.environ.get("PYTEST_XDIST_WORKER"):
         return                                                       # the controller already asked
     import sys

@@ -42,8 +42,11 @@ from core.prep_snippets import SnippetError, SnippetLibrary  # noqa: E402
 from core.transform_editor import EditorError, compose, parse  # noqa: E402
 
 import engines_home  # noqa: E402
-engines_home.put_on_path()
-from drishti_engine_python import items  # noqa: E402  (the python engine's worker package: its step-by-step run, called here without its sandbox)
+try:
+    engines_home.put_on_path()
+    from drishti_engine_python import items  # noqa: E402  (the python engine's worker package: its step-by-step run, called here without its sandbox)
+except AssertionError:          # no engines checkout: the tests that read it are refused by name (tools/testneeds.py)
+    items = None
 
 LIBRARY = SnippetLibrary([CONSOLE / "config" / "prep-snippets.yaml"])
 
@@ -145,6 +148,7 @@ def test_each_snippets_example_is_right_in_pandas(sid):
     assert rows == [[plain(v) for v in r] for r in ex["expect"]["rows"]]
 
 
+@pytest.mark.needs_engines
 def test_every_snippets_example_is_right_as_a_step():
     """Each snippet as the step of a Transform, run by the compute pool's step-by-step function: the frame after the step is the example's."""
     for sid, s in sorted(LIBRARY.snippets.items()):

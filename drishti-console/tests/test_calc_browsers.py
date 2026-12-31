@@ -87,6 +87,7 @@ def _snippets():
     return out
 
 
+@pytest.mark.needs_jar
 def test_every_starter_snippet_reads_with_await_so_it_runs_in_every_browser():
     snippets = _snippets()
     assert len(snippets) >= 7

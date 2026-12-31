@@ -23,8 +23,11 @@ import sys
 from conftest import CONSOLE
 
 import engines_home  # noqa: E402
-engines_home.put_on_path()
-from drishti_engine_python import items  # noqa: E402  (the BI Python items' contract, in the python engine's worker package)
+try:
+    engines_home.put_on_path()
+    from drishti_engine_python import items  # noqa: E402  (the BI Python items' contract, in the python engine's worker package)
+except AssertionError:          # no engines checkout: the tests that read it are refused by name (tools/testneeds.py)
+    items = None
 
 
 @pytest.fixture()
@@ -81,6 +84,7 @@ def test_without_a_build_the_page_says_how_to_make_one(client, tmp_path):
         client.app.state.api_docs_dir = old
 
 
+@pytest.mark.needs_engines
 def test_the_python_items_contract_names_the_runners_entries():
     for interface, entry in items.INTERFACES.items():
         assert items.ENTRIES[interface] == entry and interface in items.__doc__ and entry in items.__doc__, interface

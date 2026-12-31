@@ -101,6 +101,7 @@ lake:
     return pack
 
 
+@pytest.mark.needs_jar
 def test_a_table_name_resolves_to_its_kind_and_connector_and_underscores_match_hyphens(tmp_path):
     pack = _book(tmp_path)
     t = feedroute.resolve("trade_endur", tmp_path / "packs")
@@ -113,6 +114,7 @@ def test_a_table_name_resolves_to_its_kind_and_connector_and_underscores_match_h
         feedroute.resolve("trade_murex", tmp_path / "packs")
 
 
+@pytest.mark.needs_jar
 def test_the_kinds_key_comes_from_the_contract(tmp_path):
     import build
     pack = _book(tmp_path)
@@ -131,6 +133,7 @@ _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]
 
 
+@pytest.mark.needs_jar
 def test_a_kind_name_alone_finds_the_pack_of_a_module_not_only_the_sites_folder(tmp_path, monkeypatch):
     """lake build <kind> routes by the packs the resolver answers for this process (site + modules on + kernel), not by the site's folder
     alone: a module's pack lives in the module, so a fresh install's site folder holds none of them."""

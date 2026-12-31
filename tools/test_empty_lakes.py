@@ -28,6 +28,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 if str(ROOT / "tools") not in sys.path:
     sys.path.insert(0, str(ROOT / "tools"))
 from resolved import pack_dir  # noqa: E402  (where a pack is: the Java resolver's answer, tools/resolved.py)
+import pytest
 NAMED = ("newslake", "worldlake", "regulators", "capitalmarket", "referencelake")
 EMPTY = ("regulators", "capitalmarket", "referencelake")
 WORD = re.compile(r"\b(" + "|".join(NAMED) + r")\b")
@@ -56,6 +57,7 @@ def test_the_empty_lakes_ship_as_definitions_with_no_tables():
             assert not doc.get("tables"), f
 
 
+@pytest.mark.needs_jar
 def test_worldlake_and_newslake_hold_exactly_the_public_sector_tables():
     for lake in ("worldlake", "newslake"):
         doc = yaml.safe_load(module_layout.resource_file("lakes", f"{lake}.yaml", ROOT).read_text(encoding="utf-8"))
@@ -64,6 +66,7 @@ def test_worldlake_and_newslake_hold_exactly_the_public_sector_tables():
             assert entry.get("id"), f"{lake}: {table} names no id"
 
 
+@pytest.mark.needs_jar
 def test_each_public_sector_pack_reads_its_lake_and_its_feed_loads_it():
     for pack, lake in PUBLIC_SECTOR.items():
         m = yaml.safe_load((pack_dir(pack) / "pack.yaml").read_text(encoding="utf-8"))
@@ -77,6 +80,7 @@ def test_each_public_sector_pack_reads_its_lake_and_its_feed_loads_it():
         assert {d["kind"] for d in feed["datasets"].values()} == set(m["kinds"]), pack
 
 
+@pytest.mark.needs_jar
 def test_nothing_else_shipped_points_at_them():
     places = [*ROOT.glob("config/connectors/*.yaml"), *ROOT.glob("config/engines/*.yaml"), ROOT / "config" / "dataload.yaml",
               *ROOT.glob("config/packs/**/*.yaml"), *ROOT.glob("modules/**/packs/**/*.yaml"), *ROOT.glob("kernel/drishti-server/src/main/resources/**/*.yaml"),

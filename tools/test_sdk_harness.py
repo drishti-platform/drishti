@@ -65,6 +65,7 @@ def test_the_kernel_distribution_lists_no_module_and_no_pack():
     assert d["distribution"] == "drishti.kernel" and d["modules"] == [] and d["kernel-packs"] == []
 
 
+@pytest.mark.needs_jar
 @pytest.mark.skipif(not list((ROOT / "lib").glob("drishti-server-*-exec.jar")), reason="needs the server jar in lib/ (python tools/drishti.py build jar)")
 def test_the_kernel_starts_with_no_module_at_all():
     """G16: the install of this checkout, the kernel distribution, no .dmod dropped in: it is ready, lists no module and names no domain word."""
@@ -121,6 +122,7 @@ def test_the_sdk_leak_words_come_from_the_one_reviewed_list(tmp_path):
         H.load_leak_words(["nope"], f)
 
 
+@pytest.mark.needs_jar
 @pytest.mark.skipif(not list((ROOT / "lib").glob("drishti-server-*-exec.jar")), reason="needs the server jar in lib/ (python tools/drishti.py build jar)")
 @pytest.mark.slow_test(seconds=100, reason="JVM catalogue commands: a Spring boot of the whole server (modules, connectors) per JVM command, about 20 s each alone on a quiet machine (measured 25 s); over 60 s only under load")
 def test_leak_kernel_only_shows_no_domain_in_any_catalogue(tmp_path):

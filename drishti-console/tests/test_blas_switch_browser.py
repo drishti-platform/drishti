@@ -28,6 +28,8 @@ from test_engines_browser import apply, open_page, row  # noqa: F401 - helpers
 from test_workbench_browser import browser, wait  # noqa: F401 - fixtures and helpers
 from wb_live import _stack
 
+pytestmark = pytest.mark.needs_jar
+
 
 @pytest.fixture(scope="module")
 def stack(tmp_path_factory):

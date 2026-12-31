@@ -81,6 +81,7 @@ def test_nothing_names_another_elements_version():
     assert not bad, "Elements has one version (" + VERSION + "); these name another:\n" + "\n".join(bad[:30])
 
 
+@pytest.mark.needs_jar
 def test_every_module_range_follows_the_one_version():
     """A module is built for the Elements of its major and minor: ``>=<major>.<minor> <<major+1>`` of the one version (the generators write it
     through tools/packgen/elements_range.py; the static module.yaml files and the SDK archetype are held to it here)."""

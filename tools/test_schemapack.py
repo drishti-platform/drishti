@@ -124,6 +124,8 @@ class Arguments(unittest.TestCase):
             self.assertIn("no key could be chosen for thing", err)
 
 
+@pytest.mark.needs_dmod
+@pytest.mark.needs_jar
 @unittest.skipUnless(HAVE_JAR, "needs the server jar")
 class WithJar(unittest.TestCase):
     @pytest.mark.slow_test(seconds=90, reason="one JVM command: a Spring boot of the whole server (modules, connectors) per JVM command, about 20 s each alone on a quiet machine (measured 20 s); over 60 s only under load")

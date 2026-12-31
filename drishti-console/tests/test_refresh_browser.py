@@ -41,7 +41,7 @@ ENV = {"DRISHTI_UI_DESIGNER": "true", "DRISHTI_VIEWS_REFRESH_MIN_SECONDS": "2"}
 
 
 #: the page customizations are the (signed-out) user's, so server-wide on the lane's server: the serial group (TEST_HARNESS.md, "Lane servers")
-pytestmark = pytest.mark.serial
+pytestmark = [*[pytest.mark.serial, pytest.mark.needs_jar], pytest.mark.needs_dmod]
 
 
 @pytest.fixture(scope="module")

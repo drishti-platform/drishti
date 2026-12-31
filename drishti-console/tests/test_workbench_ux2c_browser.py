@@ -20,6 +20,7 @@ import time
 from conftest import CONSOLE
 from test_workbench_browser import browser, open_design, page, settle, state, wait  # noqa: F401 - fixtures and helpers
 from wb_live import live_console, post, showcase_json, showcase_sutra  # noqa: F401 - the fixture
+import pytest
 
 SHIP = json.dumps({"shipmentId": "S-1", "carrier": "Maersk", "valueUsd": 1200, "legs": [{"from": "SIN", "to": "RTM"}]})
 SUTRA = ("rachana: 1.2\nsutra: ux\nversion: 1\nmatch: { kind: shipment }\ntitle: { id: $.shipmentId }\npanels:\n"
@@ -30,6 +31,8 @@ def say(page):
     return page.locator("[data-say]").inner_text()
 
 
+@pytest.mark.needs_dmod
+@pytest.mark.needs_jar
 def test_unknown_example_design_and_sutra_addresses_say_so(live_console, page):
     page.goto(live_console + "/studio?example=nope")
     page.locator("[data-start-go]").click()
@@ -45,6 +48,8 @@ def test_unknown_example_design_and_sutra_addresses_say_so(live_console, page):
     assert "no Sutra 'nope@9' is loaded" in text and text.count("DRS-2003") == 1
 
 
+@pytest.mark.needs_dmod
+@pytest.mark.needs_jar
 def test_a_file_that_is_not_json_is_named_when_it_is_chosen(live_console, page):
     page.goto(live_console + "/build/new")
     page.locator("[data-files]").set_input_files([{"name": "bad.json", "mimeType": "application/json", "buffer": b"not json {"},
@@ -53,6 +58,8 @@ def test_a_file_that_is_not_json_is_named_when_it_is_chosen(live_console, page):
     assert "bad.json is not valid JSON" in page.locator("body").inner_text()
 
 
+@pytest.mark.needs_dmod
+@pytest.mark.needs_jar
 def test_yaml_syntax_text_is_short_and_a_number_field_refuses_a_fraction(live_console, page):
     open_design(page, live_console, "nits", sutra=SUTRA, files={"s.json": SHIP}, kind="shipment")
     raw = "while parsing a flow sequence\n in 'reader', line 1, column 8:\n    title: [unclosed\n           ^\nexpected ',' or ']', but got <stream end>\n in 'reader', line 1, column 8:\n"
@@ -73,6 +80,8 @@ def test_yaml_syntax_text_is_short_and_a_number_field_refuses_a_fraction(live_co
     assert re.search(r"id: facts,.*\bspan: 6\b", state(page, "yaml")), state(page, "yaml")
 
 
+@pytest.mark.needs_dmod
+@pytest.mark.needs_jar
 def test_the_workbench_asks_in_the_page_and_never_in_a_browser_dialog(live_console, page):
     seen = []
     page.on("dialog", lambda d: (seen.append(d.message), d.dismiss()))
@@ -84,6 +93,8 @@ def test_the_workbench_asks_in_the_page_and_never_in_a_browser_dialog(live_conso
     assert dialog.count() == 0 and not seen
 
 
+@pytest.mark.needs_dmod
+@pytest.mark.needs_jar
 def test_first_guesses_say_when_they_are_placeholders(live_console, page):
     open_design(page, live_console, "guess", sutra=SUTRA, files={"s.json": SHIP}, kind="shipment")
     rev = state(page, "rev")
@@ -100,6 +111,8 @@ def test_first_guesses_say_when_they_are_placeholders(live_console, page):
     assert "Added an area panel" in say(page)
 
 
+@pytest.mark.needs_dmod
+@pytest.mark.needs_jar
 def test_an_old_complaint_does_not_stay_on_the_status_line(live_console, page):
     open_design(page, live_console, "stale", sutra=SUTRA, files={"s.json": SHIP}, kind="shipment")
     page.evaluate("window.Drishti.workbench.staleMs = 400; window.Drishti.workbench.store.emit('say', 'note.txt is not valid JSON', true)")
@@ -108,6 +121,8 @@ def test_an_old_complaint_does_not_stay_on_the_status_line(live_console, page):
     assert say(page) == ""
 
 
+@pytest.mark.needs_dmod
+@pytest.mark.needs_jar
 def test_the_help_examples_page_has_one_link_per_example_and_it_opens_a_copy(live_console, page):
     page.goto(live_console + "/help/examples")
     links = page.locator(".help-example-actions [data-example-copy]")
@@ -116,6 +131,8 @@ def test_the_help_examples_page_has_one_link_per_example_and_it_opens_a_copy(liv
     page.wait_for_url("**/build/d/*?tab=split*")
 
 
+@pytest.mark.needs_dmod
+@pytest.mark.needs_jar
 def test_the_designs_list_shows_sortable_iso_dates(live_console, page):
     open_design(page, live_console, "dates", sutra=SUTRA, files={"s.json": SHIP}, kind="shipment")
     page.goto(live_console + "/build")
@@ -123,6 +140,8 @@ def test_the_designs_list_shows_sortable_iso_dates(live_console, page):
     assert re.fullmatch(r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}", stamp), stamp
 
 
+@pytest.mark.needs_dmod
+@pytest.mark.needs_jar
 def test_small_targets_are_at_least_24_px_and_the_status_bar_sticks_on_a_phone(live_console, page):
     open_design(page, live_console, "targets", sutra=showcase_sutra(), files={"showcase.json": showcase_json()})
     small = page.evaluate("""() => [...document.querySelectorAll('[data-preview] .pnl-help, [data-preview] .tbl-pg-b')].map(e => e.getBoundingClientRect()).filter(r => r.width && (r.width < 24 || r.height < 24)).length""")
@@ -133,6 +152,8 @@ def test_small_targets_are_at_least_24_px_and_the_status_bar_sticks_on_a_phone(l
     assert "inspector is below" in say(page)
 
 
+@pytest.mark.needs_dmod
+@pytest.mark.needs_jar
 def test_a_check_of_many_samples_answers_quickly(live_console, page):
     files = {f"s{i}.json": json.dumps({"shipmentId": f"S-{i}", "carrier": "Maersk", "legs": [{"from": "A", "to": "B"}]}) for i in range(30)}
     id_ = open_design(page, live_console, "perf", sutra=SUTRA, files=files, kind="shipment")

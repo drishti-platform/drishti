@@ -21,6 +21,9 @@ import json
 
 from test_workbench_browser import browser, open_design, page, wait  # noqa: F401 - fixtures and helpers
 from wb_live import live_console  # noqa: F401 - the fixture
+import pytest
+
+pytestmark = [pytest.mark.needs_jar, pytest.mark.needs_dmod]
 
 SAMPLE = json.dumps({"shipmentId": "S-1", "carrier": "Maersk", "weightKg": 1200.5, "departed": "2026-03-01", "reefer": True})
 SUTRA = ("rachana: 1.2\nsutra: form-e2e\nversion: 1\ndescription: Where a shipment is.\nmatch: { kind: shipment }\ntitle: { id: $.shipmentId }\n"

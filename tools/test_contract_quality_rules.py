@@ -27,6 +27,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 import contracts  # noqa: E402
+import pytest
 
 
 def _rules(*rules):
@@ -55,6 +56,7 @@ class QualityRules(unittest.TestCase):
         self.assertEqual(len(probs), 1)
         self.assertIn("validation/1", probs[0])
 
+    @pytest.mark.needs_jar
     def test_no_shipped_contract_holds(self):
         held = [f"{f}: {p}" for _, f, c in contracts.contracts(contracts.PACKS) if c for p in contracts.shipped_rule_problems(c)]
         self.assertEqual(held, [])

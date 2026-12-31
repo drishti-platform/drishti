@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.static
+pytestmark = [pytest.mark.static, pytest.mark.needs_jar]
 ROOT = Path(__file__).resolve().parents[2]
 
 

@@ -36,6 +36,8 @@ import pullkit as B  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lake"))
 import feedfiles as FF  # noqa: E402
 
+pytestmark = pytest.mark.needs_jar
+
 FX = HERE / "fixtures" / "funds"
 
 

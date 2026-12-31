@@ -105,6 +105,7 @@ def _check(doc: dict, fields: list[dict], where: str) -> list[str]:
     return bad
 
 
+@pytest.mark.needs_jar
 @pytest.mark.parametrize("feed", NAMES)
 def test_every_document_follows_its_contract(pulled, feed):
     run, docs = pulled[feed]
@@ -166,6 +167,7 @@ def test_without_the_fred_key_the_bank_of_canada_still_loads(tmp_path, monkeypat
     assert fed["POLICY_RATE"] is None and fed["SERIES"] == []
 
 
+@pytest.mark.needs_jar
 def test_every_source_records_its_licence_and_terms():
     for feed in NAMES:
         spec = FB.load_spec(feed)
@@ -253,6 +255,7 @@ def test_sdmx_json_and_gdelt_rows_are_read_by_position():
     assert agg["CAN"]["top"] == [[10, "https://n.example/s", "14"]]
 
 
+@pytest.mark.needs_jar
 def test_the_packs_samples_and_readmes_are_what_the_generator_writes():
     import importlib.util
     spec = importlib.util.spec_from_file_location("drishti_publicsector_make", ROOT / "tools" / "packgen" / "publicsector" / "make.py")

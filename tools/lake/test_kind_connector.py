@@ -21,6 +21,9 @@ sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "tools" / "lake")]
 import build  # noqa: E402
 
 from resolved import pack_dir  # noqa: E402  (where a pack is: the Java resolver's answer)
+import pytest
+
+pytestmark = pytest.mark.needs_jar
 
 PACK = pack_dir("world-economy")
 

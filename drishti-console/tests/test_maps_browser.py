@@ -170,6 +170,8 @@ def regions(page, selector):
     return page.evaluate("""(sel) => (echarts.getInstanceByDom(document.querySelector(sel)).getOption().geo[0].regions || []).map((r) => [r.name, r.itemStyle && r.itemStyle.areaColor || null])""", selector)
 
 
+@pytest.mark.needs_dmod
+@pytest.mark.needs_jar
 def test_the_jurisdiction_page_highlights_australia_and_a_click_on_new_zealand_opens_its_page(browser):
     page = new_page(browser)
     page.goto(BASE + "/v/jurisdiction/JUR-AUS")
@@ -192,6 +194,8 @@ def test_the_jurisdiction_page_highlights_australia_and_a_click_on_new_zealand_o
     assert not page.problems, page.problems
 
 
+@pytest.mark.needs_dmod
+@pytest.mark.needs_jar
 def test_the_economy_page_shades_the_countries_with_a_legend_and_says_by_what(browser):
     page = new_page(browser)
     page.goto(BASE + "/v/economy/ECON-AUS")

@@ -33,6 +33,7 @@ import threading
 import time
 import unittest
 from pathlib import Path
+import pytest
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -159,6 +160,7 @@ def rows_of(table: Path) -> list[dict]:
     return DeltaTable(str(table)).to_pyarrow_table().to_pylist()
 
 
+@pytest.mark.needs_jar
 @unittest.skipUnless(HAVE, "needs deltalake and PyYAML")
 class LakeDemo(unittest.TestCase):
     def test_seven_days_per_table_generated_and_real_extras_only_in_the_lake_and_connector_files_moved(self):
@@ -257,6 +259,7 @@ class DatabaseLakeConnectors(unittest.TestCase):
                     os.environ["LAKE_LAKES_DIR"] = old
 
 
+@pytest.mark.needs_jar
 class KeepOtherDates(unittest.TestCase):
     """2.9.7: ``--keep-other-dates`` adds a dated table's dates to the lake: the dates already there stay (the data's three, 2026-09-28 to
     2026-09-30), the new ones are the data moved back (each date written replaced); without it the table is rebuilt."""
@@ -281,6 +284,7 @@ class KeepOtherDates(unittest.TestCase):
                 self.assertEqual({str(r["business_date"]) for r in rows_of(lake / "market" / "rate-fixing")}, set(SEVEN[-3:]))
 
 
+@pytest.mark.needs_jar
 @unittest.skipUnless(HAVE, "needs deltalake and PyYAML")
 class TheDemoLakesOwnFolder(unittest.TestCase):
     """The demo lake is built where its lake file says, config/lakes/demo.yaml: <data>/delta/demo/<domain>/<table> (every lake in its own

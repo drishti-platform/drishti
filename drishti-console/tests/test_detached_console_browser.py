@@ -29,6 +29,8 @@ from page_walk import dedupe, menu_links, new_page, open_page, report, sitemap_a
 from test_workbench_browser import browser  # noqa: F401 - the fixture
 from wb_live import _stack
 
+pytestmark = [pytest.mark.needs_jar, pytest.mark.needs_dmod]
+
 #: the console files that still read outside the console's folder, each with the step that ends it (THIN_CONSOLE_DESIGN.md section 5)
 #: Help's documents are the console's own (section 4.1): they ship beside it (detached_console.SHIPPED) and are no reader.
 KNOWN_READERS = {

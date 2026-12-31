@@ -36,7 +36,7 @@ import render_harness as H
 from browser_harness import Phases, settled
 
 pytest.importorskip("playwright.async_api", reason="needs Playwright (pip install playwright)")
-pytestmark = [pytest.mark.browser, pytest.mark.spread]
+pytestmark = [*[pytest.mark.browser, pytest.mark.spread], pytest.mark.needs_jar]
 WIDTHS = (390, 1280)
 
 # What differs on purpose, each with its reason (docs/architecture/ARCHITECTURE.md section 30.8). Applied before comparing.

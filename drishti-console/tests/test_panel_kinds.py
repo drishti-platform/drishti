@@ -26,6 +26,7 @@ import re
 
 from conftest import CONSOLE
 from core.guides import GithubSlugger
+import pytest
 
 ROOT = CONSOLE.parent
 DOCS = ROOT / "docs" / "guides"
@@ -101,6 +102,7 @@ def _grammar() -> dict:
         return json.loads(z.read("spec/1/rachana.lang.json"))
 
 
+@pytest.mark.needs_maven_repo
 def test_the_kinds_of_the_grammar_are_exactly_these_twenty_two():
     assert {k["name"] for k in _grammar()["panelKinds"]} == set(KINDS) | LEVEL_1_2_KINDS
 
@@ -154,6 +156,7 @@ def test_the_catalogue_does_not_copy_option_tables_from_the_reference():
         assert not re.search(r"^\| Option \| Required", text, re.M), "options are listed in the kind's keys, not in its catalogue entry"
 
 
+@pytest.mark.needs_maven_repo
 def test_the_developer_guide_walks_through_metric_with_the_real_code():
     text = DEV_DOC.read_text()
     rachana = [         # Rachana's own sources: the guide quotes them; the kind's line is also checked against the pinned release's catalogue below

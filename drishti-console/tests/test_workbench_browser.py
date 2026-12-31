@@ -165,6 +165,8 @@ def first_panel_edge(page):
 
 # ---- building a screen -----------------------------------------------------------------------------------------------------------
 
+@pytest.mark.needs_dmod
+@pytest.mark.needs_jar
 def test_the_showcase_is_built_from_its_samples_by_mouse_without_typing_yaml(live_console, page):
     open_design(page, live_console, "by mouse", files={"showcase.json": showcase_json()})
     for kind in ALL_KINDS:                                         # every palette kind dropped on the canvas
@@ -202,6 +204,8 @@ def test_the_showcase_is_built_from_its_samples_by_mouse_without_typing_yaml(liv
     assert not page.errors
 
 
+@pytest.mark.needs_dmod
+@pytest.mark.needs_jar
 def test_the_showcase_is_built_from_its_samples_by_keyboard_alone(live_console, page):
     open_design(page, live_console, "by keyboard", files={"showcase.json": showcase_json()})
     page.evaluate("document.querySelector('[data-add-menu]').focus()")        # the first Tab stop; the rest is keys
@@ -247,6 +251,8 @@ def test_the_showcase_is_built_from_its_samples_by_keyboard_alone(live_console, 
 
 # ---- moving, sizing, comments ------------------------------------------------------------------------------------------------------
 
+@pytest.mark.needs_dmod
+@pytest.mark.needs_jar
 def test_moving_and_sizing_a_panel_changes_the_yaml_and_keeps_the_comments(live_console, page):
     open_design(page, live_console, "comments", sutra=showcase_sutra(), files={"showcase.json": showcase_json()})
     before = state(page, "yaml")
@@ -279,6 +285,8 @@ def test_moving_and_sizing_a_panel_changes_the_yaml_and_keeps_the_comments(live_
     assert "span:" in page.evaluate("document.querySelector('.CodeMirror').CodeMirror.getValue()")
 
 
+@pytest.mark.needs_dmod
+@pytest.mark.needs_jar
 def test_the_yaml_editor_follows_the_canvas_after_a_typed_edit_and_a_save_does_not_send_it_stale(live_console, page):
     """Typing in the YAML tab, then changing the screen on the canvas, then saving: the editor must have followed the canvas (a fired
     pause timer once stayed 'pending', so the editor kept its old text and the save sent that over the newer design)."""
@@ -298,6 +306,8 @@ def test_the_yaml_editor_follows_the_canvas_after_a_typed_edit_and_a_save_does_n
     assert "priority: 777" in state(page, "yaml") and not page.errors
 
 
+@pytest.mark.needs_dmod
+@pytest.mark.needs_jar
 def test_a_stale_revision_is_reloaded_and_said(live_console, page):
     id_ = open_design(page, live_console, "stale", sutra=showcase_sutra(), files={"showcase.json": showcase_json()})
     rev = state(page, "rev")
@@ -314,6 +324,8 @@ def test_a_stale_revision_is_reloaded_and_said(live_console, page):
     assert page.locator('[data-preview] [data-panel="ops"]').get_attribute("data-span") == "3"
 
 
+@pytest.mark.needs_dmod
+@pytest.mark.needs_jar
 def test_undo_and_redo_by_buttons_and_keys(live_console, page):
     open_design(page, live_console, "undo", sutra=showcase_sutra(), files={"showcase.json": showcase_json()})
     start = state(page, "yaml")
@@ -345,6 +357,8 @@ def test_undo_and_redo_by_buttons_and_keys(live_console, page):
 
 # ---- previewing a file, tests as you type --------------------------------------------------------------------------------------------
 
+@pytest.mark.needs_dmod
+@pytest.mark.needs_jar
 def test_preview_with_a_file_shows_it_at_once_and_adds_nothing(live_console, page, tmp_path):
     open_design(page, live_console, "file", sutra=showcase_sutra(), files={"showcase.json": showcase_json()})
     doc = json.loads(showcase_json())
@@ -360,6 +374,8 @@ def test_preview_with_a_file_shows_it_at_once_and_adds_nothing(live_console, pag
     wait(page, "!document.querySelector('[data-preview]').textContent.includes('FILE-PREVIEW-7')")
 
 
+@pytest.mark.needs_dmod
+@pytest.mark.needs_jar
 def test_the_tests_matrix_follows_the_design_as_it_changes(live_console, page):
     thin = json.loads(showcase_json())
     thin.pop("legs", None)

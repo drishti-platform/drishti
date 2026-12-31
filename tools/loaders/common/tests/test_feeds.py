@@ -94,6 +94,7 @@ def rows_of(path: Path) -> list[dict]:
 
 # ---------------------------------------------------------------- the feed file
 
+@pytest.mark.needs_jar
 def test_every_shipped_feed_file_parses_and_names_its_class():
     specs = FB.all_specs()
     assert specs, "config/feeds has feed files"
@@ -356,6 +357,7 @@ def test_every_system_runs_the_python_feed_command():
     assert not list((ROOT / "tools").glob("publicdata")), "tools/publicdata folded into tools/loaders/common"
 
 
+@pytest.mark.needs_jar
 def test_every_feed_has_its_generated_readme():
     import feedreadme
     assert feedreadme.main(["--check"]) == 0, "run python3 tools/loaders/common/feedreadme.py"

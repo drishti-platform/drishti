@@ -27,6 +27,8 @@ from test_collab_polish_browser import PASSWORD, api, share_to, sign_in  # noqa:
 from test_workbench_browser import browser, wait  # noqa: F401 - fixtures and helpers
 from wb_live import lane_stack
 
+pytestmark = [pytest.mark.needs_jar, pytest.mark.needs_dmod]
+
 TRADE, ANN, RAVI = "1000001", "ann", "ravi"   # this file's own on the lane's server (collab_cast.bind)
 
 DISCOVER = """() => {

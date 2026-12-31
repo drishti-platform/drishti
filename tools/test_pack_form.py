@@ -28,6 +28,7 @@ ROOT = HERE.parent
 if str(ROOT / "tools") not in sys.path:
     sys.path.insert(0, str(ROOT / "tools"))
 from resolved import manifests  # noqa: E402  (where a pack is: the Java resolver's answer, tools/resolved.py)
+import pytest
 
 
 def manifest(form, kinds=("trade",)):
@@ -90,6 +91,7 @@ class WriteTest(unittest.TestCase):
         cols = PF.form_from_columns(["name", "totalDeposits", "reviewDue"], "customerId")
         self.assertEqual([(f["path"], f["type"]) for f in cols], [("customerId", "id"), ("name", "text"), ("totalDeposits", "amount"), ("reviewDue", "date")])
 
+    @pytest.mark.needs_jar
     def test_every_pack_in_the_repository_declares_forms_that_pass(self):
         import yaml
         found = 0

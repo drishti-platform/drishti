@@ -25,6 +25,7 @@ import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import ingest_jsonl as IJ  # noqa: E402
+import pytest
 
 
 def lines(*docs):
@@ -142,6 +143,7 @@ class IngestTest(unittest.TestCase):
         self.assertEqual(got, [("2026-09-01", "X"), ("2026-09-02", "C")])
 
 
+@pytest.mark.needs_jar
 class StampTest(unittest.TestCase):
     """The connector's set: constants are stored in a row that lacks the field, by every store (the same as lake build's)."""
 

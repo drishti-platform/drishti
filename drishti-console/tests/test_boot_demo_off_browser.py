@@ -27,6 +27,8 @@ import pytest
 from var_stack import shared_lake, var_server
 from test_workbench_browser import browser  # noqa: F401 - the browser fixture
 
+pytestmark = [pytest.mark.needs_jar, pytest.mark.needs_dmod]
+
 
 @pytest.fixture(scope="module")
 def stack(tmp_path_factory):

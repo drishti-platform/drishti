@@ -26,6 +26,7 @@ from harness_plugin import pytest_sessionfinish  # noqa: E402,F401 - the session
 tmpguard.install()      # first: every temp path of this session, its workers and its children is inside one folder removed at the end
 import sdkwheel  # noqa: E402,F401 - the pinned Drishti API wheel on the path for every console test and the consoles it starts (tools/sdkwheel.py)
 import testenv  # noqa: E402
+import testneeds  # noqa: E402
 
 testenv.scrub()         # E6: the caller's DRISHTI_* (the owner's stack) never reach a test, a server or a console it starts (tools/testenv.py)
 
@@ -1634,6 +1635,7 @@ _show_everything_in_browsers()
 
 def pytest_sessionstart(session):
     """R2: refuse a session over packages older than their module folders (the tests would pass on old content), naming the fix."""
+    testneeds.register(session.config)                               # the inputs the selected tests read (tools/testneeds.py)
     if os.environ.get("PYTEST_XDIST_WORKER"):
         return                                                       # the controller already asked
     import sys

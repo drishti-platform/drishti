@@ -58,6 +58,8 @@ def test_the_model_links_each_kind_to_its_command_contract_guide_and_what(client
     assert names == ["trades", "organisation", "counterparty-risk"], "config/datamap.yaml's order"
 
 
+@pytest.mark.needs_dmod
+@pytest.mark.needs_jar
 def test_the_core_pack_gives_a_kind_its_form_and_a_domain_its_sources(client, shipped):
     """The core pack's forms come from the pack manifest the Java resolver finds (tools/resolved.py asks the kernel jar): with no built jar the
     console knows no pack folder, hence no form, so the pack-folder answers of the map (the form, the README sources) are tested here, and this test needs the jar and says so instead of failing on an empty list."""

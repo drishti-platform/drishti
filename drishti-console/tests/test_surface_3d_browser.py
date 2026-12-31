@@ -20,6 +20,8 @@ import pytest
 
 from wb_live import live_console  # noqa: F401 - the fixture
 
+pytestmark = [pytest.mark.needs_jar, pytest.mark.needs_dmod]
+
 sync_api = pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install playwright)")
 VIEW = "/v/equity-vol-surface/EQV-CSCA"
 SERIES = "(() => { const el = document.querySelector('.surface'), c = el && window.echarts && window.echarts.getInstanceByDom(el); return c ? c.getOption().series[0].type : null; })()"

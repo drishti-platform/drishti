@@ -31,6 +31,8 @@ import pytest
 from test_workbench_browser import browser, wait  # noqa: F401 - fixtures and helpers
 from wb_live import lane_stack
 
+pytestmark = [pytest.mark.needs_jar, pytest.mark.needs_dmod]
+
 SHOTS = os.environ.get("DRISHTI_DATA_OUT_SHOTS")
 
 

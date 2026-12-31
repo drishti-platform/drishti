@@ -31,6 +31,7 @@ import doc_snippets as DS  # noqa: E402
 import normalise as N  # noqa: E402
 import pack_tests as PT  # noqa: E402
 import realdata as RD  # noqa: E402
+import pytest
 
 FX = HERE / "fixtures"
 
@@ -76,6 +77,8 @@ def test_no_imf_glossary_cites_no_imf_data():
     assert "jurisdiction" in eco["kinds"] and "social-indicator" in eco["kinds"]             # the politics half stays whole
 
 
+@pytest.mark.needs_jar
+@pytest.mark.needs_rachana
 def test_sutra_tests_are_what_is_committed():
     for pack in RD.GENERATORS:
         assert PT.check(pack, RD.pack_docs(pack)) == [], pack

@@ -43,6 +43,7 @@ except ImportError:
     HAVE = False
 
 import demonames  # noqa: E402
+import pytest
 
 NAMES = """bank: Example Bank
 legal-entities:
@@ -68,6 +69,7 @@ def yaml_free(text: str) -> dict:
     return demonames._simple_yaml(text)
 
 
+@pytest.mark.needs_jar
 @unittest.skipUnless(HAVE, "needs deltalake, pyarrow and PyYAML")
 class LakeDemo(unittest.TestCase):
     def build(self, tmp: Path, names: Path | None) -> Path:

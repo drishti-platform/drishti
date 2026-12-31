@@ -254,6 +254,7 @@ def test_start_python_and_reinstall_point_at_setup():
 
 # ---- a Python with only the standard library (the company Python of a machine that allows no venv) ---------------------------------
 
+@pytest.mark.needs_api
 def test_setup_libs_check_runs_without_pyyaml():
     """python -S has no site packages: the library report, exit 0 or 1, never the 'yaml is not installed' exit 2."""
     r = subprocess.run([sys.executable, "-S", "-B", str(TOOLS / "drishti.py"), "setup", "libs", "--check"], capture_output=True, text=True)
@@ -261,6 +262,7 @@ def test_setup_libs_check_runs_without_pyyaml():
     assert "yaml is not installed" not in r.stderr and "libraries" in r.stdout
 
 
+@pytest.mark.needs_api
 def test_setup_system_check_runs_without_pyyaml_and_says_what_it_needs():
     r = subprocess.run([sys.executable, "-S", "-B", str(TOOLS / "drishti.py"), "setup", "--check", "--system"], capture_output=True, text=True)
     assert r.returncode == 1 and "ModuleNotFoundError" not in r.stderr and "yaml is not installed" not in r.stderr

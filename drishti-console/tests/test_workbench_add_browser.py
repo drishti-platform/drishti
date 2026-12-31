@@ -18,6 +18,9 @@ import json
 
 from test_workbench_browser import browser, drag, open_design, page, settle, state, wait  # noqa: F401 - fixtures and helpers
 from wb_live import live_console, new_design, post, showcase_json, showcase_sutra  # noqa: F401 - the fixture
+import pytest
+
+pytestmark = [pytest.mark.needs_jar, pytest.mark.needs_dmod]
 
 SAMPLE = json.dumps({"tradeId": "T-1", "mtm": 5, "pnlHistory": [{"date": "2026-01-01", "pnl": 1}, {"date": "2026-01-02", "pnl": 3}]})
 SUTRA = "rachana: 1.2\nsutra: add\nversion: 1\nmatch: { kind: trade }\ntitle: { id: $.tradeId }\n# first, the facts\npanels:\n  - { id: facts, kind: kv, title: Facts, columns: [ { label: MTM, bind: $.mtm } ] }\n  - { id: note, kind: markdown, title: Note, text: hello }\n"

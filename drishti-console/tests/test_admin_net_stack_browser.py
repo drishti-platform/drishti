@@ -29,6 +29,8 @@ from net_stack import CONSOLE_URL, HOST, NO_HOST, NetStack, get, url  # noqa: E4
 from test_live_tabs_browser import COUNT_TICKS  # noqa: E402
 from test_live_tabs_browser import browser  # noqa: E402,F401 - the shared browser fixture
 
+pytestmark = pytest.mark.needs_jar
+
 
 class Ticks:
     """The open page's live ticks, summed over its documents. A page whose live stream reconnects is drawn again by a reload (drishti_live.js:

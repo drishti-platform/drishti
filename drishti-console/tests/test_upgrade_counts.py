@@ -33,6 +33,8 @@ import pytest
 
 from wb_live import _stack
 
+pytestmark = [pytest.mark.needs_jar, pytest.mark.needs_dmod]
+
 ROOT = Path(__file__).resolve().parents[2]
 FROM = "v2.9.11.i_2_3"
 #: the stock modules' demo lake on one server

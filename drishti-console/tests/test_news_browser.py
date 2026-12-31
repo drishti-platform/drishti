@@ -27,6 +27,8 @@ from playwright.sync_api import expect, sync_playwright  # noqa: E402
 
 import news_stack  # noqa: E402
 
+pytestmark = [pytest.mark.needs_jar, pytest.mark.needs_dmod]
+
 
 def _stack(tmp_path_factory, on, offline=False, lake=False):
     for port in (news_stack.SERVER_PORT, news_stack.CONSOLE_PORT):

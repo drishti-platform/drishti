@@ -23,6 +23,8 @@ import pytest
 from test_workbench_browser import browser, page, wait  # noqa: F401 - fixtures
 from wb_live import BROWSER_WAIT_MS, live_ship_console, new_design  # noqa: F401 - the fixture
 
+pytestmark = [pytest.mark.needs_jar, pytest.mark.needs_dmod]
+
 pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install playwright)")
 
 #: approval makes this Sutra live on the lane's common server: its ``where`` keeps it to its own samples (shipSample), so the shipped trade

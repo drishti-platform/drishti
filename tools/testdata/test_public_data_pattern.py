@@ -33,6 +33,7 @@ sys.path.insert(0, str(ROOT / "tools" / "testdata"))
 sys.path.insert(0, str(ROOT / "tools"))
 import publicsnap as SNAP  # noqa: E402
 from resolved import pack_dir  # noqa: E402
+import pytest
 
 #: pack folders whose samples/ are a declared test fixture (served by the demo from there): the compute demo's synthetic path strips
 DECLARED_FIXTURES = {"compute-demo"}
@@ -48,6 +49,7 @@ class PublicDataPattern(unittest.TestCase):
         served = {ds["pack"] for ds in M["datasets"] if "samples" in ds}
         self.assertLessEqual(served, DECLARED_FIXTURES, "a pack's data belongs in data/testdata (publicsnap.py PACKS), not in its samples/")
 
+    @pytest.mark.needs_jar
     def test_public_packs_samples_hold_reference_documents_only(self):
         for pack in SNAP.PACKS:
             samples = pack_dir(pack) / "samples"
@@ -65,6 +67,7 @@ class PublicDataPattern(unittest.TestCase):
                 for name in ds["files"]:
                     self.assertTrue((ROOT / "data" / "testdata" / ds["folder"] / name).is_file(), ds["folder"] + "/" + name)
 
+    @pytest.mark.needs_jar
     def test_the_public_sector_packs_connectors_read_the_lake_their_data_is_loaded_into(self):
         for pack, lake in PUBLIC_SECTOR.items():
             spec = yaml.safe_load((pack_dir(pack) / "pack.yaml").read_text(encoding="utf-8"))
@@ -76,6 +79,7 @@ class PublicDataPattern(unittest.TestCase):
                 ds = next(d for d in M["datasets"] if d["pack"] == pack and d["kind"] == kind)
                 self.assertEqual((ds["lake"], ds["dates"], ds["connector"]), (lake, "last", spec["routes"][kind]), ds)
 
+    @pytest.mark.needs_jar
     def test_the_other_public_packs_connectors_are_lake_connectors_of_the_demo_lake(self):
         for pack in ("world-economy", "news-and-markets"):
             spec = yaml.safe_load((pack_dir(pack) / "pack.yaml").read_text(encoding="utf-8"))
@@ -96,6 +100,7 @@ class PublicDataPattern(unittest.TestCase):
         for pack in PUBLIC_SECTOR:
             self.assertIn(f"feed run {pack} --snapshot", table)
 
+    @pytest.mark.needs_jar
     def test_each_public_sector_packs_readme_says_where_its_data_comes_from(self):
         for pack in PUBLIC_SECTOR:
             readme = (pack_dir(pack) / "README.md").read_text(encoding="utf-8")

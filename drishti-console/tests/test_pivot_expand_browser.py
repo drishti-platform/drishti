@@ -30,6 +30,8 @@ from test_workbench_browser import browser, wait  # noqa: F401 - fixtures and he
 from wb_live import _stack
 from resolved import pack_dir  # the core pack's folder, wherever its module holds it
 
+pytestmark = [pytest.mark.needs_jar, pytest.mark.needs_dmod]
+
 VALUES = [{"measure": "count()", "as": "Rows"}, {"measure": "count(BONDS.COUPON)", "as": "Coupons"}]
 
 

@@ -37,6 +37,8 @@ sys.path.insert(0, str(TOOLS / "lake"))
 sys.path.insert(0, str(TOOLS))
 import laketables  # noqa: E402
 
+pytestmark = pytest.mark.needs_jar
+
 D1, D2, D3 = "2026-10-05", "2026-10-06", "2026-10-07"
 
 

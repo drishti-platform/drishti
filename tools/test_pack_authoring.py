@@ -301,6 +301,8 @@ def jar_available() -> bool:
     return any(pathlib.Path(os.environ.get("DRISHTI_MODULES_HOME") or pathlib.Path(__file__).resolve().parent.parent / "modules").glob("*.dmod"))
 
 
+@pytest.mark.needs_dmod
+@pytest.mark.needs_jar
 @unittest.skipUnless(jar_available(), "needs the drishti-server exec jar, a JDK and the built module packages (modules/*.dmod: python tools/drishti.py build modules)")
 class RegenerateEndToEnd(unittest.TestCase):
     @pytest.mark.slow_test(seconds=900, reason="pack new, an edit, pack regenerate and a conflict list: each step starts the server jar's JVM for sutra lint and sutra test (measured 346 s with four such jobs side by side on a loaded 24-thread machine)")

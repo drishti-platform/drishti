@@ -91,6 +91,7 @@ def shipped_by_dist() -> set[str]:
     return {i.replace("-", "_") for i in re.findall(r"<id>pack-([a-z0-9-]+)</id>", pom)}      # Maven ids are hyphenated, module ids are not
 
 
+@pytest.mark.needs_jar
 @pytest.mark.parametrize("mid", CONTENT)
 def test_a_content_module_is_packed_and_passes_every_conformance_check(mid, tmp_path):
     dmod = pack_module(MODULES / mid, tmp_path)
@@ -114,6 +115,7 @@ def shipped_requirements(mid: str, tmp: Path) -> list[str]:
     return out
 
 
+@pytest.mark.needs_jar
 @pytest.mark.parametrize("mid", ["external_data", "news_and_events"])
 def test_a_content_module_carries_its_content_and_no_code(mid, tmp_path):
     dmod = pack_module(MODULES / mid, tmp_path)
@@ -144,6 +146,7 @@ def test_a_content_module_carries_its_content_and_no_code(mid, tmp_path):
         assert not [n for n, t in shipped_text.items() if re.search(r"imf|weo", t, re.I)], "a shipped sample names the IMF"
 
 
+@pytest.mark.needs_jar
 @pytest.mark.parametrize("mid", ["market_data"])
 def test_a_module_with_a_server_part_is_not_packed_without_its_jar(mid, tmp_path):
     assert manifest(mid).get("java") is not None
@@ -158,6 +161,7 @@ def test_market_data_carries_its_pack_and_the_others_need_only_what_they_name():
     assert required("external_data") == ["reference_data"]           # the kernel only, and the LEI link of us-equities (optional)
 
 
+@pytest.mark.needs_jar
 def test_every_module_with_a_java_block_is_shipped_or_listed_as_not_shipped_with_a_reason():
     if not verifier_built():
         testenv.missing("NEED server jar: lib/ holds none (python tools/drishti.py build jar): the modules are asked of its resolver")

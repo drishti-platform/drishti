@@ -24,7 +24,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * The ship rule of the local model (memory local-sutra-model, S16-10): whether a local model may write applications on this server, decided ONLY from the numbers
+ * The ship rule of the local model: whether a local model may write applications on this server, decided ONLY from the numbers
  * of a measured run on the held-out tasks (the file {@code tools/genui_local_eval.py} writes; {@code drishti.genui.local-app.ship-rule}). No file, a file for
  * another model, too few tasks, or numbers under the bars: {@code off}. The bars (each a setting): compile within three tries at least {@code on} % (80), the
  * GPU median seconds per page at most {@code p50Seconds} (10) and, when a hosted model was measured on the same tasks, within {@code hostedGap} points of it (10;

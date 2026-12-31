@@ -42,7 +42,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
- * TR15-2 (data-transport design 3.2–3.4, 7): the one batched writer. 200,000 rows are four batches (65,536 + 65,536 + 65,536 + 3,392)
+ * The one batched writer (data-transport design 3.2–3.4, 7). 200,000 rows are four batches (65,536 + 65,536 + 65,536 + 3,392)
  * equal cell for cell to the table; the official Arrow Java reader reads it; a fixed-size list of float64 round-trips; a value of a hidden
  * row or a masked (null) cell never occurs in the bytes, also when the buffers are reused from batch to batch; the off-heap memory is back to
  * what it was after a caller that went away half way; the counted length equals the written one.

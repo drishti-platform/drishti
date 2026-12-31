@@ -52,7 +52,7 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
 /**
- * TR15-3 (data-transport design 3.2, 7): a forwarded answer is passed back byte for byte, with its content type and content encoding. An
+ * Forwarded answers are byte-safe (data-transport design 3.2, 7): a forwarded answer is passed back byte for byte, with its content type and content encoding. An
  * Arrow stream (binary, starting with the 0xFFFFFFFF continuation marker) answered by the placed node and forwarded by the guard
  * ({@link PlacementGuardFilter}) or by a run's forwarding ({@link RunForwardFilter}) equals the direct answer; and the peer is asked with the
  * caller's own {@code Accept}, so a caller that asked for Arrow gets Arrow and never a JSON answer relabelled. The two-node proof over real

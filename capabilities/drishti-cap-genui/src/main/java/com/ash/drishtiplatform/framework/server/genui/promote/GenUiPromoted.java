@@ -124,7 +124,7 @@ public final class GenUiPromoted {
     }
 
     /**
-     * The server's own word on a shipped code bundle (gate GB, promote condition 6): Rachana's {@code check_code} of the script against the
+     * The server's own word on a shipped code bundle: Rachana's {@code check_code} of the script against the
      * stored form the compile writes for that panel, at load; never the folder's word. Null when it passes, else why not.
      */
     @FunctionalInterface

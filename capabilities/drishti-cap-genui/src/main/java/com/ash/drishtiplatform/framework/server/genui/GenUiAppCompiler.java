@@ -39,7 +39,7 @@ import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.nodes.Node;
 
 /**
- * The server's compile of an application (gate GB, X1 and X2): Rachana's {@code checkApp} over the whole folder, so propose and approve hold
+ * The server's compile of an application: Rachana's {@code checkApp} over the whole folder, so propose and approve hold
  * the language's own rules ({@code RCH-2180..2189}, the output taint {@code RCH-2188}) and not the host's checks alone; and the stored form
  * of each code panel as the compile writes it ({@link ElementPanel#DECLARATIONS}, Rachana's {@code CodeDeclarations.stored}), which is the
  * only form the bridge hashes and serves.

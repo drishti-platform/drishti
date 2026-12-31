@@ -212,7 +212,7 @@ class PlacementClusterTest {
         }
         assertThat(cluster.node("b").bean(SampleCompute.class).ran.get()).isEqualTo(15);
 
-        // TR15-3: an Arrow answer forwarded through a and c is byte for byte the answer b gives directly, with its content type
+        // an Arrow answer forwarded through a and c is byte for byte the answer b gives directly, with its content type
         HttpResponse<byte[]> direct = bytes("b", "/api/v1/sample/compute/table/70000", ArrowIpcWriter.ARROW);
         assertThat(direct.statusCode()).isEqualTo(200);
         assertThat(direct.body()).isEqualTo(arrowTable(70_000));

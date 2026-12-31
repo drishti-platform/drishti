@@ -23,7 +23,7 @@ import org.springframework.http.converter.AbstractHttpMessageConverter;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 
 /**
- * Writes an {@link ArrowIpcWriter.Stream} answer body to the response as it goes (data-transport design 3.3, TR15-2): batch by batch, no
+ * Writes an {@link ArrowIpcWriter.Stream} answer body to the response as it goes (data-transport design 3.3): batch by batch, no
  * {@code Content-Length}, never a whole {@code byte[]} on the heap. Any controller (a module's too) answers Arrow with
  * {@code ResponseEntity.ok().contentType(ARROW).body(stream)}; {@link ArrowAnswers#negotiate} does. Write only. Admission (busy) is decided
  * before the first byte and answered in words; a failure after it breaks the connection off (the stream never gets its end marker).

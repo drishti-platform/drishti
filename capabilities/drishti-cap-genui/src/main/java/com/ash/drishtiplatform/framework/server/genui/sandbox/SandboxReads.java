@@ -25,7 +25,7 @@ import java.util.concurrent.CompletionException;
 import java.util.function.LongSupplier;
 
 /**
- * The windows of a code panel's reads over one staged table (gate GB, bridge condition 1). A panel asks for a window of at most 500 rows up to
+ * The windows of a code panel's reads over one staged table. A panel asks for a window of at most 500 rows up to
  * 120 times a minute; the table is staged once and each window is cut from it, never staged again per window:
  *
  * <ul>

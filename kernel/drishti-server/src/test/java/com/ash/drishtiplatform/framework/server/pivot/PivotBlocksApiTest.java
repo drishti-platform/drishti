@@ -329,7 +329,7 @@ class PivotBlocksApiTest {
         assertThat(t.rows()).isEqualTo(j.path("rows").size());
         assertThat(com.ash.drishtiplatform.framework.server.analytics.host.query.ArrowTestReader.metadata(res.getResponse().getContentAsByteArray()).get("drishti.answer"))
                 .contains("\"rowCount\"");
-        // TR15-2: streamed (no Content-Length), and a leaf of 3,000 rows for a person whose dv01 is masked carries no dv01 column, cell or value
+        // an Arrow answer is streamed (no Content-Length), and a leaf of 3,000 rows for a person whose dv01 is masked carries no dv01 column, cell or value
         Map<String, Object> leaf = req("startRow", 0, "endRow", 3000);
         JsonNode lj = blocks(leaf);
         MvcResult lr = call(post("/api/v1/pivot/blocks"), leaf, 200, "application/vnd.apache.arrow.stream");

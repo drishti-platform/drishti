@@ -122,7 +122,7 @@ public class GenUiAppController {
     public Map<String, Object> approved(@PathVariable String app, @RequestAttribute(Principal.ATTRIBUTE) Principal who) {
         java.util.Optional<GenUiApps.Version> stored = apps.approved(who, app);
         if (stored.isEmpty()) {                                  // the site's own approved version first; else the one a module ships
-            if (apps.approvedHash(app) != null) {                // the site has one the caller may not open: never a module's in its place (GB promote 4)
+            if (apps.approvedHash(app) != null) {                // the site has one the caller may not open: never a module's in its place
                 throw GenUiException.notFound("application");
             }
             com.ash.drishtiplatform.framework.server.genui.promote.GenUiPromoted.App a = promoted.open(who, app)

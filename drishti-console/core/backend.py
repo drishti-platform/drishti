@@ -27,7 +27,7 @@ import httpx
 
 from core import asof, collab, edition
 
-# The shape of a code sandbox frame token (GenUI gate GB, bridge condition 3): payload.signature, base64url, 3 to 1024 characters.
+# The shape of a code sandbox frame token: payload.signature, base64url, 3 to 1024 characters.
 FRAME_TOKEN = re.compile(r"(?=.{3,1024}$)[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+")
 
 

@@ -46,7 +46,7 @@ import org.apache.arrow.vector.types.pojo.FieldType;
 import org.apache.arrow.vector.types.pojo.Schema;
 
 /**
- * The one writer of Drishti's table answers (data-transport design 3.2, 3.3; TR15-2): an Apache Arrow IPC <em>stream</em> (schema,
+ * The one writer of Drishti's table answers (data-transport design 3.2, 3.3: batched and streamed): an Apache Arrow IPC <em>stream</em> (schema,
  * dictionaries, record batches of at most {@link #BATCH_ROWS} rows, end of stream) written straight to the caller's stream as it goes, with
  * the official Apache Arrow Java library. Perspective, DuckDB-Wasm, Arrow JS in the browser, Elements' reader and pyarrow read the bytes.
  *

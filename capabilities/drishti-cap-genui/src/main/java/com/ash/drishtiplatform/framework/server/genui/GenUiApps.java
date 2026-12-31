@@ -31,7 +31,7 @@ import java.util.function.LongSupplier;
 import javax.sql.DataSource;
 
 /**
- * The application store and its lifecycle (GenUI design section 7; S15-7). An application is a folder of text ({@link GenUiAppFolder}); every
+ * The application store and its lifecycle (GenUI design section 7). An application is a folder of text ({@link GenUiAppFolder}); every
  * version is immutable and named by the hash of its content, lock included. A version moves {@code draft → proposed → approved → retired}:
  *
  * <ul>
@@ -254,8 +254,8 @@ public final class GenUiApps {
     }
 
     /**
-     * The files of a version as the person may read them: a page whose {@code requires} they lack is left out (gate GB, promote condition 2:
-     * the same on {@code apps/{app}}, {@code versions/{hash}}, the diff and a driven session).
+     * The files of a version as the person may read them: a page whose {@code requires} they lack is left out,
+     * the same on {@code apps/{app}}, {@code versions/{hash}}, the diff and a driven session.
      */
     public Map<String, String> filesFor(Principal who, Version v) {
         Map<String, String> all = files(v);
@@ -469,7 +469,7 @@ public final class GenUiApps {
         if (!p.isEmpty()) {
             throw new GenUiException(422, "RGK-214", p.get(0).message() + " (" + p.get(0).file() + ")");
         }
-        // X1: every version is compiled again at this step where the server compiles; elements and code only where it does
+        // every version is compiled again at this step where the server compiles; elements and code only where it does
         if (check.compiles() || v.capability().layers().contains(GenUiLayers.ELEMENTS) || v.usesCode()) {
             List<GenUiAppFolder.Problem> c = check.compileProblemsOf(who, stored);
             if (!c.isEmpty()) {

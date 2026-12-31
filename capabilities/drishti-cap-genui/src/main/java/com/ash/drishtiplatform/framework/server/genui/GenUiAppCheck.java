@@ -297,7 +297,7 @@ public final class GenUiAppCheck {
     }
 
     /**
-     * Why a stored version that uses the {@code elements} or {@code code} layer may not be proposed or approved now (gate GB, X1): this server
+     * Why a stored version that uses the {@code elements} or {@code code} layer may not be proposed or approved now: this server
      * has no compiler of applications, or the compile refuses it (judged again at each step, as the person deciding). Empty: it compiles.
      */
     public List<GenUiAppFolder.Problem> compileProblemsOf(Principal who, Map<String, String> files) {

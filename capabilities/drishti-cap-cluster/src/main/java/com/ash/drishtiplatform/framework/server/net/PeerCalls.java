@@ -41,7 +41,7 @@ public final class PeerCalls {
     /**
      * What one member answered: its id, the HTTP status (0: not reached), the body's bytes exactly as they came, and the headers it sent
      * (lower-case names). A forwarded answer is written back from these unchanged (data-transport design
-     * TR15-3): an Arrow stream or a compressed body is never read as text.
+     * forwarded byte for byte): an Arrow stream or a compressed body is never read as text.
      */
     public record Answer(String node, int status, byte[] bytes, Map<String, List<String>> headers) {
 

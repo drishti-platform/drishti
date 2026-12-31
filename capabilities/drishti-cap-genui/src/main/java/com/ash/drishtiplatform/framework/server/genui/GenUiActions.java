@@ -230,7 +230,7 @@ public final class GenUiActions {
 
     /**
      * Every installed action as the Rachana action contract {@code checkApp} reads ({@code host:} of an application page, SPEC 2.18.9): the one
-     * place a module's write form becomes a contract (gate GB, X1). Its inputs are the record's key {@code id} (required: the front door
+     * place a module's write form becomes a contract. Its inputs are the record's key {@code id} (required: the front door
      * writes one record), each field the action takes with its form's type, required flag and bounds, and {@code reason}, required where the
      * form's {@code save:} requires one and optional otherwise. Whoever asks: a person's rights decide at the check (RGK-203) and at each use.
      */

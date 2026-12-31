@@ -106,7 +106,7 @@ def test_the_sandbox_site_never_serves_a_worker_or_the_runtime():
 
 
 def test_the_sandbox_site_answers_503_until_its_status_is_known():
-    """Before the first sandbox status answer, a request to any host is not handed to the console as the sandbox host could be it (review 6.8):
+    """Before the first sandbox status answer, a request to any host is not handed to the console as the sandbox host could be it:
     the filter answers 503, never the console's page, worker or a module file."""
     edge = pytest.importorskip("core.sandbox_edge", reason="the GenUI sandbox host filter arrives with the S15 GenUI bridge")
     import asyncio
@@ -272,7 +272,7 @@ def test_the_real_hosted_shown_decides_what_is_offered(tmp_path, python_on, monk
 
 
 def test_every_address_of_the_table_carries_the_base_path(tmp_path, monkeypatch):
-    """Behind a proxy at a sub-path the worker's fetch of a function file, the worker and the runtime are under the base (review 6.7)."""
+    """Behind a proxy at a sub-path the worker's fetch of a function file, the worker and the runtime are under the base."""
     import routes.browser_python_routes as R
     folder = _module(tmp_path)
     fns = B.Functions()

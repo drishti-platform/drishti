@@ -39,7 +39,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * The local-model application (S16-10) on a FAKE model: no model server, no network, no Rachana compiler (the check is a fake that passes a page holding the word
+ * The local-model application on a FAKE model: no model server, no network, no Rachana compiler (the check is a fake that passes a page holding the word
  * GOOD). Off by default and off until the ship rule passes; the server's plan from a recipe; one page at a time, each held to its own answer schema; at most two
  * repairs, then the plain table; the endings; the application document written by the server; the audit without the request.
  */

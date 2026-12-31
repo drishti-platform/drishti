@@ -91,7 +91,7 @@ public final class GenUiAudit {
     }
 
     /**
-     * One draft of a local-model application (S16-10): user, and in the detail the card's hash, the model, the ship rule's state, the recipe, the application's
+     * One draft of a local-model application: user, and in the detail the card's hash, the model, the ship rule's state, the recipe, the application's
      * name, the tables, pages written / shown as a plain table, model answers, tokens and cost. Never the request, the model's words or a row. Recorded now.
      */
     public void localApp(Principal who, String outcome, String detail) {

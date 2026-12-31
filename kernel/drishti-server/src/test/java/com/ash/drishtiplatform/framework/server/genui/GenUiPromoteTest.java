@@ -40,7 +40,7 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 
 /**
- * Promotion (S16-9): an approved version is exported as the folder a module ships (deterministic, the lock and a review record, no row); a
+ * Promotion: an approved version is exported as the folder a module ships (deterministic, the lock and a review record, no row); a
  * request is a proposal and the export, by an approver only, closes it; the module's folder is read by the one artifact reader and served only
  * while it still stands: the files are those reviewed, the review approved this version, every action and kind is pinned as installed, every
  * layer usable; two modules with one name both have it refused; the reader's rights decide who opens it.
@@ -110,7 +110,7 @@ class GenUiPromoteTest {
         return new GenUiLayers(layerWords, () -> sandboxUp.get() ? new GenUiLayers.Sandbox(true, null) : new GenUiLayers.Sandbox(false, "the sandbox site answers 503"), () -> true);
     }
 
-    /** A compiler that accepts every folder (gate GB, X1: propose and approve need one; Rachana's rules are proven in Rachana). */
+    /** A compiler that accepts every folder (propose and approve need one; Rachana's rules are proven in Rachana). */
     static final GenUiAppCheck.Language COMPILES = new GenUiAppCheck.Language() {
         @Override public boolean available() { return true; }
         @Override public List<GenUiAppFolder.Problem> check(Principal who, Map<String, String> files) { return List.of(); }
@@ -141,7 +141,7 @@ class GenUiPromoteTest {
                 }, bundleVerdict);
     }
 
-    /** This server's word on a shipped bundle (gate GB, promote condition 6); NONE unless a test installs one. */
+    /** This server's word on a shipped bundle; NONE unless a test installs one. */
     GenUiPromoted.BundleVerdict bundleVerdict = GenUiPromoted.BundleVerdict.NONE;
 
     @Test

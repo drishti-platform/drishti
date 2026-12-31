@@ -108,7 +108,7 @@ public final class CodePanels {
     }
 
     /**
-     * The compile's stored forms of one page's code panels, by panel id (gate GB, X2: {@code GenUiAppCompiler#declarations}); null when the
+     * The compile's stored forms of one page's code panels, by panel id ({@code GenUiAppCompiler#declarations}); null when the
      * page does not compile as a page of its application.
      */
     @FunctionalInterface
@@ -191,7 +191,7 @@ public final class CodePanels {
         if (found == null || !"code".equals(found.get("kind"))) {
             return Optional.empty();
         }
-        Map<String, Map<String, Object>> page0 = compiled(v, files, p.file());       // X2: the stored form is the compile's, never rebuilt here
+        Map<String, Map<String, Object>> page0 = compiled(v, files, p.file());       // the stored form is the compile's, never rebuilt here
         Map<String, Object> decl = page0 == null ? null : page0.get(panel);
         if (decl == null || !(decl.get("bundle") instanceof String b) || !BUNDLE.matcher(b).matches()) {
             return Optional.empty();

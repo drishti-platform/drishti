@@ -140,7 +140,7 @@ class GenUiSandboxBridgeTest {
         }
     };
 
-    /** A compiler that accepts every folder (gate GB, X1: propose and approve need one; Rachana's rules are proven in Rachana). */
+    /** A compiler that accepts every folder (propose and approve need one; Rachana's rules are proven in Rachana). */
     static final GenUiAppCheck.Language COMPILES = new GenUiAppCheck.Language() {
         @Override public boolean available() { return true; }
         @Override public List<GenUiAppFolder.Problem> check(Principal who, Map<String, String> files) { return List.of(); }
@@ -252,7 +252,7 @@ class GenUiSandboxBridgeTest {
 
     /**
      * The compile's stored forms as Rachana's one writer makes them (CodeDeclarations.stored), for this test's level-1.10 fixtures; the
-     * server takes them from GenUiAppCompiler (gate GB, X2), proven end to end with the Rachana build that holds level 1.12.
+     * server takes them from GenUiAppCompiler, proven end to end with the Rachana build that holds level 1.12.
      */
     @SuppressWarnings("unchecked")
     static Map<String, Map<String, Object>> compiled(Map<String, String> files, String pageFile) {

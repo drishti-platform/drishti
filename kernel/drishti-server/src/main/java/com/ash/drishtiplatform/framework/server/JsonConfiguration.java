@@ -77,7 +77,7 @@ public class JsonConfiguration {
         return new com.ash.drishtiplatform.framework.server.api.ViewJsonConverter();
     }
 
-    /** A table answer as an Arrow stream, written batch by batch to the response (data-transport design TR15-2). */
+    /** A table answer as an Arrow stream, written batch by batch to the response (data-transport design 3.3). */
     @Bean
     public com.ash.drishtiplatform.framework.server.data.ArrowStreamConverter arrowStreamConverter() {
         return new com.ash.drishtiplatform.framework.server.data.ArrowStreamConverter();

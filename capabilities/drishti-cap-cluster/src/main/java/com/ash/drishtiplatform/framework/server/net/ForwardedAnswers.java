@@ -24,7 +24,7 @@ import java.util.Set;
 
 /**
  * The one way a forwarded answer is written back to the caller (the placement guard, a BI run's forwarding, an engine's forwarding;
- * data-transport design TR15-3): the status, every header the answering node sent but the connection's own (hop-by-hop, the length, the
+ * data-transport design: forwarded answers are byte-safe): the status, every header the answering node sent but the connection's own (hop-by-hop, the length, the
  * date and server, the cluster's {@code X-Drishti-Net-*}), so {@code Content-Type}, {@code Content-Encoding}, {@code Vary},
  * {@code Cache-Control}, {@code Content-Disposition}, {@code Location}, {@code Retry-After} and the answer's own headers pass unchanged, and
  * the body byte for byte with its exact length.

@@ -134,7 +134,7 @@ public class GenUiAppPagesController {
         List<String> codes = new ArrayList<>();
         for (GenUiAppFolder.Page p : v.capability().pages()) {
             if (p.requires() != null && !apps.holds(who, p.requires())) {
-                continue;                                          // a page the caller may not read, as everywhere (GB promote 2)
+                continue;                                          // a page the caller may not read, as everywhere
             }
             List<GenUiAppFolder.CodePanel> here = v.capability().code().stream().filter(c -> c.file().equals(p.file())).toList();
             if (here.isEmpty()) {

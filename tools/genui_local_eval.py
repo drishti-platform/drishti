@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""The ship-rule run of the local model on L1 applications (S16-10): every task of a task file through the server's own path,
+"""The ship-rule run of the local model on L1 applications: every task of a task file through the server's own path,
 ``POST /api/v1/genui/local-app``, scored, and the numbers the server's ship rule reads (``drishti.genui.local-app.ship-rule``).
 
 The server does the work (plan, one page at a time, the page's answer schema, the check, two repairs); this tool only asks and counts,
@@ -27,7 +27,7 @@ DRISHTI_TOKEN; scope ``genui:use``) and never printed.
     python tools/genui_local_eval.py --replay runs/2027-01-02 --tasks heldout.jsonl --split heldout --out ship-rule.json   (re-score, no server)
 
 A task is one JSON line: ``{"id", "split": "open"|"heldout", "request", "recipe"?, "expect": {"ending": "built"|"declined"|"ask",
-"pages_min"?, "tables"?: [...], "recipe"?}}``. Scores (memory local-sutra-model, i11 S1 table):
+"pages_min"?, "tables"?: [...], "recipe"?}}``. Scores (the ship rule's table):
 
 * ``compile_first`` / ``compile_within_3``: of the tasks that expect an application, the share whose every page was written by the
   model and passed the check on the first answer / within three answers (no page shown as the plain table);

@@ -152,7 +152,7 @@ public record SandboxSettings(List<String> layers, String origin, List<String> c
     }
 
     /**
-     * Whether the host is a loopback address, read as an address and never resolved (gate GB, bridge condition 5): {@code localhost}, an IPv4
+     * Whether the host is a loopback address, read as an address and never resolved: {@code localhost}, an IPv4
      * literal {@code 127.a.b.c} of four numbers 0..255, or {@code ::1}; a name such as {@code 127.evil.com} is not.
      */
     static boolean loopback(String host) {

@@ -32,7 +32,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
- * Drive and test, the server side (S16-6a): scenarios are read in the one format of the application tasks (eval/apps) and refused by rule;
+ * Drive and test, the server side: scenarios are read in the one format of the application tasks (eval/apps) and refused by rule;
  * synthetic rows come from the data contracts' samples only, the same on every call, masked columns empty; a driven write runs the checks of the
  * call and never the front door (no record read, nothing submitted).
  */

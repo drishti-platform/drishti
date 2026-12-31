@@ -122,7 +122,7 @@ public class GenUiConfiguration {
     }
 
     /**
-     * The local-model application (S16-10): present only with GenUI, AI and {@code drishti.genui.local-app.enabled} on; it still answers switched off until the ship
+     * The local-model application: present only with GenUI, AI and {@code drishti.genui.local-app.enabled} on; it still answers switched off until the ship
      * rule passes on the numbers of a held-out run for the configured model. The card is the direct profile's ({@code drishti.genui.ask.direct.card}); each page is
      * checked alone by the server's check, the plan offers the caller's actions from the installed modules' contracts, and the whole draft (application
      * document and pages) is compiled by the server's compiler with those contracts: only a draft that compiles is answered {@code built}.
@@ -260,7 +260,7 @@ public class GenUiConfiguration {
         return s;
     }
 
-    /** Rachana's compile of applications (gate GB, X1): propose and approve of the elements and code layers hold the language's rules. */
+    /** Rachana's compile of applications: propose and approve of the elements and code layers hold the language's rules. */
     @Bean
     @ConditionalOnProperty(name = "drishti.genui.enabled", havingValue = "true")
     GenUiAppCompiler genUiAppCompiler(GenUiActions actions, GenUiElementsSource elements) {

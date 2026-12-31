@@ -37,7 +37,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.LongSupplier;
 
 /**
- * A local-model application (S16-10; design 6 "local versus hosted"; memory local-sutra-model): a small model on an external model server writes an L1
+ * A local-model application (design 6 "local versus hosted"): a small model on an external model server writes an L1
  * application ONE PAGE AT A TIME over a plan the server makes ({@link GenUiLocalAppPlan}: a recipe, the caller's tables the request names, the caller's actions
  * by name). Each page is the direct profile of Ask applied to one page: the server retrieves the fragments for the page's purpose, the model writes one answer
  * held to the page's own answer schema (Rachana {@link AnswerSchema}, the one builder: the offered fragment ids, the plan's columns, and the page's actions as the
@@ -46,7 +46,7 @@ import java.util.function.LongSupplier;
  *
  * <p>OFF unless the ship rule passes ({@link GenUiShipRule}: the numbers of a held-out run for this very model) AND {@code drishti.genui.local-app.enabled} is true
  * AND the Rachana level holds applications (1.10). Experimental numbers make every draft say so. The draft is answered, not stored: keeping, proposing and
- * promoting it are the application store's (S15-7). L1 only: no {@code elements} profile, no code panel (design: L2 by numbers, never L3, on a small model).
+ * promoting it are the application store's. L1 only: no {@code elements} profile, no code panel (design: L2 by numbers, never L3, on a small model).
  * Nothing outlives a call but the set of users with a request in flight.
  */
 public final class GenUiLocalApp {

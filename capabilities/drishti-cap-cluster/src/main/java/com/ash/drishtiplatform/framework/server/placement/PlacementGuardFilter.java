@@ -128,6 +128,6 @@ public final class PlacementGuardFilter extends OncePerRequestFilter {
             return;
         }
         res.setHeader(HEADER, r.node());
-        a.writeTo(res);                                               // byte for byte, its own content type and encoding (TR15-3)
+        a.writeTo(res);                                               // byte for byte, its own content type and encoding, never read as text
     }
 }

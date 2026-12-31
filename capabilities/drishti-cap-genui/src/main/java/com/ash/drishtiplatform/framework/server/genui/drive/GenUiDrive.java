@@ -128,7 +128,7 @@ public final class GenUiDrive {
         if (v.isPresent()) {
             return new Opened(v.get().app(), v.get().hash(), apps.filesFor(who, v.get()), v.get().capability(), v.get().state());
         }
-        if (GenUiApps.plausible(app, null) && apps.approvedHash(app) != null) {       // the site's own approved version rules (GB promote 4)
+        if (GenUiApps.plausible(app, null) && apps.approvedHash(app) != null) {       // the site's own approved version rules
             throw GenUiException.notFound("version");
         }
         return promoted.flatMap(p -> p.open(who, app).filter(a -> a.version().equals(version))

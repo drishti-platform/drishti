@@ -194,7 +194,7 @@ public final class SandboxService implements GenUiLayers.SandboxHealth {
     }
 
     /** The {@code health()} row's words: the reason, or "ok" (amber words in harness mode, red after a frame refused as not cross-site). */
-    /** Whether the health row is up: nothing stops the sandbox and the last frame was not refused (gate GB, bridge condition 6). */
+    /** Whether the health row is up: nothing stops the sandbox and the last frame was not refused. */
     public boolean healthy() {
         return stop() == null && lastFrameRefusal == null;
     }

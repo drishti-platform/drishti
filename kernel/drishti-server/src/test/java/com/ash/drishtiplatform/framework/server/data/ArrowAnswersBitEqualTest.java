@@ -31,7 +31,7 @@ import org.junit.jupiter.api.Test;
  * Owner rule (12-29): server VaR stays exactly as it is, and the transport only delivers it. The answers of VaR contributions
  * ({@code /api/v1/risk/var/contributions}: records with desks, counts, VaR, ES, contributions, the parametric columns and {@code partial}) and
  * of the scenario matrix ({@code /api/v1/risk/var/matrix}: one record per scenario with a P&amp;L column per position) are written by
- * {@link ArrowAnswers}. The digests below were taken from the single-batch writer of v2.9.11.i_11 before TR15-2 (data-transport design 7):
+ * {@link ArrowAnswers}. The digests below were taken from the single-batch writer of v2.9.11.i_11 before the batched writer (data-transport design 7):
  * an answer of at most 65,536 rows is one batch and must give the very same bytes; a larger one is several batches whose cells are
  * bit-equal (every double compared by its raw bits, negative zero, the smallest subnormal and the extremes included).
  */

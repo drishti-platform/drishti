@@ -59,7 +59,7 @@ public class SandboxConfiguration {
 
     /**
      * The frame token's key (addendum A2, Q2): derived from the one secret every node and the console already share ({@code drishti.security.secret}).
-     * With the code layer on and sign-in on, a secret shorter than 32 bytes stops the start in words (gate GB, bridge condition 4): it is never
+     * With the code layer on and sign-in on, a secret shorter than 32 bytes stops the start in words: it is never
      * replaced in silence by a key of this process. Otherwise (the code layer off, or sign-in off, where the code layer is refused anyway) a random
      * key of this process signs nothing that is served.
      */

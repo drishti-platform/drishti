@@ -43,7 +43,7 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 
 /**
- * The application artifact (S15-7): the folder is read and refused by rule (shape, rows never, limits, layers), versions are named by their
+ * The application artifact: the folder is read and refused by rule (shape, rows never, limits, layers), versions are named by their
  * content, the lock pins what was checked, the lifecycle draft → proposed → approved → retired holds its rules (author only drafts, stale base
  * refused at propose and approve, four eyes, code approver for the code layer), the capability diff is data, and no row is stored.
  */
@@ -111,7 +111,7 @@ class GenUiAppStoreTest {
     /** The permission names this test site's roles can store (the app check refuses any other). */
     static final java.util.function.Predicate<String> SITE_ROLES = n -> n.startsWith("limits.");
 
-    /** What the compiler says of a folder (gate GB, X1); a stub: Rachana's own rules are proven in Rachana. */
+    /** What the compiler says of a folder; a stub: Rachana's own rules are proven in Rachana. */
     final List<GenUiAppFolder.Problem> compileSays = new ArrayList<>();
     GenUiAppCheck.Language language = new GenUiAppCheck.Language() {
         @Override public boolean available() { return true; }

@@ -32,7 +32,7 @@ import java.util.TreeSet;
 import java.util.regex.Pattern;
 
 /**
- * The server-made plan of a local-model application (S16-10, design 6 "local versus hosted"): a small model writes L1 only, one page at a time, over a plan the
+ * The server-made plan of a local-model application (design 6 "local versus hosted"): a small model writes L1 only, one page at a time, over a plan the
  * SERVER makes from a recipe. The plan names pages (id, title, purpose in words, words for the fragment search), the caller's tables the request names and the
  * caller's actions each page may use, by name only: never a row, never a column the caller cannot see. Deterministic: the same request, tables and actions give
  * the same plan. The application document ({@code <name>.app.yaml}, Rachana level 1.10) is written here too, by the server, never by the model.

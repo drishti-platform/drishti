@@ -510,6 +510,19 @@ def test_administer_page_opens_by_link_for_a_plain_user_but_is_not_offered(clien
     assert client.get("/help/capability-statement").status_code == 404
 
 
+def test_the_help_targets_name_the_pages_a_person_opens_only_by_link(client, monkeypatch):
+    """GET /help/api/targets ``by_link``: the pages of a section not offered to the person (Administer, children too), never a secret page;
+    nothing for an administrator, who is offered every section (the doors check opens each by direct link)."""
+    assert client.get("/help/api/targets").json()["by_link"] == []
+
+    async def plain(cookie, _backend):
+        return Identity("pat", "Pat", ("viewer",), None)
+    monkeypatch.setattr(client.app.state.auth, "current", plain)
+    by_link = set(client.get("/help/api/targets").json()["by_link"])
+    assert {"deployment-qa", "configuration", "stores-aerospike", "load-market-data", "operations-start", "benchmark"} <= by_link, by_link
+    assert "capability-statement" not in by_link and len(by_link) >= 40
+
+
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']

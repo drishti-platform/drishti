@@ -87,7 +87,8 @@ async def api_tutorials(request: Request):
 @router.get("/help/api/targets")
 async def api_targets(request: Request):
     """What the Help checks walk for this person (tools/doors_check.py Help rows): every listed page, every F1 screen's target and every
-    ``HELP <WORD>``'s target, each an address that must answer 200."""
+    ``HELP <WORD>``'s target, each an address that must answer 200; ``by_link``: the pages of a section not offered to them (a section's
+    ``roles:``) that they still open by direct link (a guide's own ``roles:`` keeps it secret: not there)."""
     from core import menus, modules
     from core.help_meta import downloads
     from core.help_words import word_map
@@ -95,11 +96,13 @@ async def api_targets(request: Request):
     lib = await library(request)
     pages = [f"/help/{g.slug}" for s in sections_for(request, lib) for g in s["guides"]]
     known = {**{k: v for k, v in modules.help_map("contextual", menus.shown_parts(request)).items() if v.partition("#")[0] in lib.guides}, **lib.contextual}
-    from routes.help_routes import visible
+    from routes.help_routes import _section_open, visible
+    by_link = [g.slug for c in lib.categories if not _section_open(request, c) for grp in c["groups"] for top in grp["guides"]
+               for g in (top, *top.children) if visible(request, g)]
     screens = {s: f"/help/{lib.address(t)}" for s, t in sorted(known.items())
                if t.partition("#")[0] in lib.guides and visible(request, lib.guides[t.partition("#")[0]])}
     return JSONResponse({"pages": pages, "contextual": screens, "words": word_map(request, lib),
-                         "downloads": [d["href"] for d in downloads(lib.docs_dir)], "tools": ["/help/keys", "/help/troubleshooting", "/what"]})
+                         "downloads": [d["href"] for d in downloads(lib.docs_dir)], "tools": ["/help/keys", "/help/troubleshooting", "/what"], "by_link": by_link})
 
 
 @router.get("/help/download/{path:path}")

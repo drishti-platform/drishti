@@ -62,6 +62,7 @@ def id_patterns(root: Path, dirs, canonical) -> list[str]:
         for p in sorted((root / d).rglob("*")):
             if p.suffix not in (".java", ".py", ".js") or not p.is_file() or str(p.resolve()) in canon:
                 continue
+            # the dot-venv folder: an IGNORE pattern only (a user's own environment in the tree is never scanned)
             if any(x in p.parts for x in ("test", "tests", "target", "node_modules", "vendor", "build", ".venv")):
                 continue
             lines = p.read_text(encoding="utf-8", errors="replace").splitlines()

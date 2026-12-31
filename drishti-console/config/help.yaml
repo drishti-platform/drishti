@@ -121,7 +121,7 @@ paths:
     title: I build apps and screens
     blurb: "Packs, Sutras, views in your own page."
     icon: window
-    steps: [docs-tutorials-19-build-a-pack-and-a-screen, build-guide, rachana-writing-sutras, elements-using, docs-tutorials-20-embed-drishti]
+    steps: [docs-tutorials-19-build-a-pack-and-a-screen, build-guide, rachana-writing-sutras, elements-using, docs-tutorials-20-embed-drishti, docs-tutorials-34-generate-review-ship-an-application]
   - id: integrate
     title: I integrate
     blurb: "REST API, Arrow Flight, embedding, the command line."
@@ -347,7 +347,8 @@ sections:
               { slug: build-guide-ship, doc: guides/BUILD_GUIDE.md, title: "Shipping, testing and phones", icon: journal-text, summary: "Shipping Sutras, panel kinds, testing, forms, the registry, generated packs and designing for phones.", section: "17. How packs ship Sutras: folders, blocks, fragments, coverage", until: "@end" } ] }
           - { slug: docs-tutorials-19-build-a-pack-and-a-screen, domain: core, doc: tutorials/19-build-a-pack-and-a-screen.md, title: "Build tutorial: a pack and a screen", icon: mortarboard, kind: tutorial, summary: "Hands-on steps in two parts, each in the UI, on the command line and in YAML: a pack from your own JSON Lines, deployed and rolled back, and a screen designed in the Build workbench from your own documents." }
           - { slug: views-guide, domain: core, doc: guides/VIEWS_GUIDE.md, title: "Whole pages written as Sutras", icon: window-desktop, summary: "The constructs for a whole page (arguments, chrome, dialogs, row actions, links) and what {product} answers for each." }
-          - { slug: genui-guide, domain: core, doc: guides/GENUI_GUIDE.md, title: "GenUI: screens and applications from words", icon: stars, summary: "Turning GenUI on, connecting a model, Ask and boards, rights and what is refused, outside agents with a token, actions, applications (a folder of pages with versions and review), promotion into a module, driven tests on synthetic rows and the agent's tools." }
+          - { slug: genui-guide, domain: core, pair: docs-tutorials-34-generate-review-ship-an-application, doc: guides/GENUI_GUIDE.md, title: "GenUI: screens and applications from words", icon: stars, summary: "Turning GenUI on, connecting a model, Ask and boards, rights and what is refused, outside agents with a token, actions, applications (a folder of pages with versions and review), promotion into a module, driven tests on synthetic rows and the agent's tools." }
+          - { slug: docs-tutorials-34-generate-review-ship-an-application, domain: core, doc: tutorials/34-generate-review-ship-an-application.md, title: "Applications tutorial: generate, review and ship one", icon: mortarboard, kind: tutorial, summary: "Hands-on steps: GenUI and write-back on, a draft application stored, driven on invented rows, proposed, approved by a second person, used, and promoted into a module." }
           - { slug: examples, domain: core, doc: guides/examples/README.md, title: Sutra examples, icon: collection, summary: "Working Sutras with their data, covering every panel kind, nested pivots and tree rows: read them here, open each as a copy in the workbench." }
       - title: "Embed and integrate"
         guides:

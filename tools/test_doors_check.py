@@ -89,6 +89,8 @@ def test_the_table_counts_reds_and_renders_one_line_each():
 def test_help_rows_open_every_target_and_refuse_what_is_not_the_persons():
     import doors_help as h
 
+    by_link = ["configuration", "configuration-how", "cluster"]
+
     class O:
         console = "http://c"
         pages = {"/help/a": (200, '<a href="/help/b#x">x</a>'), "/help/b": (200, '<h2 id="y">'), "/help/keys": (200, "ok"),
@@ -97,41 +99,18 @@ def test_help_rows_open_every_target_and_refuse_what_is_not_the_persons():
         def page(self, p):
             if p.startswith("/go?q="):
                 return 200, "http://c/help/var", ""
-            c, b = self.pages.get(p, (200, "") if p.startswith("/help/") and p.rsplit("/", 1)[-1] in h.ADMINISTER else (404, ""))
+            c, b = self.pages.get(p, (200, "") if p.startswith("/help/") and p.rsplit("/", 1)[-1] in by_link else (404, ""))
             return c, "http://c" + p, b
 
     t = d.Table()
-    mine = {"pages": ["/help/a", "/help/b"], "contextual": {"home": "/help/b#y"}, "words": {"VAR": "/help/var"}, "tools": ["/help/keys"]}
-    everyone = {"pages": mine["pages"] + ["/help/section/module-sa_cva_py", "/help/admin"]}
+    mine = {"pages": ["/help/a", "/help/b"], "contextual": {"home": "/help/b#y"}, "words": {"VAR": "/help/var"}, "tools": ["/help/keys"], "by_link": by_link}
+    everyone = {"pages": mine["pages"] + ["/help/configuration", "/help/section/module-sa_cva_py", "/help/admin"]}
     h.rows(O(), d.Who("role:market-risk", False), t, mine, everyone)
     reds = [(r["kind"], r["door"]) for r in t.reds()]
     assert reds == [("help-anchors", "/help/a -> /help/b#x")], reds          # /help/b has no id="x"
     kinds = {r["kind"] for r in t.rows}
     assert kinds == {"help-pages", "help-anchors", "help-f1", "help-words", "help-tools", "help-off", "help-admin"}
-    assert sum(1 for r in t.rows if r["kind"] == "help-admin") == len(h.ADMINISTER) + 2 and len(h.ADMINISTER) >= 40
-
-
-def test_the_administer_guides_come_from_the_help_sources():
-    import doors_help as h
-    text = """sections:
-  - id: use
-    groups:
-      - guides:
-          - { slug: user-guide, title: U }
-  - id: administer
-    groups:
-      - guides:
-          - { slug: configuration, title: C, children: [
-              { slug: configuration-how, title: H },
-              { slug: configuration-server, title: S } ] }
-          - { slug: capability-statement, roles: [admin], title: Secret }
-          - { slug: cluster, title: K }
-knowledge:
-  - { slug: not-a-section }
-"""
-    assert h.administer_slugs(text) == ("configuration", "configuration-how", "configuration-server", "cluster")
-    assert {"deployment-qa", "configuration", "stores-aerospike", "load-market-data", "operations-start", "benchmark"} <= set(h.ADMINISTER)
-    assert "capability-statement" not in h.ADMINISTER
+    assert sum(1 for r in t.rows if r["kind"] == "help-admin") == len(by_link) + 2
 
 
 class _Page:
@@ -231,8 +210,8 @@ def test_every_word_a_homes_measures_list_names_is_a_word_its_module_or_the_kern
     import re
     import yaml
     root = d.HERE.parent
-    kernel = set(re.findall(r'"([A-Z]+)"', re.search(r"RESERVED_WORDS = Set\.of\(([^;]+)\);", (root / "kernel/drishti-module-runtime/src/main/java/com/ash/"
-                 "drishtiplatform/framework/module/runtime/KernelFacts.java").read_text(encoding="utf-8")).group(1)))
+    facts = root / "kernel/drishti-module-runtime/src/main/java/com/ash/drishtiplatform/framework/module/runtime/KernelFacts.java"
+    kernel = set(re.findall(r'"([A-Z]+)"', re.search(r"RESERVED_WORDS = Set\.of\(([^;]+)\);", facts.read_text(encoding="utf-8")).group(1)))
     words: dict[str, set] = {}
     for f in (root / "modules").glob("*/packs/*/pack.yaml"):
         words.setdefault(f.parts[-4], set()).update((yaml.safe_load(f.read_text(encoding="utf-8")) or {}).get("mnemonics") or {})

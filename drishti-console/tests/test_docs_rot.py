@@ -381,6 +381,13 @@ NOT_SETTINGS = {"layouts.phone.desk.order"}
 
 
 @functools.lru_cache(maxsize=None)
+def elements_macros() -> frozenset[str]:
+    """``elements.<macro>``: the Elements macros a module template calls (web/templates/kernel/elements.html; DEVELOPER_GUIDE.md), not keys."""
+    text = (ROOT / "drishti-console" / "web" / "templates" / "kernel" / "elements.html").read_text(encoding="utf-8")
+    return frozenset("elements." + m for m in re.findall(r"\{%-?\s*macro\s+(\w+)\(", text))
+
+
+@functools.lru_cache(maxsize=None)
 def code_text() -> str:
     """Every tracked file of code or configuration, as one text (what "exists in the code" is looked for in)."""
     parts = []
@@ -566,7 +573,9 @@ def setting_problems() -> list[str]:
             if m and m.group(1) in console_top and not re.search(r"\.(py|ya?ml|md|js|html|json|example)$", token):
                 key = f"{m.group(1)}.{m.group(2)}"
                 parts = key.split(".")
-                if key not in console_keys() and key not in code and key not in NOT_SETTINGS and not (".".join(parts[:2]) in console_keys() and parts[-1].replace("-", "").replace("_", "") in code_words()):
+                if key.startswith("console.") and key[len("console."):] in console_keys():
+                    continue                     # a settings file's form of a console key (core/config.py: console.<key>)
+                if key not in console_keys() and key not in code and key not in NOT_SETTINGS and key not in elements_macros() and not (".".join(parts[:2]) in console_keys() and parts[-1].replace("-", "").replace("_", "") in code_words()):
                     bad.append(f"{rel}:{line}: `{key}` (no such console setting)")
     return bad
 

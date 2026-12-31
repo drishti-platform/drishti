@@ -93,7 +93,7 @@ def test_a_bundle_older_than_the_page_shadows_is_not_built(tmp_path):
     bundle = home / testneeds.BUNDLE
     bundle.parent.mkdir(parents=True)
     (bundle.parents[1] / "package.json").write_text('{"type": "module"}')
-    shadows = tmp_path / testneeds.SHADOW_SUTRAS / "help"
+    shadows = tmp_path / "sutras" / "help"
     shadows.mkdir(parents=True)
     (shadows / "old.sutra.yaml").write_text("rachana: 1.6\n")
     (shadows / "new.sutra.yaml").write_text("rachana: 1.10\n")
@@ -101,7 +101,7 @@ def test_a_bundle_older_than_the_page_shadows_is_not_built(tmp_path):
 
     def reads(*levels: str) -> dict:
         bundle.write_text(f"export function levels() {{ return JSON.stringify({{levels: {list(levels)}}}); }}\n")
-        return testneeds.check({"rachana built"}, tmp_path, env)
+        return testneeds.check({"rachana built"}, tmp_path, env, shadows=tmp_path / "sutras")
 
     assert "reads Rachana up to 1.9, the page shadows need 1.10: build Drishti Rachana" in reads("1.6", "1.9")["rachana built"]
     assert reads("1.6", "1.10") == {}

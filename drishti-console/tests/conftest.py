@@ -1637,11 +1637,10 @@ _show_everything_in_browsers()
 
 def pytest_sessionstart(session):
     """R2: refuse a session over packages older than their module folders (the tests would pass on old content), naming the fix."""
-    testneeds.register(session.config)                               # the inputs the selected tests read (tools/testneeds.py)
+    testneeds.register(session.config, shadows=Path(__file__).resolve().parent / "shadow" / "sutras")   # the inputs the selected tests read (tools/testneeds.py)
     if os.environ.get("PYTEST_XDIST_WORKER"):
         return                                                       # the controller already asked
     import sys
-    from pathlib import Path
     launch = str(Path(__file__).resolve().parents[2] / "tools" / "launch")
     tools = str(Path(__file__).resolve().parents[2] / "tools")
     for d in (tools, launch):

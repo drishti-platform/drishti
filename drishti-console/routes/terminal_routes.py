@@ -76,7 +76,7 @@ ADMIN_WORD = "ADMIN"       # a reserved command word: the Admin pages by command
 #: word, its page and whether only an administrator opens it (anyone else is told so on the command line). ``LOADS <kind>`` names the kind.
 PAGE_WORDS = {"HEALTH": ("/admin/health", True), "LOADS": ("/admin/loads", True), "FEEDS": ("/admin/loads/feeds", True),
               "ALERTS": ("/alerts", False), "APPROVALS": ("/approvals", False), "MODULES": ("/modules", False)}
-PLAY_WORD = "PLAY"          # the kernel's playground word: PLAY <MEASURE> (play_redirect); a module's own PLAY (Banking's PLAY VAR <scope>) still answers the rest
+PLAY_WORD = "PLAY"          # the kernel's playground word: PLAY <MEASURE> (play_redirect); a module's own PLAY (PLAY <MEASURE> <scope>) still answers the rest
 EXPORT_WORDS = ("EXPORT", "DATA")   # reserved command words: Export data, every dataset and a day's download (routes/data_routes.py); DATA is the older alias
 BI_WORDS = ("BI", "RUPAKA")   # reserved command words: the BI page, RUPAKA being the older alias (a pack cannot define a mnemonic with either name)
 

@@ -36,7 +36,6 @@ ROOT = Path(__file__).resolve().parents[1]
 JDK = "/usr/lib/jvm/java-25-openjdk-amd64"
 JAR = "drishti-server-*-exec.jar"
 BUNDLE = Path("js/packages/rachana/dist/rachana.runtime.js")
-SHADOW_SUTRAS = Path("drishti-console/tests/shadow/sutras")
 OPT_OUT, SKIP = "DRISHTI_TESTENV", "skip-missing"
 KERNEL_API = ("com", "ash", "drishtiplatform", "api", "drishti-kernel-api")
 ENGINES = "drishti-platform-engines"
@@ -82,9 +81,10 @@ def _level(text: str) -> tuple[int, ...]:
     return tuple(int(n) for n in text.split("."))
 
 
-def shadow_level(root: Path) -> str:
-    """The newest language level a page shadow of this checkout is written for (its ``rachana:`` line); '' when there is none."""
-    said = [m.group(1) for y in (root / SHADOW_SUTRAS).glob("*/*.sutra.yaml")
+def shadow_level(shadows: Path) -> str:
+    """The newest language level a page shadow in this folder (``<page>/<name>.sutra.yaml``) is written for (its ``rachana:`` line); ''
+    when there is none."""
+    said = [m.group(1) for y in shadows.glob("*/*.sutra.yaml")
             for m in [re.search(r"^rachana:\s*['\"]?(\d+\.\d+)", y.read_text(encoding="utf-8"), re.M)] if m]
     return max(said, key=_level, default="")
 
@@ -108,8 +108,9 @@ def missing_packages(root: Path) -> list[str]:
     return [i for i in ids if not list((root / "modules").glob(f"{i}-*.dmod"))]
 
 
-def check(wanted: set[str], root: Path = ROOT, env=None) -> dict[str, str]:
-    """``{item: line}`` for those of ``wanted`` that are missing, in the order of the kit's check; a line is ``<item>: <why and what to do>``."""
+def check(wanted: set[str], root: Path = ROOT, env=None, shadows: Path | None = None) -> dict[str, str]:
+    """``{item: line}`` for those of ``wanted`` that are missing, in the order of the kit's check; a line is ``<item>: <why and what to do>``.
+    ``shadows``: the page shadows' folder its conftest names (a built Rachana must read their newest level); none, no level is asked."""
     env = os.environ if env is None else env
     out: dict[str, str] = {}
 
@@ -152,7 +153,7 @@ def check(wanted: set[str], root: Path = ROOT, env=None) -> dict[str, str]:
         rachana = Path(given).expanduser() if given else homes["DRISHTI_RACHANA_HOME"]
         if rachana:
             bundle, rebuild = rachana / BUNDLE, "build Drishti Rachana (cd <drishti-rachana>; python3 tools/js/build_js.py)"
-            need = shadow_level(root)
+            need = shadow_level(shadows) if shadows else ""
             if not bundle.is_file():
                 miss("rachana built", f"no {bundle} (the page shadows are compiled by it): {rebuild}")
             elif need:
@@ -200,7 +201,7 @@ class _Plugin:
     missing runs nothing and tells the controller, which prints the refusal once and ends with exit code 4."""
 
     def __init__(self, config):
-        self.config, self.lines, self.skipped, self._missing = config, {}, 0, {}
+        self.config, self.lines, self.skipped, self._missing, self.shadows = config, {}, 0, {}, None
 
     def _say(self, session) -> None:
         import pytest
@@ -216,7 +217,7 @@ class _Plugin:
         if not session.items or self.config.option.collectonly:
             return
         wanted = set().union(*(items_of(i) for i in session.items))
-        missing = check(wanted)
+        missing = check(wanted, shadows=self.shadows)
         if not missing:
             return
         if os.environ.get(OPT_OUT) == SKIP:
@@ -263,9 +264,12 @@ class _Plugin:
             session.exitstatus = 4
 
 
-def register(config) -> None:
-    """Add the check to this session (once, whichever conftest asks first); the workers of an xdist run call it too."""
+def register(config, shadows: Path | None = None) -> None:
+    """Add the check to this session (once, whichever conftest asks first); the workers of an xdist run call it too. ``shadows``: the page
+    shadows' folder of the conftest that has them (kept whichever conftest came first)."""
     for marker, (_, reads) in NEEDS.items():
         config.addinivalue_line("markers", f"{marker}: reads {reads}; a run that selects it without is refused (tools/testneeds.py)")
     if not config.pluginmanager.has_plugin("drishti_testneeds"):
         config.pluginmanager.register(_Plugin(config), "drishti_testneeds")
+    if shadows is not None:
+        config.pluginmanager.get_plugin("drishti_testneeds").shadows = shadows

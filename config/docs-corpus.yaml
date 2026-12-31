@@ -742,7 +742,6 @@ files:
   - {path: 'docs/products/rachana/v1.11.0/docs/fragments/core.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/rachana/v1.11.0/docs/fragments/credit-risk.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/rachana/v1.11.0/docs/fragments/finance.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
-  - {path: 'docs/products/rachana/v1.11.0/docs/fragments/genomics.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/rachana/v1.11.0/docs/fragments/liquidity.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/rachana/v1.11.0/docs/fragments/market-risk.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/rachana/v1.11.0/docs/fragments/ops.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
@@ -795,6 +794,7 @@ files:
   - {path: 'docs/tutorials/31-kept-builds-and-the-build-queue.md', class: keep, lane: A}
   - {path: 'docs/tutorials/32-live-tables-from-an-mcp-stream.md', class: keep, lane: A}
   - {path: 'docs/tutorials/33-data-quality-checks-and-holds.md', class: keep, lane: A}
+  - {path: 'docs/tutorials/34-generate-review-ship-an-application.md', class: keep, lane: A}
   - {path: 'docs/tutorials/README.md', class: generate, lane: A, tool: 'tools/docs/help_map.py'}
   - {path: 'drishti-console/README.md', class: note, lane: C}
   - {path: 'drishti-console/web/guides/developer.md', class: merge, lane: A}

@@ -76,6 +76,7 @@ codes and, where it helps scripts, `--json`.
 | `server`, `admin` | `server health`, `caches`, `packs`, `commands`, `smoke`, `engines`, `blas`; `admin capacity` (also `admin engines`, `admin blas`) | REST `/api/v1/admin/...` (an administrator) | [8](#8-server-health-and-packs) |
 | `hot` | `status`, `load`, `pin`, `unpin`, `delete`, `schedules`, `health` | REST `/api/v1/admin/hot` (an administrator, audited) | [8](#hot-the-hot-memory) |
 | `doctor` | `drishti.py doctor` | this machine, and with `--server` the server | [8](#doctor-is-this-machine-ready) |
+| `doors` | `doors [--json FILE]` | the console and the server | [8](#doors-every-way-into-every-module-opens) |
 | `upgrade` | `check <new-release-dir>` | read-only: the new release's folder, Python pins and libraries, site settings keys and modules against the running release | [8](#upgrade-check-before-switching-to-a-new-release) |
 | `connector` | `list`, `get`, `apply`, `delete`, `test`, `plugins`, `enable`, `disable`, `reset`, `history` | REST (Admin → Connectors) | [9](#connector-list-get-apply-delete-test-plugins-enable-disable-reset-history) |
 | `net` | `list`, `check`, `add-peer`, `set`, `members` | the `config/net/` folder; REST for `members` | [9](#net-drishtinets-confignet-folder) |
@@ -1224,6 +1225,10 @@ The server jar's `module` command has four more verbs, the ones the Maven build 
 certificate an engine. `PATH` is a module folder or a `.dmod`. `--cases DIR` (default `tests/kit` of the folder; a `.dmod` holds none),
 `--id ENGINE` (one engine), `--out DIR` (default `target/kit`), `--jar` and `--java` as for the other Java commands.
 
+`module verify` and `module check` of a module **folder** first apply the review rules of its browser Python functions
+([DEVELOPER_GUIDE.md section 1.6g](DEVELOPER_GUIDE.md#16g-browser-functions-in-python-preview-off-as-shipped)): a breaking declaration or file prints one
+`browser.python:` line each and exits 1.
+
 ### `module list`, `module add`, `module remove`, `module status` and `module run`: the module set, and one module alone
 
 A module is a file an operator puts into a module folder; the **module set** says which of those files are part of this installation.
@@ -2004,6 +2009,13 @@ each table and date (a running server reads the older dates again by itself). Th
 summary says how many signals the server took, how many it **refused** (an HTTP error; the token hint only for 401 and 403) and how
 many it **did not answer** within 30 s (busy, not a refusal), and how long the signals took beside the build. Everything about the data and the five-step quick start is in [data/testdata/README.md](../../data/testdata/README.md).
 
+**More test data in the same build.** `--add-testdata FOLDER|MODULE` (repeatable) builds another test data folder's datasets together with
+`--testdata`, never instead of it. The value is a folder holding a `testdata.yaml`, or the id of an installed module that ships a `testdata/`
+folder; so `lake demo --add-testdata <module>` builds the framework's test data and the module's own lakes in one run. A dated dataset needs
+the same business dates as the base test data; two datasets that fill the same pack, kind and connector are refused. `--as-of today` ends the
+lake on the server's fixed business today (`DRISHTI_BUSINESS_TODAY`, else `drishti.business-date.today`) when one is set, so the lake and the
+server agree on today.
+
 `drishti.py testdata capture-market` refreshes the committed market snapshot that `lake demo` builds for offline demos
 (`data/testdata/news-and-markets/{quote,news}`): it fetches the twenty companies'
 quotes with a year of daily history (`--range`) and the companies' and topics' headlines with the pack's Python sources,
@@ -2550,6 +2562,24 @@ YELLOW token                   none given: calls run anonymously or as --user
                                fix: set DRISHTI_TOKEN or --token-file (My account, API tokens)
 doctor: 0 red, 5 yellow
 ```
+
+**Waiting for the server to be ready.** `doctor --acceptance --wait SECONDS` waits, after it has signed in, for the server to say it is ready
+before any check reads data: Spring's readiness, this node's gates and no connector still starting. The server names what it waits for
+(`ready`, `readyWaitingFor`, `connectorsStarting` of `GET /api/v1/admin/health`); a server not ready when the time is up fails the run with
+those words.
+
+### `doors`: every way into every module opens
+
+```bash
+python3 tools/drishti.py doors                                    # the running stack of this checkout
+python3 tools/drishti.py doors --json doors.json --measure VAR     # the whole table to a file, and one more PLAY <MEASURE>
+```
+
+Opens every door of every installed module (its landing, Home, View as, layouts, lens, menu entries, Home cards, command words and
+playgrounds) as the administrator, an ordinary role and a person with no role, and exits 1 on any red. The other two people are short-lived
+check accounts that it makes and removes, so it needs `DRISHTI_TOKEN_SECRET`; without it it runs as the administrator alone and changes
+nothing. `--console URL` and `--server URL` name the stack, `--role ROLE` the ordinary person's role. `doctor --acceptance` runs it as the
+step *module doors*. What counts as a red is in [KERNEL_AND_MODULES.md](../architecture/KERNEL_AND_MODULES.md).
 
 ### `server packs deploy`, `history`, `rollback` and `datasource`
 

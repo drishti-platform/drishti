@@ -14,33 +14,15 @@
 
 """The Help rows of the doors check (tools/doors_check.py): every Help page, anchor, F1 target, HELP <WORD>,
 tool and download a person is offered (``GET /help/api/targets`` as that person) opens; a module's Help that is not the person's answers 404;
-the Administer guides open by direct link for an ordinary person while their section stays hidden; and, asked for (``--hot <module>``), a
-module switched off takes its Help with it and brings it back when switched on. Stdlib only, like the check."""
+the guides of a section not offered to a person (the Administer guides: their targets' ``by_link``) open by direct link while the section
+stays hidden; and, asked for (``--hot <module>``), a module switched off takes its Help with it and brings it back when switched on. Stdlib only, like the check."""
 from __future__ import annotations
 
 import json
-import pathlib
 import re
 import time
 import urllib.parse
 
-#: the Help sources: the sections and their pages (drishti-console/config/help.yaml)
-HELP_YAML = pathlib.Path(__file__).resolve().parent.parent / "drishti-console" / "config" / "help.yaml"
-
-
-def administer_slugs(text: str) -> tuple[str, ...]:
-    """The Administer guides a plain person opens by direct link (a guide's roles: are a secret, not a gate; a section's roles: hide only
-    the section): every page of the section ``administer`` of help.yaml's ``sections:``, children too, except a page with its own ``roles:``
-    (secret: 404 at its address). Read with the standard library (the check needs no YAML library): one ``{ slug: ... }`` entry per page."""
-    found = re.search(r"^sections:\n(.*?)(?=^\S|\Z)", text, re.S | re.M)
-    block = re.search(r"^  - id: administer\n(.*?)(?=^  - id: |\Z)", found.group(1), re.S | re.M) if found else None
-    if not block:
-        return ()
-    return tuple(m.group(1) for m in re.finditer(r"slug:\s*([\w.-]+)([^{}]*)", block.group(1)) if "roles:" not in m.group(2))
-
-
-#: the Administer guides of this checkout's Help sources: their section and the capability statement are not offered to others (404)
-ADMINISTER = administer_slugs(HELP_YAML.read_text(encoding="utf-8")) if HELP_YAML.is_file() else ()
 NOT_OFFERED = ("/help/section/administer", "/help/capability-statement")
 ANCHOR = re.compile(r'<a\b[^>]*href="(/help/[^"#?]*)#([^"]+)"')
 #: links that leave Help on purpose are never followed as anchors: the licence and repository files drawn as text
@@ -104,14 +86,14 @@ def rows(o, who, t, mine: dict, everyone: dict | None = None) -> None:
         t.add(label, "help", "help-tools", p, p, ok, c, f"HTTP {c} at {url.replace(o.console, '')}" + ("" if c != 200 else ": not a PDF"))
     if everyone is None or who.admin:
         return
-    theirs = set(mine.get("pages") or [])
-    others = [p for p in everyone.get("pages") or [] if p not in theirs and p.rsplit("/", 1)[-1] not in ADMINISTER and p not in NOT_OFFERED]
+    theirs, by_link = set(mine.get("pages") or []), tuple(mine.get("by_link") or ())
+    others = [p for p in everyone.get("pages") or [] if p not in theirs and p.rsplit("/", 1)[-1] not in by_link and p not in NOT_OFFERED]
     module_pages = [p for p in others if "/help/section/module-" in p or "/help/module-" in p]
     for p in (module_pages or others)[:1]:
         c, url, _ = o.page(p)
         t.add(label, "help", "help-off", p, p, c == 404, c, f"a Help page not offered to this person answers HTTP {c}, not 404", "not-for-you")
     if who.label.startswith("role:"):
-        for slug in ADMINISTER:
+        for slug in by_link:
             ok, c, why, _ = _ok(o, "/help/" + slug)
             t.add(label, "help", "help-admin", slug, "/help/" + slug, ok, c, why)
         for p in NOT_OFFERED:

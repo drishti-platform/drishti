@@ -445,6 +445,7 @@ files:
   - {path: 'docs/products/elements/v5.1.0/docs/api/drishti-math.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v5.1.0/docs/api/drishti-modules.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v5.1.0/docs/api/drishti-resize.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v5.1.0/docs/api/drishti-sandbox.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v5.1.0/docs/api/drishti-tables.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v5.1.0/docs/api/drishti-tree-compare.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v5.1.0/docs/api/drishti-tree-core.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
@@ -589,6 +590,7 @@ files:
   - {path: 'docs/products/elements/v5.1.0/docs/features/drishti-math.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v5.1.0/docs/features/drishti-modules.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v5.1.0/docs/features/drishti-resize.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v5.1.0/docs/features/drishti-sandbox.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v5.1.0/docs/features/drishti-tables.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v5.1.0/docs/features/drishti-tree-decomposition.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v5.1.0/docs/features/drishti-tree-grid.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
@@ -628,6 +630,7 @@ files:
   - {path: 'docs/products/elements/v5.1.0/docs/topics/security-policy.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v5.1.0/docs/topics/server-data.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v5.1.0/docs/topics/server-side-drawing.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v5.1.0/docs/topics/sutra-options.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v5.1.0/docs/topics/testing.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v5.1.0/docs/topics/theming.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v5.1.0/docs/tutorials/chart.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
@@ -691,6 +694,7 @@ files:
   - {path: 'docs/products/math/v0.4.0/docs/reference/Philox4x32.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/math/v0.4.0/docs/reference/Plan.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/math/v0.4.0/docs/reference/QuadraticForms.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/math/v0.4.0/docs/reference/Quadrature.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/math/v0.4.0/docs/reference/Quantiles.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/math/v0.4.0/docs/reference/README.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/math/v0.4.0/docs/reference/Ranks.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
@@ -730,6 +734,7 @@ files:
   - {path: 'docs/products/rachana/v1.12.0/docs/GENUI_AGENT_GUIDE.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/rachana/v1.12.0/docs/GENUI_KIT.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/rachana/v1.12.0/docs/IN_YOUR_APP.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/rachana/v1.12.0/docs/KALPANA_FIRST_HOUR.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/rachana/v1.12.0/docs/PAGES_AT_LEVEL_1_4.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/rachana/v1.12.0/docs/PANEL_KINDS.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/rachana/v1.12.0/docs/PASSAGE.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
@@ -747,6 +752,9 @@ files:
   - {path: 'docs/products/rachana/v1.12.0/docs/fragments/ops.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/rachana/v1.12.0/docs/fragments/regulatory.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/rachana/v1.12.0/docs/fragments/treasury.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/rachana/v1.12.0/spec/1/LEVEL-1.10.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/rachana/v1.12.0/spec/1/LEVEL-1.11.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/rachana/v1.12.0/spec/1/LEVEL-1.12.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/rachana/v1.12.0/spec/1/LEVEL-1.4.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/rachana/v1.12.0/spec/1/LEVEL-1.5.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/rachana/v1.12.0/spec/1/LEVEL-1.6.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}

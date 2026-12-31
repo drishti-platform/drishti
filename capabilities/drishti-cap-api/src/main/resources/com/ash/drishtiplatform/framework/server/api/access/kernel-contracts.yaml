@@ -53,7 +53,7 @@ reads:
       at: {type: timestamp}
   - name: job-runs
     title: Runs of jobs
-    about: One row per run of a job action the reader sees (their own; an administrator's every run; the runs of jobs whose watch roles they hold).
+    about: One row per run of a job the reader sees (their own; an administrator's every run, scheduled jobs' runs among them; the runs of jobs whose watch roles they hold).
     key: id
     requires: []
     provider: kernel.job-runs
@@ -72,6 +72,8 @@ reads:
       ended: {type: timestamp}
       result: {type: text, words: "the table that holds its result, when it names one"}
       node: {type: text, words: "the server that runs it"}
+      trigger: {type: text, words: "why it runs: action (a person started it), or for a scheduled job schedule, catch-up, retry, event or admin (Run now)"}
+      scheduledFor: {type: timestamp, words: "the fire a scheduled job's run is for"}
       cancel: {type: boolean, words: "the reader may cancel it now"}
   - name: notices
     title: Notices

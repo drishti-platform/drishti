@@ -1,6 +1,6 @@
 # Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved.
 # The kernel's published administration contracts beyond users: personal API tokens, modules and packs,
-# caches and memory, health and the cluster's members, the audit trail and sign-in sessions. Read by AdminContracts (module core, tables kernel.*),
+# caches and memory, health and the cluster's members, the audit trail, sign-in sessions and the node's scheduled jobs. Read by AdminContracts (module core, tables kernel.*),
 # in the shape of a module's actions: and reads:. Each read answers what its admin route answers to the same person, and each action makes its
 # change through the route's own service method, so both doors leave the same state, the same follow-ups and the same audit lines.
 reads:
@@ -140,6 +140,28 @@ reads:
       createdAt: {type: timestamp}
       expiresAt: {type: timestamp}
       self: {type: boolean, words: "a session of the reader"}
+  - name: jobs
+    title: Scheduled jobs
+    about: One row per job of this server's scheduler, as GET /api/v1/admin/jobs lists them; their runs are the rows of kernel.job-runs.
+    key: id
+    requires: [admin]
+    provider: kernel.jobs
+    live: true
+    search: [id, title, module]
+    columns:
+      id: {type: text, words: "the job, as <module>/<name>"}
+      title: {type: text}
+      module: {type: text, words: "the module the job belongs to (host: the server's own)"}
+      state: {type: text, words: "active, paused or not active"}
+      why: {type: text, words: "why it is paused or not active, in words"}
+      schedule: {type: text, words: "when it fires, in words"}
+      next: {type: timestamp, words: "its next fire here, empty when paused, off or not timed"}
+      lastStart: {type: timestamp}
+      lastState: {type: text, words: "running, done, failed, cancelled, skipped or refused"}
+      lastSeconds: {type: number, words: "how long its last run took"}
+      node: {type: text, words: "the server that lists it"}
+      health: {type: text, words: "ok, or what is wrong, in words"}
+      moduleHealth: {type: text, words: "the module's jobs in one line: how many, and how many paused, off or unhealthy"}
 actions:
   - id: kernel.tokens.issue
     title: Make a personal API token
@@ -256,3 +278,47 @@ actions:
     confirm: "Sign this user out of every session"
     approval: none
     audit: sessions-end
+  - id: kernel.jobs.run
+    title: "Run a job now"
+    about: "Starts one run of the job on this server now, outside its schedule; it runs as the job's own identity and records who asked."
+    handler: kernel.jobs.run
+    input:
+      job: {type: text, required: true, max-length: 200}
+      reason: {type: text, max-length: 500}
+    requires: [admin]
+    confirm: "Run this job now"
+    approval: none
+    audit: job-run
+  - id: kernel.jobs.pause
+    title: "Pause a job"
+    about: "Its schedule fires no more until it is resumed; a run in flight ends as it would. Run now still works."
+    handler: kernel.jobs.pause
+    input:
+      job: {type: text, required: true, max-length: 200}
+      reason: {type: text, max-length: 500}
+    requires: [admin]
+    confirm: "Pause this job"
+    approval: none
+    audit: job-pause
+  - id: kernel.jobs.resume
+    title: "Resume a job"
+    about: "Its schedule fires again from its next time; fires missed while it was paused are not run."
+    handler: kernel.jobs.resume
+    input:
+      job: {type: text, required: true, max-length: 200}
+      reason: {type: text, max-length: 500}
+    requires: [admin]
+    confirm: "Resume this job"
+    approval: none
+    audit: job-resume
+  - id: kernel.jobs.skip-next
+    title: "Skip a job's next fire"
+    about: "The next scheduled fire is not run (its run is journalled as skipped); the ones after it run."
+    handler: kernel.jobs.skip-next
+    input:
+      job: {type: text, required: true, max-length: 200}
+      reason: {type: text, max-length: 500}
+    requires: [admin]
+    confirm: "Skip the next fire of this job"
+    approval: none
+    audit: job-skip-next

@@ -35,7 +35,6 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Tag;
@@ -145,8 +144,7 @@ class ModuleFeedRefreshTest {
     void theRefreshIsAJobOfTheNodesSchedulerOnTheOwnerOnlyAndGoesWithTheModule() throws Exception {
         HandClock clock = new HandClock(Instant.parse("2026-12-07T10:00:00Z"));            // Monday 05:00 New York
         RunExecutor executor = new RunExecutor(new RunJournal(tmp.resolve("jobs/journal"), "n1", clock, Duration.ofDays(7)), JobSettings.DEFAULTS, clock).recover();
-        JobService jobs = new JobService(new JobService.Ports(() -> "n1", job -> owns.get(), JobService.PauseLedger.inMemory(clock), (a, j, b, n, r) -> { }, null,
-                d -> Optional.empty()), executor, JobService.Budgets.DEFAULTS, clock).startWithoutThread();
+        JobService jobs = new JobService(new JobService.Ports(() -> "n1", job -> owns.get(), JobService.PauseLedger.inMemory(clock), (a, j, b, n, r) -> { }, null), executor, JobService.Budgets.DEFAULTS, clock).startWithoutThread();
         try {
             ModuleFeedRefresh r = new ModuleFeedRefresh(tmp.resolve("datafeeds/ledger.jsonl"), jobs, clock, () -> ZoneId.of("America/New_York"),
                     () -> LocalDate.of(2026, 12, 7), m -> owns.get(), m -> on.get(), (sp, date, trigger) -> {
@@ -175,6 +173,7 @@ class ModuleFeedRefreshTest {
             assertThat(jobs.list()).isEmpty();
             r.arm(new ModuleFeedRefresh.Spec("energy_analytics_py", "Energy analytics", "06:30", "weekdays", List.of("price-profile"), false));
             assertThat(jobs.show("energy_analytics_py/feed-refresh").state()).as("a disabled refresh is listed, never fired").isNotEqualTo("active");
+            assertThat(jobs.next("energy_analytics_py/feed-refresh")).as("no fire, so no refused row a day").isEmpty();
             assertThat(r.specs()).hasSize(1);
             r.close();
             assertThat(jobs.list()).isEmpty();

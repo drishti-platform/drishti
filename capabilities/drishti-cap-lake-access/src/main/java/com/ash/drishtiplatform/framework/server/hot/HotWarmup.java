@@ -182,9 +182,10 @@ public final class HotWarmup {
                 () -> work.execute(() -> runAll("clock " + svc.config().warmupAt())));   // the run ends at once: freshness, clean-up and the re-touch run meanwhile
     }
 
-    /** The six-field cron line of {@code at} plus {@code seconds} (0 to 59), every day. */
+    /** The six-field cron line of {@code at} (its seconds kept) plus {@code seconds} (0 to 59), every day. */
     static String cronLine(LocalTime at, int seconds) {
-        return seconds + " " + at.getMinute() + " " + at.getHour() + " * * *";
+        LocalTime t = at.plusSeconds(seconds);
+        return t.getSecond() + " " + t.getMinute() + " " + t.getHour() + " * * *";
     }
 
     /** Stops the clock trigger (the server stops). */

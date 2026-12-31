@@ -1,6 +1,6 @@
 # Project Drishti · Any data. Any domain. One grammar.
 # Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Proprietary and confidential.
-# reason: Drishti Jobs is the one scheduler: no private clock (scheduled executor, Timer, @Scheduled, TaskScheduler, fixed-rate or fixed-delay task) and no sleep loop (Thread.sleep, TimeUnit sleep, parkNanos) outside kernel/drishti-jobs, counted per file
+# reason: Drishti Jobs is the one scheduler: no private clock (scheduled executor, Timer, @Scheduled, TaskScheduler, fixed-rate or fixed-delay task), no cron parser of its own (CronExpression, CronTrigger: Schedules reads every schedule text) and no sleep loop (Thread.sleep, TimeUnit sleep, parkNanos) outside kernel/drishti-jobs, counted per file; a connector's periodic task on its own SourceContext scheduler (backed by Jobs) does not count
 # Today's violations of the guard mk-g14 (docs/architecture/MICROKERNEL.md, section "Guards"). The list only shrinks: a NEW violation is fixed, never added here.
 capabilities/drishti-cap-analytics-host/src/main/java/com/ash/drishtiplatform/framework/server/analytics/host/mq/StandingQueryRegistry.java : Thread.sleep x1
 capabilities/drishti-cap-analytics-host/src/main/java/com/ash/drishtiplatform/framework/server/analytics/host/mq/StandingQueryRegistry.java : fixed rate or delay x1
@@ -78,14 +78,12 @@ compute/drishti-compute/src/main/java/com/ash/drishtiplatform/framework/compute/
 compute/drishti-compute/src/main/java/com/ash/drishtiplatform/framework/compute/reactive/samples/VectorSumEngine.java : Thread.sleep x1
 compute/drishti-rachana/src/main/java/com/ash/drishtiplatform/framework/rachana/SutraRegistry.java : Thread.sleep x1
 compute/drishti-tables/src/main/java/com/ash/drishtiplatform/framework/tables/materialize/FileSwap.java : Thread.sleep x1
-examples/connector/src/main/java/com/ash/drishtiplatform/framework/examples/dayfolder/DayFolderSourcePlugin.java : fixed rate or delay x1
 kernel/drishti-common/src/main/java/com/ash/drishtiplatform/framework/common/lifecycle/LifecycleMachine.java : Thread.sleep x1
 kernel/drishti-common/src/main/java/com/ash/drishtiplatform/framework/common/pool/ResourcePool.java : fixed rate or delay x1
 kernel/drishti-common/src/main/java/com/ash/drishtiplatform/framework/common/pool/ResourcePool.java : scheduled executor x1
 kernel/drishti-common/src/main/java/com/ash/drishtiplatform/framework/common/support/IdMapFolder.java : fixed rate or delay x1
 kernel/drishti-common/src/main/java/com/ash/drishtiplatform/framework/diskcache/DiskCache.java : fixed rate or delay x1
 kernel/drishti-common/src/main/java/com/ash/drishtiplatform/framework/messaging/MessageStateSource.java : Thread.sleep x1
-kernel/drishti-common/src/main/java/com/ash/drishtiplatform/framework/messaging/MessageStateSource.java : fixed rate or delay x1
 kernel/drishti-engine-host/src/main/java/com/ash/drishtiplatform/framework/enginehost/EngineHost.java : Thread.sleep x1
 kernel/drishti-engine-host/src/main/java/com/ash/drishtiplatform/framework/enginehost/EngineHost.java : fixed rate or delay x3
 kernel/drishti-engine-host/src/main/java/com/ash/drishtiplatform/framework/enginehost/EngineHost.java : scheduled executor x1
@@ -108,22 +106,11 @@ kernel/drishti-module-runtime/src/main/java/com/ash/drishtiplatform/framework/mo
 kernel/drishti-registry/src/main/java/com/ash/drishtiplatform/framework/registry/AccessStore.java : fixed rate or delay x1
 kernel/drishti-registry/src/main/java/com/ash/drishtiplatform/framework/registry/AccessStore.java : scheduled executor x1
 kernel/drishti-server/src/main/java/com/ash/drishtiplatform/framework/server/Restarter.java : Thread.sleep x1
-plugins/drishti-connectors/src/main/java/com/ash/drishtiplatform/framework/plugin/demo/DemoSourcePlugin.java : fixed rate or delay x1
-plugins/drishti-connectors/src/main/java/com/ash/drishtiplatform/framework/plugin/feeds/FeedSourcePlugin.java : fixed rate or delay x1
-plugins/drishti-connectors/src/main/java/com/ash/drishtiplatform/framework/plugin/file/FileSourcePlugin.java : fixed rate or delay x1
 plugins/drishti-plugin-activemq/src/main/java/com/ash/drishtiplatform/framework/plugin/activemq/ActiveMqSourcePlugin.java : Thread.sleep x1
-plugins/drishti-plugin-cassandra/src/main/java/com/ash/drishtiplatform/framework/plugin/cassandra/CassandraSourcePlugin.java : fixed rate or delay x1
-plugins/drishti-plugin-duckdb/src/main/java/com/ash/drishtiplatform/framework/plugin/duckdb/DuckDbSourcePlugin.java : fixed rate or delay x1
-plugins/drishti-plugin-iceberg-external/src/main/java/com/ash/drishtiplatform/framework/plugin/icebergext/IcebergExternalPlugin.java : fixed rate or delay x1
 plugins/drishti-plugin-iceberg-external/src/main/java/com/ash/drishtiplatform/framework/plugin/icebergext/StarterSchemas.java : scheduled executor x1
-plugins/drishti-plugin-jdbc/src/main/java/com/ash/drishtiplatform/framework/plugin/jdbc/JdbcSourcePlugin.java : fixed rate or delay x1
 plugins/drishti-plugin-kafka/src/main/java/com/ash/drishtiplatform/framework/plugin/kafka/KafkaSourcePlugin.java : Thread.sleep x1
-plugins/drishti-plugin-lake/src/main/java/com/ash/drishtiplatform/framework/plugin/lake/LakeSourcePlugin.java : fixed rate or delay x2
 plugins/drishti-plugin-lake/src/main/java/com/ash/drishtiplatform/framework/plugin/lake/VectorBatches.java : parkNanos x1
-plugins/drishti-plugin-mongodb/src/main/java/com/ash/drishtiplatform/framework/plugin/mongodb/MongoSourcePlugin.java : fixed rate or delay x2
 plugins/drishti-plugin-rabbitmq/src/main/java/com/ash/drishtiplatform/framework/plugin/rabbitmq/RabbitMqSourcePlugin.java : Thread.sleep x1
 plugins/drishti-plugin-redis/src/main/java/com/ash/drishtiplatform/framework/plugin/redis/FailFast.java : Thread.sleep x1
 plugins/drishti-plugin-redis/src/main/java/com/ash/drishtiplatform/framework/plugin/redis/RedisLoadJournal.java : fixed rate or delay x1
 plugins/drishti-plugin-redis/src/main/java/com/ash/drishtiplatform/framework/plugin/redis/RedisLoadJournal.java : scheduled executor x1
-plugins/drishti-plugin-redis/src/main/java/com/ash/drishtiplatform/framework/plugin/redis/RedisSourcePlugin.java : fixed rate or delay x2
-plugins/drishti-plugin-s3/src/main/java/com/ash/drishtiplatform/framework/plugin/s3/S3SourcePlugin.java : fixed rate or delay x1

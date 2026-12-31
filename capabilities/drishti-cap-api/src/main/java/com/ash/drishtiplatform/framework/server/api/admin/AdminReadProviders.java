@@ -313,6 +313,80 @@ public class AdminReadProviders {
 
     }
 
+    // ------------------------------------------------------------------------------------------------------------ kernel.jobs
+
+    /** {@code kernel.jobs}: the jobs of this server's scheduler, as {@code GET /admin/jobs} lists them, with a one-line health of each module's jobs. */
+    static final class Jobs extends AdminOnly {
+        private final Supplier<com.ash.drishtiplatform.framework.jobs.JobService> jobs;
+
+        Jobs(Supplier<com.ash.drishtiplatform.framework.jobs.JobService> jobs, Entitlements entitlements) {
+            super("kernel.jobs", entitlements);
+            this.jobs = jobs;
+        }
+
+        @Override
+        List<Map<String, Object>> build(Principal who) {
+            com.ash.drishtiplatform.framework.jobs.JobService j = jobs.get();
+            if (j == null) {
+                return List.of();
+            }
+            List<com.ash.drishtiplatform.api.kernel.preview.JobView> views = j.list();
+            Map<String, String> byModule = moduleHealth(views);
+            List<Map<String, Object>> out = new ArrayList<>();
+            for (com.ash.drishtiplatform.api.kernel.preview.JobView v : views) {
+                Map<String, Object> m = new LinkedHashMap<>();
+                m.put("id", v.id());
+                m.put("title", v.title());
+                m.put("module", v.module());
+                m.put("state", v.state());
+                m.put("why", v.why() == null || v.why().isBlank() ? null : v.why());
+                m.put("schedule", v.schedule());
+                m.put("next", v.next());
+                m.put("lastStart", v.lastStart());
+                m.put("lastState", v.lastState());
+                m.put("lastSeconds", v.lastDuration() == null ? null : v.lastDuration().toMillis() / 1000.0);
+                m.put("node", v.node());
+                m.put("health", v.health());
+                m.put("moduleHealth", byModule.get(v.module()));
+                out.add(m);
+            }
+            return out;
+        }
+
+        /** Each module's jobs in one line: "4 jobs, all ok", or "4 jobs: 1 paused, 1 not active, 1 unhealthy". */
+        static Map<String, String> moduleHealth(List<com.ash.drishtiplatform.api.kernel.preview.JobView> views) {
+            Map<String, int[]> n = new java.util.TreeMap<>();
+            for (com.ash.drishtiplatform.api.kernel.preview.JobView v : views) {
+                int[] c = n.computeIfAbsent(v.module(), k -> new int[4]);
+                c[0]++;
+                if ("paused".equals(v.state())) {
+                    c[1]++;
+                } else if (!"active".equals(v.state())) {
+                    c[2]++;
+                }
+                if (v.health() != null && !"ok".equalsIgnoreCase(v.health())) {
+                    c[3]++;
+                }
+            }
+            Map<String, String> out = new LinkedHashMap<>();
+            n.forEach((module, c) -> {
+                String head = c[0] + (c[0] == 1 ? " job" : " jobs");
+                List<String> parts = new ArrayList<>();
+                if (c[1] > 0) {
+                    parts.add(c[1] + " paused");
+                }
+                if (c[2] > 0) {
+                    parts.add(c[2] + " not active");
+                }
+                if (c[3] > 0) {
+                    parts.add(c[3] + " unhealthy");
+                }
+                out.put(module, parts.isEmpty() ? head + ", all ok" : head + ": " + String.join(", ", parts));
+            });
+            return out;
+        }
+    }
+
     // ------------------------------------------------------------------------------------------------------------ kernel.audit, kernel.sessions
 
     /** {@code kernel.audit}: the audit trail of {@code GET /admin/audit} (the newest {@value #LIMIT}, or those about the filtered subject). */
@@ -420,6 +494,11 @@ public class AdminReadProviders {
     @Bean
     ReadProvider kernelMembersRead(ObjectProvider<NetViews> views, Entitlements entitlements) {
         return new Members(lazy(views), entitlements);
+    }
+
+    @Bean
+    ReadProvider kernelJobsRead(ObjectProvider<com.ash.drishtiplatform.framework.jobs.JobService> jobs, Entitlements entitlements) {
+        return new Jobs(lazy(jobs), entitlements);
     }
 
     @Bean

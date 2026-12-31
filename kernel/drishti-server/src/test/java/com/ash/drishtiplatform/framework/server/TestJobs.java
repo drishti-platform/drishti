@@ -25,7 +25,6 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
-import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
@@ -78,8 +77,7 @@ public final class TestJobs implements AutoCloseable {
     public TestJobs(Path dir, Instant start, boolean owner) {
         clock = new HandClock(start);
         executor = new RunExecutor(new RunJournal(dir.resolve("jobs-journal"), "n1", clock, Duration.ofDays(7)), JobSettings.DEFAULTS, clock).recover();
-        jobs = new JobService(new JobService.Ports(() -> "n1", job -> owner, JobService.PauseLedger.inMemory(clock), (a, j, b, n, r) -> { }, null,
-                d -> Optional.empty()), executor, JobService.Budgets.DEFAULTS, clock).startWithoutThread();
+        jobs = new JobService(new JobService.Ports(() -> "n1", job -> owner, JobService.PauseLedger.inMemory(clock), (a, j, b, n, r) -> { }, null), executor, JobService.Budgets.DEFAULTS, clock).startWithoutThread();
     }
 
     /** Moves the clock to {@code at}, looks once, and waits until every run has ended (then looks again so each next run is set). */

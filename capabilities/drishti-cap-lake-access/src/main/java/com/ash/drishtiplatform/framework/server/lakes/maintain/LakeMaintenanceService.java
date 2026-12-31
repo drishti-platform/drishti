@@ -557,7 +557,11 @@ public final class LakeMaintenanceService {
         if (busyRoots().contains(root)) {
             com.ash.drishtiplatform.framework.jobs.JobService j = jobs;
             if (j != null) {
-                j.later(Duration.ofSeconds(TICK_SECONDS), "lake maintenance " + name, () -> fire(root, name, note));
+                try {
+                    j.later(Duration.ofSeconds(TICK_SECONDS), "lake maintenance " + name, () -> fire(root, name, note));
+                } catch (java.util.concurrent.RejectedExecutionException stopping) {
+                    return com.ash.drishtiplatform.api.kernel.preview.JobResult.ok("not run: the server is stopping");
+                }
             }
             return com.ash.drishtiplatform.api.kernel.preview.JobResult.ok("waits for the run going on this lake");
         }

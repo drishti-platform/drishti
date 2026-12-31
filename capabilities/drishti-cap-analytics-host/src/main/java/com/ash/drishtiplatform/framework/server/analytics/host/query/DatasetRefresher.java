@@ -575,6 +575,14 @@ public final class DatasetRefresher implements AutoCloseable {
             st.waiting.set(false);
             return;
         }
+        try {
+            afterLoadLater(timer, j, st, trigger);
+        } catch (java.util.concurrent.RejectedExecutionException stopping) {
+            st.waiting.set(false);                             // the node is stopping: the next start's refresh covers it
+        }
+    }
+
+    private void afterLoadLater(JobService timer, Job j, State st, String trigger) {
         timer.later(props.loadDelay(), "bi-refresh-" + j.key(), () -> {
             if (!st.running.compareAndSet(false, true)) {
                 afterLoad(j, st, trigger);                     // the running one ends first; this one keeps waiting

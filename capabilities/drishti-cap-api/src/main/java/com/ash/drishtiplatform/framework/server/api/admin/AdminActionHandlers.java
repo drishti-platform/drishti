@@ -621,6 +621,85 @@ public class AdminActionHandlers {
         }
     }
 
+    /**
+     * {@code kernel.jobs.run|pause|resume|skip-next}: one operator action on a job of this server's scheduler, through the method of its
+     * route ({@code POST /admin/jobs/<module>/<name>/<verb>}), which audits it ({@code job-<verb>}) as the route does.
+     */
+    static final class JobAction extends Admin {
+        private final String verb;
+        private final Supplier<com.ash.drishtiplatform.framework.server.jobs.JobsAdminController> route;
+        private final Supplier<com.ash.drishtiplatform.framework.jobs.JobService> jobs;
+
+        JobAction(String verb, Supplier<com.ash.drishtiplatform.framework.server.jobs.JobsAdminController> route,
+                Supplier<com.ash.drishtiplatform.framework.jobs.JobService> jobs, Entitlements e) {
+            super("kernel.jobs." + verb, "job", e);
+            this.verb = verb;
+            this.route = route;
+            this.jobs = jobs;
+        }
+
+        @Override
+        void rules(Principal who, Input in, List<Problem> out) {
+            com.ash.drishtiplatform.framework.jobs.JobService j = jobs.get();
+            String id = entity(in);
+            if (route.get() == null || j == null) {
+                out.add(Problem.of(null, "this server has no scheduler"));
+            } else if (id == null || id.indexOf('/') < 1 || j.list().stream().noneMatch(v -> v.id().equals(id))) {
+                out.add(Problem.of("job", "there is no job " + id + " on this server"));
+            }
+        }
+
+        @Override
+        public String summary(Principal who, Input in) {
+            String id = entity(in);
+            return switch (verb) {
+                case "run" -> "Run the job " + id + " now, on this server";
+                case "pause" -> "Pause the job " + id + ": its schedule fires no more until it is resumed";
+                case "resume" -> "Resume the job " + id + " from its next time";
+                default -> "Skip the next scheduled fire of the job " + id;
+            };
+        }
+
+        @Override
+        public Outcome apply(Principal who, Input in, Run run) {
+            String id = entity(in);
+            int slash = id.indexOf('/');
+            String module = id.substring(0, slash);
+            String name = id.substring(slash + 1);
+            String r = in.text("reason");
+            var reason = new com.ash.drishtiplatform.framework.server.jobs.JobsAdminController.Reason(r == null ? "" : r);
+            var c = route.get();
+            try {
+                Map<String, Object> o = new LinkedHashMap<>();
+                switch (verb) {
+                    case "run" -> {
+                        String runId = String.valueOf(c.run(module, name, reason, who).get("run"));
+                        o.put("run", runId);
+                        if ("waiting".equals(runId)) {
+                            return Outcome.done(id + " waits: a run of it or of its group is going, or no slot is free; it starts when one ends", o);
+                        }
+                        var rec = jobs.get().run(runId).orElse(null);
+                        if (rec != null && (com.ash.drishtiplatform.framework.jobs.run.RunRecord.REFUSED.equals(rec.state())
+                                || com.ash.drishtiplatform.framework.jobs.run.RunRecord.SKIPPED.equals(rec.state()))) {
+                            return Outcome.refused(List.of(Problem.of(null, id + " did not run (" + rec.state() + "): " + rec.words())));
+                        }
+                        String state = rec == null ? "running" : rec.state();
+                        o.put("state", state);
+                        return Outcome.done(id + " started (run " + runId + ", " + state + ")", o);
+                    }
+                    case "pause" -> c.pause(module, name, reason, who);
+                    case "resume" -> c.resume(module, name, reason, who);
+                    default -> c.skipNext(module, name, reason, who);
+                }
+                var v = jobs.get().show(id);
+                o.put("state", v.state());
+                return Outcome.done(id + ": " + v.state() + (v.next() == null ? "" : ", next " + v.next()), o);
+            } catch (DrishtiException e) {
+                return refused(e);
+            }
+        }
+    }
+
     // ------------------------------------------------------------------------------------------------------------ beans
 
     static <T> Supplier<T> lazy(ObjectProvider<T> p) {
@@ -675,5 +754,29 @@ public class AdminActionHandlers {
     @Bean
     ActionHandler kernelSessionsEndHandler(SessionStore sessions, UserService users, Entitlements e) {
         return new EndSessions(sessions, users, e);
+    }
+
+    @Bean
+    ActionHandler kernelJobsRunHandler(ObjectProvider<com.ash.drishtiplatform.framework.server.jobs.JobsAdminController> route,
+            ObjectProvider<com.ash.drishtiplatform.framework.jobs.JobService> jobs, Entitlements e) {
+        return new JobAction("run", lazy(route), lazy(jobs), e);
+    }
+
+    @Bean
+    ActionHandler kernelJobsPauseHandler(ObjectProvider<com.ash.drishtiplatform.framework.server.jobs.JobsAdminController> route,
+            ObjectProvider<com.ash.drishtiplatform.framework.jobs.JobService> jobs, Entitlements e) {
+        return new JobAction("pause", lazy(route), lazy(jobs), e);
+    }
+
+    @Bean
+    ActionHandler kernelJobsResumeHandler(ObjectProvider<com.ash.drishtiplatform.framework.server.jobs.JobsAdminController> route,
+            ObjectProvider<com.ash.drishtiplatform.framework.jobs.JobService> jobs, Entitlements e) {
+        return new JobAction("resume", lazy(route), lazy(jobs), e);
+    }
+
+    @Bean
+    ActionHandler kernelJobsSkipNextHandler(ObjectProvider<com.ash.drishtiplatform.framework.server.jobs.JobsAdminController> route,
+            ObjectProvider<com.ash.drishtiplatform.framework.jobs.JobService> jobs, Entitlements e) {
+        return new JobAction("skip-next", lazy(route), lazy(jobs), e);
     }
 }

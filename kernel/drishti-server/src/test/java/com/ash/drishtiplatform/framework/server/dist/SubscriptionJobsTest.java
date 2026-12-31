@@ -27,7 +27,6 @@ import com.ash.drishtiplatform.framework.jobs.run.RunJournal;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -43,8 +42,7 @@ class SubscriptionJobsTest {
     void theLookIsAJobEveryTickAndItsRunSendsADueSubscription() throws Exception {
         SchedulesOnTwoNodesTest t = new SchedulesOnTwoNodesTest();
         RunExecutor executor = new RunExecutor(new RunJournal(dir.resolve("jobs"), "n1", t.clock, Duration.ofDays(7)), JobSettings.DEFAULTS, t.clock).recover();
-        JobService jobs = new JobService(new JobService.Ports(() -> "n1", job -> false, JobService.PauseLedger.inMemory(t.clock), (a, j, b, n, r) -> { }, null,
-                d -> Optional.empty()), executor, JobService.Budgets.DEFAULTS, t.clock).startWithoutThread();
+        JobService jobs = new JobService(new JobService.Ports(() -> "n1", job -> false, JobService.PauseLedger.inMemory(t.clock), (a, j, b, n, r) -> { }, null), executor, JobService.Budgets.DEFAULTS, t.clock).startWithoutThread();
         SubscriptionService s = t.node(new FilePreferenceStore(dir.resolve("prefs"), 65_536, 50), new CountDownLatch(0));
         try {
             DistProperties.Subscriptions props = new DistProperties.Subscriptions(true, 3, 10, Duration.ofSeconds(30), 5, 3, 5, Duration.ofSeconds(1));

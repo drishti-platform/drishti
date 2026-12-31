@@ -189,6 +189,8 @@ public final class DiskCache implements AutoCloseable {
     private final java.time.Duration ttl;
     private final Durability durability;
     private final ScheduledExecutorService scheduler;
+    /** The daily clearing as a job of the node's scheduler, or null (a plain scheduler keeps its own daily wait). */
+    private volatile AutoCloseable resetJob;
     private final AtomicLong generation = new AtomicLong();
     private final AtomicLong hits = new AtomicLong();
     private final AtomicLong misses = new AtomicLong();
@@ -318,6 +320,18 @@ public final class DiskCache implements AutoCloseable {
     }
 
     private void scheduleReset(LocalTime at, ZoneId zone, Clock clock) {
+        if (scheduler instanceof com.ash.drishtiplatform.framework.common.sources.DailyScheduler daily) {
+            try {
+                resetJob = daily.daily("daily clearing of its disk cache", at, zone, () -> {
+                    if (!closed) {
+                        clear();
+                    }
+                });
+            } catch (RejectedExecutionException e) {
+                LOG.debug("disk cache {}: scheduler stopped, no clearing", root);
+            }
+            return;
+        }
         ZonedDateTime now = ZonedDateTime.now(clock.withZone(zone));
         long delay = Duration.between(now, nextReset(now, at)).toMillis();
         try {
@@ -565,6 +579,15 @@ public final class DiskCache implements AutoCloseable {
                 return;
             }
             closed = true;
+            AutoCloseable reset = resetJob;
+            resetJob = null;
+            if (reset != null) {
+                try {
+                    reset.close();                // its job row goes with the cache
+                } catch (Exception e) {
+                    LOG.debug("disk cache {}: the daily clearing did not stop: {}", root, e.toString());
+                }
+            }
             Store s = store.getAndSet(null);
             if (s != null) {
                 s.keepFiles = persistent || reopen;

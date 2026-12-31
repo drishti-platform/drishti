@@ -32,8 +32,6 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
-import java.util.List;
-import java.util.Optional;
 import java.util.function.Supplier;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
@@ -64,15 +62,13 @@ public class JobsConfiguration {
     /** The scheduler: started when the server is ready ({@link JobsClock}). */
     @Bean(destroyMethod = "close")
     public JobService jobService(RunExecutor executor, Environment env, ObjectProvider<RunCluster> cluster, ObjectProvider<PlacementService> placement,
-            SwitchLedger ledger, AuditLog audit, ObjectProvider<BusinessDates> dates, ObjectProvider<JobService.ActiveCheck> active) {
+            SwitchLedger ledger, AuditLog audit, ObjectProvider<BusinessDates> dates) {
         Supplier<String> node = node(cluster);
         JobService.OwnerCheck owner = job -> ownsHere(placement.getIfAvailable(), job);
         JobService.BusinessDates business = businessDates(dates.getIfAvailable());
-        List<JobService.ActiveCheck> checks = active.orderedStream().toList();
-        JobService.ActiveCheck anyOff = job -> checks.stream().map(c -> c.notActive(job)).flatMap(Optional::stream).findFirst();
         JobService.Ports ports = new JobService.Ports(node, owner, JobsAdminController.pauses(ledger),
                 (action, job, by, node1, reason) -> audit.record(by, "job-" + action, job, reason == null || reason.isBlank() ? "on " + node1 : reason + " (on " + node1 + ")"),
-                business, anyOff);
+                business);
         return new JobService(ports, executor, JobService.Budgets.of((k, d) -> env.getProperty(k, d)), Clock.systemUTC());
     }
 

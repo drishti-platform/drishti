@@ -148,7 +148,7 @@ class SchedulesOnTwoNodesTest {
         RunExecutor executor = new RunExecutor(new RunJournal(dir.resolve("jobs-" + node), node, clock, Duration.ofDays(7)), JobSettings.DEFAULTS, clock).recover();
         executors.add(executor);
         JobService jobs = new JobService(new JobService.Ports(() -> node, job -> node.equals(owner.get()), JobService.PauseLedger.inMemory(clock),
-                (a, j, b, n, r) -> { }, null, d -> Optional.empty()), executor, JobService.Budgets.DEFAULTS, clock).startWithoutThread();
+                (a, j, b, n, r) -> { }, null), executor, JobService.Budgets.DEFAULTS, clock).startWithoutThread();
         schedulers.add(jobs);
         return jobs;
     }

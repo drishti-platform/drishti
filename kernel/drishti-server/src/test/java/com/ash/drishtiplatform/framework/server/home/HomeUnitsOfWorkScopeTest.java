@@ -89,7 +89,7 @@ class HomeUnitsOfWorkScopeTest {
         var executor = new com.ash.drishtiplatform.framework.jobs.run.RunExecutor(new com.ash.drishtiplatform.framework.jobs.run.RunJournal(data.resolve("jobs"),
                 "n1", fixed, java.time.Duration.ofDays(7)), com.ash.drishtiplatform.framework.jobs.run.JobSettings.DEFAULTS, fixed).recover();
         var jobs = new com.ash.drishtiplatform.framework.jobs.JobService(new com.ash.drishtiplatform.framework.jobs.JobService.Ports(() -> "n1", job -> false,
-                com.ash.drishtiplatform.framework.jobs.JobService.PauseLedger.inMemory(fixed), (a, j, b, n, r) -> { }, null, d -> java.util.Optional.empty()),
+                com.ash.drishtiplatform.framework.jobs.JobService.PauseLedger.inMemory(fixed), (a, j, b, n, r) -> { }, null),
                 executor, null, fixed).startWithoutThread();
         HomeStore store = new HomeStore(data, 30);
         MeasureSnapshotJob snapshots = new MeasureSnapshotJob(RoleHomesTest.fixtureCatalogue(data), store, clock, List.of(new RoleHomesTest.FakeVar()));

@@ -3030,14 +3030,15 @@ its outside clock: the lake build, `lake maintain --once`, data feeds (`feed run
 | `host/memory-lake-<table>` | an in-memory table's refill by its `every` or `cron` | the node that owns the table's store |
 | `host/lake-maintenance-<name>`, `host/lake-maintenance-schedules` | lake maintenance schedules (16.2) | the node that owns the schedules |
 | `host/inbox-purge`, `host/collab-purge`, `host/access-log-prune`, `host/edit-log-retention`, `host/upload-retention`, `host/artifact-prune`, `host/quality-housekeeping`, `host/genui-board-sweep`, `host/design-sweep` | retention and clean-up | each node |
-| `host/source-<connector>-<n>` | a connector's own refresh or rescan of 30 s or more (shorter ones and one-off waits use the scheduler's timer and have no row) | each node that runs the connector |
+| `host/source-<connector>-<n>` | a connector's own refresh or rescan of 30 s or more, or the daily clearing of its disk cache (shorter ones and one-off waits use the scheduler's timer and have no row) | each node that runs the connector |
 
 **The jobs API.** `GET /api/v1/admin/jobs` (administrators only) lists this node's jobs with their schedule, next fire, last run and state;
 `GET /api/v1/admin/jobs/{module}/{name}` shows one with its runs. `POST …/{module}/{name}/run` runs it now, `…/pause` and `…/resume` stop and
 restart its fires (kept in the switches ledger, so a pause survives a restart), `…/skip-next` skips one fire, and `POST /api/v1/admin/jobs/runs/{id}/cancel`
 asks a run to stop. Each is audited (`job-run`, `job-pause`, …). Runs are journalled under `<data>/jobs/journal`; a job that fires more often than
 every 5 minutes journals only a change of state (ok to failed and back) and a summary each hour. Budgets and the journal's keep are the
-`drishti.jobs.*` settings ([CONFIGURATION.md](../admin/CONFIGURATION.md)).
+`drishti.jobs.*` settings ([CONFIGURATION.md](../admin/CONFIGURATION.md)). The same list is the published read `kernel.jobs`, and the same actions are
+`kernel.jobs.run`, `.pause`, `.resume` and `.skip-next` (a run's cancel is `kernel.job-runs.cancel`, audited `genui.job.cancel` with no reason; the route's cancel audits `job-cancel` with its reason; a job that fires more often than every 5 minutes has no journal row for each run, so neither the read nor this cancel sees its runs: use the route). The console has no jobs page yet: use the API.
 
 **Times and the clock change.** A cron time is read in its zone (a report's site zone, a schedule's `schedule.zone`, the JVM's zone for the in-memory
 lake). On the day clocks go forward a fixed time in the skipped hour (02:30 in New York) runs **once**, shifted by the gap (03:30); a fixed time in the

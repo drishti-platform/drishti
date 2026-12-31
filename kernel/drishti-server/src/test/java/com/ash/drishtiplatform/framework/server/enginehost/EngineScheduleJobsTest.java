@@ -31,7 +31,6 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.List;
-import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Tag;
@@ -71,8 +70,7 @@ class EngineScheduleJobsTest {
     void aTriggerFiresItsAsksOnEveryNodeAndASkipOrAFailureIsJournalled() throws Exception {
         HandClock clock = new HandClock(Instant.parse("2027-02-01T12:00:00Z"));
         RunExecutor executor = new RunExecutor(new RunJournal(dir.resolve("jobs/journal"), "n1", clock, Duration.ofDays(7)), JobSettings.DEFAULTS, clock).recover();
-        JobService jobs = new JobService(new JobService.Ports(() -> "n1", job -> false, JobService.PauseLedger.inMemory(clock), (a, j, b, n, r) -> { }, null,
-                d -> Optional.empty()), executor, JobService.Budgets.DEFAULTS, clock).startWithoutThread();
+        JobService jobs = new JobService(new JobService.Ports(() -> "n1", job -> false, JobService.PauseLedger.inMemory(clock), (a, j, b, n, r) -> { }, null), executor, JobService.Budgets.DEFAULTS, clock).startWithoutThread();
         try {
             EngineScheduleJobs triggers = new EngineScheduleJobs(() -> jobs);
             AtomicInteger asked = new AtomicInteger();

@@ -25,6 +25,7 @@ import com.ash.drishtiplatform.api.kernel.preview.JobDefinition.Resources;
 import com.ash.drishtiplatform.api.kernel.preview.JobDefinition.Where;
 import com.ash.drishtiplatform.api.kernel.preview.JobResult;
 import com.ash.drishtiplatform.api.kernel.preview.JobSchedule;
+import com.ash.drishtiplatform.api.kernel.preview.JobView;
 import com.ash.drishtiplatform.api.kernel.preview.JobTarget;
 import com.ash.drishtiplatform.api.kernel.preview.Jobs;
 import com.ash.drishtiplatform.framework.jobs.run.JobSettings;
@@ -40,7 +41,6 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -90,7 +90,6 @@ class JobServiceTest {
     @TempDir Path dir;
     final HandClock clock = new HandClock(Instant.parse("2027-02-01T12:00:00Z"));
     final AtomicBoolean owner = new AtomicBoolean(true);
-    final AtomicReference<String> off = new AtomicReference<>();
     final List<String> audit = new CopyOnWriteArrayList<>();
     final List<JobService> made = new ArrayList<>();
     /** Counted down at teardown: targets that ignore interrupts stop here, so no test leaves a run behind it. */
@@ -106,8 +105,7 @@ class JobServiceTest {
     JobService serviceOn(RunExecutor ex, JobService.Budgets budgets) {
         pauses = JobService.PauseLedger.inMemory(clock);
         JobService s = new JobService(new JobService.Ports(() -> "n1", job -> owner.get(), pauses,
-                (action, job, by, node, reason) -> audit.add(action + " " + job + " " + by + " " + node + " " + reason), null,
-                d -> Optional.ofNullable(off.get())), ex, budgets, clock);
+                (action, job, by, node, reason) -> audit.add(action + " " + job + " " + by + " " + node + " " + reason), null), ex, budgets, clock);
         made.add(s);
         return s;
     }
@@ -211,7 +209,7 @@ class JobServiceTest {
         executor = new RunExecutor(new RunJournal(dir.resolve("real"), "n1", Clock.systemUTC(), Duration.ofDays(7)), JobSettings.DEFAULTS, Clock.systemUTC())
                 .recover();
         JobService real = new JobService(new JobService.Ports(() -> "n1", job -> true, JobService.PauseLedger.inMemory(Clock.systemUTC()),
-                (a, j, b, nd, r) -> { }, null, d -> Optional.empty()), executor, null, Clock.systemUTC()).start();
+                (a, j, b, nd, r) -> { }, null), executor, null, Clock.systemUTC()).start();
         made.add(real);
         CountDownLatch ran = new CountDownLatch(1);
         long t0 = System.nanoTime();
@@ -358,6 +356,39 @@ class JobServiceTest {
     }
 
     @Test
+    void aRunLeftFromARemovedJobDoesNotLetTheJobRegisteredAgainOverlapItself() throws Exception {
+        JobService s = service(null).startWithoutThread();
+        List<CountDownLatch> releases = List.of(new CountDownLatch(1), new CountDownLatch(1), new CountDownLatch(1));
+        List<CountDownLatch> ins = List.of(new CountDownLatch(1), new CountDownLatch(1), new CountDownLatch(1));
+        AtomicInteger n = new AtomicInteger();
+        JobTarget slow = ctx -> {
+            int k = n.getAndIncrement();
+            ins.get(k).countDown();
+            releases.get(k).await();
+            return JobResult.ok("");
+        };
+        JobSchedule minute = JobSchedule.at("0 * * * * *", ZoneOffset.UTC);
+        s.register(host("host/again", minute), slow);
+        clock.advance(Duration.ofMinutes(1));
+        s.tick();
+        await(ins.get(0));                                              // run 1 of the first definition
+        s.remove("host/again");
+        s.register(host("host/again", minute), slow);
+        clock.advance(Duration.ofMinutes(1));
+        s.tick();
+        await(ins.get(1));                                              // run 1 of the job registered again
+        releases.get(0).countDown();                                    // the left-over run ends
+        assertThat(s.awaitIdle("host/again", Duration.ofMillis(300))).isFalse();
+        clock.advance(Duration.ofMinutes(1));
+        s.tick();
+        assertThat(n).as("the job registered again still runs, so its next fire is skipped").hasValue(2);
+        assertThat(runs("host/again").get(runs("host/again").size() - 1).state()).isEqualTo(RunRecord.SKIPPED);
+        releases.get(1).countDown();
+        releases.get(2).countDown();
+        idle(s, null);
+    }
+
+    @Test
     void aRunThatCannotStartGivesItsSlotBackAndTheJobRunsAtItsNextFire() throws Exception {
         JobService s = service(new JobService.Budgets(1, 1, 1, 1000, Duration.ZERO)).startWithoutThread();
         AtomicInteger n = new AtomicInteger();
@@ -389,6 +420,53 @@ class JobServiceTest {
         idle(s, null);
         assertThat(n).as("the job and its one IO slot were given back").hasValue(1);
         assertThat(other).as("the other job of the class got the slot too").hasValue(1);
+    }
+
+    @Test
+    void aOneShotAskedBeforeTheStartRunsOnceStarted() throws Exception {
+        JobService s = service(null);
+        CountDownLatch ran = new CountDownLatch(1);
+        s.later(Duration.ofSeconds(5), "early", ran::countDown);
+        s.startWithoutThread();
+        assertThat(ran.getCount()).as("not before its delay").isOne();
+        clock.advance(Duration.ofSeconds(5));
+        s.tick();
+        await(ran);
+    }
+
+    @Test
+    void aJobDeclaredOffIsListedNeverFiresAndWritesNoRow() throws Exception {
+        JobService s = service(null).startWithoutThread();
+        AtomicInteger n = new AtomicInteger();
+        s.register(host("host/off", JobSchedule.at("daily 06:00", ZoneOffset.UTC)).enabled(false), ok(n));
+        assertThat(s.list()).extracting(JobView::id).contains("host/off");
+        assertThat(s.next("host/off")).isEmpty();
+        for (int d = 0; d < 3; d++) {
+            clock.advance(Duration.ofDays(1));
+            s.tick();
+        }
+        assertThat(runs("host/off")).as("no refused row a day").isEmpty();
+        s.runNow("host/off", "admin-user", "check");
+        idle(s, null);
+        assertThat(n).hasValue(0);
+        assertThat(runs("host/off")).extracting(RunRecord::words).containsExactly("not active: the job is declared off");
+    }
+
+    @Test
+    void aJobDeclaredOffWithAnEveryStaysOffAfterARunNow() throws Exception {
+        JobService s = service(null).startWithoutThread();
+        AtomicInteger n = new AtomicInteger();
+        s.register(host("host/off-every", JobSchedule.every(Duration.ofMinutes(10))).enabled(false), ok(n));
+        s.runNow("host/off-every", "admin-user", "check");
+        idle(s, null);
+        for (int i = 0; i < 3; i++) {
+            clock.advance(Duration.ofMinutes(10));
+            s.tick();
+            idle(s, null);
+        }
+        assertThat(n).hasValue(0);
+        assertThat(s.next("host/off-every")).isEmpty();
+        assertThat(runs("host/off-every")).as("only the Run now's refused row").hasSize(1);
     }
 
     @Test
@@ -573,18 +651,10 @@ class JobServiceTest {
     // ------------------------------------------------------------------------------------------------------------ switches and operators
 
     @Test
-    void notActiveIsRefusedInWordsPausedDoesNotFireRunNowStillRuns() throws Exception {
+    void pausedDoesNotFireRunNowStillRuns() throws Exception {
         JobService s = service(null).startWithoutThread();
         AtomicInteger n = new AtomicInteger();
         s.register(host("host/p", JobSchedule.at("hourly", ZoneOffset.UTC)), ok(n));
-        off.set("the module market_data is switched off");
-        clock.set(Instant.parse("2027-02-01T13:00:00Z"));
-        s.tick();
-        assertThat(runs("host/p")).extracting(RunRecord::state, RunRecord::words)
-                .containsExactly(org.assertj.core.groups.Tuple.tuple(RunRecord.REFUSED, "not active: the module market_data is switched off"));
-        assertThat(s.show("host/p").state()).isEqualTo("not active");
-        assertThat(s.next("host/p")).isEmpty();
-        off.set(null);
         s.pause("host/p", "ana", "month end");
         assertThat(s.show("host/p").state()).isEqualTo("paused");
         assertThat(s.show("host/p").why()).startsWith("paused by ana at").endsWith(": month end");

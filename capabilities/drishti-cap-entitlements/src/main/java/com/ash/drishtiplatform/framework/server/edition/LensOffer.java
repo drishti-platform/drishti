@@ -103,7 +103,12 @@ public record LensOffer(List<String> names, List<String> problems, List<String> 
             } else if (c.declared(name) || c.hasFile(name) || c.moduleInstalled(name)) {
                 notices.add("Lens " + name + " is listed but its module is switched off");     // the module is here: on again, the lens is offered
             } else if (name.contains("_") && ModuleIds.PATTERN.matcher(name).matches()) {
-                notices.add("Lens " + name + " is listed but its module is not installed");    // named like a module (a module's own lens): not here
+                // Not installed is judged by the name, on purpose: the kernel knows only the modules that are here (the module homes, their
+                // .dmod index, the booted manifests: Catalogue.moduleInstalled), and a distribution may list only modules that are present (a
+                // listed module that is missing stops the start). No catalogue of known-but-absent modules exists to look the id up in, so a
+                // listed lens named like a module (a module's own lens carries its module's id, with an underscore: sa_cva_py) is taken as
+                // a module that is not installed here, and a plain name nothing knows stays a problem.
+                notices.add("Lens " + name + " is listed but its module is not installed");
             } else {
                 problems.add("lens '" + name + "' is not offered: no module declares a lens of that name and there is no lens file"
                         + " config/lenses/<module>/" + name + ".yaml. Fix: correct the name in drishti.lenses (DRISHTI_LENSES), add the lens file,"

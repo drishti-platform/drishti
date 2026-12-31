@@ -407,6 +407,9 @@ def watch(d: Path) -> None:
             return
         with _locked(d):
             state = _read(d)
+            if not state and not (d / "state.json").exists():
+                _kill([p for p in known if p])               # the folder went between the check above and the lock (which made it again): as gone
+                return
             if not state or state.get("watchdog") not in (None, os.getpid()):
                 return                                       # stopped, or replaced by a newer server with its own watchdog
             known = [p for p in state.get("pids", []) if p]

@@ -17,6 +17,8 @@
 
 ## 2.9.11.i15 (unreleased)
 
+- **A module's contract pages keep their data examples.** `contracts.py docs --packs --testdata --repo` now takes the example records from
+  the packs and test data it is given, with file paths named from that repository.
 - **One doors table for every module link.** `GET /api/v1/modules/doors` lists, for the person, every way into every module that is on
   (landing, Home, lens, menu entry, card, word, playground) with its state: open, no-data, not-for-you, unknown (whether the module has
   data could not be told: said, never taken as no data) or missing (the file and key at fault, and the fix). The top-bar module menus,

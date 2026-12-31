@@ -14,7 +14,7 @@
 
 """`drishti.py doors`: every door of every installed module opens, for every kind of person (docs/architecture/KERNEL_AND_MODULES.md, "Doors").
 
-A door is a way a person reaches a module: its landing (the switcher entry and ``MODULE <id>``), its Home (``/home/<id>`` and the View as row),
+A door is a way a person reaches a module: its landing (the switcher entry and ``MODULE <id>``), its Home (the page under ``/home/`` named by its id, and the View as row),
 its lens (the lens's Home), the top-bar menu entries and Home cards that point into it, its command words and its playgrounds. This check asks
 the running stack, as each person, for the doors it offers and then OPENS every one, the way a click would:
 

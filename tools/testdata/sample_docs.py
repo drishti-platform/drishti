@@ -222,10 +222,10 @@ def _lines(f):
                 yield json.loads(line)
 
 
-def _label(f) -> str:
+def _label(f, repo: Path = ROOT) -> str:
     """A file's name for the pages: its path under the repository (a tar's member after !/)."""
     p = getattr(f, "path", f)
-    rel = str(p.relative_to(ROOT)) if p.is_relative_to(ROOT) else str(p)
+    rel = str(p.relative_to(repo)) if p.is_relative_to(repo) else str(p)
     return rel + (f"!/{f.member}" if getattr(f, "member", None) else "")
 
 
@@ -233,43 +233,45 @@ def _size(f) -> int:
     return getattr(f, "path", f).stat().st_size
 
 
-def manifest() -> dict:
-    return yaml.safe_load((TESTDATA / "testdata.yaml").read_text(encoding="utf-8")) or {}
+def manifest(testdata: Path = TESTDATA) -> dict:
+    return yaml.safe_load((Path(testdata) / "testdata.yaml").read_text(encoding="utf-8")) or {}
 
 
-def _sample_files(pack: str, kind: str) -> list[Path]:
-    d = C.PP.pack_dir(pack, PACKS) / "samples"
+def _sample_files(pack: str, kind: str, packs: Path = PACKS) -> list[Path]:
+    d = C.PP.pack_dir(pack, packs) / "samples"
     return sorted(d.glob(f"{kind}.jsonl")) + sorted(d.glob(f"{kind}.part-*.jsonl"))
 
 
-def pages() -> list[dict]:
+def pages(testdata: Path = TESTDATA, packs: Path = PACKS, repo: Path = ROOT) -> list[dict]:
     """Every data type that gets a page: each test-data folder, then each kind a bank or a public source produces that has samples but no
-    test data. {name (domain/kind), pack, kind, dataset (the manifest's entry or None), files, extra}."""
+    test data. {name (domain/kind), pack, kind, dataset (the manifest's entry or None), files, extra}. The test data, the packs and the
+    repository EXTRA_SOURCES are named from: the framework's, or a module repository's."""
+    testdata, packs, repo = Path(testdata).resolve(), Path(packs).resolve(), Path(repo).resolve()
     out, have = [], set()
-    for d in manifest().get("datasets") or []:
+    for d in manifest(testdata).get("datasets") or []:
         if not d.get("folder") or d.get("native"):       # a mocked source system's native style (src_*.py) has no sample page
             continue
-        folder = TESTDATA / d["folder"]
+        folder = testdata / d["folder"]
         got = FF.read_table(folder) if folder.is_dir() else {}
         files = [p for parts in got.values() for p in parts]
         if d.get("dated-by") and d.get("last-date"):        # a dated dataset of several dates (the VaR data's three): its newest date's
             files = got.get(str(d["last-date"])) or files
         out.append({"name": d["folder"], "pack": d["pack"], "kind": d["kind"], "dataset": d, "files": files,
-                    "extra": [ROOT / x for x in EXTRA_SOURCES.get(d["folder"], [])]})
+                    "extra": [repo / x for x in EXTRA_SOURCES.get(d["folder"], [])]})
         have.add((d["pack"], d["kind"]))
-    for cmd, f, c in C.contracts(PACKS):
+    for cmd, f, c in C.contracts(packs):
         if not c or (cmd["pack"], cmd["kind"]) in have or c["class"] not in ("input", "fundamental"):
             continue
-        files = _sample_files(cmd["pack"], cmd["kind"])
+        files = _sample_files(cmd["pack"], cmd["kind"], packs)
         if files:
             out.append({"name": f"{cmd['pack']}/{cmd['kind']}", "pack": cmd["pack"], "kind": cmd["kind"], "dataset": None, "files": [],
                         "extra": files})
-    for f, c in C.planned(PACKS):                # planned inputs with demo data from their generator (not in the manifest)
-        files = C.planned_demo_data(c, TESTDATA)
+    for f, c in C.planned(packs):                # planned inputs with demo data from their generator (not in the manifest)
+        files = C.planned_demo_data(c, testdata)
         if files and (c["pack"], c["kind"]) not in have:
             dated = sorted(m.group(0) for x in files for m in [re.search(r"\d{4}-\d{2}-\d{2}", x.name)] if m)
             ds = {"folder": f"{c['pack']}/{c['kind']}", "planned": True, "dated-by": c.get("dated-by"),
-                  "connector": C.default_connector(c), "key": ", ".join(c.get("key") or []),
+                  "connector": C.default_connector(c, packs, testdata), "key": ", ".join(c.get("key") or []),
                   "first-date": dated[0] if dated else None, "last-date": dated[-1] if dated else None}
             out.append({"name": ds["folder"], "pack": c["pack"], "kind": c["kind"], "dataset": ds, "files": files, "extra": []})
     return out
@@ -449,14 +451,14 @@ def example(page: dict) -> dict | None:
     return fold(best) if best is not None else None
 
 
-def examples() -> dict[str, dict]:
+def examples(testdata: Path = TESTDATA, packs: Path = PACKS, repo: Path = ROOT) -> dict[str, dict]:
     """Data type name (test-data folder <domain>/<table>, or <pack>/<kind> for a kind that has samples only) -> its example record."""
     out = {}
-    for p in pages():
+    for p in pages(testdata, packs, repo):
         e = example(p)
         if e is not None:
             out[p["name"]] = {"pack": p["pack"], "kind": p["kind"], "record": e,
-                              "source": (f"data/testdata/{p['name']}" if p["dataset"] else ", ".join(_label(f) for f in p["extra"][:1]))}
+                              "source": (f"data/testdata/{p['name']}" if p["dataset"] else ", ".join(_label(f, Path(repo).resolve()) for f in p["extra"][:1]))}
     return out
 
 

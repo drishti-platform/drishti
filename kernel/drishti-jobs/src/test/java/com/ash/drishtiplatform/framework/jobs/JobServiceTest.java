@@ -47,7 +47,6 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.BooleanSupplier;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -94,6 +93,8 @@ class JobServiceTest {
     final AtomicReference<String> off = new AtomicReference<>();
     final List<String> audit = new CopyOnWriteArrayList<>();
     final List<JobService> made = new ArrayList<>();
+    /** Counted down at teardown: targets that ignore interrupts stop here, so no test leaves a run behind it. */
+    final CountDownLatch teardown = new CountDownLatch(1);
     RunExecutor executor;
     JobService.PauseLedger pauses;
 
@@ -111,28 +112,23 @@ class JobServiceTest {
         return s;
     }
 
+    /** Every run ends, every service and the executor stop, before the temporary folder goes: nothing writes into it after the test. */
     @AfterEach
-    void close() {
-        made.forEach(JobService::close);
+    void close() throws InterruptedException {
+        teardown.countDown();
+        for (JobService s : made) {
+            assertThat(s.awaitIdle(null, WAIT)).as("runs still in flight at the end of the test").isTrue();
+            s.close();
+        }
         if (executor != null) {
             executor.close();
         }
     }
 
-    static void waitFor(BooleanSupplier ok) {
-        long until = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
-        while (!ok.getAsBoolean()) {
-            if (System.nanoTime() > until) {
-                throw new AssertionError("waited 10 s");
-            }
-            Thread.onSpinWait();
-            try {
-                Thread.sleep(2);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                throw new AssertionError(e);
-            }
-        }
+    static final Duration WAIT = Duration.ofSeconds(10);
+
+    static void await(CountDownLatch l) throws InterruptedException {
+        assertThat(l.await(WAIT.toSeconds(), TimeUnit.SECONDS)).as("waited " + WAIT).isTrue();
     }
 
     List<RunRecord> runs(String job) {
@@ -142,8 +138,9 @@ class JobServiceTest {
         return l;
     }
 
-    void idle(JobService s, String job) {
-        waitFor(() -> s.running(job).isEmpty());
+    /** Waits on the service's monitor (no polling) until no run of the job, or of any job (null), is in flight. */
+    static void idle(JobService s, String job) throws InterruptedException {
+        assertThat(s.awaitIdle(job, WAIT)).as("%s still running after %s", job, WAIT).isTrue();
     }
 
     static JobTarget ok(AtomicInteger count) {
@@ -160,7 +157,7 @@ class JobServiceTest {
     // ------------------------------------------------------------------------------------------------------------ fires
 
     @Test
-    void aCronJobFiresAtItsInstantAndTheRunIsJournalled() {
+    void aCronJobFiresAtItsInstantAndTheRunIsJournalled() throws Exception {
         JobService s = service(null).startWithoutThread();
         AtomicInteger n = new AtomicInteger();
         s.register(host("host/eod", JobSchedule.at("0 30 18 * * *", ZoneId.of("America/New_York"))), ok(n));
@@ -182,7 +179,7 @@ class JobServiceTest {
     }
 
     @Test
-    void aClockThatJumpedFiresOnceNotOncePerMissedFire() {
+    void aClockThatJumpedFiresOnceNotOncePerMissedFire() throws Exception {
         JobService s = service(null).startWithoutThread();
         AtomicInteger n = new AtomicInteger();
         s.register(host("host/hourly", JobSchedule.at("hourly", ZoneOffset.UTC)), ok(n));
@@ -211,7 +208,6 @@ class JobServiceTest {
         clock.advance(Duration.ofMinutes(3));
         release.countDown();
         idle(s, "host/delay");
-        waitFor(() -> s.next("host/delay").isPresent());
         assertThat(s.next("host/delay")).contains(Instant.parse("2027-02-01T12:14:00Z"));
     }
 
@@ -222,8 +218,10 @@ class JobServiceTest {
         JobService s = service(null).startWithoutThread();
         CountDownLatch release = new CountDownLatch(1);
         AtomicInteger started = new AtomicInteger();
+        CountDownLatch fiveIn = new CountDownLatch(5);
         JobTarget slow = ctx -> {
             started.incrementAndGet();
+            fiveIn.countDown();
             release.await();
             return JobResult.ok("");
         };
@@ -235,14 +233,14 @@ class JobServiceTest {
             clock.advance(Duration.ofMinutes(1));
             s.tick();
         }
-        waitFor(() -> started.get() == 1 + 1 + 3);
+        await(fiveIn);                                                  // skip 1, queue 1 (one waiting), allow 3
         assertThat(runs("host/skip")).extracting(RunRecord::state).containsExactly(RunRecord.RUNNING, RunRecord.SKIPPED, RunRecord.SKIPPED);
         assertThat(runs("host/skip").get(1).words()).isEqualTo("the run before is still running");
         assertThat(runs("host/queue")).extracting(RunRecord::state).containsExactly(RunRecord.RUNNING, RunRecord.SKIPPED);   // one waits, the third skipped
         assertThat(s.running("host/allow")).hasSize(3);
         release.countDown();
-        waitFor(() -> started.get() == 6);                              // the waiting one ran
-        idle(s, "host/queue");
+        idle(s, null);                                                  // the waiting one starts inside the end of the first, never idle between
+        assertThat(started).hasValue(6);
         assertThat(runs("host/queue")).extracting(RunRecord::state).containsExactly(RunRecord.DONE, RunRecord.SKIPPED, RunRecord.DONE);
     }
 
@@ -252,8 +250,10 @@ class JobServiceTest {
         CountDownLatch release = new CountDownLatch(1);
         AtomicInteger inside = new AtomicInteger();
         AtomicInteger most = new AtomicInteger();
+        CountDownLatch firstIn = new CountDownLatch(1);
         JobTarget t = ctx -> {
             most.accumulateAndGet(inside.incrementAndGet(), Math::max);
+            firstIn.countDown();
             release.await();
             inside.decrementAndGet();
             return JobResult.ok("");
@@ -264,29 +264,33 @@ class JobServiceTest {
         s.register(host("host/h3", soon).resources(Resources.HEAVY), t);
         clock.advance(Duration.ofMinutes(1));
         s.tick();
-        waitFor(() -> inside.get() == 1);
+        await(firstIn);
         assertThat(runs("host/h3")).extracting(RunRecord::state, RunRecord::words)                   // the waiting line holds one: the third is refused
                 .containsExactly(org.assertj.core.groups.Tuple.tuple(RunRecord.REFUSED, "the waiting line of this node's jobs is full (1 waiting): it runs at its next fire"));
         release.countDown();
-        waitFor(() -> runs("host/h2").size() == 1 && runs("host/h2").getFirst().finished());
+        idle(s, null);                                                  // h2 starts inside the end of h1, never idle between
+        assertThat(runs("host/h2")).extracting(RunRecord::state).containsExactly(RunRecord.DONE);
         assertThat(most).hasValue(1);
     }
 
     @Test
-    void aTargetThatDoesNotStopIsFailedAtItsTimeout() {
+    void aTargetThatDoesNotStopIsFailedAtItsTimeout() throws Exception {
         JobService s = service(null).startWithoutThread();
-        CountDownLatch never = new CountDownLatch(1);
+        CountDownLatch entered = new CountDownLatch(1);
         s.register(host("host/stuck", JobSchedule.every(Duration.ofHours(1), Duration.ZERO, false)).timeout(Duration.ofMinutes(5)), ctx -> {
+            entered.countDown();
             while (true) {
                 try {
-                    never.await();
+                    teardown.await();                                   // a target that does not stop when asked (until the test ends)
+                    return JobResult.ok("");
                 } catch (InterruptedException ignored) {
-                    // a target that does not stop when asked
+                    // ignores the stop
                 }
             }
         });
         s.tick();
-        waitFor(() -> runs("host/stuck").size() == 1 && RunRecord.RUNNING.equals(runs("host/stuck").getFirst().state()));
+        await(entered);
+        assertThat(runs("host/stuck").getFirst().state()).isEqualTo(RunRecord.RUNNING);
         clock.advance(Duration.ofMinutes(6));
         executor.tick();
         s.tick();
@@ -298,7 +302,7 @@ class JobServiceTest {
     // ------------------------------------------------------------------------------------------------------------ misfire
 
     @Test
-    void oneCatchUpAfterDowntimeWithinTheGraceStaggered() {
+    void oneCatchUpAfterDowntimeWithinTheGraceStaggered() throws Exception {
         JobService s = service(new JobService.Budgets(4, 1, 2, 1000, Duration.ofSeconds(5)));
         AtomicInteger a = new AtomicInteger();
         AtomicInteger b = new AtomicInteger();
@@ -328,7 +332,7 @@ class JobServiceTest {
     }
 
     @Test
-    void lastFiredComesFromTheJournalAfterARestart() {
+    void lastFiredComesFromTheJournalAfterARestart() throws Exception {
         JobService first = service(null).startWithoutThread();
         AtomicInteger n = new AtomicInteger();
         JobDefinition d = host("host/eod", JobSchedule.at("daily 18:00", ZoneOffset.UTC)).misfire(JobDefinition.Misfire.RUN_ONCE, null);
@@ -347,7 +351,7 @@ class JobServiceTest {
     }
 
     @Test
-    void fiveHundredJobsAtStartCatchUpOneAtATime() {
+    void fiveHundredJobsAtStartCatchUpOneAtATime() throws Exception {
         JobService s = service(new JobService.Budgets(4, 1, 2, 1000, Duration.ofSeconds(2)));
         AtomicInteger n = new AtomicInteger();
         for (int i = 0; i < 500; i++) {
@@ -356,17 +360,23 @@ class JobServiceTest {
             s.register(host(id, JobSchedule.at("daily 06:00", ZoneOffset.UTC)).misfire(JobDefinition.Misfire.RUN_ONCE, null), ok(n));
         }
         s.startWithoutThread();
-        waitFor(() -> n.get() == 1);
+        idle(s, null);
+        assertThat(n).hasValue(1);
         clock.advance(Duration.ofSeconds(2));
         s.tick();
-        waitFor(() -> n.get() == 2);
+        idle(s, null);
         assertThat(n).hasValue(2);                                       // never a burst
     }
 
     // ------------------------------------------------------------------------------------------------------------ quiet jobs
 
+    @FunctionalInterface
+    interface Steps {
+        void accept(int k) throws InterruptedException;
+    }
+
     @Test
-    void aQuietJobJournalsStateChangesFailuresAndAnHourlySummary() {
+    void aQuietJobJournalsStateChangesFailuresAndAnHourlySummary() throws Exception {
         JobService s = service(null).startWithoutThread();
         AtomicReference<String> next = new AtomicReference<>("ok");
         AtomicInteger calls = new AtomicInteger();
@@ -378,14 +388,14 @@ class JobServiceTest {
                 default -> JobResult.ok("checked");
             };
         });
-        java.util.function.IntConsumer step = k -> {
+        Steps step = k -> {
             for (int i = 0; i < k; i++) {
                 int before = calls.get();
                 clock.advance(Duration.ofSeconds(30));
                 s.tick();
-                waitFor(() -> calls.get() == before + 1);
                 idle(s, "host/look");
-                waitFor(() -> s.next("host/look").isPresent());
+                assertThat(calls).hasValue(before + 1);
+                assertThat(s.next("host/look")).isPresent();
             }
         };
         step.accept(5);
@@ -408,7 +418,7 @@ class JobServiceTest {
     // ------------------------------------------------------------------------------------------------------------ switches and operators
 
     @Test
-    void notActiveIsRefusedInWordsPausedDoesNotFireRunNowStillRuns() {
+    void notActiveIsRefusedInWordsPausedDoesNotFireRunNowStillRuns() throws Exception {
         JobService s = service(null).startWithoutThread();
         AtomicInteger n = new AtomicInteger();
         s.register(host("host/p", JobSchedule.at("hourly", ZoneOffset.UTC)), ok(n));
@@ -459,7 +469,7 @@ class JobServiceTest {
     }
 
     @Test
-    void aFailedScheduledRunRetriesWithBackoffARunNowNever() {
+    void aFailedScheduledRunRetriesWithBackoffARunNowNever() throws Exception {
         JobService s = service(null).startWithoutThread();
         AtomicInteger n = new AtomicInteger();
         s.register(host("host/r", JobSchedule.at("daily 13:00", ZoneOffset.UTC)).retries(new JobDefinition.Retries(2, Duration.ofMinutes(1), 3)), ctx -> {
@@ -491,7 +501,7 @@ class JobServiceTest {
     }
 
     @Test
-    void anEventInAlsoOnFiresTheJob() {
+    void anEventInAlsoOnFiresTheJob() throws Exception {
         JobService s = service(null).startWithoutThread();
         AtomicInteger n = new AtomicInteger();
         s.register(host("host/warm", JobSchedule.none()).alsoOn(List.of("load-ready:trades")), ok(n));
@@ -519,7 +529,7 @@ class JobServiceTest {
     }
 
     @Test
-    void healthAndDoctorSayWhatIsWrongInWords() {
+    void healthAndDoctorSayWhatIsWrongInWords() throws Exception {
         JobService s = service(null).startWithoutThread();
         s.register(host("host/f", JobSchedule.at("daily 13:00", ZoneOffset.UTC)).health(new JobDefinition.Health(Duration.ofMinutes(30), 2)),
                 ctx -> JobResult.failed("down"));
@@ -536,13 +546,15 @@ class JobServiceTest {
     }
 
     @Test
-    void personStartedActionsAreUntouchedByTheScheduler() {
+    void personStartedActionsAreUntouchedByTheScheduler() throws Exception {
         JobService s = service(null).startWithoutThread();
         AtomicInteger n = new AtomicInteger();
         s.register(host("host/x", JobSchedule.at("hourly", ZoneOffset.UTC)), ok(n));
+        CountDownLatch ended = new CountDownLatch(1);
+        executor.onEnd(r -> ended.countDown());
         String id = executor.submit(new RunExecutor.Start("loads.run", "ana", List.of(), Duration.ofMinutes(5), Map.of(), () -> null,
                 run -> RunExecutor.Result.done("ok", Map.of())));
-        waitFor(() -> executor.journal().get(id).map(RunRecord::finished).orElse(false));
+        await(ended);
         assertThat(executor.journal().get(id).orElseThrow().trigger()).isEqualTo("action");
         assertThat(s.list()).hasSize(1);
     }

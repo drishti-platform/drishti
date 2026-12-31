@@ -282,16 +282,25 @@ public final class RunExecutor implements AutoCloseable {
     }
 
     private void body(Local l) {
-        Result res;
+        Result res = null;
         try {
             res = l.start.body().run(l);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             res = Result.failed(l.cancelAsked ? "stopped when asked" : "interrupted");
-        } catch (Exception | Error e) {
+        } catch (Exception e) {
             LOG.error("run {} of {} failed ({})", l.id, l.start.job(), e.getClass().getName());
             res = Result.failed("the job failed: " + e.getClass().getSimpleName() + "; an administrator can see the server log under run " + l.id);
+        } finally {
+            if (res == null) {                                        // an error of the JVM: the run still ends, the error goes on
+                LOG.error("run {} of {} ended by an error of the JVM", l.id, l.start.job());
+                res = Result.failed("the job failed: an error of the JVM; an administrator can see the server log under run " + l.id);
+            }
+            ended(l, res);
         }
+    }
+
+    private void ended(Local l, Result res) {
         synchronized (this) {
             if (l.over) {
                 return;                                               // ended already (timeout): a late answer changes nothing
@@ -469,8 +478,14 @@ public final class RunExecutor implements AutoCloseable {
     @Override
     public void close() {
         closed = true;
-        if (poller != null) {
-            poller.interrupt();
+        Thread p = poller;
+        if (p != null) {
+            p.interrupt();
+            try {
+                p.join(java.time.Duration.ofSeconds(5));             // no journal write after close returns
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
         }
     }
 

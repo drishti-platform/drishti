@@ -644,8 +644,8 @@ public final class JobService implements JobsAdmin, AutoCloseable {
 
     private void quietRun(Active a) {
         Entry e = a.fire.entry();
-        String state;
-        String words;
+        String state = null;
+        String words = null;
         try {
             JobResult r = e.target.run(new Context(e, a.fire, a.cancel::get, () -> a.id, (w, x) -> { }, (n, of) -> { },
                     line -> LOG.info("job {}: {}", e.def.id(), line)));
@@ -655,18 +655,25 @@ public final class JobService implements JobsAdmin, AutoCloseable {
                 default -> r.state();
             };
             words = r.words();
-        } catch (Exception | Error x) {
+        } catch (Exception x) {
             LOG.error("job {} failed ({})", e.def.id(), x.getClass().getName());
             state = RunRecord.FAILED;
             words = "the job failed: " + x.getClass().getSimpleName() + "; an administrator can see the server log";
-        }
-        synchronized (this) {
-            Instant now = clock.instant();
-            if (!RunRecord.SKIPPED.equals(state)) {
-                quietJournal(e, a, state, words, now);
+        } finally {
+            if (state == null) {                                      // an error of the JVM: the run still ends, the error goes on
+                state = RunRecord.FAILED;
+                words = "the job failed: an error of the JVM; an administrator can see the server log";
             }
-            finished(a, RunRecord.SKIPPED.equals(state) ? null : state, now);
+            quietEnded(e, a, state, words);
         }
+    }
+
+    private synchronized void quietEnded(Entry e, Active a, String state, String words) {
+        Instant now = clock.instant();
+        if (!RunRecord.SKIPPED.equals(state)) {
+            quietJournal(e, a, state, words, now);
+        }
+        finished(a, RunRecord.SKIPPED.equals(state) ? null : state, now);
     }
 
     /** A quiet job's journal: a run when the state changed or failed, and one summary row an hour. */
@@ -893,6 +900,22 @@ public final class JobService implements JobsAdmin, AutoCloseable {
             return Optional.empty();
         }
         return Optional.ofNullable(e.next);
+    }
+
+    /**
+     * Waits until no run of the job (null: of any job) is in flight on this node, at most {@code max}; true when none is. For an orderly
+     * stop, and for tests that must not race a run's end.
+     */
+    public synchronized boolean awaitIdle(String job, Duration max) throws InterruptedException {
+        long until = System.nanoTime() + max.toNanos();
+        while (active.values().stream().anyMatch(a -> job == null || a.fire.entry().def.id().equals(job))) {
+            long left = until - System.nanoTime();
+            if (left <= 0) {
+                return false;
+            }
+            java.util.concurrent.TimeUnit.NANOSECONDS.timedWait(this, left);
+        }
+        return true;
     }
 
     /** The runs in flight on this node, by id (for cancel). */

@@ -25,12 +25,14 @@ import java.util.Map;
  * words, never an input value, an upload handle or a secret.
  *
  * @param runId        {@code r-} and a sortable random id
- * @param job          what runs: the action id in this release ({@code loads.run}); {@code <module>/<job>} for declared jobs later
- * @param trigger      why it runs: {@code action} (a person started it) in this release
- * @param by           the person who started it
- * @param runAs        the identity it acts as (the starter in this release)
+ * @param job          what runs: the action id ({@code loads.run}), or a scheduled job's full name {@code <module>/<job>}
+ * @param trigger      why it runs: {@code action} (a person started an action), or for a scheduled job {@code schedule}, {@code event},
+ *                     {@code admin}, {@code retry} or {@code catch-up}
+ * @param by           the person who started it (for a scheduled job: who pressed Run now, else the job's identity)
+ * @param runAs        the identity it acts as (the starter of an action; a scheduled job's own identity)
  * @param node         the node that runs it
- * @param state        {@code queued}, {@code running}, {@code done}, {@code failed} or {@code cancelled}
+ * @param state        {@code queued}, {@code running}, {@code done}, {@code failed}, {@code cancelled}, or for a scheduled job also
+ *                     {@code skipped} (nothing to do, or an overlap) and {@code refused} (not active, a full queue)
  * @param step         the step reported (0: none)
  * @param of           the steps in all (0: unknown)
  * @param fraction     0 to 1, or negative when unknown
@@ -52,8 +54,12 @@ public record RunRecord(String runId, String job, String trigger, String by, Str
     public static final String DONE = "done";
     public static final String FAILED = "failed";
     public static final String CANCELLED = "cancelled";
+    /** A scheduled job's fire that had nothing to do, or met its own run still running. */
+    public static final String SKIPPED = "skipped";
+    /** A scheduled job's fire refused: not active here, or its queue full. */
+    public static final String REFUSED = "refused";
     /** The states, in the order a run passes them. */
-    public static final List<String> STATES = List.of(QUEUED, RUNNING, DONE, FAILED, CANCELLED);
+    public static final List<String> STATES = List.of(QUEUED, RUNNING, DONE, FAILED, CANCELLED, SKIPPED, REFUSED);
     /** The most characters of a run's words. */
     public static final int WORDS_MAX = 500;
 
@@ -63,9 +69,9 @@ public record RunRecord(String runId, String job, String trigger, String by, Str
         words = words == null ? "" : words;
     }
 
-    /** Whether the run has ended (done, failed or cancelled). */
+    /** Whether the run has ended (done, failed, cancelled, skipped or refused). */
     public boolean finished() {
-        return DONE.equals(state) || FAILED.equals(state) || CANCELLED.equals(state);
+        return DONE.equals(state) || FAILED.equals(state) || CANCELLED.equals(state) || SKIPPED.equals(state) || REFUSED.equals(state);
     }
 
     /** The percent the read shows (0 to 100), or null when the fraction is unknown. */

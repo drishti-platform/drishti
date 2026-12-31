@@ -52,14 +52,29 @@ public final class RunExecutor implements AutoCloseable {
         Result run(ActionHandler.Run run) throws Exception;
     }
 
-    /** What a run came to: done with words and output, or not done with the words why. */
-    public record Result(boolean done, String words, Map<String, Object> output) {
+    /**
+     * What a run came to: done with words and output, or not done with the words why. {@code state} names a scheduled job's other end
+     * ({@link RunRecord#SKIPPED}, {@link RunRecord#REFUSED}); null for done or failed.
+     */
+    public record Result(boolean done, String words, Map<String, Object> output, String state) {
+        public Result(boolean done, String words, Map<String, Object> output) {
+            this(done, words, output, null);
+        }
+
         public static Result done(String words, Map<String, Object> output) {
             return new Result(true, words, output);
         }
 
         public static Result failed(String words) {
             return new Result(false, words, Map.of());
+        }
+
+        /** A scheduled job's run that ended skipped or refused, in words. */
+        public static Result ended(String state, String words) {
+            if (!RunRecord.SKIPPED.equals(state) && !RunRecord.REFUSED.equals(state)) {
+                throw new IllegalArgumentException("a run ends skipped or refused this way, not " + state);
+            }
+            return new Result(true, words, Map.of(), state);
         }
     }
 
@@ -75,6 +90,19 @@ public final class RunExecutor implements AutoCloseable {
      * @param body       the work
      */
     public record Start(String job, String by, List<String> inputNames, Duration timeout, Map<String, String> output, Supplier<String> recheck, Body body) {}
+
+    /**
+     * A scheduled job's start: admitted by the scheduler (its limits, not a person's), so it starts at once.
+     *
+     * @param job          the job's full name
+     * @param trigger      {@code schedule}, {@code event}, {@code admin}, {@code retry} or {@code catch-up}
+     * @param by           who pressed Run now, else the job's identity
+     * @param runAs        the job's identity
+     * @param scheduledFor the fire this run stands for
+     * @param timeout      the declared timeout; null = none (a scheduled job is not cut to the actions' ceiling)
+     * @param body         the work
+     */
+    public record Scheduled(String job, String trigger, String by, String runAs, Instant scheduledFor, Duration timeout, Body body) {}
 
     /** A start or cancel refused, with its code ({@code ACT-429}, {@code ACT-409}, {@code ACT-404}) and words. */
     public static final class Refused extends RuntimeException {
@@ -171,10 +199,58 @@ public final class RunExecutor implements AutoCloseable {
         return id;
     }
 
+    /** Starts a scheduled job's run at once on its own virtual thread (the scheduler has admitted it); answers the run's id. */
+    public String submitScheduled(Scheduled s) {
+        synchronized (this) {
+            if (closed) {
+                throw new Refused("ACT-503", "the server is stopping");
+            }
+            String id = newId();
+            journal.append(RunJournal.K_QUEUED, scheduledRow(id, s.job(), s.trigger(), s.by(), s.runAs(), s.scheduledFor(), null));
+            Local l = new Local(id, new Start(s.job(), s.by(), List.of(), s.timeout(), Map.of(), null, s.body()), s.timeout());
+            l.runAs = s.runAs();
+            local.put(id, l);
+            launch(l);
+            return id;
+        }
+    }
+
+    /**
+     * Records a scheduled job's run that the executor did not carry as one ended run: a fire that did not run ({@link RunRecord#SKIPPED},
+     * {@link RunRecord#REFUSED}: {@code started} null), or a run of a quiet job, journalled only when its state changed. Writes the queued row,
+     * the start row when it started, and its end. Answers the run's id.
+     */
+    public String recordEnded(String job, String trigger, String by, String runAs, Instant scheduledFor, Instant started, String state, String words) {
+        if (!RunRecord.STATES.contains(state) || RunRecord.QUEUED.equals(state) || RunRecord.RUNNING.equals(state)) {
+            throw new IllegalArgumentException("a recorded run has ended: done, failed, cancelled, skipped or refused, not " + state);
+        }
+        synchronized (this) {
+            String id = newId();
+            journal.append(RunJournal.K_QUEUED, scheduledRow(id, job, trigger, by, runAs, scheduledFor, null));
+            if (started != null) {
+                journal.append(RunJournal.K_START, Map.of("runId", id));
+            }
+            journal.append(state, Map.of("runId", id, "words", RunRecord.words(words)));
+            return id;
+        }
+    }
+
+    private static Map<String, Object> scheduledRow(String id, String job, String trigger, String by, String runAs, Instant scheduledFor, String words) {
+        Map<String, Object> row = new LinkedHashMap<>();
+        row.put("runId", id);
+        row.put("job", job);
+        row.put("trigger", trigger);
+        row.put("by", by);
+        row.put("runAs", runAs);
+        row.put("scheduledFor", scheduledFor);
+        row.put("words", words);
+        return row;
+    }
+
     /** Starts this node's queued runs whose person has room, oldest first. */
     private synchronized void pump() {
         for (Local l : new ArrayList<>(local.values())) {
-            if (l.thread != null || l.over) {
+            if (l.thread != null || l.over || l.runAs != null) {
                 continue;
             }
             long running = journal.list(r -> l.start.by().equals(r.by()) && RunRecord.RUNNING.equals(r.state()), Integer.MAX_VALUE).size();
@@ -221,7 +297,9 @@ public final class RunExecutor implements AutoCloseable {
                 return;                                               // ended already (timeout): a late answer changes nothing
             }
             flush(l, true);
-            if (res.done()) {
+            if (res.done() && res.state() != null) {
+                end(l, res.state(), res.words(), null);
+            } else if (res.done()) {
                 end(l, RunRecord.DONE, res.words(), output(res.output(), l.start.output()));
             } else if (l.cancelAsked) {
                 end(l, RunRecord.CANCELLED, res.words() == null || res.words().isBlank() ? "cancelled when asked" : res.words(), null);
@@ -242,8 +320,7 @@ public final class RunExecutor implements AutoCloseable {
         }
         journal.append(state, row);
         local.remove(l.id);
-        java.util.function.Consumer<RunRecord> e = ended;
-        if (e != null) {
+        for (java.util.function.Consumer<RunRecord> e : ended) {
             journal.get(l.id).ifPresent(r -> {
                 try {
                     e.accept(r);
@@ -254,11 +331,14 @@ public final class RunExecutor implements AutoCloseable {
         }
     }
 
-    private volatile java.util.function.Consumer<RunRecord> ended;
+    private final List<java.util.function.Consumer<RunRecord>> ended = new java.util.concurrent.CopyOnWriteArrayList<>();
 
-    /** Told of each run this node ends (the audit's end event); never of another node's. */
+    /**
+     * Adds a listener told of each run this node ends (the audit's end event, the scheduler's slots); never of another node's. It is called
+     * under the executor's lock: it must not wait for another lock.
+     */
     public RunExecutor onEnd(java.util.function.Consumer<RunRecord> listener) {
-        this.ended = listener;
+        this.ended.add(listener);
         return this;
     }
 
@@ -351,7 +431,7 @@ public final class RunExecutor implements AutoCloseable {
                 continue;
             }
             flush(l, false);
-            if (l.started != null && l.started.plus(l.timeout).isBefore(now)) {
+            if (l.started != null && l.timeout != null && l.started.plus(l.timeout).isBefore(now)) {
                 end(l, RunRecord.FAILED, l.cancelAsked ? "did not stop when asked, and was stopped at its timeout of " + words(l.timeout)
                         : "did not finish within its timeout of " + words(l.timeout), null);
                 l.thread.interrupt();
@@ -413,6 +493,8 @@ public final class RunExecutor implements AutoCloseable {
         final String id;
         final Start start;
         final Duration timeout;
+        /** A scheduled job's identity; null for a person's action. */
+        String runAs;
         volatile boolean cancelAsked;
         volatile boolean over;
         Thread thread;
@@ -437,7 +519,7 @@ public final class RunExecutor implements AutoCloseable {
 
         @Override
         public String runAs() {
-            return start.by();
+            return runAs != null ? runAs : start.by();
         }
 
         @Override

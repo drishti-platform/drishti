@@ -254,7 +254,7 @@ public final class RunJournal {
                     runs.put(id, r.asked(str(row.get("askedBy"))));
                 }
             }
-            case RunRecord.DONE, RunRecord.FAILED, RunRecord.CANCELLED -> runs.put(id, r.end(kind, row.containsKey("words") ? str(row.get("words")) : r.words(),
+            case RunRecord.DONE, RunRecord.FAILED, RunRecord.CANCELLED, RunRecord.SKIPPED, RunRecord.REFUSED -> runs.put(id, r.end(kind, row.containsKey("words") ? str(row.get("words")) : r.words(),
                     at, row.get("output") instanceof Map<?, ?> o ? (Map<String, Object>) o : Map.of()));
             default -> {
                 // a kind of a later release: left alone

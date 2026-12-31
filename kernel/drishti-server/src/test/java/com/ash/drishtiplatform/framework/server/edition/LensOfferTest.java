@@ -94,11 +94,33 @@ class LensOfferTest {
     void aLensThatCannotBeOfferedIsLeftOutWithAProblemNeverAFailure() {
         LensOffer o = LensOffer.of(List.of("risk", "research", "nosuch"), catalogue(false));
         assertThat(o.names()).containsExactly("risk");
-        assertThat(o.problems()).hasSize(2);
-        assertThat(LensOffer.of(List.of("risk"), catalogue(true, false)).problems()).singleElement().asString().contains("module it needs is off");
+        assertThat(o.problems()).singleElement().asString().contains("lens 'nosuch' is not offered", "no lens file", "Fix:");   // nothing knows it
+        assertThat(o.notices()).containsExactly("Lens research is listed but its module is switched off");                         // a warning
+        LensOffer bankingOff = LensOffer.of(List.of("risk"), catalogue(true, false));
+        assertThat(bankingOff.problems()).isEmpty();
+        assertThat(bankingOff.notices()).containsExactly("Lens risk is listed but its module is switched off");
         assertThat(LensOffer.of(List.of("publicsector"), catalogue(true)).names()).containsExactly("publicsector");   // declared, no file: offered
-        assertThat(o.problems().get(0)).contains("lens 'research' is not offered", "module it needs is off", "Fix:");
-        assertThat(o.problems().get(1)).contains("lens 'nosuch' is not offered", "no lens file", "Fix:");
+    }
+
+    /**
+     * A listed lens whose module is not installed (named like a module: sa_cva_py) or is installed and switched off (its lens file then not
+     * read) is a notice, never a problem: Health stays green (its DEGRADED follows problems only) and shows one WARN line per lens.
+     */
+    @Test
+    void aListedLensWithoutItsModuleIsANoticeNotAProblem() {
+        LensOffer.Catalogue c = new LensOffer.Catalogue() {
+            public List<String> offered() { return List.of(); }
+            public boolean declared(String name) { return false; }
+            public List<String> files() { return List.of("risk"); }
+            public boolean fileModuleOn(String name) { return true; }
+            public boolean offDefault(String name) { return false; }
+            public boolean moduleInstalled(String id) { return id.equals("sa_ccr_py"); }      // installed, switched off
+        };
+        LensOffer o = LensOffer.of(List.of("risk", "sa_cva_py", "sa_ccr_py", "riks"), c);
+        assertThat(o.names()).containsExactly("risk");
+        assertThat(o.notices()).containsExactly("Lens sa_cva_py is listed but its module is not installed",
+                "Lens sa_ccr_py is listed but its module is switched off");
+        assertThat(o.problems()).singleElement().asString().contains("lens 'riks' is not offered");                // a real misconfiguration
     }
 
     /**

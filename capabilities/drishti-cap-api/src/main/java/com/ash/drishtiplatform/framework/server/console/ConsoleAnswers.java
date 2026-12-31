@@ -199,6 +199,7 @@ public class ConsoleAnswers {
             @SuppressWarnings("unchecked")
             Map<String, Object> lenses = (Map<String, Object>) l;
             lenses.put("hidden", edition.lensesHidden());     // lenses of modules that are on which the list leaves out (the doors check warns)
+            lenses.put("notices", edition.lensNotices());     // listed lenses whose module is off or not installed (warnings, never red)
         }
         dist.put("about", named == null ? about : null);
         dist.put("own", named != null);

@@ -92,8 +92,24 @@ public final class DrishtiLake {
     private static LakeRuntime build(Map<String, String> options, Function<String, String> lookup, Supplier<Collection<String>> names) {
         LakeOptions.Builder o = LakeOptions.builder();
         options.forEach(o::set);
-        return LakeRuntime.builder().options(o.build()).catalog(new DrishtiLakeCatalog()).settings(lookup, names)
+        return LakeRuntime.builder().options(o.build()).catalog(new DrishtiLakeCatalog()).settings(withDataDir(lookup), names)
                 .storage(new MemoryStorageProvider()).build();
+    }
+
+    /**
+     * The settings the lake files' references are read through: {@code lake.data.dir}, when nobody names it (nor {@code LAKE_DATA_DIR}),
+     * is Drishti's data folder, else {@code data}. A shipped lake file must be readable in any host: one that is not fails the reading of
+     * every lake.
+     */
+    private static Function<String, String> withDataDir(Function<String, String> lookup) {
+        return k -> {
+            String v = lookup.apply(k);
+            if (v != null || !LakeOptions.DATA_DIR.equals(k) || lookup.apply("LAKE_DATA_DIR") != null) {
+                return v;
+            }
+            String drishti = value(lookup, DRISHTI_FOLDERS.get(LakeOptions.DATA_DIR));
+            return java.nio.file.Path.of(drishti != null ? drishti : "data").toAbsolutePath().toString();   // a table's uri is absolute
+        };
     }
 
     /** The lake's options these settings give: its own names first, else the Drishti folder that stands for it. */

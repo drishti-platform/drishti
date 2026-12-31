@@ -43,6 +43,7 @@ Drishti Elements, the frame engines, and one installation: views, live updates, 
 10. [Reading the numbers, and their limits](#10-reading-the-numbers-and-their-limits)
 11. [A large book: one million positions](#11-a-large-book-one-million-positions)
 12. [Data quality checks on one business date](#12-data-quality-checks-on-one-business-date)
+13. [Generated screens against hand-written ones](#13-generated-screens-against-hand-written-ones)
 
 ## 1. What is measured, and why
 
@@ -814,3 +815,24 @@ for another file).
 | Rows | Rules | Median pass | Slowest pass | Heap after | Measured |
 |---|---|---|---|---|---|
 | 250,000 | 10 | measured with the first run on the machine of section 3 | | | |
+
+## 13. Generated screens against hand-written ones
+
+Five console screens are kept as tasks for a generated application (`eval/console_screens/` in the drishti-rachana repository), each
+with a selector adaptor that lets the hand-written screen's own browser tests drive the generated one. The run answers how much of a
+hand-written screen a generated one covers. No screen is replaced by a generated one.
+
+Three numbers a screen: whether it **counts** (checked whole, passes the listed tests, the layout walk, the accessibility check and the
+phone run, with no hand edit), **tests passed of those listed**, and **features with a passing test of those asked**. A screen whose
+tables the test stack does not offer is "not runnable", which is not a score of 0.
+
+A run needs a language model that writes the pages and browser runs. The runner that wraps a browser page with an adaptor is not part of
+the corpus yet, so no screen has a measured figure.
+
+| Screen | Tests listed | Features asked | Counts | Tests passed | Features passing |
+|---|---|---|---|---|---|
+| Admin, Users | 6 | 6 | not run | not run | not run |
+| Admin, data loads | 9 | 6 | not run | not run | not run |
+| Approvals | 4 | 6 | not run | not run | not run |
+| Admin, Drishti\*net | 13 | 5 | not run | not run | not run |
+| Pivot workbench | 4 | 4 | not run | not run | not run |

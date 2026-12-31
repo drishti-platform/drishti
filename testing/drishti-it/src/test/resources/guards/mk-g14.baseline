@@ -107,7 +107,7 @@ kernel/drishti-engine/src/main/java/com/ash/drishtiplatform/framework/engine/sou
 kernel/drishti-engine/src/main/java/com/ash/drishtiplatform/framework/engine/source/SourceRegistry.java : fixed rate or delay x1
 kernel/drishti-engine/src/main/java/com/ash/drishtiplatform/framework/engine/source/SourceRegistry.java : scheduled executor x1
 kernel/drishti-engine/src/main/java/com/ash/drishtiplatform/framework/engine/source/derived/DerivedSourcePlugin.java : Thread.sleep x2
-kernel/drishti-identity/src/main/java/com/ash/drishtiplatform/framework/identity/AccessLog.java : fixed rate or delay x2
+kernel/drishti-identity/src/main/java/com/ash/drishtiplatform/framework/identity/AccessLog.java : fixed rate or delay x1
 kernel/drishti-identity/src/main/java/com/ash/drishtiplatform/framework/identity/AccessLog.java : scheduled executor x1
 kernel/drishti-identity/src/main/java/com/ash/drishtiplatform/framework/identity/IdentityConfiguration.java : fixed rate or delay x1
 kernel/drishti-identity/src/main/java/com/ash/drishtiplatform/framework/identity/IdentityConfiguration.java : scheduled executor x1

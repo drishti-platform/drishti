@@ -278,8 +278,11 @@ public class IdentityConfiguration {
     @Bean(destroyMethod = "close")
     public AccessLog accessLog(IdentityRepositories.Access access, TransactionTemplate identityTransactions,
             @org.springframework.beans.factory.annotation.Value("${drishti.access-log.keep-days:90}") int keepDays,
-            @org.springframework.beans.factory.annotation.Value("${drishti.access-log.queue:100000}") int queue) {
-        return new AccessLog(access, identityTransactions, keepDays, queue);
+            @org.springframework.beans.factory.annotation.Value("${drishti.access-log.queue:100000}") int queue,
+            org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.jobs.JobService> jobs) {
+        AccessLog log = new AccessLog(access, identityTransactions, keepDays, queue);
+        log.schedulePrune(jobs.getIfAvailable());
+        return log;
     }
 
     /**

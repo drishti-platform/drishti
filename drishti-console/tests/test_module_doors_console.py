@@ -153,3 +153,12 @@ import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]
+
+
+def test_the_door_page_with_no_door_named_goes_to_the_modules_page():
+    """A bare /doors/open (a bookmark, the page walk over the sitemap's in-context pages) names no door: it opens the module switcher's page, not a 404."""
+    import asyncio
+    from routes import doors_routes
+    for args in ({}, {"module": "sa_x"}, {"module": "sa_x", "kind": "menu"}):
+        r = asyncio.run(doors_routes.open_door(None, **args))
+        assert r.status_code == 303 and r.headers["location"] == "/modules"

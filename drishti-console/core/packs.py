@@ -113,6 +113,7 @@ class Packs:
         self._decisions[key] = {"engines-opened": [str(x) for x in (answer or {}).get("engines-opened") or []],
                                 "grants": [str(x) for x in (answer or {}).get("grants") or []],
                                 "admin-pages": [str(x) for x in (answer or {}).get("admin-pages") or []],
+                                "closed": [c for c in (answer or {}).get("closed") or [] if isinstance(c, dict) and c.get("address")],
                                 "modules": mods if isinstance(mods, dict) else None}
         if isinstance((answer or {}).get("packs"), list):         # the packs the server has switched ON (it lists no pack that is off), assigned to the person or not
             self._decisions[key]["enabled-packs"] = [str(r["name"]) for r in answer["packs"] if isinstance(r, dict) and r.get("name")]

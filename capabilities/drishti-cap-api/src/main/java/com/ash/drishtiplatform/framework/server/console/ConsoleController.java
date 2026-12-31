@@ -65,6 +65,23 @@ public class ConsoleController {
         this.catalog = catalog;
     }
 
+    private List<com.ash.drishtiplatform.framework.identity.DoorGate> gates = List.of();
+
+    /** The door gates (the BI pages, the live tables): their closed addresses go in the person's answer as {@code closed}. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void doorGates(List<com.ash.drishtiplatform.framework.identity.DoorGate> all) {
+        this.gates = List.copyOf(all);
+    }
+
+    /** {@code closed}: the console addresses closed to the person, each {address, prefix, reason} (DoorGate): drawn disabled, never live. */
+    List<Map<String, Object>> closed(Principal p) {
+        List<Map<String, Object>> out = new ArrayList<>();
+        for (com.ash.drishtiplatform.framework.identity.DoorGate.Closed c : com.ash.drishtiplatform.framework.identity.DoorGate.all(gates, p)) {
+            out.add(Map.of("address", c.address(), "prefix", c.prefix(), "reason", c.reason()));
+        }
+        return out;
+    }
+
     /**
      * The installation's answer (section 3.2): the distribution, the modules, the engines and every command word with what it needs. For the
      * console's service identity only (it lists what the installation has); nothing of any person is in it.
@@ -131,6 +148,7 @@ public class ConsoleController {
         catalog.packs(p).stream().filter(r -> !Boolean.FALSE.equals(r.get("assigned"))).forEach(r -> assigned.add(String.valueOf(r.get("name"))));
         doc.put("engines-opened", enginesOpened(p, assigned));
         doc.put("grants", grants(p));
+        doc.put("closed", closed(p));                            // the addresses closed to the person: every link to one is drawn disabled
         doc.put("admin-pages", entitlements.isAdmin(p) ? ADMIN_PAGES : List.of());   // the Admin pages this person's roles open (step S4)
         com.ash.drishtiplatform.framework.server.modules.ModuleAdminController m = modules.getIfAvailable();
         doc.put("modules", m == null ? null : m.mine(p));        // the modules, lenses and functions the person may see (GET /api/v1/modules)

@@ -935,6 +935,16 @@ public final class ConnectorManager {
         Map<String, String> shown = new LinkedHashMap<>();
         settings.forEach((k, v) -> shown.put(k, ConnectorSecrets.secretKey(k) && !v.isBlank() && !ConnectorSecrets.reference(v) ? "***" : v));
         m.put("settings", shown);
+        java.util.Set<String> served = new java.util.LinkedHashSet<>();          // the kinds it carries: its own list, and every pack's route to it
+        if (m.get("kinds") instanceof java.util.Collection<?> own) {
+            own.forEach(k -> served.add(String.valueOf(k)));
+        }
+        packs.packs().forEach(pk -> pk.routes().forEach((kind, to) -> {
+            if (name.equals(to)) {
+                served.add(kind);
+            }
+        }));
+        m.put("indexed", indexedKinds(String.valueOf(m.get("plugin")), served, settings));
         m.put("tls", tlsSummary(settings));
         m.put("proxy", ConnectorProxy.summary(takesProxy(String.valueOf(m.get("plugin"))), settings, env::resolveRequiredPlaceholders));
         m.put("text", hasSite(name) ? siteText(name) : null);       // the site layer: the operator's file with the Admin override over it
@@ -974,6 +984,21 @@ public final class ConnectorManager {
             return h;
         }).toList());
         return m;
+    }
+
+    /**
+     * Per kind of the connector, whether its ids are in the search index ({@link com.ash.drishtiplatform.framework.common.support.SearchScope}, the
+     * rule the lake plugin and the file store apply to their own settings): what {@code doctor --acceptance} asks of a kind (search, or DATA).
+     * Null for a plugin whose search no layout decides.
+     */
+    static Map<String, Boolean> indexedKinds(String plugin, Object kinds, Map<String, String> settings) {
+        var scope = com.ash.drishtiplatform.framework.common.support.SearchScope.of(plugin, settings);
+        if (scope.isEmpty() || !(kinds instanceof java.util.Collection<?> list)) {
+            return null;
+        }
+        Map<String, Boolean> out = new LinkedHashMap<>();
+        list.forEach(k -> out.put(String.valueOf(k), scope.get().indexed(String.valueOf(k))));
+        return out;
     }
 
     /** The operator's file and the Admin override, each with its own settings (Admin shows both; the override wins). */

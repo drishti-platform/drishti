@@ -19,6 +19,26 @@
 
 - **A module's contract pages keep their data examples.** `contracts.py docs --packs --testdata --repo` now takes the example records from
   the packs and test data it is given, with file paths named from that repository.
+- **One doors table for every module link.** `GET /api/v1/modules/doors` lists, for the person, every way into every module that is on
+  (landing, Home, lens, menu entry, card, word, playground) with its state: open, no-data, not-for-you, unknown (whether the module has
+  data could not be told: said, never taken as no data) or missing (the file and key at fault, and the fix). The top-bar module menus,
+  the landing's module cards and the sitemap draw from it: for menu entries and cards the console no longer builds a module address
+  from a route name, and a missing door is drawn disabled with its reason instead of a dead link. `PLAY <MEASURE>` and the Playgrounds
+  page follow the table's one clash rule (two modules naming a measure offer it in neither). Admin, Modules has a Doors tab listing
+  the missing ones.
+- **A menu entry or card opens the kind's first or latest record.** `open: first|latest` in `console/plugin.yaml` replaces a sample id that
+  was right for one day only; a literal id needs `sample: true`. The record is picked within what the person may see (a kind their roles
+  do not open makes the door not-for-you; with a row rule, the newest record the rule lets them see). Whether a kind has rows is asked of
+  the search and, for a kind the search does not hold, of its store. A module with no data yet opens its first-use panel
+  (`/modules/<id>/first-use`): the kinds it needs, which have rows, and the commands that load them (`data/needs.yaml` `load:`, else its CLI).
+- **Conformance C19 "Doors open"** (`module verify --conformance`): every declared door has an address, and record links say `open:` (or
+  `sample: true` with the record in the module's data). Modules whose menus carry dated sample ids fail C19 until they say `open: latest`.
+- **module.yaml `acceptance:`** is a known field (`{proofs: [...]}`), so a module declaring its acceptance proofs installs.
+- **A link to a page the person may not open is drawn disabled with the reason, never a live link that answers 403.** The server names
+  the addresses it closes to each person (the BI pages without the bi power, each live table they may not read); the doors table, the
+  top-bar menus, Home cards and links inside module pages all follow it.
+- **A connector's detail says, per kind, whether search finds it** (`indexed`, from the plugin's own `SearchScope`).
+
 - **A new Help centre front.** `/help` starts with search, "I want to…", your modules and the heads to browse; every page sits in one frame
   (a rail of nine heads and the Glossary, breadcrumb, release label, "on this page", previous and next, related, "Open this screen"); a
   Tutorials head with a path per kind of work and the tracks; F1 shows the screen's help beside the work (F1 again opens the guide). The

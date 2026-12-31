@@ -54,6 +54,30 @@ public final class SearchScope {
         });
     }
 
+    /** The plugins whose kinds are indexed by the connector's layout: the lake plugin under each of its names, and the file store. */
+    public static final Set<String> LAKE_PLUGINS = Set.of("lake", "delta", "iceberg", "postgres", "aerospike", "memory");
+    /** The file store's plugin name. */
+    public static final String FILE_PLUGIN = "files";
+
+    /** The file store's scope: a kind's {@code layout.<kind>.title} columns are its type-ahead columns when it names none. */
+    public static SearchScope forFileStore(Map<String, String> settings) {
+        Map<String, String> scoped = new java.util.HashMap<>(settings);
+        settings.forEach((k, v) -> {
+            if (k.startsWith("layout.") && k.endsWith(".title")) {
+                scoped.putIfAbsent(k.substring(0, k.length() - 6) + ".type-ahead", v);
+            }
+        });
+        return new SearchScope(scoped);
+    }
+
+    /** The scope a connector of {@code plugin} holds over {@code settings}; empty for a plugin whose search is not decided by a layout. */
+    public static java.util.Optional<SearchScope> of(String plugin, Map<String, String> settings) {
+        if (FILE_PLUGIN.equals(plugin)) {
+            return java.util.Optional.of(forFileStore(settings));
+        }
+        return LAKE_PLUGINS.contains(plugin) ? java.util.Optional.of(new SearchScope(settings)) : java.util.Optional.empty();
+    }
+
     /** True when the kind's ids are held in the search index. */
     public boolean indexed(String kind) {
         Boolean s = search.get(kind);

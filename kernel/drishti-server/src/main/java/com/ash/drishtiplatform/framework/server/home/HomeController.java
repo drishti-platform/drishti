@@ -137,6 +137,11 @@ public class HomeController {
         return switches != null ? switches.commandOn(code) : commands.command(code).isPresent();
     }
 
+    /** The Homes offered to a person, in order: the one list the View as row, {@code /api/v1/homes} and the doors table read. */
+    public List<HomeDefinition> offeredTo(Principal p) {
+        return offered(p);
+    }
+
     private List<HomeDefinition> offered(Principal p) {
         if (!props.enabled()) {
             return List.of();

@@ -22,8 +22,12 @@ from core import module_parts as mp
 from routes import terminal_routes as t
 
 
-def _part(mid, routes):
-    return mp.Part(mid, "1.0.0", mid, folder=None, routes=mp._routes(mid, routes))
+def _part(mid, routes, missing=()):
+    """A module part with its playground doors as the server's table has them: open, or missing for the measures named in ``missing``."""
+    part = mp.Part(mid, "1.0.0", mid, folder=None, routes=mp._routes(mid, routes))
+    doors = {("playground", m): {"module": mid, "kind": "playground", "id": m, "state": "missing" if m in missing else "open",
+                                 "reason": "two modules name the playground " + m if m in missing else None} for m, _ in part.playgrounds()}
+    return mp.Part(mid, "1.0.0", mid, folder=None, routes=part.routes, doors=doors)
 
 
 def test_a_route_declares_its_measures_and_the_older_word_declares_one():
@@ -63,6 +67,19 @@ def test_play_with_a_scope_is_left_to_the_module_even_when_a_part_declares_the_m
     req, _ = _request(parts)
     assert unquote(t.play_redirect(req, "PLAY VAR").headers["location"]) == "/m/banking/var/play"
     assert t.play_redirect(req, "PLAY VAR DESK RATES") is None            # the scope stays with the module's own PLAY VAR <scope>
+
+
+def test_a_measure_the_servers_table_has_missing_is_offered_by_no_module(monkeypatch):
+    """One clash rule, the server's (DeclaredDoors.clashed): two modules naming SACCR leave its door missing in both; the console offers
+    neither (never the first by id), and a part with no door for a measure (no table) offers nothing either."""
+    parts = [_part("aa_ccr", [{"id": "c", "path": "/c", "page": "c.html", "function": "X", "playground": ["SACCR"]}], missing=("SACCR",)),
+             _part("bb_ccr", [{"id": "c", "path": "/c", "page": "c.html", "function": "X", "playground": ["SACCR", "CCR"]}], missing=("SACCR",)),
+             mp.Part("cc", "1.0.0", "cc", folder=None, routes=mp._routes("cc", [{"id": "p", "path": "/p", "page": "p.html", "function": "X", "playground": ["CVA"]}]))]
+    monkeypatch.setattr(menus, "shown_parts", lambda request: parts)
+    req, _ = _request(parts)
+    assert [g["measure"] for g in t.playgrounds(req)] == ["CCR"]
+    assert t.play_redirect(req, "PLAY SACCR") is None
+    assert unquote(t.play_redirect(req, "PLAY CCR").headers["location"]) == "/m/bb_ccr/c"
 
 
 def test_play_with_nothing_to_open_lists_the_playgrounds(client):

@@ -50,4 +50,13 @@ class SearchScopeTest {
     void anExplicitSearchTrueIndexesABulkKind() {
         assertThat(new SearchScope(Map.of("layout.pnl-vector.search", "true")).indexed("pnl-vector")).isTrue();
     }
+
+    @Test
+    void theScopeOfAConnectorFollowsItsPlugin() {
+        Map<String, String> settings = Map.of("layout.party.title", "NAME", "layout.trade.search", "false");
+        assertThat(SearchScope.of("files", settings).orElseThrow().indexed("party")).isTrue();          // the file store: a title is type-ahead
+        assertThat(SearchScope.of("lake", settings).orElseThrow().indexed("party")).isFalse();          // the lake: the layout decides, party not named
+        assertThat(SearchScope.of("delta", settings).orElseThrow().indexed("trade")).isFalse();
+        assertThat(SearchScope.of("kafka", settings)).isEmpty();
+    }
 }

@@ -771,6 +771,8 @@ def create_app(settings: Settings) -> FastAPI:
     app.include_router(terminal_routes.router)
     app.include_router(drafts_routes.router)            # form drafts (RACHANA_REFERENCE.md 10), before the general API routes
     app.include_router(drafts_routes.lookup_router)     # an entity field's live search (/api/forms/lookup)
+    from routes import doors_routes
+    app.include_router(doors_routes.router)             # the doors of the modules: /doors/open (a record picked when clicked) and the first-use panel
     app.include_router(live_routes.router)              # the live tables: /live/<name> and /api/rdp (the Data Protocol, the grid's live mode)
     app.include_router(changes_routes.router)           # write-back: /api/changes, Review -> Changes, Admin -> Edits (before the admin and API routes)
     app.include_router(api_routes.router)

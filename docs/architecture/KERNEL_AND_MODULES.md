@@ -1550,7 +1550,8 @@ for a person it is meant for, and say in the gate's words why not for anyone els
   same `SearchScope` its plugin applies (lake and file store; null for other plugins): whether a kind is asked by search or by DATA.
 - **Admin pages, labels, external links.** `admin-pages:` of `plugin.yaml` are doors of kind `admin` (the route, a console path, else
   `/admin/<id>`), not-for-you to anyone who is not an administrator; the console's Admin tabs read their address from the table. Two menu
-  entries (or two cards) with one label are both `missing` (C19 refuses them). An `href:` is a console path or an `https:` address; the
+  entries (or two cards) with one label fail C19; a package already released keeps both opening, each a door keyed by its target
+  (`<label>@<route|href|cmd|fill>`), with a start-log warning once per module version (this runtime allowance ends next release). An `href:` is a console path or an `https:` address; the
   console draws an `https:` door as external (an icon and the words "opens outside Drishti", a new tab, `rel="noopener noreferrer"`), and the
   check counts a link out of Drishti drawn any other way red. A module's words and its type-ahead lines open through
   `/go?q=<WORD> ... <GO>` while the word's door is open; a type-ahead line to a route with no word opens through that route's `hook` door

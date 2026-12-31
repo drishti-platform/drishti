@@ -149,9 +149,14 @@ class Part:
 
     def door(self, item: dict) -> dict | None:
         """The server's door of one of its menu entries (``label``) or Home cards (``title``): ``{address, state, reason, fix}``, None when the
-        table has no such door (an older server)."""
+        table has no such door (an older server). Entries that share a label (a released package; C19 refuses it in a new one) are keyed
+        ``<label>@<route|href|cmd|fill>`` as the server keys them (DeclaredDoors.sharedKey)."""
         kind, key = ("menu", item.get("label")) if item.get("label") else ("card", item.get("title"))
-        return self.doors.get((kind, str(key or "")))
+        d = self.doors.get((kind, str(key or "")))
+        if d is None:                                       # a label two entries share (a released package): each door keyed by its target
+            target = next((str(item[k]) for k in ("route", "href", "cmd", "fill") if item.get(k)), "")
+            d = self.doors.get((kind, f"{key or ''}@{target}"))
+        return d
 
     def word_open(self, word: str) -> bool:
         """Whether the server's table has the module's word as an open door (a word it does not declare, or a missing one, opens nothing here)."""

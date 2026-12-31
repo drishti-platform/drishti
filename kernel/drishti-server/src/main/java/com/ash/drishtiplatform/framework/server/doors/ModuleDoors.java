@@ -389,6 +389,10 @@ public class ModuleDoors {
             if (!inferred.isEmpty()) {                                  // once per module version: the fallback of one release (F5)
                 LOG.warn("{}: declare playground:, the inference from route names ends next release (inferred {})", mid, inferred);
             }
+            for (String shared : DeclaredDoors.sharedLabels(c)) {     // once per module version: released packages keep opening (S16 ends it)
+                LOG.warn("{}: two entries labelled '{}'; give each its own label, the runtime check ends next release ({})", mid,
+                        shared.substring(shared.indexOf(' ') + 1, shared.indexOf(": ")), shared);
+            }
             return DeclaredDoors.of(c);
         }).orElse(List.of()));
     }

@@ -92,7 +92,7 @@ class ModuleConformanceModelTest {
     @Test
     void twoMenuEntriesWithOneLabelFailDoorsOpen() {
         assertThat(run(withMenu("c19_dup", "{menu: m, label: L, route: rec, open: latest}\n  - {menu: m, label: L, cmd: HELLO}")).get("C19").problems())
-                .hasSize(2).allSatisfy(p -> assertThat(p).contains("menu L", "2 menu entries are labelled 'L'"));
+                .singleElement().asString().contains("menu L", "2 menu entries are labelled 'L'");
     }
 
     // ---- C18

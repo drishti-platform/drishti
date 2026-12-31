@@ -197,8 +197,44 @@ public final class DeclaredDoors {
         }
     }
 
-    /** The menu entries or cards of the plugin, each by its label (title): a label two of them carry is missing in both (C19 refuses it). */
+    /**
+     * The menu entries or cards of the plugin, each by its label (title). A label two of them carry (C19 refuses it in a new package) still
+     * opens for a package already released: each entry is a door keyed by its target, {@code <label>@<route|href|cmd|fill>} ({@link #sharedKey}),
+     * so the doors table stays unambiguous; the server warns once per module version ({@link #sharedLabels}). The runtime fallback ends in S16.
+     */
     private static void entries(String mid, String kind, String key, List<?> items, Map<String, RouteTable.Route> byId, String file, List<Door> out) {
+        Map<String, Integer> seen = counts(items, key);
+        Set<String> keyed = new LinkedHashSet<>();
+        for (Object o : items) {
+            Map<String, Object> x = DmodManifest.map(o);
+            String id = DmodManifest.str(x.get(key));
+            if (id == null) {
+                continue;
+            }
+            if (seen.get(id) == 1) {
+                out.add(entry(mid, kind, id, x, byId, file));
+                continue;
+            }
+            String shared = id + "@" + sharedKey(x);
+            if (keyed.add(shared)) {                                  // the same label to the same target twice: one door
+                Door d = entry(mid, kind, id, x, byId, file);
+                out.add(new Door(d.module(), d.kind(), shared, id, d.address(), d.open(), d.record(), d.literal(), d.sample(), d.problem(), d.fix()));
+            }
+        }
+    }
+
+    /** The target an entry or card that shares its label is keyed by: its {@code route}, else {@code href}, {@code cmd} or {@code fill}. */
+    public static String sharedKey(Map<String, Object> x) {
+        for (String k : List.of("route", "href", "cmd", "fill")) {
+            String v = DmodManifest.str(x.get(k));
+            if (v != null) {
+                return v;
+            }
+        }
+        return "";
+    }
+
+    private static Map<String, Integer> counts(List<?> items, String key) {
         Map<String, Integer> seen = new LinkedHashMap<>();
         for (Object o : items) {
             String id = DmodManifest.str(DmodManifest.map(o).get(key));
@@ -206,15 +242,35 @@ public final class DeclaredDoors {
                 seen.merge(id, 1, Integer::sum);
             }
         }
-        for (Object o : items) {
-            Map<String, Object> x = DmodManifest.map(o);
-            String id = DmodManifest.str(x.get(key));
-            if (id == null) {
-                continue;
-            }
-            out.add(seen.get(id) > 1 ? missing(mid, kind, id, id, file + ": " + seen.get(id) + " " + (kind.equals("menu") ? "menu entries are" : "cards are")
-                    + " labelled '" + id + "'; a label names one door", "give each its own `" + key + ":`") : entry(mid, kind, id, x, byId, file));
+        return seen;
+    }
+
+    /**
+     * The labels two or more menu entries (or cards) of a package share, each in plain words ({@code "menu L: console/plugin.yaml: 2 menu
+     * entries are labelled 'L'; a label names one door (give each its own `label:`)"}): C19 refuses a package with any; the server warns.
+     */
+    public static List<String> sharedLabels(ModuleCandidate c) {
+        String pluginFile = DmodManifest.str(c.manifest().console() == null ? null : c.manifest().console().get("plugin"));
+        if (pluginFile == null) {
+            return List.of();
         }
+        Map<String, Object> plugin;
+        try {
+            plugin = c.yaml(pluginFile, "V1");
+        } catch (ModuleRefusedException e) {
+            return List.of();
+        }
+        List<String> out = new ArrayList<>();
+        for (String[] k : new String[][] {{"menu", "label"}, {"card", "title"}}) {
+            List<?> items = k[0].equals("menu") ? list(plugin.get("menus")) : list(DmodManifest.map(plugin.get("home")).get("cards"));
+            counts(items, k[1]).forEach((id, n) -> {
+                if (n > 1) {
+                    out.add(k[0] + " " + id + ": " + pluginFile + ": " + n + " " + (k[0].equals("menu") ? "menu entries are" : "cards are") + " labelled '" + id
+                            + "'; a label names one door (give each its own `" + k[1] + ":`)");
+                }
+            });
+        }
+        return out;
     }
 
     /** An administrator's tab ({@code admin-pages:}): its route (no parameters), a console path ({@code href:}), else {@code /admin/<id>}. */

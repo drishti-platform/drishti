@@ -439,7 +439,8 @@ class GenUiSandboxBridgeRulesTest {
         Set<String> out = new TreeSet<>();
         JSON.readTree(r.body()).path("cells").fieldNames().forEachRemaining(k -> {
             if (k.startsWith("TASK=")) {
-                out.add(k.substring("TASK=".length()));
+                String v = k.substring("TASK=".length());
+                out.add(v.contains("|") ? v.substring(0, v.indexOf('|')) : v);             // a cell key: TASK=<value>|<column key>
             }
         });
         return out;

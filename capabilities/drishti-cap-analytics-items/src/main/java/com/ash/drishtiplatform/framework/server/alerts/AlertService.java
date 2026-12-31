@@ -17,7 +17,11 @@ package com.ash.drishtiplatform.framework.server.alerts;
 
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
-import com.ash.drishtiplatform.framework.common.schedule.SubscriptionSchedule;
+import com.ash.drishtiplatform.api.kernel.preview.JobDefinition;
+import com.ash.drishtiplatform.api.kernel.preview.JobResult;
+import com.ash.drishtiplatform.api.kernel.preview.JobSchedule;
+import com.ash.drishtiplatform.framework.jobs.JobService;
+import com.ash.drishtiplatform.framework.jobs.schedule.Schedules;
 import com.ash.drishtiplatform.framework.engine.time.BusinessDates;
 import com.ash.drishtiplatform.framework.identity.AuditLog;
 import com.ash.drishtiplatform.framework.identity.PreferenceStore;
@@ -113,6 +117,9 @@ public final class AlertService implements AutoCloseable {
     private final AtomicLong ids = new AtomicLong(System.currentTimeMillis());
     private final Executor executor;
     private final ScheduledExecutorService timer;
+    /** The job of the node's scheduler that looks at what is due every {@code drishti.alerts.tick}. */
+    public static final String JOB = "host/alerts";
+    private volatile JobService jobs;
     private final Map<String, Instant> hookAt = new ConcurrentHashMap<>();
     private volatile DeliveryRetry retries;
     private volatile List<AlertSpec> boardSpecs = List.of();
@@ -137,12 +144,33 @@ public final class AlertService implements AutoCloseable {
         if (schedule && props.enabled()) {
             this.executor = Executors.newVirtualThreadPerTaskExecutor();
             this.timer = Executors.newScheduledThreadPool(1, r -> Thread.ofPlatform().daemon().name("drishti-measure-alerts").unstarted(r));
-            timer.scheduleWithFixedDelay(this::tick, props.tick().toMillis(), props.tick().toMillis(), TimeUnit.MILLISECONDS);
             timer.scheduleWithFixedDelay(this::pollLive, props.livePoll().toMillis(), props.livePoll().toMillis(), TimeUnit.MILLISECONDS);
         } else {
             this.executor = Runnable::run;                                         // tests drive tick() and pollLive() themselves, and see the work done when they return
             this.timer = null;
         }
+    }
+
+    /**
+     * Registers the look at what is due (schedules, "no data" deadlines, the wait after a load) on the node's scheduler (Drishti Jobs): every
+     * {@code drishti.alerts.tick}, measured from the end of a look, the first one tick after the start, on each node as before. The live-table
+     * poll stays the service's own short tick. Nothing when alerts are off.
+     */
+    public void scheduleOn(JobService scheduler) {
+        if (!props.enabled() || scheduler == null) {
+            return;
+        }
+        scheduler.register(definition(props), ctx -> {
+            tick();
+            return JobResult.ok("");
+        });
+        this.jobs = scheduler;
+    }
+
+    /** The look's job. */
+    static JobDefinition definition(AlertProperties props) {
+        return JobDefinition.hostChore(JOB, "Alerts: look at the due schedules, deadlines and loads", JobSchedule.every(props.tick()), JobDefinition.Target.host("alerts"),
+                JobDefinition.Where.EVERY_NODE);
     }
 
     // ---- reading -------------------------------------------------------------------------------------------------------------
@@ -541,7 +569,7 @@ public final class AlertService implements AutoCloseable {
 
     private Instant computeNext(AlertSpec s, Instant after) {
         try {
-            ZonedDateTime n = SubscriptionSchedule.parse(s.trigger().schedule()).next(after.atZone(dates.zone()), dates.zone(), dates.calendar());
+            ZonedDateTime n = Schedules.parse(s.trigger().schedule(), Schedules.Dialect.SUBSCRIPTION).next(after.atZone(dates.zone()), dates.zone(), dates.calendar());
             return n == null ? null : n.toInstant();
         } catch (IllegalArgumentException e) {
             return null;
@@ -1277,6 +1305,10 @@ public final class AlertService implements AutoCloseable {
 
     @Override
     public void close() {
+        JobService j = jobs;
+        if (j != null) {
+            j.remove(JOB);
+        }
         retries.close();
         if (timer != null) {
             timer.shutdownNow();

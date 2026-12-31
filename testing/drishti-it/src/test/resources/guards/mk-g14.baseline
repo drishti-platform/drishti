@@ -17,7 +17,7 @@ capabilities/drishti-cap-analytics-host/src/main/java/com/ash/drishtiplatform/fr
 capabilities/drishti-cap-analytics-host/src/main/java/com/ash/drishtiplatform/framework/server/analytics/host/runs/RunService.java : Thread.sleep x1
 capabilities/drishti-cap-analytics-host/src/main/java/com/ash/drishtiplatform/framework/server/analytics/host/sql/SqlService.java : scheduled executor x1
 capabilities/drishti-cap-analytics-items/src/main/java/com/ash/drishtiplatform/framework/server/alerts/AlertService.java : Thread.sleep x1
-capabilities/drishti-cap-analytics-items/src/main/java/com/ash/drishtiplatform/framework/server/alerts/AlertService.java : fixed rate or delay x2
+capabilities/drishti-cap-analytics-items/src/main/java/com/ash/drishtiplatform/framework/server/alerts/AlertService.java : fixed rate or delay x1
 capabilities/drishti-cap-analytics-items/src/main/java/com/ash/drishtiplatform/framework/server/alerts/AlertService.java : scheduled executor x1
 capabilities/drishti-cap-analytics-items/src/main/java/com/ash/drishtiplatform/framework/server/alerts/DeliveryRetry.java : Thread.sleep x1
 capabilities/drishti-cap-analytics-items/src/main/java/com/ash/drishtiplatform/framework/server/analytics/items/runs/RunsController.java : Thread.sleep x1

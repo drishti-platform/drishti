@@ -210,6 +210,28 @@ class AlertServiceTest {
                 new BusinessDates(new BusinessDateProperties("USNY", "America/New_York", null, null), clock), clock, false);
     }
 
+    /** The look at what is due is a job of the node's scheduler: every tick on each node; it goes with the service. */
+    @Test
+    void theLookIsAJobOfTheNodesSchedulerOnEachNode(@org.junit.jupiter.api.io.TempDir java.nio.file.Path jdir) throws Exception {
+        java.time.Clock fixed = java.time.Clock.fixed(java.time.Instant.parse("2027-02-01T12:00:00Z"), java.time.ZoneOffset.UTC);
+        var executor = new com.ash.drishtiplatform.framework.jobs.run.RunExecutor(new com.ash.drishtiplatform.framework.jobs.run.RunJournal(jdir, "n1", fixed,
+                java.time.Duration.ofDays(7)), com.ash.drishtiplatform.framework.jobs.run.JobSettings.DEFAULTS, fixed).recover();
+        var jobs = new com.ash.drishtiplatform.framework.jobs.JobService(new com.ash.drishtiplatform.framework.jobs.JobService.Ports(() -> "n1", job -> false,
+                com.ash.drishtiplatform.framework.jobs.JobService.PauseLedger.inMemory(fixed), (a, j, b, n, r) -> { }, null, d -> java.util.Optional.empty()),
+                executor, null, fixed).startWithoutThread();
+        try {
+            service.scheduleOn(jobs);
+            assertThat(jobs.list()).extracting(com.ash.drishtiplatform.api.kernel.preview.JobView::id).containsExactly(AlertService.JOB);
+            assertThat(jobs.next(AlertService.JOB)).contains(java.time.Instant.parse("2027-02-01T12:00:00Z").plus(props().tick()));
+            assertThat(AlertService.definition(props()).where()).isEqualTo(com.ash.drishtiplatform.api.kernel.preview.JobDefinition.Where.EVERY_NODE);
+            service.close();
+            assertThat(jobs.list()).isEmpty();
+        } finally {
+            jobs.close();
+            executor.close();
+        }
+    }
+
     static JsonNode body(String json) {
         try {
             return JSON.readTree(json);

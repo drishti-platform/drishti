@@ -26,7 +26,7 @@ level: intermediate
 An **application** is a folder of pages that work together. An agent, a small local model or a person makes it; a second person reviews it;
 the approved version is what everyone runs, with no model needed. In this tutorial you take the sample application *Large exposures and
 connections* through that whole life: store it as a draft, try it on invented rows, propose it, review and approve it as a second person,
-use it, and put it into the module so another installation gets it. The reference is [GENUI_GUIDE.md](../guides/GENUI_GUIDE.md), sections 12 to 15.
+use it, and put it into the module so another installation gets it. The reference is [GENUI_GUIDE.md](../guides/GENUI_GUIDE.md), sections [12](../guides/GENUI_GUIDE.md#12-actions-the-changes-a-screen-may-ask-for) to [15](../guides/GENUI_GUIDE.md#15-drive-and-test-synthetic-rows-dry-runs-only).
 
 ## Time to complete
 
@@ -36,13 +36,13 @@ About 30 minutes, after the module's sample data is loaded.
 
 - The server and console running with sign-in on, on the demo lakes ([tutorial 1, steps 1 and 2](01-first-15-minutes.md#step-2--start-the-server-and-the-console-with-sign-in-on)).
 - The **Large exposures** module installed with its sample data (steps 1 and 2 of its own tutorial, in the module's documentation).
-- The modules repository beside your Drishti folder: the sample application is in `drishti-modules/modules/large_exposures_py/examples/apps/le-connection-note/`.
+- A checkout of the modules repository (`<drishti-modules>` below): the sample application is in `<drishti-modules>/modules/large_exposures_py/examples/apps/le-connection-note/`.
 - Two administrators: you, and a second one to review (step 4 shows how to make one). Nobody may approve their own version.
 - A personal token ([tutorial 1, step 9](01-first-15-minutes.md#step-9--make-a-token-for-the-command-line)) with the scopes `read`, `genui:use` and `genui:drive`, in `DRISHTI_TOKEN`.
 
 ```bash
 export B=http://localhost:18480/api/v1
-export SAMPLE=../drishti-modules/modules/large_exposures_py/examples/apps/le-connection-note
+export SAMPLE=<drishti-modules>/modules/large_exposures_py/examples/apps/le-connection-note   # your checkout of the modules repository
 ```
 
 ## What you will learn
@@ -77,8 +77,12 @@ curl -s -o /dev/null -w '%{http_code}\n' $B/genui/apps -H "Authorization: Bearer
 python3 tools/drishti.py edits status                                                          # "enabled": true
 ```
 
-**In the UI.** The Views menu now offers **Applications** (the address is `/genui/apps`). It says *There is no application you may see.*
+**In the UI.** The Views menu now offers **Applications** (the address is `/genui/apps`).
+
+You should see the page say *There is no application you may see.*
+
 <!-- picture: img/t34/01-applications-empty.jpg -->
+*(screenshot filled in the heavy run)*
 
 ## Step 2 · Store the application as a draft
 
@@ -110,8 +114,8 @@ through the module's own form with `save:` and waits for one approver.
 **On the command line.** Work on a copy, with one scenario of your own in `tests/` (a scenario holds steps, never rows):
 
 ```bash
-rm -rf /tmp/le-app && mkdir -p /tmp/le-app/tests && cp -r $SAMPLE/*.app.yaml $SAMPLE/pages /tmp/le-app/
-cat > /tmp/le-app/tests/connection-note.scenario.yaml <<'YAML'
+rm -rf data/tmp/le-app && mkdir -p data/tmp/le-app/tests && cp -r $SAMPLE/*.app.yaml $SAMPLE/pages data/tmp/le-app/
+cat > data/tmp/le-app/tests/connection-note.scenario.yaml <<'YAML'
 scenario: connection-note
 steps:
 - {open: groups}
@@ -119,11 +123,11 @@ steps:
 YAML
 python3 - <<'PY'
 import json, pathlib
-root = pathlib.Path("/tmp/le-app")
+root = pathlib.Path("data/tmp/le-app")
 files = {p.relative_to(root).as_posix(): p.read_text(encoding="utf-8") for p in root.rglob("*.yaml")}
-pathlib.Path("/tmp/le-app.json").write_text(json.dumps({"files": files, "note": "First version"}), encoding="utf-8")
+pathlib.Path("data/tmp/le-app.json").write_text(json.dumps({"files": files, "note": "First version"}), encoding="utf-8")
 PY
-curl -s -X POST $B/genui/apps -H "Authorization: Bearer $DRISHTI_TOKEN" -H 'Content-Type: application/json' -d @/tmp/le-app.json
+curl -s -X POST $B/genui/apps -H "Authorization: Bearer $DRISHTI_TOKEN" -H 'Content-Type: application/json' -d @data/tmp/le-app.json
 ```
 
 You should see `"state": "draft"` and a `version` of 64 characters: the SHA-256 of the files and of the `app.lock` the server wrote. A
@@ -136,7 +140,9 @@ export V=<the version printed>
 **In the UI.** There is no page that uploads a folder: a draft comes from an agent, the local model or the command line. Reload **Applications**: the
 application is listed under **Yours** as *draft*. Open it: the pages are down the left, under the banner **Generated; not reviewed. Only
 you can see it.** A draft is its author's alone; not even an approver sees it.
+
 <!-- picture: img/t34/02-draft-shell.jpg -->
+*(screenshot filled in the heavy run)*
 
 ## Step 3 · Drive it on invented rows
 
@@ -153,7 +159,9 @@ curl -s -X POST $B/genui/drive/le-connection-note/versions/$V/actions/le-counter
 ```
 
 The first answer holds the capability (what the application may do), your scenario with any problem, and the synthetic rows
-(`"synthetic": true`). The second answers `"dry_run": true, "driven": true`: the call was checked against the action and its form and
+(`"synthetic": true`).
+
+You should see the second answer `"dry_run": true, "driven": true`: the call was checked against the action and its form and
 **nothing was submitted**.
 
 **In the UI.** The console has no page for driving: it is what an agent or a test uses. The draft's pages (step 2) are drawn from your own
@@ -173,8 +181,12 @@ The review reads top to bottom:
 5. **Decision**: **Approve version …** or **Reject** (with words).
 
 <!-- picture: img/t34/03-review.jpg -->
+*(screenshot filled in the heavy run)*
+
 <!-- picture: img/t34/04-decision.jpg -->
-Press **Approve version**. The state becomes *Approved*; the version it replaces, if any, becomes *Retired*.
+*(screenshot filled in the heavy run)*
+
+Press **Approve version**. You should see the state become *Approved*; the version it replaces, if any, becomes *Retired*.
 
 **On the command line.** Proposing and approving are a person's call: a personal API token is refused. With sign-in on, the command line
 acts as a person with a **signed token** made from the server's token secret in
@@ -198,9 +210,13 @@ Approving as `drishti-dev-admin`, who proposed it, answers `403 DRS-4003` (four 
 **In the UI.** Open **Applications** and the application: no banner now. On **Groups**, the first table is the groups over the limit; follow
 a group to its **Members**, then a member to **Connection note**. Type a note and a reason, then **Send the note for approval**. A
 confirmation shows the action's words above the server's summary of the change; confirm it. Sign in as the other administrator and approve
-it in **Approvals**: the note appears on the record.
+it in **Approvals**. You should see the note on the record.
+
 <!-- picture: img/t34/05-groups.jpg -->
+*(screenshot filled in the heavy run)*
+
 <!-- picture: img/t34/06-note-confirm.jpg -->
+*(screenshot filled in the heavy run)*
 
 **On the command line.** The approved version and one page's view, drawn as you:
 
@@ -216,10 +232,10 @@ curl -s $B/genui/apps/le-connection-note/pages/groups/view -H "Authorization: Be
 **On the command line.** Export the approved version, add it to a copy of the module folder, and pack it:
 
 ```bash
-curl -s -X POST $B/genui/apps/le-connection-note/versions/$V/export -H "Authorization: Bearer $(person reviewer)" -o le-connection-note.export.json
-cp -r ../drishti-modules/modules/large_exposures_py /tmp/large_exposures_py
-python3 tools/drishti.py module app-add le-connection-note.export.json --module /tmp/large_exposures_py
-python3 tools/drishti.py module pack /tmp/large_exposures_py --out dist
+curl -s -X POST $B/genui/apps/le-connection-note/versions/$V/export -H "Authorization: Bearer $(person reviewer)" -o data/tmp/le-connection-note.export.json
+rm -rf data/tmp/large_exposures_py && cp -r <drishti-modules>/modules/large_exposures_py data/tmp/large_exposures_py
+python3 tools/drishti.py module app-add data/tmp/le-connection-note.export.json --module data/tmp/large_exposures_py
+python3 tools/drishti.py module pack data/tmp/large_exposures_py --out data/tmp/dist
 ```
 
 **The YAML.** `app-add` writes `apps/le-connection-note/` (the pages, `app.lock`, `review.json`) and names it in the module's manifest:
@@ -228,6 +244,8 @@ python3 tools/drishti.py module pack /tmp/large_exposures_py --out dist
 apps:
   - le-connection-note
 ```
+
+You should see `data/tmp/dist/` hold the module's new package, with `apps/le-connection-note/` inside it.
 
 Install the package as any module release. The server serves the application only while it still matches the installed actions, kinds and
 layers; an approver sees a refused one, with its reasons, at `GET /api/v1/genui/promoted`.
@@ -250,5 +268,5 @@ layers; an approver sees a refused one, with its reasons, at `GET /api/v1/genui/
 
 ## Next steps
 
-- [GENUI_GUIDE.md section 13](../guides/GENUI_GUIDE.md): versions, layers and code panels;
+- [GENUI_GUIDE.md section 13](../guides/GENUI_GUIDE.md#13-applications-a-folder-of-pages-versions-review): versions, layers and code panels;
 - [GENUI_GUIDE.md section 8](../guides/GENUI_GUIDE.md#8-outside-agents-with-a-fixed-token): let an agent make the drafts.

@@ -148,6 +148,23 @@
   <noscript><p>{{ (access.pending or {}).get('title') }}: not available on this server yet.</p></noscript>{% endif %}
 </div>
 
+<div data-tab-panel="doors" data-tab-label="Doors"{% if doors and doors.state == 'ready' %} data-tab-count="{{ (doors.data.missing or []) | length }}"{% endif %}>
+  {% if doors and doors.state == 'ready' %}
+  {% set missing = doors.data.missing or [] %}
+  <p class="text-muted-d">Every way into each module that is on: its landing, Home, lenses, menu entries, cards, words and playgrounds, as the modules declare them.
+    {% if missing %}<b>{{ missing | length }}</b> {{ 'door has' if missing | length == 1 else 'doors have' }} no address: people see {{ 'it' if missing | length == 1 else 'them' }} disabled, with the reason below. The fix is in the module's own files.
+    {% else %}Every door opens.{% endif %}</p>
+  <div class="tbl-wrap"><table class="tbl adm-tbl" data-doors-missing>
+    <caption class="visually-hidden">Module doors that have no address, with the file and key at fault and the fix</caption>
+    <thead><tr><th scope="col">Module</th><th scope="col">Kind</th><th scope="col">Door</th><th scope="col">Why</th><th scope="col">Fix</th></tr></thead>
+    <tbody>{% for d in missing %}<tr data-door="{{ d.module }}:{{ d.kind }}:{{ d.id }}"><td class="mono">{{ d.module }}</td><td>{{ d.kind }}</td><td>{{ d.title or d.id }}</td><td>{{ d.reason }}</td><td>{{ d.fix or '' }}</td></tr>
+    {% else %}<tr><td colspan="5" data-doors-none>No door is missing.</td></tr>{% endfor %}</tbody>
+  </table></div>
+  <p class="text-muted-d" data-doors-counts>{% for k, v in (doors.data.counts or {}).items() %}{{ k }}: {{ v }}{% if not loop.last %} · {% endif %}{% endfor %}</p>
+  {% else %}<div data-pending="{{ ((doors or {}).pending or {}) | tojson | forceescape }}" data-pending-state="{{ (doors or {}).state }}" data-pending-detail="{{ (doors or {}).detail or '' }}"></div>
+  <noscript><p>{{ ((doors or {}).pending or {}).get('title') }}: not available on this server yet.</p></noscript>{% endif %}
+</div>
+
 <div data-tab-panel="activity" data-tab-label="Activity" data-tab-count="{{ activity | length }}">
   <p class="text-muted-d">What was done to modules: each switch, with who did it and why. The whole log is under <a href="{{ BASE }}/admin/audit">Audit log</a>.</p>
   <div class="tbl-wrap"><table class="tbl adm-tbl" data-activity-table>

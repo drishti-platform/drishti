@@ -35,12 +35,13 @@ def _admin(request: Request):
     return me if me is not None and me.is_admin else None
 
 
-TABS = ("installed", "available", "access", "activity")
+TABS = ("installed", "available", "access", "doors", "activity")
 
 #: statuses that mean "this server does not know the endpoint" (a server from before the module set and the access view)
 OLDER_SERVER = (404, 405, 501)
 #: the two parts read as the administrator and the words said when the server is older than the part
-PARTS = {"available": ("Available modules", "/modules/available"), "access": ("Access: modules by roles", "/modules/access")}
+PARTS = {"available": ("Available modules", "/modules/available"), "access": ("Access: modules by roles", "/modules/access"),
+         "doors": ("Doors: every way into each module", "/modules/doors")}
 
 
 async def read_part(backend, key: str, me) -> dict:
@@ -73,9 +74,10 @@ async def modules_page(request: Request, module: str = "", tab: str = ""):
     backend = request.app.state.backend
     available = await read_part(backend, "available", me)                    # MM05/MM06: the packages the module folders hold beyond the set
     access = await read_part(backend, "access", me)                           # MM10/MM11
+    doors = await read_part(backend, "doors", me)                             # S15 module doors: every door, the missing ones listed
     strip = [{"id": n.get("id"), "self": bool(n.get("self")), "routable": bool(n.get("up", True)), "fingerprint": n.get("fingerprint") or "",
               "agrees": bool(n.get("agrees", True))} for n in data.get("nodes") or []]
-    return render(request, "admin/modules.html", data=data, error=error, chosen=chosen, saved=saved, me=me, available=available, access=access,
+    return render(request, "admin/modules.html", data=data, error=error, chosen=chosen, saved=saved, me=me, available=available, access=access, doors=doors,
                   activity=await module_activity(request, me), strip=strip, tab=tab if tab in TABS else "installed")
 
 

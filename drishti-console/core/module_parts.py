@@ -146,6 +146,13 @@ class Part:
     under_construction: tuple = ()   # what it registers as unbuilt (``under-construction:`` of plugin.yaml): ``{id, treatment, menus, help, ...}``, drawn by core/under_construction.py
     admin_pages: tuple = ()      # its Admin pages (``admin-pages:`` of plugin.yaml): ``{id, label, href, icon, desc}``, an administrator's tabs beside the kernel's
     browser: dict = field(default_factory=dict, hash=False, compare=False)   # its manifest's ``browser:`` section as the server's copy has it (core/browser_python.py reads its ``python`` list)
+    doors: dict = field(default_factory=dict, hash=False, compare=False)        # its menu, card and playground doors as the server's table has them (``/public/modules/doors``): (kind, id) -> row
+
+    def door(self, item: dict) -> dict | None:
+        """The server's door of one of its menu entries (``label``) or Home cards (``title``): ``{address, state, reason, fix}``, None when the
+        table has no such door (an older server)."""
+        kind, key = ("menu", item.get("label")) if item.get("label") else ("card", item.get("title"))
+        return self.doors.get((kind, str(key or "")))
 
     @property
     def tag(self) -> str:
@@ -403,6 +410,17 @@ class ModuleParts:
                 self._read(mid, folder, "server", parts, refused)
                 if mid in parts and h16:
                     parts[mid] = dataclasses.replace(parts[mid], chash=h16)
+            try:                                            # the doors table: every menu entry's and card's address, made by the server
+                table = await backend.public("/public/modules/doors", timeout=5.0, **self._who())
+            except Exception as e:  # noqa: BLE001 - not answered: the links stay unmade (drawn disabled) and the next refresh asks again
+                LOG.warning("module parts: the server's doors table is not available (%s)", e)
+                table, key = None, key + "|no-doors"
+            by: dict[str, dict] = {}
+            for r in (table or {}).get("doors") or []:
+                if isinstance(r, dict) and r.get("module") and r.get("kind") in ("menu", "card", "playground"):
+                    by.setdefault(str(r["module"]), {})[(str(r["kind"]), str(r.get("id") or ""))] = r
+            for mid in list(parts):
+                parts[mid] = dataclasses.replace(parts[mid], doors=by.get(mid, {}))
             self.snapshot = Snapshot(parts, gone, refused, key)
             self.publish_hooks()
             self._envs = {k: v for k, v in self._envs.items() if k[0] in parts and parts[k[0]].tag == k[1]}
@@ -638,14 +656,23 @@ class ModuleParts:
     def help_pages(self) -> list[dict]:
         return [s for p in self.snapshot.parts.values() for s in p.help.get("sections") or []]
 
-    def href(self, item: dict) -> str:
-        """A menu item's or card's link: its route (``route: <id>`` with ``params:``), else ``href``, else its ``cmd`` run as typed."""
+    def door(self, item: dict) -> dict | None:
+        """A menu entry's or card's door in the server's doors table (S15 module doors: the one place a module address is made), or None."""
         p = self.part(str(item.get("module") or ""))
-        if p is not None and item.get("route") and (r := p.route(str(item["route"]))) is not None:
-            return r.url(p.id, **(item.get("params") or {}))
-        if item.get("href"):
-            return str(item["href"])
-        return "/go?q=" + quote(f"{item.get('cmd', '')} <GO>") if item.get("cmd") else "#"
+        return p.door(item) if p is not None else None
+
+    def href(self, item: dict) -> str:
+        """A menu entry's or card's link, read from the server's doors table: its address, or empty when the door is missing (drawn disabled
+        with :meth:`why_not`). Nothing here composes an address from a route name."""
+        d = self.door(item)
+        return str(d.get("address") or "") if d and d.get("state") != "missing" else ""
+
+    def why_not(self, item: dict) -> str:
+        """Why a menu entry or card has no link: the server's reason (the file and key at fault), else that the server has no such door."""
+        d = self.door(item)
+        if d is None:
+            return "this server's doors table has no such entry"
+        return str(d.get("reason") or "") if d.get("state") == "missing" else ""
 
     # ---- the templates: one sandboxed environment per module (section 9.2) -------------------------------------------------------
     def env(self, part: Part, base):

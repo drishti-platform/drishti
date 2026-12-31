@@ -393,7 +393,7 @@ your change in the running console.
 |---|---|
 | understand how a request travels through the code | [DEVELOPER_GUIDE.md › How a request travels](guides/DEVELOPER_GUIDE.md#4-how-a-request-travels-through-the-code) |
 | add a pack, a kind, a Sutra or a screen | [BUILD_GUIDE.md](guides/BUILD_GUIDE.md) and [tutorial 19](tutorials/19-build-a-pack-and-a-screen.md) |
-| write a module (a `.dmod`: manifest, ids, conformance C1 to C18, `module pack`, `check` and `run`) | [DEVELOPER_GUIDE.md section 1.6f](guides/DEVELOPER_GUIDE.md#16f-authoring-a-module-ids-manifest-keys-who-may-use-it), [KERNEL_AND_MODULES.md](architecture/KERNEL_AND_MODULES.md) |
+| write a module (a `.dmod`: manifest, ids, conformance C1 to C19, `module pack`, `check` and `run`) | [DEVELOPER_GUIDE.md section 1.6f](guides/DEVELOPER_GUIDE.md#16f-authoring-a-module-ids-manifest-keys-who-may-use-it), [KERNEL_AND_MODULES.md](architecture/KERNEL_AND_MODULES.md) |
 | add or change a connector | [DEVELOPER_GUIDE.md › Connectors](guides/DEVELOPER_GUIDE.md#10-connectors-choosing-combining-and-writing-one) |
 | use or extend the Elements libraries | [ELEMENTS_API.md](https://github.com/drishti-platform/drishti-elements/blob/main/docs/API.md) |
 | every command of `drishti.py` | [CLI_REFERENCE.md](guides/CLI_REFERENCE.md) |

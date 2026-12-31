@@ -57,9 +57,36 @@ class ModuleConformanceModelTest {
     }
 
     @Test
-    void thereAreEighteenChecksInOrder() {
+    void thereAreNineteenChecksInOrder() {
         assertThat(run(new TestModule("seven")).keySet()).containsExactly("C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9", "C10", "C11", "C12",
-                "C13", "C14", "C15", "C16", "C17", "C18");
+                "C13", "C14", "C15", "C16", "C17", "C18", "C19");
+    }
+
+    // ---- C19
+
+    private static TestModule withMenu(String id, String entry) {
+        TestModule t = new TestModule(id);
+        t.extraFiles.put("console/plugin.yaml", "format: 2\nroutes:\n  - {id: rec, path: \"/rec/{id}\", sutra: testing/greeting, function: HELLO}\nmenus:\n  - " + entry + "\n");
+        return t;
+    }
+
+    @Test
+    void doorsOpenWhenEveryDoorHasAnAddressAndRecordsArePickedByTheServer() {
+        passes(run(new TestModule("c19_plain")).get("C19"));
+        passes(run(withMenu("c19_first", "{menu: m, label: L, route: rec, open: latest}")).get("C19"));
+        TestModule sample = withMenu("c19_sample", "{menu: m, label: L, route: rec, params: {id: G-77}, sample: true}");
+        sample.extraFiles.put("data/testdata/greeting.jsonl", "{\"id\": \"G-77\"}\n");
+        passes(run(sample).get("C19"));
+    }
+
+    @Test
+    void aMissingDoorOrALiteralRecordFailsDoorsOpen() {
+        assertThat(run(withMenu("c19_lit", "{menu: m, label: L, route: rec, params: {id: G-1}}")).get("C19").problems()).singleElement().asString()
+                .contains("literal id", "open: first");
+        assertThat(run(withMenu("c19_nosample", "{menu: m, label: L, route: rec, params: {id: G-1}, sample: true}")).get("C19").problems()).singleElement()
+                .asString().contains("holds no record G-1");
+        assertThat(run(withMenu("c19_gone", "{menu: m, label: L, route: absent}")).get("C19").problems()).singleElement().asString()
+                .contains("menu L", "names the route absent");
     }
 
     // ---- C18

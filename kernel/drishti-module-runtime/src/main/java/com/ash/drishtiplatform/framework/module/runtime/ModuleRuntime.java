@@ -267,7 +267,7 @@ public final class ModuleRuntime implements AutoCloseable {
     }
 
     /** The routes a module declares: its API namespace and its console plugin's routes (format 2), all under its own namespace. */
-    private static List<RouteTable.Route> routesOf(ModuleCandidate c, List<String> notes) {
+    static List<RouteTable.Route> routesOf(ModuleCandidate c, List<String> notes) {
         DmodManifest m = c.manifest();
         List<RouteTable.Route> out = new ArrayList<>();
         if (m.api() != null) {

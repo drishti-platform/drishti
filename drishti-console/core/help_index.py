@@ -31,7 +31,7 @@ from pathlib import Path
 _WORD = re.compile(r"[^\W_]+", re.U)
 _LINK_URL = re.compile(r"\]\([^)]*\)")
 _TAGS = re.compile(r"<[^>]+>")
-_MARKS = re.compile(r"[`*_>#|~\[\]!]+")
+_MARKS = re.compile(r"[`*_>#|\[\]!~]+")
 _LOCK = threading.Lock()
 _NOT_SEARCHED = ("CHANGELOG", "DECISIONS")   # history, not help: reachable by link, never a search hit
 PARTIAL = 0.4                     # an entry that holds the last word only as the start of a longer word

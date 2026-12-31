@@ -19,20 +19,28 @@ module switched off takes its Help with it and brings it back when switched on. 
 from __future__ import annotations
 
 import json
+import pathlib
 import re
 import time
 import urllib.parse
 
-#: the Administer guides a plain person opens by direct link (a guide's roles: are a secret, not a gate); their section and the capability
-#: statement are not offered to them (404).
-ADMINISTER = ("deployment-qa", "configuration", "configuration-how", "configuration-server", "configuration-connector-settings",
-              "configuration-settings", "configuration-engines", "configuration-connectors", "configuration-packs", "configuration-variables",
-              "admin", "table-catalogue", "data-guide", "docs-tutorials-15-connect-your-data", "stores-guide", "stores-aerospike", "stores-delta",
-              "stores-files", "stores-iceberg", "stores-locations", "stores-memory", "stores-postgresql", "data-lake-guide", "load-guides",
-              "load-market-data", "load-gleif", "load-funds", "load-us-equities", "load-central-banks", "load-national-statistics", "load-oecd",
-              "load-world-economy", "load-world-development", "load-official-news", "load-news-and-markets", "load-gdelt-events", "loaders",
-              "loaders-external", "loaders-news", "loaders-common", "operations", "operations-start", "operations-monitor",
-              "operations-production", "cluster", "docs-tutorials-22-a-cluster-of-three", "benchmark")
+#: the Help sources: the sections and their pages (drishti-console/config/help.yaml)
+HELP_YAML = pathlib.Path(__file__).resolve().parent.parent / "drishti-console" / "config" / "help.yaml"
+
+
+def administer_slugs(text: str) -> tuple[str, ...]:
+    """The Administer guides a plain person opens by direct link (a guide's roles: are a secret, not a gate; a section's roles: hide only
+    the section): every page of the section ``administer`` of help.yaml's ``sections:``, children too, except a page with its own ``roles:``
+    (secret: 404 at its address). Read with the standard library (the check needs no YAML library): one ``{ slug: ... }`` entry per page."""
+    found = re.search(r"^sections:\n(.*?)(?=^\S|\Z)", text, re.S | re.M)
+    block = re.search(r"^  - id: administer\n(.*?)(?=^  - id: |\Z)", found.group(1), re.S | re.M) if found else None
+    if not block:
+        return ()
+    return tuple(m.group(1) for m in re.finditer(r"slug:\s*([\w.-]+)([^{}]*)", block.group(1)) if "roles:" not in m.group(2))
+
+
+#: the Administer guides of this checkout's Help sources: their section and the capability statement are not offered to others (404)
+ADMINISTER = administer_slugs(HELP_YAML.read_text(encoding="utf-8")) if HELP_YAML.is_file() else ()
 NOT_OFFERED = ("/help/section/administer", "/help/capability-statement")
 ANCHOR = re.compile(r'<a\b[^>]*href="(/help/[^"#?]*)#([^"]+)"')
 #: links that leave Help on purpose are never followed as anchors: the licence and repository files drawn as text

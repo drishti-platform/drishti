@@ -72,6 +72,7 @@
 .mega-item:hover, .mega-item:focus-visible { background: color-mix(in srgb, var(--d-ink) 8%, transparent); color: var(--d-ink); text-decoration: none; }
 /* The page you are on: a neutral highlight and an accent bar. Accent text on an accent tint was hard to read. */
 .mega-item.active { background: color-mix(in srgb, var(--d-ink) 7%, transparent); box-shadow: inset 3px 0 0 var(--d-accent); }
+.mega-item.mega-item-off, .mega-item.mega-item-off:hover { opacity: .55; cursor: not-allowed; background: none; }
 .mega-item.active .mega-label { color: var(--d-ink); }
 .mega-item .mega-desc { color: color-mix(in srgb, var(--d-ink) 72%, var(--d-surface)); }
 .mega-icon { flex: 0 0 32px; height: 32px; border-radius: var(--d-radius-9); display: grid; place-items: center; font-size: var(--d-fs-16); color: var(--d-on-color);

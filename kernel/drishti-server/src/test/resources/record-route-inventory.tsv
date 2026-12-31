@@ -153,6 +153,7 @@ GET /api/v1/admin/mcp/{server}/tools	admin	refused to everyone who is not an adm
 GET /api/v1/admin/modules	admin	refused to everyone who is not an administrator; no row rule limits an administrator
 GET /api/v1/admin/modules/access	admin	refused to everyone who is not an administrator; no row rule limits an administrator
 GET /api/v1/admin/modules/available	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/modules/doors	admin	refused to everyone who is not an administrator; no row rule limits an administrator
 GET /api/v1/admin/modules/status	admin	refused to everyone who is not an administrator; no row rule limits an administrator
 GET /api/v1/admin/modules/{id}/settings	admin	refused to everyone who is not an administrator; no row rule limits an administrator
 GET /api/v1/admin/node	admin	refused to everyone who is not an administrator; no row rule limits an administrator
@@ -288,8 +289,11 @@ GET /api/v1/me/tokens	own	the person's own tokens
 GET /api/v1/me/tokens/scopes	own	the person's own tokens
 GET /api/v1/me/workspaces/{name}/share	own	the person's own workspaces: names of records, whose pages are asked one by one
 GET /api/v1/modules	none	names of modules
+GET /api/v1/modules/doors	none	the doors of modules: addresses and states, no id of any record (an open: door is /doors/open, its record picked when it is clicked)
+GET /api/v1/modules/doors/open	test	ModuleDoorsTest.aPersonWithARowRuleOpensTheNewestRecordTheirRuleLetsThemSee: the id named is the newest the person's row rule lets them see; a kind their roles do not open names none
 GET /api/v1/modules/route	none	names, versions and files of modules
 GET /api/v1/modules/{id}/commands	none	words and commands of modules
+GET /api/v1/modules/{id}/first-use	none	the kinds a module needs, whether each has rows, and the commands that load them; no record
 GET /api/v1/net/access	none	the cluster's own security settings; no record
 GET /api/v1/net/capabilities	none	the cluster's members, versions and health; no record
 GET /api/v1/net/changes/{kind}	nodes	answers the cluster's signed calls and administrators only
@@ -365,6 +369,7 @@ GET /api/v1/version	none	the version
 GET /api/v1/viewmodel/schema	none	the schema of a page
 GET /api/v1/views/switched-off/{kind}	none	which command a kind had
 GET /public/about	none	the product's name
+GET /public/modules/doors	none	the doors of modules at site level: addresses and states, no record
 GET /public/modules/console	none	names, versions and files of modules
 GET /public/modules/console/{id}/{version}	none	names, versions and files of modules
 GET /public/modules/manifests	none	names, versions and files of modules

@@ -116,9 +116,15 @@
         <div class="mega-col">
           <div class="mega-title">{{ col.title }}</div>
           {% for it in col['items'] %}{% set href = it.href %}{% set i = it.icon %}{% set l = it.label %}{% set d = it.desc %}{% set c = it.cmd %}{% set on = it.active %}
+          {% if not href %}{# a door the server's table holds as missing: drawn disabled, its reason as the title (never a dead # link) #}
+          <span class="mega-item mega-item-off" aria-disabled="true" title="{{ d }}" data-door-missing>
+            <span class="mega-icon"><i class="bi bi-{{ i }}" aria-hidden="true"></i></span>
+            <span class="mega-text"><span class="mega-label">{{ l }}</span><span class="mega-desc">{{ d }}</span></span></span>
+          {% else %}
           <a class="mega-item{% if on %} active{% endif %}" href="{{ href | u }}"{% if on %} aria-current="page"{% endif %}{% if c and href.startswith('/t?cmd=') %} data-fill="{{ c }}"{% endif %}>
             <span class="mega-icon"><i class="bi bi-{{ i }}" aria-hidden="true"></i></span>
             <span class="mega-text"><span class="mega-label">{{ l }}{% if href == '/approvals' %} <span class="rv-count" data-approvals-count hidden></span>{% endif %}{% if c %}<code class="mega-cmd mono">{{ c }}{% if href.startswith('/t?cmd=') %} …{% endif %}</code>{% endif %}</span><span class="mega-desc">{{ d }}</span></span></a>
+          {% endif %}
           {% endfor %}
         </div>
         {% endfor %}

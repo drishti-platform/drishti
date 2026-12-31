@@ -34,7 +34,7 @@
       <a href="{{ BASE }}/admin/modules?module={{ (route.module or '')|urlencode }}">Admin › Modules</a></p>{% endif %}
     {% elif route.status == 403 %}
     <h1 class="ib-h2">Not available to you</h1>
-    <p data-not-entitled>{{ route.title or route.module or 'This page' }} is not available to you: ask your administrator.</p>
+    <p data-not-entitled>{% if route.reason %}{{ route.reason }}{% else %}{{ route.title or route.module or 'This page' }} is not available to you: ask your administrator.{% endif %}</p>
     {% elif route.state == 'absent' %}
     <h1 class="ib-h2">Not part of this distribution</h1>
     <p>{{ route.what or 'This page' }} belongs to the {{ route.title or route.module }} module, which this distribution does not carry.</p>

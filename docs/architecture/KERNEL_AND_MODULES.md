@@ -1507,7 +1507,7 @@ The health states of a module are [LIFECYCLE.md](LIFECYCLE.md).
 
 ### 7.6 Doors: every way into a module opens
 
-A **door** is a way a person reaches a module: its landing (the switcher entry and `MODULE <id>`), its Home (`/home/<id>` and the View as
+A **door** is a way a person reaches a module: its landing (the switcher entry and `MODULE <id>`), its Home (the page under `/home/` named by its id, and the View as
 row), its layouts, its lens (the lens's Home), the top-bar menu entries and Home cards that point into it, the commands its Home's panels
 run, its command words and its playgrounds (`PLAY`). Every door of every installed module, Java or Python, built-in or `.dmod`, must open
 for a person it is meant for, and say in the gate's words why not for anyone else; a door that does nothing is a defect of the release.
@@ -1524,10 +1524,43 @@ for a person it is meant for, and say in the gate's words why not for anyone els
   lists the playgrounds (`/playgrounds`).
 - **Kernel page words.** `HEALTH`, `LOADS [kind]`, `FEEDS`, `ALERTS`, `APPROVALS`, `MODULES` open the kernel's pages; a module's Home panels may
   run them, and no pack or module may take them.
+- **One table, made by the server.** `GET /api/v1/modules/doors` answers, for the caller, every door of every module that is on:
+  `{module, kind: landing|home|lens|menu|card|word|playground, id, title, address, state, reason, fix}`. It is read from what the package
+  already declares (`DeclaredDoors`: `landing:`, `home:`, `lenses:`, `console/plugin.yaml` `menus:` and `home.cards:`, `functions`, a route's
+  `playground:`), Java and Python alike, plus the Homes offered to the person (the View as row). `state` is `open`; `no-data` (none of the
+  kinds the module needs has a row: the link opens, and the module's first-use panel says how to load it); `unknown` (a source asked
+  whether the module has rows failed or ran out of time: the link opens, the reason says so, it is never taken as no data and is asked
+  again next time); `not-for-you` (the module is not theirs, they switched it off, the Home, word or record kind is not theirs, or a gate
+  closes the address); or `missing` (the door has no address: drawn disabled with `reason`, the file and key at fault, and `fix`). Whether
+  a kind has rows is asked of the search, and for a kind the search does not hold (a connector outside its `SearchScope`) of its store
+  (DATA: the newest day, its key column). The console draws every module menu entry and Home card from this table
+  (`GET /public/modules/doors`, the same rows without a person) and makes no address for them itself; Admin, Modules, Doors lists the
+  missing ones (`GET /api/v1/admin/modules/doors`). Two modules naming one playground measure are both `missing`: `PLAY` could not tell
+  which (`DeclaredDoors.clashed`, the one clash rule; `PLAY <MEASURE>` and the Playgrounds page follow it). `module doors PATH...` prints
+  the rows a set of module packages declares, by the same rules.
+- **A record is picked when it is opened.** A menu entry or card to a record route says `open: first` or `open: latest` instead of an id; its
+  address is `/doors/open?module=&kind=&id=`, which asks `GET /api/v1/modules/doors/open` as the person and goes to the kind's first or
+  latest id (the newest day's ids, sorted) that the person may see: a kind their roles do not open makes the door not-for-you, and with a
+  row rule the newest records are read until one passes it (at most 100; none: the door names no record). The first-use panel opens when
+  the kind has no rows. First-use facts are answered only for the person's own modules. A literal id (`params: {id: ...}`) is right only
+  with `sample: true` (conformance C19 checks the module's `data/` holds it).
+- **First use.** `/modules/<id>/first-use` (from `GET /api/v1/modules/<id>/first-use`) lists the kinds of `data/needs.yaml` and whether each
+  has rows, and the commands that load them: `load: {commands: [...], sample: "..."}` of `needs.yaml` when given, else the module's CLI group
+  (`drishti.py <id> build`, `drishti.py <id> verify`), and its data guide.
+- **Search scope per kind.** A connector's detail (`GET /api/v1/admin/connectors/<name>`) carries `indexed: {kind: true|false}` from the
+  same `SearchScope` its plugin applies (lake and file store; null for other plugins): whether a kind is asked by search or by DATA.
+- **Closed addresses.** A part of the server that guards console pages names the addresses it closes to a person, with its words (a
+  `DoorGate` bean: the BI pages under `/bi/` without the bi power, each live table `/live/<name>` the person may not read). The doors table
+  gives a door under one the state not-for-you with those words, and the person's console answer carries them as `closed`, so every link
+  the console draws to one (a menu entry, a Home card, a link inside a module's page) is drawn disabled with the reason, never a live link
+  that answers 403. A module may still gate its own pages; nothing depends on it.
 - **The check.** `python tools/drishti.py doors [--json FILE]` opens every door the running stack offers, as the administrator, an ordinary
   role and a person with no role (short-lived check accounts it makes and removes; needs `DRISHTI_TOKEN_SECRET`), and exits 1 on any red.
   A lens the lens list hides is a warning row (`warning: hidden by the lens list ...`), listed apart and never a red.
   It enumerates what the server answers: a module declares nothing for it. `doctor --acceptance` runs it as the kernel step "module doors".
+  Red: a door that lands on a dead end, a declared door the doors table says is `missing` or `unknown`, two modules naming one playground measure, and an
+  HTTP 403 on a live link the person was offered (a link drawn disabled with the server's words is green). A warning: a module's own lens that a site's or distribution's lens list leaves out (the lists
+  win). Without the token secret it runs as the real administrator alone and changes nothing of theirs (no View as, layout or lens switch).
 
 ## 8. The Module SDK and the developer path
 
@@ -1625,6 +1658,7 @@ Every module passes it before it is delivered: `module verify --conformance` (or
 | C16 | **Leaves nothing behind** | no class parks something in a JDK-wide place that would keep its class loader after a remove: `Runtime.addShutdownHook`, `DriverManager.registerDriver`, `System.setProperty`, an MBean registration, `java.util.logging`, a `ThreadLocal` that is set and never removed |
 | C17 | **Landing resolves** | `landing:` names something of the module's own package: `home:<id>` a Home it ships, `route:<id>` a route of its console plugin, `sutra:<kind>` a kind it provides; never another module or the kernel. From kernel API 1.0 a manifest with none fails |
 | C18 | **Feed refresh resolves** | a `feeds.refresh` (section 3.3) names only kinds in `provides.kinds` that an engine of this package produces (`functions.yaml` `engines[].kind`, Java or Python); a module with `feeds.refresh` and no engine fails; a module with no `feeds.refresh` passes |
+| C19 | **Doors open** | every door the package declares has an address: the `landing:`, the `home:` (its file shipped), each lens, each `console/plugin.yaml` menu entry and Home card (a route of the plugin, an `href` inside the console, or a `cmd`), each word and each route's `playground:` measure (one route per measure). A menu entry or card to a record route says `open: first` or `open: latest` (the server picks the record when the page is drawn); a literal id (`params: {id: ...}`) is accepted only with `sample: true`, and then the module's `data/` must hold that record. The same reader builds the server's doors table (`GET /api/v1/modules/doors`, section 9) |
 
 ### 8.7 The release path
 

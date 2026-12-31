@@ -1087,13 +1087,13 @@ def example_anchor(name: str) -> str:
 
 
 @functools.lru_cache(maxsize=1)
-def EXAMPLES() -> dict:
+def EXAMPLES(testdata: Path = TESTDATA, packs_dir: Path = PACKS, repo: Path = ROOT) -> dict:
     """data type name -> {pack, kind, record, source} (tools/testdata/sample_docs.py examples())."""
     spec = importlib.util.spec_from_file_location("drishti_sample_examples", ROOT / "tools" / "testdata" / "sample_docs.py")
     m = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = m
     spec.loader.exec_module(m)
-    return m.examples()
+    return m.examples(testdata, packs_dir, repo)
 
 
 def sample_pages(c: dict, packs_dir: Path = PACKS, testdata: Path = TESTDATA) -> list[str]:
@@ -1130,7 +1130,8 @@ def _link(frm: Path, to: Path) -> str:
     return Path(os.path.relpath(Path(to).resolve(), Path(frm).resolve())).as_posix()
 
 
-def _contract_md(c: dict, f: Path, pack_dir_rel: str, out_dir: Path = DOCS, packs_dir: Path = PACKS, testdata: Path = TESTDATA) -> list[str]:
+def _contract_md(c: dict, f: Path, pack_dir_rel: str, out_dir: Path = DOCS, packs_dir: Path = PACKS, testdata: Path = TESTDATA,
+                 repo: Path = ROOT) -> list[str]:
     out = [f"## {c['mnemonic']}: {c['title']} (`{c['kind']}`)", "", c.get("description", ""), ""]
     st = c.get("binding-hint") or {}
     where = ("computed by Drishti, never bound" if st.get("computed")
@@ -1174,7 +1175,7 @@ def _contract_md(c: dict, f: Path, pack_dir_rel: str, out_dir: Path = DOCS, pack
     if c.get("review"):
         out += [f"**To review ({len(c['review'])})**", ""] + [f"- {n}" for n in c["review"]] + [""]
     for name in sample_pages(c, packs_dir, testdata):
-        e = EXAMPLES().get(name)
+        e = EXAMPLES(testdata, packs_dir, repo).get(name)
         if e:
             out += [f'<a id="{example_anchor(name)}"></a>', f"**Example: `{e['source']}`**", "",
                     "A real record, the most complete of the first rows (the one with the most non-empty fields), two-space indents. A string "
@@ -1210,7 +1211,7 @@ def render_pack(pack: str, items: list[tuple[dict, Path, dict | None]], plans: l
         for _, _, c in items if c])
     for cmd, f, c in items:
         if c:
-            out += _contract_md(c, f, where, out_dir, packs_dir, testdata)
+            out += _contract_md(c, f, where, out_dir, packs_dir, testdata, repo)
     if plans:
         out += ["## Planned inputs", "",
                 "Contracts of inputs designed before their data exists (`status: planned`): no command and no engine reads them yet, "
@@ -1220,7 +1221,7 @@ def render_pack(pack: str, items: list[tuple[dict, Path, dict | None]], plans: l
             f"[{c['mnemonic']}](#{_anchor(c)})", f"`{c['kind']}`", c["class"], _status(c, testdata), str(len(c.get('fields') or [])),
             str(len(c.get('review') or []))] for _, c in plans])
         for f, c in plans:
-            out += _contract_md(c, f, where, out_dir, packs_dir, testdata)
+            out += _contract_md(c, f, where, out_dir, packs_dir, testdata, repo)
     return "\n".join(out).rstrip() + "\n"
 
 

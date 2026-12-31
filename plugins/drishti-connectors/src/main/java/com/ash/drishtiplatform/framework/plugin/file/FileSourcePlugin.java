@@ -107,13 +107,7 @@ public final class FileSourcePlugin implements SourcePlugin {
         this.businessZone = ctx.setting("business-zone", "America/New_York");
         this.maxLoadRows = Integer.parseInt(ctx.setting("max-load-rows", "200000"));
         this.format = JsonlFormat.of(ctx.settings());
-        java.util.Map<String, String> scoped = new java.util.HashMap<>(ctx.settings());
-        ctx.settings().forEach((k, v) -> {
-            if (k.startsWith("layout.") && k.endsWith(".title")) {      // a title's columns are this store's type-ahead columns
-                scoped.putIfAbsent(k.substring(0, k.length() - 6) + ".type-ahead", v);
-            }
-        });
-        this.scope = new com.ash.drishtiplatform.framework.common.support.SearchScope(scoped);
+        this.scope = com.ash.drishtiplatform.framework.common.support.SearchScope.forFileStore(ctx.settings());   // a title's columns are its type-ahead columns
         ctx.settings().forEach((k, v) -> {
             if (k.startsWith("mode.")) {
                 modes.put(k.substring(5), v);

@@ -33,5 +33,5 @@ modules:
   pivot: { packages: [pivot, flight], depends: [entitlements, items, model, analytics-host, cluster, links, lake-access, module-host, rachana-host, live-tables, analytics-items] }
   genui: { packages: [genui], depends: [entitlements, items, model, analytics-host, links, lake-access, rachana-host, live-tables, analytics-items] }
   api: { packages: [api, console], depends: [entitlements, items, model, analytics-host, cluster, collab, links, lake-access, module-host, rachana-host, live-tables, analytics-items, pivot, genui, quality] }
-  host_app: { packages: [home, admin, capacity, settings, playground, events], depends: [entitlements, items, model, analytics-host, cluster, collab, links, lake-access, module-host, rachana-host, live-tables, analytics-items, pivot, genui, api, quality] }
+  host_app: { packages: [home, admin, capacity, settings, playground, events, doors], depends: [entitlements, items, model, analytics-host, cluster, collab, links, lake-access, module-host, rachana-host, live-tables, analytics-items, pivot, genui, api, quality] }
   assembly: { packages: [ROOT, kernelapi], depends: [entitlements, items, model, analytics-host, cluster, collab, links, lake-access, module-host, rachana-host, live-tables, analytics-items, pivot, genui, api, host_app, quality] }

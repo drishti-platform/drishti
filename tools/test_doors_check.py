@@ -44,6 +44,14 @@ def test_links_a_dead_hash_and_what_is_never_followed():
     assert not d.skip_link("/m/sa_cva_py/play") and not d.skip_link("/home/sa_cva_py")
 
 
+def test_a_link_drawn_disabled_with_the_servers_words_is_read_as_such():
+    p = d.Links()
+    p.feed('<nav><span class="link-off mega-item" aria-disabled="true" data-why="you may not read trades" title="you may not read trades">Trade blotter'
+           '</span></nav><span class="link-off" aria-disabled="true">x</span><a href="/home">Home</a>')
+    assert p.off == [{"why": "you may not read trades", "nav": True, "text": "you may not read trades"}, {"why": "", "nav": False, "text": ""}]
+    assert [a["href"] for a in p.out] == ["/home"], "a disabled link is never followed"
+
+
 def test_a_homes_panel_commands_are_found_wherever_they_sit():
     view = {"panels": [{"actions": [{"do": "host", "action": "open", "with": {"command": "LOADS trade"}}]}, {"rows": [{"cmd": "SACVA X-1"}]}]}
     assert d.commands_in(view, []) == ["LOADS trade", "SACVA X-1"]
@@ -88,7 +96,142 @@ def test_help_rows_open_every_target_and_refuse_what_is_not_the_persons():
     assert reds == [("help-anchors", "/help/a -> /help/b#x")], reds          # /help/b has no id="x"
     kinds = {r["kind"] for r in t.rows}
     assert kinds == {"help-pages", "help-anchors", "help-f1", "help-words", "help-tools", "help-off", "help-admin"}
-    assert sum(1 for r in t.rows if r["kind"] == "help-admin") == len(h.ADMINISTER) + 2 and len(h.ADMINISTER) == 47
+    assert sum(1 for r in t.rows if r["kind"] == "help-admin") == len(h.ADMINISTER) + 2 and len(h.ADMINISTER) >= 40
+
+
+def test_the_administer_guides_come_from_the_help_sources():
+    import doors_help as h
+    text = """sections:
+  - id: use
+    groups:
+      - guides:
+          - { slug: user-guide, title: U }
+  - id: administer
+    groups:
+      - guides:
+          - { slug: configuration, title: C, children: [
+              { slug: configuration-how, title: H },
+              { slug: configuration-server, title: S } ] }
+          - { slug: capability-statement, roles: [admin], title: Secret }
+          - { slug: cluster, title: K }
+knowledge:
+  - { slug: not-a-section }
+"""
+    assert h.administer_slugs(text) == ("configuration", "configuration-how", "configuration-server", "cluster")
+    assert {"deployment-qa", "configuration", "stores-aerospike", "load-market-data", "operations-start", "benchmark"} <= set(h.ADMINISTER)
+    assert "capability-statement" not in h.ADMINISTER
+
+
+class _Page:
+    """A console that answers one status and body for every address."""
+    console = "http://c"
+
+    def __init__(self, code, body=""):
+        self.code, self.body, self.landed = code, body, ""
+
+    def page(self, p):
+        return self.code, "http://c" + p, self.body
+
+
+def test_a_403_on_a_door_the_person_was_offered_is_red():
+    ok, c, why = d.opened(_Page(403, "<p>may not open saccr</p>"), "/m/sa_ccr_py/capital", "", person_admin=False)
+    assert not ok and c == 403 and "was offered" in why, "offered (their own landing, menu entry, card or word) and refused: the offer is wrong"
+    ok, _, why = d.opened(_Page(403, "may not open saccr"), "/m/sa_ccr_py/capital", "", person_admin=False, offered=False)
+    assert ok and why.startswith("not-for-you"), "a door not offered to them answers the gate: said, green"
+    assert not d.opened(_Page(403), "/bi/catalogue", "", person_admin=True)[0]
+
+
+def test_two_modules_naming_one_playground_measure_is_a_fault():
+    rows = [{"module": "sa_cva_py", "kind": "playground", "id": "CVA"}, {"module": "cva_two", "kind": "playground", "id": "cva"},
+            {"module": "sa_ccr_py", "kind": "playground", "id": "CCR"}, {"module": "sa_ccr_py", "kind": "playground", "id": "CCR"}]
+    assert d.play_clashes(rows) == {"CVA": ["cva_two", "sa_cva_py"]}, "one module naming a measure twice is its own C19 fault, not ambiguity"
+
+
+def test_the_servers_doors_table_missing_unknown_and_a_measure_clash_are_red():
+    class O:
+        def api(self, path, body=None, method=None):
+            assert path == "/api/v1/modules/doors"
+            return 200, {"doors": [
+                {"module": "sa_cva_py", "kind": "menu", "id": "Desk", "state": "missing", "reason": "the route desk is not declared", "fix": "declare it"},
+                {"module": "sa_cva_py", "kind": "lens", "id": "sa_cva_py", "state": "open", "address": "/lens/sa_cva_py"},
+                {"module": "market_data", "kind": "lens", "id": "market", "state": "open", "address": "/lens/market"},
+                {"module": "a", "kind": "playground", "id": "VAR", "state": "open"}, {"module": "b", "kind": "playground", "id": "VAR", "state": "open"},
+                {"module": "sa_ccr_py", "kind": "landing", "id": "route:capital", "state": "unknown", "reason": "the search of saccr did not answer"}]}
+    t = d.Table()
+    d.server_doors(O(), d.Who("admin", True), t)
+    assert [(r["kind"], r["door"]) for r in t.reds()] == [("menu", "Desk"), ("landing", "route:capital"), ("playground", "PLAY VAR")]
+    assert t.warnings() == [], "a lens the lens list hides is told once, by hidden_lenses, from the server's own list"
+
+
+def test_without_the_token_secret_the_real_administrators_home_state_is_never_changed():
+    class Real:
+        console, server, landed, csrf = "http://c", "http://s", "", ""
+        posted = []
+
+        def api(self, path, body=None, method=None):
+            return (200, {"modules": [{"id": "m", "landing": "/home/m"}]}) if path == "/api/v1/modules" else \
+                (200, {"homes": [{"home": "m"}, {"home": "desk"}]}) if path == "/api/v1/homes" else (200, {})
+
+        def page(self, p):
+            home = p.rsplit("/", 1)[-1] if p.startswith("/home/") else "m"
+            return 200, "http://c" + p, f'<div data-role-home="{home}"></div>'
+
+        def post(self, path, body=None, form=None):
+            self.posted.append(path)
+            return 200, "http://c" + path, "{}"
+
+        def call(self, url, data=None, headers=None, method=None, timeout=120):
+            self.posted.append(url)
+            return 200, url, "{}"
+    o, t = Real(), d.Table()
+    d.check_person(o, d.Who("admin", True, mutate=False), t, ["risk"], {})
+    assert o.posted == [], o.posted
+    assert any(r["state"].startswith("skipped: no token secret") for r in t.rows)
+
+
+def test_without_the_token_secret_the_lists_the_server_refuses_are_red_and_said():
+    class NoSecret:
+        console, server, landed, csrf = "http://c", "http://s", "", ""
+
+        def api(self, path, body=None, method=None):
+            return 401, {"detail": "no token"}
+
+        def page(self, p):
+            return 200, "http://c" + p, '<div data-role-home="administrator"></div>'
+
+        def post(self, path, body=None, form=None):
+            raise AssertionError("nothing is changed")
+
+        def call(self, url, data=None, headers=None, method=None, timeout=120):
+            raise AssertionError("nothing is changed")
+    o, t = NoSecret(), d.Table()
+    d.check_person(o, d.Who("admin", True, mutate=False), t, [], {})
+    d.server_doors(o, d.Who("admin", True, mutate=False), t)
+    reds = [r for r in t.reds() if r["kind"] == "list"]
+    assert [r["door"] for r in reds] == ["modules", "Homes", "doors table"], reds
+    assert all("token secret is missing" in r["why"] and r["http"] == 401 for r in reds)
+    assert d.render(t).splitlines()[-1].startswith("FAIL doors"), "nothing checked is never a pass"
+
+
+def test_every_word_a_homes_measures_list_names_is_a_word_its_module_or_the_kernel_has():
+    """The Economist's list names the external_data module's FCST, MACRO and LABR (not the retired WEO, FRED, ECO); every Home's list, each word
+    a mnemonic of a pack of its module (or a module it builds on) or one of the kernel's page words."""
+    import re
+    import yaml
+    root = d.HERE.parent
+    kernel = set(re.findall(r'"([A-Z]+)"', re.search(r"RESERVED_WORDS = Set\.of\(([^;]+)\);", (root / "kernel/drishti-module-runtime/src/main/java/com/ash/"
+                 "drishtiplatform/framework/module/runtime/KernelFacts.java").read_text(encoding="utf-8")).group(1)))
+    words: dict[str, set] = {}
+    for f in (root / "modules").glob("*/packs/*/pack.yaml"):
+        words.setdefault(f.parts[-4], set()).update((yaml.safe_load(f.read_text(encoding="utf-8")) or {}).get("mnemonics") or {})
+    everyone = set().union(*words.values())
+    economist = yaml.safe_load((root / "config/homes/external_data/economist.measures.yaml").read_text(encoding="utf-8"))
+    listed = [m["mnemonic"] for m in economist["mnemonics"]]
+    assert listed[:3] == ["FCST", "MACRO", "LABR"] and not {"WEO", "FRED", "ECO"} & set(listed)
+    assert {"FCST", "MACRO", "LABR", "ECON"} <= words["external_data"], "the Economist's first three are the external_data module's own words"
+    for f in (root / "config/homes").glob("*/*.measures.yaml"):
+        for m in (yaml.safe_load(f.read_text(encoding="utf-8")) or {}).get("mnemonics") or []:
+            assert m["mnemonic"] in everyone | kernel, f"{f.relative_to(root)} names {m['mnemonic']}: no pack of a module and no kernel page word has it"
 
 
 # --- test tags (tools/test_tags.py) ---

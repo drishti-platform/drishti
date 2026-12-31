@@ -59,8 +59,8 @@ async def landing(request: Request):
     if me is not None:                                                  # the hosted modules' cards (plugin.yaml home: cards:), while shown here
         from core.menus import hosted_shown
         parts = request.app.state.module_parts
-        cards += [{"title": str(c["title"]), "cmd": str(c.get("cmd") or c["title"]), "href": parts.href(c), "icon": str(c.get("icon") or "puzzle"),
-                   "module": c["module"]} for c in parts.cards(ed.name if ed.lens else None) if hosted_shown(request, c["module"])]
+        cards += [{"title": str(c["title"]), "cmd": str(c.get("cmd") or c["title"]), "href": parts.href(c), "why": parts.why_not(c),
+                   "icon": str(c.get("icon") or "puzzle"), "module": c["module"]} for c in parts.cards(ed.name if ed.lens else None) if hosted_shown(request, c["module"])]
     if me is not None and ed.active and (landing := await edition_routes.landing_for(request, ed)) is not None:
         return await edition_routes.render_landing(request, ed, landing, cards)        # the edition's landing
     if me is not None and request.query_params.get("home") != "none" and request.query_params.get("landing") != "today":

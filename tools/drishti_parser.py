@@ -212,7 +212,7 @@ def build_parser(h) -> argparse.ArgumentParser:
     pp.add_argument("--json", action="store_true", help="the verdict as JSON")
 
     # module -----------------------------------------------------------------------------------------------
-    mg = group("module", "Modules: pack a folder into a reproducible .dmod, verify a package and run the conformance checks C1-C18, inspect one; run one module alone (the server jar's own packer and verifier)")
+    mg = group("module", "Modules: pack a folder into a reproducible .dmod, verify a package and run the conformance checks C1-C19, inspect one; run one module alone (the server jar's own packer and verifier)")
     mp = add(mg, "pack", h.cmd_module, "module pack: a module folder (module.yaml at its root) -> <out>/<id>-<version>.dmod, the same bytes on every run, plus its .sha256; "
              "the one packer, inside the server jar in <Drishti folder>/lib", [],
              "examples:\n  drishti.py module pack modules/trading\n  drishti.py module pack build/greet --jar build/libs/greet.jar --out dist\n"
@@ -224,8 +224,8 @@ def build_parser(h) -> argparse.ArgumentParser:
     mp.add_argument("--out", type=pathlib.Path, help="the folder the .dmod is written to (default: <module>/target/dmod)")
     mp.add_argument("--kernel-build", help="the kernel build to stamp in a first-party module (default: the build of the server jar that packs)")
     mp.add_argument("--kernel-jar", type=pathlib.Path, help="the server jar whose build is stamped (instead of --kernel-build)")
-    for name, what in (("verify", "the package rules and API ranges of a .dmod (or --manifest-only for a folder); --conformance adds the checks C1-C18; exit 1 when one fails"),
-                       ("check", "module verify --conformance: the conformance checks C1-C18 on a .dmod"),
+    for name, what in (("verify", "the package rules and API ranges of a .dmod (or --manifest-only for a folder); --conformance adds the checks C1-C19; exit 1 when one fails"),
+                       ("check", "module verify --conformance: the conformance checks C1-C19 on a .dmod"),
                        ("inspect", "what a .dmod or a module folder is and holds; the hash list's verdict"),
                        ("kit", "the engine kit on the module's Python engines (engines.python): every case, the laws, one certificate an engine"),
                        ("visual", "add a visual kind (an Elements extension) to a module folder")):
@@ -246,7 +246,7 @@ def build_parser(h) -> argparse.ArgumentParser:
             mp.add_argument("--first-party", help="the first-party list to verify against (default: the server jar's own)")
             mp.add_argument("--kernel-build", help="the kernel build to check against (default: the server jar's own)")
         if name == "verify":
-            mp.add_argument("--conformance", action="store_true", help="also run the conformance checks C1-C18")
+            mp.add_argument("--conformance", action="store_true", help="also run the conformance checks C1-C19")
             mp.add_argument("--manifest-only", action="store_true", help="a folder: only its manifest, against --id and --version")
             mp.add_argument("--id", dest="module_id", help="with --manifest-only: the project's module id")
             mp.add_argument("--version", dest="module_version", help="with --manifest-only: the project's version")

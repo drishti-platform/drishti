@@ -490,6 +490,21 @@ def test_a_module_proves_each_kind_it_declares_and_nothing_is_inferred_for_it(tm
     assert doctor.proof_check(get, {"kind": "x"}, "m", "st", {}, {})["level"] == "fail"
 
 
+def test_a_proofs_expected_rows_are_compared_and_too_few_is_a_failure():
+    def get(path):
+        if path.startswith("/api/v1/search"):
+            return 200, {"rows": [{"id": "T1"}, {"id": "T2"}]}
+        if path.endswith("/count") or "/count?" in path:
+            return 200, {"total": 3}
+        return 200, {"dates": ["2026-12-30"], "columns": [{"name": "id"}]}
+    assert doctor.proof_check(get, {"kind": "trade", "query": "search TRD", "expect": {"rows": 2}}, "m", "st", {}, {})["level"] == "ok"
+    short = doctor.proof_check(get, {"kind": "trade", "query": "search TRD", "expect": {"rows": 5}}, "m", "st", {}, {})
+    assert short["level"] == "fail" and "expects at least 5" in short["detail"]
+    assert doctor.proof_check(get, {"kind": "pv", "data": True, "expect": {"rows": 4}}, "m", "st", {}, {})["level"] == "fail"
+    assert doctor.proof_check(get, {"kind": "pv", "data": True, "expect": {"rows": 3}}, "m", "st", {}, {})["level"] == "ok"
+    assert doctor.expected_rows({"expect": {"rows": True}}) == 0 and doctor.expected_rows({}) == 0
+
+
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']

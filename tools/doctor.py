@@ -577,10 +577,23 @@ def proof_check(get, proof: dict, module: str, status: str, served: dict, off: d
         return _a("skip", f"proof {kind}", f"no record asked: its connector {served[kind]} ({off[served[kind]]}) of the module {module}")
     query = str(proof.get("query") or "")
     if query.lower().startswith("search "):
-        return _kind(search_check(get, query.split(None, 1)[1], kind, module, status))
-    if proof.get("data") or query.lower() == "data":
-        return _kind(data_check(get, "DATA", kind, module, status))
-    return _a("fail", f"proof {kind}", f"the module {module}'s proof of {kind} names neither query: search <WORD>, data: true nor computed:", status)
+        got = search_check(get, query.split(None, 1)[1], kind, module, status)
+    elif proof.get("data") or query.lower() == "data":
+        got = data_check(get, "DATA", kind, module, status)
+    else:
+        return _a("fail", f"proof {kind}", f"the module {module}'s proof of {kind} names neither query: search <WORD>, data: true nor computed:", status)
+    want = expected_rows(proof)
+    if want and int(got.get("count") or 0) < want:                  # a declared figure the stack does not reach: a failure, never a warning
+        return _a("fail", got["name"], f"{got.get('count') or 0} row(s) of the module {module}'s kind {kind}; its proof expects at least {want}"
+                  f" (expect.rows): {got['detail']}", status)
+    return _kind(got)
+
+
+def expected_rows(proof: dict) -> int:
+    """The rows a proof expects at least (``expect: {rows: N}``), or 0 when it names none."""
+    e = proof.get("expect")
+    n = e.get("rows") if isinstance(e, dict) else None
+    return int(n) if isinstance(n, (int, float)) and not isinstance(n, bool) and n > 0 else 0
 
 
 def platform_checks(server: str, user: str, cmd, env=None, module_packs: dict | None = None, opener=None) -> list[dict]:
@@ -736,7 +749,7 @@ def search_check(get, word: str, kind: str, module: str, status: str) -> dict:
         code, found = get("/api/v1/search?q=" + urllib.parse.quote(word) + "&asOf=" + urllib.parse.quote(str(latest)))
         n = len(found.get("rows") or []) if code == 200 and isinstance(found, dict) else 0
     said = f" on its latest day {latest}" if latest else ""
-    return _a("ok" if n else "fail", f"{word} {kind}", f"{n} row(s){said}" if n else
+    return {"count": n} | _a("ok" if n else "fail", f"{word} {kind}", f"{n} row(s){said}" if n else
               f"no record of the module {module}'s kind {kind} (search {word}{said}: HTTP {code}, no row"
               + (f"; {found.get('matched')} listed, partial" if isinstance(found, dict) and found.get("partial") else "") + ")",
               "" if n else status)
@@ -758,7 +771,7 @@ def data_check(get, word: str, kind: str, module: str, status: str) -> dict:
     total = int(n.get("total") or 0) if code == 200 and isinstance(n, dict) and isinstance(n.get("total"), (int, float)) else 0
     on = f" on {dates[-1]}" if dates else ""
     if total:
-        return _a("ok", f"{word} {kind}", f"{total}{'' if n.get('complete', True) else '+'} record(s){on} (DATA)")
+        return {"count": total} | _a("ok", f"{word} {kind}", f"{total}{'' if n.get('complete', True) else '+'} record(s){on} (DATA)")
     return _a("fail", f"{word} {kind}", f"no record of the module {module}'s kind {kind} (DATA {kind}{on}: HTTP {code}, no record)", status)
 
 

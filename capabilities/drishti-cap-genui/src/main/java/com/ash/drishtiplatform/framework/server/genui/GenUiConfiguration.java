@@ -172,6 +172,16 @@ public class GenUiConfiguration {
             }
             return out;
         };
+        return actions(declared, visibility::moduleOpen, entitlements, edits, fields, audit, dates::current);
+    }
+
+    /**
+     * The actions over {@code declared}: the one wiring of their rights (edit power, the kind, the form's roles, masks, the module) and of the
+     * write-back front door every action goes through, as the person.
+     */
+    public static GenUiActions actions(java.util.function.Supplier<List<GenUiActions.Declared>> declared,
+            java.util.function.BiPredicate<Principal, String> moduleOpen, Entitlements entitlements, com.ash.drishtiplatform.framework.server.edit.EditService edits,
+            com.ash.drishtiplatform.framework.server.edit.EditableFields fields, GenUiAudit audit, java.util.function.Supplier<java.time.LocalDate> today) {
         GenUiActions.Rights rights = new GenUiActions.Rights() {
             @Override
             public boolean editingOn() {
@@ -200,7 +210,7 @@ public class GenUiConfiguration {
 
             @Override
             public boolean moduleOpen(Principal p, String module) {
-                return visibility.moduleOpen(p, module);
+                return moduleOpen.test(p, module);
             }
         };
         GenUiActions.FrontDoor door = new GenUiActions.FrontDoor() {
@@ -219,7 +229,7 @@ public class GenUiConfiguration {
                 return edits.submit(p, body);
             }
         };
-        return new GenUiActions(declared, rights, door, audit, dates::current);
+        return new GenUiActions(declared, rights, door, audit, today);
     }
 
     /**

@@ -535,8 +535,8 @@ POST /api/v1/engines/{id}/output	test	PrincipalAccessModuleRowsTest.theRolesRule
 POST /api/v1/events/ticket	none	a ticket for the Drishti Events server: it names the person and the instance, never a record
 POST /api/v1/explain	module	the parts of a number come from the module or the pivot that computed it, asked as the person
 POST /api/v1/forms/check	none	checks the values in the request
-POST /api/v1/genui/actions/{id}	test	RecordExitsTest.whatARowRuleAMaskOrAClosedKindHidesLeavesByNoWay: the write-back front door's own check and submit as the person (EditService.changes and submit), the ways "a change's preview" and "a change"
-POST /api/v1/genui/actions/{id}/dry-run	test	RecordExitsTest.whatARowRuleAMaskOrAClosedKindHidesLeavesByNoWay: the write-back front door's own check and submit as the person (EditService.changes and submit), the ways "a change's preview" and "a change"
+POST /api/v1/genui/actions/{id}	test	GenUiActionsFrontDoorTest.aPersonWithARowRuleOnTheKindIsRefusedTheSameForAHiddenAndAShownRecordAndNothingIsSent: the write-back front door's own check and submit as the person (EditService.changes and submit); a row rule on the kind refuses a hidden and a shown record in the same words and nothing is sent
+POST /api/v1/genui/actions/{id}/dry-run	test	GenUiActionsFrontDoorTest.aPersonWithARowRuleOnTheKindIsRefusedTheSameForAHiddenAndAShownRecordAndNothingIsSent: the write-back front door's own check and submit as the person (EditService.changes and submit); a row rule on the kind refuses a hidden and a shown record in the same words and nothing is sent
 POST /api/v1/genui/apps	none	an application's source text, lock and review state: no record; its pages are drawn as the person who opens them
 POST /api/v1/genui/apps/check	none	checks the text of an application folder: problems, names and hashes, no row
 POST /api/v1/genui/apps/{app}/retire	none	an application's source text, lock and review state: no record; its pages are drawn as the person who opens them
@@ -553,9 +553,9 @@ POST /api/v1/genui/check	none	checks the text of a board
 POST /api/v1/genui/drive/{app}/versions/{version}/actions/{action}	none	a driven session: the files, the scenarios and synthetic rows made from the data contracts' samples, never a lake record; writes are dry runs of the contract and form checks only
 POST /api/v1/genui/fragments/search	none	the library's parts
 POST /api/v1/genui/promotions/{id}/decline	none	promotion requests and promoted applications: names, versions and words, no record
-POST /api/v1/genui/sandbox/bridge	test	RecordExitsTest.whatARowRuleAMaskOrAClosedKindHidesLeavesByNoWay: a code panel reads a catalogue table as the person (TablesService.read), whose own rules decide its rows (section 19.10), as the way "SQL over a table" shows; its requests are only confirmations
+POST /api/v1/genui/sandbox/bridge	test	GenUiSandboxBridgeRulesTest.eachPersonReadsTheirOwnRowsAndTotalAsTheCorePanelDrawsThem: a code panel reads a catalogue table as the person (TablesService.read through the data port), whose own rules, masks and hidden columns decide its rows and total, as the Core panel draws them; its requests are only confirmations
 POST /api/v1/genui/sandbox/bundles	none	stores a checked script for a code panel: no record
-POST /api/v1/genui/sandbox/confirm	test	RecordExitsTest.whatARowRuleAMaskOrAClosedKindHidesLeavesByNoWay: the write-back front door's own check and submit as the person (EditService.changes and submit), the ways "a change's preview" and "a change"
+POST /api/v1/genui/sandbox/confirm	test	GenUiSandboxBridgeRulesTest.aRowRuleOnTheActionsKindRefusesTheRequestAndTheConfirmAlikeForAHiddenAndAShownRecord: the confirmed action goes through the write-back front door as the person at the confirm; a row rule on the kind refuses a hidden and a shown record alike
 POST /api/v1/genui/sandbox/mount	none	the frame address, the panel's declaration and the host limits: no record
 POST /api/v1/genui/streams	none	answers problems and the stream's state, never an op; the panels are drawn as the person
 POST /api/v1/genui/streams/{id}/end	none	answers problems and the stream's state, never an op; the panels are drawn as the person

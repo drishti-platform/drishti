@@ -23,7 +23,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.ash.drishtiplatform.api.kernel.preview.ActionContract;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.identity.AccessLog;
-import com.ash.drishtiplatform.framework.server.edit.Change;
 import com.ash.drishtiplatform.framework.server.edit.EditService;
 import com.ash.drishtiplatform.framework.server.edit.EditableFields;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
@@ -58,7 +57,9 @@ import org.springframework.test.web.servlet.MockMvc;
         "drishti.security.roles.planner.kinds[0]=*", "drishti.security.roles.planner.raw=true", "drishti.security.roles.planner.edit=true",
         "drishti.security.roles.checker.kinds[0]=*", "drishti.security.roles.checker.raw=true", "drishti.security.roles.checker.approve=true",
         "drishti.security.roles.checker.edit=true",
-        "drishti.security.roles.reader.kinds[0]=*", "drishti.security.roles.reader.raw=false"})
+        "drishti.security.roles.reader.kinds[0]=*", "drishti.security.roles.reader.raw=false",
+        "drishti.security.roles.ruled-planner.kinds[0]=*", "drishti.security.roles.ruled-planner.raw=true", "drishti.security.roles.ruled-planner.edit=true",
+        "drishti.security.roles.ruled-planner.rows.task=VENDOR = 'VND-ACME'"})
 @AutoConfigureMockMvc
 class GenUiActionsFrontDoorTest {
 
@@ -74,23 +75,10 @@ class GenUiActionsFrontDoorTest {
 
     GenUiActions actions() {
         ActionContract reestimate = ActionContract.listOf(List.of(Map.of("id", "task.re-estimate", "title", "Re-estimate a task", "kind", "task",
-                "form", "project-desk#trades", "input", List.of("estimate"), "requires", List.of("planner"), "confirm", "Change the task's estimate",
+                "form", "project-desk#trades", "input", List.of("estimate"), "requires", List.of("planner", "ruled-planner"), "confirm", "Change the task's estimate",
                 "approval", "one")), "workplan test").get(0);
-        GenUiActions.Rights rights = new GenUiActions.Rights() {
-            @Override public boolean editingOn() { return edits.settings().enabled(); }
-            @Override public boolean mayEdit(Principal p) { return entitlements.mayEdit(p); }
-            @Override public boolean mayOpenKind(Principal p, String kind) { return entitlements.mayOpenKind(p, kind); }
-            @Override public List<String> formRoles(Principal p) { return entitlements.formRoles(p); }
-            @Override public boolean masked(Principal p, String field) { return entitlements.masked(p, field); }
-            @Override public boolean moduleOpen(Principal p, String module) { return true; }
-        };
-        GenUiActions.FrontDoor door = new GenUiActions.FrontDoor() {
-            @Override public Map<String, EditableFields.Rule> form(String sutra, String panel) { return fields.ofForm(sutra, panel); }
-            @Override public List<Change> check(Principal p, JsonNode body) { return edits.changes(p, body); }
-            @Override public List<Map<String, Object>> submit(Principal p, JsonNode body) { return edits.submit(p, body); }
-        };
-        return new GenUiActions(() -> List.of(new GenUiActions.Declared("workplan", reestimate)), rights, door,
-                new GenUiAudit(events::add, events::add, Instant::now), LocalDate::now);
+        return GenUiConfiguration.actions(() -> List.of(new GenUiActions.Declared("workplan", reestimate)), (p, module) -> true, entitlements, edits, fields,
+                new GenUiAudit(events::add, events::add, Instant::now), LocalDate::now);       // the server's own wiring; the test pack is no module
     }
 
     private JsonNode call(String method, String url, String user, String role, Object body, int expect) throws Exception {
@@ -166,5 +154,42 @@ class GenUiActionsFrontDoorTest {
         assertThat(state).isEqualTo("applied");
         assertThat(events).extracting(AccessLog.Event::action).contains("genui.action.dry-run", "genui.action.submit");
         assertThat(events).allSatisfy(e -> assertThat(e.detail()).doesNotContain(String.valueOf(was + 500)));
+    }
+
+    /** A task the row rule of {@code ruled-planner} hides (its vendor is not VND-ACME), and one it shows. */
+    static final String HIDDEN = "TSK-1002";
+    static final String SHOWN = "TSK-1005";
+
+    /**
+     * A person with a row rule on the action's kind: the dry run and the submit refuse a record the rule hides and one it shows in the same words,
+     * name no change, and nothing reaches the changes. The front door never applies a row rule to a write, so it refuses the kind for them.
+     */
+    @Test
+    void aPersonWithARowRuleOnTheKindIsRefusedTheSameForAHiddenAndAShownRecordAndNothingIsSent() throws Exception {
+        GenUiActions actions = actions();
+        Principal rob = new Principal("rob", List.of("ruled-planner"));
+        assertThat(actions.describe(rob)).extracting(m -> m.get("id")).as("offered: the kind is open to them").containsExactly("task.re-estimate");
+        Map<String, Object> hiddenDry = actions.dryRun(rob, "task.re-estimate", call(HIDDEN));
+        Map<String, Object> shownDry = actions.dryRun(rob, "task.re-estimate", call(SHOWN));
+        Map<String, Object> missingDry = actions.dryRun(rob, "task.re-estimate", call("TSK-9999"));
+        assertThat(hiddenDry).containsEntry("ok", false).containsEntry("changes", List.of());
+        assertThat(shownDry).containsEntry("ok", false).containsEntry("changes", List.of());
+        assertThat(hiddenDry.get("problems")).as("the same words for a hidden record, a shown one and none").isEqualTo(shownDry.get("problems"))
+                .isEqualTo(missingDry.get("problems"));
+        Map<String, Object> hiddenSent = actions.submit(rob, "task.re-estimate", call(HIDDEN));
+        Map<String, Object> shownSent = actions.submit(rob, "task.re-estimate", call(SHOWN));
+        assertThat(hiddenSent.get("changes")).isEqualTo(List.of());
+        assertThat(shownSent.get("changes")).isEqualTo(List.of());
+        JsonNode hiddenAnswer = JSON.valueToTree(hiddenSent.get("answer"));
+        JsonNode shownAnswer = JSON.valueToTree(shownSent.get("answer"));
+        assertThat(hiddenAnswer.path("outcome").asText()).isEqualTo("refused");
+        assertThat(hiddenAnswer).isEqualTo(shownAnswer);
+        assertThat(hiddenAnswer.toString()).doesNotContain("12500").doesNotContain("12,500");
+        JsonNode changes = call("GET", "/api/v1/changes", "kim", "checker", null, 200).path("changes");
+        assertThat(changes.toString()).as("nothing of theirs reached the changes").doesNotContain("\"rob\"").doesNotContain("21000");
+    }
+
+    private static JsonNode call(String entity) {
+        return JSON.valueToTree(Map.of("entity", entity, "input", Map.of("estimate", 21_000), "reason", "re-scoped"));
     }
 }

@@ -57,7 +57,6 @@ public final class GenUiPromotion {
     public static final String EXPORTED = "exported";
     public static final String DECLINED = "declined";
 
-    private static final Pattern MODULE = Pattern.compile("[a-z][a-z0-9_-]{0,63}");
     private static final Pattern BUNDLE_NAME = Pattern.compile("sha256:([0-9a-f]{64})");
     private static final com.fasterxml.jackson.databind.ObjectWriter JSON = GenUiAppFolder.LF_JSON;
 
@@ -109,8 +108,8 @@ public final class GenUiPromotion {
     public Request request(Principal who, String app, String version, String module, String note) {
         GenUiApps.Version v = approvedVersion(who, app, version);
         String m = module == null ? "" : module.strip();
-        if (!MODULE.matcher(m).matches()) {
-            throw new GenUiException(400, "DRS-400", "name the module the application goes into (module: lower-case id)");
+        if (!com.ash.drishtiplatform.framework.module.runtime.ModuleIds.isValid(m)) {
+            throw new GenUiException(400, "DRS-400", "name the module the application goes into (module: " + com.ash.drishtiplatform.framework.module.runtime.ModuleIds.MESSAGE + ")");
         }
         String words = note == null ? "" : note.strip();
         if (words.length() > 400) {

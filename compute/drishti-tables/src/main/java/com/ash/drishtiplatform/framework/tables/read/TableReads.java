@@ -128,7 +128,7 @@ public final class TableReads implements ModelAnswers.Rows {
                 .orElseThrow(() -> new ModelAnswers.Refused(TableCodes.REFERENCE, "no virtual table '" + name + "'"));
         Resolved r = resolve(t);
         LocalDate day = day(r, date);
-        TableAccess access = TableAccess.of(t, who, !rules, rules ? catalogue.rootKind(t) : null);
+        TableAccess access = TableAccess.of(t, who, !rules, rules && r.root() != null && r.root().form() == TableDef.Source.Form.KIND ? r.root().kind() : null);
         if (access.none()) {
             throw new ModelAnswers.Refused(TableCodes.READ, "you may not read " + t.name() + ": none of its rules is for your roles");
         }

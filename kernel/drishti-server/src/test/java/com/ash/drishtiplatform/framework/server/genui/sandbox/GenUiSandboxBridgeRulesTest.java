@@ -430,6 +430,22 @@ class GenUiSandboxBridgeRulesTest {
         assertThat(pivoted).containsAll(vendors.keySet());
     }
 
+    @Test
+    void aRoleThatGainsARowRuleWhileTheServerRunsReopensARuleLessTableClosed() {
+        // the same person, roles and attributes; only their role's row rule on the kind comes at runtime (as with a pack's roles reloaded)
+        com.ash.drishtiplatform.framework.engine.ViewerContext free = entitlements.viewer(new Principal("eve", List.of("all")));
+        com.ash.drishtiplatform.framework.engine.ViewerContext gained = new com.ash.drishtiplatform.framework.engine.ViewerContext(free.user(), free.roles(),
+                free.attributes(), free.raw(), free.redact(), k -> !"task".equals(k) && free.mayOpen(k), free.mayView(), free.refusal()).limited("task"::equals);
+        String before = tables.version(free, "plan.t2", null);
+        String after = tables.version(gained, "plan.t2", null);
+        if (before != null) {
+            assertThat(after).as("the pivot's kept table is keyed by the decision: a reopened pivot does not reuse the open one").isNotEqualTo(before);
+        }
+        assertThat(tables.read(tables.reads(free), free, "plan.t2", null, null, null).rows()).isNotEmpty();
+        assertThat(tables.read(tables.reads(gained), gained, "plan.t2", null, null, null).rows()).as("reopened after the rule came: no rows").isEmpty();
+        assertThat(tables.read(tables.reads(gained), gained, "plan.t3", null, null, null).rows()).as("the open table stays open").isNotEmpty();
+    }
+
     /** The TASK values of a pivot over the table, grouped by TASK. */
     Set<String> pivot(String bearer, String table) throws Exception {
         HttpResponse<String> r = send(HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/v1/pivot/query")).header("Authorization", bearer)

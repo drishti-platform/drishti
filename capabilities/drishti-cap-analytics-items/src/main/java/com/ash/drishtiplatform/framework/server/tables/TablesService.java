@@ -368,7 +368,8 @@ public final class TablesService {
         TableScope scope = c.scopeOf(name);
         String mine = scope.isPersonal() ? "|" + personal.stamp(scope.owner()) : "";
         return scope.key() + mine + "|" + l.stamp() + "|" + name + "|" + day + "|" + dv.get() + "|" + who.user() + "|" + new java.util.TreeSet<>(who.roles()) + "|"
-                + who.attributes() + "|" + who.raw() + "|" + enforce.getAsBoolean();
+                + who.attributes() + "|" + who.raw() + "|" + enforce.getAsBoolean()
+                + "|" + who.mayOpen(kind) + "|" + who.mayOpenKind(kind);                 // a row rule gained or lost at runtime: a rule-less table opens or closes (section 19.10)
     }
 
     /** Reads {@code table} for {@code p} through {@code reads}; the layer's refusals become the server's codes. */

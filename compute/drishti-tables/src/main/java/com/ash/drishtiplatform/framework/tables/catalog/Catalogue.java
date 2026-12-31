@@ -193,14 +193,15 @@ public final class Catalogue {
      * (an own column of the same name replaces the base's). A table over anything else is itself.
      */
     public Optional<TableDef> effective(TableName.Ref ref) {
-        return table(ref).map(t -> effective(t, 0));
+        return table(ref).map(t -> effective(t, new java.util.HashSet<>()));
     }
 
-    private TableDef effective(TableDef t, int depth) {
-        if (t.from() == null || t.from().form() != TableDef.Source.Form.TABLE || depth > 10) {
+    /** {@code seen}: the tables already on the way down; a table that comes back (a cycle, reported by {@link #check}) stops the walk, never a depth. */
+    private TableDef effective(TableDef t, Set<String> seen) {
+        if (t.from() == null || t.from().form() != TableDef.Source.Form.TABLE || !seen.add(t.name())) {
             return t;
         }
-        Optional<TableDef> base = table(t.from().table()).map(b -> effective(b, depth + 1));
+        Optional<TableDef> base = table(t.from().table()).map(b -> effective(b, seen));
         if (base.isEmpty()) {
             return t;
         }
@@ -404,7 +405,8 @@ public final class Catalogue {
      */
     public String rootKind(TableDef t) {
         TableDef at = t;
-        for (int depth = 0; at != null && depth < 10; depth++) {
+        Set<String> seen = new java.util.HashSet<>();
+        while (at != null && seen.add(at.name())) {                     // however deep; a cycle (reported by check) has no kind
             if (at.from() == null) {
                 return null;
             }
@@ -433,7 +435,7 @@ public final class Catalogue {
             out.addAll(e.readProblems());
             if (e.table() != null) {
                 String folder = e.source().contains("/") && !e.source().startsWith("item:") ? e.source().substring(0, e.source().indexOf('/')) : null;
-                TableDef eff = effective(e.table(), 0);
+                TableDef eff = effective(e.table(), new java.util.HashSet<>());
                 tc.check(eff, folder).forEach(p -> out.add(p.in(e.source())));
                 String kind = TableName.isPersonal(eff.name()) ? null : rootKind(eff);
                 if (eff.rules().isEmpty() && !eff.rowsOpen() && kind != null) {

@@ -383,6 +383,7 @@ class FeedRun:
             self.state = {}
         self.state.setdefault("datasets", {})
         self._writers: dict[tuple[str, str], _Writer] = {}
+        self.skipped: list[tuple[str, str]] = []   # (what, why): items of a list that could not be fetched, the others loaded
         self.files: list[dict] = []           # after finish(): one entry per file written
         self.dates: list[str] = []
 

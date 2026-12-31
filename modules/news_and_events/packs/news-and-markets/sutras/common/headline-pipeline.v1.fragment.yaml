@@ -22,7 +22,7 @@ params: { id: pipeline, title: How the headlines were chosen, rows: $.PIPELINE, 
 doc:
   summary: "How the headlines were chosen: each relevance step with what it kept and dropped."
   description: >-
-    The news connector's pipeline one row a step (fetched, relevance, duplicates): the step and how many headlines it
+    The headlines' pipeline one row a step (fetched, relevance, duplicates): the step and how many headlines it
     kept and dropped, so a reader sees why a page has the headlines it has. It reads PIPELINE rows (STEP, KEPT, DROPPED).
   params:
     id: { type: id, default: pipeline, meaning: "The panel id, unique on the screen" }

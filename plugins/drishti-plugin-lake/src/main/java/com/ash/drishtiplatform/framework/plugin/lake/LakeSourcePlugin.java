@@ -57,7 +57,7 @@ import java.util.concurrent.TimeUnit;
  * <p>Settings: {@code root} (from the lake file, {@code lake: <name>}; a connector naming neither is refused; or {@code lake: <name>}, resolved through its lake file), {@code domain} (a sub-folder, e.g. {@code finance}),
  * {@code kinds} (comma list; default: every table found), {@code mode.<kind>} ({@code snapshot}|{@code effective}),
  * {@code lookback-days} (10), {@code id-column} ({@code id}), {@code doc-column} ({@code doc}), {@code date-column}
- * ({@code business_date}), {@code refresh-seconds} (10: how often a table's latest version is checked), {@code warm-dates}
+ * ({@code business_date}), {@code refresh-seconds} (10: how often a table's latest version is checked), {@code may-be-empty} (false: a store over what a feed loads is healthy while its folder is not there), {@code warm-dates}
  * (3: after start, in the background, each table's newest dates have their id maps and a first document read, so the
  * first read of a recent past date is not the slow one; 0 turns it off),
  * {@code cache-mb} (512: whole partitions of small tables kept in memory, by size), {@code source-name} ({@code delta}),
@@ -166,6 +166,10 @@ public class LakeSourcePlugin implements SourcePlugin, com.ash.drishtiplatform.f
     LakeReader lake;
     String lakeName = "";
     String domain = "";
+    /** The lake root as given (empty: none). */
+    String root = "";
+    /** A store over what a feed loads: until it has loaded, its folder is not there, which is no fault ({@link LakeStatus#nothingLoadedYet}). */
+    boolean mayBeEmpty;
     /** The kinds whose ids the last reindex could not list: searches say so (the reads' own problems are the lake reader's). */
     final LakeReads.Listings listings = new LakeReads.Listings();
 
@@ -234,7 +238,8 @@ public class LakeSourcePlugin implements SourcePlugin, com.ash.drishtiplatform.f
         com.ash.drishtiplatform.framework.common.support.IdMapFolder.idleRelease(sourceName, ctx.setting("id-map-disk.idle-release", "30m"));   // under 5m fails the start too
         this.lookbackDays = Integer.parseInt(ctx.setting("lookback-days", "10"));
         // local disk, object storage or memory, read through Drishti Lake: the rest of the connector does not know which
-        String root = ctx.setting("root", "");                 // from the lake file (ConnectorLake): nothing here guesses a folder
+        this.root = ctx.setting("root", "");                   // from the lake file (ConnectorLake): nothing here guesses a folder
+        this.mayBeEmpty = Boolean.parseBoolean(ctx.setting("may-be-empty", "false"));
         LakeStores.requireAddress(format, sourceName, ctx);
         this.lakeName = ctx.setting("lake-name", "");
         this.domain = ctx.setting("domain", "");

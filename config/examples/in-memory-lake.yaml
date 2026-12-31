@@ -18,8 +18,8 @@
 # section 6), and restart. The store holds at most max-mb of memory off the heap; the start scripts add the stores' caps to
 # -XX:MaxDirectMemorySize. The jobs here fill the
 # tables from the committed snapshot and the pack's samples (the demo); a site points source at its feed instead: a url (a vendor's REST
-# feed answering JSON Lines), a connector and kind, or the news connector by ids (source: { connector: news, kind: news, ids-from:
-# listed-company.NEWS_ID }). Switching back: remove the block and the connector file; the pack's own connector reads the disk lake again.
+# feed answering JSON Lines), a connector and kind, or a connector that answers id by id (source: { connector: pricing-api, kind: quote, ids-from:
+# listed-company.QUOTE_ID }). Switching back: remove the block and the connector file; the pack's own connector reads the disk lake again.
 drishti:
   lake:
     memory:

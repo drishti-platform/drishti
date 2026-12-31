@@ -296,9 +296,9 @@ drishti:
   offline:
     # Offline mode, for a machine with no internet (a demonstration laptop): connectors of the plugins below, whose data comes from public
     # web services, never start, whatever their files say; Admin -> Connectors shows them "off (offline mode)", and their kinds are served
-    # by the other connectors that hold them (news-and-markets: news-store, built from the captured snapshot by `drishti.py lake demo`).
+    # by the other connectors that hold them (a store built from a snapshot by `drishti.py lake demo`).
     enabled: ${DRISHTI_OFFLINE:false}
-    plugins: news,yfinance,feed      # the public-data feed plugin too (US Treasury, ECB, NY Fed, FRED: market_data pack)
+    plugins: feed                    # the public-data feed plugin (US Treasury, ECB, NY Fed, FRED: market_data pack)
   net:
     # Drishti*net (docs/guides/OPERATIONS_GUIDE.md): several servers as one. OFF unless <dir>/node.yaml says enabled: true; without the folder
     # this server is a single server exactly as before. Everything else (this node, its seed peers, gossip timings, routing,

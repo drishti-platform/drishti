@@ -20,17 +20,17 @@ pack: us-equities
 version: '1.0'
 class: fundamental
 status: active
-title: Price history (live, internal use only)
-description: 'A company''s quote and a year of daily prices, read live by the us-equities-prices connector: off as shipped, internal use only.'
-source: 'public data: Yahoo Finance (us-equities-prices connector, yfinance plugin)'
-grain: One row per price history (live, internal use only), keyed by a key to be confirmed.
+title: Price history (internal use only)
+description: 'A company''s quote and a year of daily prices, loaded by the yahoo-prices feed: off as shipped, internal use only.'
+source: 'public data: Yahoo Finance, pulled by the yahoo-prices feed (config/feeds/yahoo-prices.yaml, tools/loaders/external/)'
+grain: One row per price history (internal use only), keyed by a key to be confirmed.
 key: []
 id-pattern:
 - ^PX-
 dated-by: snapshot
 cadence:
-  frequency: intraday
-  due: on demand, when the connector is on
+  frequency: daily
+  due: the yahoo-prices feed's schedule when a site turns it on (off as shipped)
 binding-hint: {}
 fields:
 - name: AS_OF
@@ -88,11 +88,10 @@ fields:
 links: []
 validation: []
 notes:
-- 'ANALYTICS is computed by the yfinance plugin from the history it has just read (PriceAnalytics, docs/guides/rupaka/README.md, section
-  17): nothing is stored, and the figures are internal use only like the prices; the connector is off as shipped.'
+- 'ANALYTICS is computed by the yahoo-prices feed from the history it has just read (tools/loaders/news/quotes.py, docs/guides/rupaka/README.md,
+  section 17): the figures are internal use only like the prices; the feed and its store are off as shipped.'
 review:
 - 'no key could be read from the test data, the catalogue or the layout: name the business key.'
-- 'read live through the yfinance connector when it is on: confirm the cadence (intraday, on demand).'
 - 'no samples or test data ship for this kind: the fields are those its Sutras show (and its declared result); state every field''s type and presence.'
 nested:
   ANALYTICS:

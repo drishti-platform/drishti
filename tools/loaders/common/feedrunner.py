@@ -155,6 +155,7 @@ def run_feed(spec: FB.FeedSpec, o: RunOptions, log=print, root: Path | None = No
         with FB.Lock(run.folder):
             if o.snapshot:
                 rc = feed.snapshot(run)
+                _skipped(entry, run)
                 entry.update(status="ok" if rc == 0 else "failed", exit=FB.OK if rc == 0 else FB.FAILED, snapshot=True,
                              load={"route": "none", "status": "ok", "rows": 0})
                 if rc != 0:
@@ -171,6 +172,8 @@ def run_feed(spec: FB.FeedSpec, o: RunOptions, log=print, root: Path | None = No
                 if not run.http.failed:
                     raise
                 why = f" ({e})"
+            finally:
+                _skipped(entry, run)
             failed = list(run.http.failed)
             if failed:
                 if why is None:
@@ -211,9 +214,20 @@ def run_feed(spec: FB.FeedSpec, o: RunOptions, log=print, root: Path | None = No
     return _done(entry, t0, ledger, log)
 
 
+def _skipped(entry: dict, run: FB.FeedRun) -> None:
+    if run.skipped:
+        entry["skipped"] = [f"{what}: {why}" for what, why in run.skipped]
+
+
 def _done(entry: dict, t0: float, ledger: Ledger, log, record: bool = True) -> tuple[int, dict]:
     entry["seconds"] = round(time.monotonic() - t0, 1)
     if record:
         ledger.append(entry)
+    if entry.get("skipped"):
+        n = len(entry["skipped"])
+        rest = " (the rest loaded)" if entry["status"] in ("ok", "partial") else ""
+        log(f"feed {entry['feed']}: {n} could not be fetched and {'was' if n == 1 else 'were'} skipped{rest}:")
+        for line in entry["skipped"]:
+            log(f"  {line}")
     log(log_line(entry))
     return entry["exit"], entry

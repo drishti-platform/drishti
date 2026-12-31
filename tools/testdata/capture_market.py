@@ -14,20 +14,19 @@
 
 """capture-market: capture a real snapshot of the news-and-markets pack's quotes and headlines, so the pack works with no internet.
 
-    python3 tools/drishti.py testdata capture-market                      start a scratch server, capture, write data/testdata
-    python3 tools/drishti.py testdata capture-market --server URL         use a server that already runs the live connectors
+    python3 tools/drishti.py testdata capture-market                      fetch, write data/testdata
     python3 tools/drishti.py testdata capture-market --only quote --dry-run
 
-Run it on a machine WITH internet. Every document is fetched through Drishti's own connectors (the yfinance and news plugins), so it has
-exactly the shape the pack's Sutras read (UPPER_SNAKE): by default the tool starts a scratch server (the built exec jar; ports and
-folders of its own under <data>/build/capture-market, removed at the end) with only the news-and-markets pack, the two live connectors
-on (quote history over --range, default 1y of daily bars) and the demo lake off, then GETs /api/v1/entities/{kind}/~/raw for:
+Run it on a machine WITH internet. Every document is worked out by the pack's two Python sources (tools/loaders/news/quotes.py and
+headlines.py), with the settings in the feed file (config/feeds/news-and-markets.yaml, options.news and options.quotes; quote
+history over --range, default 1y of daily bars), so it has
+exactly the shape the pack's Sutras read (UPPER_SNAKE). No server, no jar and no Java are needed. It fetches:
 
     quote   QUOTE-<ticker> of the twenty listed companies (and any QUOTE- id among the pack's console examples)
     news    NEWS-<name> and NEWS-<name>~all of the twenty companies and the fifteen topics (and the examples' NEWS- ids)
 
 Politely: at least --delay seconds (default 2) between calls; a call that fails (429 Too Many Requests, a 5xx, a timeout) is tried again
-after 5, 10, 20, 40 s. Each document is stamped as a snapshot (SNAPSHOT, SNAPSHOT_CAPTURED_AT, PROVENANCE.SNAPSHOT, and the quote's
+after 5, 10, 20, 40 s. Each document of a snapshot (not of a feed run) is stamped as one (SNAPSHOT, SNAPSHOT_CAPTURED_AT, PROVENANCE.SNAPSHOT, and the quote's
 AS_OF or the headlines' FETCHED_AT end in "(snapshot ...)"), then written, sorted by id, to
 
     data/testdata/news-and-markets/quote/quote.<UTC date>.jsonl.gz
@@ -36,8 +35,8 @@ AS_OF or the headlines' FETCHED_AT end in "(snapshot ...)"), then written, sorte
 (named by the load rules, <table>.<YYYY-MM-DD>: docs/guides/DATA_LAKE_GUIDE.md)
 
 (an older snapshot in those folders is replaced) and data/testdata/testdata.yaml lists them, so `drishti.py lake demo` builds the
-news/quote and news/news tables the pack's news-store connector serves when the live connectors are off or the server runs with
-DRISHTI_OFFLINE=true. The data belongs to its providers (Yahoo Finance, Google News and the publishers): shown for demonstration only.
+news/quote and news/news tables the pack's news-store connector serves. The data belongs to its providers (Yahoo Finance, Google News
+and the publishers): shown for demonstration only. At the end each source's health is said (up, or down and why).
 Exit: 0 every document captured, 2 some could not be (the rest written), 1 nothing captured.
 """
 from __future__ import annotations
@@ -48,14 +47,8 @@ import json
 import os
 import pathlib
 import re
-import shutil
-import socket
-import subprocess
 import sys
 import time
-import urllib.error
-import urllib.parse
-import urllib.request
 from datetime import datetime, timezone
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -63,14 +56,12 @@ ROOT = HERE.parents[1]
 if str(ROOT / "tools") not in sys.path:
     sys.path.insert(0, str(ROOT / "tools"))
 from resolved import pack_dir as _pack_dir  # noqa: E402  (where a pack is: the Java resolver's answer, tools/resolved.py)
-if str(ROOT / "tools") not in sys.path:
-    sys.path.append(str(ROOT / "tools"))
-from javacmd import JarError, java_cmd, server_jar  # noqa: E402
+NEWS_SOURCES = ROOT / "tools" / "loaders" / "news"          # quotes.py and headlines.py: the pack's two live sources
 PACK = "news-and-markets"
 CONNECTOR = "news-store"                     # the pack's Delta connector that serves the snapshot
-KINDS = {"quote": ("QUOTE_ID", "Yahoo Finance (yfinance connector)"), "news": ("NEWS_ID", "Google News (news connector)")}
-LIVE = {"quote": "yfinance", "news": "news"}
-FORBIDDEN = {18480, 17480, 5432, 9092, 5672, 61616, 6379, 2181, 28480}
+KINDS = {"quote": ("QUOTE_ID", "Yahoo Finance (quotes.py)"), "news": ("NEWS_ID", "Google News (headlines.py)")}
+FEEDS = ROOT / "config" / "feeds"                             # the feed files: news-and-markets.yaml holds the two sources' settings
+OPTION = {"quote": "quotes", "news": "news"}                 # kind -> the feed file's options block of its source
 PLACEHOLDER = re.compile(r"\$\{[A-Za-z0-9_.-]+:([^{}]*)\}")
 
 
@@ -126,102 +117,56 @@ def stamp(kind: str, doc: dict, captured: datetime) -> dict:
     return d
 
 
-# ---- the server --------------------------------------------------------------------------------------------------------------------------
-
-def listening(port: int) -> bool:
-    with socket.socket() as s:
-        s.settimeout(0.3)
-        return s.connect_ex(("127.0.0.1", port)) == 0
-
+# ---- the sources ---------------------------------------------------------------------------------------------------------------------
 
 def resolve(value):
-    """A pack template's value with its ${NAME:default} placeholders replaced by their defaults (innermost first)."""
+    """A setting's value with its ${NAME:default} placeholders replaced (innermost first): by the environment variable of
+    that name when it is set (DRISHTI_NEWS_URL, DRISHTI_YFINANCE_URL: a mirror), else by the default."""
     if not isinstance(value, str):
         return value
     prev = None
     while prev != value:
-        prev, value = value, PLACEHOLDER.sub(lambda m: m.group(1), value)
+        prev, value = value, PLACEHOLDER.sub(lambda m: os.environ.get(m.group(0)[2:].split(":", 1)[0]) or m.group(1), value)
     return value
 
 
-class ScratchServer:
-    """The built server jar with only the news-and-markets pack, its two live connectors on and the demo lake off, in a scratch folder."""
-
-    def __init__(self, a, pack_dir: pathlib.Path):
-        self.a, self.pack_dir = a, pack_dir
-        self.work = data_dir() / "build" / "capture-market"
-        self.proc = None
-        self.url = f"http://127.0.0.1:{a.port}"
-
-    def connector_files(self, folder: pathlib.Path) -> None:
-        import yaml
-        spec = yaml.safe_load((self.pack_dir / "pack.yaml").read_text(encoding="utf-8"))
-        folder.mkdir(parents=True, exist_ok=True)
-        for name in LIVE.values():
-            c = spec["connectors"][name]
-            settings = {k: resolve(v) for k, v in (c.get("settings") or {}).items()}
-            if name == "yfinance":
-                settings["range"] = self.a.range
-            settings["cache-ttl-seconds"] = 3600
-            body = {"plugin": c["plugin"], "enabled": True, "kinds": c.get("kinds") or [], "settings": settings}
-            (folder / f"{name}.yaml").write_text("# written by capture-market (scratch)\n" + yaml.safe_dump(body, sort_keys=False, allow_unicode=True),
-                                                 encoding="utf-8")
-
-    def start(self) -> str:
-        if self.a.port in FORBIDDEN or listening(self.a.port):
-            raise SystemExit(f"capture-market: port {self.a.port} is in use or reserved; pass --port")
-        java = shutil.which("java") if not os.environ.get("JAVA_HOME") else str(pathlib.Path(os.environ["JAVA_HOME"]) / "bin" / "java")
-        try:
-            jar = str(server_jar(self.a.jar))
-        except JarError as e:
-            raise SystemExit(f"capture-market: {e}; or pass --jar, or --server URL")
-        shutil.rmtree(self.work, ignore_errors=True)
-        self.connector_files(self.work / "connectors")
-        env = dict(os.environ, DRISHTI_PACKS=PACK, DRISHTI_PACKS_DIR=str(ROOT / "config" / "packs"), DRISHTI_DATA_DIR=str(self.work / "data"),
-                   DRISHTI_CONNECTORS_DIR=str(self.work / "connectors"), DRISHTI_DEMO_ENABLED="false", DRISHTI_LAKE_ENABLED="false",
-                   DRISHTI_OFFLINE="false", DRISHTI_SECURITY_ENABLED="false", DRISHTI_PORT=str(self.a.port))
-        log = (self.work / "server.log").open("ab")
-        self.proc = subprocess.Popen(java_cmd(java or "java", ["-Xmx768m", "-jar", jar, f"--server.port={self.a.port}"], cwd=self.work, env=env), cwd=self.work, env=env,
-                                     stdout=log, stderr=subprocess.STDOUT)
-        end = time.time() + 180
-        while time.time() < end:
-            if self.proc.poll() is not None:
-                raise SystemExit(f"capture-market: the scratch server stopped; see {self.work / 'server.log'}")
-            try:
-                with urllib.request.urlopen(self.url + "/actuator/health", timeout=2):
-                    return self.url
-            except urllib.error.HTTPError:
-                return self.url
-            except (urllib.error.URLError, OSError):
-                time.sleep(0.5)
-        raise SystemExit("capture-market: the scratch server did not come up in 180 s")
-
-    def stop(self) -> None:
-        if self.proc and self.proc.poll() is None:
-            self.proc.terminate()
-            try:
-                self.proc.wait(30)
-            except subprocess.TimeoutExpired:
-                self.proc.kill()
-        shutil.rmtree(self.work, ignore_errors=True)
-        try:
-            self.work.parent.rmdir()                      # <data>/build, when nothing else is in it
-        except OSError:
-            pass
+def live_settings(kind: str, history: str | None = None, feed: str | pathlib.Path = PACK) -> dict:
+    """The settings of a kind's source: the feed file's options.news or options.quotes (config/feeds/<feed>.yaml, or the file given)
+    with their placeholders resolved, the quote history over `history`, and each answer kept for the whole capture (an hour)."""
+    import yaml
+    path = feed if isinstance(feed, pathlib.Path) else FEEDS / f"{feed}.yaml"
+    spec = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    held = (spec.get("options") or {}).get(OPTION[kind])
+    if not isinstance(held, dict):
+        raise SystemExit(f"{path}: options.{OPTION[kind]} (the settings of the {kind} source) is missing")
+    settings = {str(k): resolve(v) for k, v in held.items()}
+    if kind == "quote" and history:
+        settings["range"] = history
+    settings["cache-ttl-seconds"] = 3600
+    return settings
 
 
-# ---- fetching ------------------------------------------------------------------------------------------------------------------------------
+def live_source(kind: str, settings: dict, **kw):
+    """The Python source of a kind (quotes.Quotes or headlines.Headlines) with the given settings."""
+    if str(NEWS_SOURCES) not in sys.path:
+        sys.path.insert(0, str(NEWS_SOURCES))
+    if kind == "quote":
+        import quotes
+        return quotes.Quotes(settings, **kw)
+    import headlines
+    return headlines.Headlines(settings, **kw)
 
-class Fetcher:
-    """GET one document's raw form through the server, politely: --delay between calls, retries with backoff on 429, 5xx and timeouts."""
+
+class Direct:
+    """One document straight from its Python source, politely: --delay between calls, and a call the web refused for now (429, a 5xx,
+    a timeout) tried again after 5, 10, 20, 40 s."""
 
     BACKOFF = (5, 10, 20, 40)
 
-    def __init__(self, server: str, delay: float, token: str | None = None, opener=None, sleep=time.sleep, say=print):
-        self.server, self.delay, self.token = server.rstrip("/"), delay, token
-        self.open = opener or (lambda req: urllib.request.urlopen(req, timeout=60))   # noqa: S310 - the operator's server
-        self.sleep, self.say = sleep, say
+    def __init__(self, sources: dict, delay: float, sleep=time.sleep, say=print):
+        self.sources, self.delay, self.sleep, self.say = sources, delay, sleep, say
         self.last = 0.0
+        self.why: dict[tuple[str, str], str] = {}          # (kind, id) not captured: why, in words
 
     def _wait(self) -> None:
         gap = self.delay - (time.monotonic() - self.last)
@@ -230,33 +175,30 @@ class Fetcher:
         self.last = time.monotonic()
 
     def get(self, kind: str, id_: str) -> dict | None:
-        url = f"{self.server}/api/v1/entities/{urllib.parse.quote(kind)}/~/raw?id={urllib.parse.quote(id_, safe='')}"
-        headers = {"Accept": "application/json"}
-        if self.token:
-            headers["Authorization"] = "Bearer " + self.token
-        why = ""
+        source, why = self.sources[kind], ""
         for attempt in range(len(self.BACKOFF) + 1):
             self._wait()
             try:
-                with self.open(urllib.request.Request(url, headers=headers)) as r:
-                    body = json.loads(r.read().decode("utf-8"))
-                data = body.get("data") if isinstance(body, dict) else None
-                if isinstance(data, dict) and data:
-                    return data
-                why = "an empty document"
-            except urllib.error.HTTPError as e:
-                text = e.read().decode("utf-8", "replace")[:300]
-                e.close()
-                why = f"{e.code} {text}"
-                if e.code == 404 and "429" not in text:
-                    return None                           # nothing to capture (an unknown ticker or name): not retried
-            except (urllib.error.URLError, OSError, ValueError) as e:
-                why = str(getattr(e, "reason", e))
+                doc = source.document(id_)                 # None: nothing to capture (an unknown ticker, an id that names nothing)
+                if doc is None:
+                    self.why[(kind, id_)] = "the source does not know it (an unknown ticker or name, or it answered 404)"
+                return doc
+            except OSError as e:
+                why = str(e)
+                if getattr(e, "permanent", True):          # another status, a body too large or unreadable: asking again cannot help
+                    break
+            except Exception as e:                         # one document's odd answer must not stop the others
+                why = f"{type(e).__name__}: {e}"
+                break
             if attempt < len(self.BACKOFF):
                 self.say(f"  {kind} {id_}: {why.strip()[:120]}; again in {self.BACKOFF[attempt]} s")
                 self.sleep(self.BACKOFF[attempt])
+        self.why[(kind, id_)] = why.strip()[:160]
         self.say(f"  {kind} {id_}: not captured ({why.strip()[:160]})")
         return None
+
+    def health(self) -> dict:
+        return {kind: source.health() for kind, source in self.sources.items()}
 
 
 # ---- writing -------------------------------------------------------------------------------------------------------------------------------
@@ -309,7 +251,8 @@ def update_manifest(testdata: pathlib.Path) -> None:
 
 # ---- the run -------------------------------------------------------------------------------------------------------------------------------
 
-def run(a, say=print, sleep=time.sleep) -> int:
+def run(a, say=print, sleep=time.sleep, sources: dict | None = None) -> int:
+    """One capture. `sources` (kind -> an object with document(id) and health()) stands in for the two Python sources in a test."""
     a.delay = max(2.0, float(a.delay))                   # politeness is not optional
     pack_dir = _pack_dir(PACK, a.packs)
     testdata = pathlib.Path(a.testdata)
@@ -323,34 +266,28 @@ def run(a, say=print, sleep=time.sleep) -> int:
         for k in kinds:
             say(f"  {k}: " + " ".join(want[k]))
         return 0
-    token = None
-    if a.token_file:
-        token = pathlib.Path(os.path.expanduser(a.token_file)).read_text(encoding="utf-8").strip()
-    token = token or os.environ.get("DRISHTI_TOKEN")
-    server = ScratchServer(a, pack_dir) if not a.server else None
     missing, written = [], []
-    try:
-        url = server.start() if server else a.server
-        fetch = Fetcher(url, a.delay, token, sleep=sleep, say=say)
-        captured = datetime.now(timezone.utc).replace(microsecond=0)
-        for kind in kinds:
-            docs = []
-            for n, id_ in enumerate(want[kind], 1):
-                d = fetch.get(kind, id_)
-                if d is None:
-                    missing.append(f"{kind} {id_}")
-                    continue
-                docs.append(stamp(kind, d, captured))
-                if not a.quiet:
-                    extra = len(d.get("HISTORY") or d.get("ITEMS") or [])
-                    say(f"  [{n}/{len(want[kind])}] {kind} {id_}: {extra} {'bars' if kind == 'quote' else 'headlines'}")
-            if docs:
-                written.append(write_snapshot(testdata, kind, docs, captured))
-        if written:
-            update_manifest(testdata)
-    finally:
-        if server:
-            server.stop()
+    a.skipped = []                                        # (what, why) for the feed's run summary
+    fetch = Direct(sources or {k: live_source(k, live_settings(k, a.range, pathlib.Path(a.feed_file))) for k in kinds}, a.delay, sleep=sleep, say=say)
+    captured = datetime.now(timezone.utc).replace(microsecond=0)
+    for kind in kinds:
+        docs = []
+        for n, id_ in enumerate(want[kind], 1):
+            d = fetch.get(kind, id_)
+            if d is None:
+                missing.append(f"{kind} {id_}")
+                a.skipped.append((f"{kind} {id_}", fetch.why.get((kind, id_), "no answer")))
+                continue
+            docs.append(d if getattr(a, "feed_run", False) else stamp(kind, d, captured))   # a feed run's documents keep the source's own provenance
+            if not a.quiet:
+                extra = len(d.get("HISTORY") or d.get("ITEMS") or [])
+                say(f"  [{n}/{len(want[kind])}] {kind} {id_}: {extra} {'bars' if kind == 'quote' else 'headlines'}")
+        if docs:
+            written.append(write_snapshot(testdata, kind, docs, captured))
+    if written:
+        update_manifest(testdata)
+    for kind, h in fetch.health().items():
+        say(f"health {kind}: {h['status']}" + (f" ({h['note']})" if h.get("note") else ""))
     for f in written:
         say(f"wrote {f} ({f.stat().st_size / 1024:.0f} KB)")
     if missing:
@@ -361,15 +298,12 @@ def run(a, say=print, sleep=time.sleep) -> int:
 
 
 def add_arguments(p: argparse.ArgumentParser) -> argparse.ArgumentParser:
-    p.add_argument("--server", help="a running server with the live connectors on (default: start a scratch server from the built jar)")
-    p.add_argument("--jar", help="the server's exec jar for the scratch server (default: the newest in <home>/lib)")
-    p.add_argument("--port", type=int, default=18977, help="the scratch server's port (default 18977)")
-    p.add_argument("--range", default="1y", help="quote history for the scratch server's yfinance connector (default 1y of daily bars)")
+    p.add_argument("--range", default="1y", help="quote history (default 1y of daily bars)")
     p.add_argument("--delay", type=float, default=2.0, help="seconds between calls, at least 2 (default 2)")
     p.add_argument("--only", metavar="quote|news", help="one kind only")
     p.add_argument("--testdata", default=str(ROOT / "data" / "testdata"), help="where (default data/testdata)")
     p.add_argument("--packs", default=str(ROOT / "config" / "packs"), help="the packs folder (default config/packs)")
-    p.add_argument("--token-file", help="an API token for --server when it has security on (default DRISHTI_TOKEN); never printed")
+    p.add_argument("--feed-file", default=str(FEEDS / f"{PACK}.yaml"), help="the feed file that holds the sources' settings (options.news, options.quotes)")
     p.add_argument("--dry-run", action="store_true", help="list what would be captured; fetch nothing")
     p.add_argument("-q", "--quiet", action="store_true", help="only the summary")
     return p

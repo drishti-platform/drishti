@@ -23,7 +23,7 @@ doc:
   summary: "A quote's ranges and size: day and 52-week ranges, volume, market cap, previous close and as of."
   description: >-
     The ranges and size of one quote as labels and values: the day range, the 52-week range, the volume, the market
-    capitalisation, the previous close and when the quote is as of. It reads the yfinance connector's quote fields
+    capitalisation, the previous close and when the quote is as of. It reads the quote's fields
     (DAY_RANGE, FIFTY_TWO_WEEK_RANGE, VOLUME, MARKET_CAP, PREVIOUS_CLOSE, AS_OF). Use it beside a quote's price line.
   params:
     id: { type: id, default: range, meaning: "The panel id, unique on the screen" }

@@ -116,7 +116,7 @@ them, so they are on its class path; each starts only when enabled or used by a 
 
 | Module | Plugin name | Reads | Extra internal dependency |
 |---|---|---|---|
-| `drishti-connectors` | `demo`, `file`, `rest`, `feed`, `news`, `yfinance` | The built-in light connectors: the enabled packs' `samples/` with random-walk ticks ([demo](../connectors/types/demo/README.md)); JSON or JSON Lines documents in a folder, dated by folder ([file](../connectors/types/file/README.md)); an HTTP/JSON service ([rest](../connectors/types/rest/README.md)); public feeds: NY Fed SOFR, ECB €STR and FX, US Treasury, FRED ([feed](../connectors/types/feed/README.md)); headlines for a named entity from Google News RSS ([news](../connectors/types/news/README.md)); a quote and price history from Yahoo Finance ([yfinance](../connectors/types/yfinance/README.md)) | `drishti-common` |
+| `drishti-connectors` | `demo`, `file`, `rest`, `feed` | The built-in light connectors: the enabled packs' `samples/` with random-walk ticks ([demo](../connectors/types/demo/README.md)); JSON or JSON Lines documents in a folder, dated by folder ([file](../connectors/types/file/README.md)); an HTTP/JSON service ([rest](../connectors/types/rest/README.md)); public feeds: NY Fed SOFR, ECB €STR and FX, US Treasury, FRED ([feed](../connectors/types/feed/README.md)) | `drishti-common` |
 | `drishti-plugin-jdbc` | `jdbc` | A database by your own SQL (query mode) and its write commands | — |
 | `drishti-plugin-lake` | `delta` | Delta Lake tables through Delta Kernel (no Spark), with time travel; through Drishti Lake's Delta reader (no Hadoop); the demo lakes and every shipped pack's store | `drishti-lake-host` |
 | `drishti-plugin-cassandra` | `cassandra` | Apache Cassandra, ScyllaDB, Astra: a keyspace per data domain, a partition per business day, generation and bucket keyed by id, `entity_days` and `kind_days` (`CassandraLayout`); `CassandraLoader` writes it, a day under a new generation | — |
@@ -2403,8 +2403,6 @@ Whichever you choose, it is configured as a connector file (`config/connectors/<
 | JSON objects in a bucket (S3, MinIO, Ceph) | [`s3`](DATA_GUIDE.md#82-which-connector) | the `file` layout in object storage, dated by folder | cost of listing large buckets; reads cached `cache-seconds` |
 | a total or summary of another kind (a region's total from its economies) | `derived` ([BUILD_GUIDE.md](BUILD_GUIDE.md)) | computed by the server from the other kind, through whichever connectors serve it | reads every member once per `refresh`; keep `max-scan` above the member count |
 | public rates and FX | [`feed`](DATA_GUIDE.md#82-which-connector) | NY Fed SOFR, ECB €STR and FX, US Treasury curve, FRED; switched on by one variable each | needs internet (or a mirror); FRED needs a free key |
-| headlines about a named entity, computed on demand | [`news`](DATA_GUIDE.md#82-which-connector) | Google News RSS, filtered, de-duplicated and cached per name; nothing stored | needs internet; names leave the network; off by default |
-| a quote and price history for a ticker, computed on demand | [`yfinance`](DATA_GUIDE.md#82-which-connector) | Yahoo Finance's unofficial chart endpoint; samples and internal demos only | needs internet; unofficial and restricted; off by default |
 
 #### What each connector can do
 
@@ -2413,7 +2411,6 @@ Whichever you choose, it is configured as a connector file (`config/connectors/<
 | `demo` | no | yes | yes | yes | — | — |
 | `file` | yes, by folder | no | yes | yes (JSON lines) | — | — |
 | `rest` | no | no | no | no | — | — |
-| `news`, `yfinance` | no (computed now) | no | only names or symbols already asked for | no | — | a bounded in-memory cache |
 | `jdbc` query mode | when a query uses `:asOf` | no | no | no | a small pool | — |
 | `postgres` lake | yes (`snapshot`/`effective`) | no | yes | yes | the lake's pool | — |
 | `delta` | yes (`snapshot`/`effective`, *known at*) | no | yes | yes | — | read cache in memory |
@@ -3035,21 +3032,22 @@ you know what you hold. How each shipped connector does it:
 | `aerospike` | the client tends the cluster in the background (`failIfNotConnected` off); the next refresh refills the catalogue |
 | `activemq` | the failover transport reconnects; its interruptions show in health; a supervisor rebuilds the session after any other failure |
 | `rabbitmq` | a supervisor retries until the first connection succeeds; then the client's automatic recovery reconnects and re-subscribes (a consumer the broker cancels, `DOWN: consumer cancelled on <queue>`, is not re-subscribed until a restart) |
-| `delta`, `file`, `rest`, `s3`, feeds, `news`, `yfinance` | nothing long-lived to lose: each call reads or connects afresh |
+| `delta`, `file`, `rest`, `s3`, feeds | nothing long-lived to lose: each call reads or connects afresh |
 
 While a store is down its reads fail (views say which source failed) and `health` reports `DOWN: … (reconnecting)`.
 
 **What the host adds.** A plugin that throws from `start` (other than `PluginNotConfigured`), or whose `health()` stays *down* after it was up, is retried by the
 server itself with the shared backoff `drishti.retry.connectors.*` (5 s doubling to 5 min, 20 % jitter; errors no retry can fix are retried only every `max`): see
 [DATA_GUIDE.md section 9](DATA_GUIDE.md#a-connector-that-fails-to-start-or-loses-its-connection-is-retried). A plugin that retries inside (HTTP calls to a service)
-uses `RetryPolicy` from Drishti Tools (`tools-concurrent`) in the same shape (`RetryPolicy.of(lookup, area)`), as the `news` and `yfinance` plugins do with their `retry-*` settings.
+uses `RetryPolicy` from Drishti Tools (`tools-concurrent`) in the same shape (`RetryPolicy.of(lookup, area)`), with `retry-*` settings of its own.
 
 ### 10.11 Connectors that compute data on demand
 
 A connector does not have to sit in front of a store. `fetch(ref)` is Java code, and what it returns can be **worked out when it is asked
-for**: a web search, a calculation, a call to an in-house service, a join of several systems. Two shipped connectors are written this way
-and are the examples to read: [`news`](../../docs/connectors/types/news/README.md) (headlines for the name in the id, from Google News RSS) and [`yfinance`](../../docs/connectors/types/yfinance/README.md) (a quote
-and price history for the ticker in the id, from Yahoo Finance). Neither has a database, a Delta table or a file behind it.
+for**: a web search, a calculation, a call to an in-house service, a join of several systems. Such a connector has no database, no Delta
+table and no file behind it. Use it when the answer must be current at the moment of the question. When a daily pull is enough, write
+a feed instead (Python, loaded into the lake, read by a store): the quotes and headlines of the news-and-markets pack are loaded this
+way (`tools/loaders/news/quotes.py` and `headlines.py` follow the same six rules), so the server itself never calls out for them.
 
 The pattern, in six rules:
 
@@ -3069,17 +3067,17 @@ The pattern, in six rules:
 6. **Treat the answer as hostile.** Parse XML with DOCTYPEs and external entities off; parse JSON for the fields you need and read the
    wrong type as missing; allow only `http` and `https` links; strip markup from text.
 
-Show the logic in the document. The news connector returns, beside the headlines, the list of steps that chose them and how many each
-dropped (`pipeline`), so a person who wonders why a headline is missing can see which step removed it.
+Show the logic in the document. The headlines source returns, beside the headlines, the list of steps that chose them and how many each
+dropped (`PIPELINE`), so a person who wonders why a headline is missing can see which step removed it.
 
 What it costs the rest of the system: a view waits for linked entities only `drishti.graph.link-budget` (40 ms), so the first view of a
 slow computed entity shows its panel as pending, and the next shows it from the cache. Raise the budget if you build pages on such
 connectors ([CLUSTER_GUIDE.md](CLUSTER_GUIDE.md#16-tuning)). And data that leaves the network must be said so wherever it is switched on:
-both shipped connectors are `enabled: false` as shipped and name what they send in their documents and in the pack's pages.
+ship such a connector `enabled: false` and name what it sends in its documents and in the pack's pages.
 
 Test it without the network: a local `com.sun.net.httpserver.HttpServer` serving canned answers (and a bad answer for every rule above:
-an XXE attempt, an oversized body, a slow response, two 503s then success), and the contract of a source that is not dated. See
-`FakeNewsServer` and `NewsSourcePluginTest` in `plugins/drishti-connectors` (package `plugin.news`), and `FakeYahooServer` beside them (package `plugin.yfinance`).
+an XXE attempt, an oversized body, a slow response, two 503s then success), and the contract of a source that is not dated. The
+Python sources are tested the same way: `tools/loaders/news/tests/fakeweb.py` and the tests beside it.
 
 ### 10.12 Testing with drishti-testkit
 

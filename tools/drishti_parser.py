@@ -617,10 +617,10 @@ def build_parser(h) -> argparse.ArgumentParser:
     td = group("testdata", "The committed test data (data/testdata): capture the news-and-markets pack's real market snapshot for offline demos")
     CM = load_module("capture_market", "testdata/capture_market.py")
     add(td, "capture-market", h.cmd_testdata_capture_market, "testdata capture-market: fetch the 20 companies' quotes (1y daily history) and the "
-        "companies' and topics' headlines through Drishti's own yfinance and news connectors (a scratch server), politely, into "
+        "companies' and topics' headlines with the pack's Python sources (no server), politely, into "
         "data/testdata/news-and-markets (needs internet)", [CM.build_parser(add_help=False)],
         "examples:\n  drishti.py testdata capture-market\n  drishti.py testdata capture-market --dry-run\n"
-        "  drishti.py testdata capture-market --server http://localhost:18990 --only news\nThen: drishti.py lake demo. Guide: data/testdata/README.md")
+        "  drishti.py testdata capture-market --only news\nThen: drishti.py lake demo. Guide: data/testdata/README.md")
 
     cp = groups.add_parser("completion", help="completion: print a shell completion script (bash, zsh, powershell)",
                            description="Generated from the command tree, so it is always current. bash: source <(drishti.py completion bash); zsh: source <(drishti.py completion zsh); "

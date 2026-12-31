@@ -626,7 +626,7 @@ came from.
 | What | Where | Default |
 |---|---|---|
 | **The data folder** | `drishti.data.dir` in the settings file, `--data-dir`, or `DRISHTI_DATA_DIR` | `<drishti>/data` |
-| **The lakes** | one file per lake, `config/lakes/<lake>.yaml` (and `config/lakes/<module>/`), each with its root folder | `demo` at `<data>/delta/demo`; `worldlake`, `newslake`, `referencelake`, `capitalmarket`, `regulators` ship empty |
+| **The lakes** | one file per lake, `config/lakes/<lake>.yaml` (and `config/lakes/<module>/`), each with its root folder | `demo` at `<data>/delta/demo`; `worldlake`, `newslake`, `referencelake`, `capitalmarket`, `regulators` ship as definitions with no data |
 | **The demo lake** | built by `lake demo` ([section 6](#6-build-the-demo-lake)); `DRISHTI_DELTA_ROOT` moves it | `<data>/delta/demo` |
 | **Packs** | `drishti.packs.enabled` in a settings file, or `DRISHTI_PACKS` (comma list; the word `default` stands for the default packs) | the packs of every module that is on: every shipped pack is on by default (an administrator switches one off in Admin → Artifacts); the list takes `-name` to switch a pack off and a pack that `includes` others brings them |
 | **Modules** | `config/modules/<module>.yaml` (`enabled: true/false`), or `DRISHTI_MODULES_<MODULE>_ENABLED` | market_data, reference_data, external_data and news_and_events on; the core is always loaded |

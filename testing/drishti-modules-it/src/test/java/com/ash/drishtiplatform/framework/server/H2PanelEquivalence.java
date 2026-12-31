@@ -55,7 +55,7 @@ abstract class H2PanelEquivalence {
             "gleif/lei-browse.sutra.yaml", "a lei-group screen: derived from lei-entity, no sample of its own",
             "gleif/lei-country.sutra.yaml", "derived from lei-entity, no sample of its own",
             "gleif/lei-countries.sutra.yaml", "a lei-country screen: derived from lei-entity, no sample of its own",
-            "us-equities/price-history.sutra.yaml", "live prices only, internal use: no data is shipped",
+            "us-equities/price-history.sutra.yaml", "internal-use prices: no data is shipped",
             "world-economy/country-group.sutra.yaml", "derived from the economies, no sample of its own");
 
     @Autowired MockMvc mvc;

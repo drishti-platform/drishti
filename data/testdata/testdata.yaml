@@ -12874,7 +12874,7 @@ datasets:
   key: QUOTE_ID
   snapshot: true
   captured: '2026-11-27T22:34:37Z'
-  source: Yahoo Finance (yfinance connector)
+  source: Yahoo Finance (quotes.py)
   documents: 20
   files:
   - quote.2026-11-27.jsonl.gz
@@ -12886,7 +12886,7 @@ datasets:
   key: NEWS_ID
   snapshot: true
   captured: '2026-11-27T22:34:37Z'
-  source: Google News (news connector)
+  source: Google News (headlines.py)
   documents: 71
   files:
   - news.2026-11-27.jsonl.gz

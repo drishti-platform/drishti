@@ -19,7 +19,7 @@
 
 [Index](README.md) › News and markets
 
-Sample pack: fifteen news topics (central banks, countries, companies, themes) and twenty listed companies, with headlines (Google News) and quotes and price history (Yahoo Finance) fetched on demand.
+Sample pack: fifteen news topics (central banks, countries, companies, themes) and twenty listed companies, with headlines (Google News) and quotes and price history (Yahoo Finance) loaded by the news-and-markets feed.
 
 Module `news_and_events` · pack `news-and-markets` · 4 kinds you can load from your own files.
 
@@ -27,10 +27,10 @@ Module `news_and_events` · pack `news-and-markets` · 4 kinds you can load from
 
 | Kind | Command | What it is | Page |
 |---|---|---|---|
-| `listed-company` | `CO` | A listed company: its live quote and price history (yfinance connector) and its news headlines (news connector), both computed on demand. | [Listed company](listed-company.md) |
+| `listed-company` | `CO` | A listed company: its quote and price history (Yahoo Finance) and its news headlines (Google News), both loaded by the news-and-markets feed. | [Listed company](listed-company.md) |
 | `news-topic` | `TOPIC` | A topic and the news about it: headlines (newest first) with their publishers and links, a count by source, and how the headlines were chosen. | [News topic](news-topic.md) |
-| `news` | `NEWS` | The headlines for one name, as the news connector computed them: newest first, filtered for relevance, duplicates removed. | [Headlines](news.md) |
-| `quote` | `QUOTE` | A quote and recent price history for a ticker, as the yfinance connector computed them. | [Quote and price history](quote.md) |
+| `news` | `NEWS` | The headlines for one name, as the news-and-markets feed loaded them: newest first, filtered for relevance, duplicates removed. | [Headlines](news.md) |
+| `quote` | `QUOTE` | A quote and recent price history for a ticker, as the news-and-markets feed loaded them. | [Quote and price history](quote.md) |
 
 ## How a file gets in
 

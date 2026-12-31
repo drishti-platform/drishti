@@ -67,7 +67,6 @@ class PluginSettingsCatalogueSyncTest {
             Map.entry("mongodb", List.of("plugins/drishti-plugin-mongodb")),
             Map.entry("redis", List.of("plugins/drishti-plugin-redis")), Map.entry("file", List.of(BUILT_IN + "file")),
             Map.entry("demo", List.of(BUILT_IN + "demo")), Map.entry("feed", List.of(BUILT_IN + "feeds")),
-            Map.entry("news", List.of(BUILT_IN + "news")), Map.entry("yfinance", List.of(BUILT_IN + "yfinance")),
             Map.entry("rest", List.of(BUILT_IN + "rest")), Map.entry("s3", List.of("plugins/drishti-plugin-s3")),
             Map.entry("kafka", List.of("plugins/drishti-plugin-kafka")),
             Map.entry("activemq", List.of("plugins/drishti-plugin-activemq", MESSAGING)),

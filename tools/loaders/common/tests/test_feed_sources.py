@@ -169,3 +169,96 @@ import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]
+
+
+# ---- a ticker or name that cannot be fetched is skipped, the rest load (a stand-in for the web) -------------------------------------------
+
+def _stand_in(monkeypatch, quote=None, news=None):
+    """One local stand-in for both sources; `quote` and `news` map a symbol or a name to the (status, body, type) it answers instead."""
+    import fakeweb
+    import capture_market as CM
+    quote, news = quote or (lambda s: None), news or (lambda q: None)
+
+    class Some(fakeweb.FakeWeb):
+        def quote(self, symbol):
+            return quote(symbol) or super().quote(symbol)
+
+        def news(self, q):
+            return news(q) or super().news(q)
+
+    fake = Some()
+    monkeypatch.setenv("DRISHTI_YFINANCE_URL", fake.quote_url)
+    monkeypatch.setenv("DRISHTI_NEWS_URL", fake.news_url)
+    orig = CM.run
+    monkeypatch.setattr(CM, "run", lambda a, **kw: orig(a, sleep=lambda _s: None, **kw))          # no politeness gaps against a stand-in
+    monkeypatch.setattr(CM.time, "sleep", lambda _s: None)
+    return fake
+
+
+NOT_FOUND = (404, b'{"chart":{"result":null,"error":{"code":"Not Found","description":"No data found"}}}', "application/json")
+REFUSED_403 = (403, b"no", "application/rss+xml")
+
+
+@pytest.fixture
+def stand_in_path():
+    sys.path.insert(0, str(HERE.parents[1] / "news" / "tests"))
+    sys.path.insert(0, str(HERE.parents[2] / "testdata"))
+
+
+def test_a_ticker_that_fails_is_skipped_and_the_rest_load(data, monkeypatch, stand_in_path):
+    fake = _stand_in(monkeypatch, quote=lambda s: NOT_FOUND if s == "MSFT" else None, news=lambda q: REFUSED_403 if "Microsoft" in q else None)
+    try:
+        rc, entry, logs = run("news-and-markets", offline=False)
+    finally:
+        fake.close()
+    assert rc == 0 and entry["status"] == "ok", logs
+    quotes = {d["QUOTE_ID"] for d in rows(data, "news-and-markets", "quote")}
+    assert "QUOTE-AAPL" in quotes and "QUOTE-MSFT" not in quotes and len(quotes) == 19
+    skipped = "\n".join(entry["skipped"])
+    assert "quote QUOTE-MSFT: " in skipped and "does not know" in skipped and "news NEWS-Microsoft: " in skipped and "403" in skipped
+    assert any("skipped (the rest loaded)" in x for x in logs) and any(x.startswith("  quote QUOTE-MSFT: ") for x in logs), logs
+
+
+def test_what_the_feed_loads_is_not_stamped_as_the_shipped_snapshot(data, monkeypatch, stand_in_path):
+    fake = _stand_in(monkeypatch)
+    try:
+        rc, _entry, logs = run("news-and-markets", offline=False)
+    finally:
+        fake.close()
+    assert rc == 0, logs
+    for table in ("quote", "news"):
+        for d in rows(data, "news-and-markets", table):
+            assert "SNAPSHOT" not in d and "SNAPSHOT_CAPTURED_AT" not in d and "SNAPSHOT" not in d["PROVENANCE"], d
+            assert "snapshot" not in str(d.get("AS_OF") or d.get("FETCHED_AT")) and d["PROVENANCE"]["FEED"] and "demo lake" not in str(d), d
+
+
+def test_a_whole_source_failing_still_loads_the_other(data, monkeypatch, stand_in_path):
+    fake = _stand_in(monkeypatch, quote=lambda s: (403, b"no", "application/json"))
+    try:
+        rc, entry, logs = run("news-and-markets", offline=False)
+    finally:
+        fake.close()
+    assert rc == 0 and set(entry["datasets"]) == {"news"}, logs
+    assert sum(x.startswith("quote ") for x in entry["skipped"]) == 20
+
+
+def test_every_ticker_failing_fails_the_run_and_says_why(data, monkeypatch, stand_in_path):
+    fake = _stand_in(monkeypatch, quote=lambda s: (403, b"no", "application/json"), news=lambda q: REFUSED_403)
+    try:
+        rc, entry, logs = run("news-and-markets", offline=False)
+    finally:
+        fake.close()
+    assert rc == FB.FAILED and "QUOTE-AAPL" in entry["error"] and "403" in entry["error"], entry
+
+
+def test_yahoo_prices_skips_a_ticker_that_fails(data, monkeypatch, stand_in_path):
+    fake = _stand_in(monkeypatch, quote=lambda s: NOT_FOUND if s == "MSFT" else None)
+    try:
+        rc, entry, logs = run("yahoo-prices", "--scope", "ACME,MSFT", offline=False)
+        assert rc == 0, logs
+        assert [d["QUOTE_ID"] for d in rows(data, "yahoo-prices", "price-history")] == ["PX-ACME"]
+        assert entry["skipped"] and "PX-MSFT" in entry["skipped"][0]
+        rc, entry, logs = run("yahoo-prices", "--scope", "MSFT", offline=False)
+        assert rc == FB.FAILED and "PX-MSFT" in entry["error"], entry
+    finally:
+        fake.close()

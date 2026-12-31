@@ -34,7 +34,7 @@
 | [`news-and-markets/headlines`](#news-and-marketsheadlines) | news_and_events / news-and-markets | Headlines newest first as a table: when published, the publisher, the headline and its link. |
 | [`news-and-markets/price-bars`](#news-and-marketsprice-bars) | news_and_events / news-and-markets | Every bar of a price history as a table: date, open, high, low, close and volume. |
 | [`news-and-markets/quote-ranges`](#news-and-marketsquote-ranges) | news_and_events / news-and-markets | A quote's ranges and size: day and 52-week ranges, volume, market cap, previous close and as of. |
-| [`news-and-markets/snapshot-note`](#news-and-marketssnapshot-note) | news_and_events / news-and-markets | A note, only on a snapshot, that the data is served offline from the demo lake, not live. |
+| [`news-and-markets/snapshot-note`](#news-and-marketssnapshot-note) | news_and_events / news-and-markets | A note, only on a snapshot, that the data is the demo lake's committed snapshot, not a feed run. |
 | [`gleif/entity-card`](#gleifentity-card) | reference_data / gleif | A legal entity's key facts from its LEI record: identity, registration, renewal, parent and group. |
 | [`gleif/entity-list`](#gleifentity-list) | reference_data / gleif | Legal entities as a table whose rows, clicked, fire open with the entity's LEI |
 
@@ -737,7 +737,7 @@ Picture: none committed; the Elements gallery shows the panel it draws.
 
 How the headlines were chosen: each relevance step with what it kept and dropped.
 
-The news connector's pipeline one row a step (fetched, relevance, duplicates): the step and how many headlines it kept and dropped, so a reader sees why a page has the headlines it has. It reads PIPELINE rows (STEP, KEPT, DROPPED).
+The headlines' pipeline one row a step (fetched, relevance, duplicates): the step and how many headlines it kept and dropped, so a reader sees why a page has the headlines it has. It reads PIPELINE rows (STEP, KEPT, DROPPED).
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
@@ -765,7 +765,7 @@ Picture: none committed; the Elements gallery shows the panel it draws.
 
 Headlines newest first as a table: when published, the publisher, the headline and its link.
 
-The news connector's headlines one row each, newest first as the connector orders them: when each was published, its publisher, the headline and the link to the story. It reads ITEMS rows (PUBLISHED, SOURCE, TITLE, LINK). Use it on any page of a name's news.
+The headlines one row each, newest first as the feed orders them: when each was published, its publisher, the headline and the link to the story. It reads ITEMS rows (PUBLISHED, SOURCE, TITLE, LINK). Use it on any page of a name's news.
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
@@ -793,7 +793,7 @@ Picture: none committed; the Elements gallery shows the panel it draws.
 
 Every bar of a price history as a table: date, open, high, low, close and volume.
 
-A price history one row a bar, in the order of the list: its date, open, high, low and close as prices and its volume as a whole number. It reads the yfinance connector's HISTORY rows (DATE, OPEN, HIGH, LOW, CLOSE, VOLUME). Use it under a closing price line, for the reader who wants the numbers.
+A price history one row a bar, in the order of the list: its date, open, high, low and close as prices and its volume as a whole number. It reads the quote's HISTORY rows (DATE, OPEN, HIGH, LOW, CLOSE, VOLUME). Use it under a closing price line, for the reader who wants the numbers.
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
@@ -821,7 +821,7 @@ Picture: none committed; the Elements gallery shows the panel it draws.
 
 A quote's ranges and size: day and 52-week ranges, volume, market cap, previous close and as of.
 
-The ranges and size of one quote as labels and values: the day range, the 52-week range, the volume, the market capitalisation, the previous close and when the quote is as of. It reads the yfinance connector's quote fields (DAY_RANGE, FIFTY_TWO_WEEK_RANGE, VOLUME, MARKET_CAP, PREVIOUS_CLOSE, AS_OF). Use it beside a quote's price line.
+The ranges and size of one quote as labels and values: the day range, the 52-week range, the volume, the market capitalisation, the previous close and when the quote is as of. It reads the quote's fields (DAY_RANGE, FIFTY_TWO_WEEK_RANGE, VOLUME, MARKET_CAP, PREVIOUS_CLOSE, AS_OF). Use it beside a quote's price line.
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
@@ -846,9 +846,9 @@ Picture: none committed; the Elements gallery shows the panel it draws.
 
 `news-and-markets/snapshot-note@1`, since 2.7.0, group news_and_events / news-and-markets
 
-A note, only on a snapshot, that the data is served offline from the demo lake, not live.
+A note, only on a snapshot, that the data is the demo lake's committed snapshot, not a feed run.
 
-Shown only when the record carries SNAPSHOT (the demo lake's captured quotes and headlines): the snapshot's label and that it is served offline from the demo lake (news-store), because the live connector is off or the server runs offline. Use it on any page the news or yfinance connector answers.
+Shown only when the record carries SNAPSHOT (the demo lake's captured quotes and headlines): the snapshot's label and that it is served from the demo lake's committed snapshot (news-store), not from a run of the news-and-markets feed. Use it on any page of the news and quote kinds.
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|

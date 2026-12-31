@@ -14,3 +14,5 @@
 
 # The lakes this jar ships (Lakes.SHIPPED_INDEX): each a copy of config/lakes/<name>.yaml, used when the site has no file of its own.
 demo
+newslake
+capitalmarket

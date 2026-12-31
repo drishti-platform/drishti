@@ -21,8 +21,8 @@ version: '1.0'
 class: fundamental
 status: active
 title: Headlines
-description: 'The headlines for one name, as the news connector computed them: newest first, filtered for relevance, duplicates removed.'
-source: 'public data: Google News (news connector)'
+description: 'The headlines for one name, as the news-and-markets feed loaded them: newest first, filtered for relevance, duplicates removed.'
+source: 'public data: Google News, pulled by the news-and-markets feed (config/feeds/news-and-markets.yaml, tools/loaders/news/)'
 grain: One row per headlines, keyed by NEWS_ID.
 key:
 - NEWS_ID
@@ -30,8 +30,8 @@ id-pattern:
 - ^NEWS-
 dated-by: snapshot
 cadence:
-  frequency: intraday
-  due: on demand, when the connector is on
+  frequency: daily
+  due: when a person runs the news-and-markets feed (off as shipped); until then the committed snapshot
 binding-hint:
   test-data:
   - data/testdata/news-and-markets/news
@@ -72,7 +72,7 @@ fields:
 - name: COUNT
   type: integer
   presence: required
-  description: 'How many headlines ITEMS holds: at most the news connector''s max-items setting (15 in the snapshot).'
+  description: 'How many headlines ITEMS holds: at most the feed''s max-items setting (15 in the snapshot).'
   example: 15
 - name: FETCHED_AT
   type: text
@@ -99,15 +99,15 @@ fields:
 - name: PROVENANCE
   type: record
   presence: required
-  description: 'Where the headlines come from, one object: FEED (Google News RSS), FETCHED, CACHED_FOR, TERMS and SNAPSHOT.'
+  description: 'Where the headlines come from, one object: FEED (Google News RSS), FETCHED, CACHED_FOR, TERMS and, on a snapshot, SNAPSHOT.'
 - name: SNAPSHOT
   type: text
-  presence: required
+  presence: optional
   description: 'Says the document is a committed snapshot: when it was captured and from where (tools/testdata/capture_market.py).'
   example: Snapshot captured 2026-10-18 03:24 UTC from Google News
 - name: SNAPSHOT_CAPTURED_AT
   type: timestamp
-  presence: required
+  presence: optional
   description: 'When the snapshot was captured, ISO-8601 UTC.'
   example: '2026-10-18T03:24:33Z'
 nested:
@@ -190,7 +190,7 @@ nested:
     example: Headlines and links belong to their publishers; shown for i…
   - name: SNAPSHOT
     type: text
-    presence: required
+    presence: optional
     description: 'Says the document is served from the committed snapshot in the demo lake, not live.'
     example: Snapshot captured 2026-10-18 03:24 UTC from Google News; se…
 links:
@@ -211,8 +211,6 @@ validation:
   - PIPELINE
   - FETCHED
   - PROVENANCE
-  - SNAPSHOT
-  - SNAPSHOT_CAPTURED_AT
 - rule: unique
   key:
   - NEWS_ID
@@ -252,6 +250,5 @@ notes:
 review:
 - 'required inferred from 100% coverage in 71 documents (0 samples and 71 test-data documents (data/testdata/news-and-markets/news/news.2026-10-18.jsonl.gz)):
   confirm each required field is mandatory upstream, and each optional one may be empty.'
-- 'read live through the news connector when it is on: confirm the cadence (intraday, on demand).'
 - 'enum values inferred from the data, not from a glossary: EDITION, RELEVANCE_FILTER, FETCHED_AT, PIPELINE[].STEP, PROVENANCE.FETCHED: confirm
   they are closed lists.'

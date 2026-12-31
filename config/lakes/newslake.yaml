@@ -17,7 +17,8 @@
 # Add a table's entry here before its first load to choose its layout (partition-by after business_date, promote, sort-by, file sizes,
 # retention, maintenance); a load into a table with no entry copies its pack's recommended entry here first. Connectors read this lake
 # with lake: newslake. The economy module's public-sector free news packs read it (docs/guides/WORLD_DATA_GUIDE.md): their feeds fill the tables
-# below daily (official-news, gdelt-events); every other shipped connector reads the demo lake.
+# below daily (official-news, gdelt-events), and the news-and-markets pack's news-feed-store reads the quotes and headlines its feed
+# loads (news.news, news.quote; on as shipped, empty until the feed has run); every other shipped connector reads the demo lake.
 lake: newslake
 format: delta
 root: ${lake.data.dir:${drishti.data.dir}}/delta/newslake
@@ -43,4 +44,18 @@ tables:
     contract: event-country@1
     id: EVENT_COUNTRY_ID
     promote: [ISO3, COUNTRY_NAME, DATE, EVENTS, MENTIONS, AVG_TONE, AVG_GOLDSTEIN, CONFLICT_SHARE]
+    retention: 90
+  news.news:
+    uri: "${lake.root}/news/news"
+    format: delta
+    contract: news@1
+    id: NEWS_ID
+    promote: [ENTITY, EDITION, COUNT, FETCHED_AT]
+    retention: 90
+  news.quote:
+    uri: "${lake.root}/news/quote"
+    format: delta
+    contract: quote@1
+    id: QUOTE_ID
+    promote: [SYMBOL, NAME, AS_OF, PRICE, CURRENCY]
     retention: 90

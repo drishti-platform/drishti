@@ -25,7 +25,7 @@ Sources, all openly licensed (docs/guides/packs/US_EQUITIES.md, Data sources and
   Nasdaq Trader           nasdaqlisted.txt and otherlisted.txt (the symbol directory: listing exchange, ETF flag)
   GLEIF (CC0)             the LEI record of each company (by the LEI Wikidata gives, else by legal name)
 
-No price data is fetched or kept: the price-history kind is read live by an off-by-default connector (internal use only).
+No price data is fetched or kept here: the price-history kind is loaded by the yahoo-prices feed, off by default (internal use only).
 
     python3 tools/packgen/us_equities/fetch.py [--cache DIR] [--only wikidata,trackers,sec,nasdaq,gleif] [--limit N]
 

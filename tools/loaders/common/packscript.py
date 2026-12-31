@@ -64,6 +64,8 @@ class PackFeed(FB.Feed):
             return self.module.refresh(a, log=run.log)
         except K.Refusal as e:
             raise FB.FeedRefused(str(e))
+        finally:
+            run.skipped.extend(getattr(a, "skipped", []))
 
     def plan(self, run: FB.FeedRun) -> list[str]:
         a = self.namespace(run, self.argv(run, run.work / "build") + ["--dry-run"])
@@ -79,7 +81,9 @@ class PackFeed(FB.Feed):
         a = self.namespace(run, self.argv(run, out))
         rc = self.call(run, a)
         if rc != 0:
-            raise FB.FeedError(f"the {self.pack} build exited {rc}")
+            why = "; ".join(f"{what}: {reason}" for what, reason in run.skipped[:5])
+            more = f"; and {len(run.skipped) - 5} more" if len(run.skipped) > 5 else ""
+            raise FB.FeedError(f"the {self.pack} build exited {rc}" + (f" (could not be fetched: {why}{more})" if why else ""))
         self.emit_built(run, self.built(out))
 
     def emit_built(self, run: FB.FeedRun, folder: Path) -> None:

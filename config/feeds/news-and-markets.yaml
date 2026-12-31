@@ -14,14 +14,13 @@
 
 # config/feeds/news-and-markets.yaml: listed companies' quotes (Yahoo Finance) and headlines (Google News). INTERNAL USE ONLY: Yahoo's
 # terms forbid redistributing its prices and the headlines belong to their publishers (docs/guides/WORLD_DATA_GUIDE.md).
-#   python3 tools/drishti.py feed run news-and-markets                        pull through a scratch server, load into newslake
-#   python3 tools/drishti.py feed run news-and-markets --set server=http://localhost:18480    through a running server instead
+#   python3 tools/drishti.py feed run news-and-markets                        pull (tools/loaders/news/quotes.py, headlines.py), load into newslake
 #   python3 tools/drishti.py feed run news-and-markets --snapshot --internal-ok    replace the committed offline snapshot (data/testdata)
 feed: news-and-markets
 title: Listed companies' quotes and headlines (Yahoo Finance, Google News; internal use only)
 description: >-
   Quotes and daily price history of the listed companies the news-and-markets pack follows, and the headlines about them and its
-  topics, captured through Drishti's own live connectors (yfinance, news) so the documents have exactly the pack's shape.
+  topics, worked out by the pack's two Python sources (quotes.py, headlines.py) so the documents have exactly the pack's shape.
 class: news_and_markets.NewsAndMarketsFeed   # tools/loaders/news/news_and_markets.py
 source:
   provider: Yahoo Finance, Google News
@@ -37,13 +36,67 @@ licence:
   redistribution: internal-only
   internal-only: true
   notes: the owner approved Yahoo and news data inside the bank only (2026-10-29)
-keys:
-  token: {env: "${DRISHTI_TOKEN}", required: false}     # a running server's API token when its security is on
 datasets:
   quote: {pack: news-and-markets, kind: quote, key: QUOTE_ID, description: "a listed company's quote and daily history"}
   news:  {pack: news-and-markets, kind: news, key: NEWS_ID, description: "the headlines of a company or topic"}
 options:
-  server: ""                           # empty: a scratch server from the built jar; or a running server's URL
   args: []
+  # the settings of the two sources (tools/loaders/news/headlines.py and quotes.py; every one is described in their README).
+  # ${NAME:default} reads the environment variable NAME when it is set: DRISHTI_NEWS_URL and DRISHTI_YFINANCE_URL name a mirror.
+  news:
+    base-url: ${DRISHTI_NEWS_URL:https://news.google.com/rss/search}
+    language: en
+    country: US
+    max-items: 15
+    timeout-seconds: 10
+    cache-ttl-seconds: 600
+    cache-max-entities: 200
+    relevance: title
+    user-agent: Drishti news feed (sample)
+    # BEGIN aliases (written by the pack's tools/make_samples.py)
+    aliases.Apple: Apple Inc, AAPL, iPhone
+    aliases.Microsoft: MSFT
+    aliases.Alphabet: Google, GOOGL
+    aliases.Amazon: AMZN, AWS
+    aliases.NVIDIA: Nvidia, NVDA
+    aliases.Tesla: TSLA, Elon Musk
+    aliases.Meta_Platforms: Meta, Facebook, Instagram
+    aliases.Netflix: NFLX
+    aliases.JPMorgan_Chase: JPMorgan, JP Morgan, Jamie Dimon
+    aliases.Bank_of_America: BofA, BAC
+    aliases.Goldman_Sachs: Goldman
+    aliases.Exxon_Mobil: Exxon, ExxonMobil
+    aliases.Chevron: CVX
+    aliases.Shell: Shell plc
+    aliases.Merck: Merck & Co, MRK
+    aliases.Pfizer: PFE
+    aliases.Walmart: WMT
+    aliases.Coca-Cola: Coke, Coca Cola
+    aliases.Disney: Walt Disney, DIS
+    aliases.Boeing: BA
+    aliases.Federal_Reserve: Fed, FOMC, Powell
+    aliases.European_Central_Bank: ECB, Lagarde
+    aliases.Bank_of_England: BoE
+    aliases.Bank_of_Japan: BoJ
+    aliases.inflation: CPI, consumer prices
+    aliases.interest_rates: rate cut, rate hike, rates
+    aliases.oil_prices: crude, Brent, oil
+    aliases.bitcoin: crypto, cryptocurrency
+    aliases.artificial_intelligence: AI, machine learning
+    aliases.climate_change: global warming, emissions, climate
+    aliases.India: Indian, New Delhi
+    aliases.Germany: German, Berlin
+    aliases.Brazil: Brazilian, Brasilia
+    aliases.Deutsche_Bank: Deutsche
+    aliases.Toyota: トヨタ, Toyota Motor
+    # END aliases
+  quotes:
+    base-url: ${DRISHTI_YFINANCE_URL:https://query1.finance.yahoo.com/v8/finance/chart}
+    range: 6mo
+    interval: 1d
+    timeout-seconds: 10
+    cache-ttl-seconds: 60
+    cache-max-symbols: 100
+    user-agent: Drishti quotes feed (sample)
 snapshot:
   note: with --internal-ok, replaces data/testdata/news-and-markets (the committed offline snapshot)

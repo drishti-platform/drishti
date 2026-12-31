@@ -203,11 +203,11 @@ repeat.
 | Show live entities from ActiveMQ queues or topics | [ACTIVEMQ_CONNECTOR.md](../plugins/drishti-plugin-activemq/README.md) |
 | Show live entities from RabbitMQ queues | [RABBITMQ_CONNECTOR.md](../plugins/drishti-plugin-rabbitmq/README.md) |
 | Serve public rates and FX (NY Fed SOFR, ECB €STR and FX, US Treasury, FRED) | [FEEDS_CONNECTOR.md](../docs/connectors/types/feed/README.md) |
-| Write a connector that computes its data on demand, and see two (news headlines for a name, a quote for a ticker) | [NEWS.md](../docs/connectors/types/news/README.md), [YFINANCE.md](../docs/connectors/types/yfinance/README.md), [DEVELOPER_GUIDE.md › Connectors that compute data on demand](guides/DEVELOPER_GUIDE.md#1011-connectors-that-compute-data-on-demand) |
+| Write a connector that computes its data on demand | [DEVELOPER_GUIDE.md › Connectors that compute data on demand](guides/DEVELOPER_GUIDE.md#1011-connectors-that-compute-data-on-demand) |
+| Load quotes and headlines for the news-and-markets pack (a feed a person runs; the server never calls out) | [load-news-and-markets.md](guides/loads/load-news-and-markets.md), [the news loaders](loaders/news.md) |
 | Compute a kind when a screen asks for it (typed parameters, a Python or Java engine, progress on the panel, recomputed on events) | [REACTIVE_CONNECTOR.md](connectors/types/reactive/README.md), [tutorial 25](tutorials/25-computed-panels.md) |
 | Pivot any table with nested rows opened lazily and every total made from its own members; chart a selection; export to Excel with outline and formulas only where a figure adds up | [guides/rupaka/README.md](guides/rupaka/README.md), [the pivot tutorial, Part A](guides/rupaka/PIVOT.md) |
 | Write your own aggregation function (formula, SQL macro, Python, Java), prove it with the harness, share it after approval; explain why a figure moved in steps that add up; try a what-if | [guides/rupaka/README.md sections 19 to 22](guides/rupaka/PIVOT.md#19-custom-functions), [the pivot tutorial, Part B](guides/rupaka/PIVOT.md#part-b--custom-functions-why-did-it-move-and-what-if) |
-| Switch on the Yahoo Finance quote connector | [YFINANCE.md](../docs/connectors/types/yfinance/README.md) |
 | See what the sample connector serves and how to switch it off | [DEMO_CONNECTOR.md](../docs/connectors/types/demo/README.md) |
 | Connect your data in the short version (a connector file) | [guides/DATA_GUIDE.md section 8](guides/DATA_GUIDE.md#8-connectors) |
 | Understand the sample data every pack ships, and its live ticks | [DEMO_CONNECTOR.md](../docs/connectors/types/demo/README.md) |
@@ -387,8 +387,6 @@ Every file under `docs/`, by folder. Documents marked *moved* are short pointers
 | [S3_CONNECTOR.md](../plugins/drishti-plugin-s3/README.md) | you serve documents from S3 or an S3-compatible store: the key layout, listing and caching, credentials, cost of large buckets |
 | [REST_CONNECTOR.md](../docs/connectors/types/rest/README.md) | you read entities from an HTTP/JSON service: paths, headers, generations, timeouts, what it cannot do, load on the service |
 | [FEEDS_CONNECTOR.md](../docs/connectors/types/feed/README.md) | you switch on the public feeds: each source's URL and parsing, entities and ids, schedules, history, offline mirrors |
-| [NEWS.md](../docs/connectors/types/news/README.md) | you switch on the news connector or write one like it: ids, the filtering steps, settings, privacy, failures, how it is built |
-| [YFINANCE.md](../docs/connectors/types/yfinance/README.md) | you switch on the Yahoo Finance quote connector (samples only): ids, figures, settings, failures |
 | [KAFKA_CONNECTOR.md](../plugins/drishti-plugin-kafka/README.md) | you serve live entities from Kafka: state and ticks modes, the index and disk cache, offsets, ordering, restarts, reconnection, pairing with a lake; TLS, SASL, Confluent and Schema Registry |
 | [ACTIVEMQ_CONNECTOR.md](../plugins/drishti-plugin-activemq/README.md) | you serve live entities from ActiveMQ: queues and durable topics, the state store, its durability and disk budget, acknowledgement, failover, sizing |
 | [RABBITMQ_CONNECTOR.md](../plugins/drishti-plugin-rabbitmq/README.md) | you serve live entities from RabbitMQ: queues and bindings, prefetch and acknowledgement, the state store, its durability and disk budget, recovery, sizing |

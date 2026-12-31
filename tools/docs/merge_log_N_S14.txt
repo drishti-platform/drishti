@@ -38,3 +38,4 @@ docs/guides/EMBED_GUIDE.md | sha256:bcbdd9154b7b253f | docs/guides/INTEGRATION_G
 docs/guides/FLIGHT_GUIDE.md | sha256:3b0da080473f09ae | docs/guides/INTEGRATION_GUIDE.md, ODBC (spreadsheets and BI tools)
 docs/guides/bi/MODELS_AND_DATASETS_FOR_REPORTS.md | sha256:0c2e9798856bd8d7 | a product comparison, removed from the repository
 docs/tutorials/21-run-it-in-production.md | $ curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" localhost:18480/api/v1/admin/health python3 -c "import json,sys; print(json.load(sys.stdin)['server']['version'])" | docs/DEPLOYMENT_AND_QA_GUIDE.md, the health and readiness checks
+modules/economy/packs/news-and-markets/guides/news-and-markets.md | python3 tools/drishti.py feed status news-and-markets # its last runs: last success, rows, failures (offline: the run ledger) | WORLD_DATA_GUIDE.md, the news-and-markets section: the same feed commands, without the server option that went with the live connectors

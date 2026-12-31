@@ -16,7 +16,7 @@ bank's external lake needs only its path and schema in its lake file; no folder 
 each table's resolved location and whether it was configured or a fallback. The locations below are the reference installation's
 (`<data>` is the data folder); a table is not owned by a pack or a module, which only declare the names they read.
 
-128 tables in 6 lakes: 128 configured (an explicit `uri:`), 0 fallback (the lake's layout puts them).
+131 tables in 6 lakes: 131 configured (an explicit `uri:`), 0 fallback (the lake's layout puts them).
 
 ## Binding a bank's external lake
 
@@ -45,7 +45,9 @@ symbolic name alone; the tests `ExternalLakeTest` (server) and `test_external_la
 
 File `config/lakes/capitalmarket.yaml`; default format delta; root `<data>/delta/capitalmarket`.
 
-No table is listed in the file: a table's entry is added from its pack the first time a writer meets its kind.
+| Symbolic name | What it holds | Key and grain | Main columns | Reference location | Format | Used by |
+|---|---|---|---|---|---|---|
+| `us-equities.price-history` | Price history (internal use only): A company's quote and a year of daily prices, loaded by the yahoo-prices feed: off as shipped, internal use only. | One row per price history (internal use only), keyed by a key to be confirmed. | `AS_OF`, `CHANGE`, `CHANGE_PCT`, `CURRENCY`, `DAY_HIGH`, `DAY_LOW` (+7) | `<data>/delta/capitalmarket/us-equities/price-history` (configured) | delta | packs: us-equities; modules: external_data |
 
 ## Lake `demo`
 
@@ -114,10 +116,10 @@ File `config/lakes/demo.yaml`; default format delta; root `<data>/delta/demo`.
 | `market.ir-vol-cube` | Swaption volatility cube: Normal (bp) swaption vols by expiry × tenor. | `CUBE_ID`; One row per swaption volatility cube per business date, keyed by CUBE_ID. | `CUBE_ID`, `CURRENCY`, `MODEL`, `V_1Y_10Y`, `V_5Y_5Y`, `GRID` | `<data>/delta/demo/market/ir-vol-cube` (configured) | delta | packs: market_data; modules: market_data |
 | `market.rate-fixing` | Rate index fixings: Published overnight and term rate fixings (SOFR, €STR, SONIA…). | `INDEX_ID`; One row per rate index fixings per business date, keyed by INDEX_ID. | `INDEX_ID`, `NAME`, `LATEST`, `ADMINISTRATOR`, `TENOR`, `CURRENCY` (+1) | `<data>/delta/demo/market/rate-fixing` (configured) | delta | packs: market_data; modules: market_data |
 | `market.repo-curve` | Repo curve: General-collateral or specials repo rates by term. | `CURVE_ID`; One row per repo curve per business date, keyed by CURVE_ID. | `CURVE_ID`, `CURRENCY`, `COLLATERAL`, `OVERNIGHT`, `AS_OF`, `POINTS` | `<data>/delta/demo/market/repo-curve` (configured) | delta | packs: market_data; modules: market_data |
-| `news.listed-company` | Listed company: A listed company: its live quote and price history (yfinance connector) and its news headlines (news connector), both computed on demand. | `COMPANY_ID`; One row per listed company, keyed by COMPANY_ID. | `COMPANY_ID`, `TICKER`, `NAME`, `ALIASES`, `ALIAS_TEXT`, `EXCHANGE` (+6) | `<data>/delta/demo/news/listed-company` (configured) | delta | packs: news-and-markets; modules: news_and_events |
-| `news.news` | Headlines: The headlines for one name, as the news connector computed them: newest first, filtered for relevance, duplicates removed. | `NEWS_ID`; One row per headlines, keyed by NEWS_ID. | `NEWS_ID`, `ENTITY`, `ALIASES`, `EDITION`, `RELEVANCE_FILTER`, `COUNT` (+8) | `<data>/delta/demo/news/news` (configured) | delta | packs: news-and-markets; modules: news_and_events |
+| `news.listed-company` | Listed company: A listed company: its quote and price history (Yahoo Finance) and its news headlines (Google News), both loaded by the news-and-markets feed. | `COMPANY_ID`; One row per listed company, keyed by COMPANY_ID. | `COMPANY_ID`, `TICKER`, `NAME`, `ALIASES`, `ALIAS_TEXT`, `EXCHANGE` (+6) | `<data>/delta/demo/news/listed-company` (configured) | delta | packs: news-and-markets; modules: news_and_events |
+| `news.news` | Headlines: The headlines for one name, as the news-and-markets feed loaded them: newest first, filtered for relevance, duplicates removed. | `NEWS_ID`; One row per headlines, keyed by NEWS_ID. | `NEWS_ID`, `ENTITY`, `ALIASES`, `EDITION`, `RELEVANCE_FILTER`, `COUNT` (+8) | `<data>/delta/demo/news/news` (configured) | delta | packs: news-and-markets; modules: news_and_events |
 | `news.news-topic` | News topic: A topic and the news about it: headlines (newest first) with their publishers and links, a count by source, and how the headlines were chosen. | `TOPIC_ID`; One row per news topic, keyed by TOPIC_ID. | `TOPIC_ID`, `NAME`, `CATEGORY`, `ALIASES`, `ALIAS_TEXT`, `EDITION` (+3) | `<data>/delta/demo/news/news-topic` (configured) | delta | packs: news-and-markets; modules: news_and_events |
-| `news.quote` | Quote and price history: A quote and recent price history for a ticker, as the yfinance connector computed them. | `QUOTE_ID`; One row per quote and price history, keyed by QUOTE_ID. | `QUOTE_ID`, `SYMBOL`, `NAME`, `EXCHANGE`, `CURRENCY`, `INSTRUMENT_TYPE` (+21) | `<data>/delta/demo/news/quote` (configured) | delta | packs: news-and-markets; modules: news_and_events |
+| `news.quote` | Quote and price history: A quote and recent price history for a ticker, as the news-and-markets feed loaded them. | `QUOTE_ID`; One row per quote and price history, keyed by QUOTE_ID. | `QUOTE_ID`, `SYMBOL`, `NAME`, `EXCHANGE`, `CURRENCY`, `INSTRUMENT_TYPE` (+21) | `<data>/delta/demo/news/quote` (configured) | delta | packs: news-and-markets; modules: news_and_events |
 | `oprisk.cyber-incident` | (no contract for this kind yet) |  |  | `<data>/delta/demo/oprisk/cyber-incident` (configured) | delta | no connector or engine names it |
 | `oprisk.issue` | (no contract for this kind yet) |  |  | `<data>/delta/demo/oprisk/issue` (configured) | delta | no connector or engine names it |
 | `oprisk.key-risk-indicator` | (no contract for this kind yet) |  |  | `<data>/delta/demo/oprisk/key-risk-indicator` (configured) | delta | no connector or engine names it |
@@ -179,6 +181,8 @@ File `config/lakes/newslake.yaml`; default format delta; root `<data>/delta/news
 | Symbolic name | What it holds | Key and grain | Main columns | Reference location | Format | Used by |
 |---|---|---|---|---|---|---|
 | `gdelt.event-country` | World events by country: What the world's news reported about one country yesterday (GDELT): events, tone, conflict, categories, the world map by tone, the top stories. | `EVENT_COUNTRY_ID`; One row per world events by country, keyed by EVENT_COUNTRY_ID. | `EVENT_COUNTRY_ID`, `NAME`, `ISO3`, `COUNTRY_NAME`, `DATE`, `EVENTS` (+13) | `<data>/delta/newslake/gdelt/event-country` (configured) | delta | packs: gdelt-events; modules: news_and_events |
+| `news.news` | Headlines: The headlines for one name, as the news-and-markets feed loaded them: newest first, filtered for relevance, duplicates removed. | `NEWS_ID`; One row per headlines, keyed by NEWS_ID. | `NEWS_ID`, `ENTITY`, `ALIASES`, `EDITION`, `RELEVANCE_FILTER`, `COUNT` (+8) | `<data>/delta/newslake/news/news` (configured) | delta | packs: news-and-markets; modules: news_and_events |
+| `news.quote` | Quote and price history: A quote and recent price history for a ticker, as the news-and-markets feed loaded them. | `QUOTE_ID`; One row per quote and price history, keyed by QUOTE_ID. | `QUOTE_ID`, `SYMBOL`, `NAME`, `EXCHANGE`, `CURRENCY`, `INSTRUMENT_TYPE` (+21) | `<data>/delta/newslake/news/quote` (configured) | delta | packs: news-and-markets; modules: news_and_events |
 | `officialnews.press-release` | Press release: One official press release: its title, publisher, date, summary and the link to the original. | `RELEASE_ID`; One row per press release, keyed by RELEASE_ID. | `RELEASE_ID`, `TITLE`, `PUBLISHED`, `DATE`, `URL`, `SUMMARY` (+7) | `<data>/delta/newslake/officialnews/press-release` (configured) | delta | packs: official-news; modules: news_and_events |
 | `officialnews.release-source` | Official press releases: One publisher of official news (a central bank, a regulator, a government): its latest releases newest first, each a link, and its terms. | `SOURCE_ID`; One row per official press releases, keyed by SOURCE_ID. | `SOURCE_ID`, `NAME`, `PUBLISHER_TYPE`, `COUNTRY`, `WEBSITE`, `FEED_URL` (+10) | `<data>/delta/newslake/officialnews/release-source` (configured) | delta | packs: official-news; modules: news_and_events |
 

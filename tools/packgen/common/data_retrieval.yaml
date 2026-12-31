@@ -34,10 +34,10 @@ external:
   census: { title: "US Census Bureau population estimates and BEA state GDP (rounded by hand, illustrative)",
             url: "https://www.census.gov/programs-surveys/popest.html", licence: "public domain (US Government work)", internal: false,
             script: tools/packgen/world/make.py, source: "(typed into the generator; no fetch)" }
-  yahoo-quote: { title: "Yahoo Finance quotes and daily history (the yfinance connector)", url: "https://finance.yahoo.com",
+  yahoo-quote: { title: "Yahoo Finance quotes and daily history (the news-and-markets feed)", url: "https://finance.yahoo.com",
                  licence: "Yahoo terms: personal use, no redistribution", internal: true, feed: news-and-markets,
                  source: quote }
-  google-news: { title: "Google News RSS headlines (the news connector)", url: "https://news.google.com/rss",
+  google-news: { title: "Google News RSS headlines (the news-and-markets feed)", url: "https://news.google.com/rss",
                  licence: "the headlines belong to their publishers", internal: true, feed: news-and-markets,
                  source: news }
   ecb-fx: { title: "ECB euro reference FX rates", url: "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist.zip",
@@ -60,7 +60,7 @@ external:
          source: sec }
   gleif-us: { title: "GLEIF LEI records (each company's LEI)", url: "https://api.gleif.org/api/v1", licence: "CC0 1.0", internal: false,
               feed: us-equities, source: gleif }
-  yahoo-prices: { title: "Yahoo Finance daily prices (the us-equities-prices connector)", url: "https://finance.yahoo.com",
+  yahoo-prices: { title: "Yahoo Finance daily prices (the yahoo-prices feed)", url: "https://finance.yahoo.com",
                   licence: "Yahoo terms: personal use, no redistribution", internal: true, feed: us-equities, source: prices }
   gleif-golden: { title: "GLEIF golden copy, level 2: relationship records and reporting exceptions", url: "https://goldencopy.gleif.org",
                   licence: "CC0 1.0 (attribution appreciated)", internal: false, feed: gleif, source: golden }
@@ -113,7 +113,7 @@ feeds:
       - ["--snapshot --internal-ok", "refresh the committed dataset and pack instead (they carry IMF data: internal demos only)"]
   news-and-markets:
     examples:
-      - ["--set server=http://localhost:18480", "through a running server's live connectors instead of a scratch server"]
+      - ["-- --scope TSLA,NEWS-Bitcoin", "more tickers and names: held after this run"]
       - ["--snapshot --internal-ok", "replace the committed snapshot in data/testdata instead (internal demos only), then lake demo"]
   market_data:
     examples:

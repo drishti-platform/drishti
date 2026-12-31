@@ -221,7 +221,7 @@ schemas:
     applies: the connector
     change: live (the connector restarts)
     keys:
-      - { key: plugin, type: string, meaning: "The plugin it runs (delta, jdbc, file, rest, kafka, aerospike, cassandra, redis, mongodb, iceberg, iceberg-external, duckdb, activemq, rabbitmq, s3, feed, news, yfinance, ...)" }
+      - { key: plugin, type: string, meaning: "The plugin it runs (delta, jdbc, file, rest, kafka, aerospike, cassandra, redis, mongodb, iceberg, iceberg-external, duckdb, activemq, rabbitmq, s3, feed, ...)" }
       - { key: enabled, type: boolean, default: "true", meaning: "false: the connector stays stopped, its file kept" }
       - { key: description, type: string, default: "", meaning: "A line shown in Admin -> Connectors" }
       - { key: kinds, type: list, default: "what the plugin reports", meaning: "The kinds it serves" }
@@ -528,12 +528,11 @@ env:
   - { name: DRISHTI_FEED_FRED, by: packs, default: "false", sets: "fred-feed enabled", meaning: "The FRED feed on (needs FRED_API_KEY)" }
   - { name: FRED_API_KEY, by: packs, default: "", sets: "fred-feed api key", meaning: "The FRED API key (secret)" }
   - { name: DRISHTI_FRED_SERIES, by: packs, default: "DGS10,DFF", sets: "fred-feed series", meaning: "The FRED series read" }
-  - { name: DRISHTI_NEWS_ENABLED, by: packs, default: "false", sets: "news connector enabled", meaning: "The news-and-markets pack's news connector on (names leave the network)" }
-  - { name: DRISHTI_NEWS_URL, by: packs, default: "the public news service", sets: "news base URL", meaning: "Where the news connector asks" }
-  - { name: DRISHTI_YFINANCE_ENABLED, by: packs, default: "false", sets: "yfinance connector enabled", meaning: "The news-and-markets pack's yfinance connector on" }
-  - { name: DRISHTI_YFINANCE_URL, by: packs, default: "the public quote service", sets: "yfinance base URL", meaning: "Where the yfinance connector asks" }
-  - { name: DRISHTI_US_EQUITIES_PRICES_ENABLED, by: packs, default: "false", sets: "us-equities-prices enabled", meaning: "The us-equities pack's live prices (internal use only)" }
-  - { name: DRISHTI_US_EQUITIES_BENCHMARK, by: packs, default: "^GSPC", sets: "us-equities benchmark", meaning: "The index an equity's beta is measured against" }
+  - { name: DRISHTI_NEWS_FEED_ENABLED, by: packs, default: "true", sets: "news-feed-store enabled", meaning: "The news-and-markets pack's store over what its feed loaded (newslake; it reads the lake only, and is healthy while empty), asked before the committed snapshot" }
+  - { name: DRISHTI_NEWS_URL, by: tools, default: "the public news service", sets: "options.news base-url of the news-and-markets feed", meaning: "Where the headlines source asks (a mirror)" }
+  - { name: DRISHTI_YFINANCE_URL, by: tools, default: "the public quote service", sets: "options.quotes base-url of the news-and-markets and yahoo-prices feeds", meaning: "Where the quotes source asks (a mirror)" }
+  - { name: DRISHTI_US_EQUITIES_PRICES_ENABLED, by: packs, default: "false", sets: "us-equities-price-store enabled", meaning: "The us-equities pack's store over the prices its feed loaded (internal use only)" }
+  - { name: DRISHTI_US_EQUITIES_BENCHMARK, by: packs, default: "SPY", sets: "us-equities benchmark", meaning: "The index an equity's beta is measured against" }
   # the example connector files (config/connectors.examples/<store>/) and the store loader read these
   - { name: DRISHTI_PG_URL, by: packs, default: "jdbc:postgresql://localhost:5432/drishti", sets: "postgres lake file", meaning: "The postgres lake file's database (config/lakes.examples/postgres/postgres.yaml; tables <domain>__<table> in its schema)" }
   - { name: DRISHTI_PG_SCHEMA, by: packs, default: lake_drishti, sets: "postgres lake file", meaning: "The schema that holds the lake" }

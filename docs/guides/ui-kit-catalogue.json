@@ -2078,7 +2078,7 @@
    "file": "modules/news_and_events/packs/news-and-markets/sutras/common/headline-pipeline.v1.fragment.yaml",
    "since": "2.7.0",
    "summary": "How the headlines were chosen: each relevance step with what it kept and dropped.",
-   "description": "The news connector's pipeline one row a step (fetched, relevance, duplicates): the step and how many headlines it kept and dropped, so a reader sees why a page has the headlines it has. It reads PIPELINE rows (STEP, KEPT, DROPPED).",
+   "description": "The headlines' pipeline one row a step (fetched, relevance, duplicates): the step and how many headlines it kept and dropped, so a reader sees why a page has the headlines it has. It reads PIPELINE rows (STEP, KEPT, DROPPED).",
    "params": [
     {
      "name": "id",
@@ -2141,7 +2141,7 @@
    "file": "modules/news_and_events/packs/news-and-markets/sutras/common/headlines.v1.fragment.yaml",
    "since": "2.7.0",
    "summary": "Headlines newest first as a table: when published, the publisher, the headline and its link.",
-   "description": "The news connector's headlines one row each, newest first as the connector orders them: when each was published, its publisher, the headline and the link to the story. It reads ITEMS rows (PUBLISHED, SOURCE, TITLE, LINK). Use it on any page of a name's news.",
+   "description": "The headlines one row each, newest first as the feed orders them: when each was published, its publisher, the headline and the link to the story. It reads ITEMS rows (PUBLISHED, SOURCE, TITLE, LINK). Use it on any page of a name's news.",
    "params": [
     {
      "name": "id",
@@ -2203,7 +2203,7 @@
    "file": "modules/news_and_events/packs/news-and-markets/sutras/common/price-bars.v1.fragment.yaml",
    "since": "2.7.0",
    "summary": "Every bar of a price history as a table: date, open, high, low, close and volume.",
-   "description": "A price history one row a bar, in the order of the list: its date, open, high, low and close as prices and its volume as a whole number. It reads the yfinance connector's HISTORY rows (DATE, OPEN, HIGH, LOW, CLOSE, VOLUME). Use it under a closing price line, for the reader who wants the numbers.",
+   "description": "A price history one row a bar, in the order of the list: its date, open, high, low and close as prices and its volume as a whole number. It reads the quote's HISTORY rows (DATE, OPEN, HIGH, LOW, CLOSE, VOLUME). Use it under a closing price line, for the reader who wants the numbers.",
    "params": [
     {
      "name": "id",
@@ -2265,7 +2265,7 @@
    "file": "modules/news_and_events/packs/news-and-markets/sutras/common/quote-ranges.v1.fragment.yaml",
    "since": "2.7.0",
    "summary": "A quote's ranges and size: day and 52-week ranges, volume, market cap, previous close and as of.",
-   "description": "The ranges and size of one quote as labels and values: the day range, the 52-week range, the volume, the market capitalisation, the previous close and when the quote is as of. It reads the yfinance connector's quote fields (DAY_RANGE, FIFTY_TWO_WEEK_RANGE, VOLUME, MARKET_CAP, PREVIOUS_CLOSE, AS_OF). Use it beside a quote's price line.",
+   "description": "The ranges and size of one quote as labels and values: the day range, the 52-week range, the volume, the market capitalisation, the previous close and when the quote is as of. It reads the quote's fields (DAY_RANGE, FIFTY_TWO_WEEK_RANGE, VOLUME, MARKET_CAP, PREVIOUS_CLOSE, AS_OF). Use it beside a quote's price line.",
    "params": [
     {
      "name": "id",
@@ -2321,8 +2321,8 @@
    "group": "news_and_events / news-and-markets",
    "file": "modules/news_and_events/packs/news-and-markets/sutras/common/snapshot-note.v1.fragment.yaml",
    "since": "2.7.0",
-   "summary": "A note, only on a snapshot, that the data is served offline from the demo lake, not live.",
-   "description": "Shown only when the record carries SNAPSHOT (the demo lake's captured quotes and headlines): the snapshot's label and that it is served offline from the demo lake (news-store), because the live connector is off or the server runs offline. Use it on any page the news or yfinance connector answers.",
+   "summary": "A note, only on a snapshot, that the data is the demo lake's committed snapshot, not a feed run.",
+   "description": "Shown only when the record carries SNAPSHOT (the demo lake's captured quotes and headlines): the snapshot's label and that it is served from the demo lake's committed snapshot (news-store), not from a run of the news-and-markets feed. Use it on any page of the news and quote kinds.",
    "params": [
     {
      "name": "id",

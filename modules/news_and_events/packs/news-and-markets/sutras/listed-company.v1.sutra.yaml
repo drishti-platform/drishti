@@ -16,14 +16,14 @@ rachana: 1.9
 sutra: listed-company
 version: 1
 libraries: [core@1]
-description: "A listed company: its live quote and price history (yfinance connector) and its news headlines (news connector), both computed on demand."
+description: "A listed company: its quote and price history (Yahoo Finance) and its news headlines (Google News), both loaded by the news-and-markets feed."
 doc:
-  summary: "A listed company: its live quote, closing price history and news headlines, each computed on demand."
+  summary: "A listed company: its quote, closing price history and news headlines, each loaded by the news-and-markets feed."
   description: >-
-    One page per listed company: its quote (price, change, ranges, volume, market cap) and closing price history from the
-    yfinance connector, its headlines newest first and a count by source from the news connector, a note on where the data
-    comes from, how the view was built and its links (F7 the quote, F8 the news). With the connectors off or the server
-    offline the demo lake serves a captured snapshot. The strip gives the ticker, exchange, sector, country and other names.
+    One page per listed company: its quote (price, change, ranges, volume, market cap) and closing price history from
+    Yahoo Finance, its headlines newest first and a count by source from Google News, a note on where the data
+    comes from, how the view was built and its links (F7 the quote, F8 the news). Until the news-and-markets feed has run,
+    the demo lake serves a captured snapshot. The strip gives the ticker, exchange, sector, country and other names.
   params: {}
   emits: []
   expects: []
@@ -32,7 +32,7 @@ doc:
     - "CO CO-MSFT"
   category: "Market watch"
   tags: ["listed-company", "market-watch", "chart", "record", "table"]
-  use-when: "You have one company (its id, or a link from another screen) and want to read it in full: A listed company: its live quote, closing price history and news headlines, each computed on demand."
+  use-when: "You have one company (its id, or a link from another screen) and want to read it in full: A listed company: its quote, closing price history and news headlines, each loaded by the news-and-markets feed."
   avoid-when: "You want many records of this kind side by side: use the pack's list or the BI pivot; this page shows one."
   data:
     in-words: "One company record (kind listed-company); the page reads COMPANY_ID, NAME, TICKER, EXCHANGE, SECTOR, COUNTRY, ALIAS_TEXT, QUOTE_ID, PRICE, CURRENCY, CHANGE, CHANGE_PCT."
@@ -102,7 +102,7 @@ panels:
     fmt: amount0
   - use: explainer-note@1
     with: { title: "About this page", area: right,
-            text: "Sample pack for internal demonstrations. The quote and history come from Yahoo Finance's unofficial public endpoint and the headlines from Google News, each by its own connector, both off until a site enables them (Admin, Connectors: yfinance and news). Turning them on sends this ticker to Yahoo and this company's name to Google. With the connectors off (their shipped state) or the server in offline mode (DRISHTI_OFFLINE=true), the demo lake serves a captured snapshot of the same quote, history and headlines: the quote's As of then ends in (snapshot captured <date>), and without a lake the panels above stay empty." }
+            text: "Sample pack for internal demonstrations. The quote and history come from Yahoo Finance's unofficial public endpoint and the headlines from Google News, loaded into the lake by the news-and-markets feed, which a person runs (feed run news-and-markets); the server itself never calls out. Running it sends the tickers to Yahoo and the companies' names to Google. Until the feed has run, the demo lake serves a captured snapshot of the same quote, history and headlines: the quote's As of then ends in (snapshot captured <date>), and without a lake the panels above stay empty. A company outside the feed's list is not held until it is added to the feed's scope." }
   - { use: data-provenance@1 }
   - { use: linked-entities@1 }
 keys: { F7: "link($.QUOTE_ID, 'quote')", F8: "link($.NEWS_ID, 'news')", F9: raw }

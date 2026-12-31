@@ -25,7 +25,7 @@ Your own quote and price history data, loaded into Drishti from a file: what it 
 
 ## 1. What the data is
 
-A quote and recent price history for a ticker, as the yfinance connector computed them.
+A quote and recent price history for a ticker, as the news-and-markets feed loaded them.
 
 | | |
 |---|---|
@@ -33,11 +33,11 @@ A quote and recent price history for a ticker, as the yfinance connector compute
 | Key | `QUOTE_ID` |
 | Id pattern | `^QUOTE-` |
 | Dated by | snapshot |
-| Cadence | intraday |
+| Cadence | daily |
 | Class | fundamental |
-| Lake table | `news.quote` in lake `demo` |
-| Read by | connector `news-store` |
-| The pack | Sample pack: fifteen news topics (central banks, countries, companies, themes) and twenty listed companies, with headlines (Google News) and quotes and price history (Yahoo Finance) fetched on demand. ([the news-and-markets pack's README](../../modules/news_and_events/packs/news-and-markets/README.md#quote)) |
+| Lake table | `news.quote` in lake `newslake` |
+| Read by | connector `news-feed-store` |
+| The pack | Sample pack: fifteen news topics (central banks, countries, companies, themes) and twenty listed companies, with headlines (Google News) and quotes and price history (Yahoo Finance) loaded by the news-and-markets feed. ([the news-and-markets pack's README](../../modules/news_and_events/packs/news-and-markets/README.md#quote)) |
 
 ## 2. The JSONL shape
 
@@ -69,8 +69,8 @@ A file is **JSON Lines**: one JSON object per line, one line per record, `UPPER_
 | `HISTORY_RANGE` | text | required |  |
 | `INTERVAL` | text | required |  |
 | `PROVENANCE` | record | required |  |
-| `SNAPSHOT` | text | required |  |
-| `SNAPSHOT_CAPTURED_AT` | timestamp | required |  |
+| `SNAPSHOT` | text | optional |  |
+| `SNAPSHOT_CAPTURED_AT` | timestamp | optional |  |
 | `ANALYTICS` | record | required |  |
 
 Nested parts (their fields are in the contract): `HISTORY[]` (6 fields), `ANALYTICS` (10 fields), `PROVENANCE` (5 fields).
@@ -92,7 +92,7 @@ Three ways, the same rules for the table, the business date and the mode; the se
 
 **The file's name** carries the table and the business date ([the Data lake and data load guide, section 5.2](../guides/DATA_LAKE_GUIDE.md#52-the-business-date-of-a-file)):
 
-`quote.<date>.jsonl.gz`, for example `quote.2026-11-27.jsonl.gz`; it is routed by the file's own name (the pack that has a kind of that name) to table `news.quote` of lake `demo`.
+`quote.<date>.jsonl.gz`, for example `quote.2026-11-27.jsonl.gz`; it is routed by the file's own name (the pack that has a kind of that name) to table `news.quote` of lake `newslake`.
 
 ### 4a. The server's data inbox
 
@@ -136,8 +136,8 @@ A loaded file moves to `outbox/<day>/<run>/` with its report (`<file>.loaded.jso
 
 1. **The file.** Drop it on the page (or pick one already in the inbox).
 2. **Table.** `quote` (kind `quote`), filled from the file's name when it can be; the pack, kind and connector it resolves to show beside it.
-3. **Lake and mode.** Lake `demo`; mode **replace-date** for a full day's file (the page starts on append).
-4. **Checks.** A sample of the rows is checked: the required fields (`QUOTE_ID`, `SYMBOL`, `NAME`, `EXCHANGE`, `CURRENCY`, `INSTRUMENT_TYPE`, `PRICE`, `PREVIOUS_CLOSE`, `CHANGE`, `CHANGE_PCT`, `DAY_LOW`, `DAY_HIGH`, `FIFTY_TWO_WEEK_LOW`, `FIFTY_TWO_WEEK_HIGH`, `VOLUME`, `MARKET_STATE`, `AS_OF`, `HISTORY`, `DAY_RANGE`, `FIFTY_TWO_WEEK_RANGE`, `HISTORY_RANGE`, `INTERVAL`, `PROVENANCE`, `SNAPSHOT`, `SNAPSHOT_CAPTURED_AT`, `ANALYTICS`), the key `QUOTE_ID` on every row, the rows the table already holds for the date. A refusal blocks Push; replacing a date that has rows asks you to tick that you mean it.
+3. **Lake and mode.** Lake `newslake`; mode **replace-date** for a full day's file (the page starts on append).
+4. **Checks.** A sample of the rows is checked: the required fields (`QUOTE_ID`, `SYMBOL`, `NAME`, `EXCHANGE`, `CURRENCY`, `INSTRUMENT_TYPE`, `PRICE`, `PREVIOUS_CLOSE`, `CHANGE`, `CHANGE_PCT`, `DAY_LOW`, `DAY_HIGH`, `FIFTY_TWO_WEEK_LOW`, `FIFTY_TWO_WEEK_HIGH`, `VOLUME`, `MARKET_STATE`, `AS_OF`, `HISTORY`, `DAY_RANGE`, `FIFTY_TWO_WEEK_RANGE`, `HISTORY_RANGE`, `INTERVAL`, `PROVENANCE`, `ANALYTICS`), the key `QUOTE_ID` on every row, the rows the table already holds for the date. A refusal blocks Push; replacing a date that has rows asks you to tick that you mean it.
 5. **Push.** The file goes to the inbox, its `.ready` last; the next cycle (or Load now) loads it as in 4a.
 
 The same from the command line (the same checks, the same endpoints):
@@ -163,28 +163,28 @@ No server needed: `lake build` writes the table itself, one commit per business 
 ```bash
 cd "$DRISHTI_HOME"
 python3.13 tools/drishti.py lake build --from /landing/quote.2026-11-27.jsonl.gz --as-of 2026-11-27 \
-    --lake demo --pack modules/news_and_events/packs/news-and-markets --kind quote --connector news-store --key QUOTE_ID
+    --lake newslake --pack modules/news_and_events/packs/news-and-markets --kind quote --connector news-feed-store --key QUOTE_ID
 ```
 
 ```bat
 cd /d %DRISHTI_HOME%
 py -3.13 tools\drishti.py lake build --from C:\landing\quote.2026-11-27.jsonl.gz --as-of 2026-11-27 ^
-    --lake demo --pack modules\news_and_events\packs\news-and-markets --kind quote --connector news-store --key QUOTE_ID
+    --lake newslake --pack modules\news_and_events\packs\news-and-markets --kind quote --connector news-feed-store --key QUOTE_ID
 ```
 
-The lake file (`demo.yaml`, in the site's `config/lakes/` or in a module's `lakes/` folder) decides the table's place, layout and mode (replace as shipped: a re-run replaces the date, never doubles it; [the Data lake and data load guide, section 5.3](../guides/DATA_LAKE_GUIDE.md#53-modes-replace-and-append)). `--plan` says what it would do and writes nothing; `--signal $DRISHTI_SERVER` tells a running server at once. Exit **0** loaded, **2** loaded with rejected rows (each reason printed), **1** failed (nothing committed), **3** another load holds the lake's lock (wait and repeat).
+The lake file (`newslake.yaml`, in the site's `config/lakes/` or in a module's `lakes/` folder) decides the table's place, layout and mode (replace as shipped: a re-run replaces the date, never doubles it; [the Data lake and data load guide, section 5.3](../guides/DATA_LAKE_GUIDE.md#53-modes-replace-and-append)). `--plan` says what it would do and writes nothing; `--signal $DRISHTI_SERVER` tells a running server at once. Exit **0** loaded, **2** loaded with rejected rows (each reason printed), **1** failed (nothing committed), **3** another load holds the lake's lock (wait and repeat).
 
 **A public feed also loads it:** `python3.13 tools/drishti.py feed run news-and-markets` pulls the public copy every day ([its page](../guides/loads/load-news-and-markets.md)). Your own file, as above, is the way for data the feed does not hold.
 
 ## 5. Check it on the screens
 
 ```bash
-python3.13 tools/drishti.py lake status --lake demo
+python3.13 tools/drishti.py lake status --lake newslake
 python3.13 tools/drishti.py dataload status
 ```
 
 ```bat
-py -3.13 tools\drishti.py lake status --lake demo
+py -3.13 tools\drishti.py lake status --lake newslake
 py -3.13 tools\drishti.py dataload status
 ```
 
@@ -221,7 +221,7 @@ schtasks /Create /F /TN "Drishti load quote" /SC WEEKLY /D MON,TUE,WED,THU,FRI /
 - **Replace a day:** send the day's corrected, *full* file under the same name: in replace mode the date is replaced whole.
 - **Run it again** after a failure: the same hand-over; a file already loaded (same SHA-256) is not loaded twice.
 - **Undo one load:** `python3.13 tools/drishti.py dataload undo <load-id>` shows what goes, `--yes` does it ([the Data lake and data load guide, section 5.5](../guides/DATA_LAKE_GUIDE.md#55-undo-a-load)).
-- **Take a date out:** `python3.13 tools/drishti.py lake delete --lake demo --table news/quote --date 2026-11-27 --dry-run`, then without `--dry-run`.
+- **Take a date out:** `python3.13 tools/drishti.py lake delete --lake newslake --table news/quote --date 2026-11-27 --dry-run`, then without `--dry-run`.
 
 ## 7. Errors in words
 
@@ -233,13 +233,13 @@ schtasks /Create /F /TN "Drishti load quote" /SC WEEKLY /D MON,TUE,WED,THU,FRI /
 | `failed/`: *... is neither a date ... nor an extension* | a word sits between the table and the date | use `quote.2026-11-27.jsonl.gz` |
 | `failed/`: a kind of this name is in two packs | the name alone cannot route it | write `pack:` and `kind:` in the `.ready` |
 | `failed/`: *its .ready file says N rows, the file holds M* | the file was cut short, or `rows:` is wrong | resend it, then `dataload retry <file>` |
-| *loaded into ..., but no connector reads it: the connector of quote reads demo* | the file named another lake, or the kind has several connectors | remove `lake:` from the `.ready` file and the rule (a kind with one connector loads into its lake by itself), or write `lake: demo` |
-| *lake demo has no table for ...* | the lake file has no entry for the table | add it to `demo.yaml` (the site's `config/lakes/` or the module's `lakes/` folder) |
+| *loaded into ..., but no connector reads it: the connector of quote reads newslake* | the file named another lake, or the kind has several connectors | remove `lake:` from the `.ready` file and the rule (a kind with one connector loads into its lake by itself), or write `lake: newslake` |
+| *lake newslake has no table for ...* | the lake file has no entry for the table | add it to `newslake.yaml` (the site's `config/lakes/` or the module's `lakes/` folder) |
 | rejected: *not JSON (...)* or *not a JSON object* | a line is not one JSON object | write one object per line |
 | rejected: *no id (field 'QUOTE_ID' is missing or empty)* | a line has no key | fill `QUOTE_ID` on every line |
 | rejected: *the id field 'QUOTE_ID' is not a single value* | the key holds a list or an object | write one value |
 | rejected: *no business date ...* | neither the name, the `.ready` nor the rows give a date | put the date in the name |
-| Upload refuses: required fields missing | a line lacks `QUOTE_ID`, `SYMBOL`, `NAME`, `EXCHANGE`, `CURRENCY`, `INSTRUMENT_TYPE`, `PRICE`, `PREVIOUS_CLOSE`, `CHANGE`, `CHANGE_PCT`, `DAY_LOW`, `DAY_HIGH`, `FIFTY_TWO_WEEK_LOW`, `FIFTY_TWO_WEEK_HIGH`, `VOLUME`, `MARKET_STATE`, `AS_OF`, `HISTORY`, `DAY_RANGE`, `FIFTY_TWO_WEEK_RANGE`, `HISTORY_RANGE`, `INTERVAL`, `PROVENANCE`, `SNAPSHOT`, `SNAPSHOT_CAPTURED_AT`, `ANALYTICS` | fill them (the contract says what each holds) |
+| Upload refuses: required fields missing | a line lacks `QUOTE_ID`, `SYMBOL`, `NAME`, `EXCHANGE`, `CURRENCY`, `INSTRUMENT_TYPE`, `PRICE`, `PREVIOUS_CLOSE`, `CHANGE`, `CHANGE_PCT`, `DAY_LOW`, `DAY_HIGH`, `FIFTY_TWO_WEEK_LOW`, `FIFTY_TWO_WEEK_HIGH`, `VOLUME`, `MARKET_STATE`, `AS_OF`, `HISTORY`, `DAY_RANGE`, `FIFTY_TWO_WEEK_RANGE`, `HISTORY_RANGE`, `INTERVAL`, `PROVENANCE`, `ANALYTICS` | fill them (the contract says what each holds) |
 
 More: [the Data lake and data load guide, section 8](../guides/DATA_LAKE_GUIDE.md#8-checking-a-load-and-troubleshooting).
 

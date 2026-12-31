@@ -27,7 +27,7 @@ One section per command of the pack: the shape of its data, how it is stored and
 | [EDGAR](#edgar-edgar-filings-browser-filing-feed) | `filing-feed` | fundamental | active | 11 | 5 |
 | [FILING](#filing-sec-filing-filing) | `filing` | fundamental | active | 13 | 2 |
 | [FACT](#fact-financial-fact-financial-fact) | `financial-fact` | fundamental | active | 12 | 4 |
-| [PXH](#pxh-price-history-live-internal-use-only-price-history) | `price-history` | fundamental | active | 13 | 3 |
+| [PXH](#pxh-price-history-internal-use-only-price-history) | `price-history` | fundamental | active | 13 | 2 |
 
 ## USEQ: US company (`us-company`)
 
@@ -855,21 +855,21 @@ A real record, the most complete of the first rows (the one with the most non-em
 }
 ```
 
-## PXH: Price history (live, internal use only) (`price-history`)
+## PXH: Price history (internal use only) (`price-history`)
 
-A company's quote and a year of daily prices, read live by the us-equities-prices connector: off as shipped, internal use only.
+A company's quote and a year of daily prices, loaded by the yahoo-prices feed: off as shipped, internal use only.
 
 |  |  |
 |---|---|
 | Contract | [price-history.contract.yaml](../../../modules/external_data/packs/us-equities/contracts/price-history.contract.yaml) · version 1.0 |
 | Class | fundamental |
 | Status | active |
-| Source | public data: Yahoo Finance (us-equities-prices connector, yfinance plugin) |
-| Grain | One row per price history (live, internal use only), keyed by a key to be confirmed. |
+| Source | public data: Yahoo Finance, pulled by the yahoo-prices feed (config/feeds/yahoo-prices.yaml, tools/loaders/external/) |
+| Grain | One row per price history (internal use only), keyed by a key to be confirmed. |
 | Key | — |
 | Id pattern | `^PX-` |
 | Dated by | `snapshot` |
-| Cadence | intraday (due: on demand, when the connector is on) |
+| Cadence | daily (due: the yahoo-prices feed's schedule when a site turns it on (off as shipped)) |
 | Binding hint | any source the site binds; the site binds it (`config/bindings.yaml`, Admin → Data bindings) |
 
 **Fields**
@@ -907,10 +907,9 @@ A company's quote and a year of daily prices, read live by the us-equities-price
 
 **Notes**
 
-- ANALYTICS is computed by the yfinance plugin from the history it has just read (PriceAnalytics, docs/guides/rupaka/README.md, section 17): nothing is stored, and the figures are internal use only like the prices; the connector is off as shipped.
+- ANALYTICS is computed by the yahoo-prices feed from the history it has just read (tools/loaders/news/quotes.py, docs/guides/rupaka/README.md, section 17): the figures are internal use only like the prices; the feed and its store are off as shipped.
 
-**To review (3)**
+**To review (2)**
 
 - no key could be read from the test data, the catalogue or the layout: name the business key.
-- read live through the yfinance connector when it is on: confirm the cadence (intraday, on demand).
 - no samples or test data ship for this kind: the fields are those its Sutras show (and its declared result); state every field's type and presence.

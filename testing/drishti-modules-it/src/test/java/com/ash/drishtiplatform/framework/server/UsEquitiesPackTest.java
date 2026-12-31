@@ -130,12 +130,14 @@ class UsEquitiesPackTest extends PublicPacksOnLakes {
     }
 
     @Test
-    void pricesShipNoDataAndTheirConnectorIsOffUnlessASiteSwitchesItOn() throws Exception {
+    void pricesShipNoDataAndTheirStoreIsOffUnlessASiteSwitchesItOn() throws Exception {
         JsonNode manifest = new ObjectMapper(new YAMLFactory()).readTree(Files.readString(PACK.resolve("pack.yaml")));
-        JsonNode c = manifest.path("connectors").path("us-equities-prices");
+        JsonNode c = manifest.path("connectors").path("us-equities-price-store");
+        assertThat(c.path("plugin").asText()).isEqualTo("lake");
+        assertThat(c.path("settings").path("lake").asText()).isEqualTo("capitalmarket");
         assertThat(c.path("enabled").asText()).isEqualTo("${DRISHTI_US_EQUITIES_PRICES_ENABLED:false}");
         assertThat(c.path("kinds").get(0).asText()).isEqualTo("price-history");
-        assertThat(manifest.path("routes").path("price-history").asText()).isEqualTo("us-equities-prices");
+        assertThat(manifest.path("routes").path("price-history").asText()).isEqualTo("us-equities-price-store");
         try (var files = Files.list(PACK.resolve("samples"))) {
             assertThat(files.map(p -> p.getFileName().toString())).noneMatch(n -> n.startsWith("price-history"));
         }

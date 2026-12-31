@@ -33,10 +33,10 @@ intro:
     licence: Public directory, attribution
     internal-only: false
     used-for: the listing market
-  - name: Yahoo Finance (us-equities-prices connector, yfinance plugin)
+  - name: Yahoo Finance (the yahoo-prices feed)
     licence: Terms forbid redistribution; nothing committed
     internal-only: true
-    used-for: price-history, read live only when the connector is on
+    used-for: price-history, loaded only when a person runs the feed
   fields:
     us-company:
       NAME: Company name
@@ -71,7 +71,7 @@ intro:
       FACTS: The financial facts held for the company
       FILINGS: Recent filings
       LATEST_FILING: Date of the latest filing
-      PRICE_HISTORY: Id of its price-history document (read live, internal only)
+      PRICE_HISTORY: Id of its price-history document (loaded by the yahoo-prices feed, internal only)
       PROVENANCE: Source, retrieval date, licence and URL
     index-membership:
       INDEX: Index code (DJIA, NDX, SP500) or bank list (BANKS-US, BANKS-CA, BANKS-UK)
@@ -113,8 +113,8 @@ intro:
       annual financials from their XBRL filings (a 10-K, or a foreign bank's 20-F or 40-F in the currency it reports in, `CURRENCY`), their
       LEI, their SIC sector and the indexes and lists they belong to. Banks with no SEC filings (National Bank of Canada, Standard Chartered,
       Nationwide) are not here; the `gleif` pack covers them. No index weights or
-      levels, no GICS and no prices are shipped: `price-history` is read live by the `us-equities-prices` connector, off by default and for
-      internal use only.
+      levels, no GICS and no prices are shipped: `price-history` holds what the `yahoo-prices` feed loaded, off by default and for
+      internal use only; a ticker it has not loaded is not held.
 
       The documents are committed as standard test data, one snapshot per kind under `data/testdata/us-equities/<kind>/`;
       `tools/drishti.py lake demo` builds them into the demo lake and the pack's Delta connector `us-equities-store` serves them, so the pack

@@ -1475,7 +1475,7 @@ drishti:
       max-grant-mb: 256              # most Arrow body megabytes one grant holds; more is refused in words (DSK-413)
       max-page-mb: 512               # told to the page: the browser refuses a grant that would take its page past this (64 to 2048)
       grants-per-minute: 6           # grants one person may take a minute on this node; more: 429 in words (DSK-429)
-      max-in-flight: 2               # grants being built or sent at once on this node; more: 429 "busy, try again" (DSK-430)
+      max-in-flight: 2               # grants being built or sent at once on this node, one a person; more: 429 "busy, try again" (DSK-430)
       idle-minutes: 15               # told to the page: the browser drops granted data after this quiet
   datamap:                           # the data map, DATAMAP (docs/admin/CONFIGURATION.md "drishti.datamap"): counts and joins checked in the background
     max-rows: 20000                  # rows of one kind read to count it and check its joins

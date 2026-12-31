@@ -59,6 +59,8 @@ public final class DesktopGrants {
     private final Supplier<AdmissionGate> gate;
     private final LongSupplier clock;
     private final Semaphore inFlight;
+    /** The people with a grant being built or sent on this node: one each. */
+    private final java.util.Set<String> holding = java.util.concurrent.ConcurrentHashMap.newKeySet();
     private final Window grantsWindow = new Window();
     private final Window estimatesWindow = new Window();
 
@@ -167,22 +169,28 @@ public final class DesktopGrants {
     }
 
     /**
-     * Check 6: a permit of the node's grants in flight (released by {@link #release}), then this person's grants a minute; a refusal of either
-     * takes nothing (busy does not spend the person's grants).
+     * Check 6: one grant in flight a person (two stalled tabs of one person never hold the node's permits), a permit of the node's grants in
+     * flight (released by {@link #release}), then this person's grants a minute; a refusal of any takes nothing (busy does not spend the
+     * person's grants).
      */
     void admitLimits(Principal p) {
+        if (!holding.add(p.user())) {
+            throw new DesktopRefusal(429, DesktopRefusal.BUSY, "You have a desktop grant being built or sent now: ask again when it has arrived", 5);
+        }
         if (!inFlight.tryAcquire()) {
+            holding.remove(p.user());
             throw new DesktopRefusal(429, DesktopRefusal.BUSY, "The server is busy with other desktop grants: try again in a moment", 5);
         }
         long wait = grantsWindow.take(p.user(), clock.getAsLong(), settings.grantsPerMinute());
         if (wait > 0) {
-            inFlight.release();
+            release(p);
             throw new DesktopRefusal(429, DesktopRefusal.RATE, "You asked for " + settings.grantsPerMinute()
                     + " desktop grants in the last minute, the most allowed here: ask again in " + wait + " s", wait);
         }
     }
 
-    void release() {
+    void release(Principal p) {
+        holding.remove(p.user());
         inFlight.release();
     }
 
@@ -230,7 +238,7 @@ public final class DesktopGrants {
             case TEXT -> ArrowIpcWriter.Batches.Type.TEXT;
             case FLOAT64_VECTOR -> ArrowIpcWriter.Batches.Type.FLOAT64_VECTOR;
         }, c.type() == DesktopSource.Type.FLOAT64_VECTOR ? c.width() : 0)).toList();
-        long hardCap = settings.maxGrantBytes() + HEADROOM;                // FD-2: at most max-grant-mb (+16 MiB) off-heap a grant
+        long hardCap = settings.maxGrantBytes() + HEADROOM;                // at most max-grant-mb (+16 MiB) off-heap a grant
         ArrowIpcWriter.Batches b = new ArrowIpcWriter.Batches("desktop-grant", specs, hardCap);
         boolean handed = false;
         try {
@@ -431,7 +439,7 @@ public final class DesktopGrants {
                 res.flushBuffer();
             }
         } finally {
-            release();
+            release(p);
         }
     }
 

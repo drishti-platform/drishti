@@ -4039,7 +4039,7 @@ Sutras' own configuration keys (the server's `drishti.rachana.*`, `drishti.gover
 | `drishti.desktop.analytics.max-grant-mb` | integer | `256` |  | server | most Arrow body megabytes one grant holds; more is refused in words (DSK-413) | restart |  | expert |
 | `drishti.desktop.analytics.max-page-mb` | integer | `512` |  | server | told to the page: the browser refuses a grant that would take its page past this (64 to 2048) | restart |  | expert |
 | `drishti.desktop.analytics.grants-per-minute` | integer | `6` |  | server | grants one person may take a minute on this node; more: 429 in words (DSK-429) | restart |  | admin |
-| `drishti.desktop.analytics.max-in-flight` | integer | `2` |  | server | grants being built or sent at once on this node; more: 429 "busy, try again" (DSK-430) | restart |  | admin |
+| `drishti.desktop.analytics.max-in-flight` | integer | `2` |  | server | grants being built or sent at once on this node, one a person; more: 429 "busy, try again" (DSK-430) | restart |  | admin |
 | `drishti.desktop.analytics.idle-minutes` | integer | `15` |  | server | told to the page: the browser drops granted data after this quiet | restart |  | admin |
 
 #### `drishti.datamap`

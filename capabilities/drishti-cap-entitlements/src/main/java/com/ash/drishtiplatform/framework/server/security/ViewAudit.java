@@ -68,6 +68,8 @@ public final class ViewAudit implements AutoCloseable {
     public static final String ROWS = "drishti.view-audit.rows";
     /** The longest query text kept in a line. */
     static final int QUERY_CHARS = 300;
+    /** The most characters of a desktop grant's scope (the person's own ask) in its line. */
+    static final int SCOPE_CHARS = 100;
     /** Lines waiting for the writer before a read writes its own line inline. */
     static final int QUEUE = 10_000;
     /** The most lines handed to the audit trail at once (what it writes as one group). */
@@ -210,7 +212,8 @@ public final class ViewAudit implements AutoCloseable {
      * columns go first, their count kept ({@code columns=12: a,b,…}).
      */
     public static String desktopQuery(String grant, String source, String scope, List<String> columns) {
-        String head = "grant=" + grant + " source=" + source + " scope=" + (scope == null || scope.isBlank() ? "all" : oneLine(scope, QUERY_CHARS));
+        // the scope is the person's own words: cut so the columns always keep their room, and no ';' so it can never pose as a field of the line
+        String head = "grant=" + grant + " source=" + source + " scope=" + (scope == null || scope.isBlank() ? "all" : oneLine(scope, SCOPE_CHARS).replace(';', ','));
         String all = head + " columns=" + String.join(",", columns);
         if (all.length() <= QUERY_CHARS) {
             return all;

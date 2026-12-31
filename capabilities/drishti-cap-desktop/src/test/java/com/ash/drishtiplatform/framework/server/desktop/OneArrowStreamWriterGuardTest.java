@@ -22,6 +22,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -29,6 +30,7 @@ import org.junit.jupiter.api.Test;
  * {@code ArrowIpcWriter.run}; a desktop grant's {@code Batches} and the heap {@code Stream} are front ends on it. The compute exchange's own
  * {@code ArrowIpc} (module compute, engine to engine) is outside this scan.
  */
+@Tag("kernel")
 class OneArrowStreamWriterGuardTest {
 
     @Test

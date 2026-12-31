@@ -486,7 +486,7 @@ def _strip(request, ctx: dict, menu_id: str, rail_only: bool) -> list[dict]:
     if menu_id == "admin":                                      # the modules' Admin pages: tabs after the kernel's, for an administrator only
         menu = dict(menu or {"id": "admin"})
         menu["columns"] = list(menu.get("columns") or []) + [
-            {"items": [{"id": f"{p.id}-admin-{a['id']}", "href": a["href"], "icon": a["icon"], "label": a["label"], "desc": a["desc"], "tab": a["id"],
+            {"items": [{"id": f"{p.id}-admin-{a['id']}", "href": p.admin_href(a), "icon": a["icon"], "label": a["label"], "desc": a["desc"], "tab": a["id"],
                         "requires": ["admin", f"admin-page:{a['id']}"]} for a in p.admin_pages]} for p in shown_parts(request) if p.admin_pages]
     if menu is None:
         return []
@@ -555,7 +555,7 @@ def spec_of(console_dir: Path, editions=None, parts=()) -> dict:
                  "icon": m.get("icon") or "puzzle", "label": str(m["label"]), "desc": str(m.get("desc") or ""), "domain": p.id,
                  **({"cmd": str(m["cmd"])} if m.get("cmd") and not m.get("route") and not m.get("href") else {})})
         for a in p.admin_pages:
-            by_menu.setdefault(("admin", p.title), []).append({"id": f"{p.id}-admin-{a['id']}", "href": a["href"], "icon": a["icon"], "label": a["label"],
+            by_menu.setdefault(("admin", p.title), []).append({"id": f"{p.id}-admin-{a['id']}", "href": p.admin_href(a), "icon": a["icon"], "label": a["label"],
                                                               "desc": a["desc"], "tab": a["id"], "domain": p.id, "requires": ["admin"]})
         for (mid, column), items in by_menu.items():
             menu = next((x for x in spec["menus"] if x.get("id") == mid), None)

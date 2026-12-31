@@ -89,7 +89,7 @@ class DeclaredDoorsTest {
         assertThat(d.get("card:Hello Bob").literal()).isNull();                       // a page route's parameter is not a record id
         assertThat(d.get("card:Typed").address()).isEqualTo("/go?q=HELLO%20X%20%3CGO%3E");
         assertThat(d.get("word:HELLO").address()).isEqualTo("/go?q=HELLO%20%3CGO%3E");
-        assertThat(d.get("playground:GRT").address()).isEqualTo("/go?q=PLAY%20GRT%20%3CGO%3E");     // the older form: word GRTPLAY on a page
+        assertThat(d.get("playground:GRT")).isNull();                         // a word ending in PLAY declares no playground: `playground:` does
         assertThat(d.get("playground:VAR").title()).isEqualTo("PLAY VAR");
         assertThat(d.get("playground:PNL")).isNotNull();
     }
@@ -141,5 +141,46 @@ class DeclaredDoorsTest {
         python.java = false;
         python.extraFiles.put("console/plugin.yaml", PLUGIN);
         assertThat(doors(python)).isEqualTo(doors(java));
+    }
+
+    @Test
+    void twoEntriesWithOneLabelAreMissingInBothAndAnExternalLinkMustBeHttps() {
+        TestModule t = new TestModule("doord");
+        t.extraFiles.put("console/plugin.yaml", """
+                format: 2
+                routes:
+                  - {id: a, path: /a, page: a.html, function: DA}
+                  - {id: b, path: "/b/{x}", page: b.html}
+                menus:
+                  - {menu: m, label: Same, route: a}
+                  - {menu: m, label: Same, cmd: "DA"}
+                  - {menu: m, label: Docs, href: "https://example.org/guide"}
+                  - {menu: m, label: Plain, href: "http://example.org/guide"}
+                home:
+                  cards:
+                    - {title: Twice, route: a}
+                    - {title: Twice, route: a}
+                admin-pages:
+                  - {id: da-settings, label: Settings, route: a}
+                  - {id: da-old, href: /admin/da-old}
+                  - {id: da-plain}
+                  - {id: da-param, route: b}
+                  - {id: da-gone, route: none}
+                """);
+        List<DeclaredDoors.Door> all = doors(t);
+        assertThat(all.stream().filter(x -> x.kind().equals("menu") && x.id().equals("Same"))).hasSize(2)
+                .allSatisfy(x -> assertThat(x.problem()).contains("2 menu entries are labelled 'Same'"));
+        assertThat(all.stream().filter(x -> x.kind().equals("card") && x.id().equals("Twice"))).hasSize(2).allMatch(DeclaredDoors.Door::missing);
+        Map<String, DeclaredDoors.Door> d = byId(all);
+        assertThat(d.get("menu:Docs").address()).isEqualTo("https://example.org/guide");
+        assertThat(DeclaredDoors.external(d.get("menu:Docs").address())).isTrue();
+        assertThat(d.get("menu:Plain").problem()).contains("neither a console path nor an https: address");
+        assertThat(d.get("admin:da-settings").address()).isEqualTo("/m/doord/a");
+        assertThat(d.get("admin:da-settings").title()).isEqualTo("Settings");
+        assertThat(d.get("admin:da-old").address()).isEqualTo("/admin/da-old");
+        assertThat(d.get("admin:da-plain").address()).isEqualTo("/admin/da-plain");
+        assertThat(d.get("admin:da-param").problem()).contains("needs parameters");
+        assertThat(d.get("admin:da-gone").problem()).contains("names the route none");
+        assertThat(DeclaredDoors.KINDS).contains("admin");
     }
 }

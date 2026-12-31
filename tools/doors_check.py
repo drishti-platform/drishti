@@ -147,7 +147,8 @@ class Links(html.parser.HTMLParser):
             self.off.append({"why": a.get("data-why") or "", "nav": self._nav > 0, "text": (a.get("title") or "")[:80]})
         if tag == "a" and "href" in a:
             self._a = {"href": a.get("href") or "", "nav": self._nav > 0, "text": "", "disabled": "aria-disabled" in a or "data-disabled" in a,
-                       "role": a.get("role") or "", "js": any(k.startswith("data-") and k not in ("data-module",) for k in a)}
+                       "role": a.get("role") or "", "js": any(k.startswith("data-") and k not in ("data-module",) for k in a),
+                       "target": a.get("target") or "", "rel": (a.get("rel") or "").split(), "external": "data-external" in a}
             self.out.append(self._a)
 
     def handle_endtag(self, tag):
@@ -159,6 +160,19 @@ class Links(html.parser.HTMLParser):
     def handle_data(self, data):
         if self._a is not None:
             self._a["text"] = (self._a["text"] + " " + data.strip()).strip()[:80]
+
+
+def outside_fault(a: dict) -> str:
+    """Why a link out of Drishti is not drawn as one ('' when it is): it is https, opens in a new tab with ``rel="noopener noreferrer"``, and
+    says so (``data-external``: the icon and the words "opens outside Drishti"). Never an internal-looking link."""
+    href = a.get("href") or ""
+    if not href.startswith("https://"):
+        return "a link out of Drishti that is not https"
+    if a.get("target") != "_blank" or not {"noopener", "noreferrer"} <= set(a.get("rel") or []):
+        return 'a link out of Drishti that does not open in a new tab with rel="noopener noreferrer"'
+    if not a.get("external") and "opens outside Drishti" not in (a.get("text") or ""):
+        return "a link out of Drishti drawn as an internal link (no icon, no words)"
+    return ""
 
 
 class Table:
@@ -388,7 +402,12 @@ def check_person(o: Opener, who: Who, t: Table, lenses: list[str], lens_specs: d
                 t.add(who.label, module_of(src, ids) or "core", "menu" if a["nav"] else "card", a["text"] or "(no text)", src + ' a[href="#"]', False, 0,
                       "a dead link: its href is # and nothing handles it")
                 continue
-            if not href.startswith("/") or href.startswith("//") or href in seen or skip_link(href):
+            if href.startswith(("http://", "https://", "//")):
+                why = outside_fault(a)
+                t.add(who.label, module_of(src, ids) or "core", "menu" if a["nav"] else "card", a["text"] or href, href, not why, 0,
+                      f"{why} (from {src})", "open: opens outside Drishti" if not why else "open")
+                continue
+            if not href.startswith("/") or href in seen or skip_link(href):
                 continue
             seen.add(href)
             ok, c, why = opened(o, href, "", who.admin)

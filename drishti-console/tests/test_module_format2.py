@@ -32,6 +32,7 @@ routes:
   - id: item
     path: /item/{name}
     page: item.html
+    function: ITEM
     alias: ["/old-item/{name}", /things-home]
     query: [lang, {tone: formal}]
   - id: deep
@@ -194,7 +195,7 @@ def test_every_declared_hook_reaches_the_core_while_the_module_is_hosted_and_lea
     assert plugins.retired_link("old-thing", "A 1") == "/m/things/item/A%201" and plugins.retired_link("none", "x") is None
     got = plugins.suggest(None, SimpleNamespace(word_on=lambda w: True), "thing  box 7")
     assert got == [{"mnemonic": "THING", "title": "A thing box 7", "subtitle": "THING <name>", "complete": "THING box 7",
-                    "href": "/m/things/item/box%207", "type": "thing"}]
+                    "href": "/go?q=ITEM%20box%207%20%3CGO%3E", "type": "thing"}]      # a route line opens through the route's word (S15 F1)
     assert plugins.suggest(None, SimpleNamespace(word_on=lambda w: True), "other") is None
     assert plugins.suggest(None, SimpleNamespace(word_on=lambda w: False), "other") is None
     t = build_registry.REGISTRY.get("thing-boxes")

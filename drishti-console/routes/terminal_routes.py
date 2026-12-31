@@ -145,7 +145,8 @@ async def run_go(request: Request, q: str, confirmed: bool):
         return to_play
     if (gone := _modules.typed_refusal(typed)) is not None:        # a function whose module is off, switched off or not the person's
         return RedirectResponse(f"/t?error={quote(gone)}", status_code=303)   # (KERNEL_AND_MODULES.md): "VRES is not available to you: ..."
-    if (hosted := request.app.state.module_parts.word(head)) is not None and hosted[1].page and _modules.module_on(hosted[0].id):
+    if ((hosted := request.app.state.module_parts.word(head)) is not None and hosted[1].page and _modules.module_on(hosted[0].id)
+            and hosted[0].word_open(head)):                        # the word's door is open in the server's table (S15 module doors)
         part, route = hosted                                       # a hosted module's composed page (KERNEL_AND_MODULES.md 9.10): its route
         names = re.findall(r"{(\w+)}", route.path)
         return RedirectResponse(route.url(part.id, **dict(zip(names, typed.split()[1:]))), status_code=303)

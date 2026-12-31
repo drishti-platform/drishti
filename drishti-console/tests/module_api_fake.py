@@ -16,6 +16,7 @@ a server (:func:`host`), and the server's side of a call (:class:`Calls`): what 
 the stand-in gives, streamed as the real one is."""
 from __future__ import annotations
 
+import dataclasses
 import time
 from pathlib import Path
 
@@ -43,6 +44,10 @@ def host(app, monkeypatch, tmp_path: Path, *folders: Path) -> ModuleParts:
     for f in folders:
         parts._read(f.name, f, "server", found, refused)
     assert not refused, refused
+    for mid, part in list(found.items()):          # the server's table holds each word a route declares as an open door (a stand-in for it)
+        words = {("word", r.function.upper()): {"module": mid, "kind": "word", "id": r.function.upper(), "state": "open"}
+                 for r in part.routes if r.function}
+        found[mid] = dataclasses.replace(part, doors={**words, **part.doors})
     parts.snapshot = Snapshot(found, {}, {}, "test")
     parts._checked = time.monotonic()
     monkeypatch.setitem(app.state._state, "module_parts", parts)           # a State is patched through its dict

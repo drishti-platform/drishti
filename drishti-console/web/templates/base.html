@@ -104,6 +104,7 @@
   <script src="{{ BASE }}/static/js/drishti_help-drawer.js?v={{ ASSET_V }}"></script>{# F1: the screen's Help beside the work #}
   <script src="{{ BASE }}/static/js/drishti_live-hub.js?v={{ ASSET_V }}"></script>
   <script src="{{ BASE }}/static/js/drishti_channel.js?v={{ ASSET_V }}"></script>
+  {% if closed_links %}<meta name="drishti-closed" content="{{ closed_links | tojson | forceescape }}"><script src="{{ BASE }}/static/js/drishti_closed-links.js?v={{ ASSET_V }}"></script>{% endif %}{# the person's closed addresses: links a script draws are disabled too (the server's DoorGate) #}
   <script src="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-inputs-core/drishti_inputs_core.js?v={{ ASSET_V }}"></script>
 <script src="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-inputs-dates/drishti_inputs_dates.js?v={{ ASSET_V }}"></script>
 <script src="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-inputs-code/drishti_inputs_code.js?v={{ ASSET_V }}"></script>

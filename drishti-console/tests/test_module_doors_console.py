@@ -62,3 +62,59 @@ def test_the_table_is_read_with_the_parts_and_asked_again_when_it_was_not_answer
     asyncio.run(parts.refresh(b, force=True))
     asyncio.run(parts.refresh(b, force=True))
     assert b.doors_asked == 2 and parts.snapshot.fingerprint.endswith("|no-doors")
+
+
+def test_words_admin_pages_and_hook_lines_read_the_table_never_a_route(tmp_path):
+    """F1: a module's word opens only while the table has its door open; its Admin page's address is the table's; a hook's route line goes
+    through the route's word (/go), never an address made from the route here."""
+    from core import module_hooks
+    from types import SimpleNamespace
+    part = mp.Part("sa_x", "1.0.0", "SA X", tmp_path, routes=mp._routes("sa_x", [{"id": "g", "path": "/g/{id}", "page": "g.html", "function": "SAG"}]),
+                   doors={("word", "SAG"): {"state": "open", "address": "/go?q=SAG%20%3CGO%3E"},
+                          ("admin", "sa-tools"): {"state": "open", "address": "/m/sa_x/tools"},
+                          ("admin", "sa-gone"): {"state": "missing", "address": None, "reason": "names the route none"}})
+    assert part.word_open("sag") and not part.word_open("SAX")
+    assert part.admin_href({"id": "sa-tools"}) == "/m/sa_x/tools" and part.admin_href({"id": "sa-gone"}) == "" and part.admin_href({"id": "nope"}) == ""
+    assert mp.go_href("SAG 7") == "/go?q=SAG%207%20%3CGO%3E"
+    hooks = module_hooks.parse("sa_x", {"routes": [{"id": "g", "path": "/g/{id}", "page": "g.html", "function": "SAG"}],
+                                        "type-ahead": [{"pattern": "^\\s*sag(?:\\s+(.*))?$", "title": "SA {text}", "route": "g", "param": "id"}]})
+    ed = SimpleNamespace(word_on=lambda w: True)
+    line = module_hooks.suggest([hooks], None, ed, "sag 7", lambda m: part)
+    assert line and line[0]["href"] == "/go?q=SAG%207%20%3CGO%3E"
+    closed = mp.Part("sa_x", "1.0.0", "SA X", tmp_path, routes=part.routes, doors={})
+    assert module_hooks.suggest([hooks], None, ed, "sag 7", lambda m: closed) is None     # no word door: no line
+
+
+def test_a_link_out_of_drishti_is_drawn_as_external_in_a_new_tab(client, monkeypatch):
+    """F4: an https: door is drawn with the icon and the words "opens outside Drishti", target=_blank and rel="noopener noreferrer"."""
+    from core import base_path
+    from jinja2 import Environment
+    env = Environment(autoescape=True)
+    base_path.install(env, "")
+    t = env.from_string('{% set href = h %}<a href="{{ href | u }}"{% if outside(href) %} target="_blank" rel="noopener noreferrer" data-external{% endif %}>x</a>')
+    assert 'target="_blank" rel="noopener noreferrer" data-external' in t.render(h="https://example.org/g")
+    assert "target" not in t.render(h="/m/sa_x/g") and not base_path.outside("http://example.org") and not base_path.outside("//example.org")
+    import re as _re
+    top = (Path(__file__).resolve().parents[1] / "web" / "templates" / "terminal" / "_topbar.html").read_text(encoding="utf-8")
+    landing = (Path(__file__).resolve().parents[1] / "web" / "templates" / "landing.html").read_text(encoding="utf-8")
+    for text in (top, landing):
+        assert len(_re.findall(r'outside\(href\) %\} target="_blank" rel="noopener noreferrer"', text)) >= 1
+        assert "opens outside {{ PRODUCT }}" in text
+
+
+def test_the_page_model_carries_the_closed_addresses_for_script_drawn_links(client, backend, monkeypatch):
+    """F9: links a script draws (role-Home cards, Elements widgets) follow the person's closed addresses: the page carries them as JSON and
+    loads the script that disables such links as they appear."""
+    before = backend.me_console
+
+    async def closing(ident=None, etag=None):
+        status, doc = await before(ident, None)
+        return status, {**doc, "closed": [{"address": "/bi/", "prefix": True, "reason": "needs the bi power"}], "stamp": "closed-f9"}
+
+    monkeypatch.setattr(backend, "me_console", closing)
+    r = client.get("/")
+    assert r.status_code == 200
+    assert '<meta name="drishti-closed" content="[{&#34;address&#34;: &#34;/bi/&#34;' in r.text and "drishti_closed-links.js" in r.text
+    assert "needs the bi power" in r.text
+    js = (Path(__file__).resolve().parents[1] / "web" / "static" / "js" / "drishti_closed-links.js").read_text(encoding="utf-8")
+    assert "MutationObserver" in js and 'meta[name="drishti-closed"]' in js and "link-off" in js

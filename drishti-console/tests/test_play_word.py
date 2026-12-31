@@ -30,12 +30,12 @@ def _part(mid, routes, missing=()):
     return mp.Part(mid, "1.0.0", mid, folder=None, routes=part.routes, doors=doors)
 
 
-def test_a_route_declares_its_measures_and_the_older_word_declares_one():
+def test_a_route_declares_its_measures_and_a_word_ending_in_play_declares_none():
     cva = _part("sa_cva_py", [{"id": "play", "path": "/play", "page": "p.html", "function": "CVAPLAY", "playground": ["SACVA", "cva"]}])
     old = _part("sa_ccr_py", [{"id": "capital", "path": "/capital", "page": "c.html", "function": "CCRPLAY"},
                               {"id": "ns", "path": "/ns/{id}", "sutra": "x/ns", "function": "CCRNS"}])
     assert cva.playgrounds()[0][0] == "SACVA" and [m for m, _ in cva.playgrounds()] == ["SACVA", "CVA"]
-    assert [(m, r.id) for m, r in old.playgrounds()] == [("CCR", "capital")]
+    assert old.playgrounds() == []                                         # CCRPLAY alone declares nothing: `playground:` does (F5)
     assert _part("x", [{"id": "s", "path": "/s", "sutra": "x/s", "function": "XPLAY"}]).playgrounds() == []   # a Sutra route: not a playground page
     assert _part("x", [{"id": "p", "path": "/p", "page": "p.html", "function": "PLAY"}]).playgrounds() == []    # PLAY alone names no measure
 
@@ -47,7 +47,7 @@ def _request(parts, play_owner=None):
 
 def test_play_measure_opens_the_playground_and_the_rest_falls_through(monkeypatch):
     parts = [_part("sa_ccr_py", [{"id": "capital", "path": "/capital", "page": "c.html", "function": "CCRPLAY", "playground": ["SACCR", "CCR"]}]),
-             _part("sa_cva_py", [{"id": "play", "path": "/play", "page": "p.html", "function": "CVAPLAY"}])]
+             _part("sa_cva_py", [{"id": "play", "path": "/play", "page": "p.html", "function": "CVAPLAY", "playground": "CVA"}])]
     monkeypatch.setattr(menus, "shown_parts", lambda request: parts)
     req, _ = _request(parts)
     assert unquote(t.play_redirect(req, "PLAY SACCR").headers["location"]) == "/m/sa_ccr_py/capital"

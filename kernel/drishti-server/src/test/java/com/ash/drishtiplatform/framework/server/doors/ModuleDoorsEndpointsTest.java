@@ -57,7 +57,7 @@ class ModuleDoorsEndpointsTest {
         ItemAccess access = new ItemAccess(new SecurityProperties(true, null, null, null, null, null, null, null, null, null, null, null, null), roles);
         DoorGate gate = new BiConfiguration().biDoors(access);
         List<DoorGate.Closed> closed = gate.closed(ANA);
-        assertThat(closed).hasSize(1);
+        assertThat(closed).containsExactly(new DoorGate.Closed("/bi/", true, "needs the bi power: an administrator grants it on a role"));   // the pinned set (F3)
         assertThat(closed.get(0).prefix()).isTrue();
         assertThat(closed.get(0).covers("/bi/catalogue?kind=report")).isTrue();
         assertThat(closed.get(0).reason()).contains("bi power");

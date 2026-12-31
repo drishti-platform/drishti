@@ -89,6 +89,16 @@ from drishti_lake import filedate  # noqa: E402  (tools/lake/filedate.py: the lo
 REPLACE = "overwrite-dates"                      # the load rules' mode replace (lake build --mode): each date loaded replaced
 
 
+def drishti_cmd(py: str, *args: str) -> list[str]:
+    """A child ``drishti.py`` command with the settings files this command was given (``--settings``, ``--app``, ``--profile``: the
+    comma-joined files javacmd holds) handed down, so every step reads the same settings as the parent, never the default
+    ~/drishti-envs/dev.ini; the environment (DRISHTI_ENVS and the folders the files set) is inherited as it is."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    import javacmd
+    named = javacmd.settings()[0]
+    return [py, str(DRISHTI), *(["--settings", named] if named else []), *args]
+
+
 def system_pack(system: str) -> Path:
     """The pack folder of a source system's trades (its connector trade-<system>), where the pack resolver finds it: the module that ships
     the system brings it; none installed, the load stops saying so."""
@@ -365,7 +375,7 @@ def demo_all(a: argparse.Namespace, ap: argparse.ArgumentParser | None = None) -
         print(f"1/3 the demo lakes: {what}, every business day, ending {as_of} → {lake}")
         # lake demo would otherwise tell a running server of every table and date (66 tables x 60 days = 3,960 signals), each making it
         # read the data again (QA 2026-10-20, QA3A-01/05): no server is told unless --server names one, and then once per table
-        cmd = [py, str(DRISHTI), "lake", "demo", "--as-of", as_of, "--lake", str(lake)]
+        cmd = drishti_cmd(py, "lake", "demo", "--as-of", as_of, "--lake", str(lake))
         cmd += ["--server", a.server, "--signal-once"] if a.server else ["--no-signal"]
         if a.server and a.token_file:
             cmd += ["--token-file", str(a.token_file.expanduser().resolve())]
@@ -394,7 +404,7 @@ def demo_all(a: argparse.Namespace, ap: argparse.ArgumentParser | None = None) -
             if not a.dry_run and table.exists():
                 shutil.rmtree(table)
         for day, path in files:                          # each file's dates from its name (a tar's from its folders): the load rules
-            run([py, str(DRISHTI), "lake", "build", "--from", str(path),
+            run(drishti_cmd(py, "lake", "build", "--from", str(path)) + [
                  "--pack", str(system_pack(system)), "--connector", f"trade-{system}", "--key", "TRADE_ID",
                  "--mode", REPLACE, "--lake", "demo", "--lake-root", str(into)] + (["--format", "iceberg"] if iceberg else []), a.dry_run,     # the layout: config/lakes/demo.yaml
                 f"2/3 {path.name} ({day})", into / "trading" / f"trade_{system}", env=env)

@@ -27,7 +27,7 @@ public interface ReadinessGate {
     /** A short name for the status: {@code net}, {@code var}, {@code var-shards}, {@code exposure}. */
     String name();
 
-    /** Which switch of {@code drishti.node.readiness} turns this gate off: {@code joining}, {@code engines} or {@code shards}. */
+    /** Which switch of {@code drishti.node.readiness} turns this gate off: {@code joining}, {@code engines}, {@code shards} or {@code connectors}. */
     String kind();
 
     /** What this node still waits for, one line each; empty when ready. */

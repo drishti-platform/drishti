@@ -89,14 +89,14 @@ class NodeReadinessTest {
     void readinessIsDownWhileAGateWaitsOutOfServiceWhileDrainedAndEachGateCanBeSwitchedOff() {
         AtomicReference<List<String>> joining = new AtomicReference<>(List.of("net: joining"));
         AtomicReference<List<String>> shards = new AtomicReference<>(List.of());
-        AtomicReference<NodeProperties.Readiness> settings = new AtomicReference<>(new NodeProperties.Readiness(null, null, null, null));
+        AtomicReference<NodeProperties.Readiness> settings = new AtomicReference<>(new NodeProperties.Readiness(null, null, null, null, null, null));
         Part var = new Part("var-shards");
         NodeDrain drain = new NodeDrain(() -> List.of(var));
         NodeReadiness r = new NodeReadiness(settings::get, () -> List.of(gate("net", "joining", joining), gate("var-shards", "shards", shards)), drain);
 
         assertThat(r.status()).isEqualTo(Status.DOWN);
         assertThat(r.health().getDetails().get("waitingFor")).isEqualTo(List.of("net: joining"));
-        settings.set(new NodeProperties.Readiness(true, false, true, true));
+        settings.set(new NodeProperties.Readiness(true, false, true, true, true, null));
         assertThat(r.status()).as("joining switched off").isEqualTo(Status.UP);
         shards.set(List.of("var-shards: S3 of 2026-09-30 is owned here and not ready yet"));
         assertThat(r.status()).isEqualTo(Status.DOWN);
@@ -109,9 +109,32 @@ class NodeReadinessTest {
         assertThat(r.status()).isEqualTo(Status.OUT_OF_SERVICE);
         var.draining = false;
 
-        settings.set(new NodeProperties.Readiness(false, true, true, true));
+        settings.set(new NodeProperties.Readiness(false, true, true, true, true, null));
         assertThat(r.status()).as("readiness switched off: Spring's alone").isEqualTo(Status.UP);
         assertThat(r.describe()).containsEntry("status", "UP").containsEntry("enabled", false);
+    }
+
+    @Test
+    void readinessWaitsForConnectorsStillStartingForAtMostTheBound() {
+        AtomicReference<List<String>> starting = new AtomicReference<>(List.of("refdata"));
+        java.util.concurrent.atomic.AtomicLong now = new java.util.concurrent.atomic.AtomicLong(0);
+        ConnectorsStarting gate = new ConnectorsStarting(starting::get, () -> 120, now::get);
+        AtomicReference<NodeProperties.Readiness> settings = new AtomicReference<>(new NodeProperties.Readiness(null, null, null, null, null, null));
+        NodeReadiness r = new NodeReadiness(settings::get, () -> List.of(gate), new NodeDrain(List::of));
+        assertThat(settings.get().connectorsWaitSeconds()).isEqualTo(120);
+        assertThat(r.status()).isEqualTo(Status.DOWN);
+        assertThat(r.waiting()).containsEntry("connectors", List.of("connectors: still starting refdata"));
+        settings.set(new NodeProperties.Readiness(true, true, true, true, false, null));
+        assertThat(r.status()).as("the connectors switch off").isEqualTo(Status.UP);
+        settings.set(new NodeProperties.Readiness(null, null, null, null, null, null));
+        starting.set(List.of());
+        assertThat(r.status()).as("started").isEqualTo(Status.UP);
+        starting.set(List.of("refdata"));                                   // a restart within the bound: waited for again
+        assertThat(r.status()).isEqualTo(Status.DOWN);
+        now.set(121_000_000_000L);                                         // past the bound: never waited for again
+        assertThat(r.status()).isEqualTo(Status.UP);
+        now.set(0);
+        assertThat(r.status()).isEqualTo(Status.UP);
     }
 
     @Test

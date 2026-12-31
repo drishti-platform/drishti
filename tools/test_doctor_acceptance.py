@@ -71,6 +71,7 @@ class Stand:
         self.profile = profile
         self.var, self.es, self.server_up, self.ready, self.password, self.var_status = var, es, server_up, ready, password, var_status
         self.seen = []
+        self.not_ready = 0                                  # how many readiness answers say DOWN (connectors still starting) before UP
         stand = self
 
         class H(http.server.BaseHTTPRequestHandler):
@@ -92,6 +93,9 @@ class Stand:
                 signed = "session=ok" in (self.headers.get("Cookie") or "")
                 if self.server.server_port == stand.sport and u.path == "/public/about":
                     return self.send(200, json.dumps({"product": "Drishti", "modules": ["sample"], **({"profile": stand.profile} if stand.profile else {})}).encode())
+                if self.server.server_port == stand.sport and u.path == "/actuator/health/readiness" and stand.not_ready > 0:
+                    stand.not_ready -= 1
+                    return self.send(503, json.dumps({"status": "DOWN", "details": {"waitingFor": ["connectors: still starting refdata"]}}).encode())
                 if self.server.server_port == stand.sport:
                     return self.send(200 if stand.server_up else 503, json.dumps({"status": "UP" if stand.server_up else "DOWN"}).encode())
                 if u.path == "/healthz":
@@ -223,6 +227,40 @@ def test_wait_waits_for_the_server_to_come_up(stand):
     s = stand(server_up=False)
     threading.Timer(1.0, lambda: setattr(s, "server_up", True)).start()
     assert doctor.exit_code(s.check(wait=20)) == 0
+
+
+def test_the_checks_wait_for_readiness_and_a_server_still_starting_its_connectors_fails_without_wait(stand):
+    s = stand()
+    s.not_ready = 10**6                                      # never ready: no data check is asked, one fail says what it waits for
+    res = s.check(checks=KERNEL_CHECKS)
+    bad = [r for r in res if r["name"] == "ready"]
+    assert bad and bad[0]["level"] == "fail" and "connectors: still starting refdata" in bad[0]["detail"]
+    assert not any(r["name"] in ("about", "home") for r in res)
+    assert ("GET", s.sport, "/public/about") not in s.seen
+    s2 = stand()
+    s2.not_ready = 2                                          # ready on the third look: --wait waits for it, then the checks run
+    res2 = s2.check(checks=KERNEL_CHECKS, wait=30)
+    assert [r["level"] for r in res2 if r["name"] == "ready"] == ["ok"], res2
+    assert all(r["level"] == "ok" for r in res2), res2
+    assert s2.not_ready == 0
+
+
+def test_wait_ready_reads_healths_ready_and_what_it_waits_for_with_the_token_secret(monkeypatch):
+    answers = [(200, json.dumps({"ready": False, "readyWaitingFor": ["connectors: still starting refdata"], "connectorsStarting": ["refdata"]}).encode()),
+               (200, json.dumps({"ready": True, "connectorsStarting": []}).encode())]
+    asked = []
+
+    def fake_get(op, url, timeout=5, headers=None, limit=20000):
+        asked.append((url, bool(headers)))
+        return answers.pop(0) if len(answers) > 1 else answers[0]
+    monkeypatch.setattr(doctor, "_get", fake_get)
+    monkeypatch.setattr(doctor._sc(), "secret", lambda env: "s" * 40)
+    monkeypatch.setattr(doctor._sc(), "token_as", lambda *a: "t")
+    r = doctor.wait_ready(None, "http://h:1", "u", {}, time.time() + 60, sleep=lambda s: None)
+    assert r["level"] == "ok" and asked[0] == ("http://h:1/api/v1/admin/health", True) and len(asked) == 2
+    answers[:] = [(200, json.dumps({"ready": False, "readyWaitingFor": [], "connectorsStarting": ["refdata"]}).encode())]
+    r = doctor.wait_ready(None, "http://h:1", "u", {}, 0, sleep=lambda s: None)
+    assert r["level"] == "fail" and "connectors still starting: refdata" in r["detail"]
 
 
 def test_the_ports_come_from_the_settings_files_and_no_proxy_is_used(stand, monkeypatch):

@@ -435,6 +435,10 @@ def acceptance(console: str, password: str | None = None, wait: int = 0, opener=
         return out + [_a("fail", "sign-in", f"{user} was refused", cmd("stop", "all") + "   then   " + start_line)]
     out.append(_a("ok", "sign-in", f"{user} signed in to the console"))
     given = checks is not None
+    ready = wait_ready(op, srv, user, env, deadline)
+    out.append(ready)
+    if ready["level"] == "fail":
+        return out
     if checks is None:
         try:
             seen = loaded_modules(op, srv)
@@ -492,6 +496,40 @@ def module_doors(console: str, server: str, user: str, password: str, env=None, 
         out.append(_a("skip", "module doors as other people", "DRISHTI_TOKEN_SECRET not set: only the administrator's doors were opened",
                       "set DRISHTI_TOKEN_SECRET to the token secret the server runs with, then run again"))
     return out
+
+
+def wait_ready(op, server: str, user: str, env, deadline: float, sleep=None) -> dict:
+    """Waits (until ``deadline``, the run's ``--wait``) for the server to say it is ready, before any check reads data: Health's ``ready``
+    (Spring's readiness and this node's gates, the connectors still starting among them; ``readyWaitingFor`` says what it waits for),
+    read as the administrator when the token secret is set, else ``/actuator/health/readiness``. A server that names no ``ready`` (one
+    older than this check) counts as ready. One result: ok, or fail with what it still waits for."""
+    import time
+    sleep = sleep or time.sleep
+    secret = _sc().secret(env)
+    hdr = {"X-Drishti-User": user, "Authorization": "Bearer " + _sc().token_as(secret, user, ("admin",))} if secret else None
+    srv = server.rstrip("/")
+    while True:
+        if hdr:
+            code, body = _get(op, srv + "/api/v1/admin/health", 120, hdr, -1)
+            try:
+                doc = json.loads(body.decode("utf-8", "replace")) if code == 200 and body else {}
+            except ValueError:
+                doc = {}
+            ok = code == 200 and isinstance(doc, dict) and doc.get("ready", True) is True
+            why = ", ".join(str(w) for w in (doc.get("readyWaitingFor") or [])) if isinstance(doc, dict) else ""
+            starting = (doc.get("connectorsStarting") or []) if isinstance(doc, dict) else []
+            if not why and starting:
+                why = "connectors still starting: " + ", ".join(map(str, starting))
+        else:
+            code, body = _get(op, srv + "/actuator/health/readiness")
+            ok = code == 200 and b'"UP"' in body.replace(b" ", b"")
+            why = body.decode("utf-8", "replace")[:300] if code else "it does not answer"
+        if ok:
+            return _a("ok", "ready", f"{srv} is ready")
+        if time.time() >= deadline:
+            return _a("fail", "ready", f"{srv} is not ready" + (f" (it waits for: {why[:300]})" if why else f" (HTTP {code})"),
+                      "wait for it with --wait <seconds>, or see Admin -> Health")
+        sleep(2)
 
 
 #: the platform alert that says a source is down; a critical one for a source of a loaded module fails the run

@@ -86,8 +86,22 @@ public class SearchAnswers implements com.ash.drishtiplatform.framework.server.l
             return Optional.empty();
         }
         java.time.LocalDate day = dates.resolve(asOf).businessDate();
-        return router.latestDate(r.kind()).filter(latest -> day != null && !latest.equals(day))
+        return offerable(router.latestDate(r.kind()), () -> router.heldDates(r.kind()), dates.newestAccepted())
+                .filter(latest -> day != null && !latest.equals(day))
                 .map(latest -> Map.of("businessDate", day.toString(), "latestDate", latest.toString()));
+    }
+
+    /**
+     * The newest date with data that a reader may pick: never after {@code cap} (business today; {@link BusinessDates#resolve} refuses a
+     * later date with HTTP 400). Data stamped after it (a feed ahead of the configured today) gives way to the newest held date on or
+     * before the cap; when the sources cannot list their dates, the cap itself; when they hold nothing on or before it, nothing is offered.
+     */
+    static Optional<java.time.LocalDate> offerable(Optional<java.time.LocalDate> latest,
+            java.util.function.Supplier<Optional<java.util.NavigableSet<java.time.LocalDate>>> held, java.time.LocalDate cap) {
+        if (latest.isEmpty() || cap == null || !latest.get().isAfter(cap)) {
+            return latest;
+        }
+        return held.get().map(s -> Optional.ofNullable(s.floor(cap))).orElse(Optional.of(cap));
     }
 
     /**

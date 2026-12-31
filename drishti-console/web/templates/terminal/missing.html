@@ -23,6 +23,7 @@
   <h1 class="mono">{{ id }}</h1>
   <p class="pnl-err" role="alert"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> {{ drs_message(error.code, error.detail, " · ") }}</p>
   <p class="text-muted-d" data-advice>{{ view_advice(request, error.code, kind, id) }}</p>
+  {% if lookup %}{% with offer=lookup, acknowledged=lookup_ack %}{% include "terminal/_lookup_offer.html" %}{% endwith %}{% endif %}
   <p><a href="{{ BASE }}/t">Back to the terminal</a></p>{% endif %}
 </div>
 {% endblock %}

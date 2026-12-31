@@ -66,6 +66,12 @@
   on every page) takes `once` out of the answer before the page sees it. It shows the value once in its own dialog, with Copy and "you won't
   see it again", and clears it on Close, Escape or leaving the page. A code panel reads no published read
   (`BR-403`).
+- **The console's doors for complete applications.** An application page's host streams a file to an upload contract's door
+  (`POST /api/genui/actions/{id}/upload`), lists the runs of job actions (`GET /api/genui/runs`) and cancels one after the server's
+  confirmation (`POST /api/genui/runs/{id}/cancel/confirm`, then `/cancel`), reads the person's notices (`GET /api/genui/notices`) and runs a
+  field's `check:` as its compute contract; every door forwards as the person, never cached, a write never tried twice. A job whose contract
+  says `changes: false` is sent without a confirmation. `Drishti.once` cannot be replaced, and a guard test keeps every other script off an
+  action's confirmation and submit. The host's own file picker is gone: the Elements file list chooses the files.
 - **Action input names are snake_case** (`^[a-z][a-z0-9_]{0,31}$`, the names a Sutra's `with:` takes): `kernel.users.create` and
   `update-profile` take `display_name` and `must_change_password`, `kernel.notices.mark-read` takes `up_to`, the load actions
   `business_date`, `new_table` and `ack_replace`. The REST routes keep their names.
@@ -76,9 +82,67 @@
   Lake's own public archive check (the loaders' listing, name guard and `lake.archive.*` caps; zip, xlsx, tar, tar.gz or tgz, tar.zip, gz and
   zst), given the person's file name, used when the Lake on the class path carries it (0.11.3 and later); with an older Lake no archive is
   refused by the hook. A failure Lake does not call a refusal is a server error, not the person's.
+- **Live lookup of one quote or one name's headlines (off as shipped, internal use only).** A person holding the new permission
+  `data:lookup` (administrators as shipped) asks for one id: `POST /api/v1/lookup/quote/QUOTE-TSLA`, or
+  `doctor --server <url> --lookup-probe QUOTE-TSLA`. The news-and-markets pack's Python function `news-and-markets/lookup@1` fetches it
+  through the host's new catalogue function `host/web-get@1`. That function enforces the allow-list, the per-node limits and a pause
+  after a 429 or 403, and only a pack's own code may call it. The answer is cached in memory and in `newslake`
+  (`news.lookup-news`, `news.lookup-quote`, kept 7 days). The kernel connector `news-lookup` (plugin `lookup`) sits after
+  `news-feed-store` and before the snapshot. It serves only what earlier lookups fetched: a read never reaches the web and never fails
+  because of it. A name that is not held now says why (lookup off, offline, unknown, failed). It needs
+  `DRISHTI_NEWS_LOOKUP_ENABLED`, `DRISHTI_NEWS_LOOKUP_INTERNAL_OK` and compute. Offline mode's plugin list is now `feed,lookup`. The
+  typed name goes to Yahoo or Google (WORLD_DATA_GUIDE.md, "Live lookup"). The doctor checks the lookup without fetching anything.
+  `headlines.py`, `quotes.py` and `webread.py` move to `modules/news_and_events/python/`, the module's Python part, shared by the
+  feed and the lookup. A module's pack may name its module's `python/` folder as its `python.dir`.
+- **A looked-up answer never leaves without the terms acknowledgement.** Each answer is marked `PROVENANCE.INTERNAL_ONLY: true`.
+  Without `DRISHTI_NEWS_LOOKUP_INTERNAL_OK` (server setting `drishti.lookup.internal-ok`), the following refuse a marked document, or
+  a lookup cache kind (`drishti.lookup.cache-kinds`), in words: a download (the Data view, Flight, a chart's detail read), a pivot
+  export, a search export (CSV/JSON Lines), an API copy (`/entities/<kind>/<id>/raw`, `Records.raw`) and a GenUI board's view.
+  `lookup-news` and `lookup-quote` join the Data view's internal-only list. The lookup's single fetch per id no longer updates its map
+  from inside another update (a rare race under load).
+- **The live lookup runs in its own bounded compute pool, `lookup`.** It has 2 workers (`DRISHTI_COMPUTE_LOOKUP_WORKERS`), 256 MB and
+  10 s, apart from the pack functions' `functions` pool. The connector runs at most `max-inflight` (4) fetches at once on a node, and
+  refuses one more in words.
+- **Look up live in the console: the button on a not-held page and the reserved word `LOOKUP <id>`.** Both are drawn only when the server
+  offers the lookup to the person (`GET /api/v1/lookup/offer`: the connector running, `data:lookup`, not offline, the function on, the
+  source not paused). Otherwise the server's own words say why. The notice of where the typed name goes (hosts and terms,
+  `notice.<source>`) is shown first, and the person ticks it before their first lookup. `LOOKUP` is reserved: no pack or module may use
+  it as a mnemonic.
+- **The live lookup, tightened after review.**
+  - A module's pack shares its module's `python/` folder only when `module.yaml` sits beside its `packs` folder; a site's or the
+    kernel's packs never reach outside their own folder. The module package carries `python/` and hashes it.
+  - The web call checks a redirect like an address (http or https, a named host on the allow-list, no user part), never from https to
+    http, at most two hops. An `accept` text that is not a header value is refused in words. The body must arrive within 4 s of the
+    head; a stalled body is cut off.
+  - The host bounds an id before it counts, audits or keys it: at most 96 characters, no control characters.
+  - A looked-up answer follows the same rule as feed data: with the acknowledgement it can be exported inside the site, and passing it
+    on is the site's responsibility. `lake demo` refuses a dataset of a lookup cache kind; the cache tables are never committed or
+    bundled.
+  - A test keeps each lake file under `config/lakes/` equal to the server's own copy.
+- **The live lookup's server IT and browser case.** The server IT is drishti-modules-it `LookupOffAndExitsTest`. It checks the
+  shipped state: the offer and the lookup say it is off, and an analyst is refused for lacking `data:lookup`. Without the
+  acknowledgement, an API copy and a Data view download of `lookup-quote` and `lookup-news` are refused in the server's words. The Data
+  view now refuses before it looks the dataset up, so the refusal comes even when the kind holds nothing on the node. The browser case
+  is `drishti-console/tests/test_lookup_browser.py`, run with the real server, its Python worker and the local stand-in. It covers the
+  off words, the notice and its tick box, a live answer fetched once and then read from the cache, the write-behind to newslake, and
+  the lookup's answer coming before the committed snapshot's.
 
-## 2.9.11.i15 (unreleased)
+## 2.9.11.i15 (unreleased; tag `v2.9.11.i_15`)
 
+- **Built on Drishti AI 0.10.3**, which is built on the Drishti API 1.3.0, so `build sdk` finds every artifact the SDK's poms name.
+- **Help, Keys and commands lists every key and command word.** Search Help, Close the Help beside the work and six command words were
+  missing; the page is now part of `docs generate`.
+- **Every Module SDK folder has a README.** `build sdk` writes `<home>/sdk/README.md` with what the folder holds and how to use it, with or
+  without `--framework`.
+- **The world economy Sutras of politics and society declare the newest Rachana level.** The six generated Sutras read 1.12; their content
+  is unchanged.
+- **Row-ruled people no longer see rule-less tables unless the table declares rows: open (a deliberate behaviour change).** A person whose
+  row rule shows them part of a kind now sees no rows of a published table over that kind that has no rules of its own, the same in Core
+  panels (`source: { table }`), the pivot, Sutras, GenUI code panels, BI and SQL (BI and SQL already answered so). A table meant for every
+  reader of the kind writes `rows: open` (TABLES_AND_MODELS.md section 7); a table has rules or `rows: open`, not both. The editor's checks,
+  `tables check` and the catalogue check warn of a table over a kind with neither, so the author and the approver, an administrator and a
+  module release see it before publishing. The shipped world and region economics tables declare `rows: open`. A person with no row rule
+  is unaffected. Upgrade: give each module or site table over a row-ruled kind rules, or `rows: open` if it is public reference data.
 - **Help's Get started page opens on every install.** The console images carry `HOW_IT_FITS.md`, the page Get started lists; without it the
   section answered 404 on a machine without the repository.
 - **Admin, BI settings and BI usage answer an administrator where Rupaka is not installed.** The page says the module is not installed or is

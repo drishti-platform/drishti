@@ -64,6 +64,14 @@ class FunctionsGateTest {
     }
 
     @Test
+    void theHostsWebGetIsForAPacksCodeNeverAPersonNotEvenAnAdministrator() {
+        FunctionsGate g = gate(new ArrayList<>());
+        assertThat(g.may(who("pack:news-and-markets"), info("host/web-get@1"))).isTrue();
+        assertThat(g.may(who("admin"), info("host/web-get@1"))).isFalse();
+        assertThat(g.may(who("holder"), info("host/web-get@1"))).isFalse();
+    }
+
+    @Test
     void anEngineFunctionIsForAnAdministratorOrAHolder() {
         FunctionsGate g = gate(new ArrayList<>());
         assertThat(g.may(who("admin"), info("calc/add@1.0"))).isTrue();

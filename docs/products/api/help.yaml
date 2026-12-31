@@ -16,22 +16,22 @@
 # The Help listing of the documents copied beside this file: the console's Help library reads it (core/guides.py).
 product: api
 repo: drishti-api
-pin: v1.2.0
+pin: v1.3.0
 sections:
 - id: build-modules
   groups:
   - title: Engine and module API
     guides:
     - slug: api-java-drishti-plugin-kit-readme
-      doc: products/api/v1.2.0/java/drishti-plugin-kit/README.md
+      doc: products/api/v1.3.0/java/drishti-plugin-kit/README.md
       title: 'API: drishti-plugin-kit'
       domain: core
     - slug: api-spec-1-spec
-      doc: products/api/v1.2.0/spec/1/SPEC.md
+      doc: products/api/v1.3.0/spec/1/SPEC.md
       title: 'API: The Drishti engine specification, engine: 1'
       domain: core
     - slug: api-spec-http-readme
-      doc: products/api/v1.2.0/spec/http/README.md
+      doc: products/api/v1.3.0/spec/http/README.md
       title: The published HTTP surface (API 1.0)
       domain: core
 downloads: []

@@ -681,15 +681,16 @@ public final class DatasetService {
     }
 
     /**
-     * Whether the person reads this table of the dataset. With a row rule on its kind they do only when the dataset declares row rules for the table:
-     * those then decide (KERNEL_AND_MODULES.md section 19.10). One without any, as every dataset a pack generates, is the kind itself under another name.
+     * Whether the person reads this table of the dataset. With a row rule on its kind they do only when the dataset declares row rules for the table
+     * (those then decide) or publishes a table that declares {@code rows: open} (KERNEL_AND_MODULES.md section 19.10). One without either, as every
+     * dataset a pack generates, is the kind itself under another name.
      */
     private boolean reads(Principal p, Dataset ds, Dataset.Table t) {
         if (entitlements.mayOpen(p, t.kind())) {
             return true;
         }
         Dataset.TableSecurity own = ds.security().tables().get(t.name());
-        boolean ruled = !ds.security().rows().isEmpty() || own != null && own.layers().stream().anyMatch(l -> !l.isEmpty());
+        boolean ruled = !ds.security().rows().isEmpty() || own != null && (own.rowsOpen() || own.layers().stream().anyMatch(l -> !l.isEmpty()));
         return ruled && entitlements.mayOpenKind(p, t.kind());
     }
 

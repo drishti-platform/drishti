@@ -56,6 +56,7 @@ GENERATORS: list[tuple[str, list[str], list[str]]] = [
     ("docs/products/ (the pinned Rachana and Elements documents, offline Help)", ["tools/docs/product_docs.py"], ["tools/docs/product_docs.py", "--check"]),
     ("docs/loaders/*.md (the loaders' READMEs as Help pages)", ["tools/docs/loader_docs.py"], ["tools/docs/loader_docs.py", "--check"]),
     ("docs/README.md (the Help map)", ["tools/docs/help_map.py"], ["tools/docs/help_map.py", "--check"]),
+    ("drishti-console/config/help-keys.json (Help → Keys and commands)", ["tools/docs/help_keys.py"], ["tools/docs/help_keys.py", "--check"]),
     ("the docs corpus tables", ["tools/docs/corpus.py", "--write"], ["tools/docs/corpus.py", "--check"]),
 ]
 

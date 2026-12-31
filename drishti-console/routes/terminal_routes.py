@@ -77,6 +77,7 @@ ADMIN_WORD = "ADMIN"       # a reserved command word: the Admin pages by command
 PAGE_WORDS = {"HEALTH": ("/admin/health", True), "LOADS": ("/admin/loads", True), "FEEDS": ("/admin/loads/feeds", True),
               "ALERTS": ("/alerts", False), "APPROVALS": ("/approvals", False), "MODULES": ("/modules", False)}
 PLAY_WORD = "PLAY"          # the kernel's playground word: PLAY <MEASURE> (play_redirect); a module's own PLAY (PLAY <MEASURE> <scope>) still answers the rest
+LOOKUP_WORD = "LOOKUP"     # a reserved command word: look one id up live (routes/lookup_routes.py; WORLD_DATA_GUIDE.md "Live lookup")
 EXPORT_WORDS = ("EXPORT", "DATA")   # reserved command words: Export data, every dataset and a day's download (routes/data_routes.py); DATA is the older alias
 BI_WORDS = ("BI", "RUPAKA")   # reserved command words: the BI page, RUPAKA being the older alias (a pack cannot define a mnemonic with either name)
 
@@ -186,6 +187,9 @@ async def run_go(request: Request, q: str, confirmed: bool):
         return admin_redirect(request, ed, words[1:])
     if words and words[0].upper() in PAGE_WORDS:                   # reserved too: a kernel page by its word (HEALTH, LOADS [kind], ALERTS ...)
         return page_word_redirect(request, words[0].upper(), words[1:])
+    if words and words[0].upper() == LOOKUP_WORD:                  # reserved too: LOOKUP <id> the live lookup's offer for that id (lookup_routes.py)
+        rest = " ".join(words[1:]).replace("<GO>", "").strip()
+        return RedirectResponse("/lookup" + (f"?id={quote(rest)}" if rest else ""), status_code=303)
     if words and words[0].upper() in EXPORT_WORDS:                 # reserved too: EXPORT (or DATA) Export data; EXPORT <dataset> [date] it on that dataset
         rest = " ".join(words[1:])
         return RedirectResponse("/data" + (f"?q={quote(rest)}" if rest else ""), status_code=303)
@@ -686,8 +690,13 @@ async def view(request: Request, kind: str, id_: str, embed: int = 0, gen: int =
             zone = (request.state.business_date or {}).get("zone") or "America/New_York"
             return render(request, "terminal/not_known_yet.html", kind=kind, id=id_, day=asof.current(), embed=bool(embed),
                           known_time=asof.to_local(asof.known_at(), zone).replace("T", " "), zone=zone, error=e)
+        lookup, lookup_ack = None, False
+        if e.page_status == 404 and not embed:      # not held: the live lookup's offer (or the server's words of why not), when the kind has one
+            from routes import lookup_routes
+            lookup = await lookup_routes.offered_here(request, kind, id_)
+            lookup_ack = bool(lookup) and lookup_routes.acknowledged(request)
         return render(request, "terminal/missing.html", status_code=e.page_status,
-                      kind=kind, id=id_, error=e, embed=bool(embed))
+                      kind=kind, id=id_, error=e, embed=bool(embed), lookup=lookup, lookup_ack=lookup_ack)
     layout = await request.app.state.layouts.context(request, vm, bool(embed))      # the user's own arrangement, if any
     grid_mine = await _grid_layout(request, vm, layout)                             # a Sutra with layout: (RACHANA_REFERENCE.md 13)
     panels = layout["panels"]

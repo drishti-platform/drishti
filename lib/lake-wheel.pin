@@ -6,6 +6,6 @@
 #     git clone https://github.com/drishti-platform/drishti-lake.git && git -C drishti-lake checkout <ref>
 #     uv build --wheel drishti-lake/python --out-dir <drishti home>/lib/wheels
 # or take it from the release bundle into <drishti home>/lib/wheels. Then `python tools/lake/lakewheel.py` checks it.
-ref=ee564405f334255fe29af8766dc261c4ebe87bcd
+ref=v0.11.3
 version=0.11.3
 sha256=24fa5a1af14c0ac6fac1aab83cb5a038358abf90e3846790248bc3ca0687fca7

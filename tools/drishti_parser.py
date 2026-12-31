@@ -531,6 +531,8 @@ def build_parser(h) -> argparse.ArgumentParser:
     dr.add_argument("--wait", type=int, default=0, metavar="SECONDS", help="--acceptance: wait up to this long for the console to answer")
     dr.add_argument("--expect", action="append", default=[], metavar="CHECK=VALUE", help="--acceptance: a figure to find instead of the declared one, "
                     "by the name the check prints (e.g. 'about version=1.2.3'); repeatable")
+    dr.add_argument("--lookup-probe", metavar="ID", help="with --server: fetch this ONE id through the live lookup (QUOTE-MSFT, NEWS-Bitcoin or kind/id), "
+                    "on request only: the name leaves the site; without it the doctor checks the lookup without fetching anything")
     dr.set_defaults(func=h.cmd_doctor, cmd=None)
     do = groups.add_parser("doors", help="doors: open every door of every installed module (landing, Home, View as, layout, lens, menus, cards, words, "
                            "playgrounds) as the administrator, an ordinary role and a person with no role; exit 1 on any red",

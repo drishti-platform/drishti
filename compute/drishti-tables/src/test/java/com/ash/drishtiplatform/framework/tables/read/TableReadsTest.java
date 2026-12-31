@@ -203,4 +203,21 @@ class TableReadsTest {
         assertThat(rows).hasSize(3);
         assertThat(rows.get(0).get("LEG_ID").asText()).isEqualTo("L1");
     }
+
+    @Test
+    void aRuleLessTableTwelveTablesDeepIsClosedToAPersonARowRuleLimitsOnItsKind() {
+        List<TableDef> chain = new ArrayList<>(List.of(RATES));
+        String below = RATES.name();
+        for (int i = 1; i <= 12; i++) {
+            chain.add(table("rachana: 3\ntable: market.rates_" + i + "\nfrom: { table: " + below + " }\ncolumns:\n  CCY" + i + ": { expr: \"$.CCY\", type: string }\n"));
+            below = "market.rates_" + i;
+        }
+        Catalogue c = Catalogue.of(chain, List.of());
+        assertThat(c.rootKind(chain.get(12))).as("however deep, the kind at the end of the chain").isEqualTo("rate");
+        TableReads deep = new TableReads(c, source, null, 0, Clock.fixed(Instant.parse("2026-11-04T12:00:00Z"), ZoneOffset.UTC));
+        ModelAnswers.Reader limited = new ModelAnswers.Reader(Set.of("risk"), Map.of(), true, "rate"::equals);
+        assertThat(deep.read(below, null, null, RISK, null).rows()).as("a person no row rule limits").isNotEmpty();
+        assertThat(deep.read(below, null, null, limited, null).rows()).as("closed 12 deep, not open by a depth cap").isEmpty();
+        assertThat(c.check()).anySatisfy(p -> assertThat(p.message()).contains("no row rules and no rows: open").contains("rate"));
+    }
 }

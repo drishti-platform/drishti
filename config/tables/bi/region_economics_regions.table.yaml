@@ -21,6 +21,7 @@ sample: true
 endorsement: promoted
 tags: [sample, economics, illustrative, map]
 from: { kind: region-economy, connector: macro-store }
+rows: open                 # public reference data: every reader of the kind sees every row, also one a row rule limits
 columns:
   ISO3:           { path: "$.ISO3", type: string }
   COUNTRY_NAME:   { path: "$.COUNTRY_NAME", type: string }

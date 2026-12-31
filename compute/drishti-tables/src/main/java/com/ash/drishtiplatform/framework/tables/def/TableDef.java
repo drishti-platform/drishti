@@ -43,10 +43,12 @@ import java.util.Set;
  * @param rules the row rules, applied to every reader of the table
  * @param hiddenFor roles that see none of the table's rows, never null
  * @param tests the data tests as written ({@code unique}, {@code not-null}, {@code references-exist}, {@code agg})
+ * @param rowsOpen {@code rows: open}: a table without rules declared for every reader of its source, also one whose row rule on the
+ *     source's kind shows them part of it; without it (and without rules) such a reader sees no rows (KERNEL_AND_MODULES.md section 19.10)
  */
 public record TableDef(String name, String version, Map<String, Object> about, Source from, String grain, String filter,
         Map<String, ColumnDef> columns, List<String> keys, String keepLatest, String says, Materialize materialize, String asOf, String retention,
-        Map<String, Object> refresh, List<Rule> rules, List<String> hiddenFor, List<Map<String, Object>> tests) {
+        Map<String, Object> refresh, List<Rule> rules, List<String> hiddenFor, List<Map<String, Object>> tests, boolean rowsOpen) {
 
     /** The columns every table has without declaring them (Q12): the lake's names. */
     public static final Set<String> BUILT_INS = Set.of("id", "business_date", "index", "update_seq", "updated_at");

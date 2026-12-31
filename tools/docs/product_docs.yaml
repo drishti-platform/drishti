@@ -27,7 +27,7 @@
 products:
   rachana:
     repo: drishti-rachana
-    tag: v1.11.0
+    tag: v1.12.0
     pom: drishti.rachana.version
     # the fragment libraries by name: a library of a domain application stays with that application's documents (G19); a new library is listed here
     include: [docs/*.md, docs/fragments/ai.md, docs/fragments/core.md, docs/fragments/credit-risk.md, docs/fragments/finance.md, docs/fragments/liquidity.md,
@@ -43,7 +43,7 @@ products:
       - {glob: "docs/*.md", head: build-apps, group: "Rachana and Sutras"}
   elements:
     repo: drishti-elements
-    tag: v5.0.0
+    tag: v5.1.0
     pom: drishti.elements.version
     include: [docs/*.md, docs/api/*.md, docs/components/*.md, docs/cookbook/*.md, docs/features/*.md, docs/guides/*.md, docs/topics/*.md,
               docs/tutorials/*.md, docs/kits/**/*.md]
@@ -71,14 +71,14 @@ products:
       - {glob: "docs/*.md", head: build-modules, group: "Module Developer Guide"}
   api:
     repo: drishti-api
-    tag: v1.2.0
+    tag: v1.3.0
     pom: drishti.api.version
     include: [spec/**/*.md, java/drishti-plugin-kit/README.md]
     help:
       - {glob: "**", head: build-modules, group: "Engine and module API"}
   lake:
     repo: drishti-lake
-    tag: v0.11.2
+    tag: v0.11.3
     pom: drishti.lake.version
     include: [docs/GUIDE.md, docs/POSTGRES.md, docs/TCK.md]
     help:
@@ -92,7 +92,7 @@ products:
       - {glob: "**", head: build-modules, group: "Tools and the test kit"}
   math:
     repo: drishti-math
-    tag: v0.3.1
+    tag: v0.4.0
     pom: drishti.math.version
     include: [docs/*.md, docs/guide/*.md, docs/reference/*.md, docs/tutorials/*.md]
     exclude: [docs/BENCHMARK.md]

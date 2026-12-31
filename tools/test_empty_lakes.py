@@ -40,6 +40,8 @@ PUBLIC_SECTOR = {"world-development": "worldlake", "central-banks": "worldlake",
 # the packs with one store over what their own feed loads (the pack: its connector, the lake, the feed), beside their demo-lake store
 FEED_STORES = {"news-and-markets": ("news-feed-store", "newslake", "news-and-markets"),
                "us-equities": ("us-equities-price-store", "capitalmarket", "yahoo-prices")}
+# the packs' live-lookup cache (written by the host on a person's lookup, never by a feed): the connector and the lake it reads
+LOOKUP_CACHES = {"news-and-markets": ("news-lookup-cache", "newslake")}
 
 
 def _connectors_lake_tables(lake: str) -> set[str]:
@@ -86,11 +88,16 @@ def test_each_public_sector_pack_reads_its_lake_and_its_feed_loads_it():
 
 
 @pytest.mark.needs_jar
-def test_a_feed_store_reads_the_lake_its_feed_loads_and_only_that_store_leaves_the_demo_lake():
+def test_a_feed_store_reads_the_lake_its_feed_loads_and_only_it_and_a_lookup_cache_leave_the_demo_lake():
     for pack, (store, lake, feed) in FEED_STORES.items():
         m = yaml.safe_load((pack_dir(pack) / "pack.yaml").read_text(encoding="utf-8"))
         lakes = {name: (c.get("settings") or {}).get("lake") for name, c in m["connectors"].items() if (c.get("settings") or {}).get("lake")}
-        assert lakes.pop(store) == lake and set(lakes.values()) == {"demo"}, pack
+        assert lakes.pop(store) == lake, pack
+        if pack in LOOKUP_CACHES:
+            cache, cache_lake = LOOKUP_CACHES[pack]
+            assert lakes.pop(cache) == cache_lake, pack
+            assert not set(m["connectors"][cache]["kinds"]) & set(m["routes"]), f"{cache}: its kinds are never in a routed chain"
+        assert set(lakes.values()) == {"demo"}, pack
         spec = yaml.safe_load((ROOT / "config" / "feeds" / f"{feed}.yaml").read_text(encoding="utf-8"))
         assert spec["lake"] == lake, feed
         kinds = set(m["connectors"][store]["kinds"])

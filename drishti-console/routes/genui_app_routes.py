@@ -222,13 +222,33 @@ async def _action(request: Request, name: str, path: str) -> JSONResponse:
         body = await json_body(request)
     except BodyError as e:
         return JSONResponse({"code": e.code, "detail": e.detail}, status_code=e.status, headers=ACTION_HEADERS)
+    return await _forward(request, f"/genui/actions/{name}{path}", json=body)
+
+
+def _refused(e: BackendError) -> JSONResponse:
+    """The server's refusal as it is (its whole problem body when it has one), never cached."""
+    extra = getattr(e, "extra", None)
+    answer = extra if isinstance(extra, dict) and extra else {"code": e.code, "detail": e.detail}
+    return JSONResponse(answer, status_code=e.status if 400 <= (e.status or 0) < 600 else 502, headers=ACTION_HEADERS)
+
+
+async def _forward(request: Request, path: str, method: str = "POST", **kw) -> JSONResponse:
+    """One call to the server as the person, its answer and status passed back, never cached. A write goes once: the server pool never
+    tries a POST again (a second send would be refused or would act twice). The bodies are neither logged nor kept."""
     try:
-        status, answer, _ = await request.app.state.backend._send("POST", f"/genui/actions/{name}{path}", ident(request), json=body, with_status=True)
+        status, answer, _ = await request.app.state.backend._send(method, path, ident(request), with_status=True, **kw)
     except BackendError as e:
-        extra = getattr(e, "extra", None)
-        answer = extra if isinstance(extra, dict) and extra else {"code": e.code, "detail": e.detail}
-        return JSONResponse(answer, status_code=e.status if 400 <= (e.status or 0) < 600 else 502, headers=ACTION_HEADERS)
+        return _refused(e)
     return JSONResponse(answer if answer is not None else {}, status_code=status, headers=ACTION_HEADERS)
+
+
+@router.get("/api/genui/actions/{name}")
+async def action_describe_api(request: Request, name: str):
+    """One action as the server offers it to this person (its mode and inputs, never a value): what a page's host needs to send a bulk save
+    to the contract's one records input. An action that is not offered is not found."""
+    if not ACTION.match(name or "") or not await genui.refresh(request):
+        return JSONResponse({"code": "DRS-404", "detail": "no such action"}, status_code=404, headers=ACTION_HEADERS)
+    return await _forward(request, f"/genui/actions/{name}", method="GET")
 
 
 @router.post("/api/genui/actions/{name}/confirm")
@@ -241,3 +261,75 @@ async def action_confirm_api(request: Request, name: str):
 async def action_submit_api(request: Request, name: str):
     """A service action's confirmed submit: the server's answer as it is, ``once`` included, never cached."""
     return await _action(request, name, "")
+
+
+#: a job run's id as the server writes it
+RUN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
+#: the name a person's file is sent under (the server keeps its own name; this is only the reader's words)
+FILE_NAME_MAX = 255
+
+
+@router.post("/api/genui/actions/{name}/upload")
+async def action_upload_api(request: Request, name: str):
+    """A file for an upload contract, streamed to the server's door chunk by chunk as the person (the console never holds it whole) with the
+    reader's file name; the server checks the size, the ending and the content, keeps the file and answers its typed reply (a handle and the
+    facts). Never cached, never logged, never tried again."""
+    if not ACTION.match(name or "") or not await genui.refresh(request):
+        return JSONResponse({"code": "DRS-404", "detail": "no such action"}, status_code=404, headers=ACTION_HEADERS)
+    if (request.headers.get("content-type") or "").split(";")[0].strip().lower() != "application/octet-stream":
+        return JSONResponse({"code": "DRS-415", "detail": "send the file as application/octet-stream"}, status_code=415, headers=ACTION_HEADERS)
+    headers = {"Content-Type": "application/octet-stream"}
+    size = request.headers.get("content-length") or ""
+    if size.isdigit():
+        headers["Content-Length"] = size
+
+    async def chunks():
+        async for c in request.stream():
+            yield c
+    file_name = (request.query_params.get("name") or "")[:FILE_NAME_MAX]
+    return await _forward(request, f"/genui/actions/{name}/upload", content=chunks(), params={"name": file_name}, headers=headers, timeout=3600.0)
+
+
+@router.get("/api/genui/runs")
+async def runs_api(request: Request):
+    """The runs of job actions this person sees (their own, and the runs of contracts they watch), newest first, by action and state."""
+    if not await genui.refresh(request):
+        return JSONResponse({"code": "DRS-404", "detail": "no such page"}, status_code=404, headers=ACTION_HEADERS)
+    q = request.query_params
+    action, state = q.get("action") or "", q.get("state") or ""
+    if action and not ACTION.match(action) or state and state not in ("queued", "running", "done", "failed", "cancelled"):
+        return JSONResponse({"code": "DRS-400", "detail": "an action name and a run state, as the server writes them"}, status_code=400, headers=ACTION_HEADERS)
+    limit = q.get("limit") or "100"
+    params = {k: v for k, v in (("action", action), ("state", state), ("limit", limit if limit.isdigit() else "100")) if v}
+    return await _forward(request, "/genui/runs", method="GET", params=params)
+
+
+@router.post("/api/genui/runs/{run}/cancel/confirm")
+async def run_cancel_confirm_api(request: Request, run: str):
+    """A run's cancel, confirmation first: the server's words and a single-use token."""
+    if not RUN.match(run or "") or not await genui.refresh(request):
+        return JSONResponse({"code": "DRS-404", "detail": "no such run"}, status_code=404, headers=ACTION_HEADERS)
+    return await _forward(request, f"/genui/runs/{run}/cancel/confirm")
+
+
+@router.post("/api/genui/runs/{run}/cancel")
+async def run_cancel_api(request: Request, run: str):
+    """A run's confirmed cancel ({confirmation}): the run stops at its next check; a person's only (the server refuses a token)."""
+    if not RUN.match(run or "") or not await genui.refresh(request):
+        return JSONResponse({"code": "DRS-404", "detail": "no such run"}, status_code=404, headers=ACTION_HEADERS)
+    try:
+        body = await json_body(request)
+    except BodyError as e:
+        return JSONResponse({"code": e.code, "detail": e.detail}, status_code=e.status, headers=ACTION_HEADERS)
+    token = body.get("confirmation") if isinstance(body, dict) else None
+    return await _forward(request, f"/genui/runs/{run}/cancel", json={"confirmation": token} if isinstance(token, str) else {})
+
+
+@router.get("/api/genui/notices")
+async def notices_api(request: Request):
+    """This person's own notices of kinds they may read now (the published read kernel.notices), newest first, a window of them."""
+    if not await genui.refresh(request):
+        return JSONResponse({"code": "DRS-404", "detail": "no such page"}, status_code=404, headers=ACTION_HEADERS)
+    q = request.query_params
+    size = q.get("size") or "50"
+    return await _forward(request, "/genui/reads/kernel.notices", method="GET", params={"size": size if size.isdigit() else "50", "start": "0"})

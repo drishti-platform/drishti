@@ -298,7 +298,7 @@ drishti:
     # web services, never start, whatever their files say; Admin -> Connectors shows them "off (offline mode)", and their kinds are served
     # by the other connectors that hold them (a store built from a snapshot by `drishti.py lake demo`).
     enabled: ${DRISHTI_OFFLINE:false}
-    plugins: feed                    # the public-data feed plugin (US Treasury, ECB, NY Fed, FRED: market_data pack)
+    plugins: feed,lookup             # the public-data feed plugin (US Treasury, ECB, NY Fed, FRED: market_data pack) and the live lookup (news-and-markets)
   net:
     # Drishti*net (docs/guides/OPERATIONS_GUIDE.md): several servers as one. OFF unless <dir>/node.yaml says enabled: true; without the folder
     # this server is a single server exactly as before. Everything else (this node, its seed peers, gossip timings, routing,
@@ -1488,9 +1488,12 @@ drishti:
     suggest-budget: 30ms            # type-ahead answers with what the sources returned by then
     suggest-grace: 400ms            # ... but never with an empty list while a source is still warming: it waits for the first source with a hit, at most this much longer
     recent-size: 20  # recently opened entities remembered per user
+  lookup:                            # the live lookup's exits (docs/guides/WORLD_DATA_GUIDE.md, "Live lookup")
+    internal-ok: ${DRISHTI_NEWS_LOOKUP_INTERNAL_OK:false}   # the terms acknowledgement: without it a looked-up answer never leaves by a download, an API copy or a GenUI read
+    cache-kinds: [lookup-news, lookup-quote]   # the lookup cache kinds, refused whole at those exits without the acknowledgement
   data-view:                         # the Data view, DATA (docs/guides/DATA_GUIDE.md "The Data view"): every dataset, a simple selection, a day as .jsonl.gz
     enabled: true                    # false: /api/v1/data refuses every call (DRS-5002) and the console hides the view
-    internal-only: [economy, economic-forecast, fiscal-position, quote, news, price-history]   # datasets whose sources' terms restrict reuse (IMF, Yahoo, the news headlines; tools/packgen/common/data_retrieval.yaml)
+    internal-only: [economy, economic-forecast, fiscal-position, quote, news, price-history, lookup-news, lookup-quote]   # datasets whose sources' terms restrict reuse (IMF, Yahoo, the news headlines; tools/packgen/common/data_retrieval.yaml)
     internal-only-download: true     # false: datasets marked internal only are listed, marked and refused (an edition's internal-only-data: off does the same)
     count-budget: PT60S              # the longest one row count reads before it answers with "at least"
     batch-rows: 8192                 # rows a column read hands over at a time while a download streams

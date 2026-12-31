@@ -2084,7 +2084,7 @@ any item (`404 DRS-9001` otherwise); what a visual shows is the dataset engine's
 | `GET` | `/bi/studio/libraries` | `{libraries: [{name, version, source, files}], problems, level}` (`level`: the highest language level the server reads): the fragment libraries offered to the caller (manifest, fragments, base goldens); `ETag` on the answer, `If-None-Match` gets `304` while the offer is unchanged |
 | `GET` | `/bi/studio/format-schemas` | `{types, families}`: each visual type's format family and each family's section `order` and resolved `properties` (the Format section is generated from them) |
 | `POST` | `/bi/studio/open` | body `{body}` (an item's text): `{text, migrated, notes}`; an old report is converted for the canvas, nothing is written |
-| `POST` | `/bi/studio/passage` | needs `rupaka:passage` (power `bi-author`). Body `{op, passage, text?, textDigest?, model?, models?, ...}`, `op` one of `read`, `compose`, `answer`, `describe`; answers `{state, words?, plan?, questions?, ops \| text?, conflicts?, findings?}` with `Cache-Control: no-store`. `compose`, `answer` and `describe` need `textDigest`, the SHA-256 (lower-case hex) of the text as the page holds it, and answer `RMK-808` without it. The names are the caller's offer: a masked or hidden field is absent, so it cannot be named. `state` is `none` (no passage yet), `refused` (with `code` and `words`) or the pipeline's own. The strict pipeline uses no model; the codes are in the Rachana guide `docs/products/rachana/v1.11.0/docs/WRITING_SUTRAS.md` (section "The passage pane") |
+| `POST` | `/bi/studio/passage` | needs `rupaka:passage` (power `bi-author`). Body `{op, passage, text?, textDigest?, model?, models?, ...}`, `op` one of `read`, `compose`, `answer`, `describe`; answers `{state, words?, plan?, questions?, ops \| text?, conflicts?, findings?}` with `Cache-Control: no-store`. `compose`, `answer` and `describe` need `textDigest`, the SHA-256 (lower-case hex) of the text as the page holds it, and answer `RMK-808` without it. The names are the caller's offer: a masked or hidden field is absent, so it cannot be named. `state` is `none` (no passage yet), `refused` (with `code` and `words`) or the pipeline's own. The strict pipeline uses no model; the codes are in the Rachana guide `docs/products/rachana/v1.12.0/docs/WRITING_SUTRAS.md` (section "The passage pane") |
 
 **The state** of a visual query is what the person has done on the page: `{"slicers": {"income": ["High income"], "gdp": {"from": 100, "to": 3000}}, "selections": [{"visual": "by-region", "field": "economy.REGION_NAME", "values": ["East Asia & Pacific"], "highlight": false}],
 "drill": ["East Asia & Pacific"], "carry": [{"field": "economy.NAME", "op": "in", "values": ["Japan"]}], "dates": {"from": "2026-10-01", "to": "2026-10-08"}, "rows": true, "limit": 200}`. Slicers are by the slicer's visual id (a list, or `{from, to}`); selections are the marks selected on
@@ -3222,7 +3222,18 @@ it (`ACT-503`) before it runs. Every answer of `POST /genui/actions/{id}/confirm
 `POST /api/genui/actions/{id}`, with the same headers, the server's status and words, and no second try. The console's host script takes
 `once` out of the answer before the page sees it. It shows the value in its own dialog: the label, the value in a read-only field, Copy, and
 "Copy it now: you won't see it again." Close, Escape or leaving the page clears the value and removes the dialog. Nothing is logged or
-stored, and a page never reads the value. Input names of action contracts are snake_case (`^[a-z][a-z0-9_]{0,31}$`). A Java module raises its declared notices through its own `preview.Notices` (a bean of its context,
+stored, and a page never reads the value; `Drishti.once` cannot be replaced by another script, and no other script posts to an action's
+confirmation or submit.
+
+**The console's other doors for an application page** (each as the person, `Cache-Control: no-store`, the server's status and words passed
+back, a write never tried twice, no body logged): `GET /api/genui/actions/{id}` (the action's description: a bulk save finds its one `records`
+input there); `POST /api/genui/actions/{id}/upload?name=<file name>` (the file as `application/octet-stream`, streamed chunk by chunk to the
+upload door, never held whole: the answer is the door's typed reply, `{handle, name, bytes, mediaType, checks}`); `GET /api/genui/runs?action&state&limit`
+(the runs of job actions the person sees); `POST /api/genui/runs/{id}/cancel/confirm` and `POST /api/genui/runs/{id}/cancel` with
+`{confirmation}` (a run's cancel, confirmed in the host's dialog); `GET /api/genui/notices?size` (the person's notices, the published read
+`kernel.notices`). A field's `check:` is its compute contract submitted at once through the confirm-free path; a job whose contract says
+`changes: false` is submitted without a confirmation, as the server asks. A page bound again with a notice is not offered here: the page view
+route takes no event. Input names of action contracts are snake_case (`^[a-z][a-z0-9_]{0,31}$`). A Java module raises its declared notices through its own `preview.Notices` (a bean of its context,
 bound to it).
 
 A site with a single administrator may lower the approval of role and pack changes with `drishti.identity.access-change.approval: none`; the

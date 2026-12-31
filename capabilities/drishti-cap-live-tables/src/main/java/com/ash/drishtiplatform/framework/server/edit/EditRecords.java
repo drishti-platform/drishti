@@ -320,16 +320,12 @@ public final class EditRecords {
         }
         List<String> sorted = new ArrayList<>(ids);
         java.util.Collections.sort(sorted);
-        try {
-            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
-            for (String id : sorted) {
-                md.update(id.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-                md.update((byte) '\n');
-            }
-            return sorted.size() + "-" + java.util.HexFormat.of().formatHex(md.digest(), 0, 8);
-        } catch (java.security.NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
+        java.security.MessageDigest md = com.ash.drishtiplatform.tools.codec.Hashes.sha256();
+        for (String id : sorted) {
+            md.update(id.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            md.update((byte) '\n');
         }
+        return sorted.size() + "-" + java.util.HexFormat.of().formatHex(md.digest(), 0, 8);
     }
 
     // ------------------------------------------------------------------------------------------------------- reads

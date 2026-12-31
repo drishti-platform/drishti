@@ -16,92 +16,92 @@
 # The Help listing of the documents copied beside this file: the console's Help library reads it (core/guides.py).
 product: math
 repo: drishti-math
-pin: v0.3.1
+pin: v0.4.0
 sections:
 - id: tutorials
   groups:
   - title: Math
     guides:
     - slug: math-tutorials-01-views-and-cholesky
-      doc: products/math/v0.3.1/docs/tutorials/01-views-and-cholesky.md
+      doc: products/math/v0.4.0/docs/tutorials/01-views-and-cholesky.md
       title: 'Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Drishti Math. Proprietary: see LICENSE.'
       domain: core
       kind: tutorial
       track: build-modules
     - slug: math-tutorials-02-larger-than-the-heap
-      doc: products/math/v0.3.1/docs/tutorials/02-larger-than-the-heap.md
+      doc: products/math/v0.4.0/docs/tutorials/02-larger-than-the-heap.md
       title: 'Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Drishti Math. Proprietary: see LICENSE.'
       domain: core
       kind: tutorial
       track: build-modules
     - slug: math-tutorials-03-repair-and-factor
-      doc: products/math/v0.3.1/docs/tutorials/03-repair-and-factor.md
+      doc: products/math/v0.4.0/docs/tutorials/03-repair-and-factor.md
       title: 'Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Drishti Math. Proprietary: see LICENSE.'
       domain: core
       kind: tutorial
       track: build-modules
     - slug: math-tutorials-04-quantiles-and-sketches
-      doc: products/math/v0.3.1/docs/tutorials/04-quantiles-and-sketches.md
+      doc: products/math/v0.4.0/docs/tutorials/04-quantiles-and-sketches.md
       title: 'Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Drishti Math. Proprietary: see LICENSE.'
       domain: core
       kind: tutorial
       track: build-modules
     - slug: math-tutorials-05-distributions-and-draws
-      doc: products/math/v0.3.1/docs/tutorials/05-distributions-and-draws.md
+      doc: products/math/v0.4.0/docs/tutorials/05-distributions-and-draws.md
       title: 'Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Drishti Math. Proprietary: see LICENSE.'
       domain: core
       kind: tutorial
       track: build-modules
     - slug: math-tutorials-06-tall-regression
-      doc: products/math/v0.3.1/docs/tutorials/06-tall-regression.md
+      doc: products/math/v0.4.0/docs/tutorials/06-tall-regression.md
       title: 'Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Drishti Math. Proprietary: see LICENSE.'
       domain: core
       kind: tutorial
       track: build-modules
     - slug: math-tutorials-07-quadratic-forms
-      doc: products/math/v0.3.1/docs/tutorials/07-quadratic-forms.md
+      doc: products/math/v0.4.0/docs/tutorials/07-quadratic-forms.md
       title: 'Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Drishti Math. Proprietary: see LICENSE.'
       domain: core
       kind: tutorial
       track: build-modules
     - slug: math-tutorials-08-curves-and-draws
-      doc: products/math/v0.3.1/docs/tutorials/08-curves-and-draws.md
+      doc: products/math/v0.4.0/docs/tutorials/08-curves-and-draws.md
       title: 'Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Drishti Math. Proprietary: see LICENSE.'
       domain: core
       kind: tutorial
       track: build-modules
     - slug: math-tutorials-09-frames-to-maths
-      doc: products/math/v0.3.1/docs/tutorials/09-frames-to-maths.md
+      doc: products/math/v0.4.0/docs/tutorials/09-frames-to-maths.md
       title: 'Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Drishti Math. Proprietary: see LICENSE.'
       domain: core
       kind: tutorial
       track: build-modules
     - slug: math-tutorials-10-arrow-in-and-out
-      doc: products/math/v0.3.1/docs/tutorials/10-arrow-in-and-out.md
+      doc: products/math/v0.4.0/docs/tutorials/10-arrow-in-and-out.md
       title: 'Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Drishti Math. Proprietary: see LICENSE.'
       domain: core
       kind: tutorial
       track: build-modules
     - slug: math-tutorials-11-spectra-and-low-rank
-      doc: products/math/v0.3.1/docs/tutorials/11-spectra-and-low-rank.md
+      doc: products/math/v0.4.0/docs/tutorials/11-spectra-and-low-rank.md
       title: 'Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Drishti Math. Proprietary: see LICENSE.'
       domain: core
       kind: tutorial
       track: build-modules
     - slug: math-tutorials-12-ranks-and-tests
-      doc: products/math/v0.3.1/docs/tutorials/12-ranks-and-tests.md
+      doc: products/math/v0.4.0/docs/tutorials/12-ranks-and-tests.md
       title: 'Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Drishti Math. Proprietary: see LICENSE.'
       domain: core
       kind: tutorial
       track: build-modules
     - slug: math-tutorials-13-native-or-java
-      doc: products/math/v0.3.1/docs/tutorials/13-native-or-java.md
+      doc: products/math/v0.4.0/docs/tutorials/13-native-or-java.md
       title: 'Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Drishti Math. Proprietary: see LICENSE.'
       domain: core
       kind: tutorial
       track: build-modules
     - slug: math-tutorials-14-parallel-chunks
-      doc: products/math/v0.3.1/docs/tutorials/14-parallel-chunks.md
+      doc: products/math/v0.4.0/docs/tutorials/14-parallel-chunks.md
       title: 'Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Drishti Math. Proprietary: see LICENSE.'
       domain: core
       kind: tutorial
@@ -111,172 +111,176 @@ sections:
   - title: Math reference
     guides:
     - slug: math-reference-readme
-      doc: products/math/v0.3.1/docs/reference/README.md
+      doc: products/math/v0.4.0/docs/reference/README.md
       title: 'Math: Reference'
       domain: core
       children:
       - slug: math-reference-aggregation
-        doc: products/math/v0.3.1/docs/reference/Aggregation.md
+        doc: products/math/v0.4.0/docs/reference/Aggregation.md
         title: 'Math: Aggregation'
         domain: core
       - slug: math-reference-arrowviews
-        doc: products/math/v0.3.1/docs/reference/ArrowViews.md
+        doc: products/math/v0.4.0/docs/reference/ArrowViews.md
         title: 'Math: ArrowViews'
         domain: core
       - slug: math-reference-blas
-        doc: products/math/v0.3.1/docs/reference/Blas.md
+        doc: products/math/v0.4.0/docs/reference/Blas.md
         title: 'Math: Blas'
         domain: core
       - slug: math-reference-column
-        doc: products/math/v0.3.1/docs/reference/Column.md
+        doc: products/math/v0.4.0/docs/reference/Column.md
         title: 'Math: Column'
         domain: core
       - slug: math-reference-covariance
-        doc: products/math/v0.3.1/docs/reference/Covariance.md
+        doc: products/math/v0.4.0/docs/reference/Covariance.md
         title: 'Math: Covariance'
         domain: core
       - slug: math-reference-datatype
-        doc: products/math/v0.3.1/docs/reference/DataType.md
+        doc: products/math/v0.4.0/docs/reference/DataType.md
         title: 'Math: DataType'
         domain: core
       - slug: math-reference-decompose
-        doc: products/math/v0.3.1/docs/reference/Decompose.md
+        doc: products/math/v0.4.0/docs/reference/Decompose.md
         title: 'Math: Decompose'
         domain: core
       - slug: math-reference-distributions
-        doc: products/math/v0.3.1/docs/reference/Distributions.md
+        doc: products/math/v0.4.0/docs/reference/Distributions.md
         title: 'Math: Distributions'
         domain: core
       - slug: math-reference-draws
-        doc: products/math/v0.3.1/docs/reference/Draws.md
+        doc: products/math/v0.4.0/docs/reference/Draws.md
         title: 'Math: Draws'
         domain: core
       - slug: math-reference-elementwise
-        doc: products/math/v0.3.1/docs/reference/Elementwise.md
+        doc: products/math/v0.4.0/docs/reference/Elementwise.md
         title: 'Math: Elementwise'
         domain: core
       - slug: math-reference-expr
-        doc: products/math/v0.3.1/docs/reference/Expr.md
+        doc: products/math/v0.4.0/docs/reference/Expr.md
         title: 'Math: Expr'
         domain: core
       - slug: math-reference-fft
-        doc: products/math/v0.3.1/docs/reference/Fft.md
+        doc: products/math/v0.4.0/docs/reference/Fft.md
         title: 'Math: Fft'
         domain: core
       - slug: math-reference-frame
-        doc: products/math/v0.3.1/docs/reference/Frame.md
+        doc: products/math/v0.4.0/docs/reference/Frame.md
         title: 'Math: Frame'
         domain: core
       - slug: math-reference-frameengine
-        doc: products/math/v0.3.1/docs/reference/FrameEngine.md
+        doc: products/math/v0.4.0/docs/reference/FrameEngine.md
         title: 'Math: FrameEngine'
         domain: core
       - slug: math-reference-frameparity
-        doc: products/math/v0.3.1/docs/reference/FrameParity.md
+        doc: products/math/v0.4.0/docs/reference/FrameParity.md
         title: 'Math: FrameParity'
         domain: core
       - slug: math-reference-garch
-        doc: products/math/v0.3.1/docs/reference/Garch.md
+        doc: products/math/v0.4.0/docs/reference/Garch.md
         title: 'Math: Garch'
         domain: core
       - slug: math-reference-hypothesistests
-        doc: products/math/v0.3.1/docs/reference/HypothesisTests.md
+        doc: products/math/v0.4.0/docs/reference/HypothesisTests.md
         title: 'Math: HypothesisTests'
         domain: core
       - slug: math-reference-interpolate
-        doc: products/math/v0.3.1/docs/reference/Interpolate.md
+        doc: products/math/v0.4.0/docs/reference/Interpolate.md
         title: 'Math: Interpolate'
         domain: core
       - slug: math-reference-javaframeengine
-        doc: products/math/v0.3.1/docs/reference/JavaFrameEngine.md
+        doc: products/math/v0.4.0/docs/reference/JavaFrameEngine.md
         title: 'Math: JavaFrameEngine'
         domain: core
       - slug: math-reference-joinkind
-        doc: products/math/v0.3.1/docs/reference/JoinKind.md
+        doc: products/math/v0.4.0/docs/reference/JoinKind.md
         title: 'Math: JoinKind'
         domain: core
       - slug: math-reference-lazyframe
-        doc: products/math/v0.3.1/docs/reference/LazyFrame.md
+        doc: products/math/v0.4.0/docs/reference/LazyFrame.md
         title: 'Math: LazyFrame'
         domain: core
       - slug: math-reference-moments
-        doc: products/math/v0.3.1/docs/reference/Moments.md
+        doc: products/math/v0.4.0/docs/reference/Moments.md
         title: 'Math: Moments'
         domain: core
       - slug: math-reference-optimise
-        doc: products/math/v0.3.1/docs/reference/Optimise.md
+        doc: products/math/v0.4.0/docs/reference/Optimise.md
         title: 'Math: Optimise'
         domain: core
       - slug: math-reference-parallelreduce
-        doc: products/math/v0.3.1/docs/reference/ParallelReduce.md
+        doc: products/math/v0.4.0/docs/reference/ParallelReduce.md
         title: 'Math: ParallelReduce'
         domain: core
       - slug: math-reference-pca
-        doc: products/math/v0.3.1/docs/reference/Pca.md
+        doc: products/math/v0.4.0/docs/reference/Pca.md
         title: 'Math: Pca'
         domain: core
       - slug: math-reference-philox4x32
-        doc: products/math/v0.3.1/docs/reference/Philox4x32.md
+        doc: products/math/v0.4.0/docs/reference/Philox4x32.md
         title: 'Math: Philox4x32'
         domain: core
       - slug: math-reference-plan
-        doc: products/math/v0.3.1/docs/reference/Plan.md
+        doc: products/math/v0.4.0/docs/reference/Plan.md
         title: 'Math: Plan'
         domain: core
       - slug: math-reference-quadraticforms
-        doc: products/math/v0.3.1/docs/reference/QuadraticForms.md
+        doc: products/math/v0.4.0/docs/reference/QuadraticForms.md
         title: 'Math: QuadraticForms'
         domain: core
+      - slug: math-reference-quadrature
+        doc: products/math/v0.4.0/docs/reference/Quadrature.md
+        title: 'Math: Quadrature'
+        domain: core
       - slug: math-reference-quantiles
-        doc: products/math/v0.3.1/docs/reference/Quantiles.md
+        doc: products/math/v0.4.0/docs/reference/Quantiles.md
         title: 'Math: Quantiles'
         domain: core
       - slug: math-reference-ranks
-        doc: products/math/v0.3.1/docs/reference/Ranks.md
+        doc: products/math/v0.4.0/docs/reference/Ranks.md
         title: 'Math: Ranks'
         domain: core
       - slug: math-reference-reduce
-        doc: products/math/v0.3.1/docs/reference/Reduce.md
+        doc: products/math/v0.4.0/docs/reference/Reduce.md
         title: 'Math: Reduce'
         domain: core
       - slug: math-reference-regression
-        doc: products/math/v0.3.1/docs/reference/Regression.md
+        doc: products/math/v0.4.0/docs/reference/Regression.md
         title: 'Math: Regression'
         domain: core
       - slug: math-reference-robust
-        doc: products/math/v0.3.1/docs/reference/Robust.md
+        doc: products/math/v0.4.0/docs/reference/Robust.md
         title: 'Math: Robust'
         domain: core
       - slug: math-reference-series
-        doc: products/math/v0.3.1/docs/reference/Series.md
+        doc: products/math/v0.4.0/docs/reference/Series.md
         title: 'Math: Series'
         domain: core
       - slug: math-reference-simulate
-        doc: products/math/v0.3.1/docs/reference/Simulate.md
+        doc: products/math/v0.4.0/docs/reference/Simulate.md
         title: 'Math: Simulate'
         domain: core
       - slug: math-reference-sketches
-        doc: products/math/v0.3.1/docs/reference/Sketches.md
+        doc: products/math/v0.4.0/docs/reference/Sketches.md
         title: 'Math: Sketches'
         domain: core
       - slug: math-reference-sortkey
-        doc: products/math/v0.3.1/docs/reference/SortKey.md
+        doc: products/math/v0.4.0/docs/reference/SortKey.md
         title: 'Math: SortKey'
         domain: core
       - slug: math-reference-sorting
-        doc: products/math/v0.3.1/docs/reference/Sorting.md
+        doc: products/math/v0.4.0/docs/reference/Sorting.md
         title: 'Math: Sorting'
         domain: core
       - slug: math-reference-spanreduce
-        doc: products/math/v0.3.1/docs/reference/SpanReduce.md
+        doc: products/math/v0.4.0/docs/reference/SpanReduce.md
         title: 'Math: SpanReduce'
         domain: core
       - slug: math-reference-sparse
-        doc: products/math/v0.3.1/docs/reference/Sparse.md
+        doc: products/math/v0.4.0/docs/reference/Sparse.md
         title: 'Math: Sparse'
         domain: core
       - slug: math-reference-special
-        doc: products/math/v0.3.1/docs/reference/Special.md
+        doc: products/math/v0.4.0/docs/reference/Special.md
         title: 'Math: Special'
         domain: core
 - id: build-modules
@@ -284,75 +288,75 @@ sections:
   - title: Math
     guides:
     - slug: math-cookbook
-      doc: products/math/v0.3.1/docs/COOKBOOK.md
+      doc: products/math/v0.4.0/docs/COOKBOOK.md
       title: 'Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Drishti Math. Proprietary: see LICENSE.'
       domain: core
     - slug: math-frame-contract
-      doc: products/math/v0.3.1/docs/FRAME-CONTRACT.md
+      doc: products/math/v0.4.0/docs/FRAME-CONTRACT.md
       title: 'Math: The Frame contract, the plan format and the parity fixture'
       domain: core
     - slug: math-memory
-      doc: products/math/v0.3.1/docs/MEMORY.md
+      doc: products/math/v0.4.0/docs/MEMORY.md
       title: 'Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Drishti Math. Proprietary: see LICENSE.'
       domain: core
     - slug: math-native
-      doc: products/math/v0.3.1/docs/NATIVE.md
+      doc: products/math/v0.4.0/docs/NATIVE.md
       title: 'Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Drishti Math. Proprietary: see LICENSE.'
       domain: core
     - slug: math-python-flight
-      doc: products/math/v0.3.1/docs/PYTHON-FLIGHT.md
+      doc: products/math/v0.4.0/docs/PYTHON-FLIGHT.md
       title: 'Math: Remote Python workers over Arrow Flight: design only'
       domain: core
     - slug: math-python-runtime
-      doc: products/math/v0.3.1/docs/PYTHON-RUNTIME.md
+      doc: products/math/v0.4.0/docs/PYTHON-RUNTIME.md
       title: 'Math: The Python runtime: what is built'
       domain: core
     - slug: math-guide-applied
-      doc: products/math/v0.3.1/docs/guide/APPLIED.md
+      doc: products/math/v0.4.0/docs/guide/APPLIED.md
       title: 'Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Drishti Math. Proprietary: see LICENSE.'
       domain: core
     - slug: math-guide-choosing
-      doc: products/math/v0.3.1/docs/guide/CHOOSING.md
+      doc: products/math/v0.4.0/docs/guide/CHOOSING.md
       title: 'Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Drishti Math. Proprietary: see LICENSE.'
       domain: core
     - slug: math-guide-consumers
-      doc: products/math/v0.3.1/docs/guide/CONSUMERS.md
+      doc: products/math/v0.4.0/docs/guide/CONSUMERS.md
       title: 'Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Drishti Math. Proprietary: see LICENSE.'
       domain: core
     - slug: math-guide-frames
-      doc: products/math/v0.3.1/docs/guide/FRAMES.md
+      doc: products/math/v0.4.0/docs/guide/FRAMES.md
       title: 'Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Drishti Math. Proprietary: see LICENSE.'
       domain: core
     - slug: math-guide-native-linalg
-      doc: products/math/v0.3.1/docs/guide/NATIVE-LINALG.md
+      doc: products/math/v0.4.0/docs/guide/NATIVE-LINALG.md
       title: 'Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Drishti Math. Proprietary: see LICENSE.'
       domain: core
     - slug: math-guide-numerics-2
-      doc: products/math/v0.3.1/docs/guide/NUMERICS-2.md
+      doc: products/math/v0.4.0/docs/guide/NUMERICS-2.md
       title: 'Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Drishti Math. Proprietary: see LICENSE.'
       domain: core
     - slug: math-guide-numerics
-      doc: products/math/v0.3.1/docs/guide/NUMERICS.md
+      doc: products/math/v0.4.0/docs/guide/NUMERICS.md
       title: 'Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Drishti Math. Proprietary: see LICENSE.'
       domain: core
     - slug: math-guide-parallel
-      doc: products/math/v0.3.1/docs/guide/PARALLEL.md
+      doc: products/math/v0.4.0/docs/guide/PARALLEL.md
       title: 'Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Drishti Math. Proprietary: see LICENSE.'
       domain: core
     - slug: math-guide-pitfalls
-      doc: products/math/v0.3.1/docs/guide/PITFALLS.md
+      doc: products/math/v0.4.0/docs/guide/PITFALLS.md
       title: 'Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Drishti Math. Proprietary: see LICENSE.'
       domain: core
     - slug: math-guide-statistics-2
-      doc: products/math/v0.3.1/docs/guide/STATISTICS-2.md
+      doc: products/math/v0.4.0/docs/guide/STATISTICS-2.md
       title: 'Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Drishti Math. Proprietary: see LICENSE.'
       domain: core
     - slug: math-guide-statistics-3
-      doc: products/math/v0.3.1/docs/guide/STATISTICS-3.md
+      doc: products/math/v0.4.0/docs/guide/STATISTICS-3.md
       title: 'Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Drishti Math. Proprietary: see LICENSE.'
       domain: core
     - slug: math-guide-statistics
-      doc: products/math/v0.3.1/docs/guide/STATISTICS.md
+      doc: products/math/v0.4.0/docs/guide/STATISTICS.md
       title: 'Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Drishti Math. Proprietary: see LICENSE.'
       domain: core
 downloads: []
@@ -403,6 +407,7 @@ files:
 - docs/reference/Philox4x32.md
 - docs/reference/Plan.md
 - docs/reference/QuadraticForms.md
+- docs/reference/Quadrature.md
 - docs/reference/Quantiles.md
 - docs/reference/README.md
 - docs/reference/Ranks.md

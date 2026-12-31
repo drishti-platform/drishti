@@ -904,10 +904,9 @@ the other connectors that hold them. The shipped packs keep a snapshot for exact
 `market-store` serves the kinds of its public-data feeds. The run configuration **Drishti: run server (demo)** sets it. Read once at
 start: a connector file saved in Admin while the server runs cannot start an internet connector either; restart without it to go live.
 
-The same holds with offline mode **off** for a connector of an internet plugin whose file switches it off (its shipped state, such as
-`DRISHTI_NEWS_ENABLED` unset): its kinds are read from the other connectors that serve them, exactly as in offline mode, and Admin →
+The same holds with offline mode **off** for a connector of an internet plugin whose file switches it off (its shipped state): its kinds are read from the other connectors that serve them, exactly as in offline mode, and Admin →
 Connectors shows it as **off (served from the snapshot)** with those connectors in `servedBy` (`GET /api/v1/admin/connectors`). An entity
-none of them holds is `DRS-1001` naming them (and saying so when they have no table for the kind yet), not `DRS-1002` "connector news is
+none of them holds is `DRS-1001` naming them (and saying so when they have no table for the kind yet), not `DRS-1002` "connector <name> is
 disabled".
 
 | Setting | Default | Meaning |
@@ -2555,7 +2554,6 @@ document explains how it reads, its layout, scale and limits.
 | <a id="aerospike"></a>`aerospike` | the tables of a Drishti Lake kept in one Aerospike namespace, a record per row; retention is the lake's row retention | [README, Settings](../../docs/connectors/types/aerospike/README.md#settings) | [AEROSPIKE_CONNECTOR.md](../../docs/connectors/types/aerospike/README.md) |
 | <a id="cassandra"></a>`cassandra` | Cassandra, ScyllaDB, Astra, Keyspaces; retention is the loader's (`--ttl-days`, `--keep-days`); `proxy.*` refused | [README, Settings](../../plugins/drishti-plugin-cassandra/README.md#settings) | [CASSANDRA_CONNECTOR.md](../../plugins/drishti-plugin-cassandra/README.md) |
 | <a id="feed--public-data-feeds"></a>`feed` | public data feeds, one connector per feed (off by default) | [README, Settings](../../docs/connectors/types/feed/README.md#settings) | [FEEDS_CONNECTOR.md](../../docs/connectors/types/feed/README.md) |
-| <a id="news-and-yfinance--connectors-that-compute-data-on-demand"></a>`news`, `yfinance` | computed on demand, nothing stored; off as shipped (names leave the network); pages reading them through `source:` need `drishti.graph.link-budget` raised above 40 ms | [README, Settings](../../docs/connectors/types/news/README.md#settings), [README, Settings](../../docs/connectors/types/yfinance/README.md#settings) | [NEWS.md](../../docs/connectors/types/news/README.md), [YFINANCE.md](../../docs/connectors/types/yfinance/README.md) |
 | <a id="derived--kinds-computed-from-other-kinds"></a>`derived` | kinds computed from other kinds (built in) | [types/derived/README.md](../connectors/types/derived/README.md) | [BUILD_GUIDE.md Part II](../guides/BUILD_GUIDE.md#53-derived-kinds-entities-computed-from-other-kinds) |
 | <a id="demo--sample-data"></a>`demo` | the packs' samples; the shipped `application.yaml` sets only `drishti.sources.plugins.demo.enabled` (`DRISHTI_DEMO_ENABLED`) | [README, Settings](../../docs/connectors/types/demo/README.md#settings) | [DEMO_CONNECTOR.md](../../docs/connectors/types/demo/README.md) |
 

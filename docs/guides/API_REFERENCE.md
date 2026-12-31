@@ -3199,7 +3199,7 @@ sections 13 and 14.
 | `GET` | `/embed/check` | asked every `embed.recheck_seconds` for a stream the console holds open: the token passed every check just now |
 | `GET` | `/embed/apps/origins` | the origins of every enabled host application: the console's CORS allow-list |
 | `POST` | `/events/ticket` | the signed-in person's five-minute Drishti Events ticket `{token, expiresAt}`, minted through the Events Java client (ADMIN_GUIDE.md section 30); 404 while `drishti.events.client.enabled` is off, 401 for no person, 503 when the Events server cannot mint |
-| `GET` | `/admin/events` | the Events line of Admin, Health (administrators): `{state, words, url}`, `state` is `off` (not joined), `connected` or `unreachable` as the Events Java client finds it |
+| `GET` | `/admin/events` | the Events line of Admin, Health (administrators): `{state, words, url, signIn, status, reasons, checkedAt}`, `state` is `off` (not joined), `connected` or `unreachable` as the Events Java client finds it; `status` is `DEGRADED` while unreachable, else `UP` |
 | `POST` | `/alerts/{action}` | `action` is `acknowledge`, `resolve`, `snooze` or `assign` (section 14) |
 | `POST` | `/approvals/{kind}/{id}/{action}` | `action` is `approve`, `reject` or `withdraw` (section 13) |
 

@@ -17,6 +17,9 @@
 
 ## 2.9.11.i15 (unreleased; tag `v2.9.11.i_15`)
 
+- **Messages name the product as configured.** The Events answers and the refusal when write-back corrections cannot be read take the name
+  from `drishti.branding`. The Admin Health line for Events also answers `status`, `reasons` and `checkedAt`, and the approvals kept for
+  "How this view was built" are bounded in bytes.
 - **Built on Drishti AI 0.10.3**, which is built on the Drishti API 1.3.0, so `build sdk` finds every artifact the SDK's poms name.
 - **Help, Keys and commands lists every key and command word.** Search Help, Close the Help beside the work and six command words were
   missing; the page is now part of `docs generate`.

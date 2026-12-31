@@ -17,6 +17,7 @@ package com.ash.drishtiplatform.framework.engine.source;
 
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
+import com.ash.drishtiplatform.framework.common.Branding;
 
 /**
  * Write-back's corrections of a kind could not be read (the Drishti database did not answer): a read that would compute on the kind's
@@ -30,6 +31,7 @@ public final class CorrectionsUnreadable extends DrishtiException {
 
     public CorrectionsUnreadable(String kind, RuntimeException cause) {
         super(ErrorCode.SOURCE_FAILED, "the write-back corrections of " + kind + " could not be read (" + cause.getMessage() + "): the read is "
-                + "refused rather than computed on the source's uncorrected values; try again when the Drishti database answers", cause);
+                + "refused rather than computed on the source's uncorrected values; try again when the " + Branding.current().feature("database")
+                + " answers", cause);
     }
 }

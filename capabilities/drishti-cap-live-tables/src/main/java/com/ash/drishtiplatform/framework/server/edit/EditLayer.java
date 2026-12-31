@@ -147,8 +147,10 @@ public final class EditLayer implements DocumentLayer {
     }
 
     private volatile java.util.function.Function<String, java.util.Optional<Change>> changes = id -> java.util.Optional.empty();
-    // a released change's approvals never change: kept per change id, bounded
-    private final Map<String, List<Change.Approval>> approvals = com.github.benmanes.caffeine.cache.Caffeine.newBuilder().maximumSize(10_000)
+    // a released change's approvals never change: kept per change id, bounded in bytes (about, for a change's approvers)
+    private final Map<String, List<Change.Approval>> approvals = com.github.benmanes.caffeine.cache.Caffeine.newBuilder().maximumWeight(4L << 20)
+            .weigher((String id, List<Change.Approval> list) -> (int) Math.min(Integer.MAX_VALUE,
+                    128L + 2L * id.length() + list.stream().mapToLong(a -> 96L + 2L * String.valueOf(a.by()).length()).sum()))
             .<String, List<Change.Approval>>build().asMap();
 
     private List<Change.Approval> approvalsOf(String changeId) {

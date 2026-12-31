@@ -17,17 +17,17 @@
    painter (drishti-views), the host part Drishti's (m/). One import, one call:
 
      <script type="module">
-       import { render } from 'https://drishti.bank.example/static/render/5.0.0/drishti-render.js';
+       import { render } from 'https://drishti.bank.example/static/render/5.1.0/drishti-render.js';
        render(document.getElementById('risk'), { kind: 'trade', id: 'IRS-48213' });
      </script>
 
    This file says where everything is, from its own address: Drishti Elements vendored under the console's static root (../../vendor/drishti-elements/<version>/), the
-   host part (m/), the console's static files (../../), the sheet beside it; it works the same under /embed/v2/render/5.0.0/ for other origins. Types:
+   host part (m/), the console's static files (../../), the sheet beside it; it works the same under /embed/v2/render/5.1.0/ for other origins. Types:
    drishti-render.d.ts beside this file. */
-import { configure } from '../../vendor/drishti-elements/5.0.0/elements/drishti-kernel/src/drishti_index.js';
+import { configure } from '../../vendor/drishti-elements/5.1.0/elements/drishti-kernel/src/drishti_index.js';
 import { setAssetBase, installRender } from './m/drishti_index.js';
 
-configure({ base: new URL('../../vendor/drishti-elements/5.0.0/elements/', import.meta.url).href, staticBase: new URL('../../vendor/drishti-elements/5.0.0/', import.meta.url).href });   // Drishti Elements: vendored
+configure({ base: new URL('../../vendor/drishti-elements/5.1.0/elements/', import.meta.url).href, staticBase: new URL('../../vendor/drishti-elements/5.1.0/', import.meta.url).href });   // Drishti Elements: vendored
 setAssetBase({ statics: new URL('../../', import.meta.url).href, sheet: new URL('drishti-render.css', import.meta.url).href });
 if (typeof window !== 'undefined') { installRender(window); }
 

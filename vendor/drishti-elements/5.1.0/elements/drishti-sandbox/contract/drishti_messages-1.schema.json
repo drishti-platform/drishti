@@ -1,0 +1,1175 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "genui-l3-contract/messages-1.schema.json",
+ "$comment": "Copyright (c) 2026 Ashutosh Sinha. Proprietary. All rights reserved. L3 contract 1.0. The closed message sets of the three hops. Field `t` names the message. A message that matches no entry of its hop is refused by the receiver (codes in the contract, section 5). Harness-only messages are not in this file (section 9.3).",
+ "$defs": {
+  "op": {
+   "oneOf": [
+    {
+     "title": "create element",
+     "type": "array",
+     "prefixItems": [
+      {
+       "const": "c"
+      },
+      {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 2147483646
+      },
+      {
+       "type": "string",
+       "maxLength": 20
+      }
+     ],
+     "minItems": 3,
+     "maxItems": 3
+    },
+    {
+     "title": "create text",
+     "type": "array",
+     "prefixItems": [
+      {
+       "const": "t"
+      },
+      {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 2147483646
+      },
+      {
+       "type": "string",
+       "maxLength": 2000
+      }
+     ],
+     "minItems": 3,
+     "maxItems": 3
+    },
+    {
+     "title": "set text",
+     "type": "array",
+     "prefixItems": [
+      {
+       "const": "x"
+      },
+      {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 2147483646
+      },
+      {
+       "type": "string",
+       "maxLength": 2000
+      }
+     ],
+     "minItems": 3,
+     "maxItems": 3
+    },
+    {
+     "title": "insert [i, parent (0 = the root), child, before (0 = at the end)]",
+     "type": "array",
+     "prefixItems": [
+      {
+       "const": "i"
+      },
+      {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 2147483646
+      },
+      {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 2147483646
+      },
+      {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 2147483646
+      }
+     ],
+     "minItems": 4,
+     "maxItems": 4
+    },
+    {
+     "title": "remove a node and its subtree",
+     "type": "array",
+     "prefixItems": [
+      {
+       "const": "r"
+      },
+      {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 2147483646
+      }
+     ],
+     "minItems": 2,
+     "maxItems": 2
+    },
+    {
+     "title": "attribute; null removes",
+     "type": "array",
+     "prefixItems": [
+      {
+       "const": "a"
+      },
+      {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 2147483646
+      },
+      {
+       "type": "string",
+       "maxLength": 40
+      },
+      {
+       "type": [
+        "string",
+        "number",
+        "boolean",
+        "null"
+       ]
+      }
+     ],
+     "minItems": 4,
+     "maxItems": 4
+    },
+    {
+     "title": "style property; null removes",
+     "type": "array",
+     "prefixItems": [
+      {
+       "const": "s"
+      },
+      {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 2147483646
+      },
+      {
+       "type": "string",
+       "maxLength": 40
+      },
+      {
+       "type": [
+        "string",
+        "number",
+        "null"
+       ]
+      }
+     ],
+     "minItems": 4,
+     "maxItems": 4
+    },
+    {
+     "title": "listen: replaces the node's event set; flags 1 = capture the pointer on pointerdown, 2 = prevent default",
+     "type": "array",
+     "prefixItems": [
+      {
+       "const": "l"
+      },
+      {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 2147483646
+      },
+      {
+       "type": "array",
+       "maxItems": 13,
+       "uniqueItems": true,
+       "items": {
+        "type": "string",
+        "maxLength": 20
+       }
+      },
+      {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 3
+      }
+     ],
+     "minItems": 4,
+     "maxItems": 4
+    },
+    {
+     "title": "hand a canvas to the worker (once; the canvas must carry alt)",
+     "type": "array",
+     "prefixItems": [
+      {
+       "const": "v"
+      },
+      {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 2147483646
+      }
+     ],
+     "minItems": 2,
+     "maxItems": 2
+    },
+    {
+     "title": "focus",
+     "type": "array",
+     "prefixItems": [
+      {
+       "const": "f"
+      },
+      {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 2147483646
+      }
+     ],
+     "minItems": 2,
+     "maxItems": 2
+    }
+   ]
+  },
+  "workerToFrame": {
+   "oneOf": [
+    {
+     "type": "object",
+     "properties": {
+      "t": {
+       "const": "beat"
+      }
+     },
+     "required": [
+      "t"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "t": {
+       "const": "ready"
+      }
+     },
+     "required": [
+      "t"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "t": {
+       "const": "size"
+      },
+      "height": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 100000
+      }
+     },
+     "required": [
+      "t",
+      "height"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "t": {
+       "const": "patch"
+      },
+      "seq": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "cause": {
+       "type": [
+        "integer",
+        "null"
+       ]
+      },
+      "ops": {
+       "type": "array",
+       "maxItems": 20000,
+       "items": {
+        "$ref": "#/$defs/op"
+       }
+      }
+     },
+     "required": [
+      "t",
+      "seq",
+      "ops"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "t": {
+       "const": "measure"
+      },
+      "req": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 2147483646
+      },
+      "id": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 2147483646
+      }
+     },
+     "required": [
+      "t",
+      "req",
+      "id"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "t": {
+       "const": "read"
+      },
+      "id": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 2147483646
+      },
+      "name": {
+       "type": "string",
+       "pattern": "^[a-z][a-z0-9-]{0,39}$"
+      },
+      "window": {
+       "type": "object",
+       "properties": {
+        "start": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 100000000
+        },
+        "size": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 500
+        }
+       },
+       "required": [
+        "start",
+        "size"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "t",
+      "id",
+      "name",
+      "window"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "t": {
+       "const": "state.get"
+      },
+      "id": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 2147483646
+      },
+      "name": {
+       "type": "string",
+       "pattern": "^[a-z][a-zA-Z0-9_-]{0,39}$"
+      }
+     },
+     "required": [
+      "t",
+      "id",
+      "name"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "t": {
+       "const": "state.set"
+      },
+      "id": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 2147483646
+      },
+      "name": {
+       "type": "string",
+       "pattern": "^[a-z][a-zA-Z0-9_-]{0,39}$"
+      },
+      "value": {
+       "oneOf": [
+        {
+         "type": "string",
+         "maxLength": 2000
+        },
+        {
+         "type": "number"
+        },
+        {
+         "type": "boolean"
+        },
+        {
+         "type": "null"
+        },
+        {
+         "type": "array",
+         "maxItems": 200,
+         "items": {
+          "type": "string",
+          "maxLength": 200
+         }
+        }
+       ]
+      }
+     },
+     "required": [
+      "t",
+      "id",
+      "name",
+      "value"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "t": {
+       "const": "emit"
+      },
+      "id": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 2147483646
+      },
+      "event": {
+       "type": "string",
+       "pattern": "^[a-z][a-z0-9-]{0,39}$"
+      },
+      "detail": {
+       "type": "object",
+       "maxProperties": 12,
+       "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9-]{0,39}$"
+       },
+       "additionalProperties": {
+        "oneOf": [
+         {
+          "type": "string",
+          "maxLength": 2000
+         },
+         {
+          "type": "number"
+         },
+         {
+          "type": "boolean"
+         }
+        ]
+       }
+      }
+     },
+     "required": [
+      "t",
+      "id",
+      "event",
+      "detail"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "t": {
+       "const": "request"
+      },
+      "id": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 2147483646
+      },
+      "action": {
+       "type": "string",
+       "pattern": "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*){1,5}$",
+       "maxLength": 80
+      },
+      "input": {
+       "type": "object",
+       "maxProperties": 40
+      }
+     },
+     "required": [
+      "t",
+      "id",
+      "action",
+      "input"
+     ],
+     "additionalProperties": false
+    }
+   ]
+  },
+  "frameToWorker": {
+   "oneOf": [
+    {
+     "oneOf": [
+      {
+       "type": "object",
+       "properties": {
+        "t": {
+         "const": "reply"
+        },
+        "id": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 2147483646
+        },
+        "ok": {
+         "const": true
+        },
+        "value": {}
+       },
+       "required": [
+        "t",
+        "id",
+        "ok",
+        "value"
+       ],
+       "additionalProperties": false
+      },
+      {
+       "type": "object",
+       "properties": {
+        "t": {
+         "const": "reply"
+        },
+        "id": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 2147483646
+        },
+        "ok": {
+         "const": false
+        },
+        "code": {
+         "type": "string",
+         "pattern": "^(BR|HOST|REN|SBX|FRAME)-[A-Z0-9]{3,8}$"
+        },
+        "error": {
+         "type": "string",
+         "maxLength": 200
+        }
+       },
+       "required": [
+        "t",
+        "id",
+        "ok",
+        "code",
+        "error"
+       ],
+       "additionalProperties": false
+      }
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "t": {
+       "const": "state"
+      },
+      "name": {
+       "type": "string",
+       "pattern": "^[a-z][a-zA-Z0-9_-]{0,39}$"
+      },
+      "value": {
+       "oneOf": [
+        {
+         "type": "string",
+         "maxLength": 2000
+        },
+        {
+         "type": "number"
+        },
+        {
+         "type": "boolean"
+        },
+        {
+         "type": "null"
+        },
+        {
+         "type": "array",
+         "maxItems": 200,
+         "items": {
+          "type": "string",
+          "maxLength": 200
+         }
+        }
+       ]
+      }
+     },
+     "required": [
+      "t",
+      "name",
+      "value"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "t": {
+       "const": "event"
+      },
+      "id": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 2147483646
+      },
+      "type": {
+       "type": "string"
+      },
+      "seq": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "x": {
+       "type": "number"
+      },
+      "y": {
+       "type": "number"
+      },
+      "bx": {
+       "type": "number"
+      },
+      "by": {
+       "type": "number"
+      },
+      "button": {
+       "type": "integer"
+      },
+      "buttons": {
+       "type": "integer"
+      },
+      "key": {
+       "type": "string",
+       "maxLength": 20
+      },
+      "dx": {
+       "type": "number"
+      },
+      "dy": {
+       "type": "number"
+      },
+      "shift": {
+       "const": true
+      },
+      "ctrl": {
+       "const": true
+      },
+      "alt": {
+       "const": true
+      },
+      "meta": {
+       "const": true
+      },
+      "value": {
+       "type": "string",
+       "maxLength": 2000
+      },
+      "checked": {
+       "type": "boolean"
+      }
+     },
+     "required": [
+      "t",
+      "id",
+      "type",
+      "seq"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "t": {
+       "const": "canvas"
+      },
+      "id": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 2147483646
+      },
+      "canvas": {
+       "$comment": "an OffscreenCanvas, transferred"
+      }
+     },
+     "required": [
+      "t",
+      "id",
+      "canvas"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "t": {
+       "const": "measured"
+      },
+      "req": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 2147483646
+      },
+      "box": {
+       "oneOf": [
+        {
+         "type": "null"
+        },
+        {
+         "type": "object",
+         "properties": {
+          "x": {
+           "type": "number"
+          },
+          "y": {
+           "type": "number"
+          },
+          "w": {
+           "type": "number"
+          },
+          "h": {
+           "type": "number"
+          }
+         },
+         "required": [
+          "x",
+          "y",
+          "w",
+          "h"
+         ],
+         "additionalProperties": false
+        }
+       ]
+      }
+     },
+     "required": [
+      "t",
+      "req",
+      "box"
+     ],
+     "additionalProperties": false
+    }
+   ]
+  },
+  "frameToHost": {
+   "oneOf": [
+    {
+     "type": "object",
+     "properties": {
+      "t": {
+       "const": "hello"
+      },
+      "contract": {
+       "type": "string",
+       "pattern": "^1\\.[0-9]+$"
+      },
+      "mid": {
+       "type": "string",
+       "pattern": "^[A-Za-z0-9_-]{22}$"
+      },
+      "hash": {
+       "enum": [
+        "match",
+        "unavailable"
+       ],
+       "$comment": "the frame's own check of the worker text; a mismatch is fault REN-460, never a hello"
+      }
+     },
+     "required": [
+      "t",
+      "contract",
+      "mid",
+      "hash"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "t": {
+       "const": "beat"
+      }
+     },
+     "required": [
+      "t"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "t": {
+       "const": "ready"
+      }
+     },
+     "required": [
+      "t"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "t": {
+       "const": "size"
+      },
+      "height": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 100000
+      }
+     },
+     "required": [
+      "t",
+      "height"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "t": {
+       "const": "fault"
+      },
+      "code": {
+       "type": "string",
+       "pattern": "^REN-[0-9]{3}$"
+      },
+      "reason": {
+       "type": "string",
+       "maxLength": 120
+      }
+     },
+     "required": [
+      "t",
+      "code",
+      "reason"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "t": {
+       "const": "read"
+      },
+      "id": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 2147483646
+      },
+      "name": {
+       "type": "string",
+       "pattern": "^[a-z][a-z0-9-]{0,39}$"
+      },
+      "window": {
+       "type": "object",
+       "properties": {
+        "start": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 100000000
+        },
+        "size": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 500
+        }
+       },
+       "required": [
+        "start",
+        "size"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "t",
+      "id",
+      "name",
+      "window"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "t": {
+       "const": "state.get"
+      },
+      "id": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 2147483646
+      },
+      "name": {
+       "type": "string",
+       "pattern": "^[a-z][a-zA-Z0-9_-]{0,39}$"
+      }
+     },
+     "required": [
+      "t",
+      "id",
+      "name"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "t": {
+       "const": "state.set"
+      },
+      "id": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 2147483646
+      },
+      "name": {
+       "type": "string",
+       "pattern": "^[a-z][a-zA-Z0-9_-]{0,39}$"
+      },
+      "value": {
+       "oneOf": [
+        {
+         "type": "string",
+         "maxLength": 2000
+        },
+        {
+         "type": "number"
+        },
+        {
+         "type": "boolean"
+        },
+        {
+         "type": "null"
+        },
+        {
+         "type": "array",
+         "maxItems": 200,
+         "items": {
+          "type": "string",
+          "maxLength": 200
+         }
+        }
+       ]
+      }
+     },
+     "required": [
+      "t",
+      "id",
+      "name",
+      "value"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "t": {
+       "const": "emit"
+      },
+      "id": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 2147483646
+      },
+      "event": {
+       "type": "string",
+       "pattern": "^[a-z][a-z0-9-]{0,39}$"
+      },
+      "detail": {
+       "type": "object",
+       "maxProperties": 12,
+       "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9-]{0,39}$"
+       },
+       "additionalProperties": {
+        "oneOf": [
+         {
+          "type": "string",
+          "maxLength": 2000
+         },
+         {
+          "type": "number"
+         },
+         {
+          "type": "boolean"
+         }
+        ]
+       }
+      }
+     },
+     "required": [
+      "t",
+      "id",
+      "event",
+      "detail"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "t": {
+       "const": "request"
+      },
+      "id": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 2147483646
+      },
+      "action": {
+       "type": "string",
+       "pattern": "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*){1,5}$",
+       "maxLength": 80
+      },
+      "input": {
+       "type": "object",
+       "maxProperties": 40
+      },
+      "gesture": {
+       "type": "boolean"
+      }
+     },
+     "required": [
+      "t",
+      "id",
+      "action",
+      "input",
+      "gesture"
+     ],
+     "additionalProperties": false
+    }
+   ]
+  },
+  "hostToFrame": {
+   "oneOf": [
+    {
+     "oneOf": [
+      {
+       "type": "object",
+       "properties": {
+        "t": {
+         "const": "reply"
+        },
+        "id": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 2147483646
+        },
+        "ok": {
+         "const": true
+        },
+        "value": {}
+       },
+       "required": [
+        "t",
+        "id",
+        "ok",
+        "value"
+       ],
+       "additionalProperties": false
+      },
+      {
+       "type": "object",
+       "properties": {
+        "t": {
+         "const": "reply"
+        },
+        "id": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 2147483646
+        },
+        "ok": {
+         "const": false
+        },
+        "code": {
+         "type": "string",
+         "pattern": "^(BR|HOST|REN|SBX|FRAME)-[A-Z0-9]{3,8}$"
+        },
+        "error": {
+         "type": "string",
+         "maxLength": 200
+        }
+       },
+       "required": [
+        "t",
+        "id",
+        "ok",
+        "code",
+        "error"
+       ],
+       "additionalProperties": false
+      }
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "t": {
+       "const": "state"
+      },
+      "name": {
+       "type": "string",
+       "pattern": "^[a-z][a-zA-Z0-9_-]{0,39}$"
+      },
+      "value": {
+       "oneOf": [
+        {
+         "type": "string",
+         "maxLength": 2000
+        },
+        {
+         "type": "number"
+        },
+        {
+         "type": "boolean"
+        },
+        {
+         "type": "null"
+        },
+        {
+         "type": "array",
+         "maxItems": 200,
+         "items": {
+          "type": "string",
+          "maxLength": 200
+         }
+        }
+       ]
+      }
+     },
+     "required": [
+      "t",
+      "name",
+      "value"
+     ],
+     "additionalProperties": false
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,75 @@
+/*
+ * Drishti Elements
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY.
+ *
+ * This file is the proprietary property of Ashutosh Sinha.
+ * Copying, use, modification or distribution of this file, via any medium,
+ * is not permitted except with the express prior written permission of the
+ * copyright holder.
+ *
+ * See the LICENSE file in the root of this repository.
+ */
+/* drishti-sandbox, the frame's one style sheet (contract 1.0): pinned by its hash in the frame document's policy, so it is constant and
+   holds no address (no url(), no @import, no font file). The frame is another document on another site: the console's theme does not
+   reach it, so the tokens below are COPIES of the Elements theme tokens (css/drishti_tokens.css) under the same names: the default theme
+   ("terminal") and, when the person's system asks for light, "Parchment" (as drishti_tokens.css does without a data-theme). A test checks
+   that each copied value still equals the token's value there. The 30 classes are the vocabulary's (render-vocabulary-1.json). */
+:root {
+  --d-bg: #0e1628; --d-surface: #16213a; --d-surface-2: #1b2744; --d-border: #26345a;
+  --d-ink: #e7ecf5; --d-muted: #93a0b8; --d-faint: #8490a9;
+  --d-accent: #e8a33a; --d-accent-strong: #f2b453; --d-on-accent: #14100a; --d-link: #7fb2ff;
+  --d-pos: #7fb2ff; --d-neg: #f2955a; --d-ok: #5fd39a; --d-warn: #f2c14e; --d-bad: #ff7a7a;
+  --d-highlight: rgba(127, 178, 255, .08);
+  --d-font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --d-font-mono: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, Consolas, monospace;
+  --d-radius: 10px; --d-radius-6: 6px;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --d-bg: #f7f5f0; --d-surface: #ffffff; --d-surface-2: #faf8f4; --d-border: #e2dcd0;
+    --d-ink: #172440; --d-muted: #55607a; --d-faint: #60697e;
+    --d-accent: #985b0a; --d-accent-strong: #7c4805; --d-on-accent: #ffffff; --d-link: #1f5fc4;
+    --d-pos: #1f5fc4; --d-neg: #b4491a; --d-ok: #1b784c; --d-warn: #8a6100; --d-bad: #b42323;
+    --d-highlight: rgba(31, 95, 196, .06);
+    color-scheme: light;
+  }
+}
+html, body { margin: 0; padding: 0; background: var(--d-bg); color: var(--d-ink); font: 13px/1.4 var(--d-font-sans); }
+#root { position: relative; overflow: hidden; }
+.dr-panel { padding: 8px 10px; background: var(--d-surface); border: 1px solid var(--d-border); border-radius: var(--d-radius); }
+.dr-row { display: flex; flex-direction: row; align-items: center; }
+.dr-col { display: flex; flex-direction: column; }
+.dr-gap { gap: 8px; }
+.dr-muted { color: var(--d-muted); }
+.dr-strong { font-weight: 600; }
+.dr-small { font-size: 11px; }
+.dr-num { font-family: var(--d-font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.dr-btn { font: inherit; color: var(--d-ink); background: var(--d-surface-2); border: 1px solid var(--d-border); border-radius: var(--d-radius-6); padding: 3px 10px; cursor: pointer; }
+.dr-btn-primary { color: var(--d-on-accent); background: var(--d-accent); border-color: var(--d-accent); }
+.dr-btn:focus-visible, .dr-input:focus-visible, .dr-focus { outline: 2px solid var(--d-link); outline-offset: 1px; }
+.dr-input { font: inherit; color: var(--d-ink); background: var(--d-bg); border: 1px solid var(--d-border); border-radius: var(--d-radius-6); padding: 3px 6px; }
+.dr-table { border-collapse: collapse; width: 100%; }
+.dr-table th, .dr-table td { padding: 3px 8px; border-bottom: 1px solid var(--d-border); text-align: left; }
+.dr-table th { color: var(--d-muted); font-weight: 600; }
+.dr-chart { display: block; touch-action: none; user-select: none; }
+.dr-line { fill: none; stroke: var(--d-accent); stroke-width: 2; }
+.dr-area { fill: var(--d-accent); fill-opacity: .15; stroke: none; }
+.dr-pt { fill: var(--d-surface); stroke: var(--d-accent); stroke-width: 2; cursor: ns-resize; touch-action: none; }
+.dr-pt-active { fill: var(--d-accent); }
+.dr-axis { stroke: var(--d-muted); stroke-width: 1; fill: none; }
+.dr-grid { stroke: var(--d-border); stroke-width: 1; fill: none; }
+.dr-label { fill: var(--d-muted); color: var(--d-muted); font-size: 11px; }
+.dr-tenor { fill: var(--d-muted); font-size: 11px; }
+.dr-up { color: var(--d-pos); fill: var(--d-pos); }
+.dr-down { color: var(--d-neg); fill: var(--d-neg); }
+.dr-warn { color: var(--d-warn); fill: var(--d-warn); }
+.dr-ok { color: var(--d-ok); fill: var(--d-ok); }
+.dr-hidden { display: none; }
+.dr-canvas { display: block; border-top: 1px solid var(--d-border); }
+.dr-node { fill: var(--d-surface-2); stroke: var(--d-link); stroke-width: 1.5; }
+.dr-edge { fill: none; stroke: var(--d-faint); stroke-width: 1.5; }

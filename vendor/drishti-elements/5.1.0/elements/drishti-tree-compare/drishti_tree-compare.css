@@ -1,0 +1,51 @@
+/*
+ * Drishti Elements
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY.
+ *
+ * This file is the proprietary property of Ashutosh Sinha.
+ * Copying, use, modification or distribution of this file, via any medium,
+ * is not permitted except with the express prior written permission of the
+ * copyright holder.
+ *
+ * See the LICENSE file in the root of this repository.
+ */
+/* Run compare (drishti_compare-view.js): the spans component's sheet draws the names, bars and axes; this one adds the second waterfall, the change bands and the deltas. Tokens only. */
+.dsc-rows { display: flex; min-width: min-content; }
+.dsc-names { flex: 0 0 var(--dsc-name, 300px); }
+.dsc-box { flex: 1 1 0; min-width: 130px; border-inline-end: 1px solid var(--d-border); }
+.dsc-deltas { position: relative; flex: 0 0 calc(var(--dsc-fig, 1) * 88px); background: var(--d-surface); }
+.dsc-head { display: flex; min-width: min-content; }
+.dsc-hname { flex: 0 0 var(--dsc-name, 300px); grid-template-columns: minmax(0, 1fr) 96px; }
+.dsc-haxis { flex: 1 1 0; min-width: 130px; border-inline-end: 1px solid var(--d-border); }
+.dsc-runname { position: absolute; inset-block-start: 1px; inset-inline-end: 4px; font-size: 10.5px; font-weight: 600; color: var(--d-ink); z-index: 1; }
+.dsc-hdelta { flex: 0 0 calc(var(--dsc-fig, 1) * 88px); display: flex; }
+.dsc-hdelta .ds-hm { flex: 1 1 0; min-width: 0; }
+.dsc-row { grid-template-columns: minmax(0, 1fr) 96px; }
+.dsc-drow { position: absolute; inset-inline: 0; height: var(--ds-row, 24px); display: flex; align-items: center; border-bottom: 1px solid color-mix(in srgb, var(--d-border) 55%, transparent); }
+.dsc-drow .ds-fig { flex: 1 1 0; min-width: 0; }
+.dsc-change { display: flex; gap: 4px; align-items: center; font-weight: 600; }
+.dsc-mark { display: inline-block; min-width: 1em; text-align: center; }
+.dsc-c-warn { background: color-mix(in srgb, var(--d-warn) 12%, transparent); } .dsc-c-bad { background: color-mix(in srgb, var(--d-bad) 12%, transparent); }
+.dsc-c-good { background: color-mix(in srgb, var(--d-ok) 12%, transparent); } .dsc-c-info { background: color-mix(in srgb, var(--d-link) 12%, transparent); }
+.dsc-row.ds-on, .dsc-drow.ds-on { background: var(--d-accent-tint); }
+.dsc-change.ds-t-warn { color: var(--d-warn); } .dsc-change.ds-t-bad { color: var(--d-bad); } .dsc-change.ds-t-good { color: var(--d-ok); } .dsc-change.ds-t-info { color: var(--d-link); } .dsc-change.ds-t-muted { color: var(--d-muted); }
+.dsc-band { fill-opacity: 0.12; }
+.dsc-tone-warn { fill: var(--d-warn); } .dsc-tone-bad { fill: var(--d-bad); } .dsc-tone-good { fill: var(--d-ok); } .dsc-tone-info { fill: var(--d-link); } .dsc-tone-muted { fill: transparent; }
+.dsc-none { fill: var(--d-faint); font-size: 10.5px; font-style: italic; }
+.dsc-legend { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+.dsc-chip { border: 1px solid currentColor; border-radius: var(--d-radius-pill); padding: 0 7px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+.dsc-chip.ds-t-warn { color: var(--d-warn); } .dsc-chip.ds-t-bad { color: var(--d-bad); } .dsc-chip.ds-t-good { color: var(--d-ok); } .dsc-chip.ds-t-info { color: var(--d-link); } .dsc-chip.ds-t-muted { color: var(--d-muted); }
+.dsc .ds-t-warn .ds-bar, .dsc .ds-t-bad .ds-bar, .dsc .ds-t-good .ds-bar { stroke: var(--d-ink); stroke-width: 1; }
+.dsc .ds-t-info .ds-bar { fill: var(--d-link); }
+.dsc-row:focus-visible { outline: 2px solid var(--d-accent); outline-offset: -2px; }
+@media (max-width: 640px) {
+  .dsc-names, .dsc-hname { flex-basis: 190px; }
+  .dsc-hname, .dsc-row { grid-template-columns: minmax(0, 1fr) 70px; }
+  .dsc-kind-hide, .dsc .ds-kind { display: none; }
+  .dsc-deltas, .dsc-hdelta { flex-basis: calc(var(--dsc-fig, 1) * 70px); }
+  .dsc-box, .dsc-haxis { min-width: 110px; }
+}

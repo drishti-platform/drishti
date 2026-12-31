@@ -1,0 +1,41 @@
+/*
+ * Drishti Elements
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY.
+ *
+ * This file is the proprietary property of Ashutosh Sinha.
+ * Copying, use, modification or distribution of this file, via any medium,
+ * is not permitted except with the express prior written permission of the
+ * copyright holder.
+ *
+ * See the LICENSE file in the root of this repository.
+ */
+/* The grid's charts (drishti_chart-dock.js): the grid and its chart in one dock, the chart beside (right) or under (bottom) the grid; a narrow page
+   always puts it under. Every colour is a drishti-core token. */
+.dgc-dock { display: flex; gap: 8px; align-items: stretch; width: 100%; }
+.dgc-dock[data-dock="right"] { flex-direction: row; }
+.dgc-dock[data-dock="bottom"] { flex-direction: column; }
+.dgc-dock > .dgc-grid { flex: 1 1 60%; min-width: 0; }
+.dgc-panel { flex: 1 1 40%; min-width: 0; display: flex; flex-direction: column; gap: 6px; padding: 8px; background: var(--d-surface); border: 1px solid var(--d-border); border-radius: var(--d-radius-8); color: var(--d-ink); }
+.dgc-panel[hidden] { display: none; }
+.dgc-dock[data-dock="bottom"] > .dgc-panel { flex: 0 0 auto; }
+.dgc-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.dgc-title { margin: 0; font-size: 14px; font-weight: 600; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dgc-btn { font: inherit; font-size: 12px; padding: 3px 8px; color: var(--d-ink); background: var(--d-surface-2); border: 1px solid var(--d-border); border-radius: var(--d-radius-5); cursor: pointer; }
+.dgc-btn:hover { border-color: var(--d-accent); }
+.dgc-btn:focus-visible, .dgc-select:focus-visible { outline: 2px solid var(--d-accent); outline-offset: 1px; }
+.dgc-settings { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; font-size: 12px; color: var(--d-muted); }
+.dgc-field { display: inline-flex; align-items: center; gap: 4px; }
+.dgc-select { font: inherit; font-size: 12px; color: var(--d-ink); background: var(--d-surface-2); border: 1px solid var(--d-border); border-radius: var(--d-radius-4); padding: 2px 4px; max-width: 160px; }
+.dgc-series { display: inline-flex; flex-wrap: wrap; gap: 4px 10px; }
+.dgc-status { font-size: 12px; color: var(--d-muted); }
+.dgc-status[hidden], .dgc-chart[hidden] { display: none; }
+.dgc-chart { min-height: 120px; }
+@media (max-width: 640px) {
+  .dgc-dock[data-dock="right"] { flex-direction: column; }
+  .dgc-dock[data-dock="right"] > .dgc-panel { flex: 0 0 auto; }
+  .dgc-select { max-width: 110px; }
+}

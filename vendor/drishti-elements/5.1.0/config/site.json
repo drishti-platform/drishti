@@ -1,0 +1,7 @@
+{
+  "about": "The docs site (tools/docs/render_site.py; docs/topics/installing.md#the-docs-site). url: the address the site is served at, the repository's GitHub Pages address, ending in /; every page's canonical address and the sitemap are under it. earlier_versions: the tags of earlier releases kept on the site, each in its folder by major.minor with a banner pointing to the latest.",
+  "url": "https://drishti-platform.github.io/drishti-elements/",
+  "earlier_versions": [
+    "v4.2.1"
+  ]
+}

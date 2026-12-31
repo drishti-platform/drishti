@@ -18,29 +18,29 @@
    window), paints it, applies live frames (the painter's patches) and the view's stream, navigates in place with its own back stack, and
    tells the host what happens through drishti:* events on the container. The painter draws every panel, the header, the strip, the
    freshness line and the keys; the host bar above it holds Back and About this page. */
-import { paint as paintView } from '../../../vendor/drishti-elements/5.0.0/elements/drishti-views-core/src/drishti_index.js';
-import '../../../vendor/drishti-elements/5.0.0/elements/drishti-views-kinds/src/drishti_index.js';      // the standard kinds register themselves with the painter
-import * as ChartLib_0 from '../../../vendor/drishti-elements/5.0.0/elements/drishti-chart-core/src/drishti_index.js';
-import * as ChartLib_1 from '../../../vendor/drishti-elements/5.0.0/elements/drishti-chart-kinds/src/drishti_index.js';
-import * as ChartLib_2 from '../../../vendor/drishti-elements/5.0.0/elements/drishti-chart-panels/src/drishti_index.js';
-import * as ChartLib_6 from '../../../vendor/drishti-elements/5.0.0/elements/drishti-chart-report/src/drishti_index.js';      // the one option builder of a console panel's donut, treemap, scatter, histogram, waterfall, line and area (A9a)
-import * as ChartLib_3 from '../../../vendor/drishti-elements/5.0.0/elements/drishti-chart-vega/src/drishti_index.js';
-import * as ChartLib_4 from '../../../vendor/drishti-elements/5.0.0/elements/drishti-maps/src/drishti_index.js';
-import * as ChartLib_5 from '../../../vendor/drishti-elements/5.0.0/elements/drishti-chart-maps/src/drishti_index.js';
-import '../../../vendor/drishti-elements/5.0.0/elements/drishti-chart-map/src/drishti_index.js';      // the map's draw and its zoom register themselves with the kernel's registry: this graph holds them, so no loader fetches them into the host page
-import '../../../vendor/drishti-elements/5.0.0/elements/drishti-chart-map-zoom/src/drishti_index.js';
-import * as GraphLib_0 from '../../../vendor/drishti-elements/5.0.0/elements/drishti-graph-core/src/drishti_index.js';
-import * as GraphLib_1 from '../../../vendor/drishti-elements/5.0.0/elements/drishti-graph-table/src/drishti_index.js';
-import * as EventsLib_0 from '../../../vendor/drishti-elements/5.0.0/elements/drishti-events-core/src/drishti_index.js';
-import * as EventsLib_1 from '../../../vendor/drishti-elements/5.0.0/elements/drishti-events-link/src/drishti_index.js';
-import * as DataLib_0 from '../../../vendor/drishti-elements/5.0.0/elements/drishti-data-core/src/drishti_index.js';
-import * as DataLib_1 from '../../../vendor/drishti-elements/5.0.0/elements/drishti-data-rdp/src/drishti_index.js';
-import * as InputsLib_0 from '../../../vendor/drishti-elements/5.0.0/elements/drishti-inputs-core/src/drishti_index.js';
-import * as InputsLib_1 from '../../../vendor/drishti-elements/5.0.0/elements/drishti-inputs-dates/src/drishti_index.js';
-import * as InputsLib_2 from '../../../vendor/drishti-elements/5.0.0/elements/drishti-inputs-code/src/drishti_index.js';
-import * as InputsLib_3 from '../../../vendor/drishti-elements/5.0.0/elements/drishti-inputs-forms/src/drishti_index.js';
-import * as InputsLib_4 from '../../../vendor/drishti-elements/5.0.0/elements/drishti-inputs-filters/src/drishti_index.js';
-import { url as drishtiUrl, basePath } from '../../../vendor/drishti-elements/5.0.0/elements/drishti-kernel/src/drishti_index.js';
+import { paint as paintView } from '../../../vendor/drishti-elements/5.1.0/elements/drishti-views-core/src/drishti_index.js';
+import '../../../vendor/drishti-elements/5.1.0/elements/drishti-views-kinds/src/drishti_index.js';      // the standard kinds register themselves with the painter
+import * as ChartLib_0 from '../../../vendor/drishti-elements/5.1.0/elements/drishti-chart-core/src/drishti_index.js';
+import * as ChartLib_1 from '../../../vendor/drishti-elements/5.1.0/elements/drishti-chart-kinds/src/drishti_index.js';
+import * as ChartLib_2 from '../../../vendor/drishti-elements/5.1.0/elements/drishti-chart-panels/src/drishti_index.js';
+import * as ChartLib_6 from '../../../vendor/drishti-elements/5.1.0/elements/drishti-chart-report/src/drishti_index.js';      // the one option builder of a console panel's donut, treemap, scatter, histogram, waterfall, line and area (A9a)
+import * as ChartLib_3 from '../../../vendor/drishti-elements/5.1.0/elements/drishti-chart-vega/src/drishti_index.js';
+import * as ChartLib_4 from '../../../vendor/drishti-elements/5.1.0/elements/drishti-maps/src/drishti_index.js';
+import * as ChartLib_5 from '../../../vendor/drishti-elements/5.1.0/elements/drishti-chart-maps/src/drishti_index.js';
+import '../../../vendor/drishti-elements/5.1.0/elements/drishti-chart-map/src/drishti_index.js';      // the map's draw and its zoom register themselves with the kernel's registry: this graph holds them, so no loader fetches them into the host page
+import '../../../vendor/drishti-elements/5.1.0/elements/drishti-chart-map-zoom/src/drishti_index.js';
+import * as GraphLib_0 from '../../../vendor/drishti-elements/5.1.0/elements/drishti-graph-core/src/drishti_index.js';
+import * as GraphLib_1 from '../../../vendor/drishti-elements/5.1.0/elements/drishti-graph-table/src/drishti_index.js';
+import * as EventsLib_0 from '../../../vendor/drishti-elements/5.1.0/elements/drishti-events-core/src/drishti_index.js';
+import * as EventsLib_1 from '../../../vendor/drishti-elements/5.1.0/elements/drishti-events-link/src/drishti_index.js';
+import * as DataLib_0 from '../../../vendor/drishti-elements/5.1.0/elements/drishti-data-core/src/drishti_index.js';
+import * as DataLib_1 from '../../../vendor/drishti-elements/5.1.0/elements/drishti-data-rdp/src/drishti_index.js';
+import * as InputsLib_0 from '../../../vendor/drishti-elements/5.1.0/elements/drishti-inputs-core/src/drishti_index.js';
+import * as InputsLib_1 from '../../../vendor/drishti-elements/5.1.0/elements/drishti-inputs-dates/src/drishti_index.js';
+import * as InputsLib_2 from '../../../vendor/drishti-elements/5.1.0/elements/drishti-inputs-code/src/drishti_index.js';
+import * as InputsLib_3 from '../../../vendor/drishti-elements/5.1.0/elements/drishti-inputs-forms/src/drishti_index.js';
+import * as InputsLib_4 from '../../../vendor/drishti-elements/5.1.0/elements/drishti-inputs-filters/src/drishti_index.js';
+import { url as drishtiUrl, basePath } from '../../../vendor/drishti-elements/5.1.0/elements/drishti-kernel/src/drishti_index.js';
 import { h, icon, str } from './drishti_dom.js';
 import * as assets from './drishti_assets.js';
 import { problem, fetchView, openStream, personFetch, linkMapFor } from './drishti_net.js';
@@ -49,7 +49,7 @@ import { signInFor, gate } from './drishti_signin.js';
 
 // The libraries the painter draws with, from this module graph (a library loaded by Elements' loader would link its sheets into the host page and run a second copy of
 // the bundle). The views parts are read when asked for (a dynamic import of the vendored module), so a view with no icon, menu or banner never fetches them.
-const ELEMENTS_SRC = '../../../vendor/drishti-elements/5.0.0/elements/';
+const ELEMENTS_SRC = '../../../vendor/drishti-elements/5.1.0/elements/';
 const part = (file) => import(ELEMENTS_SRC + file);                      // a part of the views family is a library of its own since 3.7.0: its entry module
 const LIBRARIES = {
   'drishti-chart-core': ChartLib_0, 'drishti-chart-kinds': ChartLib_1, 'drishti-chart-panels': ChartLib_2, 'drishti-chart-report': ChartLib_6, 'drishti-chart-vega': ChartLib_3, 'drishti-maps': ChartLib_4, 'drishti-chart-maps': ChartLib_5,

@@ -1,0 +1,25 @@
+/*
+ * Drishti Elements
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY.
+ *
+ * This file is the proprietary property of Ashutosh Sinha.
+ * Copying, use, modification or distribution of this file, via any medium,
+ * is not permitted except with the express prior written permission of the
+ * copyright holder.
+ *
+ * See the LICENSE file in the root of this repository.
+ */
+/* The gallery's Libraries page (drishti_libraries.html, generated): tokens only, no inline style. */
+body { margin: 0; background: var(--d-bg); color: var(--d-ink); font: 14px/1.45 var(--d-font-sans, system-ui, sans-serif); }
+.lb-main { max-width: 1280px; margin: 0 auto; padding: 16px; }
+.lb-main h1 { font-size: 20px; margin: 0 0 8px; }
+.lb-main h2 { font-size: 16px; margin: 20px 0 6px; }
+.lb-table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+.lb-table th, .lb-table td { text-align: left; border-bottom: 1px solid var(--d-border); padding: 4px 8px; vertical-align: top; }
+.lb-table thead th { color: var(--d-muted); font-weight: 600; }
+.lb-table .lb-num { text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 720px) { .lb-main { overflow-x: auto; } }

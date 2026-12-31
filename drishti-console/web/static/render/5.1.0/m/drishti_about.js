@@ -19,7 +19,7 @@
    container, opened by the host bar's About button (about: true) or the ? key; the view itself is the painter's. */
 import { h, str, icon, clear } from './drishti_dom.js';
 import { personFetch } from './drishti_net.js';
-import { basePath, url as drishtiUrl } from '../../../vendor/drishti-elements/5.0.0/elements/drishti-kernel/src/drishti_index.js';
+import { basePath, url as drishtiUrl } from '../../../vendor/drishti-elements/5.1.0/elements/drishti-kernel/src/drishti_index.js';
 
 /** A path segment as Python's urllib.parse.quote writes it (the console's own links), "/" kept. */
 const pyQuote = (s) => encodeURIComponent(String(s)).replace(/[!'()*]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase()).replace(/%2F/g, '/');

@@ -1,0 +1,27 @@
+/*
+ * Drishti Elements
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY.
+ *
+ * This file is the proprietary property of Ashutosh Sinha.
+ * Copying, use, modification or distribution of this file, via any medium,
+ * is not permitted except with the express prior written permission of the
+ * copyright holder.
+ *
+ * See the LICENSE file in the root of this repository.
+ */
+/* The bullet (limit) bar (drishti_bullet.js): bands behind the figure, a limit marker; tokens only */
+.dc-bullet { display: block; overflow: visible; }
+.dc-bullet-horizontal { width: 100%; height: 1.1em; min-width: 48px; }
+.dc-bullet-vertical { height: 100%; width: 1.1em; min-height: 48px; }
+.dc-bullet-band-none { fill: var(--d-bg-2); }
+.dc-bullet-band-ok { fill: color-mix(in srgb, var(--d-ok) 28%, var(--d-surface)); }
+.dc-bullet-band-warn { fill: color-mix(in srgb, var(--d-warn) 30%, var(--d-surface)); }
+.dc-bullet-band-bad { fill: color-mix(in srgb, var(--d-bad) 28%, var(--d-surface)); }
+.dc-bullet-value { fill: var(--d-ink); }
+.dc-bullet-over { fill: var(--d-bad); }
+.dc-bullet-limit { stroke: var(--d-ink); stroke-width: 2; vector-effect: non-scaling-stroke; }
+@media (forced-colors: active) { .dc-bullet-value { fill: CanvasText; } .dc-bullet-band-none, .dc-bullet-band-ok, .dc-bullet-band-warn, .dc-bullet-band-bad { fill: Canvas; stroke: GrayText; } .dc-bullet-limit { stroke: Highlight; } }

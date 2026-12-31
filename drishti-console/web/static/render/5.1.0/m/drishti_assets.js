@@ -18,7 +18,7 @@
    needs nothing more), the icon font of the host's own few glyphs (FontFace: an @font-face inside a shadow root is not used), and the
    vendored ECharts (and ECharts GL for a 3D surface) as scripts, which drishti-chart's panel charts draw with. Nothing comes from a CDN.
    Script URLs go through one Trusted Types policy, `drishti-render`, that accepts only this console's static scripts. */
-import { staticUrl, ELEMENTS_VERSION } from '../../../vendor/drishti-elements/5.0.0/elements/drishti-kernel/src/drishti_index.js';
+import { staticUrl, ELEMENTS_VERSION } from '../../../vendor/drishti-elements/5.1.0/elements/drishti-kernel/src/drishti_index.js';
 
 const base = { statics: null, sheet: null };
 

@@ -23,8 +23,8 @@
      </script>
 
    or one tag: <drishti-screen kind="trade" entity="IRS-48213"></drishti-screen>. Types: drishti-render.d.ts in the version's folder. */
-import { ELEMENTS_VERSION } from '../../../vendor/drishti-elements/5.0.0/elements/drishti-kernel/src/drishti_index.js';
-import { SPECS, kinds } from '../../../vendor/drishti-elements/5.0.0/elements/drishti-views-core/src/drishti_index.js';
+import { ELEMENTS_VERSION } from '../../../vendor/drishti-elements/5.1.0/elements/drishti-kernel/src/drishti_index.js';
+import { SPECS, kinds } from '../../../vendor/drishti-elements/5.1.0/elements/drishti-views-core/src/drishti_index.js';
 import { Screen } from './drishti_screen.js';
 import { problem } from './drishti_net.js';
 import { trustedTypesActive } from './drishti_assets.js';

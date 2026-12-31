@@ -17,6 +17,14 @@
 
 ## 2.9.11.i15 (unreleased)
 
+- **Drishti Elements 5.1.0.** The vendored release tree is 5.1.0 (commit 2e25b4a5, prepared; the release cut checks it against the tag), with the
+  render folder, the pinned paths and drishti-insight moved with it; a module is built for `elements: '>=5.1 <6'`.
+- **The generated path's ladder covers controls and header actions.** An `el.select`, `el.multiselect`, `el.switch`, `el.button-group`,
+  `el.date`, `el.date-range` or `el.tree-picker` panel that writes only a control's options (and at most one bind, or a change that only sets
+  states) is refused with RGK-210 naming the control of `controls:` to write; an `el.button` whose clicks only set states, the header action
+  of `actions:`. A panel's `on:` is read as written.
+- **A forwarded answer with no body is passed as it is.** An answer to a `HEAD`, or a `204` or `205`, carrying the Arrow type is not taken
+  for a cut stream.
 - **Browser Python's review rules have one home.** The rules a module's `browser.python` functions must meet live in the Drishti API's SDK
   (`drishti_sdk._browser_python`, drishti-client 1.3.0, pinned in `lib/api-wheel.pin`); the console serves only the functions they accept and
   `drishti.py module check|verify` applies the same rules, neither loading the other's code. An SDK without them leaves browser Python off

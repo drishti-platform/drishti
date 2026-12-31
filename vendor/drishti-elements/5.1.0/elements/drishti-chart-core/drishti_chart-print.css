@@ -1,0 +1,18 @@
+/*
+ * Drishti Elements
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY.
+ *
+ * This file is the proprietary property of Ashutosh Sinha.
+ * Copying, use, modification or distribution of this file, via any medium,
+ * is not permitted except with the express prior written permission of the
+ * copyright holder.
+ *
+ * See the LICENSE file in the root of this repository.
+ */
+
+/* print and PDF: a chart is kept whole on its page, its tools and studio left off */
+@media print { .dc-tools, .dc-side, .dc-status { display: none; } .dc-head, .dc-body { break-inside: avoid; } .dc-table[hidden] { display: block; } }

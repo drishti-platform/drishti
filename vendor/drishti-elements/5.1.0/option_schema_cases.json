@@ -1,0 +1,831 @@
+{
+ "$comment": "The cases every reader of the option schemas passes (schema subset 1): a kind of elements/drishti_kinds.json, the properties a painter would hand to the element (expressions evaluated), and the problems expected, each '<code> <path>' with code one of the frozen eleven (unknown, code-only, untyped, data, required, type, value, range, pattern, deep, code). Shipped in the release tree. A function cannot be written in JSON: tests/elements/option-schemas.test.mjs adds that case.",
+ "schemaSubset": 1,
+ "codes": [
+  "unknown",
+  "code-only",
+  "untyped",
+  "data",
+  "required",
+  "type",
+  "value",
+  "range",
+  "pattern",
+  "deep",
+  "code"
+ ],
+ "cases": [
+  {
+   "name": "a code-only option",
+   "kind": "el.grid",
+   "props": {
+    "columns": [
+     {
+      "field": "a"
+     }
+    ],
+    "getRowId": "id"
+   },
+   "expect": [
+    "code-only getRowId"
+   ]
+  },
+  {
+   "name": "a code part of a column is not a key a Sutra has",
+   "kind": "el.grid",
+   "props": {
+    "columns": [
+     {
+      "field": "a",
+      "valueGetter": "x"
+     }
+    ]
+   },
+   "expect": [
+    "unknown columns[0].valueGetter"
+   ]
+  },
+  {
+   "name": "rows written by hand",
+   "kind": "el.grid",
+   "props": {
+    "columns": [
+     {
+      "field": "a"
+     }
+    ],
+    "rows": [
+     {
+      "a": 1
+     }
+    ]
+   },
+   "expect": [
+    "data rows"
+   ]
+  },
+  {
+   "name": "a chart's rows written in its spec",
+   "kind": "el.chart",
+   "props": {
+    "spec": {
+     "kind": "bar",
+     "data": {
+      "rows": []
+     }
+    }
+   },
+   "expect": [
+    "data spec.data"
+   ]
+  },
+  {
+   "name": "a chart's data source written in its spec: refused at spec.data, before its source (a place the host chooses) is read",
+   "kind": "el.chart",
+   "props": {
+    "spec": {
+     "kind": "bar",
+     "data": {
+      "source": "https://elsewhere.example/rows.json"
+     }
+    }
+   },
+   "expect": [
+    "data spec.data"
+   ]
+  },
+  {
+   "name": "a form's submit function",
+   "kind": "el.form",
+   "props": {
+    "schema": {
+     "type": "object"
+    },
+    "onSubmit": "save"
+   },
+   "expect": [
+    "code-only onSubmit"
+   ]
+  },
+  {
+   "name": "a graph's data written by hand",
+   "kind": "el.graph",
+   "props": {
+    "data": {
+     "nodes": []
+    }
+   },
+   "expect": [
+    "data data"
+   ]
+  },
+  {
+   "name": "a place the host chooses: the map shapes' folder",
+   "kind": "el.chart",
+   "props": {
+    "spec": {
+     "kind": "map"
+    },
+    "mapsBase": "https://elsewhere.example/maps/"
+   },
+   "expect": [
+    "code-only mapsBase"
+   ]
+  },
+  {
+   "name": "a place the host chooses: a column's link address",
+   "kind": "el.grid",
+   "props": {
+    "columns": [
+     {
+      "field": "id",
+      "link": "https://elsewhere.example/?v={id}"
+     }
+    ]
+   },
+   "expect": [
+    "code-only columns[0].link"
+   ]
+  },
+  {
+   "name": "a cell style that loads an address",
+   "kind": "el.grid",
+   "props": {
+    "columns": [
+     {
+      "field": "a",
+      "cellStyle": {
+       "background-color": "url(https://elsewhere.example/x.png)"
+      }
+     }
+    ]
+   },
+   "expect": [
+    "pattern columns[0].cellStyle.background-color"
+   ]
+  },
+  {
+   "name": "a cell style property outside the safe list",
+   "kind": "el.grid",
+   "props": {
+    "columns": [
+     {
+      "field": "a",
+      "cellStyle": {
+       "background-image": "none"
+      }
+     }
+    ]
+   },
+   "expect": [
+    "unknown columns[0].cellStyle.background-image"
+   ]
+  },
+  {
+   "name": "a value outside its words",
+   "kind": "el.grid",
+   "props": {
+    "columns": [],
+    "layout": "tiles"
+   },
+   "expect": [
+    "value layout"
+   ]
+  },
+  {
+   "name": "an unknown option",
+   "kind": "el.grid",
+   "props": {
+    "columns": [],
+    "colour": "red"
+   },
+   "expect": [
+    "unknown colour"
+   ]
+  },
+  {
+   "name": "a required option missing",
+   "kind": "el.grid",
+   "props": {},
+   "expect": [
+    "required columns"
+   ]
+  },
+  {
+   "name": "a number above its bound",
+   "kind": "el.grid",
+   "props": {
+    "columns": [],
+    "headingLines": 9
+   },
+   "expect": [
+    "range headingLines"
+   ]
+  },
+  {
+   "name": "a data rule with an operator the grid does not have",
+   "kind": "el.grid",
+   "props": {
+    "columns": [],
+    "rowRules": [
+     {
+      "when": {
+       "field": "pnl",
+       "op": "below",
+       "value": 0
+      },
+      "class": "neg"
+     }
+    ]
+   },
+   "expect": [
+    "type rowRules[0].when"
+   ]
+  },
+  {
+   "name": "a class name with other characters",
+   "kind": "el.grid",
+   "props": {
+    "columns": [],
+    "rowRules": [
+     {
+      "when": {
+       "field": "pnl",
+       "op": "lt",
+       "value": 0
+      },
+      "class": "neg; x"
+     }
+    ]
+   },
+   "expect": [
+    "pattern rowRules[0].class"
+   ]
+  },
+  {
+   "name": "an unknown key in a chart's spec",
+   "kind": "el.chart",
+   "props": {
+    "spec": {
+     "kind": "bar",
+     "look": "neon"
+    }
+   },
+   "expect": [
+    "unknown spec.look"
+   ]
+  },
+  {
+   "name": "a chart kind no core library has",
+   "kind": "el.chart",
+   "props": {
+    "spec": {
+     "kind": "spiral"
+    }
+   },
+   "expect": [
+    "value spec.kind"
+   ]
+  },
+  {
+   "name": "a chart without its spec",
+   "kind": "el.chart",
+   "props": {},
+   "expect": [
+    "required spec"
+   ]
+  },
+  {
+   "name": "a text where a number goes",
+   "kind": "el.chart",
+   "props": {
+    "spec": {
+     "kind": "bar"
+    },
+    "height": "tall"
+   },
+   "expect": [
+    "type height"
+   ]
+  },
+  {
+   "name": "a grid as a Sutra writes it",
+   "kind": "el.grid",
+   "props": {
+    "columns": [
+     {
+      "field": "desk",
+      "header": "Desk"
+     },
+     {
+      "field": "pnl",
+      "type": "number",
+      "format": "amount0",
+      "agg": "sum",
+      "cellRules": [
+       {
+        "when": {
+         "op": "lt",
+         "value": 0
+        },
+        "class": "neg"
+       }
+      ],
+      "cellStyle": {
+       "color": "#c00",
+       "font-weight": "600"
+      }
+     }
+    ],
+    "layout": "panel",
+    "density": "compact",
+    "title": "P&L by desk",
+    "rowRules": [
+     {
+      "when": {
+       "any": [
+        {
+         "field": "pnl",
+         "op": "lt",
+         "value": 0
+        },
+        [
+         {
+          "field": "desk",
+          "op": "in",
+          "value": [
+           "FX",
+           "Rates"
+          ]
+         },
+         {
+          "op": "filled",
+          "field": "note"
+         }
+        ]
+       ]
+      },
+      "class": "flag"
+     }
+    ],
+    "pagination": {
+     "pageSize": 50
+    },
+    "pivot": {
+     "rows": [
+      "desk"
+     ],
+     "columns": [],
+     "values": [
+      {
+       "colId": "pnl",
+       "agg": "sum"
+      }
+     ],
+     "filters": [
+      {
+       "colId": "desk",
+       "filter": {
+        "type": "set",
+        "values": [
+         "FX"
+        ]
+       }
+      }
+     ]
+    },
+    "pivotOptions": {
+     "subtotals": "above",
+     "top": {
+      "desk": {
+       "n": 5,
+       "by": "pnl"
+      }
+     }
+    }
+   },
+   "expect": []
+  },
+  {
+   "name": "a chart as a Sutra writes it",
+   "kind": "el.chart",
+   "props": {
+    "spec": {
+     "kind": "line",
+     "title": "P&L",
+     "x": {
+      "field": "date",
+      "type": "time"
+     },
+     "series": [
+      {
+       "field": "pnl",
+       "tone": "bad",
+       "style": "dashed"
+      }
+     ],
+     "marks": [
+      {
+       "when": "pnl < -var99",
+       "as": "point"
+      }
+     ],
+     "annotations": [
+      {
+       "type": "line",
+       "axis": "y",
+       "value": 0
+      }
+     ],
+     "legend": "top",
+     "export": [
+      "png",
+      "csv"
+     ]
+    },
+    "height": 320
+   },
+   "expect": []
+  },
+  {
+   "name": "a graph as a Sutra writes it",
+   "kind": "el.graph",
+   "props": {
+    "layout": "layered",
+    "types": {
+     "book": {
+      "label": "Book"
+     }
+    },
+    "measures": [
+     {
+      "field": "var",
+      "format": "money"
+     }
+    ],
+    "minimap": false
+   },
+   "expect": []
+  },
+  {
+   "name": "a form as a Sutra writes it",
+   "kind": "el.form",
+   "props": {
+    "schema": {
+     "type": "object",
+     "properties": {
+      "limit": {
+       "type": "number",
+       "minimum": 0,
+       "when": {
+        "field": "kind",
+        "equals": "hard"
+       }
+      }
+     }
+    },
+    "value": {
+     "limit": 5
+    },
+    "submitLabel": "Propose",
+    "fourEyes": {
+     "requireComment": true,
+     "approvers": [
+      "risk-head",
+      {
+       "value": "cro",
+       "label": "CRO"
+      }
+     ]
+    }
+   },
+   "expect": []
+  },
+  {
+   "name": "a filter bar with fields, a starting model and a set's members",
+   "kind": "el.filter-bar",
+   "props": {
+    "fields": [
+     {
+      "id": "desk",
+      "label": "Desk",
+      "type": "set",
+      "options": [
+       "Rates",
+       {
+        "value": "FX",
+        "label": "Foreign exchange"
+       }
+      ]
+     },
+     {
+      "id": "pnl",
+      "type": "number"
+     }
+    ],
+    "model": {
+     "desk": {
+      "type": "set",
+      "values": [
+       "Rates"
+      ]
+     }
+    },
+    "channel": "risk"
+   },
+   "expect": []
+  },
+  {
+   "name": "a filter bar's coordinator is the page's live object",
+   "kind": "el.filter-bar",
+   "props": {
+    "fields": [
+     {
+      "id": "desk"
+     }
+    ],
+    "coordinator": {}
+   },
+   "expect": [
+    "code-only coordinator"
+   ]
+  },
+  {
+   "name": "a filter's value is a scalar, never a record",
+   "kind": "el.filter-bar",
+   "props": {
+    "fields": [
+     {
+      "id": "pnl",
+      "type": "number"
+     }
+    ],
+    "model": {
+     "pnl": {
+      "type": "number",
+      "op": "gt",
+      "value": {
+       "n": 1
+      }
+     }
+    }
+   },
+   "expect": [
+    "type model.pnl.value"
+   ]
+  },
+  {
+   "name": "a histogram's server bins and a marked tail",
+   "kind": "el.chart",
+   "props": {
+    "spec": {
+     "kind": "histogram",
+     "binned": {
+      "edges": [
+       0,
+       1,
+       2
+      ],
+      "counts": [
+       3,
+       4
+      ]
+     },
+     "tail": {
+      "below": 1,
+      "tone": "bad"
+     }
+    }
+   },
+   "expect": []
+  },
+  {
+   "name": "a chart kind no chart library registers",
+   "kind": "el.chart",
+   "props": {
+    "spec": {
+     "kind": "spiral"
+    }
+   },
+   "expect": [
+    "value spec.kind"
+   ]
+  },
+  {
+   "name": "a tree picker's value is a list of ids",
+   "kind": "el.tree-picker",
+   "props": {
+    "nodes": [
+     {
+      "id": "a",
+      "label": "A"
+     }
+    ],
+    "value": "a"
+   },
+   "expect": [
+    "type value"
+   ]
+  },
+  {
+   "name": "a column map's value maps a column to a column",
+   "kind": "el.column-map",
+   "props": {
+    "targets": [
+     {
+      "name": "trade_id"
+     }
+    ],
+    "columns": [
+     "id"
+    ],
+    "value": {
+     "trade_id": "id"
+    }
+   },
+   "expect": []
+  },
+  {
+   "name": "a column's cell class is plain class names, never a selector or markup",
+   "kind": "el.grid",
+   "props": {
+    "columns": [
+     {
+      "field": "a",
+      "cellClass": "warn bold"
+     },
+     {
+      "field": "b",
+      "cellClass": "x\"><img"
+     }
+    ]
+   },
+   "expect": [
+    "pattern columns[1].cellClass"
+   ]
+  },
+  {
+   "name": "a form field's widget options: a combobox's choices",
+   "kind": "el.form",
+   "props": {
+    "schema": {
+     "type": "object",
+     "properties": {
+      "book": {
+       "type": "string",
+       "widget": "combobox",
+       "options": {
+        "source": [
+         "RATES",
+         {
+          "value": "FX",
+          "label": "Foreign exchange"
+         }
+        ],
+        "minChars": 0
+       }
+      }
+     }
+    }
+   },
+   "expect": []
+  },
+  {
+   "name": "a form field's widget options: a textarea's rows and a code editor's mode",
+   "kind": "el.form",
+   "props": {
+    "schema": {
+     "type": "object",
+     "properties": {
+      "note": {
+       "type": "string",
+       "widget": "textarea",
+       "options": {
+        "rows": 5
+       }
+      },
+      "rule": {
+       "type": "string",
+       "widget": "code",
+       "options": {
+        "mode": "yaml",
+        "height": 160
+       }
+      }
+     }
+    }
+   },
+   "expect": []
+  },
+  {
+   "name": "a form field's widget options that no widget takes",
+   "kind": "el.form",
+   "props": {
+    "schema": {
+     "type": "object",
+     "properties": {
+      "book": {
+       "type": "string",
+       "widget": "combobox",
+       "options": {
+        "source": [
+         "RATES"
+        ],
+        "colour": "red"
+       }
+      }
+     }
+    }
+   },
+   "expect": [
+    "type schema.properties.book.options"
+   ]
+  },
+  {
+   "name": "a form field's widget options mixing two widgets' keys",
+   "kind": "el.form",
+   "props": {
+    "schema": {
+     "type": "object",
+     "properties": {
+      "book": {
+       "type": "string",
+       "widget": "textarea",
+       "options": {
+        "rows": 3,
+        "nodes": []
+       }
+      }
+     }
+    }
+   },
+   "expect": [
+    "type schema.properties.book.options"
+   ]
+  },
+  {
+   "name": "grid editing is a page's script until the grid types its edit event",
+   "kind": "el.grid",
+   "props": {
+    "columns": [
+     {
+      "field": "limit",
+      "editable": true,
+      "editor": "number"
+     }
+    ],
+    "editing": {
+     "batch": true
+    }
+   },
+   "expect": [
+    "code-only columns[0].editable",
+    "code-only columns[0].editor",
+    "code-only editing"
+   ]
+  },
+  {
+   "name": "a date as a date state holds it",
+   "kind": "el.date",
+   "props": {
+    "value": "2026-11-06",
+    "min": "2026-01-01"
+   },
+   "expect": []
+  },
+  {
+   "name": "a date not written yyyy-mm-dd",
+   "kind": "el.date",
+   "props": {
+    "value": "6 Nov 2026"
+   },
+   "expect": [
+    "pattern value"
+   ]
+  },
+  {
+   "name": "a date range's ends as a date state holds them",
+   "kind": "el.date-range",
+   "props": {
+    "value": {
+     "from": "2026-11-02",
+     "to": "2026-11-06"
+    }
+   },
+   "expect": []
+  },
+  {
+   "name": "a date range's end not written yyyy-mm-dd",
+   "kind": "el.date-range",
+   "props": {
+    "value": {
+     "from": "2026-11-02",
+     "to": "2026/11/06"
+    }
+   },
+   "expect": [
+    "type value"
+   ]
+  }
+ ]
+}

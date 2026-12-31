@@ -1,0 +1,38 @@
+/*
+ * Drishti Elements
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY.
+ *
+ * This file is the proprietary property of Ashutosh Sinha.
+ * Copying, use, modification or distribution of this file, via any medium,
+ * is not permitted except with the express prior written permission of the
+ * copyright holder.
+ *
+ * See the LICENSE file in the root of this repository.
+ */
+/* drishti-sandbox, the page side: the "Generated code" bar above a code panel, the fixed frame box, the alt drawn on a stop or refusal,
+   and the confirmation the host draws in the page (outside the frame's box). Theme tokens only. */
+.drishti-sbx { display: block; border: 1px solid var(--d-border); border-radius: var(--d-radius); background: var(--d-surface); overflow: hidden; }
+.drishti-sbx-bar { display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-bottom: 1px solid var(--d-border); font-size: var(--d-fs-12, 12px); }
+.drishti-sbx-badge { font-weight: 600; color: var(--d-warn); }
+.drishti-sbx-state { color: var(--d-muted); }
+.drishti-sbx-details, .drishti-sbx-stop { font: inherit; color: var(--d-ink); background: transparent; border: 1px solid var(--d-border); border-radius: var(--d-radius-6); padding: 1px 8px; cursor: pointer; }
+.drishti-sbx-details { margin-inline-start: auto; }
+.drishti-sbx-details:focus-visible, .drishti-sbx-stop:focus-visible { outline: 2px solid var(--d-link); outline-offset: 1px; }
+.drishti-sbx-may { padding: 4px 8px; color: var(--d-muted); font-size: var(--d-fs-12, 12px); border-bottom: 1px solid var(--d-border); }
+.drishti-sbx-may p { margin: 2px 0; }
+.drishti-sbx-frame { display: block; width: 100%; border: 0; }
+.drishti-sbx-alt { padding: 8px 10px; }
+.drishti-sbx-alt-text { margin: 0 0 4px; color: var(--d-ink); }
+.drishti-sbx-reason { margin: 0; color: var(--d-muted); font-size: var(--d-fs-12, 12px); }
+.drishti-sbx-shade { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: var(--d-scrim, rgba(0, 0, 0, .45)); z-index: 1000; }
+.drishti-sbx-confirm { min-width: 320px; max-width: 520px; padding: 14px 16px; background: var(--d-surface); color: var(--d-ink); border: 1px solid var(--d-border); border-radius: var(--d-radius); box-shadow: var(--d-shadow); }
+.drishti-sbx-confirm-title { margin: 0 0 6px; font-weight: 600; }
+.drishti-sbx-confirm-label { margin: 0 0 4px; color: var(--d-accent); }
+.drishti-sbx-confirm-summary { margin: 0 0 12px; white-space: pre-wrap; }
+.drishti-sbx-confirm-buttons { display: flex; justify-content: flex-end; gap: 8px; }
+.drishti-sbx-cancel, .drishti-sbx-approve { font: inherit; padding: 3px 12px; border-radius: var(--d-radius-6); border: 1px solid var(--d-border); background: var(--d-surface-2); color: var(--d-ink); cursor: pointer; }
+.drishti-sbx-approve { background: var(--d-accent); color: var(--d-on-accent); border-color: var(--d-accent); }

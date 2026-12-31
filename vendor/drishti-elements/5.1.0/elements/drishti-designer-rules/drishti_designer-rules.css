@@ -1,0 +1,68 @@
+/*
+ * Drishti Elements
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY.
+ *
+ * This file is the proprietary property of Ashutosh Sinha.
+ * Copying, use, modification or distribution of this file, via any medium,
+ * is not permitted except with the express prior written permission of the
+ * copyright holder.
+ *
+ * See the LICENSE file in the root of this repository.
+ */
+/* The rules editor of the Format pane. Every colour is a drishti-core token, so every theme draws it; a problem is words as well as a colour. Below 640 px a
+   card is one column and every control is finger-sized. */
+.dr-rules { border: 0; margin: 0; padding: 0; min-width: 0; color: var(--d-ink); }
+.dr-legend { font-weight: 700; padding: 0; margin-bottom: 6px; }
+.dr-cards { display: flex; flex-direction: column; gap: 8px; }
+.dr-empty { margin: 0; color: var(--d-muted); font-size: 12px; }
+.dr-card { border: 1px solid var(--d-border); border-radius: var(--d-radius); background: var(--d-surface); padding: 8px; min-width: 0; }
+.dr-card:focus-within { border-color: var(--d-link); }
+.dr-card-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.dr-toggle { display: inline-flex; gap: 6px; align-items: center; background: none; border: 0; padding: 4px 2px; min-height: 28px; font: inherit; font-weight: 700; color: var(--d-ink); cursor: pointer; }
+.dr-toggle::before { content: '\25B8'; font-size: 11px; }
+.dr-toggle[aria-expanded="true"]::before { content: '\25BE'; }
+.dr-toggle:disabled { cursor: default; }
+.dr-toggle:disabled::before { content: ''; }
+.dr-toggle:focus-visible { outline: 2px solid var(--d-link); outline-offset: 1px; }
+.dr-fields[hidden] { display: none; }
+.dr-title { display: flex; gap: 6px; align-items: center; font-size: 13px; }
+.dr-title-words { flex: 1 1 100%; color: var(--d-muted); font-size: 12px; overflow-wrap: anywhere; order: 3; }
+.dr-chip { background: var(--d-surface-2); border: 1px solid var(--d-border); border-radius: var(--d-radius-pill); padding: 0 8px; font-size: 11px; font-weight: 400; }
+.dr-tools { display: inline-flex; gap: 4px; }
+.dr-fields { margin-top: 6px; display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 6px 8px; }
+.dr-field { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.dr-field label { font-size: 12px; color: var(--d-muted); }
+.dr-field-tick { flex-direction: row; align-items: center; gap: 6px; grid-column: 1 / -1; }
+.dr-field-tick label { color: var(--d-ink); }
+.dr-control { box-sizing: border-box; width: 100%; min-height: 28px; background: var(--d-surface-2); border: 1px solid var(--d-border); color: var(--d-ink); border-radius: var(--d-radius-control); padding: 3px 6px; font-size: 12px; }
+.dr-colourbox { display: inline-flex; gap: 4px; align-items: center; }
+.dr-colour { width: 40px; height: 28px; padding: 0; border: 1px solid var(--d-border); border-radius: var(--d-radius-control); background: var(--d-surface-2); cursor: pointer; }
+.dr-colour-none { opacity: .45; }
+.dr-btn { background: var(--d-surface-2); border: 1px solid var(--d-border); color: var(--d-ink); border-radius: var(--d-radius-control); padding: 2px 8px; font-size: 12px; cursor: pointer; min-height: 28px; }
+.dr-btn:disabled, .dr-control:disabled, .dr-colour:disabled { opacity: .5; cursor: not-allowed; }
+.dr-btn:focus-visible, .dr-control:focus-visible, .dr-colour:focus-visible, .dr-field-tick input:focus-visible { outline: 2px solid var(--d-link); outline-offset: 1px; }
+.dr-map { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 4px; }
+.dr-map-row, .dr-map-add { display: flex; gap: 6px; align-items: center; }
+.dr-map-name { flex: 1; overflow-wrap: anywhere; font-size: 12px; }
+.dr-map-add .dr-control { flex: 1; }
+.dr-preview { display: flex; gap: 4px; align-items: center; margin-top: 6px; min-height: 22px; }
+.dr-sample { border: 1px solid var(--d-border); border-radius: var(--d-radius-3); padding: 0 6px; font-size: 12px; min-width: 22px; text-align: center; background: var(--d-surface-2); }
+.dr-scale { display: inline-block; width: 120px; height: 14px; border-radius: var(--d-radius-3); border: 1px solid var(--d-border); }
+.dr-problem { margin: 6px 0 0; font-size: 12px; color: var(--d-bad); }
+.dr-problem::before { content: 'Check: '; font-weight: 700; }
+.dr-problem[hidden] { display: none; }
+.dr-add { display: flex; flex-direction: row; gap: 6px; margin-top: 8px; align-items: center; }
+.dr-add .dr-control { width: auto; flex: 1 1 auto; min-width: 0; }
+.dr-add .dr-add-btn { flex: 0 0 auto; white-space: nowrap; }
+.dr-hint { display: block; margin-top: 6px; color: var(--d-muted); font-size: 12px; }
+@media (max-width: 640px) {
+  .dr-fields { grid-template-columns: 1fr; }
+  .dr-control, .dr-btn, .dr-colour, .dr-toggle { min-height: 44px; }
+  .dr-colour { width: 64px; }
+  .dr-card-head { flex-direction: column; align-items: stretch; }
+  .dr-tools { justify-content: flex-end; }
+}

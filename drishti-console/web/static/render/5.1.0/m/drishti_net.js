@@ -18,9 +18,9 @@
    (X-Drishti-Device) when the host says it. A view is read with drishti-core's API client and a stream is followed with drishti-events'
    raw connection (reconnect with back-off, resume from the last event id); the renderer keeps only what a ViewModel needs: its addresses,
    and every failure as a problem with a DRS code, words and the fix. */
-import { createClient, AS_OF_HEADER } from '../../../vendor/drishti-elements/5.0.0/elements/drishti-app/src/drishti_index.js';
-import { basePath, url as drishtiUrl } from '../../../vendor/drishti-elements/5.0.0/elements/drishti-kernel/src/drishti_index.js';
-import { connect } from '../../../vendor/drishti-elements/5.0.0/elements/drishti-events-link/src/drishti_index.js';
+import { createClient, AS_OF_HEADER } from '../../../vendor/drishti-elements/5.1.0/elements/drishti-app/src/drishti_index.js';
+import { basePath, url as drishtiUrl } from '../../../vendor/drishti-elements/5.1.0/elements/drishti-kernel/src/drishti_index.js';
+import { connect } from '../../../vendor/drishti-elements/5.1.0/elements/drishti-events-link/src/drishti_index.js';
 import { LinkMap } from './drishti_rachana-links.js';
 
 const FIXES = {

@@ -17,10 +17,10 @@
    shortly before it expires, renewed after a 401), the sign-in window of auth 'popup', resolving a typed command, and one live connection
    per page and server: /embed/v2/channel, read by drishti-events (raw mode) over fetch (an EventSource cannot send the bearer), its
    subscriptions added and removed by POST as elements come and go, reconnected with drishti-events' back-off. */
-import { connect } from '../../../vendor/drishti-elements/5.0.0/elements/drishti-events-link/src/drishti_index.js';
+import { connect } from '../../../vendor/drishti-elements/5.1.0/elements/drishti-events-link/src/drishti_index.js';
 import { signInFor } from './drishti_signin.js';
 import { statics } from './drishti_assets.js';
-import { url as drishtiUrl, ELEMENTS_VERSION as ONE_VERSION } from '../../../vendor/drishti-elements/5.0.0/elements/drishti-kernel/src/drishti_index.js';
+import { url as drishtiUrl, ELEMENTS_VERSION as ONE_VERSION } from '../../../vendor/drishti-elements/5.1.0/elements/drishti-kernel/src/drishti_index.js';
 
 /** The Elements version this renderer carries: the one version of Drishti Elements. */
 export const ELEMENTS_VERSION = ONE_VERSION;

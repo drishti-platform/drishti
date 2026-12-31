@@ -15,7 +15,7 @@
  */
 /* The host's own few elements (the sign-in card, the Back bar, About this page, a problem in words): drishti-core's element maker with its
    rules for untrusted data. Every panel of a view is drawn by Drishti Elements' painter (drishti-views), never here. */
-import { h as make, attrAllowed, safeUrl } from '../../../vendor/drishti-elements/5.0.0/elements/drishti-kernel/src/drishti_index.js';
+import { h as make, attrAllowed, safeUrl } from '../../../vendor/drishti-elements/5.1.0/elements/drishti-kernel/src/drishti_index.js';
 
 const warned = new Set();
 function warn(msg) { if (!warned.has(msg)) { warned.add(msg); if (typeof console !== 'undefined') { console.warn('drishti-render: ' + msg); } } }

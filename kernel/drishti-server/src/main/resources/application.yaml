@@ -1287,9 +1287,9 @@ drishti:
     force-password-change-on-create: ${DRISHTI_FORCE_PW_CHANGE_ON_CREATE:false}
     # after an administrator resets a password, the user must change it at the next sign-in
     force-password-change-on-reset: ${DRISHTI_FORCE_PW_CHANGE_ON_RESET:false}
-    # A change of a user's roles or packs, or a module granted to a role, through the published actions needs a second administrator (one); a site with a single
-    # administrator may say none (logged at start-up and in each change's audit event). The admin routes are not affected.
     access-change:
+      # A change of a user's roles or packs, or a module granted to a role, through the published actions needs a second administrator (one); a site
+      # with a single administrator may say none (logged at start-up and in each change's audit event). The admin routes are not affected.
       approval: ${DRISHTI_ACCESS_CHANGE_APPROVAL:one}
     # On first start with no users, create a development admin. Change its password at once;
     # the console warns until you do. Turn off (DRISHTI_SEED_ADMIN=false) for production.

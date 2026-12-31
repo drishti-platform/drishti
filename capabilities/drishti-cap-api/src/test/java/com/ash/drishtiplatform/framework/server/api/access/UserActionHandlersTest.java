@@ -135,7 +135,7 @@ class UserActionHandlersTest {
 
     @Test
     void confirmAccessIsOneAuditEventAndNothingElse() {
-        Mockito.when(packs.assigned("eve")).thenReturn(Set.of());
+        Mockito.when(packs.assigned("eve")).thenReturn(List.of());
         var confirm = new UserActionHandlers.ConfirmAccess(users, admin, entitlements, packs);
         assertThat(confirm.apply(ADA, in("username", "eve"), ActionHandler.Run.NONE).done()).isTrue();
         Mockito.verify(users).recordAudit("ada", UserActionHandlers.ConfirmAccess.CONFIRMED, "eve", "roles analyst; packs (none)");

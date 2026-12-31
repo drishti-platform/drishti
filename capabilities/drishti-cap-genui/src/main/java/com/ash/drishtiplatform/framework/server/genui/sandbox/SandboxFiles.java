@@ -172,11 +172,6 @@ public final class SandboxFiles {
 
     /** {@code 'sha256-<base64>'} of a text's UTF-8 bytes, as a policy names an inline element. */
     static String policyHash(String text) {
-        try {
-            byte[] h = java.security.MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8));
-            return "'sha256-" + Base64.getEncoder().encodeToString(h) + "'";
-        } catch (java.security.NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
+        return "'sha256-" + Base64.getEncoder().encodeToString(com.ash.drishtiplatform.tools.codec.Hashes.of(com.ash.drishtiplatform.tools.codec.Hashes.SHA_256, text)) + "'";
     }
 }

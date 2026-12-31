@@ -38,3 +38,10 @@ def test_each_lake_file_is_in_both_folders():
 def test_each_pair_is_byte_for_byte_equal():
     differ = [p.name for p in sorted(SITE.glob("*.yaml")) if (JAR / p.name).is_file() and (JAR / p.name).read_bytes() != p.read_bytes()]
     assert not differ, f"config/lakes and the jar's copy differ for {differ}: copy the edited one over the other"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

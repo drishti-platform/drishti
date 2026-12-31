@@ -55,6 +55,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -62,6 +63,7 @@ import org.junit.jupiter.api.Test;
  * then the lake cache, fresh and stale, unknown kept, one fetch for many askers, the permission, offline, the person's limit, the write
  * behind, the not-held lines, health, and that no person's name reaches any key, row or document.
  */
+@Tag("kernel")
 class LookupSourcePluginTest {
 
     private static final ObjectMapper JSON = new ObjectMapper();

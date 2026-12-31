@@ -180,3 +180,10 @@ def test_the_host_takes_once_out_shows_it_once_and_keeps_nothing(tmp_path):
     assert sub["status"] == 202 and sub["body"] == {"answer": {"outcome": "sent"}} and sub["showing"] is True
     assert sub["fetched"] == [["/base/api/genui/actions/kernel.tokens.issue", "POST", "no-store", "csrf-1", {"input": {"name": "ci"}, "confirmation": "c-1"}]]
     assert out["logged"] == [] and out["stored"] == [], "nothing logged, nothing stored"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

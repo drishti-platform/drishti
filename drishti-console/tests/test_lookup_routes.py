@@ -106,3 +106,10 @@ def test_an_id_that_is_not_one_is_refused_before_the_server_is_asked():
     be = LookupBackend()
     r = _client(be).post("/lookup/quote/%3Cscript%3E", content="ack=1", headers={"content-type": "application/x-www-form-urlencoded"})
     assert r.status_code == 400 and be.posted == []
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

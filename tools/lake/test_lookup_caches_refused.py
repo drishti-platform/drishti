@@ -54,3 +54,10 @@ def test_the_committed_test_data_holds_no_cache_kind():
     doc = yaml.safe_load((ROOT / "data" / "testdata" / "testdata.yaml").read_text(encoding="utf-8"))
     demo.refuse_lookup_caches(doc["datasets"], _packs())
     assert not list((ROOT / "data" / "testdata" / "news-and-markets").glob("lookup-*"))
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

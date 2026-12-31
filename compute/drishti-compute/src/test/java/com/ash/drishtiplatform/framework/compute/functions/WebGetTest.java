@@ -43,6 +43,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -50,6 +51,7 @@ import org.junit.jupiter.api.Test;
  * the pause after a 429 or 403, offline mode and the audit line. A guard proxy selector refuses any address that is not this machine's
  * loopback, so the test never touches the network.
  */
+@Tag("kernel")
 class WebGetTest {
 
     private static final ObjectMapper JSON = new ObjectMapper();

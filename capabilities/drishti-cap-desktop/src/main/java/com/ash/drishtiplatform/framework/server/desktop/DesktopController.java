@@ -64,7 +64,7 @@ public class DesktopController {
     private static final String SOURCE_ATTRIBUTE = "drishti.desktop.source";
     private static final java.util.Set<String> AUDITED_REFUSALS = java.util.Set.of(DesktopRefusal.SESSION, DesktopRefusal.KIND, DesktopRefusal.MASKED);
     /** A grant's line, read from its own end (the scope inside it is the person's words): greedy, anchored at the line's last fields. */
-    private static final Pattern LINE = Pattern.compile("query=grant=(\\S+) source=(\\S+) .*; rows=(\\d+); bytes=(\\d+); date=([^;]*)(?:; through=[^;]*)?$");
+    private static final Pattern LINE = Pattern.compile("(?s)query=grant=(\\S+) source=(\\S+) .*; rows=(\\d+); bytes=(\\d+); date=([^;]*)(?:; through=[^;]*)?$");
 
     private final DesktopPolicy policy;
     private final DesktopSources sources;

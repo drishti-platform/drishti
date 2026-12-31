@@ -212,8 +212,10 @@ public final class ViewAudit implements AutoCloseable {
      * columns go first, their count kept ({@code columns=12: a,b,…}).
      */
     public static String desktopQuery(String grant, String source, String scope, List<String> columns) {
-        // the scope is the person's own words: cut so the columns always keep their room, and no ';' so it can never pose as a field of the line
-        String head = "grant=" + grant + " source=" + source + " scope=" + (scope == null || scope.isBlank() ? "all" : oneLine(scope, SCOPE_CHARS).replace(';', ','));
+        // the scope is the person's own words: cut so the columns always keep their room, no ';' so it can never pose as a field of the line,
+        // and no line breaks of any kind (NEL, LS, PS too) so the line stays one
+        String said = scope == null || scope.isBlank() ? "all" : oneLine(scope.replaceAll("[\\u0085\\u2028\\u2029]+", " "), SCOPE_CHARS).replace(';', ',');
+        String head = "grant=" + grant + " source=" + source + " scope=" + said;
         String all = head + " columns=" + String.join(",", columns);
         if (all.length() <= QUERY_CHARS) {
             return all;

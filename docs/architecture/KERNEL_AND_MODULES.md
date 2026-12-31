@@ -1516,8 +1516,9 @@ for a person it is meant for, and say in the gate's words why not for anyone els
   offered to. A lens is offered as `drishti.lenses` (or the distribution's `lenses: offered`) says: with `default`, every lens of the modules
   that are on; with a list, only the lenses it names. A lens of a module that is on which the list leaves out is not offered; the check shows
   it as a warning (name it in the list to offer it).
-- **Playgrounds: `PLAY <MEASURE>`.** A route of `plugin.yaml` declares `playground: <MEASURE>` (or a list, `[SACVA, CVA]`); only that
-  declares a playground (a word ending in PLAY does not). `PLAY <MEASURE>` opens it for anyone the module is drawn for; `PLAY` with nothing
+- **Playgrounds: `PLAY <MEASURE>`.** A route of `plugin.yaml` declares `playground: <MEASURE>` (or a list, `[SACVA, CVA]`). For one
+  more release, a module that declares no `playground:` at all keeps the older form (a page route whose word is `<MEASURE>PLAY` is that
+  measure's playground), and the server's start log warns `<id>: declare playground:, the inference from route names ends next release`. `PLAY <MEASURE>` opens it for anyone the module is drawn for; `PLAY` with nothing
   to open lists the playgrounds (`/playgrounds`).
 - **Kernel page words.** `HEALTH`, `LOADS [kind]`, `FEEDS`, `ALERTS`, `APPROVALS`, `MODULES` open the kernel's pages; a module's Home panels may
   run them, and no pack or module may take them.
@@ -1551,8 +1552,9 @@ for a person it is meant for, and say in the gate's words why not for anyone els
   `/admin/<id>`), not-for-you to anyone who is not an administrator; the console's Admin tabs read their address from the table. Two menu
   entries (or two cards) with one label are both `missing` (C19 refuses them). An `href:` is a console path or an `https:` address; the
   console draws an `https:` door as external (an icon and the words "opens outside Drishti", a new tab, `rel="noopener noreferrer"`), and the
-  check counts a link out of Drishti drawn any other way red. A module's words, its type-ahead lines and its hook lines open through
-  `/go?q=<WORD> ... <GO>` while the word's door is open; the console builds no module address from a route name.
+  check counts a link out of Drishti drawn any other way red. A module's words and its type-ahead lines open through
+  `/go?q=<WORD> ... <GO>` while the word's door is open; a type-ahead line to a route with no word opens through that route's `hook` door
+  (the route's path, its parameter filled with the typed text); the console builds no module address from a route name.
 - **Closed addresses.** A part of the server that guards console pages names the addresses it closes to a person, with its words (a
   `DoorGate` bean: the BI pages under `/bi/` without the bi power, each live table `/live/<name>` the person may not read). The doors table
   gives a door under one the state not-for-you with those words, and the person's console answer carries them as `closed`, so every link

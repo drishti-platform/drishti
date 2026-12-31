@@ -47,7 +47,9 @@ def host(app, monkeypatch, tmp_path: Path, *folders: Path) -> ModuleParts:
     for mid, part in list(found.items()):          # the server's table holds each word a route declares as an open door (a stand-in for it)
         words = {("word", r.function.upper()): {"module": mid, "kind": "word", "id": r.function.upper(), "state": "open"}
                  for r in part.routes if r.function}
-        found[mid] = dataclasses.replace(part, doors={**words, **part.doors})
+        hooks = {("hook", t.route): {"module": mid, "kind": "hook", "id": t.route, "state": "open", "address": f"/m/{mid}{part.route(t.route).path}"}
+                 for t in (part.hooks.type_ahead if part.hooks else ()) if t.route and part.route(t.route) is not None}   # as DeclaredDoors.hooks
+        found[mid] = dataclasses.replace(part, doors={**words, **hooks, **part.doors})
     parts.snapshot = Snapshot(found, {}, {}, "test")
     parts._checked = time.monotonic()
     monkeypatch.setitem(app.state._state, "module_parts", parts)           # a State is patched through its dict

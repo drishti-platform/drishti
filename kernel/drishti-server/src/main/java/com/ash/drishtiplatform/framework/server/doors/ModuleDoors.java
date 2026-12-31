@@ -58,6 +58,8 @@ import org.springframework.stereotype.Component;
 @Component
 public class ModuleDoors {
 
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(ModuleDoors.class);
+
     /** The address of a door whose record the server picks when it is opened ({@code ?module=&kind=&id=}). */
     public static final String OPEN = DeclaredDoors.OPEN_ADDRESS;
     /** The first-use panel of a module ({@code /modules/<id>/first-use}). */
@@ -370,9 +372,25 @@ public class ModuleDoors {
         return node.entries().stream().filter(e -> e.state() == ModuleNode.State.ACTIVE).map(ModuleNode.Entry::id).sorted().toList();
     }
 
+    /** At start, each module's doors are read once, so a module that leans on the playground fallback is warned about in the start log. */
+    @org.springframework.context.event.EventListener(org.springframework.boot.context.event.ApplicationReadyEvent.class)
+    void readAtStart() {
+        try {
+            on().forEach(this::doors);
+        } catch (RuntimeException e) {
+            LOG.debug("module doors: not read at start ({}); read on first ask", e.toString());
+        }
+    }
+
     private List<DeclaredDoors.Door> doors(String mid) {
         String version = node.entry(mid).map(ModuleNode.Entry::version).orElse("");
-        return declared.computeIfAbsent(mid + "@" + version, k -> node.runtime().candidate(mid).map(DeclaredDoors::of).orElse(List.of()));
+        return declared.computeIfAbsent(mid + "@" + version, k -> node.runtime().candidate(mid).map(c -> {
+            List<String> inferred = DeclaredDoors.inferredPlaygrounds(c);
+            if (!inferred.isEmpty()) {                                  // once per module version: the fallback of one release (F5)
+                LOG.warn("{}: declare playground:, the inference from route names ends next release (inferred {})", mid, inferred);
+            }
+            return DeclaredDoors.of(c);
+        }).orElse(List.of()));
     }
 
     /** measure -> the modules whose package names it as a playground: two modules for one measure leave PLAY ambiguous, a fault of both. */

@@ -89,7 +89,7 @@ class DeclaredDoorsTest {
         assertThat(d.get("card:Hello Bob").literal()).isNull();                       // a page route's parameter is not a record id
         assertThat(d.get("card:Typed").address()).isEqualTo("/go?q=HELLO%20X%20%3CGO%3E");
         assertThat(d.get("word:HELLO").address()).isEqualTo("/go?q=HELLO%20%3CGO%3E");
-        assertThat(d.get("playground:GRT")).isNull();                         // a word ending in PLAY declares no playground: `playground:` does
+        assertThat(d.get("playground:GRT")).isNull();                         // the module declares `playground:` (play2): no inference from GRTPLAY
         assertThat(d.get("playground:VAR").title()).isEqualTo("PLAY VAR");
         assertThat(d.get("playground:PNL")).isNotNull();
     }
@@ -182,5 +182,27 @@ class DeclaredDoorsTest {
         assertThat(d.get("admin:da-param").problem()).contains("needs parameters");
         assertThat(d.get("admin:da-gone").problem()).contains("names the route none");
         assertThat(DeclaredDoors.KINDS).contains("admin");
+    }
+
+    @Test
+    void aModuleDeclaringNoPlaygroundKeepsTheOlderWordForOneReleaseAndAWordlessHookRouteHasItsDoor() {
+        TestModule t = new TestModule("sa_ccr_old");                         // as the released sa_ccr_py 0.1.1: CCRPLAY, no `playground:`
+        t.extraFiles.put("console/plugin.yaml", """
+                format: 2
+                routes:
+                  - {id: capital, path: /capital, page: c.html, function: CCRPLAY}
+                  - {id: item, path: "/item/{name}", page: i.html}
+                type-ahead:
+                  - {pattern: '^\\s*it(?:\\s+(.*))?$', title: "Item {text}", route: item, param: name}
+                  - {pattern: '^\\s*no$', title: "No", route: absent}
+                """);
+        Map<String, DeclaredDoors.Door> d = byId(doors(t));
+        assertThat(d.get("playground:CCR").address()).isEqualTo("/go?q=PLAY%20CCR%20%3CGO%3E");
+        assertThat(d.get("hook:item").address()).isEqualTo("/m/sa_ccr_old/item/{name}");
+        assertThat(DeclaredDoors.fill(d.get("hook:item").address(), "box 7")).isEqualTo("/m/sa_ccr_old/item/box%207");
+        assertThat(d.get("hook:absent").problem()).contains("names the route absent");
+        assertThat(DeclaredDoors.inferredPlaygrounds(List.of(Map.of("id", "c", "page", "c.html", "function", "CCRPLAY")))).containsExactly("CCR");
+        assertThat(DeclaredDoors.inferredPlaygrounds(List.of(Map.of("id", "c", "page", "c.html", "function", "CCRPLAY"),
+                Map.of("id", "p", "page", "p.html", "playground", "PNL")))).isEmpty();
     }
 }

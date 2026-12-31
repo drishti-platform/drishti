@@ -241,6 +241,7 @@ EMPTY = Snapshot()
 
 def _routes(module: str, raw: list) -> tuple:
     out = []
+    declares = any(isinstance(r, dict) and "playground" in r for r in raw or [])   # none: the fallback of one release (DeclaredDoors.inferredPlaygrounds)
     for r in raw or []:
         if not isinstance(r, dict) or not r.get("id") or not str(r.get("path") or "").startswith("/"):
             continue
@@ -249,16 +250,26 @@ def _routes(module: str, raw: list) -> tuple:
         aliases = tuple((str(a), _compile(str(a))) for a in ([al] if isinstance(al, str) else al if isinstance(al, list) else []) if _alias_problem(str(a)) is None)
         fn = str(r.get("function") or "").upper()
         out.append(Route(str(r["id"]), path, _compile(path), str(r.get("page") or ""), str(r.get("sutra") or ""), fn,
-                         str(r.get("title") or r["id"]), aliases, _query(r.get("query")), _playground(r.get("playground"), fn, bool(r.get("page")))))
+                         str(r.get("title") or r["id"]), aliases, _query(r.get("query")), _playground(r.get("playground"), fn, bool(r.get("page")) and not declares)))
     return tuple(out)
 
 
-def _playground(raw, function: str, page: bool) -> tuple:
-    """The measures a route is the playground of, as it declares them: ``playground: SACVA`` or ``[SACVA, CVA]`` (a word ending in PLAY
-    declares nothing: the server's doors read ``playground:`` only)."""
+def _playground(raw, function: str, infer: bool) -> tuple:
+    """The measures a route is the playground of: ``playground: SACVA`` or ``[SACVA, CVA]``. For one release, a module that declares no
+    ``playground:`` at all keeps the older form (``infer``: a page route whose word is ``<MEASURE>PLAY``), as the server's doors do
+    (DeclaredDoors.inferredPlaygrounds, with a start-log warning naming the module); the next release drops it."""
     given = [raw] if isinstance(raw, str) else raw if isinstance(raw, list) else []
     out = [str(m).strip().upper() for m in given if PLAY_MEASURE.fullmatch(str(m).strip().upper())]
+    if not out and infer and function.endswith(PLAY_WORD) and PLAY_MEASURE.fullmatch(function[:-len(PLAY_WORD)]):
+        out = [function[:-len(PLAY_WORD)]]
     return tuple(dict.fromkeys(out))
+
+
+def fill_door(address: str, value: str) -> str:
+    """A door's address with its one parameter filled by typed text, as the server fills a record into a door (DeclaredDoors.fill); the
+    address itself is the server's (a ``hook`` door), never one made here."""
+    from urllib.parse import quote
+    return re.sub(r"\{(\w+)(\.\.\.)?\}", lambda m: quote(value, safe=""), address, count=1)
 
 
 def go_href(text: str) -> str:
@@ -268,7 +279,7 @@ def go_href(text: str) -> str:
     return "/go?q=" + quote(f"{text} <GO>", safe="")
 
 
-DOOR_KINDS = ("menu", "card", "word", "playground", "admin")   # the doors of the server's table the console draws from (DeclaredDoors.KINDS)
+DOOR_KINDS = ("menu", "card", "word", "playground", "admin", "hook")   # the doors of the server's table the console draws from (DeclaredDoors.KINDS)
 PLAY_WORD = "PLAY"                                 # the kernel's playground word: PLAY <MEASURE> (routes/terminal_routes.py play_redirect)
 PLAY_MEASURE = re.compile(r"[A-Z][A-Z0-9]{1,15}")   # a measure as PLAY takes it: VAR, SACVA, SACCR, FRTB
 

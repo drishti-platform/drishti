@@ -83,6 +83,14 @@ def test_words_admin_pages_and_hook_lines_read_the_table_never_a_route(tmp_path)
     assert line and line[0]["href"] == "/go?q=SAG%207%20%3CGO%3E"
     closed = mp.Part("sa_x", "1.0.0", "SA X", tmp_path, routes=part.routes, doors={})
     assert module_hooks.suggest([hooks], None, ed, "sag 7", lambda m: closed) is None     # no word door: no line
+    wordless = mp._routes("sa_x", [{"id": "w", "path": "/w/{id}", "page": "w.html"}])
+    whooks = module_hooks.parse("sa_x", {"routes": [{"id": "w", "path": "/w/{id}", "page": "w.html"}],
+                                         "type-ahead": [{"pattern": "^\\s*wq(?:\\s+(.*))?$", "title": "W {text}", "route": "w", "param": "id"}]})
+    hooked = mp.Part("sa_x", "1.0.0", "SA X", tmp_path, routes=wordless, doors={("hook", "w"): {"state": "open", "address": "/m/sa_x/w/{id}"}})
+    line = module_hooks.suggest([whooks], None, ed, "wq box 7", lambda m: hooked)
+    assert line and line[0]["href"] == "/m/sa_x/w/box%207"                # a wordless route still shows and opens: its hook door
+    gone = mp.Part("sa_x", "1.0.0", "SA X", tmp_path, routes=wordless, doors={("hook", "w"): {"state": "missing", "address": None}})
+    assert module_hooks.suggest([whooks], None, ed, "wq box 7", lambda m: gone) is None
 
 
 def test_a_link_out_of_drishti_is_drawn_as_external_in_a_new_tab(client, monkeypatch):

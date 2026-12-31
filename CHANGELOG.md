@@ -37,8 +37,8 @@
   top-bar menus, Home cards and links inside module pages all follow it.
 - **Admin pages, words and hook lines read the doors table too.** A module's Admin tabs, its words, type-ahead and hook lines open only
   through the server's doors (`admin` doors are for administrators; words go through `/go`). Two menu entries or cards with one label fail
-  C19. An `https:` link a module gives is drawn as external (icon, "opens outside Drishti", new tab, `rel="noopener noreferrer"`); a word
-  ending in PLAY no longer declares a playground (`playground:` does). `open: latest` is the newest by the kind's date. Links a script draws
+  C19. An `https:` link a module gives is drawn as external (icon, "opens outside Drishti", new tab, `rel="noopener noreferrer"`); a module
+  that declares no `playground:` keeps its `<MEASURE>PLAY` playgrounds for one more release, with a start-log warning. `open: latest` is the newest by the kind's date. Links a script draws
   follow the person's closed addresses, and a door gate that fails never breaks the console answer.
 - **A connector's detail says, per kind, whether search finds it** (`indexed`, from the plugin's own `SearchScope`).
 

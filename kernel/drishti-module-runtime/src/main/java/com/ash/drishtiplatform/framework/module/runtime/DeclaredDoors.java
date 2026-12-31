@@ -43,7 +43,7 @@ import java.util.regex.Pattern;
 public final class DeclaredDoors {
 
     /** The kinds of door, in the order the table lists them. */
-    public static final List<String> KINDS = List.of("landing", "home", "lens", "menu", "card", "word", "playground", "admin");
+    public static final List<String> KINDS = List.of("landing", "home", "lens", "menu", "card", "word", "playground", "admin", "hook");
 
     /** {@code open:} of a menu entry or card to a record: the kind's first id, or its latest. */
     public static final Set<String> OPEN = Set.of("first", "latest");
@@ -175,7 +175,26 @@ public final class DeclaredDoors {
         }
         playgrounds(mid, list(plugin.get("routes")), pluginFile, out);
         admin(mid, list(plugin.get("admin-pages")), byId, pluginFile, out);
+        hooks(mid, list(plugin.get("type-ahead")), byId, pluginFile, out);
         return out;
+    }
+
+    /**
+     * The routes a module's type-ahead lines open ({@code type-ahead: [{route: <id>, param: <name>}]}): one door each, kind {@code hook}, id the
+     * route's id, address the route's path with its parameter left for the typed text ({@link #fill}); missing when the plugin has no such route.
+     * A route with a word opens through the word's door; a wordless one through this door, so the line still shows and opens.
+     */
+    private static void hooks(String mid, List<?> lines, Map<String, RouteTable.Route> byId, String file, List<Door> out) {
+        Set<String> seen = new LinkedHashSet<>();
+        for (Object o : lines) {
+            String route = DmodManifest.str(DmodManifest.map(o).get("route"));
+            if (route == null || !seen.add(route)) {
+                continue;
+            }
+            RouteTable.Route r = byId.get(route);
+            out.add(r == null ? missing(mid, "hook", route, route, file + ": a type-ahead line names the route " + route + "; the plugin has no such route",
+                    "name one of: " + String.join(", ", byId.keySet())) : open(mid, "hook", route, route, r.path()));
+        }
     }
 
     /** The menu entries or cards of the plugin, each by its label (title): a label two of them carry is missing in both (C19 refuses it). */
@@ -354,8 +373,42 @@ public final class DeclaredDoors {
         return missing(mid, kind, id, id, where + " names no route, href or cmd", "give it `route: <id>` (or `cmd:`)");
     }
 
+    /**
+     * The measures inferred from route words for a module that declares no {@code playground:} at all (a page route whose word is
+     * {@code <MEASURE>PLAY}): the fallback of one release, so released modules keep {@code PLAY <MEASURE>}; the server warns at start
+     * ({@code <id>: declare playground:, the inference from route names ends next release}). Empty when any route declares {@code playground:}.
+     */
+    public static List<String> inferredPlaygrounds(List<?> routes) {
+        List<String> out = new ArrayList<>();
+        for (Object o : routes) {
+            if (DmodManifest.map(o).containsKey("playground")) {
+                return List.of();
+            }
+        }
+        for (Object o : routes) {
+            Map<String, Object> r = DmodManifest.map(o);
+            String fn = String.valueOf(r.get("function") == null ? "" : r.get("function")).toUpperCase(Locale.ROOT);
+            if (r.get("page") != null && fn.endsWith(PLAY) && MEASURE.matcher(fn.substring(0, fn.length() - PLAY.length())).matches()
+                    && !out.contains(fn.substring(0, fn.length() - PLAY.length()))) {
+                out.add(fn.substring(0, fn.length() - PLAY.length()));
+            }
+        }
+        return out;
+    }
+
+    /** {@link #inferredPlaygrounds(List)} of one module package (none when its console plugin does not read). */
+    public static List<String> inferredPlaygrounds(ModuleCandidate c) {
+        String pluginFile = DmodManifest.str(c.manifest().console() == null ? null : c.manifest().console().get("plugin"));
+        try {
+            return pluginFile == null ? List.of() : inferredPlaygrounds(list(c.yaml(pluginFile, "V1").get("routes")));
+        } catch (ModuleRefusedException e) {
+            return List.of();
+        }
+    }
+
     private static void playgrounds(String mid, List<?> routes, String file, List<Door> out) {
         Set<String> seen = new LinkedHashSet<>();
+        List<String> inferred = inferredPlaygrounds(routes);
         for (Object o : routes) {
             Map<String, Object> r = DmodManifest.map(o);
             Object raw = r.get("playground");
@@ -364,6 +417,11 @@ public final class DeclaredDoors {
                 given.add(s);
             } else if (raw instanceof List<?> l) {
                 l.forEach(v -> given.add(String.valueOf(v)));
+            } else if (!inferred.isEmpty()) {
+                String fn = String.valueOf(r.get("function") == null ? "" : r.get("function")).toUpperCase(Locale.ROOT);
+                if (r.get("page") != null && fn.endsWith(PLAY) && inferred.contains(fn.substring(0, fn.length() - PLAY.length()))) {
+                    given.add(fn.substring(0, fn.length() - PLAY.length()));    // the fallback of one release (inferredPlaygrounds)
+                }
             }
             for (String g : given) {
                 String measure = g.strip().toUpperCase(Locale.ROOT);

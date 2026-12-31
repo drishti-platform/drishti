@@ -25,7 +25,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
- * Microkernel guards MK-G8, MK-G9 and MK-G11 (docs/architecture/MICROKERNEL.md, section "Guards"): threads, waits and catches. Each has a
+ * Microkernel guards MK-G8, MK-G9, MK-G11 and MK-G14 (docs/architecture/MICROKERNEL.md, section "Guards"): threads, waits, catches and clocks. Each has a
  * shrinking baseline ({@code guards/<id>.baseline}, see {@link GuardBaseline}); a line is {@code file : kind xN}, so one more hit in a
  * file is a NEW violation too.
  */
@@ -90,5 +90,26 @@ class MicrokernelThreadGuardsTest {
                 .as("the module call guard catches Throwable: the allowance matches a real catch").isTrue();
         Set<String> found = GuardSources.hits(GuardSources.main(r -> true), kinds, r -> r.endsWith(guardFile));
         GuardBaseline.check("mk-g11", "catch (Throwable|Error|VirtualMachineError) only in ModuleCallGuard (server/modules/host, the module call guard) in this repository; EngineInstance and Supervisor are guarded in drishti-engine", found);
+    }
+
+    /**
+     * MK-G14: Drishti Jobs is the one scheduler. No private clock (a scheduled executor, a {@code Timer}, {@code @Scheduled}, a
+     * {@code TaskScheduler}, a fixed-rate or fixed-delay task) and no sleep loop ({@code Thread.sleep}, a {@code TimeUnit} sleep,
+     * {@code parkNanos}) outside {@code kernel/drishti-jobs}. Counted per file, so one more sleep in a file is a new violation; a clock that
+     * moves onto Jobs deletes its line.
+     */
+    @Test
+    void g14NoPrivateClockOutsideJobs() {
+        Map<String, Pattern> kinds = Map.of(
+                "Thread.sleep", Pattern.compile("\\bThread\\s*\\.\\s*sleep\\s*\\("),
+                "TimeUnit sleep", Pattern.compile("\\bTimeUnit\\s*\\.\\s*\\w+\\s*\\.\\s*sleep\\s*\\("),
+                "parkNanos", Pattern.compile("\\bparkNanos\\s*\\("),
+                "scheduled executor", Pattern.compile("\\b(?:newScheduledThreadPool|newSingleThreadScheduledExecutor)\\s*\\(|\\bnew\\s+ScheduledThreadPoolExecutor\\b"),
+                "fixed rate or delay", Pattern.compile("\\.\\s*(?:scheduleAtFixedRate|scheduleWithFixedDelay)\\s*\\("),
+                "Timer", Pattern.compile("\\bnew\\s+(?:java\\.util\\.)?Timer\\s*\\("),
+                "@Scheduled", Pattern.compile("@(?:Scheduled|EnableScheduling)\\b"),
+                "TaskScheduler", Pattern.compile("\\b(?:ThreadPoolTaskScheduler|TaskScheduler)\\b"));
+        Set<String> found = GuardSources.hits(GuardSources.main(r -> true), kinds, r -> r.startsWith("kernel/drishti-jobs/"));
+        GuardBaseline.check("mk-g14", "Drishti Jobs is the one scheduler: no private clock (scheduled executor, Timer, @Scheduled, TaskScheduler, fixed-rate or fixed-delay task) and no sleep loop (Thread.sleep, TimeUnit sleep, parkNanos) outside kernel/drishti-jobs, counted per file", found);
     }
 }

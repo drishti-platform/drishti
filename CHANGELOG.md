@@ -17,6 +17,11 @@
 
 ## 2.9.11.i15 (unreleased)
 
+- **Help's Get started page opens on every install.** The console images carry `HOW_IT_FITS.md`, the page Get started lists; without it the
+  section answered 404 on a machine without the repository.
+- **Admin, BI settings and BI usage answer an administrator where Rupaka is not installed.** The page says the module is not installed or is
+  switched off, instead of refusing for a power nobody there can hold.
+- **The module cards of Help are a finger tall on a phone.**
 - **Drishti Elements 5.1.0.** The vendored release tree is 5.1.0 (commit 2e25b4a5, prepared; the release cut checks it against the tag), with the
   render folder, the pinned paths and drishti-insight moved with it; a module is built for `elements: '>=5.1 <6'`.
 - **The generated path's ladder covers controls and header actions.** An `el.select`, `el.multiselect`, `el.switch`, `el.button-group`,

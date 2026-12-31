@@ -50,7 +50,7 @@ COPY tools/wheelpin.py /opt/drishti/tools/wheelpin.py
 COPY lib/api-wheel.pin /opt/drishti/lib/api-wheel.pin
 COPY lib/lake-wheel.pin /opt/drishti/lib/lake-wheel.pin
 COPY .mvn/maven.config /opt/drishti/.mvn/maven.config
-COPY LICENSE CHANGELOG.md RELEASE_NOTES.md THIRD-PARTY-NOTICES.md /opt/drishti/
+COPY LICENSE CHANGELOG.md RELEASE_NOTES.md THIRD-PARTY-NOTICES.md HOW_IT_FITS.md /opt/drishti/
 COPY deploy/docker/ecs/console-entrypoint.sh /opt/drishti/bin/entrypoint.sh
 # compiled once here, so the read-only root never needs __pycache__ written at run time
 RUN python -m compileall -q /opt/drishti/console && chmod 0555 /opt/drishti/bin/entrypoint.sh \

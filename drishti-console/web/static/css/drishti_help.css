@@ -235,6 +235,6 @@ a.hc-card:hover, a.hc-card:focus-visible { border-color: var(--d-accent); text-d
   .hc-frame > .hc-side { grid-column: auto; }
   .hc-rail { position: static; max-height: none; }
   .hc-rail-sum { display: flex; align-items: center; gap: var(--d-sp-8); min-height: 44px; border: 1px solid var(--d-border); border-radius: var(--d-radius-8); padding: 0 var(--d-sp-12_8); margin-bottom: var(--d-sp-8); cursor: pointer; }
-  .hc-rail a, .hc-tasks a, .hc-steps a, .hc-pn a { min-height: 44px; display: flex; align-items: center; }
+  .hc-rail a, .hc-tasks a, .hc-steps a, .hc-pn a, .hc-card h3 > a { min-height: 44px; display: flex; align-items: center; }
   .hc-tasks { columns: 1; }
 }

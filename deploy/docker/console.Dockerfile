@@ -39,7 +39,7 @@ COPY tools/wheelpin.py /opt/drishti/tools/wheelpin.py
 COPY lib/api-wheel.pin /opt/drishti/lib/api-wheel.pin
 COPY lib/lake-wheel.pin /opt/drishti/lib/lake-wheel.pin
 COPY .mvn/maven.config /opt/drishti/.mvn/maven.config
-COPY LICENSE CHANGELOG.md RELEASE_NOTES.md THIRD-PARTY-NOTICES.md /opt/drishti/
+COPY LICENSE CHANGELOG.md RELEASE_NOTES.md THIRD-PARTY-NOTICES.md HOW_IT_FITS.md /opt/drishti/
 # the console writes under the data folder (<repo>/data: /opt/drishti/data), its temp folder first: the one folder it may write
 RUN mkdir -p /opt/drishti/data/tmp && chown -R drishti /opt/drishti/data
 USER drishti

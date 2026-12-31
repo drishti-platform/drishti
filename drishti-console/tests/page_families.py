@@ -49,15 +49,15 @@ FAMILIES: dict[str, list[str]] = {
         "web/terminal/_layout.html", "web/terminal/_live_attrs.html", "web/terminal/_nodata.html", "web/terminal/_phone.html",
         "web/terminal/_records.html", "web/terminal/_share.html", "web/terminal/view.html",
     ],
-    "terminal-lists": [  # 18
+    "terminal-lists": [  # 19
         "web/terminal/_calc.html", "web/terminal/compare.html", "web/terminal/data.html", "web/terminal/datamap.html",
-        "web/terminal/form.html", "web/terminal/form_index.html", "web/terminal/functions.html", "web/terminal/history.html",
+        "web/terminal/form.html", "web/terminal/form_index.html", "web/terminal/functions.html", "web/terminal/history.html", "web/terminal/playgrounds.html",
         "web/modules/commands.html", "web/modules/mine.html", "web/terminal/home.html", "web/terminal/impact.html", "web/terminal/pack.html", "web/terminal/pivot.html",
         "web/terminal/search.html", "web/terminal/sutra_view.html", "web/issues.html", "web/quality.html",
     ],
-    "state-pages": [  # 13
-        "web/admin/forbidden.html", "web/rupaka/denied.html", "web/rupaka/soon.html", "web/confirm_post.html", "web/explain.html",
-        "web/module_unavailable.html", "web/needs_data.html", "web/terminal/confirm.html", "web/terminal/missing.html", "web/terminal/not_known_yet.html",
+    "state-pages": [  # 14
+        "web/admin/forbidden.html", "web/rupaka/denied.html", "web/rupaka/absent.html", "web/rupaka/soon.html", "web/confirm_post.html", "web/explain.html",
+        "web/module_unavailable.html", "web/modules/first_use.html", "web/needs_data.html", "web/terminal/confirm.html", "web/terminal/missing.html", "web/terminal/not_known_yet.html",
         "web/terminal/notfound.html", "web/terminal/share_denied.html", "web/terminal/source_off.html",
     ],
     "admin": [  # 49
@@ -86,9 +86,9 @@ FAMILIES: dict[str, list[str]] = {
         "web/designer/_modes.html", "web/designer/describe.html", "web/designer/grid.html", "web/designer/outline.html",
         "web/studio/_preview.html", "web/studio/_summary.html",
     ],
-    "help": [  # 8
+    "help": [  # 11
         "web/help/_developer.html", "web/help/_examples.html", "web/help/about.html", "web/help/configuration.html",
-        "web/help/guide.html", "web/help/index.html", "web/help/search.html", "web/help/section.html",
+        "web/help/_peek.html", "web/help/_rail.html", "web/help/tutorials.html", "web/help/guide.html", "web/help/index.html", "web/help/search.html", "web/help/section.html",
     ],
     "personal": [  # 19
         "web/account.html", "web/data/mine.html", "web/alert_form.html", "web/alerts.html", "web/alerts_all.html", "web/approvals.html",

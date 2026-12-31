@@ -434,11 +434,11 @@ def acceptance(console: str, password: str | None = None, wait: int = 0, opener=
     if "/login" in landed and "password" in page.lower():
         return out + [_a("fail", "sign-in", f"{user} was refused", cmd("stop", "all") + "   then   " + start_line)]
     out.append(_a("ok", "sign-in", f"{user} signed in to the console"))
+    given = checks is not None
     ready = wait_ready(op, srv, user, env, deadline)
     out.append(ready)
     if ready["level"] == "fail":
         return out
-    given = checks is not None
     if checks is None:
         try:
             seen = loaded_modules(op, srv)

@@ -40,6 +40,7 @@
       </exclusions>
     </dependency>
     <dependency><groupId>com.ash.drishtiplatform.engines</groupId><artifactId>engine-analytics</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.lake</groupId><artifactId>lake-load</artifactId></dependency>
     <!-- the engine's DuckDB is provided by the host; the tests of this module are the host -->
     <dependency><groupId>org.duckdb</groupId><artifactId>duckdb_jdbc</artifactId><scope>test</scope></dependency>
     <!-- Rachana's expression cache is Caffeine; a compile from the checks needs it at run time -->

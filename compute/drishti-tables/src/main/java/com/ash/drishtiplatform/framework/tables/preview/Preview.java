@@ -21,12 +21,12 @@ import com.ash.drishtiplatform.framework.tables.Problem;
 import com.ash.drishtiplatform.framework.tables.TableCodes;
 import com.ash.drishtiplatform.framework.tables.def.ColumnDef;
 import com.ash.drishtiplatform.framework.tables.def.TableDef;
+import com.ash.drishtiplatform.lake.load.FileRows;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -34,7 +34,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.zip.GZIPInputStream;
 
 /**
  * A table's first rows over sample documents ({@code drishti.py tables preview}, docs/architecture/ARCHITECTURE.md section 8), and the checks a sample
@@ -60,8 +59,7 @@ public final class Preview {
     public static List<Doc> read(Path file, int max) throws IOException {
         List<Doc> out = new ArrayList<>();
         JsonCodec json = new JsonCodec();
-        try (InputStream raw = Files.newInputStream(file);
-                InputStream in = file.toString().endsWith(".gz") ? new GZIPInputStream(raw) : raw;
+        try (InputStream in = FileRows.text(file);                     // held to the loaders' caps: what a .gz expands to, the length of a line
                 BufferedReader r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
             String line;
             int n = 0;

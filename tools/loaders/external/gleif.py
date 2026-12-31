@@ -207,8 +207,9 @@ DEFAULT = ["golden", "api", "mapping"]
 def lei2_records(zip_path: Path, country: str):
     """The bulk file's records of one legal-address country, as LEI API attributes (the fields make.py reads)."""
     with zipfile.ZipFile(zip_path) as z:
+        entry = B.open_zip(z, zip_path.name, zip_path.stat().st_size)          # held to the archive caps (lake.archive.*)
         name = next(n for n in z.namelist() if n.endswith(".csv"))
-        with z.open(name) as raw:
+        with entry(name) as raw:
             for r in csv.DictReader(io.TextIOWrapper(raw, encoding="utf-8-sig", newline="")):
                 if r.get("Entity.LegalAddress.Country") == country:
                     yield lei2_attributes(r)

@@ -46,7 +46,7 @@ def test_every_page_render_draws_the_servers_closed_addresses_disabled(client, b
         return status, {**doc, "closed": [{"address": "/help", "prefix": True, "reason": "help is closed to you here"}], "stamp": "closed-test"}
 
     monkeypatch.setattr(backend, "me_console", closing)
-    r = client.get("/")
+    r = client.get("/", headers={"Accept-Encoding": "identity"})     # the length as written (compressed, an answer has none)
     assert r.status_code == 200
     assert 'data-why="help is closed to you here"' in r.text and 'href="/help' not in r.text
     assert int(r.headers["content-length"]) == len(r.content)

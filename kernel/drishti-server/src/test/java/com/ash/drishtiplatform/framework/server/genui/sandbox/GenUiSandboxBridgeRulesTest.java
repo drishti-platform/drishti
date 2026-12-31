@@ -373,8 +373,15 @@ class GenUiSandboxBridgeRulesTest {
         // A catalogue table's own rules decide its rows (TablesService: a published table); T2 has none, so the person reads it as the Core panel
         // draws it, whatever row rule they have on the kind. (Drishti SQL over the same table answers such a person no rows.)
         assertThat(catT2.path("ok").asBoolean()).as(catT2.toString()).isTrue();
-        assertThat(new TreeSet<>(column(catT2, "TASK"))).as("T2 as the Core panel draws it for the person").isEqualTo(new TreeSet<>(core(cat, "core2", 0)));
-        assertThat(catT2.path("total").asLong()).isEqualTo(core(cat, "core2", 0).size());
+        assertThat(vendors).as("the fixture's T2 has rows").isNotEmpty();
+        assertThat(new TreeSet<>(column(catT2, "TASK"))).as("T2 as the Core panel draws it for the person: every row").isEqualTo(vendors.keySet())
+                .isEqualTo(new TreeSet<>(core(cat, "core2", 0)));
+        assertThat(catT2.path("total").asLong()).isEqualTo(vendors.size());
+        HttpResponse<String> sql = send(HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/v1/bi/sql")).header("Authorization", cat)
+                .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(JSON.writeValueAsString(Map.of("model", "table:plan.t2",
+                        "sql", "SELECT TASK FROM t2")))));
+        assertThat(sql.statusCode()).as(sql.body()).isEqualTo(200);
+        assertThat(JSON.readTree(sql.body()).path("rows").size()).as("today's difference: Drishti SQL answers the same person no rows of T2").isZero();
 
         JsonNode danT1 = read(dan, "one");
         JsonNode danT2 = read(dan, "two");
@@ -423,7 +430,7 @@ class GenUiSandboxBridgeRulesTest {
     static final String SHOWN = "TSK-1005";
 
     /**
-     * A person with a row rule on the action's kind: a request is refused alike for a record the rule hides and one it shows (the dry run as
+     * A person with a row rule on the action's kind: the action's dry-run and submit routes, and a bridge request, are refused alike for a record the rule hides and one it shows (the dry run as
      * the person), and a confirmation asked before the rule came to them is refused alike at the confirm (the submit as the person now);
      * nothing reaches the changes.
      */
@@ -445,6 +452,27 @@ class GenUiSandboxBridgeRulesTest {
         JsonNode shownAsked = request(ruled, name, ver, SHOWN);
         assertThat(hiddenAsked.path("code").asText()).as(hiddenAsked.toString()).isEqualTo("BR-422");
         assertThat(hiddenAsked).as("the same refusal for a hidden record and a shown one").isEqualTo(shownAsked);
+
+        Map<String, JsonNode> dry = new TreeMap<>();
+        Map<String, JsonNode> sent = new TreeMap<>();
+        for (String entity : List.of(HIDDEN, SHOWN)) {                  // the action's own routes, as the person
+            String body = JSON.writeValueAsString(Map.of("entity", entity, "input", Map.of("estimate", 21_000), "reason", "re-scoped"));
+            HttpResponse<String> dr = send(HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/v1/genui/actions/task.re-estimate/dry-run"))
+                    .header("Authorization", ruled).header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body)));
+            assertThat(dr.statusCode()).as(dr.body()).isEqualTo(200);
+            dry.put(entity, JSON.readTree(dr.body()));
+            HttpResponse<String> s2 = send(HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/v1/genui/actions/task.re-estimate"))
+                    .header("Authorization", ruled).header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body)));
+            assertThat(s2.statusCode()).as("refused, nothing submitted: " + s2.body()).isEqualTo(422);
+            sent.put(entity, JSON.readTree(s2.body()));
+        }
+        assertThat(dry.get(HIDDEN).path("ok").asBoolean(true)).isFalse();
+        assertThat(dry.get(HIDDEN).path("changes")).isEmpty();
+        assertThat(dry.get(SHOWN).path("changes")).isEmpty();
+        assertThat(dry.get(HIDDEN).path("problems")).as("dry-run: the same words for a hidden record and a shown one").isEqualTo(dry.get(SHOWN).path("problems"));
+        assertThat(sent.get(HIDDEN).path("changes")).isEmpty();
+        assertThat(sent.get(HIDDEN).path("answer").path("outcome").asText()).isEqualTo("refused");
+        assertThat(sent.get(HIDDEN).path("answer")).as("submit: the same answer for a hidden record and a shown one").isEqualTo(sent.get(SHOWN).path("answer"));
 
         List<JsonNode> confirmed = new ArrayList<>();
         for (String entity : List.of(HIDDEN, SHOWN)) {

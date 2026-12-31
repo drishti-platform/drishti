@@ -100,7 +100,7 @@ public final class RunForwardFilter extends OncePerRequestFilter {
             return;
         }
         log.record(node, "bi-run", "run", ForwardLog.outcome(a.status()), (System.nanoTime() - t0) / 1_000_000, path);
-        com.ash.drishtiplatform.framework.server.net.ForwardedAnswers.write(res, a.status(), a.headers(), a.body());
+        com.ash.drishtiplatform.framework.server.net.ForwardedAnswers.write(res, req.getMethod(), a.status(), a.headers(), a.body());
     }
 
     /** A node this node has heard of (a dead one is still known: its runs answer "unknown", not "no such run"). */

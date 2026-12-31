@@ -47,9 +47,13 @@ public final class ForwardedAnswers {
     /** The words of {@code 503 DRS-1032} for an Arrow stream that ended before its end-of-stream marker. */
     public static final String CUT = "the node that answered sent an Arrow stream that ended before its end-of-stream marker: nothing of it is passed on; ask again";
 
-    /** Writes the answer back: status, the passed headers, the bytes; an Arrow stream that is not whole is {@code 503 DRS-1032} instead. */
-    public static void write(HttpServletResponse res, int status, Map<String, List<String>> headers, byte[] body) throws IOException {
-        if (status >= 200 && status < 300 && !whole(headers, body)) {
+    /**
+     * Writes the answer to a call of {@code method} back: status, the passed headers, the bytes; an Arrow stream that is not whole is
+     * {@code 503 DRS-1032} instead. An answer that has no body by its nature (to a {@code HEAD}, or {@code 204} and {@code 205}) is passed as
+     * it is, whatever its content type says.
+     */
+    public static void write(HttpServletResponse res, String method, int status, Map<String, List<String>> headers, byte[] body) throws IOException {
+        if (status >= 200 && status < 300 && !bodiless(method, status) && !whole(headers, body)) {
             NetCallFilter.problem(res, 503, "DRS-1032", CUT);
             return;
         }
@@ -69,6 +73,11 @@ public final class ForwardedAnswers {
         res.setContentLength(b.length);
         res.getOutputStream().write(b);
         res.getOutputStream().flush();
+    }
+
+    /** Whether the answer has no body by its nature: one to a {@code HEAD}, or a {@code 204} or {@code 205}. */
+    static boolean bodiless(String method, int status) {
+        return "HEAD".equalsIgnoreCase(method) || status == 204 || status == 205;
     }
 
     /** False only for an Arrow answer that is not a whole stream (its decoded bytes when compressed; an encoding it cannot undo is not whole). */

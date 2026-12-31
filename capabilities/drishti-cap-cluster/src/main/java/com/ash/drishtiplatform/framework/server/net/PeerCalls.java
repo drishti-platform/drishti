@@ -93,8 +93,8 @@ public final class PeerCalls {
         }
 
         /** Writes the answer back to a caller unchanged ({@link ForwardedAnswers}: status, the answer's headers, the bytes). */
-        public void writeTo(jakarta.servlet.http.HttpServletResponse res) throws java.io.IOException {
-            ForwardedAnswers.write(res, status, headers, bytes);
+        public void writeTo(String method, jakarta.servlet.http.HttpServletResponse res) throws java.io.IOException {
+            ForwardedAnswers.write(res, method, status, headers, bytes);
         }
     }
 

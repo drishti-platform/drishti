@@ -128,6 +128,6 @@ public final class PlacementGuardFilter extends OncePerRequestFilter {
             NetCallFilter.problem(res, 503, "DRS-1032", unanswered(m.module(), part, r.node()));
             return;
         }
-        a.writeTo(res);                       // byte for byte, its own content type and encoding, never read as text; a cut Arrow stream is 503 DRS-1032
+        a.writeTo(req.getMethod(), res);                       // byte for byte, its own content type and encoding, never read as text; a cut Arrow stream is 503 DRS-1032
     }
 }

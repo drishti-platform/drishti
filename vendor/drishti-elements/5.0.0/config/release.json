@@ -1,4 +1,0 @@
-{
-  "about": "Publishing a release (tools/elements/sign.py; docs/topics/installing.md#a-signed-release-zip). signing_key: the path of the private SSH key that signs the release zip, set on the publishing machine only (or use the DRISHTI_ELEMENTS_SIGNING_KEY environment variable). It stays empty in the repository: a key or its path is never committed.",
-  "signing_key": ""
-}

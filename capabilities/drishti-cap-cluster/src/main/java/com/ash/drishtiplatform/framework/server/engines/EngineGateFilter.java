@@ -143,7 +143,7 @@ public final class EngineGateFilter extends OncePerRequestFilter {
             return;
         }
         res.setHeader("X-Drishti-Engine-Node", node.get());
-        com.ash.drishtiplatform.framework.server.net.ForwardedAnswers.write(res, a.status(), a.headers(), a.body());
+        com.ash.drishtiplatform.framework.server.net.ForwardedAnswers.write(res, req.getMethod(), a.status(), a.headers(), a.body());
     }
 
     private void off(HttpServletResponse res, String id) throws IOException {

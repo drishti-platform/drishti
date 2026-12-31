@@ -43,6 +43,7 @@ TablesService	if (!(published ? who.mayOpenKind(s.kind()) : who.mayOpen().test(s
 TablesService	if (kind != null && who.mayOpenKind(kind) && edition.kindShown(kind)) {	way: a live table's links and description; way: SQL over a table
 TablesService	throw new ModelAnswers.Refused(TableCodes.READ, who.mayOpenKind(s.kind())	way: a live table's links and description; way: SQL over a table
 TablesService	return new ModelAnswers.Reader(who.roles(), who.attributes(), who.raw(), k -> !who.mayOpen(k) && who.mayOpenKind(k));	test: GenUiSandboxBridgeRulesTest.aRowRuleOnTheKindAClosedKindAndWhatIsNotTheirsAreRefused; test: TableAccessRowsOpenTest.aRuleLessTableShowsALimitedPersonNoRowsAndEveryoneElseEveryRow
+TablesService	+ "|" + who.mayOpen(kind) + "|" + who.mayOpenKind(kind);	test: GenUiSandboxBridgeRulesTest.aRoleThatGainsARowRuleWhileTheServerRunsReopensARuleLessTableClosed
 ViewController	entitlements.requireOpenKind(principal, kind);	way: FORM
 ViewEventController	entitlements.requireOpenKind(principal, kind);	way: a page's event; way: a page's children; way: a page's form
 ViewForwardFilter	if (!t.get().pack() && routing.localPack(t.get().kind()).isPresent() && !entitlements.mayOpenKind(p, t.get().kind())) {	test: NetRowRulesClusterTest.aRuleAddedTightenedAndRemovedHoldsOnEveryNodeWhileTheyRun

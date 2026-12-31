@@ -35,8 +35,7 @@ STAMPED = ["SNAPSHOT", "SNAPSHOT_CAPTURED_AT"]              # added by the captu
 
 def docs(kind: str) -> list[dict]:
     files = sorted((SNAPSHOT / kind).glob(f"{kind}.*.jsonl.gz"))
-    if not files:
-        pytest.skip(f"NEED the committed snapshot: {SNAPSHOT / kind}")
+    assert files, f"no committed snapshot: {SNAPSHOT / kind}"
     with gzip.open(files[-1], "rt", encoding="utf-8") as fh:
         return [json.loads(line) for line in fh if line.strip()]
 

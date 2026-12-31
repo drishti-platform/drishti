@@ -1,0 +1,28 @@
+{#
+  Project Drishti · Any data. Any domain. One grammar.
+
+  Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+  All rights reserved.
+
+  PROPRIETARY AND CONFIDENTIAL.
+
+  This file is the confidential and proprietary property of Ashutosh Sinha.
+  Unauthorised copying, use, modification, distribution or disclosure of this
+  file, via any medium, is strictly prohibited except with the express prior
+  written permission of the copyright holder.
+
+  See the LICENSE file in the root of this repository for the full terms.
+#}
+{# The live lookup's offer for one id (routes/lookup_routes.py): the notice of where the typed name goes, acknowledged once per person, and
+   the button. Drawn only when the server offers a lookup (offer.offered); otherwise the server's own words of why not (offer.why). #}
+{% if offer and offer.offered %}
+<form class="lookup-offer" method="post" action="{{ BASE }}/lookup/{{ offer.kind | urlencode }}/{{ id | urlencode }}" data-lookup-offer>
+  <p class="lookup-notice" role="note"><i class="bi bi-globe" aria-hidden="true"></i> <strong>Your typed name leaves the site.</strong> {{ offer.notice }}</p>
+  {% if not acknowledged %}
+  <label class="lookup-ack"><input type="checkbox" name="ack" value="1" required data-lookup-ack> I have read where the name goes</label>
+  {% endif %}
+  <button type="submit" class="btn btn-sm btn-primary" data-lookup-go><i class="bi bi-cloud-download" aria-hidden="true"></i> Look up live</button>
+</form>
+{% elif offer and offer.why %}
+<p class="text-muted-d" data-lookup-why><i class="bi bi-info-circle" aria-hidden="true"></i> {{ offer.why }}</p>
+{% endif %}

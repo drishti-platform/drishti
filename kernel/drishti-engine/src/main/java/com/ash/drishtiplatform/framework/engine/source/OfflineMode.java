@@ -24,7 +24,7 @@ import java.util.stream.Collectors;
 /**
  * {@code drishti.offline.*} ({@code DRISHTI_OFFLINE}): a server that must never reach the internet, such as a demonstration machine with
  * no network. While it is on, no connector of an internet plugin starts (the plugins in {@code drishti.offline.plugins}, by default the
- * feed plugin, whose data comes from public web services), whatever its file says: the connector is reported as
+ * feed plugin and the live lookup, whose data comes from public web services), whatever its file says: the connector is reported as
  * {@code OFFLINE} ("off (offline mode)" in Admin, Connectors), never tries the network, never times out and never turns health red. Its
  * kinds are then served by the other connectors that hold them, such as a Delta store built from a captured snapshot. The same holds
  * with offline mode off for such a connector whose file switches it off: Admin, Connectors says "off (served from the snapshot)" when another
@@ -39,7 +39,7 @@ public record OfflineMode(boolean enabled, Set<String> plugins) {
     public static final String STATE = "OFFLINE";
 
     /** The plugins that reach the internet unless {@code drishti.offline.plugins} names others. */
-    public static final String DEFAULT_PLUGINS = "feed";
+    public static final String DEFAULT_PLUGINS = "feed,lookup";
 
     /** Offline mode off: every connector starts as its file says. */
     public static final OfflineMode OFF = new OfflineMode(false, Set.of());

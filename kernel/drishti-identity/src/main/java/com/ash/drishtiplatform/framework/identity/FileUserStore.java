@@ -115,6 +115,32 @@ public final class FileUserStore implements UserStore {
         }
     }
 
+    /** Every user in one write of the file; when the write fails, the users in memory are put back as they were. */
+    @Override
+    public void putAll(List<User> batch) {
+        lock.writeLock().lock();
+        try {
+            java.util.Map<String, User> previous = new java.util.LinkedHashMap<>();
+            for (User u : batch) {
+                previous.put(u.username(), users.put(u.username(), u));
+            }
+            try {
+                flush();
+            } catch (IOException | RuntimeException e) {
+                previous.forEach((name, was) -> {
+                    if (was == null) {
+                        users.remove(name);
+                    } else {
+                        users.put(name, was);
+                    }
+                });
+                throw e instanceof IOException io ? new UncheckedIOException("cannot write users to " + file, io) : (RuntimeException) e;
+            }
+        } finally {
+            lock.writeLock().unlock();
+        }
+    }
+
     @Override
     public boolean delete(String username) {
         lock.writeLock().lock();

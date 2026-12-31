@@ -26,7 +26,7 @@ This is the one home for the three blocks, the module package, loading, data bin
 built and does not repeat it: the access chain (licence → module → lens → function → permission) and the registry are
 [the access model](#19-the-access-model-licence-module-lens-function-permission); the boundary, the dependency rules and the layout are
 [section 21](#21-modules-the-boundary-between-the-core-and-a-module); the JavaScript libraries are
-[ELEMENTS.md](https://github.com/drishti-platform/drishti-elements/blob/v5.0.0/docs/DESIGN.md); the lakes and connectors are [DATA_ARCHITECTURE.md](DATA_ARCHITECTURE.md); the lenses are [LENSES.md](LENSES.md).
+[ELEMENTS.md](https://github.com/drishti-platform/drishti-elements/blob/v5.1.0/docs/DESIGN.md); the lakes and connectors are [DATA_ARCHITECTURE.md](DATA_ARCHITECTURE.md); the lenses are [LENSES.md](LENSES.md).
 
 Worked examples (files, not product code) are in `docs/architecture/kernel-and-modules/examples/` (a distribution file, a console configuration, and the site's bindings, placement and identity map); the screens' mock-ups in `docs/architecture/kernel-and-modules/mockups/`
 (`docs/architecture/kernel-and-modules/mockups/` holds them as static pages). The developer path is section 8, a module's own pages section 9,
@@ -111,7 +111,7 @@ them or off the glue between them. The names below are used throughout; *the ker
    ES modules and `.d.ts` for JavaScript; semver for versions; data in JSONL and Delta/Iceberg via their official libraries.
 6. **Secure by default.** A package whose files do not match its hash list is refused; licences decide
    what loads; Python runs in the kernel's sandbox; module assets live under a strict CSP; **secrets never enter a module**.
-7. **Elements, never bespoke UI.** A module's screens are Sutras first, then composed pages, then its own Elements library (section 9), all built from Drishti Elements on the kernel's theme tokens ([ELEMENTS.md](https://github.com/drishti-platform/drishti-elements/blob/v5.0.0/docs/DESIGN.md)).
+7. **Elements, never bespoke UI.** A module's screens are Sutras first, then composed pages, then its own Elements library (section 9), all built from Drishti Elements on the kernel's theme tokens ([ELEMENTS.md](https://github.com/drishti-platform/drishti-elements/blob/v5.1.0/docs/DESIGN.md)).
 8. **Declared, so removable.** Everything a module shows or offers (routes, words, menus, cards, Help, jobs, SPIs) is declared and
    registered by the kernel, never by module code at import; removing a module withdraws the declarations, so it is absent everywhere
    (section 12).
@@ -163,7 +163,7 @@ the whole surface, `kernelApi: MAJOR.MINOR`, separate from the product version (
 | Python compute API | `drishti_kernel` package (the compute SDK's item, frame and result types; the sandbox's rules) | section 4.6 |
 | Rachana and Sutras | grammar version `rachana: 1.2` (already in every Sutra) | [RACHANA_REFERENCE.md](../guides/RACHANA_REFERENCE.md) |
 | Data contracts | contract format `contract-format: 1` (the `*.contract.yaml` shape the packs use today) | section 5.2 |
-| Elements core | `@drishti/elements-core` etc.: ES modules + `.d.ts`, the theme tokens | [ELEMENTS.md](https://github.com/drishti-platform/drishti-elements/blob/v5.0.0/docs/DESIGN.md) |
+| Elements core | `@drishti/elements-core` etc.: ES modules + `.d.ts`, the theme tokens | [ELEMENTS.md](https://github.com/drishti-platform/drishti-elements/blob/v5.1.0/docs/DESIGN.md) |
 | Console API (the Drishti Console's half, versioned as `plugin-api`) | `plugin.yaml` format 2 (routes, words, menus, cards, slots, the API proxy list) and `drishti-console-api-<v>.jar` (the Java context-builder interface); replaces format 1 and the hooks of `core/plugins.py` | sections 4.7, 9, 10.4 |
 | REST | the namespace a module is given (`/api/v1/<module api>/…`) and the kernel's public endpoints | section 2.5 |
 | Events | the kernel event catalogue | section 2.6 |
@@ -1937,7 +1937,7 @@ The console is a Python (FastAPI) tier in front of one or many kernels; see ARCH
 ## 11. Drishti Elements: the controlled UI statics
 
 Drishti Elements is **the one set of UI statics**, and it is tightly controlled. The libraries
-themselves, their APIs and their packaging are [ELEMENTS.md](https://github.com/drishti-platform/drishti-elements/blob/v5.0.0/docs/DESIGN.md). This section says only who serves Elements, what a module may
+themselves, their APIs and their packaging are [ELEMENTS.md](https://github.com/drishti-platform/drishti-elements/blob/v5.1.0/docs/DESIGN.md). This section says only who serves Elements, what a module may
 and may not ship, and how that is enforced.
 
 ### 11.1 Who owns and serves Elements
@@ -1945,7 +1945,7 @@ and may not ship, and how that is enforced.
 - **The platform owns Elements**: the libraries (drishti-core, -inputs, -grid, -chart with maps, -data, -insight, -renderer and the
   generic additions) and **every vendored third-party library** (`static/vendor` with `VENDOR.md`).
 - **Only the Drishti Console serves them** (the Python console), from its own **signed, versioned bundle**: one Elements release train per console
-  (`elements.json`, [ELEMENTS.md section 8](https://github.com/drishti-platform/drishti-elements/blob/v5.0.0/docs/DESIGN.md)), served under
+  (`elements.json`, [ELEMENTS.md section 8](https://github.com/drishti-platform/drishti-elements/blob/v5.1.0/docs/DESIGN.md)), served under
   `/static/elements/<library>/<version>/` with immutable caching, **SRI** on every tag and the console's **CSP** (`script-src 'self'`, no
   inline script, no remote origin). A console's About and Health show its Elements train version.
 - The kernel serves no UI statics. A module's own statics (its pages' scripts, its own library) are served by the console under
@@ -2712,8 +2712,13 @@ question. `RecordExitsTest` names the way of every route of the running server, 
 **What row rules do not decide:**
 
 - **Published tables and BI have their own rules.** A published table with a rule of `true` shows records that a kind's row rule hides; whoever
-  publishes a table over a kind with row rules must give the table a rule. A person with a limited view cannot read a dataset that has no rule
-  of its own over the kind (a pack's generated datasets have none), nor one they wrote themself.
+  publishes a table over a kind with row rules must give the table a rule. A person with a limited view sees **no rows** of a published table
+  or dataset that has no rule of its own over the kind (a pack's generated datasets have none), the same on every path: Core panels
+  (`source: { table }`), the pivot, Sutras, GenUI code panels, BI and SQL. A table meant for every reader of the kind declares
+  `rows: open` ([TABLES_AND_MODELS.md section 7](../guides/rupaka/TABLES_AND_MODELS.md)); the editor's checks and the catalogue check warn of a
+  table over a kind with neither rules nor `rows: open`, so the author and the approver, an administrator and a module release see it before it
+  is published. A person with a limited view cannot read a dataset they wrote themself. In code, `TableAccess` closes such a table for a
+  reader whose `ModelAnswers.Reader.limited` names its root kind, and `DatasetService.reads` opens a BI table only for rules or `rows: open`.
 - **Another kind made from the records** (a derived kind, a module's figures on a page) is a kind of its own: give it a rule too.
 - **What is already open keeps its rule.** A rule that comes, changes or goes with a pack while the server runs holds for every new request at once;
   a live page, table or pivot that is open keeps the rule it was opened with for as long as it stays open. There is no time limit: it ends when the reader

@@ -68,9 +68,10 @@ public class LoadsConfiguration {
     }
 
     @Bean(destroyMethod = "close")
-    public ExpectationService expectationService(LoadService loads, LoadNotifier notifier, BusinessDates dates, LoadsProperties props) {
+    public ExpectationService expectationService(LoadService loads, LoadNotifier notifier, BusinessDates dates, LoadsProperties props,
+            org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.jobs.JobService> jobs) {
         ExpectationService s = new ExpectationService(loads, notifier, dates, Clock.systemUTC());
-        return props.scheduler() ? s.start() : s;
+        return props.scheduler() ? s.start(jobs.getIfAvailable()) : s;
     }
 
     /** The email of a load or of late data. */

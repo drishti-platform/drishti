@@ -266,6 +266,7 @@ the install's Maven wrapper; it runs `package`, never `install`, so nothing reac
 | `repo/` | a Maven file repository with every Drishti artifact a module build asks for: `drishti-kernel-api`, the test kit, the product's parent pom, `drishti-module-parent`, `drishti-module-archetype`, and Drishti Tools, Rachana, Lake, Math, AI, the Drishti API (engine API and engine kit) and the platform engines at the versions the product pins. `build sdk` refuses to finish when a pom in it names a Drishti artifact it does not hold, so a module also builds with an empty local Maven repository; other libraries and Maven's plugins come from your own repository or mirror |
 | `settings.xml` | a Maven settings file naming `repo/` by its absolute path: `mvn -s <Drishti folder>/sdk/settings.xml ...` finds the parent and the kernel API in a project that names no path |
 | `drishti-module-parent/pom.xml` | the parent pom, for a project that names it by `relativePath` (a sample project does) |
+| `README.md` | what the folder holds and how to use it (every build writes it) |
 
 **The framework tier (`build sdk --framework`).** An application repository that is more than a module (it compiles against framework classes beyond the kernel API and runs the framework's own test helpers) takes the framework at one exact revision. `python tools/drishti.py build sdk --framework` writes the same folder with every artifact of the reactor in `repo/` (the application modules, the packaging, the examples and the integration tests are left out), and the `-tests` jar of each module that builds one (`drishti-engine`, `drishti-server`); the folder's `README.md` marks everything beyond the artifacts the README lists first as *lockstep: exact version only*, with no API promise. The application's poms name the framework's parent at that one revision (`-Drevision=...`). The build also installs the stamped `drishti-module-parent` (with `drishti.framework.version` set) into the local Maven repository it was given (`DRISHTI_LOCAL_MAVEN_REPO`, else the `-Dmaven.repo.local` of `MAVEN_ARGS` or `MAVEN_OPTS`, else the default local Maven repository), over the copy that drishti-api's own build leaves there unset, so an application resolving the parent by version finds the stamped one. The test-jars need no change to the reactor: those two modules' poms already build them at `package` (`-DskipTests` still builds the test classes), and the SDK copies them.
 
@@ -3081,7 +3082,7 @@ A connector does not have to sit in front of a store. `fetch(ref)` is Java code,
 for**: a web search, a calculation, a call to an in-house service, a join of several systems. Such a connector has no database, no Delta
 table and no file behind it. Use it when the answer must be current at the moment of the question. When a daily pull is enough, write
 a feed instead (Python, loaded into the lake, read by a store): the quotes and headlines of the news-and-markets pack are loaded this
-way (`tools/loaders/news/quotes.py` and `headlines.py` follow the same six rules), so the server itself never calls out for them.
+way (`modules/news_and_events/python/quotes.py` and `headlines.py` follow the same six rules), so the server itself never calls out for them.
 
 The pattern, in six rules:
 

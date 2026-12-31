@@ -66,7 +66,8 @@ public class DistConfiguration {
     public SubscriptionService subscriptionService(PreferenceStore store, ContentExporter exports, UserService users, Principals principals, Entitlements entitlements,
             ItemService bi, AuditLog audit, ObjectProvider<JavaMailSender> sender, CollabProperties collab, DistProperties props, Environment env, BusinessDates dates,
             LoadService loads, SubscriptionService.Narrator narrator, com.ash.drishtiplatform.framework.server.notify.NotifyChannels notify,
-            com.ash.drishtiplatform.framework.server.notify.PhoneBook phones, @Value("${drishti.branding.product:}") String product) {
+            com.ash.drishtiplatform.framework.server.notify.PhoneBook phones, @Value("${drishti.branding.product:}") String product,
+            ObjectProvider<com.ash.drishtiplatform.framework.jobs.JobService> jobs, com.ash.drishtiplatform.framework.identity.IdentityProperties identity) {
         String from = collab.email().from();
         String host = from.contains("@") ? from.substring(from.indexOf('@') + 1) : "localhost";
         JavaMailSender smtp = sender.getIfAvailable();
@@ -97,7 +98,8 @@ public class DistConfiguration {
         };
         SubscriptionService s = new SubscriptionService(store, exports::render, exports::check, directory, audit,
                 new MailRenderer(new MailTemplates(collab.email().templatesDir()), product, host), transport, from, collab.consoleUrl(), props.subscriptions(),
-                RetryPolicy.of("drishti.retry", env::getProperty, "distribution"), dates, Clock.systemUTC(), true);
+                RetryPolicy.of("drishti.retry", env::getProperty, "distribution"), dates, Clock.systemUTC());
+        s.scheduleOn(jobs.getIfAvailable(), !identity.sqlite());         // subscriptions live in the identity database: shared unless SQLite
         s.with(narrator, new SubscriptionService.Outbound() {
             @Override
             public List<String> webhookNames() {

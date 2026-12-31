@@ -177,6 +177,8 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
         reader.router = router;
     }
     private final ScheduledExecutorService scheduler;
+    private final SourceClocks clocks;
+    private final Map<String, ScheduledExecutorService> clocked = new java.util.concurrent.ConcurrentHashMap<>();
     /** Connectors that failed to start or lost their connection: tried again on the {@code drishti.retry.connectors} schedule. */
     private final com.ash.drishtiplatform.tools.concurrent.RetryBoard retry;
     /** Plugins that run as themselves (not through a connector file) and failed to start: the instance and the settings to start it with. */
@@ -262,6 +264,13 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
     /** As above; while {@code offline} is on, no connector (or plugin running as itself) of an internet plugin starts. */
     public SourceRegistry(List<SourcePlugin> discovered, SourcesProperties props, JsonCodec codec, com.ash.drishtiplatform.tools.concurrent.RetryPolicy policy,
             OfflineMode offline) {
+        this(discovered, props, codec, policy, offline, null);
+    }
+
+    /** As above; {@code clocks} times each connector's scheduled tasks (the server's scheduler); null: the registry's own pool for all. */
+    public SourceRegistry(List<SourcePlugin> discovered, SourcesProperties props, JsonCodec codec, com.ash.drishtiplatform.tools.concurrent.RetryPolicy policy,
+            OfflineMode offline, SourceClocks clocks) {
+        this.clocks = clocks;
         this.offline = offline == null ? OfflineMode.OFF : offline;
         this.retry = new com.ash.drishtiplatform.tools.concurrent.RetryBoard("connector", policy);
         this.discovered = List.copyOf(discovered);
@@ -330,7 +339,7 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
                 Thread.ofPlatform().name("drishti-source-start-", 0).daemon(true).factory())) {
             List<Future<?>> starts = new ArrayList<>();
             for (SourcePlugin p : enabled) {
-                var ctx = new EngineSourceContext(settings.get(p), codec, scheduler, reader, hotSource);
+                var ctx = new EngineSourceContext(settings.get(p), codec, clockFor(p.manifest().name()), reader, hotSource);
                 starts.add(exec.submit(() -> {
                     p.start(ctx);
                     return null;
@@ -444,7 +453,7 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
         lock.lock();
         try {
             closeQuietly(p);
-            p.start(new EngineSourceContext(own, codec, scheduler, reader, hotSource));
+            p.start(new EngineSourceContext(own, codec, clockFor(name), reader, hotSource));
             register(p, own);
             swap(name, p);
             failures.remove(name);
@@ -858,7 +867,7 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
         Map<String, String> own = p.own();
         try {
             m.transition(com.ash.drishtiplatform.api.lifecycle.Transition.START, actor, () -> {
-                instance.start(new EngineSourceContext(own, codec, scheduler, reader, hotSource));
+                instance.start(new EngineSourceContext(own, codec, clockFor(name), reader, hotSource));
                 register(instance, own);
                 swap(name, instance);
             });
@@ -1029,7 +1038,7 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
                 throw new IllegalStateException("a source named " + name + " is already routed");
             }
             try {
-                plugin.start(new EngineSourceContext(SourcesProperties.ordered(settings), codec, scheduler, reader, hotSource));
+                plugin.start(new EngineSourceContext(SourcesProperties.ordered(settings), codec, clockFor(name), reader, hotSource));
             } catch (RuntimeException e) {
                 throw e;
             } catch (Exception e) {
@@ -1720,9 +1729,15 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishtiplatf
                 r.latency(), Math.max(0, backlog), own.inFlight(), last);
     }
 
+    /** The scheduler a connector's context hands out: one per connector name from the server's clocks, else the registry's own pool. */
+    private ScheduledExecutorService clockFor(String name) {
+        return clocks == null ? scheduler : clocked.computeIfAbsent(name, n -> clocks.forSource(n, scheduler));
+    }
+
     @Override
     public void close() {
         closing = true;
+        clocked.values().forEach(ScheduledExecutorService::shutdown);    // the connectors' jobs go; a run in flight finishes
         scheduler.shutdown();                                         // a retry in flight finishes (its audit write is not interrupted); no new one starts
         try {
             scheduler.awaitTermination(5, java.util.concurrent.TimeUnit.SECONDS);

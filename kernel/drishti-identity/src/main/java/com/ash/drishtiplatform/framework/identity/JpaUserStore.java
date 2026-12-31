@@ -135,6 +135,31 @@ public final class JpaUserStore implements UserStore {
         }
     }
 
+    /** Every user in one transaction (all or none); the listeners hear of each only after the commit. */
+    @Override
+    public void putAll(List<User> batch) {
+        if (batch.isEmpty()) {
+            return;
+        }
+        writing.lock();
+        try {
+            tx.executeWithoutResult(s -> {
+                for (User u : batch) {
+                    users.save(entity(u, users.findById(u.username()).orElseGet(UserEntity::new)));
+                }
+            });
+        } finally {
+            writing.unlock();
+        }
+        for (User u : batch) {
+            writes.incrementAndGet();
+            recent.remove(u.username());
+            for (Listener l : listeners) {
+                l.written(u);
+            }
+        }
+    }
+
     private static UserEntity entity(User u, UserEntity e) {
         e.username = u.username();
         e.displayName = u.displayName();

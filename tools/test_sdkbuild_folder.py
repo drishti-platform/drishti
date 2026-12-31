@@ -267,6 +267,15 @@ def test_the_framework_tier_needs_the_exec_jar_and_refuses_one_without_the_serve
         sdkbuild.assemble(root, tmp_path / "sdk", other, lenient=True, local_repo=local, framework=True)
 
 
+def test_the_module_sdk_holds_a_readme_too(tmp_path, monkeypatch):
+    root, local = _framework_root(tmp_path, server_in_reactor=False)
+    monkeypatch.setattr(sdkbuild, "ARTIFACTS", (("m/a", "aa", "jar"),))
+    written = sdkbuild.assemble(root, tmp_path / "sdk", None, lenient=True, local_repo=local)
+    assert "README.md" in written
+    text = (tmp_path / "sdk" / "README.md").read_text(encoding="utf-8")
+    assert "`aa`" in text and "settings.xml" in text and "lockstep" not in text.lower()
+
+
 def test_two_builds_are_refused():
     import pytest
     import tempfile

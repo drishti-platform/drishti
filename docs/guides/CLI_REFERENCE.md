@@ -1523,7 +1523,7 @@ Exit `0`, `1` when the server refuses (an internal-only dataset where it is refu
 ### `testdata capture-market`: the market snapshot for offline demos
 
 On a machine with internet, captures the news-and-markets pack's real quotes (the twenty companies, a year of daily bars) and
-headlines (the companies and the fifteen topics) with the pack's two Python sources (`tools/loaders/news/quotes.py` and
+headlines (the companies and the fifteen topics) with the pack's two Python sources (`modules/news_and_events/python/quotes.py` and
 `headlines.py`; no server), two seconds apart with backoff on 429, into
 `data/testdata/news-and-markets/{quote,news}/<kind>.<date>.jsonl.gz` (`quote.2026-10-18.jsonl.gz`); `lake demo` then builds them into the tables `news-store`
 serves offline (`DRISHTI_OFFLINE=true`). `--dry-run` lists the 91 ids without fetching. Everything else:
@@ -1626,7 +1626,7 @@ The commands above are built from these scripts in `tools/lake/`; a person runs 
 | `tools/lake/maintain_rows.py` | row retention (`retention: {ttl, on, max-rows}`) as a step of `lake maintain` |
 | `tools/lake/maintapi.py` | the server's lake maintenance entry: a verb, a JSON request, a JSON answer (settings, schedules, due schedules, a run), started as a supervised job by `server/lakes/maintain`; not a command to type |
 | `tools/lake/maintconfig.py` | the maintenance YAML (`lake maintain --config`, Admin -> Lakes) and the history of runs |
-| `tools/lake/maintschedule.py` | the one scheduler, run by the server's lake maintenance: cron text or `after-build` |
+| `tools/lake/maintschedule.py` | what the schedules last did and the `after-build` event, for the server's lake maintenance (a timed schedule's cron text is read and fired by Drishti Jobs) |
 | `tools/lake/samplefeed.py` | the file connector's sample feed (`<data>/feeds/fixing.jsonl`, the rate fixing series `FIX SOFR-HISTORY` opens), written by `lake demo` beside the lake |
 
 `drishti.py lake build` reads an export of any size (a JSON array, pretty-printed or on one line, JSON Lines, either gzipped, one
@@ -3338,7 +3338,7 @@ $ drishti.py bi catalogue publish bi-27def70913 --note x
 drishti: the server said 403 DRS-9002: DRS-9002 cat does not hold the bi-author power (an administrator grants it on a role)
 ```
 
-`drishti.py pack check` also refuses a pack that defines a mnemonic named `BI`, `RUPAKA`, `FORM`, `FUNC`, `WHAT`, `DATAMAP`, `DATA`, `EXPORT`, `MODULE` or `ADMIN` (reserved command words).
+`drishti.py pack check` also refuses a pack that defines a mnemonic named `BI`, `RUPAKA`, `FORM`, `FUNC`, `WHAT`, `DATAMAP`, `DATA`, `EXPORT`, `MODULE`, `ADMIN` or `LOOKUP` (reserved command words).
 
 ### `bi expr`, `bi sql`: the BI languages
 

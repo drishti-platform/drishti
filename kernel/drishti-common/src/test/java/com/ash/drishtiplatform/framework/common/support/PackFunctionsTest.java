@@ -218,4 +218,32 @@ class PackFunctionsTest {
         assertThat(f.keySet().stream().map(String::valueOf).toList()).isSorted();
         assertThat(((Map<?, ?>) f.get("output")).get("SUM")).isEqualTo("float64");
     }
+
+    @Test
+    void aModulesPackMayNameItsModulesPythonFolderButNothingElseOutside(@org.junit.jupiter.api.io.TempDir java.nio.file.Path tmp) throws Exception {
+        java.nio.file.Path module = tmp.resolve("modules/news_and_events");
+        java.nio.file.Path pack = java.nio.file.Files.createDirectories(module.resolve("packs/news-and-markets"));
+        java.nio.file.Files.writeString(module.resolve("module.yaml"), "id: news_and_events\n");
+        assertThat(PackFunctions.moduleDir(pack)).isEqualTo(module.resolve("python"));
+        java.nio.file.Path site = java.nio.file.Files.createDirectories(tmp.resolve("site/packs/mine"));   // a site's packs folder: no module.yaml beside it
+        assertThat(PackFunctions.moduleDir(site)).isEqualTo(site);
+        java.nio.file.Path loose = tmp.resolve("site/packs-extra/mine");
+        assertThat(PackFunctions.moduleDir(loose)).isEqualTo(loose);              // not in a module: only its own folder
+    }
+
+    @Test
+    void theShippedNewsPackDeclaresItsLookupFunctionInTheModulesPythonFolder() throws Exception {
+        java.nio.file.Path repo = java.nio.file.Path.of("").toAbsolutePath();
+        while (repo != null && !java.nio.file.Files.isDirectory(repo.resolve("modules/news_and_events"))) {
+            repo = repo.getParent();
+        }
+        org.junit.jupiter.api.Assumptions.assumeTrue(repo != null, "the repository's modules folder");
+        java.nio.file.Path pack = repo.resolve("modules/news_and_events/packs/news-and-markets");
+        @SuppressWarnings("unchecked")
+        java.util.Map<String, Object> manifest = new com.fasterxml.jackson.databind.ObjectMapper(new com.fasterxml.jackson.dataformat.yaml.YAMLFactory())
+                .readValue(pack.resolve("pack.yaml").toFile(), java.util.Map.class);
+        PackFunctions f = PackFunctions.of("news-and-markets", pack, manifest);
+        assertThat(f.problems()).isEmpty();
+        assertThat(f.usable()).extracting(PackFunctions.Function::name).containsExactly("lookup");
+    }
 }

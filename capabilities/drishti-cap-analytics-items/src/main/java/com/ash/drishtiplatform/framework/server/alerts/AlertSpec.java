@@ -17,7 +17,7 @@ package com.ash.drishtiplatform.framework.server.alerts;
 
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
-import com.ash.drishtiplatform.framework.common.schedule.SubscriptionSchedule;
+import com.ash.drishtiplatform.framework.jobs.schedule.Schedules;
 import com.ash.drishtiplatform.framework.server.model.dataset.DatasetParser;
 import com.ash.drishtiplatform.framework.server.model.mq.ModelQueryJson;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -302,7 +302,7 @@ public record AlertSpec(String name, String owner, String title, String severity
             case "schedule" -> {
                 String text = t.path("schedule").asText("hourly").strip();
                 try {
-                    if (SubscriptionSchedule.parse(text).isAfterLoad()) {
+                    if (Schedules.parse(text, Schedules.Dialect.SUBSCRIPTION).afterLoad()) {
                         throw invalid("trigger.mode after-load is its own mode: use { mode: after-load }");
                     }
                 } catch (IllegalArgumentException e) {

@@ -105,6 +105,7 @@ public final class GenUiAppCheck {
     private final GenUiAppFolder.Limits limits;
     private final GenUiElementsSource elements;
     private volatile Ladder ladder = Ladder.NONE;
+    private volatile Supplier<Map<String, List<String>>> secrets = Map::of;
     private volatile java.util.function.Predicate<String> storable = com.ash.drishtiplatform.framework.identity.RoleDefinition::isPermission;
 
     /**
@@ -115,6 +116,12 @@ public final class GenUiAppCheck {
     /** The test of a permission name a role can store (default: the role catalogue's own, {@code RoleDefinition.isPermission}). */
     public GenUiAppCheck storable(java.util.function.Predicate<String> s) {
         this.storable = s == null ? com.ash.drishtiplatform.framework.identity.RoleDefinition::isPermission : s;
+        return this;
+    }
+
+    /** The secret inputs of each action that has any ({@link GenUiActions#secretInputs}), for RGK-230 ({@link GenUiSecretInputRule}). */
+    public GenUiAppCheck secrets(Supplier<Map<String, List<String>>> s) {
+        this.secrets = s == null ? Map::of : s;
         return this;
     }
 
@@ -159,6 +166,12 @@ public final class GenUiAppCheck {
         }
         problems.addAll(layerProblems(f));
         problems.addAll(pageProblems(f, kinds.keySet()));
+        Map<String, List<String>> secret = secrets.get();
+        for (Map.Entry<String, Object> page : f.roots().entrySet()) {
+            if (!page.getKey().startsWith("tests/")) {
+                problems.addAll(GenUiSecretInputRule.check(page.getKey(), page.getValue(), secret));
+            }
+        }
         problems.addAll(codeProblems(f));
         problems.addAll(requiresProblems(f));
         Set<String> mine = tables.apply(who);

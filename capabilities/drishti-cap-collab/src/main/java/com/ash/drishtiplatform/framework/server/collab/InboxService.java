@@ -50,6 +50,19 @@ public final class InboxService {
     private final int keep;
     private final java.util.function.Supplier<com.ash.drishtiplatform.framework.server.collab.thread.ThreadService> threads;
     private final Map<String, AtomicInteger> sincePrune = new ConcurrentHashMap<>();
+    private volatile ModuleKinds kinds;
+
+    /** What a module notice's row needs at read: the kind's title, and whether the reader holds the kind's {@code requires} now. */
+    public interface ModuleKinds {
+        String title(String kind);
+
+        boolean mayRead(Principal reader, String kind);
+    }
+
+    /** The module notice kinds ({@link ModuleNotices}); without them a module notice reads as one the reader may not open. */
+    public void kinds(ModuleKinds k) {
+        this.kinds = k;
+    }
 
     public InboxService(InboxStore store, ShareStore shares, Entitlements entitlements, Principals principals, int keep,
             java.util.function.Supplier<com.ash.drishtiplatform.framework.server.collab.thread.ThreadService> threads) {
@@ -61,12 +74,16 @@ public final class InboxService {
         this.threads = threads;
     }
 
-    /** Stores a row (call inside the share's transaction); the newest {@code inbox.keep} per user are kept. */
+    /**
+     * Stores a row (call inside the share's transaction); the newest {@code inbox.keep} per user are kept, module notices counted apart from the
+     * rest (a flood of module notices never pushes a share out).
+     */
     public Notice add(Notice n) {
         Notice stored = store.add(n);
-        if (sincePrune.computeIfAbsent(n.username(), u -> new AtomicInteger()).incrementAndGet() >= PRUNE_EVERY) {
-            sincePrune.get(n.username()).set(0);
-            store.prune(n.username(), keep);
+        String family = n.username() + (n.module() ? "|module" : "");
+        if (sincePrune.computeIfAbsent(family, u -> new AtomicInteger()).incrementAndGet() >= PRUNE_EVERY) {
+            sincePrune.get(family).set(0);
+            store.prune(n.username(), keep, n.module());
         }
         return stored;
     }
@@ -86,6 +103,14 @@ public final class InboxService {
 
     /** The row for this reader, now. */
     public Row render(Notice n, Principal reader) {
+        if (n.module()) {
+            // a module's notice: kind = the module, entityId = the notice kind, fields = its declared facts; the reader must hold
+            // the kind's requires now, as when it was raised
+            ModuleKinds k = kinds;
+            boolean may = k != null && k.mayRead(reader, n.noticeKind());
+            return new Row(n.seq(), n.at(), n.type(), n.actor(), n.actor(), n.kind(), may ? n.noticeKind() : null, null, null, null, null,
+                    n.readAt() != null, may, may ? k.title(n.noticeKind()) : "(no access) a notice", null);
+        }
         if (n.type().startsWith("load") || n.type().startsWith("data-quality")) {
             // a data-load or data-quality notice: kind = the kind, entityId = the business date, panelId = the one-line summary (rule names,
             // states and counts), threadId = the pack; never a data value or a key. Whether the reader may open the kind is asked now.

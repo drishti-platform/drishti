@@ -15,7 +15,8 @@
  */
 package com.ash.drishtiplatform.framework.server.dist;
 
-import com.ash.drishtiplatform.framework.common.schedule.SubscriptionSchedule;
+import com.ash.drishtiplatform.framework.jobs.schedule.Schedule;
+import com.ash.drishtiplatform.framework.jobs.schedule.Schedules;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -37,7 +38,7 @@ class SubscriptionScheduleTest {
     }
 
     private static ZonedDateTime next(String schedule, String after) {
-        return SubscriptionSchedule.parse(schedule).next(at(after), NY, USNY);
+        return Schedules.parse(schedule, Schedules.Dialect.SUBSCRIPTION).next(at(after), NY, USNY);
     }
 
     @Test
@@ -74,9 +75,9 @@ class SubscriptionScheduleTest {
 
     @Test
     void afterLoadWaitsForAnEventAndMayNameAKind() {
-        SubscriptionSchedule any = SubscriptionSchedule.parse("after-load");
-        SubscriptionSchedule trd = SubscriptionSchedule.parse("After-Load TRD");
-        assertThat(any.isAfterLoad()).isTrue();
+        Schedule any = Schedules.parse("after-load", Schedules.Dialect.SUBSCRIPTION);
+        Schedule trd = Schedules.parse("After-Load TRD", Schedules.Dialect.SUBSCRIPTION);
+        assertThat(any.afterLoad()).isTrue();
         assertThat(any.loadKind()).isNull();
         assertThat(trd.loadKind()).isEqualTo("TRD");
         assertThat(trd.next(at("2026-11-25T19:00"), NY, USNY)).isNull();
@@ -84,8 +85,8 @@ class SubscriptionScheduleTest {
 
     @Test
     void aMistakeSaysWhatIsAccepted() {
-        assertThatThrownBy(() -> SubscriptionSchedule.parse("every tuesday")).hasMessageContaining("weekly mon HH:MM").hasMessageContaining("after-load");
-        assertThatThrownBy(() -> SubscriptionSchedule.parse("monthly 32 07:00")).hasMessageContaining("not a schedule");
-        assertThatThrownBy(() -> SubscriptionSchedule.parse("weekly funday 07:00")).hasMessageContaining("not a schedule");
+        assertThatThrownBy(() -> Schedules.parse("every tuesday", Schedules.Dialect.SUBSCRIPTION)).hasMessageContaining("weekly mon HH:MM").hasMessageContaining("after-load");
+        assertThatThrownBy(() -> Schedules.parse("monthly 32 07:00", Schedules.Dialect.SUBSCRIPTION)).hasMessageContaining("not a schedule");
+        assertThatThrownBy(() -> Schedules.parse("weekly funday 07:00", Schedules.Dialect.SUBSCRIPTION)).hasMessageContaining("not a schedule");
     }
 }

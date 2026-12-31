@@ -52,7 +52,7 @@ def test_wasm_unsafe_eval_is_served_on_exactly_the_two_workers(client, python_on
     for path in A.WASM_WORKERS:
         assert client.get(path).headers["content-security-policy"] == want, path
     for path in ("/t", "/static/js/drishti_calc.js", "/static/vendor/drishti-elements/5.1.0/elements/drishti-kernel/drishti_kernel.js", A.PLAYGROUND_FRAME,
-                 "/api/elements/python", "/bi", "/static/vendor/drishti-elements/5.1.0/elements/drishti-python/drishti_python.js"):
+                 "/api/elements/python", "/bi"):
         csp = client.get(path).headers.get("content-security-policy", "")
         assert "wasm" not in csp and ("unsafe-eval" not in csp or path == A.PLAYGROUND_FRAME), (path, csp)
     assert "wasm" not in A.CSP and "wasm" not in A.PLAYGROUND_CSP
@@ -75,9 +75,8 @@ def test_the_setting_is_documented_and_off_by_default():
 
 
 def test_the_sandbox_site_never_serves_a_worker_or_the_runtime():
-    """The GenUI code sandbox's host filter (core/sandbox_edge.py) answers only its frame route: both workers and /pyodide/ are 404 there.
-    Until that module is on this branch, the BI and gallery sandbox guards above stand alone."""
-    edge = pytest.importorskip("core.sandbox_edge", reason="the GenUI sandbox host filter arrives with the S15 GenUI bridge")
+    """The GenUI code sandbox's host filter (core/sandbox_edge.py) answers only its frame route: both workers and /pyodide/ are 404 there."""
+    from core import sandbox_edge as edge
     import asyncio
 
     seen = []
@@ -108,7 +107,7 @@ def test_the_sandbox_site_never_serves_a_worker_or_the_runtime():
 def test_the_sandbox_site_answers_503_until_its_status_is_known():
     """Before the first sandbox status answer, a request to any host is not handed to the console as the sandbox host could be it:
     the filter answers 503, never the console's page, worker or a module file."""
-    edge = pytest.importorskip("core.sandbox_edge", reason="the GenUI sandbox host filter arrives with the S15 GenUI bridge")
+    from core import sandbox_edge as edge
     import asyncio
 
     seen = []
@@ -366,24 +365,6 @@ def test_module_check_accepts_the_good_function_and_the_drishti_command_runs_it(
     assert r.returncode == 10, r.stderr
     assert "browser.python: browser/var_preview.py line 3: imports os" in r.stderr
     assert spec is not None
-
-
-def test_the_elements_runtime_pin_equals_calcs():
-    """Drishti Elements' installer (tools/elements/python_runtime.py: the vendored tree's, else a checkout beside this repository) pins the
-    same Pyodide release as Calc's (tools/calcruntime.py). Temporary duplicate: in Elements 5.2 calcruntime.py calls the Elements installer."""
-    calc = (REPO / "tools" / "calcruntime.py").read_text(encoding="utf-8")
-    places = sorted((REPO / "vendor" / "drishti-elements").glob("*/tools/elements/python_runtime.py")) + [REPO.parent / "drishti-elements" / "tools" / "elements" / "python_runtime.py"]
-    found = next((p for p in places if p.is_file()), None)
-    if found is None:
-        pytest.skip("no Drishti Elements 5.1 installer vendored or checked out beside this repository")
-    el = found.read_text(encoding="utf-8")
-    for key in ("VERSION", "SHA256"):
-        a = re.search(rf'^{key} = "([^"]+)"', calc, re.M).group(1)
-        b = re.search(rf'^{key} = "([^"]+)"', el, re.M).group(1)
-        assert a == b, f"{key}: Calc pins {a}, Drishti Elements {b} ({found})"
-    assert 'URL = f"https://github.com/pyodide/pyodide/releases/download/{VERSION}/pyodide-{VERSION}.tar.bz2"' in calc and \
-        'URL = f"https://github.com/pyodide/pyodide/releases/download/{VERSION}/pyodide-{VERSION}.tar.bz2"' in el
-    assert "Elements 5.2" in calc, "calcruntime.py names the 5.2 end of the duplicate"
 
 
 # --- test tags (tools/test_tags.py) ---

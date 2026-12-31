@@ -18,7 +18,7 @@ package com.ash.drishtiplatform.framework.server.analytics.host.runs;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.rachana.el.BusinessCalendar;
-import com.ash.drishtiplatform.framework.common.schedule.SubscriptionSchedule;
+import com.ash.drishtiplatform.framework.jobs.schedule.Schedules;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -44,7 +44,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Scheduled runs (docs/architecture/ARCHITECTURE.md §28 › BI runs: every BI query as a bounded, visible job (built in 2.6.7), sections 9.2 and 14.1): a run's question asked again on a {@link SubscriptionSchedule} ({@code daily 07:30},
+ * Scheduled runs (docs/architecture/ARCHITECTURE.md §28 › BI runs: every BI query as a bounded, visible job (built in 2.6.7), sections 9.2 and 14.1): a run's question asked again on a subscription schedule text ({@code daily 07:30},
  * {@code business-days 07:30}, {@code weekly mon 08:00}, {@code monthly last 18:00 business}), as its owner, checked again at every firing: an owner who
  * lost access gets a failed run with the code, never someone else's rights. Each firing is an ordinary visible background run (confirmed in advance:
  * the owner confirmed when scheduling). Rows in {@code drishti_bi_run_schedule}.
@@ -212,7 +212,9 @@ public final class RunSchedules {
     private final BusinessCalendar calendar;
     private final Clock clock;
     private final SplittableRandom random = new SplittableRandom();
-    private volatile Thread ticker;
+    /** The job of the node's scheduler that looks for due schedules. */
+    public static final String JOB = "host/bi-run-schedules";
+    private volatile com.ash.drishtiplatform.framework.jobs.JobService jobs;
 
     /**
      * @param replayAs rebuilds a run's question as its owner <em>now</em> (their current rights); empty when they may no longer ask it
@@ -226,14 +228,14 @@ public final class RunSchedules {
         this.clock = clock == null ? Clock.systemUTC() : clock;
     }
 
-    private SubscriptionSchedule parse(String text) {
-        SubscriptionSchedule s;
+    private com.ash.drishtiplatform.framework.jobs.schedule.Schedule parse(String text) {
+        com.ash.drishtiplatform.framework.jobs.schedule.Schedule s;
         try {
-            s = SubscriptionSchedule.parse(text);
+            s = Schedules.parse(text, Schedules.Dialect.SUBSCRIPTION);
         } catch (IllegalArgumentException e) {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, e.getMessage());
         }
-        if (s.isAfterLoad()) {
+        if (s.afterLoad()) {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, "a run is scheduled at a time (daily 07:30, business-days 07:30, weekly mon 08:00, monthly last 18:00), "
                     + "not after-load");
         }
@@ -325,26 +327,37 @@ public final class RunSchedules {
         return started;
     }
 
-    /** Checks the schedules every {@code every} on a virtual thread. */
-    public void start(Duration every) {
-        ticker = Thread.ofVirtual().name("bi-run-schedules").start(() -> {
-            while (!Thread.currentThread().isInterrupted()) {
-                try {
-                    Thread.sleep(every.toMillis());
-                    fireDue();
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                } catch (RuntimeException e) {
-                    LOG.warn("BI runs: the schedules could not be checked: {}", e.getMessage());
-                }
+    /**
+     * Registers the look for due schedules on the node's scheduler (Drishti Jobs): every {@code every}, measured from the end of a look, the
+     * first one period after the start, on each node; a node fires a schedule only when it wins the store's claim, so one node fires it, as
+     * before.
+     */
+    public void start(com.ash.drishtiplatform.framework.jobs.JobService scheduler, Duration every) {
+        if (scheduler == null) {
+            return;
+        }
+        scheduler.register(definition(every), ctx -> {
+            try {
+                return com.ash.drishtiplatform.api.kernel.preview.JobResult.ok(fireDue().size() + " started");
+            } catch (RuntimeException e) {
+                LOG.warn("BI runs: the schedules could not be checked: {}", e.getMessage());
+                throw e;
             }
         });
+        this.jobs = scheduler;
+    }
+
+    /** The look's job. */
+    static com.ash.drishtiplatform.api.kernel.preview.JobDefinition definition(Duration every) {
+        return com.ash.drishtiplatform.api.kernel.preview.JobDefinition.hostChore(JOB, "Scheduled BI runs: start the due ones",
+                com.ash.drishtiplatform.api.kernel.preview.JobSchedule.every(every), com.ash.drishtiplatform.api.kernel.preview.JobDefinition.Target.host("bi-run-schedules"),
+                com.ash.drishtiplatform.api.kernel.preview.JobDefinition.Where.EVERY_NODE);
     }
 
     public void close() {
-        Thread t = ticker;
-        if (t != null) {
-            t.interrupt();
+        var j = jobs;
+        if (j != null) {
+            j.remove(JOB);
         }
     }
 

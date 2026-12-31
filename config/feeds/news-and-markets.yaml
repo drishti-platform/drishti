@@ -14,7 +14,7 @@
 
 # config/feeds/news-and-markets.yaml: listed companies' quotes (Yahoo Finance) and headlines (Google News). INTERNAL USE ONLY: Yahoo's
 # terms forbid redistributing its prices and the headlines belong to their publishers (docs/guides/WORLD_DATA_GUIDE.md).
-#   python3 tools/drishti.py feed run news-and-markets                        pull (tools/loaders/news/quotes.py, headlines.py), load into newslake
+#   python3 tools/drishti.py feed run news-and-markets                        pull (modules/news_and_events/python/quotes.py, headlines.py), load into newslake
 #   python3 tools/drishti.py feed run news-and-markets --snapshot --internal-ok    replace the committed offline snapshot (data/testdata)
 feed: news-and-markets
 title: Listed companies' quotes and headlines (Yahoo Finance, Google News; internal use only)
@@ -41,7 +41,7 @@ datasets:
   news:  {pack: news-and-markets, kind: news, key: NEWS_ID, description: "the headlines of a company or topic"}
 options:
   args: []
-  # the settings of the two sources (tools/loaders/news/headlines.py and quotes.py; every one is described in their README).
+  # the settings of the two sources (modules/news_and_events/python/headlines.py and quotes.py; every one is described in their README).
   # ${NAME:default} reads the environment variable NAME when it is set: DRISHTI_NEWS_URL and DRISHTI_YFINANCE_URL name a mirror.
   news:
     base-url: ${DRISHTI_NEWS_URL:https://news.google.com/rss/search}

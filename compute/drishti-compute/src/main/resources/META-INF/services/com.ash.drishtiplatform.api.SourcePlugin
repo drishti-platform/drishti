@@ -1,1 +1,2 @@
 com.ash.drishtiplatform.framework.compute.reactive.ReactiveSourcePlugin
+com.ash.drishtiplatform.framework.compute.lookup.LookupSourcePlugin

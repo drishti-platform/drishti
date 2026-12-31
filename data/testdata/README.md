@@ -155,7 +155,7 @@ rules (mode replace).
 ## The market snapshot (news-and-markets, offline)
 
 The news-and-markets pack's quotes (Yahoo Finance) and headlines (Google News) are loaded by its feed, which a person runs
-(`tools/loaders/news/quotes.py` and `headlines.py`); the server never fetches them. So that the pack shows data before any feed run,
+(`modules/news_and_events/python/quotes.py` and `headlines.py`); the server never fetches them. So that the pack shows data before any feed run,
 and with no internet, the repository keeps a **real snapshot**, captured by the same two sources, which the pack serves from the demo lake:
 
 | File | Documents | What |
@@ -188,7 +188,7 @@ python3 tools/drishti.py testdata capture-market            # about four minutes
 python3 tools/drishti.py testdata capture-market --dry-run  # what it would fetch: 20 quotes, 71 news ids
 ```
 
-It works each document out with the pack's two Python sources (`tools/loaders/news/quotes.py` and `headlines.py`; no server, no
+It works each document out with the pack's two Python sources (`modules/news_and_events/python/quotes.py` and `headlines.py`; no server, no
 jar), with the settings of the pack's connector templates and the quote history over `--range 1y`, two seconds apart (`--delay`,
 never less), trying again after 5, 10, 20 and 40 s on a 429 or a server error, and says each source's health at the end. It replaces the older snapshot, updates `testdata.yaml` and prints the
 sizes; then run `lake demo` and commit `data/testdata`. Exit 0 all captured, 2 some ids missing (the rest written), 1 nothing.

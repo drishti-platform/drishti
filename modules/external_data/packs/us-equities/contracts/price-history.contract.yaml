@@ -88,7 +88,7 @@ fields:
 links: []
 validation: []
 notes:
-- 'ANALYTICS is computed by the yahoo-prices feed from the history it has just read (tools/loaders/news/quotes.py, docs/guides/rupaka/README.md,
+- 'ANALYTICS is computed by the yahoo-prices feed from the history it has just read (modules/news_and_events/python/quotes.py, docs/guides/rupaka/README.md,
   section 17): the figures are internal use only like the prices; the feed and its store are off as shipped.'
 review:
 - 'no key could be read from the test data, the catalogue or the layout: name the business key.'

@@ -209,3 +209,40 @@ class FakeWeb:
     def close(self) -> None:
         self.server.shutdown()
         self.server.server_close()
+
+
+class Replay:
+    """The host's ``host/web-get@1`` as the live lookup's tests see it: answers from recorded/lookup.json (recorded shapes, made-up
+    figures), chosen by the symbol or the name the address asks for. ``call`` has the signature of ``ctx.call``; the host's limit on the
+    size and its refusals (a time-out, a redirect off the allow-list) are raised in the host's words, as ctx.call raises them."""
+
+    def __init__(self, path=None):
+        import json
+        import pathlib
+        where = pathlib.Path(path) if path else pathlib.Path(__file__).resolve().parent / "recorded" / "lookup.json"
+        self.recorded = json.loads(where.read_text(encoding="utf-8"))
+        self.calls: list[dict] = []
+
+    def answer_for(self, url: str) -> dict:
+        parts = urllib.parse.urlsplit(url)
+        if "/chart/" in parts.path:
+            symbol = urllib.parse.unquote(parts.path.rsplit("/", 1)[-1])
+            return self.recorded["quotes"].get(symbol) or {"status": 200, "type": "application/json", "body": quote_body(symbol).decode()}
+        q = urllib.parse.parse_qs(parts.query).get("q", [""])[0]
+        return self.recorded["news"].get(q) or {"status": 200, "type": "application/rss+xml", "body": news_feed(q).decode()}
+
+    def call(self, ref: str, frames_=None, **params):
+        import base64
+        import json
+        self.calls.append({"ref": ref, **params})
+        rec = self.answer_for(params["url"])
+        if "refuse" in rec:
+            raise RuntimeError(rec["refuse"])
+        body = rec["body"].encode("utf-8") + b" " * int(rec.get("pad-bytes", 0))
+        host = urllib.parse.urlsplit(params["url"]).hostname
+        if len(body) > int(params.get("max_bytes") or 1_048_576):
+            raise RuntimeError(f"HST-4505: the answer from {host} is larger than {params.get('max_bytes')} bytes")
+        out = {"status": rec["status"], "type": rec.get("type", ""), "body": base64.b64encode(body).decode("ascii"), "bytes": len(body)}
+        if rec.get("retry-after"):
+            out["retryAfter"] = rec["retry-after"]
+        return json.dumps(out)

@@ -189,7 +189,8 @@ class OfflineModeTest {
     void readFromTheConfiguration() {
         OfflineMode m = OfflineMode.of(Map.of("drishti.offline.enabled", "true")::get);
         assertThat(m.enabled()).isTrue();
-        assertThat(m.plugins()).containsExactly("feed");
+        assertThat(m.plugins()).containsExactlyInAnyOrder("feed", "lookup");
+        assertThat(m.blocks("lookup")).as("the live lookup reaches the internet too").isTrue();
         assertThat(m.blocks("Feed")).isTrue();
         assertThat(m.blocks("delta")).isFalse();
         assertThat(OfflineMode.of(Map.<String, String>of()::get).reachesInternet("Feed")).as("known with offline mode off too").isTrue();

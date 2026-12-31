@@ -46,10 +46,12 @@ public class ComplianceConfiguration {
     }
 
     /** Runs on a schedule only when some retention is configured (the default keeps everything forever). */
-    @Bean(destroyMethod = "close", initMethod = "start")
+    @Bean(destroyMethod = "close")
     public CollabPurge collabPurge(CollabProperties props, ThreadStore threads, ShareStore shares, HoldService holds, PackAccess packs,
-            Entitlements entitlements, AuditLog audit, CollabTx tx) {
-        return new CollabPurge(props, threads, shares, holds, packs, entitlements, audit, tx, Clock.systemUTC());
+            Entitlements entitlements, AuditLog audit, CollabTx tx, ObjectProvider<com.ash.drishtiplatform.framework.jobs.JobService> jobs) {
+        CollabPurge purge = new CollabPurge(props, threads, shares, holds, packs, entitlements, audit, tx, Clock.systemUTC());
+        purge.start(jobs.getIfAvailable());
+        return purge;
     }
 
     @Bean(destroyMethod = "close")

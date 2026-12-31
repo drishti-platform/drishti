@@ -25,7 +25,8 @@ import java.util.function.Predicate;
 /**
  * Who may call which function of the catalogue, and the audit line of each call. A pack function: a pack's own code ({@code pack:<pack>}), or
  * a person entitled to the pack's module who holds {@code functions:<pack>} and for a function declared {@code people: true}. An engine function:
- * an administrator or whoever holds {@code functions:<engine>}.
+ * an administrator or whoever holds {@code functions:<engine>}. A function of the host itself ({@code host/web-get@1}): a pack's own code only (it
+ * checks that pack's allow-list itself), never a person.
  */
 final class FunctionsGate implements FunctionGate {
 
@@ -49,6 +50,9 @@ final class FunctionsGate implements FunctionGate {
 
     @Override
     public boolean may(ComputeRequest.Viewer v, FunctionInfo f) {
+        if (com.ash.drishtiplatform.framework.compute.functions.WebGet.OWNER.equals(f.owner())) {
+            return v.user().startsWith("pack:");                   // the host's own functions (host/web-get@1): a pack's code only, never a person
+        }
         if (v.user().equals("pack:" + f.owner())) {
             return true;
         }

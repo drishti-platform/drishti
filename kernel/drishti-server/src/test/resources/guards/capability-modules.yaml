@@ -18,7 +18,7 @@
 # Java package names do not change in the split; a package moves with its directory. Every module below has its own jar, capabilities/drishti-cap-<module> (live-tables, analytics-items, pivot and genui since the W7b carve; api, with the console answers it serves, since the i10b carve); host_app (the owner's name for the shell) is the wiring that stays in kernel/drishti-server (home, admin, capacity, settings, playground, kernelapi and the application class), above the capabilities; the assembly that packs it is packaging/drishti-app (HostAppIsThinAssemblyTest).
 modules:
   entitlements: { packages: [security, edition, admission, profile, http], depends: [] }
-  cluster: { packages: [net, node, shard, placement, engines, switches, nativelib], depends: [entitlements] }
+  cluster: { packages: [net, node, shard, placement, engines, switches, nativelib, jobs], depends: [entitlements] }
   collab: { packages: [collab, approvals, notify, issues], depends: [entitlements] }
   links: { packages: [links, embed], depends: [entitlements] }
   lake-access: { packages: [loads, lakes, memlake, dataload, datamap, feeds, data, caches, disk, connectors, metrics, hot], depends: [entitlements, cluster, collab] }
@@ -31,7 +31,7 @@ modules:
   analytics-host: { packages: [analytics.host], depends: [entitlements, items, cluster, collab, model, lake-access, rachana-host] }
   analytics-items: { packages: [analytics.items, dist, reports, alerts, compute, calc, tables], depends: [entitlements, items, model, analytics-host, cluster, collab, lake-access, module-host, rachana-host, live-tables] }
   pivot: { packages: [pivot, flight], depends: [entitlements, items, model, analytics-host, cluster, links, lake-access, module-host, rachana-host, live-tables, analytics-items] }
-  genui: { packages: [genui], depends: [entitlements, items, model, analytics-host, links, lake-access, rachana-host, live-tables, analytics-items] }
+  genui: { packages: [genui], depends: [entitlements, items, model, analytics-host, cluster, collab, links, lake-access, rachana-host, live-tables, analytics-items] }
   desktop: { packages: [desktop], depends: [entitlements, cluster, collab, lake-access, module-host] }
   api: { packages: [api, console], depends: [entitlements, items, model, analytics-host, cluster, collab, links, lake-access, module-host, rachana-host, live-tables, analytics-items, pivot, genui, quality] }
   host_app: { packages: [home, admin, capacity, settings, playground, events, doors], depends: [entitlements, items, model, analytics-host, cluster, collab, links, lake-access, module-host, rachana-host, live-tables, analytics-items, pivot, genui, api, quality, desktop] }

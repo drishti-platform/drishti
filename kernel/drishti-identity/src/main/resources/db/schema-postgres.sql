@@ -324,6 +324,8 @@ CREATE TABLE IF NOT EXISTS drishti_inbox (
     actor VARCHAR(64) NOT NULL,
     read_at TIMESTAMP WITH TIME ZONE
 );
+ALTER TABLE drishti_inbox ADD COLUMN IF NOT EXISTS notice_kind VARCHAR(130);
+ALTER TABLE drishti_inbox ADD COLUMN IF NOT EXISTS fields VARCHAR(4096);
 CREATE INDEX IF NOT EXISTS drishti_inbox_user ON drishti_inbox (username, seq);
 
 CREATE TABLE IF NOT EXISTS drishti_outbox (

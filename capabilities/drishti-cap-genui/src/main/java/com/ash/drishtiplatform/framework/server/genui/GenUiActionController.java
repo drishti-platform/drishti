@@ -37,6 +37,12 @@ import org.springframework.web.bind.annotation.RestController;
  * {@code POST /actions/{id}/dry-run} runs every check as the caller and submits nothing (the agents' way, scope {@code genui:use});
  * {@code POST /actions/{id}} submits through the write-back front door and answers the one {@code FormAnswer} (token-never: a person
  * confirms it). An action that is not offered to the caller answers {@code 404 DRS-404}, as an unknown one does.
+ *
+ * <p>A service action ({@code handler:}) is confirmed first: {@code POST /actions/{id}/confirm} runs every check as the person and
+ * answers the server's words and a single-use token; {@code POST /actions/{id}} with {@code confirmation: <token>} then runs it (or files the
+ * request for approval). Both are person only (token-never). Refusals carry {@code ACT-} codes: 400, 404, 409, 410, 412, 422, 423, 428, 429, 503.
+ * A {@code job} answers {@code 202} with {@code job: <run id>} ({@link GenUiRunController} follows it); an {@code upload} contract's door is
+ * {@code POST /actions/{id}/upload} ({@link GenUiUploadController}).
  */
 @RestController
 @RequestMapping("/api/v1/genui/actions")
@@ -68,22 +74,49 @@ public class GenUiActionController {
         return actions.dryRun(who, id, body);
     }
 
-    /** {@code 202} when sent (the change is queued or awaits approval), {@code 422} when refused (nothing was submitted). */
+    /** A service action's confirmation: {@code 200} with the words and the token, {@code 422} with the problems (no token). */
+    @PostMapping("/{id}/confirm")
+    public ResponseEntity<Map<String, Object>> confirm(@PathVariable String id, @RequestBody(required = false) JsonNode body,
+            @RequestAttribute(Principal.ATTRIBUTE) Principal who) {
+        Map<String, Object> out = actions.confirm(who, id, body);
+        return ResponseEntity.status(Boolean.TRUE.equals(out.get("ok")) ? 200 : 422).headers(GenUiActionController::noStore).body(out);
+    }
+
+    /**
+     * {@code 202} when sent (the change is queued, awaits approval, or a service action is done), {@code 422} when refused (nothing was
+     * submitted), {@code 409} when a request of the same service action and subject already waits.
+     */
     @PostMapping("/{id}")
     public ResponseEntity<Map<String, Object>> submit(@PathVariable String id, @RequestBody(required = false) JsonNode body,
             @RequestAttribute(Principal.ATTRIBUTE) Principal who) {
         Map<String, Object> out = actions.submit(who, id, body);
         boolean sent = out.get("answer") instanceof Map<?, ?> a && "sent".equals(a.get("outcome"));
-        return ResponseEntity.status(sent ? 202 : 422).body(out);
+        int refused = switch (String.valueOf(out.get("code"))) {
+            case "ACT-409" -> 409;
+            case "ACT-423" -> 423;
+            case "ACT-429" -> 429;
+            case "ACT-503" -> 503;
+            default -> 422;
+        };
+        return ResponseEntity.status(sent ? 202 : refused).headers(GenUiActionController::noStore).body(out);
+    }
+
+    /**
+     * No answer of a confirmation or a submit is kept by a cache or a proxy (a submit may carry a value shown once; a confirmation a token):
+     * {@code Cache-Control: no-store} and {@code Pragma: no-cache} on every one, refusals included.
+     */
+    static void noStore(org.springframework.http.HttpHeaders h) {
+        h.setCacheControl("no-store");
+        h.setPragma("no-cache");
     }
 
     @ExceptionHandler(GenUiException.class)
     ResponseEntity<Map<String, Object>> refused(GenUiException e) {
-        return ResponseEntity.status(e.status()).body(GenUiController.error(e.code(), e.getMessage()));
+        return ResponseEntity.status(e.status()).headers(GenUiActionController::noStore).body(GenUiController.error(e.code(), e.getMessage()));
     }
 
     @ExceptionHandler(org.springframework.http.converter.HttpMessageNotReadableException.class)
     ResponseEntity<Map<String, Object>> unreadable() {
-        return ResponseEntity.status(400).body(GenUiController.error("DRS-400", "the body is not JSON"));
+        return ResponseEntity.status(400).headers(GenUiActionController::noStore).body(GenUiController.error("DRS-400", "the body is not JSON"));
     }
 }

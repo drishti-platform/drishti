@@ -38,7 +38,7 @@ These pages are **computed from the fundamental data when they are opened**, nev
 | `SIC` (`sic-sector`) | a SIC sector: its companies, revenue, net income | every us-equities company | `us-equities-groupings` |
 | `ECG` (`country-group`) | a World Bank region, income group or the world | every economy | `macro-groupings` |
 | `USEQ` ratios (`us-company`), `FACT` changes, `IDX` totals | net margin, revenue growth, a fact's change on the year, an index's members' revenue and divisions | the company's financial facts, the index's members | the page itself |
-| `PXH` analytics (`price-history`) | returns, volatility, drawdown, beta | the price history just read | the yahoo-prices feed (`tools/loaders/news/quotes.py`) |
+| `PXH` analytics (`price-history`) | returns, volatility, drawdown, beta | the price history just read | the yahoo-prices feed (`modules/news_and_events/python/quotes.py`) |
 
 The rule is the one the implementation plan
 sets for every computed measure: **fundamental data is kept as it is; whatever can be derived from it is computed when asked and never
@@ -365,7 +365,7 @@ ratios are not on the record any more. The same way:
 
 ### 15. The PXH analytics
 
-Computed by the yahoo-prices feed (`tools/loaders/news/quotes.py`, `analytics`) from the daily closes it has just read, in the field `ANALYTICS`:
+Computed by the yahoo-prices feed (`modules/news_and_events/python/quotes.py`, `analytics`) from the daily closes it has just read, in the field `ANALYTICS`:
 
 | Field | Formula |
 |---|---|
@@ -457,7 +457,7 @@ The code: `kernel/drishti-engine/.../source/derived/DerivedKind.java` (grouping,
 ### 18. The price analytics
 
 PXH's prices are loaded by the yahoo-prices feed, never committed; the analytics are worked out in the same step, by the feed's
-quotes source (`tools/loaders/news/quotes.py`), from the history it has just parsed, and the benchmark's history read
+quotes source (`modules/news_and_events/python/quotes.py`), from the history it has just parsed, and the benchmark's history read
 through the same cache. The feed and the store that reads its lake, `us-equities-price-store`, are **off as shipped** and **internal
 use only**: running the feed sends each company's ticker to Yahoo Finance, and the prices and everything computed from them may not be
 redistributed. A ticker the feed has not loaded is not held.

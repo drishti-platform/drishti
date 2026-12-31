@@ -21,6 +21,7 @@ sample: true
 endorsement: promoted
 tags: [sample, economics, real-data, map]
 from: { kind: economy, connector: macro-store }
+rows: open                 # public reference data: every reader of the kind sees every row, also one a row rule limits
 columns:
   NAME:           { path: "$.NAME", type: string }
   ISO3:           { path: "$.ISO3", type: string }

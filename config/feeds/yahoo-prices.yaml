@@ -15,7 +15,7 @@
 # config/feeds/yahoo-prices.yaml: daily prices of the US equities companies from Yahoo Finance. INTERNAL USE ONLY: Yahoo's terms forbid
 # redistributing its prices, so this feed is off as shipped and nothing it pulls is ever committed (docs/guides/WORLD_DATA_GUIDE.md).
 #   python3 tools/drishti.py feed run yahoo-prices
-# The prices are worked out by tools/loaders/news/quotes.py with the settings in options.quotes below, and read by the pack's
+# The prices are worked out by modules/news_and_events/python/quotes.py with the settings in options.quotes below, and read by the pack's
 # us-equities-price-store (off as shipped) from the capitalmarket lake.
 feed: yahoo-prices
 title: Yahoo Finance daily prices of the US equities companies (internal use only)
@@ -42,7 +42,7 @@ datasets:
   price-history: {pack: us-equities, kind: price-history, description: "a company's daily prices"}
 options:
   args: []
-  # the settings of the quotes source (tools/loaders/news/quotes.py; every one is described in tools/loaders/news/README.md).
+  # the settings of the quotes source (modules/news_and_events/python/quotes.py; every one is described in tools/loaders/news/README.md).
   # ${NAME:default} reads the environment variable NAME when it is set: DRISHTI_YFINANCE_URL names a mirror.
   quotes:
     base-url: ${DRISHTI_YFINANCE_URL:https://query1.finance.yahoo.com/v8/finance/chart}

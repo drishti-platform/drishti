@@ -15,6 +15,10 @@
  */
 package com.ash.drishtiplatform.framework.server.feeds;
 
+import com.ash.drishtiplatform.api.kernel.preview.JobDefinition;
+import com.ash.drishtiplatform.api.kernel.preview.JobResult;
+import com.ash.drishtiplatform.api.kernel.preview.JobSchedule;
+import com.ash.drishtiplatform.framework.jobs.JobService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -22,21 +26,15 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.time.Clock;
-import java.time.DayOfWeek;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.LocalTime;
 import java.time.ZoneId;
-import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.ScheduledFuture;
-import java.util.concurrent.TimeUnit;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import org.slf4j.Logger;
@@ -45,11 +43,13 @@ import org.slf4j.LoggerFactory;
 /**
  * The scheduled refresh of a module's computed kinds ({@code feeds.refresh} in {@code module.yaml}; i9f manifest keys). At the module's time,
  * in the site's business-date zone, the server recomputes the module's kinds: the one recompute a load of their inputs makes
- * ({@code recompute}), nothing else; no Python-side scheduler and no feed file. One timer per module, armed when the module loads and
- * cancelled when it is gated, unloaded or switched off. Each run appends one row to the feed ledger ({@code feed} = the module id,
- * trigger {@code schedule}, {@code admin} for Run now), so Admin → Data feeds lists it beside the pulled feeds and the
- * {@code data-feed-failed} alert covers it. On a cluster exactly one node runs a fire: the owner of the module's {@code feed} singleton
- * ({@code owns}); a time missed while the server was down is not replayed.
+ * ({@code recompute}), nothing else; no Python-side scheduler and no feed file. Each module's refresh is a Drishti Jobs job,
+ * {@code <module>/feed-refresh} (target {@code feed}), registered when the module loads and removed when it is gated, unloaded or switched
+ * off; the refreshes of all modules run one at a time (group {@code module-feed-refresh}), and a fire that comes while the module's run
+ * before still runs waits for it. Each run appends one row to the feed ledger ({@code feed} = the module id, trigger {@code schedule},
+ * {@code admin} for Run now), so Admin → Data feeds lists it beside the pulled feeds and the {@code data-feed-failed} alert covers it. On a
+ * cluster exactly one node runs a fire: the owner of the module's {@code feed} singleton (the job is cluster-once, owned by its module);
+ * a time missed while the server was down is not replayed (misfire skip).
  */
 public final class ModuleFeedRefresh implements AutoCloseable {
 
@@ -85,8 +85,11 @@ public final class ModuleFeedRefresh implements AutoCloseable {
         String run(Spec spec, LocalDate businessDate, String trigger);
     }
 
+    /** The group every module's refresh shares: one refresh at a time on a node. */
+    public static final String GROUP = "module-feed-refresh";
+
     private final Path ledger;
-    private final ScheduledExecutorService scheduler;
+    private final JobService jobs;
     private final Clock clock;
     private final Supplier<ZoneId> zone;
     private final Supplier<LocalDate> businessDate;
@@ -94,10 +97,11 @@ public final class ModuleFeedRefresh implements AutoCloseable {
     private final Predicate<String> moduleOn;
     private final Recompute recompute;
     private final Map<String, Spec> specs = new ConcurrentHashMap<>();
-    private final Map<String, ScheduledFuture<?>> timers = new ConcurrentHashMap<>();
 
     /**
      * @param ledger       {@code <data>/datafeeds/ledger.jsonl}
+     * @param jobs         the node's scheduler; null: the refreshes are listed and run only by Run now
+     * @param zone         the zone the schedules are read in (the site's business zone), read when a refresh is armed
      * @param owns         whether this node runs the module's fires now (the owner of its {@code feed} singleton; always true on a single node)
      * @param moduleOn     whether the module is loaded and on here (a Run now of one that is not is refused in words)
      */
@@ -105,10 +109,10 @@ public final class ModuleFeedRefresh implements AutoCloseable {
     public interface ModuleOn extends Predicate<String> {
     }
 
-    public ModuleFeedRefresh(Path ledger, ScheduledExecutorService scheduler, Clock clock, Supplier<ZoneId> zone, Supplier<LocalDate> businessDate,
+    public ModuleFeedRefresh(Path ledger, JobService jobs, Clock clock, Supplier<ZoneId> zone, Supplier<LocalDate> businessDate,
             Predicate<String> owns, Predicate<String> moduleOn, Recompute recompute) {
         this.ledger = ledger;
-        this.scheduler = scheduler;
+        this.jobs = jobs;
         this.clock = clock;
         this.zone = zone;
         this.businessDate = businessDate;
@@ -117,35 +121,47 @@ public final class ModuleFeedRefresh implements AutoCloseable {
         this.recompute = recompute;
     }
 
-    /** The next fire strictly after {@code after}: {@code at} on a day of {@code days} ({@code daily} or {@code weekdays}), in {@code zone}. */
-    public static Instant next(String at, String days, ZoneId zone, Instant after) {
-        LocalTime t = LocalTime.parse(at);
-        ZonedDateTime from = after.atZone(zone);
-        for (int d = 0; d < 9; d++) {
-            ZonedDateTime c = from.toLocalDate().plusDays(d).atTime(t).atZone(zone);
-            boolean day = !"weekdays".equals(days) || c.getDayOfWeek() != DayOfWeek.SATURDAY && c.getDayOfWeek() != DayOfWeek.SUNDAY;
-            if (day && c.toInstant().isAfter(after)) {
-                return c.toInstant();
-            }
-        }
-        throw new IllegalStateException("no fire in the next 9 days for " + days + " " + at);
+    /** The job id of a module's refresh. */
+    public static String jobId(String module) {
+        return module + "/feed-refresh";
     }
 
-    /** Arms the module's timer (replacing an earlier one); a disabled refresh is listed and never armed. */
+    /**
+     * Registers the module's refresh job (replacing an earlier one): {@code days at} ({@code daily} or {@code weekdays}) in the site's zone,
+     * one node (the module's feed owner), queued behind its own run, one refresh of any module at a time. A disabled refresh is listed and
+     * registered off, so it never fires.
+     */
     public void arm(Spec spec) {
         cancel(spec.module());
         specs.put(spec.module(), spec);
-        if (spec.enabled() && scheduler != null) {
-            schedule(spec, clock.instant());
+        if (jobs != null) {
+            jobs.register(definition(spec, zone.get()), ctx -> {
+                if (specs.get(spec.module()) != spec) {
+                    return JobResult.skipped("the module's refresh was replaced");
+                }
+                Outcome o = run(spec, ctx.trigger());
+                return switch (o.status()) {
+                    case "ok" -> JobResult.ok(o.words() == null ? "" : o.words());
+                    case "refused" -> JobResult.refused(o.words());
+                    default -> JobResult.failed(o.words());
+                };
+            });
         }
     }
 
-    /** Cancels the module's timer and forgets its row (it was gated, unloaded or switched off). */
+    /** The job of a module's refresh, its schedule read in {@code zone}. */
+    static JobDefinition definition(Spec spec, ZoneId zone) {
+        return JobDefinition.of(jobId(spec.module()), spec.title() + " refresh", JobSchedule.at(("weekdays".equals(spec.days()) ? "weekdays" : "daily") + " " + spec.at(), zone),
+                        JobDefinition.Target.feed(spec.module()))
+                .concurrency(new JobDefinition.Concurrency(JobDefinition.Overlap.QUEUE, GROUP, 1))
+                .changesData(true)
+                .enabled(spec.enabled());
+    }
+
+    /** Removes the module's refresh job and forgets its row (it was gated, unloaded or switched off). */
     public void cancel(String module) {
-        specs.remove(module);
-        ScheduledFuture<?> f = timers.remove(module);
-        if (f != null) {
-            f.cancel(false);
+        if (specs.remove(module) != null && jobs != null) {
+            jobs.remove(jobId(module));
         }
     }
 
@@ -158,22 +174,6 @@ public final class ModuleFeedRefresh implements AutoCloseable {
         return specs.containsKey(module);
     }
 
-    private void schedule(Spec spec, Instant after) {
-        Instant at = next(spec.at(), spec.days(), zone.get(), after);
-        long delay = Math.max(0, Duration.between(clock.instant(), at).toMillis());
-        timers.put(spec.module(), scheduler.schedule(() -> {
-            try {
-                if (specs.get(spec.module()) == spec) {
-                    fire(spec, "schedule");
-                }
-            } finally {
-                if (specs.get(spec.module()) == spec) {
-                    schedule(spec, at);
-                }
-            }
-        }, delay, TimeUnit.MILLISECONDS));
-    }
-
     /**
      * One run: {@code schedule} runs only on the node that owns the module's feed; Run now ({@code admin}) runs here. A module that is off gets a
      * refused row and no recompute. Returns the status written ({@code ok}, {@code failed}, {@code refused}), or null when this node does not run it.
@@ -182,21 +182,29 @@ public final class ModuleFeedRefresh implements AutoCloseable {
         if ("schedule".equals(trigger) && !owns.test(spec.module())) {
             return null;
         }
+        return run(spec, trigger).status();
+    }
+
+    /** How a run ended: its ledger status and words (what it did, or why it did not). */
+    private record Outcome(String status, String words) {}
+
+    private Outcome run(Spec spec, String trigger) {
         Instant started = clock.instant();
         LocalDate date = businessDate.get();
         if (!moduleOn.test(spec.module())) {
-            append(row(spec, trigger, "refused", started, date, 0, spec.title() + " is switched off: its refresh did not run.", null));
-            return "refused";
+            String why = spec.title() + " is switched off: its refresh did not run.";
+            append(row(spec, trigger, "refused", started, date, 0, why, null));
+            return new Outcome("refused", why);
         }
         try {
             String did = recompute.run(spec, date, trigger);
             append(row(spec, trigger, "ok", started, date, Duration.between(started, clock.instant()).toMillis() / 1000.0, null, did));
-            return "ok";
+            return new Outcome("ok", did);
         } catch (RuntimeException e) {
             LOG.warn("module feed {}: the refresh failed: {}", spec.module(), e.toString());
-            append(row(spec, trigger, "failed", started, date, Duration.between(started, clock.instant()).toMillis() / 1000.0,
-                    e.getMessage() == null ? e.toString() : e.getMessage(), null));
-            return "failed";
+            String why = e.getMessage() == null ? e.toString() : e.getMessage();
+            append(row(spec, trigger, "failed", started, date, Duration.between(started, clock.instant()).toMillis() / 1000.0, why, null));
+            return new Outcome("failed", why);
         }
     }
 
@@ -249,6 +257,6 @@ public final class ModuleFeedRefresh implements AutoCloseable {
 
     @Override
     public void close() {
-        new ArrayList<>(timers.keySet()).forEach(this::cancel);
+        new ArrayList<>(specs.keySet()).forEach(this::cancel);
     }
 }

@@ -149,13 +149,19 @@ class LakeMaintenanceServiceTest {
                 .isInstanceOf(DrishtiException.class).extracting(e -> ((DrishtiException) e).errorCode()).isEqualTo(ErrorCode.BAD_REQUEST);
     }
 
+    @SuppressWarnings("unchecked")
     @Test
     void settingsAndSchedulesLiveInTheSharedYamlAndAreRefusedInWords() throws Exception {
         Map<String, Object> sel = Map.of(lake.toString(), List.of("trading/trade"));
         assertThat(service.saveSettings(Map.of("tables", sel, "settings", Map.of("keep-business-days", "260", "vacuum-hours", "24")))).containsKey("warnings");
         assertThat(Files.readString(tmp.resolve("data/lakes/lake-maintenance.yaml"))).contains("trading/trade").contains("260");
         Map<String, Object> a = service.addSchedule(Map.of("name", "nightly", "tables", sel, "days", List.of("tue", "wed"), "at", "02:30"), ada);
-        assertThat(a).containsEntry("when", "30 2 * * 2,3");
+        assertThat(a).containsEntry("when", "30 2 * * 2,3").containsEntry("friendly", "Tue, Wed 02:30");
+        assertThatThrownBy(() -> service.addSchedule(Map.of("name", "bad", "tables", sel, "cron", "61 2 * * *"), ada)).hasMessageEndingWith("the time: '61' is outside 0-59");
+        assertThatThrownBy(() -> service.addSchedule(Map.of("name", "", "tables", sel, "cron", "61 2 * * *"), ada)).as("the name is checked before the time")
+                .hasMessageContaining("name the schedule");
+        assertThat(((List<Map<String, Object>>) service.overview().get("schedules")).getFirst()).containsEntry("friendly", "Tue, Wed 02:30")
+                .hasEntrySatisfying("next", n -> assertThat(String.valueOf(n)).matches("(Tue|Wed) \\d{4}-\\d{2}-\\d{2} 02:30"));
         assertThatThrownBy(() -> service.addSchedule(Map.of("name", "nightly", "tables", sel, "afterBuild", true), ada))
                 .extracting(e -> ((DrishtiException) e).errorCode()).isEqualTo(ErrorCode.LAKE_MAINTENANCE_CONFLICT);
         assertThat(service.pauseSchedule(Map.of("root", lake.toString(), "name", "nightly", "paused", true))).containsEntry("paused", true);
@@ -164,6 +170,32 @@ class LakeMaintenanceServiceTest {
         assertThat(service.deleteSchedule(Map.of("root", lake.toString(), "name", "nightly"))).containsEntry("deleted", true);
         assertThat(service.tick()).as("nothing is due and nothing was started").isEmpty();
         assertThat(service.command(Map.of("tables", sel, "dryRun", true)).get("command").toString()).contains("--tables trading/trade --dry-run");
+    }
+
+    @Test
+    void aTimedScheduleIsAJobOfTheNodesSchedulerThatFollowsTheFile() throws Exception {
+        Map<String, Object> sel = Map.of(lake.toString(), List.of("trading/trade"));
+        java.time.Instant now = java.time.Instant.now();
+        try (com.ash.drishtiplatform.framework.server.TestJobs t = new com.ash.drishtiplatform.framework.server.TestJobs(tmp.resolve("sched"), now, true)) {
+            service.scheduleOn(t.jobs, "lake-maintenance.schedules");
+            assertThat(t.jobs.next(LakeMaintenanceService.LOOK_JOB)).contains(now.plusSeconds(30));
+            service.addSchedule(Map.of("name", "every minute", "tables", sel, "cron", "* * * * *"), ada);
+            service.addSchedule(Map.of("name", "after", "tables", sel, "afterBuild", true), ada);
+            String id = LakeMaintenanceService.jobId(lake.toString(), "every minute");
+            assertThat(service.tick()).as("the after-build one waits for the next build").isEmpty();
+            java.time.Instant next = t.jobs.next(id).orElseThrow();
+            assertThat(next).as("the next whole minute, not a catch-up").isAfter(now).isBefore(now.plusSeconds(61));
+            assertThat(t.jobs.show(id).schedule()).contains("* * * * *");
+            t.runDueAt(next);
+            assertThat(t.states(id)).containsExactly("done");
+            Map<String, Object> o = service.overview();
+            List<?> running = (List<?>) o.get("running");
+            List<?> history = (List<?>) o.get("history");
+            assertThat(running.size() + history.size()).as("the run started: " + o).isEqualTo(1);
+            service.pauseSchedule(Map.of("root", lake.toString(), "name", "every minute", "paused", true));
+            service.tick();
+            assertThat(t.jobs.list()).as("paused: the job goes").noneMatch(v -> v.id().equals(id));
+        }
     }
 
     @SuppressWarnings("unchecked")

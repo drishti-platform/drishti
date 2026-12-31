@@ -47,9 +47,19 @@ public class GenUiConfiguration {
     @ConditionalOnProperty(name = "drishti.genui.enabled", havingValue = "true")
     GenUiData genUiData(TablesService tables, DataViewService data, Entitlements entitlements,
             @Value("${drishti.genui.risk-packs:}") List<String> riskPacks, com.ash.drishtiplatform.framework.server.links.EntityLinks links,
-            org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.live.mcp.McpFeeds> mcp) {
+            org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.live.mcp.McpFeeds> mcp,
+            org.springframework.beans.factory.ObjectProvider<GenUiReads> reads) {
         Set<String> packs = Set.copyOf(riskPacks.stream().map(String::strip).filter(x -> !x.isEmpty()).toList());
-        return new GenUiLiveData(tables, data, entitlements, () -> packs, links, name -> feedOf(mcp.getIfAvailable(), name));
+        GenUiData live = new GenUiLiveData(tables, data, entitlements, () -> packs, links, name -> feedOf(mcp.getIfAvailable(), name));
+        return who -> {                                             // the lake's tables, then the published reads offered to the person
+            GenUiReads r = reads.getIfAvailable();
+            if (r == null) {
+                return live.tables(who);
+            }
+            List<GenUiData.Table> out = new java.util.ArrayList<>(live.tables(who));
+            out.addAll(r.tables(who));
+            return out;
+        };
     }
 
     /** The state of the MCP feed a table is named after (D7), or null when no MCP server file declares one by that name. */
@@ -164,15 +174,19 @@ public class GenUiConfiguration {
     @ConditionalOnProperty(name = "drishti.genui.enabled", havingValue = "true")
     GenUiActions genUiActions(AccessRegistry registry, GenUiVisibility visibility, Entitlements entitlements,
             com.ash.drishtiplatform.framework.server.edit.EditService edits, com.ash.drishtiplatform.framework.server.edit.EditableFields fields,
-            GenUiAudit audit, com.ash.drishtiplatform.framework.engine.time.BusinessDates dates) {
+            GenUiAudit audit, com.ash.drishtiplatform.framework.engine.time.BusinessDates dates,
+            org.springframework.beans.factory.ObjectProvider<GenUiDeclarations> kernel, org.springframework.beans.factory.ObjectProvider<GenUiServiceActions> services) {
         java.util.function.Supplier<List<GenUiActions.Declared>> declared = () -> {
             List<GenUiActions.Declared> out = new java.util.ArrayList<>();
+            kernel.orderedStream().forEach(k -> k.actions().forEach(a -> out.add(new GenUiActions.Declared(k.module(), a))));   // the kernel's own first
             for (com.ash.drishtiplatform.framework.registry.ModuleState m : registry.modules()) {
                 registry.manifest(m.id()).ifPresent(mf -> mf.actions().forEach(a -> out.add(new GenUiActions.Declared(m.id(), a))));
             }
             return out;
         };
-        return actions(declared, visibility::moduleOpen, entitlements, edits, fields, audit, dates::current);
+        GenUiActions actions = actions(declared, visibility::moduleOpen, entitlements, edits, fields, audit, dates::current);
+        services.ifAvailable(actions::services);
+        return actions;
     }
 
     /**
@@ -290,7 +304,7 @@ public class GenUiConfiguration {
         java.util.function.Supplier<java.util.Map<String, String>> kinds = GenUiConfiguration::hostKindPins;
         return new GenUiAppCheck(who -> GenUiAppCheck.names(data.tables(who)), actions::pins, kinds, layers, language.getIfAvailable(() -> GenUiAppCheck.Language.NONE),
                 new GenUiAppFolder.Limits(Math.max(1, pages), Math.max(1, panels), Math.max(2, files), GenUiCheck.MAX_BYTES, Math.min(3, Math.max(1, codePanels))),
-                elements).ladder(ladder((f, page) -> {
+                elements).secrets(actions::secretInputs).ladder(ladder((f, page) -> {
                     GenUiAppCompiler c = compiler.getIfAvailable();
                     return c == null ? null : c.declarations(f, page);
                 }, codeCheck::getIfAvailable, bundles::getIfAvailable));
@@ -464,8 +478,9 @@ public class GenUiConfiguration {
     /** Removes the boards whose time passed and records each (every node runs it; a board is removed, and recorded, by one). */
     @Bean
     @ConditionalOnProperty(name = "drishti.genui.enabled", havingValue = "true")
-    GenUiBoardSweep genUiBoardSweep(GenUiBoards boards, GenUiAudit audit, @Value("${drishti.genui.board-sweep-minutes:10}") int minutes) {
-        return new GenUiBoardSweep(boards, audit, minutes);
+    GenUiBoardSweep genUiBoardSweep(GenUiBoards boards, GenUiAudit audit, @Value("${drishti.genui.board-sweep-minutes:10}") int minutes,
+            org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.jobs.JobService> jobs) {
+        return new GenUiBoardSweep(boards, audit, minutes, jobs.getIfAvailable());
     }
 
     @Bean

@@ -65,4 +65,12 @@ public class InboxEntity {
 
     @Column(name = "read_at")
     public Instant readAt;
+
+    /** A module notice's declared kind (type module), else null. */
+    @Column(name = "notice_kind")
+    public String noticeKind;
+
+    /** A module notice's facts as JSON (at most 4 KB), else null. */
+    @Column(name = "fields")
+    public String fields;
 }

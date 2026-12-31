@@ -281,10 +281,10 @@ def _words() -> dict:
 
 
 FOREIGN = re.compile("|".join(re.escape(w) for w in _words()["foreign"]["any_case"]), re.IGNORECASE)
-FOREIGN_EXEMPT_REASONS = {p: "verbatim copy of the Rachana v1.11.0 tag; the product's own docs, not the framework's" for p in (
-    "docs/products/rachana/v1.11.0/docs/FRAGMENT_LIBRARIES.md", "docs/products/rachana/v1.11.0/docs/ROADMAP.md")}
-FOREIGN_EXEMPT_REASONS["docs/products/rachana/v1.11.0/docs/fragments/core.md"] = (
-    "verbatim copy of the Rachana v1.11.0 tag; the product's own docs, not the framework's (owner approved 2026-12-31)")
+FOREIGN_EXEMPT_REASONS = {p: "verbatim copy of the Rachana v1.12.0 tag; the product's own docs, not the framework's" for p in (
+    "docs/products/rachana/v1.12.0/docs/FRAGMENT_LIBRARIES.md", "docs/products/rachana/v1.12.0/docs/ROADMAP.md")}
+FOREIGN_EXEMPT_REASONS["docs/products/rachana/v1.12.0/docs/fragments/core.md"] = (
+    "verbatim copy of the Rachana v1.12.0 tag; the product's own docs, not the framework's (owner approved 2026-12-31)")
 FOREIGN_EXEMPT_REASONS["vendor/drishti-elements/5.1.0/gallery/drishti_gallery-demos-shell.js"] = "verbatim vendored Elements v5.1.0 file"
 FOREIGN_EXEMPT = {*FOREIGN_EXEMPT_REASONS, "CHANGELOG.md", "RELEASE_NOTES.md", "tools/domain_boundary.py", "tools/test_domain_boundary.py",
                  "tools/domain_foreign_words.yaml",

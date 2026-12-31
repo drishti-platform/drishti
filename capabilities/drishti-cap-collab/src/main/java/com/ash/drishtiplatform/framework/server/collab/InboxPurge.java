@@ -19,15 +19,12 @@ import com.ash.drishtiplatform.framework.identity.collab.CollabProperties;
 import com.ash.drishtiplatform.framework.identity.collab.InboxStore;
 import java.time.Clock;
 import java.time.Duration;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
  * Removes inbox rows older than {@code drishti.collab.inbox.keep-days} (the per-user cap {@code inbox.keep} still applies). Runs at
- * start and then every {@code drishti.collab.retention.interval}. Inbox rows are pointers, not records: removing one loses no
+ * a minute after start and then every {@code drishti.collab.retention.interval}, as the job {@value #JOB} of the node's scheduler on each node. Inbox rows are pointers, not records: removing one loses no
  * comment, share or hold-relevant content.
  */
 public final class InboxPurge implements AutoCloseable {
@@ -37,7 +34,9 @@ public final class InboxPurge implements AutoCloseable {
     private final InboxStore store;
     private final CollabProperties props;
     private final Clock clock;
-    private ScheduledExecutorService loop;
+    /** The purge's job (Drishti Jobs). */
+    public static final String JOB = "host/inbox-purge";
+    private AutoCloseable job;
 
     public InboxPurge(InboxStore store, CollabProperties props, Clock clock) {
         this.store = store;
@@ -54,27 +53,31 @@ public final class InboxPurge implements AutoCloseable {
         return removed;
     }
 
-    /** Starts the schedule (a no-op when collaboration is off). */
-    public synchronized void start() {
-        if (loop != null || !props.enabled()) {
+    /** Registers the purge on the node's scheduler (a no-op when collaboration is off or there is no scheduler). */
+    public synchronized void start(com.ash.drishtiplatform.framework.jobs.JobService jobs) {
+        if (job != null || !props.enabled() || jobs == null) {
             return;
         }
-        loop = Executors.newSingleThreadScheduledExecutor(r -> Thread.ofPlatform().daemon().name("drishti-inbox-purge").unstarted(r));
-        long ms = Math.max(1000, props.retention().interval().toMillis());
-        loop.scheduleWithFixedDelay(() -> {
-            try {
-                run();
-            } catch (RuntimeException e) {
-                LOG.warn("inbox purge failed: {}", e.toString());
-            }
-        }, 60_000, ms, TimeUnit.MILLISECONDS);
+        job = jobs.everyOnEachNode(JOB, "Inbox: remove rows past keep-days", Duration.ofMillis(Math.max(1000, props.retention().interval().toMillis())),
+                Duration.ofMinutes(1), () -> {
+                    try {
+                        run();
+                    } catch (RuntimeException e) {
+                        LOG.warn("inbox purge failed: {}", e.toString());
+                        throw e;
+                    }
+                });
     }
 
     @Override
     public synchronized void close() {
-        if (loop != null) {
-            loop.shutdownNow();
-            loop = null;
+        if (job != null) {
+            try {
+                job.close();
+            } catch (Exception e) {
+                LOG.debug("inbox purge job: {}", e.toString());
+            }
+            job = null;
         }
     }
 }

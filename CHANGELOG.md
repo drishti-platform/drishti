@@ -17,6 +17,8 @@
 
 ## 2.9.11.i15 (unreleased)
 
+- **A module's contract pages keep their data examples.** `contracts.py docs --packs --testdata --repo` now takes the example records from
+  the packs and test data it is given, with file paths named from that repository.
 - **A new Help centre front.** `/help` starts with search, "I want to…", your modules and the heads to browse; every page sits in one frame
   (a rail of nine heads and the Glossary, breadcrumb, release label, "on this page", previous and next, related, "Open this screen"); a
   Tutorials head with a path per kind of work and the tracks; F1 shows the screen's help beside the work (F1 again opens the guide). The

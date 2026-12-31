@@ -67,7 +67,10 @@ public record DmodManifest(int format, String id, String version, String title, 
             "rachana", "contracts", "plugin-api", "elements", "requires", "conflicts", "provides", "java", "compute", "python", "packs", "data",
             "api", "console", "functions", "lenses", "home", "feeds", "rupaka", "docs", "settings", "events", "parts", "resources", "health", "blotters",
             "taint", "origin", "kernel-internals", "kernel-build", "dataload", "connectors", "mappings", "sections", "cli", "landing", "family",
-            "standalone", "language", "libraries", "engines", "actions", "apps", "acceptance");
+            "standalone", "language", "libraries", "engines", "actions", "apps", "acceptance", "notices");
+
+    /** Why a module's {@code reads:} (drishti-api's reads.schema.json) is refused: only the kernel publishes reads in this release. */
+    public static final String READS_LATER = "`reads` of a module come with level 1.13: in this release only the kernel publishes reads";
 
     /** The languages a module's code is written in ({@code language:}); {@code none} is a module of content only. */
     public static final Set<String> LANGUAGES = Set.of("java", "python", "none");
@@ -259,6 +262,9 @@ public record DmodManifest(int format, String id, String version, String title, 
             if ("bi".equals(k)) {
                 throw new ModuleRefusedException("V1", label + ": the field `bi` is retired: use `rupaka` (its folders: [rupaka]; the module's folder bi/ is now rupaka/ and its tables/ moves to the module's own tables/)");
             }
+            if ("reads".equals(k)) {
+                throw new ModuleRefusedException("V1", label + ": " + READS_LATER);
+            }
             if (!FIELDS.contains(k)) {
                 throw new ModuleRefusedException("V1", label + ": unknown field `" + k + "`");
             }
@@ -338,11 +344,12 @@ public record DmodManifest(int format, String id, String version, String title, 
         feedsKey(m, label);
         engineJarsKey(m, label);
         actionsKey(m, label);
+        noticesKey(m, label);
         appsKey(m, label);
         Map<String, Object> rest = new LinkedHashMap<>();
         for (String k : List.of("compute", "python", "packs", "data", "functions", "lenses", "home", "feeds", "rupaka", "docs", "settings", "blotters",
                 "events", "parts", "resources", "health", "origin", "kernel-internals", "kernel-build", "dataload", "connectors", "mappings", "sections", "cli",
-                "landing", "family", "standalone", "language", "libraries", "engines", "actions", "apps", "acceptance")) {
+                "landing", "family", "standalone", "language", "libraries", "engines", "actions", "apps", "acceptance", "notices")) {
             if (m.containsKey(k)) {
                 rest.put(k, m.get(k));
             }
@@ -369,6 +376,23 @@ public record DmodManifest(int format, String id, String version, String title, 
     /** The actions the module offers ({@code actions:}), none when it names none. */
     public List<ActionContract> actions() {
         return ActionContract.listOf(sections.get("actions"), label());
+    }
+
+    /** V1 for {@code notices:}: each notice kind as drishti-api's schema says ({@link com.ash.drishtiplatform.api.kernel.preview.NoticeContract#listOf}). */
+    private static void noticesKey(Map<String, Object> m, String label) {
+        if (!m.containsKey("notices")) {
+            return;
+        }
+        try {
+            com.ash.drishtiplatform.api.kernel.preview.NoticeContract.listOf(m.get("notices"), label);
+        } catch (IllegalArgumentException e) {
+            throw new ModuleRefusedException("V1", e.getMessage());
+        }
+    }
+
+    /** The notice kinds the module may raise ({@code notices:}), none when it names none. */
+    public List<com.ash.drishtiplatform.api.kernel.preview.NoticeContract> notices() {
+        return com.ash.drishtiplatform.api.kernel.preview.NoticeContract.listOf(sections.get("notices"), label());
     }
 
     /** The name of a promoted application (drishti-api {@code spec/module/apps.schema.json}): the application's own name, its folder under {@code apps/}. */

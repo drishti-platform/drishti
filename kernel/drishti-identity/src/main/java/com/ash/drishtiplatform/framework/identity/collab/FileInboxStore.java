@@ -273,17 +273,27 @@ public final class FileInboxStore implements InboxStore {
     }
 
     @Override
-    public void prune(String username, int keepRows) {
+    public void prune(String username, int keepRows, boolean module) {
         load();
         ReentrantLock l = lock(username);
         l.lock();
         try {
             List<Notice> list = rows.get(username);
-            if (list != null && list.size() > Math.max(1, keepRows)) {
+            if (list == null) {
+                return;
+            }
+            int keep = Math.max(1, keepRows);
+            long family = list.stream().filter(n -> n.module() == module).count();
+            if (family > keep) {
                 persistHighWater();
             }
-            while (list != null && list.size() > Math.max(1, keepRows)) {
-                list.remove(0);
+            for (int i = 0; i < list.size() && family > keep; ) {
+                if (list.get(i).module() == module) {
+                    list.remove(i);
+                    family--;
+                } else {
+                    i++;
+                }
             }
         } finally {
             l.unlock();

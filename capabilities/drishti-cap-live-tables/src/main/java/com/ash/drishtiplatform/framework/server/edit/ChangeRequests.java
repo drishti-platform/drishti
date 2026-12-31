@@ -151,6 +151,19 @@ public final class ChangeRequests {
         }
     }
 
+    /** Replaces the state's reason of a request in that state (no other column changes); false when it is not in that state. */
+    public boolean annotate(String id, String state, String reason) {
+        try (Connection c = ds.getConnection();
+                PreparedStatement s = c.prepareStatement("UPDATE drishti_edit_request SET reason = ? WHERE change_id = ? AND state = ?")) {
+            s.setString(1, reason);
+            s.setString(2, id);
+            s.setString(3, state);
+            return s.executeUpdate() == 1;
+        } catch (SQLException e) {
+            throw EditLog.failed("annotate a change", e);
+        }
+    }
+
     private List<Request> query(String sql, List<String> args, int limit) {
         List<Request> out = new ArrayList<>();
         try (Connection c = ds.getConnection(); PreparedStatement s = c.prepareStatement(sql)) {

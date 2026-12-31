@@ -28,6 +28,14 @@ public interface UserStore {
     /** Inserts or replaces by user name. */
     void put(User user);
 
+    /**
+     * Inserts or replaces every user in one step: all are written or none (one database transaction; one write of the file). A store that cannot
+     * write a batch atomically refuses it rather than write part of it.
+     */
+    default void putAll(List<User> users) {
+        throw new UnsupportedOperationException("this user store writes no batch of users atomically");
+    }
+
     boolean delete(String username);
 
     /**

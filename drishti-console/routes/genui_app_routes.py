@@ -205,3 +205,39 @@ async def delete_api(request: Request, app: str, version: str):
     except BackendError as e:
         return _problem(e)
     return JSONResponse({"app": app, "version": version, "deleted": True}, headers=NO_STORE)
+
+
+ACTION = re.compile(r"^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)+$")
+#: every answer of a service action's confirmation or submit: a confirmation carries a single-use token, a submit may carry a value shown once
+ACTION_HEADERS = {"Cache-Control": "no-store", "Pragma": "no-cache"}
+
+
+async def _action(request: Request, name: str, path: str) -> JSONResponse:
+    """A service action's confirmation or submit, forwarded as the person, and the server's answer (refusals included) passed back with its
+    status. The body is neither logged nor kept: a submit's answer may carry ``once`` (a value shown once), which only the page's host script
+    takes out and shows (drishti_once.js); this edge never reads it, and no write is tried again (a second submit would be refused)."""
+    if not ACTION.match(name or "") or not await genui.refresh(request):
+        return JSONResponse({"code": "DRS-404", "detail": "no such action"}, status_code=404, headers=ACTION_HEADERS)
+    try:
+        body = await json_body(request)
+    except BodyError as e:
+        return JSONResponse({"code": e.code, "detail": e.detail}, status_code=e.status, headers=ACTION_HEADERS)
+    try:
+        status, answer, _ = await request.app.state.backend._send("POST", f"/genui/actions/{name}{path}", ident(request), json=body, with_status=True)
+    except BackendError as e:
+        extra = getattr(e, "extra", None)
+        answer = extra if isinstance(extra, dict) and extra else {"code": e.code, "detail": e.detail}
+        return JSONResponse(answer, status_code=e.status if 400 <= (e.status or 0) < 600 else 502, headers=ACTION_HEADERS)
+    return JSONResponse(answer if answer is not None else {}, status_code=status, headers=ACTION_HEADERS)
+
+
+@router.post("/api/genui/actions/{name}/confirm")
+async def action_confirm_api(request: Request, name: str):
+    """A service action's confirmation: the server's words and a single-use token, or its problems."""
+    return await _action(request, name, "/confirm")
+
+
+@router.post("/api/genui/actions/{name}")
+async def action_submit_api(request: Request, name: str):
+    """A service action's confirmed submit: the server's answer as it is, ``once`` included, never cached."""
+    return await _action(request, name, "")

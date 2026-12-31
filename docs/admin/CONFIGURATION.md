@@ -3195,6 +3195,31 @@ Sutras' own configuration keys (the server's `drishti.rachana.*`, `drishti.gover
 | `drishti.node.drain.on-stop` | boolean | `true` | `DRISHTI_DRAIN_ON_STOP` | server | the server drains itself when stopped (SIGTERM: a service stop, docker stop, Ctrl+C), then shuts down gracefully | restart |  | admin |
 | `drishti.node.drain.on-stop-wait-seconds` | integer | `90` | `DRISHTI_DRAIN_WAIT` | server | how long that drain waits for safeToStop before the stop goes on anyway | restart |  | admin |
 
+#### `drishti.jobs`
+
+| Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
+|---|---|---|---|---|---|---|---|---|
+| `drishti.jobs.keep` | duration | `7d` |  | server | how long an ended run is kept and listed | restart |  | admin |
+| `drishti.jobs.max-running-per-person` | integer | `2` |  | server | the most runs one person has running at once; more wait in the queue | restart |  | admin |
+| `drishti.jobs.max-queued-per-person` | integer | `10` |  | server | the most runs one person has waiting; one more is refused (ACT-429) | restart |  | expert |
+| `drishti.jobs.max-queued-per-contract` | integer | `20` |  | server | the most runs of one job action waiting; one more is refused (ACT-429) | restart |  | expert |
+| `drishti.jobs.max-timeout` | duration | `6h` |  | server | the site's ceiling of a job's declared timeout: a run still going past it is ended as failed | restart |  | expert |
+
+#### `drishti.uploads`
+
+| Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
+|---|---|---|---|---|---|---|---|---|
+| `drishti.uploads.max-live-mb` | integer | `1024` |  | server | the most one person's files waiting for an action may hold (the site ceiling of one file is drishti.sources.max-file-mb) | restart |  | expert |
+| `drishti.uploads.max-live-handles` | integer | `64` |  | server | the most files one person may have waiting for an action | restart |  | admin |
+| `drishti.uploads.scan.required` | boolean | `false` |  | server | true: every upload is scanned whatever its action says (no scanner installed refuses every upload, ACT-415) | restart |  | admin |
+| `drishti.uploads.scan.time-limit-seconds` | integer | `60` |  | server | how long the scanner may take on one file; longer refuses it (ACT-415) | restart |  | admin |
+
+#### `drishti.notices`
+
+| Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
+|---|---|---|---|---|---|---|---|---|
+| `drishti.notices.max-per-hour` | integer | `60` |  | server | the most notices one module raises to one person in an hour; more are refused (ACT-429) and said once in the log | restart |  | admin |
+
 #### `drishti.sources`
 
 | Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
@@ -3610,6 +3635,7 @@ Sutras' own configuration keys (the server's `drishti.rachana.*`, `drishti.gover
 | `drishti.admin.hidden-bi-file` | string | `<data>/admin/bi-hidden.txt` |  | server | the shipped BI files an administrator disabled (hidden from the catalogue) | restart |  | admin |
 | `drishti.admin.bi-upload-max-bytes` | integer | `1048576` |  | server | the largest BI file Admin, Artifacts accepts | restart |  | expert |
 | `drishti.admin.bi-uploads-dir` | string | `<data>/admin/bi-uploads` |  | server | where a BI file uploaded in Admin is kept (Drishti's own folder: bi/ and tables/; the site's BI folders are never written) | restart |  | admin |
+| `drishti.admin.change.approval` | string | `contract` | `DRISHTI_ADMIN_CHANGE_APPROVAL` | server | contract: the approvals each contract asks for; none: a site with fewer administrators (logged at start-up and in each audit event). The admin routes are not affected | restart |  | admin |
 
 #### `drishti.reports`
 
@@ -3816,6 +3842,7 @@ Sutras' own configuration keys (the server's `drishti.rachana.*`, `drishti.gover
 | `drishti.identity.lockout` | duration | `15m` |  | server | how long a locked account stays locked | restart |  | admin |
 | `drishti.identity.force-password-change-on-create` | boolean | `false` | `DRISHTI_FORCE_PW_CHANGE_ON_CREATE` | server | Nobody is forced to change a password unless configured here (an admin can still tick it per user). (secret) | restart |  | admin |
 | `drishti.identity.force-password-change-on-reset` | boolean | `false` | `DRISHTI_FORCE_PW_CHANGE_ON_RESET` | server | after an administrator resets a password, the user must change it at the next sign-in (secret) | restart |  | admin |
+| `drishti.identity.access-change.approval` | string | `one` | `DRISHTI_ACCESS_CHANGE_APPROVAL` | server | A change of a user's roles or packs, or a module granted to a role, through the published actions needs a second administrator (one); a site with a single administrator may say none (logged at start-up and in each change's audit event). The admin routes are not affected. | restart |  | admin |
 | `drishti.identity.seed-admin` | boolean | `true` | `DRISHTI_SEED_ADMIN` | server | On first start with no users, create a development admin. Change its password at once; the console warns until you do. Turn off (DRISHTI\_SEED\_ADMIN=false) for production. | restart |  | admin |
 | `drishti.identity.seed-username` | string | `drishti-dev-admin` | `DRISHTI_SEED_USERNAME` | server | With DRISHTI\_SEED\_USERNAME / DRISHTI\_SEED\_PASSWORD set (deploy/docker/compose.yaml requires both) it is the first administrator you chose, not the development admin. | restart |  | admin |
 | `drishti.identity.seed-password` | string | `drishti-dev-admin123` | `DRISHTI_SEED_PASSWORD` | server | the first administrator's password; only this built-in default shows the default password warning (secret) | restart |  | admin |
@@ -6300,9 +6327,11 @@ Every environment variable a source names (`${NAME:default}`) or the code reads,
 | `ASK_LLM_API_KEY` | `api-key` (AI) | none | AI | the key is read from the environment only; a literal key is refused and never printed |
 | `DRISHTI_ABOUT_DIR` | pack generators | none | tools | Where the pack generators write the About files |
 | `DRISHTI_ABOUT_PREFETCH` | `ui.about_prefetch` | `true` | console | About this page: fetch the page's explanation once the page is idle, so labels with a glossary entry are underlined before the drawer opens. Costs the server one explain (a re-run of the view, cached for drishti.explain.cache-ttl) per page view; set false on a busy installation and the labels are underlined when the drawer is first opened. |
+| `DRISHTI_ACCESS_CHANGE_APPROVAL` | `drishti.identity.access-change.approval` | `one` | server | A change of a user's roles or packs, or a module granted to a role, through the published actions needs a second administrator (one); a site with a single administrator may say none (logged at start-up and in each change's audit event). The admin routes are not affected. |
 | `DRISHTI_ACCESS_DIR` | `drishti.access.dir` | `<site>/access` | server | licence.yaml (none: the development licence, every module), lenses.yaml, roles.yaml, assignments.yaml; none is needed |
 | `DRISHTI_ACCESS_LOG` | `drishti.access-log.enabled` | `true` | server | record who looked at what (Admin -&gt; Access) |
 | `DRISHTI_ACTIVEMQ_ENABLED` | `drishti.sources.plugins.activemq.enabled` | `false` | server | run the activemq source as itself |
+| `DRISHTI_ADMIN_CHANGE_APPROVAL` | `drishti.admin.change.approval` | `contract` | server | contract: the approvals each contract asks for; none: a site with fewer administrators (logged at start-up and in each audit event). The admin routes are not affected |
 | `DRISHTI_ADMISSION_ENABLED` | `drishti.admission.enabled` | `true` | server | false: nothing waits (Admin -&gt; Health still shows the readings) |
 | `DRISHTI_AEROSPIKE_HOSTS` | aerospike lake file | `localhost:3000` | packs | The aerospike lake file's hosts (config/lakes.examples/aerospike/aerospike.yaml; tables &lt;domain&gt;\_\_&lt;table&gt; sets in its namespace) |
 | `DRISHTI_AEROSPIKE_NAMESPACE` | aerospike lake file | `test` | packs | Its namespace |

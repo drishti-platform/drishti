@@ -321,7 +321,9 @@ CREATE TABLE IF NOT EXISTS drishti_inbox (
     thread_id VARCHAR(30),
     comment_id VARCHAR(30),
     actor VARCHAR(64) NOT NULL,
-    read_at TIMESTAMP
+    read_at TIMESTAMP,
+    notice_kind VARCHAR(130),
+    fields VARCHAR(4096)
 );
 CREATE INDEX IF NOT EXISTS drishti_inbox_user ON drishti_inbox (username, seq);
 

@@ -3136,6 +3136,117 @@ curl -s -X POST $B/genui/actions/var-limit.explain-breach/dry-run -H 'Content-Ty
   -d '{"entity":"VL-LL~LL-0003","input":{"explanation":"A late hedge; flat by noon"}}'
 ```
 
+#### Service actions and published reads
+
+An action may name a **service handler** instead of a form (`handler:`, drishti-api `preview.ActionHandler`): the kernel's user administration
+(`kernel.users.*`) is the first. A handler belongs to one module, and only that module's contract may name it: another module's action naming it
+is not offered. Its inputs are typed in the contract (`text`, `integer`, `number`, `boolean`, `date`, `list`, `record`,
+`secret`, `records`); a request naming anything else is refused. Every call runs one pipeline: the action offered to the caller (the module on
+and theirs, one of its `requires`), the body against the declared inputs, types and limits, the handler's checks as the caller, then for a write
+the **server's words and a single-use confirmation**, the approval policy, the change, one audit event and the one form answer. A `secret` input
+(a password) is never logged, audited, answered, kept in a request or given to a model; a dry run that carries one is refused, and a dry run
+answers `secret: not-checked`. Refusals carry `ACT-` codes (below).
+
+| Method | Path | Notes |
+|---|---|---|
+| `GET` | `/genui/actions` | service actions appear beside form actions with `mode` (`write`, `compute`), `target: service`, `approval`, `four_eyes`, `approve_requires?` and typed `input[{id, type, required, options?, values_from?, min?, max?, max_length?, of?}]`, plus `confirmation` (the route below) |
+| `POST` | `/genui/actions/{id}/confirm` | body `{input: {name: value}, reason?}`: every check as the caller; `200 {action, ok: true, problems[], confirm, summary, token, expires, approval}` (the summary is the server's plain words, never a secret), or `422` with the problems and no token. **Never a token's call** |
+| `POST` | `/genui/actions/{id}` | body `{input, reason?, confirmation: <token>}`: runs the change only with the caller's own token for exactly this request, once, within 5 minutes (`428 ACT-428` without one, `410 ACT-410` when it is unknown, used, expired, another person's or for another request). `202` with `state: done` and the handler's words, or `state: awaiting` and the request's id when the contract (or the site) asks for an approval; `409 ACT-409` when a request of the same module naming the same user already waits (one access change at a time per user); `422 ACT-422` with the problems, nothing changed |
+| `POST` | `/genui/actions/{id}/dry-run` | body `{input}`: the checks, nothing run. A token needs `genui:use` |
+| `GET` | `/genui/reads` | the published reads offered to the caller: `{reads[{table, title, about?, key, live, columns[{name, type, words?, masked?}]}], count}`. **Never a token's call** |
+| `GET` | `/genui/reads/{table}` | one window as the caller: query `start` (0), `size` (1 to 500, default 50), `sort` (`col` or `-col`, comma-separated), `q` (search on the read's search columns), `filter.<column>` (equality; comma-separated values mean "any of"). `{table, key, columns[], rows[], start, size, total, version}`. Anything not declared is `400 ACT-400`; a read not offered is `404 ACT-404`. **Never a token's call** |
+
+A request that waits is an entry of the write-back change store and an item of kind `action` in the Approvals queue: its approver holds one of the
+action's `approve-requires` (default: its `requires`) and is **never** the requester nor a person the request changes (`ACT-412`, whatever the
+write-back policy says). Deciding (`POST /approvals/action/...`) is **never a token's call**. At the decision the request is checked again with
+the requester's rights as they are then (read fresh, not from a cache), and one that no longer holds is closed (`ACT-409`). When the last approval
+is given but the service then refuses or fails, the approver gets `409 ACT-409` with the service's words and the request keeps them
+(`approved, not applied: ...`). A code panel's bridge runs no service write (`BR-403`: a service action is confirmed on the page); a service
+`compute` may run there. A module's `reads:` is refused when the module loads: only the kernel publishes reads in this release.
+
+The kernel's contracts (all `requires: [admin]`):
+
+| Contract | Kind | Notes |
+|---|---|---|
+| `kernel.users` | read | `username, displayName, email, desk, roles, packs, enabled, locked, mustChangePassword, lastLoginAt, stale, staleWhy, reviewedAt, reviewedBy, self`; search on name, display name and email. `stale`: no sign-in for 90 days (or never), or disabled while holding a role or a pack. `reviewedAt`, `reviewedBy` come from the newest `identity.access.confirmed` audit event (neither sorted nor filtered) |
+| `kernel.roles` | read | `name, users` |
+| `kernel.role-requests` | read | waiting access changes, one row per user: `key, request, action, username, from, to, by, at` |
+| `kernel.users.create` | write, no approval | `username, display_name?, email?, desk?, enabled?, password (secret), must_change_password?`; a new user has **no roles and no packs** |
+| `kernel.users.update-profile` | write, no approval | `username, display_name?, email?, desk?` |
+| `kernel.users.set-roles` | write, **one approval** | `username, roles`; not your own `admin`; never the last enabled administrator |
+| `kernel.users.set-packs` | write, **one approval** | `username, packs` (installed packs; grants and removals alike) |
+| `kernel.users.set-roles-many` | write, **one approval** | `changes` (1 to 200 records `{username, roles}`): one confirmation and one approval; one atomic write of the user store, all or nothing. Every user named is a subject: none of them approves it, and none may be named by another waiting request. Not offered to code panels |
+| `kernel.users.set-enabled` | write, no approval | `username, enabled`; not yourself; never the last enabled administrator; disabling signs the user out |
+| `kernel.users.reset-password` | write, no approval | `username, password (secret)`; signs the user out everywhere |
+| `kernel.users.delete` | write, no approval | `username`; not yourself; never the last enabled administrator |
+| `kernel.users.confirm-access` | write, no approval | `username`: one audit event `identity.access.confirmed` naming the roles and packs seen; nothing else changes |
+
+The kernel's administration contracts beyond users (each read answers what its admin route answers to the same person; each action changes
+through the route's own method, with the route's audit line; the routes are unchanged):
+
+| Contract | Kind | Notes |
+|---|---|---|
+| `loads.history`, `loads.expectations` | read, live | every loaded pack's loads (`id, pack, kind, businessDate, status, rows, rejected, source, receivedAt, receivedBy, durationMs, done, summary`; no counts for a reader limited on the kind) and today's expected kinds with their state |
+| `loads.file` | upload | `.jsonl`, `.gz`, `.zip` (JSON Lines or an archive of them), at most 2 GB (and the site's ceiling), kept 24 h; an archive is held to the loaders' caps |
+| `loads.preview` | compute | `name` and the `.ready` fields (`table, pack, kind, connector, lake, business_date, mode, new_table, key, hold`): output `{text, errors}`; nothing changes |
+| `loads.push` | job, changes | `file` (from `loads.file`) and the same fields plus `ack_replace`: the file onto the ready desk, checked, pushed with its `.ready` (the route's push, audited `dataload.push`); output `{file, rows, marker, node}`. Only on the server that runs the data inbox |
+| `loads.run` | job, changes | as `loads.push`, then a load cycle started (the route's Load now; none while one still loads); output `{file, rows, started, skipped?}` |
+| `kernel.tokens` | read (anyone) | one's own tokens; an administrator's every token; never a token's text |
+| `kernel.tokens.issue` | write, no approval (anyone), `once` | `name, days?, scopes?` for oneself, by the rules of `POST /me/tokens`; the confirmed submit answer carries the token's text once as `once: {label, value}` (see below) |
+| `kernel.tokens.revoke` | write, no approval (anyone) | `id`: one's own token, or any for an administrator |
+| `kernel.modules`, `kernel.packs` | read | the modules with their switch and state; the packs as `GET /admin/packs` lists them |
+| `kernel.modules.set-enabled` | write, **one approval** | `module, enabled, reason`: the cluster's switch ledger; never the core |
+| `kernel.modules.set-access` | write, **one approval** (an access change) | `module, role` (or `*`), `granted, reason` |
+| `kernel.packs.set-enabled` | write, **one approval** | `pack, enabled` |
+| `kernel.caches`, `kernel.memory` | read | the caches of this server; its memory figures |
+| `kernel.caches.clear` | write, no approval | `cache` (or `all`), `date?`, `everywhere?` (every live member too) |
+| `kernel.caches.warm` | job | `target, date, variant?`: a hot target built now |
+| `kernel.health`, `kernel.members` | read, live | the server's verdict and each connector, pack, engine and module; the cluster's member table |
+| `kernel.members.set-drained` | write, **one approval** | `drained`: this server (the one that answers) |
+| `kernel.members.remove` | write, **two approvals** | `node`: out of the member table; never this server |
+| `kernel.audit` | read | the newest 1000 events, or those about the filtered `subject` |
+| `kernel.sessions`, `kernel.sessions.end` | read, live; write, no approval | the standing sessions by a short reference (never an id); `username`: every session of the user ended on every node, never one's own |
+
+A site with fewer administrators may lower the module, pack and member approvals with `drishti.admin.change.approval: none`; granting a
+module to a role is an access change and is lowered only by `drishti.identity.access-change.approval: none`, as roles and packs (each said at
+start-up and in each such change's audit event).
+
+**A value shown once.** A contract that declares `once: <label>` (only a write with a `handler`, `approval: none` and no `records` input;
+anything else is refused at load) makes a secret the person sees one time, such as a new API token's text. `describe` answers `once: true`.
+The value travels only in the body of the confirmed submit answer, as the top-level member `once: {label, value}` beside `answer` and
+`changes`; never in a dry run, a confirmation, a refusal, a job, a compute, an approval decision, a read, a log line or the audit (which says
+`shown-once`). The server keeps nothing: a lost answer (a dropped connection, a retry; a second submit is `ACT-410`) means the value was never
+seen, and the person revokes that token and makes another. A handler or site policy that would make such an action wait for approval refuses
+it (`ACT-503`) before it runs. Every answer of `POST /genui/actions/{id}/confirm` and `POST /genui/actions/{id}` carries
+`Cache-Control: no-store` and `Pragma: no-cache`. The console forwards both as the person at `POST /api/genui/actions/{id}/confirm` and
+`POST /api/genui/actions/{id}`, with the same headers, the server's status and words, and no second try. The console's host script takes
+`once` out of the answer before the page sees it. It shows the value in its own dialog: the label, the value in a read-only field, Copy, and
+"Copy it now: you won't see it again." Close, Escape or leaving the page clears the value and removes the dialog. Nothing is logged or
+stored, and a page never reads the value. Input names of action contracts are snake_case (`^[a-z][a-z0-9_]{0,31}$`). A Java module raises its declared notices through its own `preview.Notices` (a bean of its context,
+bound to it).
+
+A site with a single administrator may lower the approval of role and pack changes with `drishti.identity.access-change.approval: none`; the
+start-up log says so and each such change's audit event names the setting; no contract can ask for less than one. The admin routes
+(`/admin/users...`) stay as they are and call the same service, so both doors leave the same state. **Four eyes binds the action door only**:
+`/api/v1/admin/users` still changes roles and packs with one administrator, and an administrator who resets a colleague's password can sign in
+as them; both are in the audit trail.
+
+| Code | Meaning |
+|---|---|
+| `ACT-400` | the request names something the action or read does not take |
+| `ACT-403` | you may watch this run but not cancel it (only its starter, an administrator or the contract's `cancel` roles may); a module raising another module's notice kind |
+| `ACT-404` | no such action, read, request or run (also: not offered to you) |
+| `ACT-409` | a request naming this user already waits; a request no longer holds; it was approved but not applied; or the run has ended |
+| `ACT-410` | no such confirmation (unknown, used, expired, another person's, another request) |
+| `ACT-412` | the approver cannot be the requester nor a person the request changes |
+| `ACT-413` | a file over the upload's or the site's size, over the person's space, or an archive past the loaders' caps (`lake.archive.*`) |
+| `ACT-415` | a file type not accepted (by its ending or its content), an empty or unreadable file, an archive entry named as a path out of it, or a scan needed and refused or not available |
+| `ACT-422` | an input's type or limit, or a check of the service |
+| `ACT-423` | this file is not yours, not for this action, already used, or no longer kept |
+| `ACT-428` | this action must be confirmed by a person |
+| `ACT-429` | too many: runs waiting or running for one person or one job, files kept for one person, or notices from one module to one person in an hour |
+| `ACT-503` | the action's module or handler is not available, or an action that shows a value once would have to wait for approval |
+
 #### Applications: promotion, drive and test
 
 An approved application (the application routes are in [GENUI_GUIDE.md section 13](GENUI_GUIDE.md#13-applications-a-folder-of-pages-versions-review))

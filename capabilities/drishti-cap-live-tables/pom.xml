@@ -37,6 +37,7 @@
     <dependency><groupId>com.ash.drishtiplatform.math</groupId><artifactId>math-frame</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-engine</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-identity</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-jobs</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-net</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-packs</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-rachana</artifactId></dependency>

@@ -119,7 +119,8 @@ public class RunsConfiguration {
     RunSources runSources(RunService runs, ModelCatalog catalog, MqService mq, SqlService sql, com.ash.drishtiplatform.framework.server.analytics.host.runs.RunQuestionSource reports, com.ash.drishtiplatform.framework.server.items.ItemService bi,
             ObjectProvider<BiNotifier> notifier,
             ObjectProvider<Principals> principals, ObjectProvider<com.ash.drishtiplatform.framework.server.analytics.items.DatasetController> datasets,
-            ObjectProvider<com.ash.drishtiplatform.framework.identity.AuditLog> audit) {
+            ObjectProvider<com.ash.drishtiplatform.framework.identity.AuditLog> audit,
+            ObjectProvider<com.ash.drishtiplatform.framework.jobs.JobService> jobs) {
         datasets.ifAvailable(c -> c.runs(runs::engineStats));               // GET /api/v1/bi/engine reports runs
         RunSources sources = new RunSources(runs, catalog, mq, sql, reports);
         BiNotifier n = notifier.getIfAvailable();
@@ -138,7 +139,7 @@ public class RunsConfiguration {
                     "message", "rollup " + rollup.get("name") + " suggested by repeated heavy runs (BI runs 8.3a)"));
             return id;
         });
-        runs.startSweeper();
+        runs.startSweeper(jobs.getIfAvailable());
         try {
             runs.recover();
         } catch (RuntimeException ex) {
@@ -151,7 +152,8 @@ public class RunsConfiguration {
     @Bean(destroyMethod = "close")
     RunSchedules runSchedules(RunService runs, RunSources sources, ObjectProvider<HikariDataSource> identity, ObjectProvider<Principals> principals,
             ObjectProvider<com.ash.drishtiplatform.framework.engine.time.BusinessDates> dates, Environment env,
-            ObjectProvider<com.ash.drishtiplatform.framework.identity.content.ContentStore> contentStore) {
+            ObjectProvider<com.ash.drishtiplatform.framework.identity.content.ContentStore> contentStore,
+            ObjectProvider<com.ash.drishtiplatform.framework.jobs.JobService> jobs) {
         HikariDataSource ds = identity.getIfAvailable();
         com.ash.drishtiplatform.framework.identity.content.ContentStore content = content(env, contentStore);
         Principals who = principals.getIfAvailable();
@@ -159,7 +161,7 @@ public class RunsConfiguration {
         RunSchedules s = new RunSchedules(runs, content != null ? new ContentRunRecords.Schedules(content) : ds == null ? new RunSchedules.Memory() : new RunSchedules.Jdbc(ds),
                 r -> who == null ? Optional.empty() : sources.replay(r, who.of(r.runner())), d == null ? null : d.zone(),
                 d == null ? com.ash.drishtiplatform.rachana.el.BusinessCalendar.of("WEEKENDS") : d.calendar(), Clock.systemUTC());
-        s.start(java.time.Duration.ofSeconds(30));
+        s.start(jobs.getIfAvailable(), java.time.Duration.ofSeconds(30));
         return s;
     }
 

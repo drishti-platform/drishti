@@ -34,7 +34,6 @@ import com.ash.drishtiplatform.framework.engine.time.BusinessDates;
 import com.ash.drishtiplatform.framework.identity.AuditLog;
 import com.ash.drishtiplatform.framework.server.model.dataset.Dataset;
 import com.ash.drishtiplatform.framework.server.model.dataset.DatasetParser;
-import com.ash.drishtiplatform.framework.server.model.dataset.RefreshSpec;
 import com.ash.drishtiplatform.tools.concurrent.RetryPolicy;
 import java.nio.file.Path;
 import java.time.Clock;
@@ -145,10 +144,30 @@ class DatasetRefresherTest {
         clock = new TestClock(java.time.ZonedDateTime.of(2026, 10, 9, 5, 0, 0, 0, NY).toInstant());      // Friday 9 October 2026, 05:00 in New York
     }
 
+    com.ash.drishtiplatform.framework.jobs.JobService jobs;
+    com.ash.drishtiplatform.framework.jobs.run.RunExecutor executor;
+
+    /** The node's scheduler on the real clock, made once a test. */
+    com.ash.drishtiplatform.framework.jobs.JobService jobs() {
+        if (jobs == null) {
+            executor = new com.ash.drishtiplatform.framework.jobs.run.RunExecutor(new com.ash.drishtiplatform.framework.jobs.run.RunJournal(store.resolve("jobs"),
+                    "n1", Clock.systemUTC(), Duration.ofDays(7)), com.ash.drishtiplatform.framework.jobs.run.JobSettings.DEFAULTS, Clock.systemUTC()).recover();
+            jobs = new com.ash.drishtiplatform.framework.jobs.JobService(new com.ash.drishtiplatform.framework.jobs.JobService.Ports(() -> "n1", job -> true,
+                    com.ash.drishtiplatform.framework.jobs.JobService.PauseLedger.inMemory(Clock.systemUTC()), (a, j, b, n, r) -> { }, null,
+                    d -> java.util.Optional.empty()), executor, null, Clock.systemUTC()).start();
+        }
+        return jobs;
+    }
+
     @AfterEach
     void tearDown() {
         if (refresher != null) {
             refresher.close();
+        }
+        if (jobs != null) {
+            assertThat(jobs.list()).as("the look goes with the refresher").isEmpty();
+            jobs.close();
+            executor.close();
         }
         service.close();
     }
@@ -187,7 +206,8 @@ class DatasetRefresherTest {
                 return List.of();
             }
         };
-        refresher = new DatasetRefresher(service, () -> List.of(ds), props, retry, dates, clock, audit, false, stateFile);
+        refresher = new DatasetRefresher(service, () -> List.of(ds), props, retry, dates, clock, audit, stateFile);
+        refresher.scheduleOn(jobs());       // the after-load wait runs on the scheduler's timer (real time); the tests drive the look by hand
     }
 
     @SuppressWarnings("unchecked")
@@ -359,6 +379,29 @@ class DatasetRefresherTest {
         assertThat(dataset().get("status")).isEqualTo("ok");
     }
 
+    /** The BI store's retention is a job of the node's scheduler on each node, a second after the start; it goes with the query service. */
+    @Test
+    void theStoreRetentionIsAJobOfTheNodesScheduler() throws Exception {
+        java.time.Instant before = java.time.Instant.now();
+        service.scheduleTrim(jobs());
+        assertThat(jobs.next(QueryService.TRIM_JOB)).hasValueSatisfying(n -> assertThat(n).isBetween(before, before.plusSeconds(5)));
+        for (int i = 0; i < 100 && !"done".equals(jobs.show(QueryService.TRIM_JOB).lastState()); i++) {
+            Thread.sleep(50);
+        }
+        assertThat(jobs.show(QueryService.TRIM_JOB).lastState()).as("it ran a second after the start").isEqualTo("done");
+        service.close();
+        assertThat(jobs.list()).isEmpty();
+    }
+
+    @Test
+    void theLookIsAJobOfTheNodesSchedulerOnEachNodeEveryTick() {
+        start("daily 06:00", new BiRefreshProperties(null, null, null, null, null));
+        assertThat(jobs.list()).extracting(com.ash.drishtiplatform.api.kernel.preview.JobView::id).containsExactly(DatasetRefresher.JOB);
+        var d = DatasetRefresher.definition(new BiRefreshProperties(null, null, null, null, null));
+        assertThat(d.where()).isEqualTo(com.ash.drishtiplatform.api.kernel.preview.JobDefinition.Where.EVERY_NODE);
+        assertThat(d.when().every()).isEqualTo(new BiRefreshProperties(null, null, null, null, null).tick());
+    }
+
     @Test
     void afterLoadRunsWhenTheLoadOfAKindTheDatasetReadsArrivesAndNotForOthers() throws Exception {
         start("after-load", new BiRefreshProperties(null, null, null, Duration.ofMillis(10), null));
@@ -379,9 +422,9 @@ class DatasetRefresherTest {
 
     @Test
     void theScheduleVocabularyIsTheSubscriptionsAndABadOneIsAProblemAtValidation() {
-        assertThat(RefreshSpec.normalise("0 */15 * * *")).isEqualTo("cron 0 0 */15 * * *");
-        assertThat(RefreshSpec.normalise("daily at 06:00")).isEqualTo("daily 06:00");
-        assertThat(RefreshSpec.normalise("business days at 07:30")).isEqualTo("business-days 07:30");
+        assertThat(com.ash.drishtiplatform.framework.jobs.schedule.Schedules.normaliseRefresh("0 */15 * * *")).isEqualTo("cron 0 0 */15 * * *");
+        assertThat(com.ash.drishtiplatform.framework.jobs.schedule.Schedules.normaliseRefresh("daily at 06:00")).isEqualTo("daily 06:00");
+        assertThat(com.ash.drishtiplatform.framework.jobs.schedule.Schedules.normaliseRefresh("business days at 07:30")).isEqualTo("business-days 07:30");
         for (String ok : List.of("hourly", "weekly mon 07:00", "monthly last 18:00 business", "after-load trade", "weekdays 18:30")) {
             assertThat(Tables.dataset(table(ok)).problems()).as(ok).noneMatch(DatasetParser.Problem::error);
         }

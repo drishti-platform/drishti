@@ -117,22 +117,6 @@ public class GenUiServiceConfiguration {
     }
 
     /**
-     * The run layer of the job mode: the journal under {@code <data>/jobs/journal} (one file per node and month), the settings
-     * {@code drishti.jobs.*} ({@link com.ash.drishtiplatform.framework.server.jobs.run.JobSettings}); started with the server, its open runs of
-     * a previous life of this node ended as failed ("the node stopped").
-     */
-    @Bean(destroyMethod = "close")
-    com.ash.drishtiplatform.framework.server.jobs.run.RunExecutor genUiRunExecutor(org.springframework.core.env.Environment env,
-            ObjectProvider<com.ash.drishtiplatform.framework.server.net.RunCluster> cluster) {
-        var settings = com.ash.drishtiplatform.framework.server.jobs.run.JobSettings.of(env::getProperty);
-        var c = cluster.getIfAvailable();
-        String node = c != null && c.on() ? c.self() : "local";
-        java.nio.file.Path root = java.nio.file.Path.of(com.ash.drishtiplatform.framework.packs.PackPaths.dataDir(env), "jobs", "journal");
-        var journal = new com.ash.drishtiplatform.framework.server.jobs.run.RunJournal(root, node, java.time.Clock.systemUTC(), settings.keep());
-        return new com.ash.drishtiplatform.framework.server.jobs.run.RunExecutor(journal, settings, java.time.Clock.systemUTC()).start();
-    }
-
-    /**
      * The contract-upload area: in the upload space, apart from the personal files, with its own quota per person
      * ({@code drishti.uploads.max-live-mb}, default 1024; {@code drishti.uploads.max-live-handles}, default 64) and the site's scan hook (a bean of
      * {@link com.ash.drishtiplatform.api.kernel.preview.UploadScan}; at most one).
@@ -178,7 +162,7 @@ public class GenUiServiceConfiguration {
     }
 
     @Bean
-    GenUiJobs genUiJobs(com.ash.drishtiplatform.framework.server.jobs.run.RunExecutor executor, GenUiServiceActions services, GenUiUploads uploads,
+    GenUiJobs genUiJobs(com.ash.drishtiplatform.framework.jobs.run.RunExecutor executor, GenUiServiceActions services, GenUiUploads uploads,
             GenUiActions actions, org.springframework.core.env.Environment env, ObjectProvider<com.ash.drishtiplatform.framework.server.net.RunCluster> cluster,
             GenUiConfirmations confirmations, GenUiAudit audit, Principals principals, Entitlements entitlements) {
         boolean shared = env.getProperty("drishti.sources.personal-shared", Boolean.class, false);

@@ -24,6 +24,7 @@ import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.rachana.el.BusinessCalendar;
 import java.nio.file.Path;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
@@ -92,6 +93,42 @@ class RunSchedulesTest {
         Run r = Run.planned("r-java-1-01JA0000000000000000000001", "ann", "ann", "mq", "{\"type\":\"mq\",\"model\":\"trading\"}", "k", "sig-ann",
                 Tier.AD_HOC_HEAVY, "local", "{}", "java-1", now.get());
         return r.moveTo(RunState.RUNNING, null, null, now.get()).moveTo(RunState.DONE, null, null, now.get());
+    }
+
+    /** The look is a job of the node's scheduler, every 30 s on each node (the store's claim picks the one that fires); it goes with the service. */
+    @Test
+    void theLookIsAJobOfTheNodesScheduler() throws Exception {
+        Clock fixed = Clock.fixed(Instant.parse("2027-02-01T12:00:00Z"), ZoneOffset.UTC);
+        var executor = new com.ash.drishtiplatform.framework.jobs.run.RunExecutor(new com.ash.drishtiplatform.framework.jobs.run.RunJournal(data.resolve("jobs"),
+                "n1", fixed, Duration.ofDays(7)), com.ash.drishtiplatform.framework.jobs.run.JobSettings.DEFAULTS, fixed).recover();
+        var jobs = new com.ash.drishtiplatform.framework.jobs.JobService(new com.ash.drishtiplatform.framework.jobs.JobService.Ports(() -> "n1", job -> false,
+                com.ash.drishtiplatform.framework.jobs.JobService.PauseLedger.inMemory(fixed), (a, j, b, n, r) -> { }, null, d -> Optional.empty()), executor,
+                null, fixed).startWithoutThread();
+        try {
+            schedules.start(jobs, Duration.ofSeconds(30));
+            assertThat(jobs.next(RunSchedules.JOB)).contains(Instant.parse("2027-02-01T12:00:30Z"));
+            assertThat(RunSchedules.definition(Duration.ofSeconds(30)).where()).isEqualTo(com.ash.drishtiplatform.api.kernel.preview.JobDefinition.Where.EVERY_NODE);
+            schedules.close();
+            assertThat(jobs.list()).isEmpty();
+        } finally {
+            jobs.close();
+            executor.close();
+        }
+    }
+
+    /** The result store's sweep is a job of the node's scheduler on each node: at once at the start, then every retention.sweep. */
+    @Test
+    void theResultSweepIsAJobAtTheStartThenEverySweep() throws Exception {
+        Instant start = Instant.parse("2027-02-01T12:00:00Z");
+        try (com.ash.drishtiplatform.framework.server.TestJobs t = new com.ash.drishtiplatform.framework.server.TestJobs(data.resolve("sweep-jobs"), start)) {
+            runs.startSweeper(t.jobs);
+            assertThat(t.jobs.next(RunService.SWEEP_JOB)).contains(start);
+            t.runDueAt(start);
+            assertThat(t.states(RunService.SWEEP_JOB)).containsExactly("done");
+            assertThat(t.jobs.next(RunService.SWEEP_JOB)).contains(start.plus(RunsProperties.defaults(data).retention().sweep()));
+            runs.close();
+            assertThat(t.jobs.list()).isEmpty();
+        }
     }
 
     @Test

@@ -327,12 +327,18 @@ drishti:
       settle-seconds: 5              # after the drain, how long until no peer forwards work here (the flag reaches every peer by gossip)
       on-stop: ${DRISHTI_DRAIN_ON_STOP:true}   # the server drains itself when stopped (SIGTERM: a service stop, docker stop, Ctrl+C), then shuts down gracefully
       on-stop-wait-seconds: ${DRISHTI_DRAIN_WAIT:90}   # how long that drain waits for safeToStop before the stop goes on anyway
-  jobs:                              # the runs of job actions (GenUI job mode): kept in a journal under <data>/jobs/journal, one file per node
+  jobs:                              # Drishti Jobs: the runs of job actions (GenUI job mode) and of scheduled jobs, kept in a journal under <data>/jobs/journal, one file per node
     keep: 7d                         # how long an ended run is kept and listed
     max-running-per-person: 2        # the most runs one person has running at once; more wait in the queue
     max-queued-per-person: 10        # the most runs one person has waiting; one more is refused (ACT-429)
     max-queued-per-contract: 20      # the most runs of one job action waiting; one more is refused (ACT-429)
     max-timeout: 6h                  # the site's ceiling of a job's declared timeout: a run still going past it is ended as failed
+    budget:                          # how many scheduled jobs of each class run at once on this node (light jobs have no limit)
+      io: 4                          # jobs that mostly read or write files and tables
+      heavy: 1                       # jobs that take much memory or every core (a large refill, a pre-warm)
+      worker: 2                      # jobs that hand their work to an engine or a worker process
+    max-waiting: 1000                # the most fires that wait for a free slot; one more is journalled refused and runs at its next fire
+    catch-up-stagger: 5s             # at start, the spacing of the catch-up runs of jobs that missed a fire while the node was down
   uploads:                           # files sent to an upload action (GenUI upload mode): kept apart from the personal files, swept after the action's keep
     max-live-mb: 1024                # the most one person's files waiting for an action may hold (the site ceiling of one file is drishti.sources.max-file-mb)
     max-live-handles: 64             # the most files one person may have waiting for an action

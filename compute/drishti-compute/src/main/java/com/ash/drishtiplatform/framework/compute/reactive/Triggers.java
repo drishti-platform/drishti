@@ -21,7 +21,6 @@ import com.ash.drishtiplatform.api.AsOf;
 import com.ash.drishtiplatform.api.compute.ComputeEvent;
 import java.time.Clock;
 import java.time.Duration;
-import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -54,6 +53,8 @@ final class Triggers implements AutoCloseable {
     private final ScheduledExecutorService scheduler;
     private final Clock clock;
     private final List<ScheduledFuture<?>> timers = new ArrayList<>();
+    /** The schedule triggers as the host's scheduler holds them. */
+    private final List<AutoCloseable> schedules = new ArrayList<>();
     private final Map<String, String> versions = new ConcurrentHashMap<>();
     private final Map<String, Set<String>> liveBases = new ConcurrentHashMap<>();
     private final Map<String, AutoCloseable> liveSubs = new ConcurrentHashMap<>();
@@ -68,9 +69,10 @@ final class Triggers implements AutoCloseable {
     }
 
     void start() {
+        int index = 0;
         for (ReactiveSpec.TriggerSpec t : spec.triggers()) {
             if ("schedule".equals(t.on())) {
-                next(t, clock.instant());
+                schedule(t, ++index);
             }
         }
         if (spec.triggers().stream().anyMatch(t -> "data-version".equals(t.on())) && scheduler != null) {
@@ -79,28 +81,38 @@ final class Triggers implements AutoCloseable {
         }
     }
 
-    private void next(ReactiveSpec.TriggerSpec t, Instant after) {
-        if (closed || scheduler == null) {
+    /**
+     * A schedule trigger, handed to the host's scheduler: each fire ticks the connector with its instant. {@code every} runs from fire to
+     * fire; a cron line is read in the trigger's zone, UTC when it names none.
+     */
+    private void schedule(ReactiveSpec.TriggerSpec t, int index) {
+        if (closed) {
             return;
         }
-        Instant at;
-        if (t.every() != null) {
-            at = after.plus(t.every());
-        } else {
-            Optional<Instant> n = connector.host().nextCron(t.cron(), t.zone(), after);
-            if (n.isEmpty()) {
-                LOG.warn("reactive: {}: the schedule '{}' ({}) never fires on this server", connector.name(), t.cron(), t.zone());
-                return;
-            }
-            at = n.get();
+        java.time.ZoneId zone;
+        try {
+            zone = java.time.ZoneId.of(t.zone() == null ? "UTC" : t.zone());
+        } catch (java.time.DateTimeException e) {
+            LOG.warn("reactive: {}: the schedule '{}' ({}) never fires on this server", connector.name(), t.cron(), t.zone());
+            return;
         }
-        long delay = Math.max(0, Duration.between(clock.instant(), at).toMillis());
-        synchronized (timers) {
-            timers.add(scheduler.schedule(() -> {
-                connector.tick(new ComputeEvent("schedule/" + connector.name() + "/" + at, ComputeEvent.SCHEDULE, "", "", null, Map.of(), at, "",
-                        List.of(), Map.of("tick", at.toString())));
-                next(t, at);
-            }, delay, TimeUnit.MILLISECONDS));
+        AutoCloseable handle = connector.host().schedule(connector.name(), index, t.every() == null ? t.cron() : null, zone, t.every(),
+                at -> connector.tick(new ComputeEvent("schedule/" + connector.name() + "/" + at, ComputeEvent.SCHEDULE, "", "", null, Map.of(), at, "",
+                        List.of(), Map.of("tick", at.toString()))));
+        synchronized (schedules) {
+            if (closed) {
+                closeQuietly(handle);
+            } else {
+                schedules.add(handle);
+            }
+        }
+    }
+
+    private static void closeQuietly(AutoCloseable c) {
+        try {
+            c.close();
+        } catch (Exception e) {
+            LOG.debug("closing a schedule: {}", e.toString());
         }
     }
 
@@ -203,6 +215,10 @@ final class Triggers implements AutoCloseable {
         synchronized (timers) {
             timers.forEach(t -> t.cancel(false));
             timers.clear();
+        }
+        synchronized (schedules) {
+            schedules.forEach(Triggers::closeQuietly);
+            schedules.clear();
         }
         liveSubs.values().forEach(s -> {
             try {

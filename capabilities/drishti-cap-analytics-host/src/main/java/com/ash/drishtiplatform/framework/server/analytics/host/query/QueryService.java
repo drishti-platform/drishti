@@ -99,11 +99,19 @@ public final class QueryService implements AutoCloseable {
         return admission;
     }
     private final Executor background = Executors.newVirtualThreadPerTaskExecutor();
-    private static final java.util.concurrent.ScheduledExecutorService RETENTION = Executors.newSingleThreadScheduledExecutor(r -> {
-        Thread t = new Thread(r, "drishti-bi-retention");
-        t.setDaemon(true);
-        return t;
-    });
+    /** The store's retention job (Drishti Jobs). */
+    public static final String TRIM_JOB = "host/bi-store-trim";
+    private volatile AutoCloseable trimJob;
+
+    /**
+     * Registers the store's retention on the node's scheduler, on each node: a second after the start, then ten minutes after the end of each
+     * run. It never fails a run ({@link #trimStore} says a problem in the log).
+     */
+    public void scheduleTrim(com.ash.drishtiplatform.framework.jobs.JobService jobs) {
+        if (jobs != null) {
+            trimJob = jobs.everyOnEachNode(TRIM_JOB, "BI store: retention", java.time.Duration.ofMinutes(10), java.time.Duration.ofSeconds(1), this::trimStore);
+        }
+    }
 
     /** Applies the layers' retention ({@code store-max-dates}, {@code store-max-gb}); never throws. */
     public Layers.Trimmed trimStore() {
@@ -130,17 +138,6 @@ public final class QueryService implements AutoCloseable {
         this.liveTables = new LiveTables(engine, sources, liveProps, clock, bus);
         this.layers = new Layers(engine, sources, props, clock);
         this.layers.clearIfLakeRebuilt();                       // a lake rebuilt while the server was down (lake demo's stamp)
-        // the store's retention (2.9.7): at start, then every ten minutes, on one daemon thread
-        java.lang.ref.WeakReference<QueryService> me = new java.lang.ref.WeakReference<>(this);   // a service dropped (tests) is not kept alive
-        java.util.concurrent.ScheduledFuture<?>[] task = new java.util.concurrent.ScheduledFuture<?>[1];
-        task[0] = RETENTION.scheduleWithFixedDelay(() -> {
-            QueryService q = me.get();
-            if (q == null) {
-                task[0].cancel(false);
-            } else {
-                q.trimStore();
-            }
-        }, 1, 600, java.util.concurrent.TimeUnit.SECONDS);
         this.admission = new Admission(props.maxConcurrent(), props.maxConcurrentPerUser(), ExecProperties.defaults().perModelShare());
         // one budget in bytes; every entry weighs at least budget / entries, so the entry count is bounded too
         long budget = Math.max(1, props.cacheMaxBytes());
@@ -1231,6 +1228,14 @@ public final class QueryService implements AutoCloseable {
 
     @Override
     public void close() {
+        AutoCloseable t = trimJob;
+        if (t != null) {
+            try {
+                t.close();
+            } catch (Exception e) {
+                LOG.debug("BI store retention job: {}", e.toString());
+            }
+        }
         liveTables.close();
         bus.close();
         engine.close();

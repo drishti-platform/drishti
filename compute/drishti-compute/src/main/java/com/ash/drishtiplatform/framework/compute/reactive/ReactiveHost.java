@@ -58,8 +58,16 @@ public interface ReactiveHost {
     /** Records an audit entry. */
     void audit(String actor, String action, String subject, String detail);
 
-    /** The next instant a cron expression (six fields, seconds first) fires after {@code after}, in {@code zone}. */
-    Optional<Instant> nextCron(String cron, String zone, Instant after);
+    /**
+     * Fires {@code fire} with each fire instant of one schedule trigger of a connector until the handle is closed: {@code every} from fire to
+     * fire (the first one period from now), or a cron line (six fields, seconds first) read in {@code zone}. {@code index} is the trigger's
+     * place among the connector's schedule triggers (1, 2, ...). The server: a Drishti Jobs job on every node that runs the connector. The
+     * default never fires (a host with no scheduler).
+     */
+    default AutoCloseable schedule(String connector, int index, String cron, java.time.ZoneId zone, java.time.Duration every,
+            java.util.function.Consumer<Instant> fire) {
+        return () -> { };
+    }
 
     /**
      * Follows one entity of a live kind (a Kafka-fed trade): {@code onChange} receives each new generation until the handle is closed.
@@ -108,11 +116,6 @@ public interface ReactiveHost {
 
         @Override
         public void audit(String actor, String action, String subject, String detail) {
-        }
-
-        @Override
-        public Optional<Instant> nextCron(String cron, String zone, Instant after) {
-            return Optional.empty();
         }
     };
 }

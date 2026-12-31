@@ -31,9 +31,6 @@ import com.ash.drishtiplatform.framework.server.security.PackAccess;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
@@ -97,31 +94,42 @@ public class ArtifactConfiguration {
 
     /** Prunes the archive once a day (and a minute after start): archives older than the retention are deleted for good. */
     @Bean(destroyMethod = "close")
-    public ArtifactPruner artifactPruner(ArtifactService service, ConfigurableEnvironment env) {
+    public ArtifactPruner artifactPruner(ArtifactService service, ConfigurableEnvironment env,
+            org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.jobs.JobService> jobs) {
         Duration every = env.getProperty("drishti.admin.uninstalled-prune-interval", Duration.class, Duration.ofDays(1));
-        return new ArtifactPruner(service, every);
+        return new ArtifactPruner(service, every, jobs.getIfAvailable());
     }
 
-    /** The daily pruning of the archive. */
+    /**
+     * The daily pruning of the archive: the job {@value #JOB} of the node's scheduler, on each node, a minute after the start and then every
+     * {@code drishti.admin.uninstalled-prune-interval} (at least a minute) after the end of each run; none when the interval is zero.
+     */
     public static final class ArtifactPruner implements AutoCloseable {
 
-        private final ScheduledExecutorService timer = Executors.newSingleThreadScheduledExecutor(Thread.ofVirtual().name("drishti-artifact-prune").factory());
+        /** The prune's job (Drishti Jobs). */
+        public static final String JOB = "host/artifact-prune";
+        private final AutoCloseable job;
 
-        ArtifactPruner(ArtifactService service, Duration every) {
-            if (!every.isZero() && !every.isNegative()) {
-                timer.scheduleWithFixedDelay(() -> {
-                    try {
-                        service.prune();
-                    } catch (RuntimeException e) {
-                        LOG.warn("pruning the uninstalled archive failed: {}", e.getMessage());
-                    }
-                }, 60, Math.max(60, every.toSeconds()), TimeUnit.SECONDS);
+        ArtifactPruner(ArtifactService service, Duration every, com.ash.drishtiplatform.framework.jobs.JobService jobs) {
+            if (jobs == null || every.isZero() || every.isNegative()) {
+                job = null;
+                return;
             }
+            job = jobs.everyOnEachNode(JOB, "Uninstalled archive: prune", Duration.ofSeconds(Math.max(60, every.toSeconds())), Duration.ofSeconds(60), () -> {
+                try {
+                    service.prune();
+                } catch (RuntimeException e) {
+                    LOG.warn("pruning the uninstalled archive failed: {}", e.getMessage());
+                    throw e;
+                }
+            });
         }
 
         @Override
-        public void close() {
-            timer.shutdownNow();
+        public void close() throws Exception {
+            if (job != null) {
+                job.close();
+            }
         }
     }
 }

@@ -15,26 +15,29 @@
  */
 package com.ash.drishtiplatform.framework.server.genui;
 
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** The expiry sweep of the board store: every few minutes the boards whose time passed are removed and each removal is recorded ({@code genui.expire}). */
+/**
+ * The expiry sweep of the board store: every few minutes the boards whose time passed are removed and each removal is recorded
+ * ({@code genui.expire}). It is the job {@value #JOB} of the node's scheduler, on each node.
+ */
 public final class GenUiBoardSweep implements AutoCloseable {
 
     private static final Logger LOG = LoggerFactory.getLogger(GenUiBoardSweep.class);
 
     private final GenUiBoards boards;
     private final GenUiAudit audit;
-    private final ScheduledExecutorService worker = Executors.newSingleThreadScheduledExecutor(Thread.ofVirtual().name("drishti-genui-sweep").factory());
+    /** The sweep's job (Drishti Jobs). */
+    public static final String JOB = "host/genui-board-sweep";
+    private final AutoCloseable job;
 
-    public GenUiBoardSweep(GenUiBoards boards, GenUiAudit audit, int minutes) {
+    /** @param jobs the node's scheduler: the sweep runs every {@code minutes} (at least one) after the end of the last; null runs it only when asked */
+    public GenUiBoardSweep(GenUiBoards boards, GenUiAudit audit, int minutes, com.ash.drishtiplatform.framework.jobs.JobService jobs) {
         this.boards = boards;
         this.audit = audit;
-        int every = Math.max(1, minutes);
-        worker.scheduleWithFixedDelay(this::sweep, every, every, TimeUnit.MINUTES);
+        java.time.Duration every = java.time.Duration.ofMinutes(Math.max(1, minutes));
+        this.job = jobs == null ? null : jobs.everyOnEachNode(JOB, "GenUI: remove expired boards", every, every, this::sweep);
     }
 
     /** One sweep (also called by tests): how many boards it removed. */
@@ -51,6 +54,12 @@ public final class GenUiBoardSweep implements AutoCloseable {
 
     @Override
     public void close() {
-        worker.shutdownNow();
+        if (job != null) {
+            try {
+                job.close();
+            } catch (Exception e) {
+                LOG.debug("genui board sweep job: {}", e.toString());
+            }
+        }
     }
 }

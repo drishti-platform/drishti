@@ -683,12 +683,18 @@ class GenUiApiShapeTest {
         assertThat(send(m, "GET", "/" + eph, "banker-exp", null).getStatus()).as("gone after 24 h").isEqualTo(404);
         assertThat(send(m, "PUT", "/" + eph, "banker-exp", LIMITS_SUTRA).getStatus()).isEqualTo(404);
         assertThat(ok(send(m, "GET", "", "banker-exp", null)).get("count").asInt()).as("the kept board only").isEqualTo(1);
-        GenUiBoardSweep sweep = new GenUiBoardSweep(boards, audit, 60);
-        try {
-            assertThat(sweep.sweep()).isGreaterThanOrEqualTo(1);
-            assertThat(sweep.sweep()).as("removed once").isZero();
-        } finally {
-            sweep.close();
+        try (com.ash.drishtiplatform.framework.server.TestJobs t = new com.ash.drishtiplatform.framework.server.TestJobs(
+                com.ash.drishtiplatform.framework.server.TestRun.temp("genui-board-sweep"), java.time.Instant.parse("2027-02-01T12:00:00Z"))) {
+            GenUiBoardSweep sweep = new GenUiBoardSweep(boards, audit, 60, t.jobs);
+            try {
+                assertThat(t.jobs.next(GenUiBoardSweep.JOB)).as("a job of the node's scheduler, every 60 minutes")
+                        .contains(java.time.Instant.parse("2027-02-01T13:00:00Z"));
+                assertThat(sweep.sweep()).isGreaterThanOrEqualTo(1);
+                assertThat(sweep.sweep()).as("removed once").isZero();
+            } finally {
+                sweep.close();
+            }
+            assertThat(t.jobs.list()).isEmpty();
         }
         assertThat(events.stream().filter(e -> e.action().equals("genui.expire") && e.entityId().equals(eph)).count()).isEqualTo(1);
         assertThat(ok(send(m, "GET", "/" + kept.get("board").asText(), "banker-exp", null)).get("kept").asBoolean()).isTrue();

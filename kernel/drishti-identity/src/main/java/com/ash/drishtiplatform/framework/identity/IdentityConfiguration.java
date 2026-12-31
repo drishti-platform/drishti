@@ -118,8 +118,9 @@ public class IdentityConfiguration {
 
     @Bean(destroyMethod = "close")
     public com.ash.drishtiplatform.framework.identity.design.DesignSweeper designSweeper(com.ash.drishtiplatform.framework.identity.design.DesignService designs,
-            com.ash.drishtiplatform.framework.identity.design.DesignProperties props) {
-        return new com.ash.drishtiplatform.framework.identity.design.DesignSweeper(designs, props.sweepInterval());
+            com.ash.drishtiplatform.framework.identity.design.DesignProperties props,
+            org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.jobs.JobService> jobs) {
+        return new com.ash.drishtiplatform.framework.identity.design.DesignSweeper(designs, props.sweepInterval(), jobs.getIfAvailable());
     }
 
     /**
@@ -278,8 +279,11 @@ public class IdentityConfiguration {
     @Bean(destroyMethod = "close")
     public AccessLog accessLog(IdentityRepositories.Access access, TransactionTemplate identityTransactions,
             @org.springframework.beans.factory.annotation.Value("${drishti.access-log.keep-days:90}") int keepDays,
-            @org.springframework.beans.factory.annotation.Value("${drishti.access-log.queue:100000}") int queue) {
-        return new AccessLog(access, identityTransactions, keepDays, queue);
+            @org.springframework.beans.factory.annotation.Value("${drishti.access-log.queue:100000}") int queue,
+            org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.jobs.JobService> jobs) {
+        AccessLog log = new AccessLog(access, identityTransactions, keepDays, queue);
+        log.schedulePrune(jobs.getIfAvailable());
+        return log;
     }
 
     /**

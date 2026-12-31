@@ -87,10 +87,52 @@ public class DataLoadConfiguration {
                 signal(loads, new LoadForwarding(peers.getIfAvailable()), LoadForwarding.node(node)), busy(gate));
     }
 
-    /** The inbox as a compute engine (ADMIN_GUIDE.md): live on and off; its thread is {@code dataload-cycle}. */
+    /**
+     * The inbox as a compute engine (ADMIN_GUIDE.md): live on and off; its thread is {@code dataload-cycle}. On, its cycles are the job
+     * {@value #INBOX_JOB} of the node's scheduler ({@link #drive}); off, the job goes and a load that runs stops.
+     */
     @Bean
-    public BasicEngine dataloadComputeEngine(DataInbox inbox) {
-        return new BasicEngine("dataload").onStart(inbox::start).onStop(inbox::stop).threads("dataload-");
+    public BasicEngine dataloadComputeEngine(DataInbox inbox, DataLoadSettings settings,
+            ObjectProvider<com.ash.drishtiplatform.framework.jobs.JobService> jobs) {
+        return new BasicEngine("dataload").onStart(() -> drive(inbox, settings, jobs.getIfAvailable())).onStop(() -> undrive(inbox, jobs.getIfAvailable()))
+                .threads("dataload-");
+    }
+
+    /** The inbox's cycles (Drishti Jobs). */
+    public static final String INBOX_JOB = "host/data-inbox";
+
+    /**
+     * The inbox's cycles as a job of the node's scheduler, on each node (a node that does not own the inbox records its cycles as skipped, as
+     * before): every {@code drishti.dataload.interval} from fire to fire, the first after the interval or a minute, whichever is shorter.
+     */
+    static com.ash.drishtiplatform.api.kernel.preview.JobDefinition inboxJob(DataLoadSettings settings) {
+        java.time.Duration first = settings.interval().compareTo(java.time.Duration.ofMinutes(1)) < 0 ? settings.interval() : java.time.Duration.ofMinutes(1);
+        return com.ash.drishtiplatform.api.kernel.preview.JobDefinition.hostChore(INBOX_JOB, "Data inbox: a load cycle",
+                com.ash.drishtiplatform.api.kernel.preview.JobSchedule.every(settings.interval(), first, true),
+                com.ash.drishtiplatform.api.kernel.preview.JobDefinition.Target.host("data-inbox"),
+                com.ash.drishtiplatform.api.kernel.preview.JobDefinition.Where.EVERY_NODE);
+    }
+
+    /** Turns the inbox on, its cycles fired by the node's scheduler; a cycle skipped (a run still loads) is a skipped run, in the inbox's words. */
+    static void drive(DataInbox inbox, DataLoadSettings settings, com.ash.drishtiplatform.framework.jobs.JobService jobs) {
+        if (jobs == null) {
+            inbox.start();                                                     // no scheduler on this node (a tool): the inbox keeps its own clock
+            return;
+        }
+        inbox.startDriven();
+        jobs.register(inboxJob(settings), ctx -> {
+            String why = inbox.fire(jobs.next(INBOX_JOB).orElse(null));
+            return why == null ? com.ash.drishtiplatform.api.kernel.preview.JobResult.ok("a cycle started")
+                    : com.ash.drishtiplatform.api.kernel.preview.JobResult.skipped(why);
+        });
+    }
+
+    /** Turns the inbox off: the job goes, a load that runs stops. */
+    static void undrive(DataInbox inbox, com.ash.drishtiplatform.framework.jobs.JobService jobs) {
+        if (jobs != null) {
+            jobs.remove(INBOX_JOB);
+        }
+        inbox.stop();
     }
 
     @Bean

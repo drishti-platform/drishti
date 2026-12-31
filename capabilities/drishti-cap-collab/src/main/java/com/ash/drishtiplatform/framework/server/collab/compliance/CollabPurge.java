@@ -34,9 +34,6 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.ReentrantLock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -66,7 +63,9 @@ public final class CollabPurge implements AutoCloseable {
     private final CollabTx tx;
     private final Clock clock;
     private final ReentrantLock running = new ReentrantLock();
-    private ScheduledExecutorService loop;
+    /** The purge's job (Drishti Jobs). */
+    public static final String JOB = "host/collab-purge";
+    private AutoCloseable job;
 
     @SuppressWarnings("java:S107")
     public CollabPurge(CollabProperties props, ThreadStore threads, ShareStore shares, HoldService holds, PackAccess packs,
@@ -196,20 +195,23 @@ public final class CollabPurge implements AutoCloseable {
         audit.record(p.user(), "collab.thread.delete", t.kind() + "/" + t.entityId(), threadId + " last hash " + last);
     }
 
-    /** Starts the schedule ({@code retention.interval}); a no-op while no retention is configured, so a default install never runs it. */
-    public synchronized void start() {
-        if (loop != null || !props.enabled() || !anyRetention()) {
+    /**
+     * Registers the purge on the node's scheduler, on each node: every {@code retention.interval}, the first a minute after the start (or one
+     * interval, when that is shorter). A no-op while no retention is configured, so a default install never runs it.
+     */
+    public synchronized void start(com.ash.drishtiplatform.framework.jobs.JobService jobs) {
+        if (job != null || !props.enabled() || !anyRetention() || jobs == null) {
             return;
         }
-        loop = Executors.newSingleThreadScheduledExecutor(r -> Thread.ofPlatform().daemon().name("drishti-collab-purge").unstarted(r));
-        long ms = props.retention().interval().toMillis();
-        loop.scheduleWithFixedDelay(() -> {
+        Duration every = props.retention().interval();
+        job = jobs.everyOnEachNode(JOB, "Collaboration: retention", every, every.compareTo(Duration.ofMinutes(1)) < 0 ? every : Duration.ofMinutes(1), () -> {
             try {
                 run(false);
             } catch (RuntimeException e) {
                 LOG.warn("collaboration retention failed: {}", e.toString());
+                throw e;
             }
-        }, Math.min(ms, 60_000), ms, TimeUnit.MILLISECONDS);
+        });
     }
 
     private boolean anyRetention() {
@@ -222,9 +224,13 @@ public final class CollabPurge implements AutoCloseable {
 
     @Override
     public synchronized void close() {
-        if (loop != null) {
-            loop.shutdownNow();
-            loop = null;
+        if (job != null) {
+            try {
+                job.close();
+            } catch (Exception e) {
+                LOG.debug("collaboration retention job: {}", e.toString());
+            }
+            job = null;
         }
     }
 }

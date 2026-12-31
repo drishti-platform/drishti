@@ -136,19 +136,14 @@ class HotDatesAheadTest {
     @Test
     void theBuildersHearTheMembersSettledAtTheWarmUpStartAndOneDeclaredLaterWhenItIsDeclared() throws Exception {
         HotMemoryService svc = service();
-        java.util.concurrent.ScheduledExecutorService timers = Executors.newSingleThreadScheduledExecutor();
-        try {
-            HotWarmup warmup = new HotWarmup(svc, timers, java.time.Clock.fixed(now.get(), ZoneOffset.UTC), () -> ZoneOffset.UTC, () -> 0);
-            assertThat(builder.settled).as("nothing heard before the start").hasValue(0);
-            warmup.start();
-            assertThat(builder.settled).as("told once at the start").hasValue(1);
-            Ahead later = new Ahead();
-            svc.register(new HotSpec("tvar2", "sample", List.of("t"), later, OptionalInt.empty(), OptionalInt.empty(), true));
-            warmup.roll("tvar2");                                       // the declaration's roll
-            assertThat(later.settled).as("a builder declared after the start hears it when declared").hasValue(1);
-        } finally {
-            timers.shutdownNow();
-        }
+        HotWarmup warmup = new HotWarmup(svc, HotWarmup.DailyClock.NONE, java.time.Clock.fixed(now.get(), ZoneOffset.UTC), () -> ZoneOffset.UTC, () -> 0);
+        assertThat(builder.settled).as("nothing heard before the start").hasValue(0);
+        warmup.start();
+        assertThat(builder.settled).as("told once at the start").hasValue(1);
+        Ahead later = new Ahead();
+        svc.register(new HotSpec("tvar2", "sample", List.of("t"), later, OptionalInt.empty(), OptionalInt.empty(), true));
+        warmup.roll("tvar2");                                       // the declaration's roll
+        assertThat(later.settled).as("a builder declared after the start hears it when declared").hasValue(1);
     }
 
     @Test

@@ -86,7 +86,8 @@ public class EditConfiguration {
     @Bean(destroyMethod = "close")
     public EditRuntime editRuntime(EditSettings settings, HikariDataSource identityDataSource, SourceRouter router, EditableFields fields, Entitlements entitlements,
             Principals principals, PreferenceStore drafts, AuditLog audit, BusinessDates dates, ObjectProvider<RunCluster> cluster,
-            ObjectProvider<NetService> net, ConnectorWrites writes, ObjectProvider<ConnectorManager> connectors) {
+            ObjectProvider<NetService> net, ConnectorWrites writes, ObjectProvider<ConnectorManager> connectors,
+            ObjectProvider<com.ash.drishtiplatform.framework.jobs.JobService> jobs) {
         NetService n = net.getIfAvailable();
         String planned = n == null ? "" : n.plannedNodeId();
         boolean clustered = !planned.isBlank() && n.node().map(NetService.Node::expectsPeers).orElse(true);
@@ -94,7 +95,7 @@ public class EditConfiguration {
         EditRuntime r = new EditRuntime(settings, identityDataSource, router, fields, entitlements, user -> principals.user(user).isPresent() ? principals.of(user) : null, drafts, audit, dates::current,
                 cluster.getIfAvailable(), node, clustered, writes, kind -> connectorOf(connectors.getIfAvailable(), kind));
         r.service().route(sourceRoute(router, connectors::getIfAvailable));
-        r.start();
+        r.start(jobs.getIfAvailable());
         return r;
     }
 

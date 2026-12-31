@@ -60,7 +60,10 @@ class EngineHostServerPartsTest {
 
     @Test
     void aCronScheduleFiresInItsZone() {
-        Instant next = EngineHostConfiguration.nextCron("0 30 18 * * MON-FRI", "America/Toronto", Instant.parse("2026-11-20T12:00:00Z"));
-        assertThat(next).isEqualTo(Instant.parse("2026-11-20T23:30:00Z"));
+        var trigger = new com.ash.drishtiplatform.framework.enginehost.EngineHost.ScheduledTrigger("var", 1, java.util.List.of("prewarm"), null,
+                "0 30 18 * * MON-FRI", java.time.ZoneId.of("America/Toronto"));
+        java.util.Optional<Instant> next = com.ash.drishtiplatform.framework.jobs.schedule.Schedules.of(EngineScheduleJobs.definition(trigger).when())
+                .next(Instant.parse("2026-11-20T12:00:00Z"), java.time.ZoneId.of("America/Toronto"), null);
+        assertThat(next).contains(Instant.parse("2026-11-20T23:30:00Z"));
     }
 }

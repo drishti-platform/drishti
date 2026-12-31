@@ -69,4 +69,21 @@ class SwitchLedgerScopesTest {
             ctx.close();
         }
     }
+
+    @Test
+    void aJobPauseIsStoredAndSpreadLikeTheOtherScopes() {
+        ConfigurableApplicationContext ctx = LedgerContexts.open(tmp.resolve("identity/drishti.db"), tmp);
+        try {
+            SwitchLedger a = ctx.getBean(SwitchLedger.class);
+            a.set(List.of(new SwitchLedger.Change(SwitchLedger.JOB, "host/inbox-purge", false)), "month end", "ann");
+            assertThat(a.on(SwitchLedger.JOB, "host/inbox-purge")).isFalse();
+            assertThat(a.find(SwitchLedger.JOB, "host/inbox-purge").orElseThrow().reason()).isEqualTo("month end");
+            long t = Instant.parse("2027-11-30T10:00:00Z").toEpochMilli() << 16;
+            SwitchLedger.Entry peer = new SwitchLedger.Entry("job", "banking/var-prewarm", "*", false, "", "bob", t, "n-bbbbbbbbbb", null);
+            assertThat(a.merge(List.of(peer))).as("a peer's job pause is applied, not dropped").containsExactly(peer);
+            assertThat(a.on(SwitchLedger.JOB, "banking/var-prewarm")).isFalse();
+        } finally {
+            ctx.close();
+        }
+    }
 }

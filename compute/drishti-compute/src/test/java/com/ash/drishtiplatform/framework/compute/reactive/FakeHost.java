@@ -19,7 +19,6 @@ import com.ash.drishtiplatform.api.AsOf;
 import com.ash.drishtiplatform.api.DataNode;
 import com.ash.drishtiplatform.api.compute.Viewer;
 import com.ash.drishtiplatform.framework.compute.ComputeService;
-import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -95,11 +94,6 @@ final class FakeHost implements ReactiveHost {
     @Override
     public void audit(String actor, String action, String subject, String detail) {
         audits.add(actor + " " + action + " " + subject);
-    }
-
-    @Override
-    public Optional<Instant> nextCron(String cron, String zone, Instant after) {
-        return Optional.empty();
     }
 
     @Override

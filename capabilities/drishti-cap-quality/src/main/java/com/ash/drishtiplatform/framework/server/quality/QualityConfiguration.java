@@ -29,9 +29,6 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.TimeUnit;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -92,36 +89,39 @@ public class QualityConfiguration {
         return new QualityApprovals(quality, entitlements);
     }
 
-    /** Housekeeping: once an hour the overdue issue notices (once a day per issue) and the results past their kept days. */
-    /** The housekeeping thread (its own type, so no other executor bean is confused with it). */
+    /**
+     * The hourly housekeeping of data quality (remind overdue issues, then purge): the job {@value #JOB} of the node's scheduler, on each node,
+     * ten minutes after the start, then an hour after the end of each run.
+     */
     public static final class Housekeeping implements AutoCloseable {
-        private final ScheduledExecutorService ex;
+        /** The housekeeping's job (Drishti Jobs). */
+        public static final String JOB = "host/quality-housekeeping";
+        private final AutoCloseable job;
 
-        Housekeeping(ScheduledExecutorService ex) {
-            this.ex = ex;
+        Housekeeping(QualityService quality, IssueService issues, com.ash.drishtiplatform.framework.jobs.JobService jobs) {
+            this.job = jobs == null ? null : jobs.everyOnEachNode(JOB, "Data quality: remind overdue issues and purge", java.time.Duration.ofHours(1),
+                    java.time.Duration.ofMinutes(10), () -> {
+                        try {
+                            issues.remindOverdue();
+                            quality.purge();
+                        } catch (RuntimeException e) {
+                            org.slf4j.LoggerFactory.getLogger(QualityConfiguration.class).warn("data quality housekeeping failed: {}", e.getMessage());
+                            throw e;
+                        }
+                    });
         }
 
         @Override
-        public void close() {
-            ex.shutdownNow();
+        public void close() throws Exception {
+            if (job != null) {
+                job.close();
+            }
         }
     }
 
     @Bean(destroyMethod = "close")
-    Housekeeping qualityHousekeeping(QualityService quality, IssueService issues) {
-        ScheduledExecutorService ex = Executors.newSingleThreadScheduledExecutor(r -> {
-            Thread t = new Thread(r, "drishti-quality-housekeeping");
-            t.setDaemon(true);
-            return t;
-        });
-        ex.scheduleWithFixedDelay(() -> {
-            try {
-                issues.remindOverdue();
-                quality.purge();
-            } catch (RuntimeException e) {
-                org.slf4j.LoggerFactory.getLogger(QualityConfiguration.class).warn("data quality housekeeping failed: {}", e.getMessage());
-            }
-        }, 10, 60, TimeUnit.MINUTES);
-        return new Housekeeping(ex);
+    Housekeeping qualityHousekeeping(QualityService quality, IssueService issues,
+            org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.jobs.JobService> jobs) {
+        return new Housekeeping(quality, issues, jobs.getIfAvailable());
     }
 }

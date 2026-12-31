@@ -27,9 +27,6 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -69,7 +66,9 @@ public final class ExpectationService implements AutoCloseable {
     private final LoadNotifier notifier;
     private final BusinessDates dates;
     private final Clock clock;
-    private ScheduledExecutorService timer;
+    /** The check's job (Drishti Jobs). */
+    public static final String JOB = "host/load-expectations";
+    private AutoCloseable job;
 
     public ExpectationService(LoadService loads, LoadNotifier notifier, BusinessDates dates, Clock clock) {
         this.loads = loads;
@@ -78,26 +77,23 @@ public final class ExpectationService implements AutoCloseable {
         this.clock = clock;
     }
 
-    /** Starts the periodic check (a daemon thread). */
-    public synchronized ExpectationService start() {
-        if (timer == null) {
-            long every = Math.max(1, loads.properties().checkInterval().toMillis());
-            timer = Executors.newSingleThreadScheduledExecutor(r -> {
-                Thread t = new Thread(r, "drishti-load-expectations");
-                t.setDaemon(true);
-                return t;
+    /**
+     * Registers the periodic check on the node's scheduler, on each node: every {@code drishti.loads.check-interval} after the end of the last
+     * check, the first one interval after the start. A failed check is logged and fails its run; the next one still comes.
+     */
+    public synchronized ExpectationService start(com.ash.drishtiplatform.framework.jobs.JobService jobs) {
+        if (job == null && jobs != null) {
+            java.time.Duration every = java.time.Duration.ofMillis(Math.max(1, loads.properties().checkInterval().toMillis()));
+            job = jobs.everyOnEachNode(JOB, "Data loads: check the expected loads", every, every, () -> {
+                try {
+                    check(clock.instant());
+                } catch (RuntimeException e) {
+                    LOG.warn("the data-load expectation check failed: {}", e.getMessage());
+                    throw e;
+                }
             });
-            timer.scheduleWithFixedDelay(this::safeCheck, every, every, TimeUnit.MILLISECONDS);
         }
         return this;
-    }
-
-    private void safeCheck() {
-        try {
-            check(clock.instant());
-        } catch (RuntimeException e) {
-            LOG.warn("the data-load expectation check failed: {}", e.getMessage());
-        }
     }
 
     /** Every expectation of one pack, newest date first. */
@@ -199,8 +195,13 @@ public final class ExpectationService implements AutoCloseable {
 
     @Override
     public synchronized void close() {
-        if (timer != null) {
-            timer.shutdownNow();
+        if (job != null) {
+            try {
+                job.close();
+            } catch (Exception e) {
+                LOG.debug("load expectation job: {}", e.toString());
+            }
+            job = null;
         }
     }
 }

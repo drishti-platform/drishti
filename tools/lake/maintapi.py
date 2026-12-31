@@ -21,8 +21,8 @@ run are handled for Admin -> Lakes -> Maintain. The server (Java) starts this as
     python tools/lake/maintapi.py <verb> --data <data> --in request.json --out answer.json [--cancel cancel-file]
 
 Verbs: ``overview`` (tables with owner and settings, schedules, last 50 history entries), ``command`` (the ``lake maintain`` line for a
-selection), ``settings`` (save per-table settings), ``schedule-add``, ``schedule-pause``, ``schedule-delete``, ``due`` (the schedules due
-now, marked as run), ``run`` (a run: progress is written to ``--out`` after each table, the file's ``state`` ends at done, failed or
+selection), ``settings`` (save per-table settings), ``schedule-add``, ``schedule-pause``, ``schedule-delete``, ``due`` (the after-build
+schedules due now, marked as run, and the timed schedules), ``fire`` (a timed schedule the server's scheduler fired), ``run`` (a run: progress is written to ``--out`` after each table, the file's ``state`` ends at done, failed or
 cancelled; ``--cancel`` names a file whose presence stops the run before its next table). An answer is the result, or
 ``{"error": {"status", "code", "detail"}}``. Roots the request names (``roots``) are the only ones touched: the server's own lake roots."""
 from __future__ import annotations
@@ -123,18 +123,8 @@ def overview(cx: Context, req: dict) -> dict:
                      "owned": rec is not None, "owner": rec, "reason": None if rec else own.FOREIGN, "settings": mc.table_settings(config, root, name),
                      "files": t.get("files"), "size": human_bytes(t.get("bytes")), "bytes": t.get("bytes"), "error": t.get("error")})
     zone = cx.zone(config)
-    now = datetime.now(zone)
     sched = ms.Scheduler(mc.state_path(config, cx.data))
-    schedules = []
-    for s in mc.schedules(config):
-        nxt = None
-        if s.get("when") and s["when"] != ms.AFTER_BUILD and not s.get("paused"):
-            try:
-                n = ms.Cron(s["when"]).next(now)
-                nxt = n.strftime("%a %Y-%m-%d %H:%M") if n else None
-            except ms.CronError:
-                nxt = None
-        schedules.append({**s, "friendly": ms.friendly(s.get("when") or ""), "next": nxt, "lastRun": sched.view(s).get("lastRun")})
+    schedules = [{**s, "lastRun": sched.view(s).get("lastRun")} for s in mc.schedules(config)]
     return {"tables": rows, "schedules": schedules, "history": mc.history(cx.history_file(config), 50), "configFile": str(cx.config_file),
             "historyFile": str(cx.history_file(config)), "zone": str(zone), "vacuumSafeHours": mc.VACUUM_SAFE_HOURS, "defaults": mc.TABLE_DEFAULTS}
 
@@ -169,15 +159,11 @@ def schedule_add(cx: Context, req: dict) -> dict:
     name = str(body.get("name") or "").strip()
     if not SCHEDULE_NAME.match(name):
         raise ApiError(400, "name the schedule (letters, digits, spaces, - _ .)")
-    try:
-        if body.get("afterBuild"):
-            when = ms.AFTER_BUILD
-        elif body.get("cron"):
-            when = ms.check(body["cron"])
-        else:
-            when = ms.cron_of(list(body.get("days") or []), str(body.get("at") or ""))
-    except (ValueError, TypeError) as e:
-        raise ApiError(400, f"the time: {e}") from e
+    if req.get("whenError"):                                         # the server read the time (days and time, cron text or after-build)
+        raise ApiError(400, f"the time: {req['whenError']}")
+    when = " ".join(str(req.get("when") or "").split())
+    if not when:
+        raise ApiError(400, "the time: say when (days and a time, cron text, or after every build)")
     (root, names), = sel.items()
 
     def change(config):
@@ -187,7 +173,7 @@ def schedule_add(cx: Context, req: dict) -> dict:
         lake.setdefault("schedules", []).append({"name": name, "when": when, "tables": names, "paused": False, "by": req.get("by") or "admin",
                                                  "roles": sorted(req.get("roles") or []), "created": mc.now_iso()})
     cx.edit(change)
-    return {"name": name, "when": when, "friendly": ms.friendly(when), "root": root, "tables": names}
+    return {"name": name, "when": when, "root": root, "tables": names}
 
 
 def _find(config: dict, root: str, name: str) -> tuple[dict, dict]:
@@ -226,13 +212,15 @@ def schedule_delete(cx: Context, req: dict) -> dict:
 
 
 def due(cx: Context, req: dict) -> dict:
-    """The schedules due now (those of this server's roots, not of a lake in ``busy``), each marked as run: ``{due: [{root, tables, schedule,
-    by, roles, note}]}``. A schedule whose tables are none the lake tool built is marked run and not returned."""
+    """The after-build schedules due now (those of this server's roots, not of a lake in ``busy``), each marked as run, and every timed
+    schedule the server's scheduler fires: ``{due: [{root, tables, schedule, by, roles, note}], timed: [{root, name, when, since}], zone}``.
+    An after-build schedule whose tables are none the lake tool built is marked run and not returned."""
     config = cx.config()
     schedules = [s for s in mc.schedules(config) if any(mc.same_root(s["root"], r) for r in cx.roots)]
+    zone = cx.zone(config)
     if not schedules:
-        return {"due": []}
-    now = datetime.fromisoformat(req["now"]) if req.get("now") else datetime.now(cx.zone(config))
+        return {"due": [], "timed": [], "zone": str(zone)}
+    now = datetime.fromisoformat(req["now"]) if req.get("now") else datetime.now(zone)
     busy = set(req.get("busy") or [])
     built = {s["root"]: {k: v.get("lastBuild") for k, v in own.built(s["root"]).items()} for s in schedules}
     sched = ms.Scheduler(mc.state_path(config, cx.data))
@@ -240,13 +228,33 @@ def due(cx: Context, req: dict) -> dict:
     for s, why in sched.due(schedules, now, built):
         root = next(r for r in cx.roots if mc.same_root(s["root"], r))
         if root in busy:
-            continue                                                  # the next tick tries again
+            continue                                                  # the next look tries again
         names = [n for n in s.get("tables") or [] if n in built.get(s["root"], {})]
         if names:
             out.append({"root": root, "tables": names, "schedule": s.get("name"), "by": s.get("by") or "schedule", "roles": s.get("roles") or ["admin"],
-                        "note": why if why.startswith("catch-up") else None})
+                        "note": None})
         sched.ran(s, now, built)
-    return {"due": out}
+    timed = [{"root": next(r for r in cx.roots if mc.same_root(s["root"], r)), "name": s.get("name"), "when": s.get("when"), "since": sched.since(s)}
+             for s in schedules if s.get("when") and s["when"] != ms.AFTER_BUILD and not s.get("paused")]
+    return {"due": out, "timed": timed, "zone": str(zone)}
+
+
+def fire(cx: Context, req: dict) -> dict:
+    """A timed schedule the server's scheduler fired (``root``, ``name``): ``{fire: {root, tables, schedule, by, roles}}`` marked as run, or
+    ``{fire: null, why}`` when it is gone, paused, after-build, or none of its tables is one the lake tool built here."""
+    config = cx.config()
+    root = _known_root(cx, str(req.get("root") or ""))
+    name = str(req.get("name") or "")
+    s = next((x for x in mc.schedules(config) if x.get("name") == name and mc.same_root(x["root"], root)), None)
+    if s is None or s.get("paused") or not s.get("when") or s["when"] == ms.AFTER_BUILD:
+        return {"fire": None, "why": f"no timed schedule named {name!r} runs on this lake"}
+    built = {s["root"]: {k: v.get("lastBuild") for k, v in own.built(s["root"]).items()}}
+    now = datetime.fromisoformat(req["now"]) if req.get("now") else datetime.now(cx.zone(config))
+    ms.Scheduler(mc.state_path(config, cx.data)).ran(s, now, built)
+    names = [n for n in s.get("tables") or [] if n in built.get(s["root"], {})]
+    if not names:
+        return {"fire": None, "why": "none of its tables is one the lake tool built here"}
+    return {"fire": {"root": root, "tables": names, "schedule": name, "by": s.get("by") or "schedule", "roles": s.get("roles") or ["admin"]}}
 
 
 def _slim(res: dict) -> dict:
@@ -302,7 +310,7 @@ def check(cx: Context, req: dict) -> dict:
 
 
 VERBS = {"check": check, "overview": overview, "command": command, "settings": settings, "schedule-add": schedule_add, "schedule-pause": schedule_pause,
-         "schedule-delete": schedule_delete, "due": due}
+         "schedule-delete": schedule_delete, "due": due, "fire": fire}
 
 
 def main(argv=None) -> int:

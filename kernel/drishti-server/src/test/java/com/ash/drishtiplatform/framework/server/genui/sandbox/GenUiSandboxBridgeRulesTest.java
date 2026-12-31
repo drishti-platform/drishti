@@ -438,9 +438,8 @@ class GenUiSandboxBridgeRulesTest {
                 free.attributes(), free.raw(), free.redact(), k -> !"task".equals(k) && free.mayOpen(k), free.mayView(), free.refusal()).limited("task"::equals);
         String before = tables.version(free, "plan.t2", null);
         String after = tables.version(gained, "plan.t2", null);
-        if (before != null) {
-            assertThat(after).as("the pivot's kept table is keyed by the decision: a reopened pivot does not reuse the open one").isNotEqualTo(before);
-        }
+        assertThat(before).as("the table has a version the pivot keeps it by").isNotNull();
+        assertThat(after).as("the pivot's kept table is keyed by the decision: a reopened pivot does not reuse the open one").isNotNull().isNotEqualTo(before);
         assertThat(tables.read(tables.reads(free), free, "plan.t2", null, null, null).rows()).isNotEmpty();
         assertThat(tables.read(tables.reads(gained), gained, "plan.t2", null, null, null).rows()).as("reopened after the rule came: no rows").isEmpty();
         assertThat(tables.read(tables.reads(gained), gained, "plan.t3", null, null, null).rows()).as("the open table stays open").isNotEmpty();

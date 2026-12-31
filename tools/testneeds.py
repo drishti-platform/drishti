@@ -34,6 +34,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 JDK = "/usr/lib/jvm/java-25-openjdk-amd64"
 JAR = "drishti-server-*-exec.jar"
+BUNDLE = Path("js/packages/rachana/dist/rachana.runtime.js")
 OPT_OUT, SKIP = "DRISHTI_TESTENV", "skip-missing"
 KERNEL_API = ("com", "ash", "drishtiplatform", "api", "drishti-kernel-api")
 ENGINES = "drishti-platform-engines"
@@ -52,6 +53,7 @@ NEEDS = {
     "needs_api": (("DRISHTI_API_HOME",), "the drishti-api checkout"),
     "needs_api_built": (("DRISHTI_API_HOME", "drishti-api built"), "the drishti-api checkout, built"),
     "needs_rachana": (("DRISHTI_RACHANA_HOME",), "the drishti-rachana checkout"),
+    "needs_rachana_built": (("DRISHTI_RACHANA_HOME", "rachana built"), "the drishti-rachana checkout, built"),
     "needs_tools": (("DRISHTI_TOOLS_HOME",), "the drishti-tools checkout"),
     "needs_maven_repo": (("DRISHTI_LOCAL_MAVEN_REPO",), "a Maven repository of its own holding the kernel API"),
     "needs_dmod": (("JAVA_HOME", "server jar", "module packages"), "the built module packages (modules/*.dmod)"),
@@ -121,6 +123,12 @@ def check(wanted: set[str], root: Path = ROOT, env=None) -> dict[str, str]:
         built = homes["DRISHTI_API_HOME"] / "java" / "drishti-kernel-api" / "target" / f"drishti-kernel-api-{api_v}.jar"
         if not built.is_file():
             miss("drishti-api built", f"no {built} (the SDK test copies the kernel API from that build): build drishti-api {api_v} (./mvnw -o package -DskipTests)")
+    if "rachana built" in wanted:      # where the page shadows read it (tests/shadow_sutra.py): the test variable wins
+        given = env.get("DRISHTI_TEST_RACHANA_HOME", "").strip()
+        rachana = Path(given).expanduser() if given else homes["DRISHTI_RACHANA_HOME"]
+        if rachana and not (rachana / BUNDLE).is_file():
+            miss("rachana built", f"no {rachana / BUNDLE} (the page shadows are compiled by it): build Drishti Rachana "
+                                  "(cd <drishti-rachana>; python3 tools/js/build_js.py)")
     if not list((root / "lib").glob(JAR)):
         miss("server jar", f"no lib/{JAR} in {root} (--fix --jar FILE, or --fix to build it)")
     eng_v = pom_pin(root, "drishti.engines.version")

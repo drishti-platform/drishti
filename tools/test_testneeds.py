@@ -72,6 +72,17 @@ def test_tests_that_need_nothing_run_without_any_input(tmp_path):
     assert r.returncode == 0 and "1 passed" in r.stdout, r.stdout + r.stderr
 
 
+def test_a_rachana_checkout_without_its_bundle_is_not_built(tmp_path):
+    home = tmp_path / "drishti-rachana"
+    (home / "spec" / "1").mkdir(parents=True)
+    (home / "spec" / "1" / "rachana.lang.json").write_text("{}")
+    env = {"DRISHTI_RACHANA_HOME": str(home)}
+    assert testneeds.check({"rachana built"}, tmp_path, env)["rachana built"].endswith("python3 tools/js/build_js.py)")
+    (home / testneeds.BUNDLE).parent.mkdir(parents=True)
+    (home / testneeds.BUNDLE).write_text("")
+    assert testneeds.check({"rachana built"}, tmp_path, env) == {}
+
+
 # ---- the index kit's check names the same items in the same words ----------------------------------------------------------------------
 
 def _kit():
@@ -85,10 +96,14 @@ def _kit():
     return mod, path
 
 
+KIT_LACKS = {"rachana built"}     # checked here only: the kit's check names no built Rachana bundle
+
+
 def test_both_checks_name_the_same_items():
     kit, path = _kit()
     theirs = set(re.findall(r'missing\.append\(f?"([A-Za-z_ -]+?):', path.read_text(encoding="utf-8"))) | set(kit.SIBLINGS)
-    assert {name for names, _ in testneeds.NEEDS.values() for name in names} == theirs
+    ours = {name for names, _ in testneeds.NEEDS.values() for name in names}
+    assert ours - KIT_LACKS == theirs - KIT_LACKS and theirs <= ours
 
 
 def test_both_checks_write_the_same_lines(tmp_path):

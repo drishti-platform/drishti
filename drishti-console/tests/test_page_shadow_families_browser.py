@@ -33,6 +33,7 @@ import page_compare as C
 import page_capture as CAP
 import page_shadow as S
 import page_shadow_run as R
+import shadow_real
 
 pytest.importorskip("playwright.async_api", reason="needs Playwright (pip install playwright)")
 pytestmark = [pytest.mark.browser, pytest.mark.spread]
@@ -41,7 +42,12 @@ PAGES = S.family_pages()
 CAPTURES = CAP.captured()
 
 
-@pytest.mark.parametrize("family,template", PAGES, ids=[f"{f}:{t}" for f, t in PAGES])
+# a section page's shadow is a Sutra the built Rachana bundle compiles; the shell's is not
+PARAMS = [pytest.param(f, t, id=f"{f}:{t}", marks=[pytest.mark.needs_rachana_built] if shadow_real.PAGES.get(t, ("",))[0] == f else [])
+          for f, t in PAGES]
+
+
+@pytest.mark.parametrize("family,template", PARAMS)
 def test_the_page_gaps_are_exactly_the_listed_ones(browsers, render_site, family, template):
     capture = CAPTURES[template]
     shadow_vm = S.SHADOWS[family](capture)

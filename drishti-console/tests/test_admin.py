@@ -163,9 +163,12 @@ def test_the_health_page_shows_connectors_packs_and_live(client, backend, monkey
     assert "data-tmpdir-warning" not in page                                            # no warning field: none shown
     assert 'data-health-modules' in page
     data.update({"bindings": {"bound": 4, "unboundRequired": ["scenario-set: no source"]}, "placement": {"version": 3, "problems": ["x"]},
-                 "distribution": {"id": "drishti.risk", "title": "Drishti Risk", "modules": {"banking": "loaded", "market_data": "off"}}})
+                 "distribution": {"id": "drishti.risk", "title": "Drishti Risk", "modules": {"banking": "loaded", "market_data": "off"},
+                                  "lensNotices": ["Lens sa_cva_py is listed but its module is not installed"]}})
     page = client.get("/admin/health").text
     flat = " ".join(__import__("re").sub(r"<[^>]+>", "", page).split())
+    assert "WARN Lens sa_cva_py is listed but its module is not installed" in flat                # a listed lens without its module: a warning
+    assert 'class="t-warn" data-distribution-lens-notice' in page and "data-distribution-lens-problem" not in page   # never red
     assert "1 of 2 modules loaded" in flat and "bindings: 4 bound, 1 required unbound" in flat and "placement v3, 1 problem" in flat
     assert 'href="/admin/bindings"' in page and 'href="/admin/modules"' in page and "<table" not in page[page.index("data-distribution"):page.index("data-native-libs") if "data-native-libs" in page else page.index("data-external-lib")]
     for k in ("bindings", "placement", "distribution"):

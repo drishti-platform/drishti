@@ -221,6 +221,36 @@
 - **`lake demo-all` hands its settings to every step.** The `lake demo` and `lake build` steps it starts get the same settings files (`--settings`, `--app`, `--profile`), never the default `~/drishti-envs/dev.ini`.
 - **`lake demo --as-of today` ends on the fixed business today when one is set.** `DRISHTI_BUSINESS_TODAY`, else `drishti.business-date.today` of the settings, as the server reads them; neither set: the New York clock's today, as before.
 - **`lake demo --add-testdata FOLDER|MODULE` builds several modules' test data together.** Repeatable; the framework's test data (or `--testdata`) stays and each added folder's datasets join it, each read from its own folder. A module id names an installed module's `testdata/`. Snapshots are written on every date of the lake; a dated dataset is merged only with the same business dates, and a dataset that fills the same pack, kind and connector twice is refused. An added module that is not installed brings its packs and lake files from beside its test data (`<module>/packs`, `<module>/lakes`): the build reads a copy of the lake folder with them, never the site's folder. `lake demo --add-testdata genomics` builds Genomics' `genomicslake` and `genomics-showcase` with the framework's demo data.
+- **Every module's Home, View as button, layout and lens works whatever its name.** A Home and a lens are named by one rule, `HomeIds`
+  (beside `ModuleIds`): a role's name with `-` (`risk-manager`) or a module's own, named like the module with `_` (`market_data`,
+  `sa_cva_py`). The server's Home state (View as, layout, the stored state), the Home files, the lens files and a person's lens setting all use
+  it; the console mirrors it once (`core/ids.py`). A guard (`tools/test_home_id_rule.py`, `drishti-console/tests/test_home_id_rule_console.py`)
+  fails when any other pattern judges a Home, lens or module name.
+- **A refused Home action is said on the page.** View as, a layout or a panel action the server refuses shows the server's sentence in the
+  Home's notice row; it is never turned into nothing.
+- **A module's own Home is offered to everyone the module is offered to.** A Home named like its one module (`market_data`, `sa_cva_py`) follows
+  the person's role Homes for every person entitled to that module while it is on; before, only an administrator or a role listed in
+  `drishti.homes.roles` was offered it. The module's landing, `MODULE <id>` and the Home picker now open it for an ordinary role.
+- **A lens the lens list leaves out is a warning in the doors check.** The site's `drishti.lenses` or the distribution's lens list wins: a lens
+  of a module that is on which the list leaves out is not offered (as before), and `drishti.py doors` lists it under warnings
+  (`warning: hidden by the lens list ...`), never as a red; `doctor --acceptance` shows it as a warning line. Name the lens in the list to offer it.
+- **A listed lens without its module is a warning, not an error.** A lens named in `drishti.lenses` or a distribution's list whose module is
+  not installed or is switched off is not offered and is one plain WARN line in the log and on Admin → Health ("Lens sa_cva_py is listed but its
+  module is not installed", or "... switched off"); Health stays green and the doors check lists it under warnings. A lens nothing knows (no
+  module declares it, no lens file, not named like a module) stays an ERROR and a red line, as before.
+- **`PLAY <MEASURE>` opens any module's playground.** A plugin route declares `playground: <MEASURE>` (or a list); a module's older word
+  `<MEASURE>PLAY` (`CVAPLAY`, `CCRPLAY`) declares its measure and stays its alias. `PLAY` with nothing to open lists the playgrounds open to the
+  person (`/playgrounds`), never a word search.
+- **Kernel page words.** `HEALTH`, `LOADS [kind]`, `FEEDS`, `ALERTS`, `APPROVALS` and `MODULES` open their pages; they are what the Homes' panels,
+  cards and alerts run, so those open for every module's Home. No pack or module may take them.
+- **A Home's layout never loses its shape.** When an area of a layout has nothing to show, a neighbour whose edge it matches takes its place, else
+  its cells stay empty: every area stays a rectangle and the layout always draws (before, the Banking quant Home's wall layout was refused).
+- **A live table the person may not read says so.** A module's menu entry to a live table (Trade blotter) answers "not available to you: ask
+  your administrator" (403) to someone who may not read it, not "There is no page".
+- **`drishti.py doors`: every door of every installed module is opened.** Landings, `MODULE <id>`, Homes, View as, layouts, lenses, the
+  top-bar menus and cards, the commands a Home's panels run, every module's command words and `PLAY`, as the administrator, an ordinary role
+  and a person with no role (short-lived check accounts it makes and removes). Any red is exit 1. `doctor --acceptance` runs it as the kernel
+  step "module doors": a module whose button, menu entry, word or playground does nothing fails the acceptance run.
 
 ## 2.9.11.i14 (2026-12-30; tag `v2.9.11.i_14`)
 

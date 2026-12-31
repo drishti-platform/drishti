@@ -451,6 +451,7 @@ the registry (other kernel parts ask the registry). Every field:
 | `libraries` | no | the Rachana fragment libraries the module brings, as a list of names (`libraries: [finance@1, regulatory@1]`; `name` or `name@major`, V1 refuses any other entry). The framework resolves the libraries every installed module names (the libraries themselves sit in the Rachana jars) and offers a library's fragments only to people entitled to a module that names it and while that module is on; a library no module names (a framework library such as `core`, or one from a site folder) is everyone's. A person who switched the module off in their own Drishti can still fetch a fragment by name but does not see it listed |
 | `actions` | no | the **action contracts** the module offers: named changes a screen or a generated application may ask for, and the only way such a screen writes (drishti-api `spec/module/actions.schema.json`). Each is `{id, title, about, kind, form: <sutra>#<panel>, input: [field ids], requires: [roles], confirm, approval: none\|one\|two, audit}`. The form named is a Sutra form with `save:` of the module's packs: it decides where the change goes, the field types, roles and masks, the reason and the approvals; the action only narrows it. V1 refuses an unknown key, a malformed id, form or field, a missing `confirm` and a repeated id; the server refuses (and does not offer) an action whose form is missing, does not save to `kind`, lacks an input field, or asks for other approvals than the action says. An action is offered to a person only while the module is on and theirs, editing is on, they hold the edit power, may open the kind, hold one of `requires` and may edit every input field; its submit is token-never (a person confirms), its dry run answers an agent. GenUI guide: Actions |
 | `apps` | no | the **promoted applications** the module ships (drishti-api `spec/module/apps.schema.json`): a list of distinct names, each the folder `apps/<name>/` holding an approved GenUI application exported with its `app.lock`, `review.json` and code bundles (`drishti.py module app-add`). V1 refuses a name that is not lower-case letters, digits and `-` and a repeated name; the verifier refuses a named folder without its document, lock or review record and a folder under `apps/` that is not named. The server serves each with the AI layer off while its lock matches the installed actions, kinds and layers, and refuses it with the reason otherwise (the module still loads). GenUI guide: Promotion |
+| `acceptance` | no | the module's acceptance proofs, one per kind it provides: `acceptance: {proofs: [{kind: <kind>, query: "search <WORD>", expect: {rows: N}}, {kind: <kind>, computed: "<why>"}]}`; `drishti.py doctor --acceptance` runs exactly these for a loaded module (a module that declares none is a warning). V1 refuses any other key under `acceptance` and a proof that names no `kind` |
 | `lenses`, `home` | no | `lenses/lenses.yaml`; Home cards and chips per lens |
 | `feeds` | no | one key, `refresh`: the module's scheduled refresh of its computed kinds (below). Any other key under `feeds` is refused (V1) |
 | `rupaka` | no | its Rūpaka folders (`folders: [rupaka]`); the old key `bi` is refused (V1) naming this one |
@@ -1503,6 +1504,30 @@ rest of the shipped and example ids); an id the table does not hold is returned 
 
 A module loaded from a development folder (`drishti.modules.dev`) is marked *development (unverified)* in Health and in Admin → Modules.
 The health states of a module are [LIFECYCLE.md](LIFECYCLE.md).
+
+### 7.6 Doors: every way into a module opens
+
+A **door** is a way a person reaches a module: its landing (the switcher entry and `MODULE <id>`), its Home (`/home/<id>` and the View as
+row), its layouts, its lens (the lens's Home), the top-bar menu entries and Home cards that point into it, the commands its Home's panels
+run, its command words and its playgrounds (`PLAY`). Every door of every installed module, Java or Python, built-in or `.dmod`, must open
+for a person it is meant for, and say in the gate's words why not for anyone else; a door that does nothing is a defect of the release.
+
+- **One name rule.** A Home and a lens are named by `HomeIds` (letters, digits, `_` and `-`, starting with a letter): a role's name
+  (`risk-manager`) or a module's own, named like the module (`market_data`, `sa_cva_py`). A module id is `ModuleIds`. No other pattern judges
+  these names, in the server or the console (`core/ids.py` is the console's one mirror); the guard tests fail on any other.
+- **A module's own Home comes with it; its lens follows the list.** A Home named like its one module is offered to everyone the module is
+  offered to. A lens is offered as `drishti.lenses` (or the distribution's `lenses: offered`) says: with `default`, every lens of the modules
+  that are on; with a list, only the lenses it names. A lens of a module that is on which the list leaves out is not offered; the check shows
+  it as a warning (name it in the list to offer it).
+- **Playgrounds: `PLAY <MEASURE>`.** A route of `plugin.yaml` declares `playground: <MEASURE>` (or a list, `[SACVA, CVA]`); a page route whose
+  word is `<MEASURE>PLAY` declares that measure. `PLAY <MEASURE>` opens it for anyone the module is drawn for; `PLAY` with nothing to open
+  lists the playgrounds (`/playgrounds`).
+- **Kernel page words.** `HEALTH`, `LOADS [kind]`, `FEEDS`, `ALERTS`, `APPROVALS`, `MODULES` open the kernel's pages; a module's Home panels may
+  run them, and no pack or module may take them.
+- **The check.** `python tools/drishti.py doors [--json FILE]` opens every door the running stack offers, as the administrator, an ordinary
+  role and a person with no role (short-lived check accounts it makes and removes; needs `DRISHTI_TOKEN_SECRET`), and exits 1 on any red.
+  A lens the lens list hides is a warning row (`warning: hidden by the lens list ...`), listed apart and never a red.
+  It enumerates what the server answers: a module declares nothing for it. `doctor --acceptance` runs it as the kernel step "module doors".
 
 ## 8. The Module SDK and the developer path
 

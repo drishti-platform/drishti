@@ -1,0 +1,2 @@
+# Exceptions to tools/test_home_id_rule.py and drishti-console/tests/test_home_id_rule_console.py: one "path:line  # reason" a line.
+# Empty: every Home, lens and module name is judged by HomeIds or ModuleIds (the console: core/ids.py).

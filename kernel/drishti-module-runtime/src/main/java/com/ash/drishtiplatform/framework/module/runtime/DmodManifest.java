@@ -67,7 +67,7 @@ public record DmodManifest(int format, String id, String version, String title, 
             "rachana", "contracts", "plugin-api", "elements", "requires", "conflicts", "provides", "java", "compute", "python", "packs", "data",
             "api", "console", "functions", "lenses", "home", "feeds", "rupaka", "docs", "settings", "events", "parts", "resources", "health", "blotters",
             "taint", "origin", "kernel-internals", "kernel-build", "dataload", "connectors", "mappings", "sections", "cli", "landing", "family",
-            "standalone", "language", "libraries", "engines", "actions", "apps");
+            "standalone", "language", "libraries", "engines", "actions", "apps", "acceptance");
 
     /** The languages a module's code is written in ({@code language:}); {@code none} is a module of content only. */
     public static final Set<String> LANGUAGES = Set.of("java", "python", "none");
@@ -342,7 +342,7 @@ public record DmodManifest(int format, String id, String version, String title, 
         Map<String, Object> rest = new LinkedHashMap<>();
         for (String k : List.of("compute", "python", "packs", "data", "functions", "lenses", "home", "feeds", "rupaka", "docs", "settings", "blotters",
                 "events", "parts", "resources", "health", "origin", "kernel-internals", "kernel-build", "dataload", "connectors", "mappings", "sections", "cli",
-                "landing", "family", "standalone", "language", "libraries", "engines", "actions", "apps")) {
+                "landing", "family", "standalone", "language", "libraries", "engines", "actions", "apps", "acceptance")) {
             if (m.containsKey(k)) {
                 rest.put(k, m.get(k));
             }
@@ -427,6 +427,7 @@ public record DmodManifest(int format, String id, String version, String title, 
             throw new ModuleRefusedException("V1", label + ": `language: python` belongs to an id ending in _py (found " + id + ")");
         }
         librariesKey(m, label);
+        acceptanceKey(m, label);
         Object sources = map(m.get("data")).get("sources");
         if (sources != null) {
             if (!(sources instanceof List<?> l) || l.isEmpty()) {
@@ -436,6 +437,33 @@ public record DmodManifest(int format, String id, String version, String title, 
                 if (str(o) == null || !DATA_SOURCES.contains(str(o))) {
                     throw new ModuleRefusedException("V1", label + ": `data.sources` holds public, customer or synthetic (found " + o + ")");
                 }
+            }
+        }
+    }
+
+    /**
+     * V1 for {@code acceptance}: {@code {proofs: [{kind, query | data | computed, expect}]}}, the module's declared acceptance proofs that
+     * {@code drishti.py doctor --acceptance} runs (one per kind it provides); each proof is a map naming its {@code kind}.
+     */
+    private static void acceptanceKey(Map<String, Object> m, String label) {
+        if (!m.containsKey("acceptance")) {
+            return;
+        }
+        if (!(m.get("acceptance") instanceof Map<?, ?> a)) {
+            throw new ModuleRefusedException("V1", label + ": `acceptance` is a map: {proofs: [{kind, query, expect}, ...]}");
+        }
+        for (Object k : a.keySet()) {
+            if (!"proofs".equals(k)) {
+                throw new ModuleRefusedException("V1", label + ": `acceptance` holds only `proofs` (found " + k + ")");
+            }
+        }
+        Object proofs = a.get("proofs");
+        if (proofs != null && !(proofs instanceof List<?>)) {
+            throw new ModuleRefusedException("V1", label + ": `acceptance.proofs` is a list of proofs, each {kind, query | data | computed, expect}");
+        }
+        for (Object o : proofs == null ? List.of() : (List<?>) proofs) {
+            if (!(o instanceof Map<?, ?> p) || str(p.get("kind")) == null) {
+                throw new ModuleRefusedException("V1", label + ": every `acceptance.proofs` entry is a map naming its `kind` (found " + o + ")");
             }
         }
     }

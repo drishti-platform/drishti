@@ -29,7 +29,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.regex.Pattern;
 
 /**
  * The {@code distribution} part of the installation's answer (docs/architecture/THIN_CONSOLE_DESIGN.md 3.2, step S2): a distribution as
@@ -46,7 +45,6 @@ public final class ConsoleDistribution {
     static final List<String> NAMES = List.of("product", "tagline", "owner", "copyright", "notice");
 
     private static final ObjectMapper YAML = new ObjectMapper(new YAMLFactory());
-    private static final Pattern LENS = Pattern.compile("[a-z0-9][a-z0-9-]{0,63}");
 
     private ConsoleDistribution() {
     }
@@ -216,7 +214,7 @@ public final class ConsoleDistribution {
      * (a lens never hides). Null when there is no such file or it does not read.
      */
     public static Map<String, Object> lens(Path dir, String name) {
-        if (dir == null || name == null || !LENS.matcher(name).matches()) {
+        if (dir == null || name == null || !com.ash.drishtiplatform.framework.module.runtime.HomeIds.isValid(name)) {
             return null;
         }
         Path f = dir.resolve(name + ".yaml");
@@ -234,7 +232,7 @@ public final class ConsoleDistribution {
 
     /** A lens's file as the one resolution has it ({@code lenses}: the site's, a module's that is on, the kernel's), or null. */
     public static Map<String, Object> resolvedLens(org.springframework.core.env.Environment env, String name) {
-        if (name == null || !LENS.matcher(name).matches()) {
+        if (name == null || !com.ash.drishtiplatform.framework.module.runtime.HomeIds.isValid(name)) {
             return null;
         }
         return com.ash.drishtiplatform.framework.packs.PackPaths.scan(env, "lenses").stream().filter(l -> l.name().equals(name + ".yaml")).findFirst()

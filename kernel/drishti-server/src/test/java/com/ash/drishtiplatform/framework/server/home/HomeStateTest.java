@@ -28,6 +28,8 @@ import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /** The person's own Home state (pins, hidden, order, snooze, visits, view as): the rules the server keeps and checks. */
 @Tag("kernel")
@@ -116,6 +118,30 @@ class HomeStateTest {
             assertEquals(module, HomeState.empty().homeToShow(" " + module + " ", "trader", false, offered), "not the person's start Home");
         }
         assertEquals("risk-manager", s.homeToShow(null, "trader", true, offered), "with no Home named, the Home viewed as");
+    }
+
+    /** Every kind of Home name goes through every action and the stored state: a role Home (hyphen) and a module's own Home (underscore). */
+    @ParameterizedTest
+    @ValueSource(strings = {"trader", "risk-manager", "market_data", "sa_cva_py", "a_b-c9"})
+    void everyHomeNameGoesThroughViewAsLayoutAndTheStoredState(String home) {
+        List<String> offered = List.of("trader", "risk-manager", "market_data", "sa_cva_py", "a_b-c9");
+        HomeState s = HomeState.empty().apply("viewas", home, NOW, List.of(), List.of(), true, offered);
+        assertEquals(home, s.viewAs(), "View as " + home);
+        assertEquals(home, s.homeToShow(null, "trader".equals(home) ? "risk-manager" : "trader", true, offered), "the Home viewed as is shown");
+        s = s.apply("layout", "wall", NOW, List.of(home), List.of(), true, offered);
+        assertEquals("wall", s.layoutOf(home), "the layout of " + home);
+        HomeState stored = HomeState.of(s.toJson());
+        assertEquals(home, stored.viewAs(), "a stored View as of " + home + " is read back");
+        assertEquals("wall", stored.layoutOf(home), "a stored layout of " + home + " is read back");
+        assertThrows(DrishtiException.class, () -> HomeState.empty().apply("viewas", home, NOW, List.of(), List.of(), true, List.of("other")),
+                "a Home that is not offered is still refused");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Sa_cva_py", "_x", "-x", "1abc", "a", "a b", "a.b"})
+    void aNameOutsideTheHomeRuleIsRefusedEvenWhenListed(String bad) {
+        assertThrows(DrishtiException.class, () -> HomeState.empty().apply("viewas", bad, NOW, List.of(), List.of(), true, List.of(bad)));
+        assertThrows(DrishtiException.class, () -> HomeState.empty().apply("layout", "wall", NOW, List.of(bad), List.of(), true, List.of(bad)));
     }
 
     @Test

@@ -31,7 +31,9 @@ public class ReportConfiguration {
 
     @Bean(destroyMethod = "close")
     public ReportService reportService(PreferenceStore store, SearchExport search, BusinessDates dates, UserService users, JpaAuditLog audit,
-            ReportProperties props, SecurityProperties security) {
-        return new ReportService(store, search, dates, users, audit, props, security.enabled());
+            ReportProperties props, SecurityProperties security, org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.jobs.JobService> jobs) {
+        ReportService r = new ReportService(store, search, dates, users, audit, props, security.enabled());
+        r.scheduleOn(jobs.getIfAvailable());
+        return r;
     }
 }

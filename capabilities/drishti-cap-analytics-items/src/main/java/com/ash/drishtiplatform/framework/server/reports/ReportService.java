@@ -18,7 +18,11 @@ package com.ash.drishtiplatform.framework.server.reports;
 import com.ash.drishtiplatform.api.AsOf;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
-import com.ash.drishtiplatform.framework.common.schedule.ReportSchedule;
+import com.ash.drishtiplatform.api.kernel.preview.JobDefinition;
+import com.ash.drishtiplatform.api.kernel.preview.JobResult;
+import com.ash.drishtiplatform.api.kernel.preview.JobSchedule;
+import com.ash.drishtiplatform.framework.jobs.JobService;
+import com.ash.drishtiplatform.framework.jobs.schedule.Schedules;
 import com.ash.drishtiplatform.framework.engine.search.SearchQuery;
 import com.ash.drishtiplatform.framework.engine.time.BusinessDates;
 import com.ash.drishtiplatform.framework.identity.AuditLog;
@@ -47,9 +51,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -73,7 +74,10 @@ public final class ReportService implements AutoCloseable {
     private final ObjectMapper json = new ObjectMapper();
     private final HttpClient http = com.ash.drishtiplatform.api.pluginkit.DrishtiTools.httpBuilder().connectTimeout(Duration.ofSeconds(10)).followRedirects(HttpClient.Redirect.NEVER).build();
     private final Set<String> running = ConcurrentHashMap.newKeySet();
-    private final ScheduledExecutorService ticker = Executors.newSingleThreadScheduledExecutor(Thread.ofVirtual().name("drishti-reports").factory());
+    /** The job that looks for due reports: every {@code drishti.reports.tick}. */
+    public static final String JOB = "host/reports-due";
+    /** The node's scheduler, once the sweep is registered on it. */
+    private volatile JobService jobs;
 
     public ReportService(PreferenceStore store, SearchExport search, BusinessDates dates, UserService users, AuditLog audit,
             ReportProperties props, boolean security) {
@@ -84,10 +88,25 @@ public final class ReportService implements AutoCloseable {
         this.audit = audit;
         this.props = props;
         this.security = security;
-        if (props.enabled()) {
-            long ms = props.tick().toMillis();
-            ticker.scheduleWithFixedDelay(this::tick, ms, ms, TimeUnit.MILLISECONDS);
+    }
+
+    /**
+     * Registers the sweep for due reports on the node's scheduler (Drishti Jobs): every {@code drishti.reports.tick}, measured from the end of
+     * a sweep, the first one tick after the start. A sweep starts each due report on its own thread and ends; each report records its own run.
+     * Nothing when reports are off.
+     */
+    public void scheduleOn(JobService scheduler) {
+        if (!props.enabled() || scheduler == null) {
+            return;
         }
+        scheduler.register(definition(props), ctx -> JobResult.ok(tick() + " due"));
+        this.jobs = scheduler;
+    }
+
+    /** The sweep's job. */
+    static JobDefinition definition(ReportProperties props) {
+        return JobDefinition.hostChore(JOB, "Scheduled reports: start the due ones", JobSchedule.every(props.tick()), JobDefinition.Target.host("reports-due"),
+                JobDefinition.Where.EVERY_NODE);
     }
 
     public List<JsonNode> of(String owner) {
@@ -122,7 +141,7 @@ public final class ReportService implements AutoCloseable {
                 java.util.List.of(picked.head()), "This report");
         String schedule = body.path("schedule").asText("");
         try {
-            ReportSchedule.parse(schedule);
+            Schedules.parse(schedule, Schedules.Dialect.REPORT);
         } catch (IllegalArgumentException e) {
             throw bad(e.getMessage());
         }
@@ -256,12 +275,13 @@ public final class ReportService implements AutoCloseable {
         if (!r.path("enabled").asBoolean(true)) {
             return null;
         }
-        ZonedDateTime next = ReportSchedule.parse(r.path("schedule").asText()).next(after.atZone(dates.zone()), dates.zone(), dates.calendar());
+        ZonedDateTime next = Schedules.parse(r.path("schedule").asText(), Schedules.Dialect.REPORT).next(after.atZone(dates.zone()), dates.zone(), dates.calendar());
         return next == null ? null : next.toInstant().toString();
     }
 
-    /** Runs every enabled report that is due, each on its own virtual thread. */
-    void tick() {
+    /** Starts every enabled report that is due, each on its own virtual thread; returns how many it started. */
+    int tick() {
+        java.util.concurrent.atomic.AtomicInteger started = new java.util.concurrent.atomic.AtomicInteger();
         try {
             Instant now = Instant.now();
             for (String owner : store.users()) {
@@ -271,6 +291,7 @@ public final class ReportService implements AutoCloseable {
                         if (r.path("enabled").asBoolean(true) && next != null && !Instant.parse(next).isAfter(now)
                                 && !running.contains(owner + "\u001f" + name)) {
                             Thread.ofVirtual().name("drishti-report-" + name).start(() -> run(owner, name, "schedule"));
+                            started.incrementAndGet();
                         }
                     });
                 }
@@ -278,6 +299,7 @@ public final class ReportService implements AutoCloseable {
         } catch (RuntimeException e) {
             LOG.warn("report scheduler: {}", e.toString());
         }
+        return started.get();
     }
 
     private static DrishtiException bad(String message) {
@@ -286,6 +308,9 @@ public final class ReportService implements AutoCloseable {
 
     @Override
     public void close() {
-        ticker.shutdownNow();
+        JobService j = jobs;
+        if (j != null) {
+            j.remove(JOB);
+        }
     }
 }

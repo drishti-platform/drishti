@@ -15,6 +15,11 @@
 -->
 # Changelog
 
+## 2.9.11.i16 (unreleased)
+
+- **The High contrast theme holds across the console.** Buttons, soft greys and link hover colours that the console and Bootstrap set
+  themselves now follow the theme's colours, and the gradient washes, panel shadows and landing page tints are off (`drishti_contrast.css`).
+
 ## 2.9.11.i15 (unreleased)
 
 - **Help's Get started page opens on every install.** The console images carry `HOW_IT_FITS.md`, the page Get started lists; without it the

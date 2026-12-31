@@ -1,0 +1,45 @@
+/*
+ * Project Drishti · Any data. Any domain. One grammar.
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY AND CONFIDENTIAL.
+ *
+ * This file is the confidential and proprietary property of Ashutosh Sinha.
+ * Unauthorised copying, use, modification, distribution or disclosure of this
+ * file, via any medium, is strictly prohibited except with the express prior
+ * written permission of the copyright holder.
+ *
+ * See the LICENSE file in the root of this repository for the full terms.
+ */
+
+/* The console under the theme `contrast` (High contrast). The colours have one home, the theme's tokens in Drishti Elements
+   (drishti_tokens.css): this sheet only points the console's own variables, and Bootstrap's, at them, and flattens the console's
+   washes. The theme is offered and put in force by Elements (drishti-themes.json, Drishti.theme), never here. */
+
+:root[data-theme="contrast"] {
+  --g-page: 0%; --g-bar: 0%; --g-head: 0%; --g-pnl: 0%;   /* drishti_gradients.css: no gradient wash */
+  /* Bootstrap's own soft greys and blues, which drishti_theme.css's bridge does not cover */
+  --bs-emphasis-color: var(--d-ink);
+  --bs-secondary-bg: var(--d-surface-2);
+  --bs-tertiary-bg: var(--d-surface-2);
+  --bs-tertiary-color: var(--d-faint);
+  --bs-border-color-translucent: var(--d-border);
+  --bs-link-hover-color: var(--d-link);
+}
+:root[data-theme="contrast"] .btn-primary {
+  --bs-btn-color: var(--d-on-fill); --bs-btn-bg: var(--d-fill); --bs-btn-border-color: var(--d-fill);
+  --bs-btn-hover-color: var(--d-on-fill); --bs-btn-hover-bg: var(--d-fill-strong); --bs-btn-hover-border-color: var(--d-fill-strong);
+  --bs-btn-active-color: var(--d-on-fill); --bs-btn-active-bg: var(--d-fill-strong); --bs-btn-active-border-color: var(--d-fill-strong);
+  --bs-btn-disabled-color: var(--d-on-fill); --bs-btn-disabled-bg: var(--d-fill); --bs-btn-disabled-border-color: var(--d-fill);
+}
+:root[data-theme="contrast"] .btn-outline-danger {
+  --bs-btn-color: var(--d-bad); --bs-btn-border-color: var(--d-bad);
+  --bs-btn-hover-color: var(--d-on-color); --bs-btn-hover-bg: var(--d-bad); --bs-btn-hover-border-color: var(--d-bad);
+  --bs-btn-active-color: var(--d-on-color); --bs-btn-active-bg: var(--d-bad); --bs-btn-active-border-color: var(--d-bad);
+  --bs-btn-disabled-color: var(--d-bad); --bs-btn-disabled-border-color: var(--d-bad);
+}
+:root[data-theme="contrast"] .pnl { box-shadow: none; }
+:root[data-theme="contrast"] .pnl-h { background: var(--d-bg-2); }
+:root[data-theme="contrast"] :is(.lp-hero, .lp-close) { background: none; }

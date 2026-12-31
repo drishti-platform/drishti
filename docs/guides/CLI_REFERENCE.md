@@ -129,6 +129,7 @@ The browser column names the console page that runs the same engine; those pages
 | Keep a lake small and fast | | `drishti.py lake maintain` (on a timer) |
 | Load the demo data into Postgres, DuckDB, MongoDB, Redis, Aerospike, Cassandra, Iceberg, files or Delta | | `drishti.py data load` |
 | Check a machine before a demo | Admin → **Health** | `drishti.py doctor`, `drishti.py server smoke` |
+| Check that every module opens, for every kind of person | Admin → **Modules** → Doors | `drishti.py doors` |
 | Run the server's linear algebra on the bundled OpenBLAS or on the pure-Java path, live (the `openblas` engine, off as shipped: `config/engines/openblas.yaml`) | Admin → **Engines** → Linear algebra: OpenBLAS | `drishti.py server blas status`, `server blas java --reason ...`, `server blas native --reason ...` (also as `admin blas`) |
 | Make, check or remove the AWS side of the S3 Tables or Delta Lake on S3 connector (bucket, namespace or prefix, IAM policy) | | `deploy/aws/s3-tables/s3-tables.sh`, `deploy/aws/delta-s3/delta-s3.sh` (`.ps1` on Windows; [7.14](#714-the-aws-connectors-tool-scripts-s3-tables-and-delta-lake-on-s3)) |
 | See or check the shape of a command's data (its data contract), or draft the contract of a new kind | | `drishti.py contract list`, `contract show`, `contract check`, `contract docs`, `contract bootstrap` |
@@ -2500,6 +2501,15 @@ It reads, and never writes, installs, starts or stops anything:
 
 Exit 0: nothing blocks the switch (the `[TODO]` lines are confirmations); 1: at least one `[FAIL]`. The whole procedure:
 [OPERATIONS_GUIDE.md, Upgrades and rollback](OPERATIONS_GUIDE.md#18-upgrades-and-rollback).
+
+### `doors`: does every module open
+
+`python3 tools/drishti.py doors [--console URL] [--server URL] [--role NAME] [--measure M ...] [--json FILE]` opens every door the
+running stack offers (each module's landing, Home, lens, menu entries, Home cards, command words, playgrounds and Help), as the
+administrator, a person with an ordinary role and a person entitled to no module. The addresses default to the ports of the settings.
+The script is `tools/doors_check.py` (its Help rows: `tools/doors_help.py`); run directly it also takes `--people`, `--keep` and
+`--hot <module>` (which switches that module off and on: a test stack only). Exit 1 on any red. What is checked:
+[KERNEL_AND_MODULES.md, Doors](../architecture/KERNEL_AND_MODULES.md).
 
 ### `doctor`: is this machine ready
 

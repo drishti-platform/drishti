@@ -87,3 +87,10 @@ def test_play_with_nothing_to_open_lists_the_playgrounds(client):
     assert r.status_code == 303 and r.headers["location"] == "/playgrounds?missing=NOSUCH", r.headers["location"]
     page = client.get("/playgrounds?missing=NOSUCH")
     assert page.status_code == 200 and "data-playgrounds" in page.text and "No playground of NOSUCH" in page.text
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

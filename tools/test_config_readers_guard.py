@@ -53,6 +53,7 @@ ALLOWED = {
     "tools/test_retired_settings_unset.py": "a guard over the shipped modules' manifests (the setting names each retired); it reads the shipped files to check them",
     "tools/domain_boundary.py": "the domain-boundary guard reads the shipped modules' manifests for their vocabulary; it reads the shipped files to check them",
     "tools/packdiff.py": "compares two pack archives the user names (their own pack.yaml files, not the site's)",
+    "tools/test_doors_check.py": "a guard over the shipped modules' packs and Home measure lists (every word listed is one a module or the kernel has); it reads the shipped files to check them",
     "tools/test_stock_module_domains.py": "a guard over the shipped stock modules' manifests and packs (the domains they name); it reads the shipped files to check them",
     "tools/drillkit/test_drill_lanes.py": "the container smoke's golden is this tree's stock modules: it reads the shipped files to check the golden",
 }

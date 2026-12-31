@@ -62,3 +62,10 @@ def test_the_table_is_read_with_the_parts_and_asked_again_when_it_was_not_answer
     asyncio.run(parts.refresh(b, force=True))
     asyncio.run(parts.refresh(b, force=True))
     assert b.doors_asked == 2 and parts.snapshot.fingerprint.endswith("|no-doors")
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

@@ -16,7 +16,8 @@
 
 A module ships a browser function as one plain ``.py`` file and a declaration under ``browser.python`` of its ``module.yaml``. The console:
 
-* **checks** each declaration and file (:func:`problems`, also run by ``drishti.py module check`` on a module folder): the syntax tree
+* **checks** each declaration and file (``problems``: the review rules' one home is the Drishti API's SDK, ``drishti_sdk._browser_python``,
+  also run by ``drishti.py module check`` on a module folder; an SDK without them leaves browser Python off): the syntax tree
   imports only ``math``, ``numpy``, ``scipy.*`` and a short pure standard-library list; no ``js``, ``pyodide``, ``os``, ``sys``, ``io``,
   ``importlib``, ``ctypes``; no ``eval``, ``exec``, ``compile``, ``open``, ``__import__``; no module state besides constants; the file at most
   20 KB with one public function of the declared name whose parameters are the declaration's ``in``; vectors present; a known kind for every
@@ -31,186 +32,28 @@ Off unless ``elements.python.enabled`` (then the worker's address, the table and
 that stores, exports, pins, approves or checks a limit takes a figure from the page (server-computes-risk)."""
 from __future__ import annotations
 
-import ast
 import hashlib
 import logging
-import re
 from pathlib import Path
-
 
 LOG = logging.getLogger("drishti.console.browser_python")
 
-MAX_BYTES = 20 * 1024
-KINDS = frozenset({"number", "boolean", "string", "null", "float64[]", "float32[]", "int32[]", "uint8[]", "matrix"})
-PACKAGES = frozenset({"numpy", "scipy"})
-#: imports a browser function may name: the maths packages and a short pure standard-library list
-ALLOWED_IMPORTS = frozenset({"math", "cmath", "numpy", "scipy", "statistics", "functools", "itertools", "operator", "bisect", "heapq", "fractions",
-                             "decimal", "dataclasses", "typing", "collections", "enum", "numbers", "__future__"})
-FORBIDDEN_NAMES = frozenset({"eval", "exec", "compile", "open", "__import__", "globals", "locals", "vars", "getattr", "setattr", "delattr",
-                             "breakpoint", "input", "memoryview", "__builtins__"})
-#: names and attributes that reach the interpreter or the page through an allowed module (``statistics.sys.modules[...]``,
-#: ``sys.meta_path[-1].jsproxies``) or fetch an attribute by a computed name: refused as a name, an attribute and an imported name
-FORBIDDEN_REACH = frozenset({"sys", "os", "modules", "meta_path", "path_hooks", "path_importer_cache", "jsproxies", "js", "pyodide",
-                             "builtins", "attrgetter", "methodcaller", "importlib", "loader", "__loader__", "__spec__",
-                             # modules re-exported by allowed ones (dataclasses.inspect, numpy.ctypeslib) and string evaluation
-                             "inspect", "types", "gc", "pickle", "marshal", "ctypes", "ctypeslib", "weakref", "copyreg", "get_type_hints",
-                             "ForwardRef", "subprocess", "socket", "threading", "io", "pathlib", "shutil", "tempfile", "linecache", "tokenize"})
-#: attributes of frames, tracebacks, generators and coroutines: each reaches a frame's builtins and globals ((i for i in ()).gi_frame.f_builtins)
-FRAME_ATTRS = frozenset({"gi_frame", "gi_code", "gi_yieldfrom", "gi_suspended", "cr_frame", "cr_code", "cr_await", "cr_origin", "ag_frame", "ag_code",
-                         "ag_await", "f_back", "f_builtins", "f_code", "f_globals", "f_locals", "f_lasti", "f_lineno", "f_trace", "f_trace_lines",
-                         "f_trace_opcodes", "f_generator", "tb_frame", "tb_next", "tb_lasti", "tb_lineno", "co_consts", "co_code", "co_names"})
-NAME = re.compile(r"^[a-z_][a-z0-9_]*$")
-MIRRORS = re.compile(r"^drishti-math(-finance)?:[A-Za-z][A-Za-z0-9]*$")
+try:                                       # the review rules' one home: the Drishti API's SDK (drishti_sdk/_browser_python.py, from 1.3.0)
+    from drishti_sdk._browser_python import problems
+except ImportError:                        # an older SDK has no rules: nothing is served (fail closed), said once at start
+    problems = None
+    LOG.warning("browser python: off: the Drishti API SDK on the path has no review rules (drishti_sdk._browser_python, drishti-client 1.3.0 or "
+                "later): put the Drishti API wheel this Drishti names in its lib folder")
+
+
+def rules_present() -> bool:
+    """True when the SDK on the path holds the review rules; without them no browser function is served."""
+    return problems is not None
 
 
 def enabled(settings) -> bool:
-    return str(settings.get("elements.python.enabled", False)).lower() in ("true", "1", "yes", "on")
-
-
-def _constant(node) -> bool:
-    """A module-level value that is a constant: literals, and tuples and frozensets of constants (a list, set or dict can be changed: state)."""
-    if isinstance(node, ast.Constant):
-        return True
-    if isinstance(node, ast.Tuple):                         # a list, set or dict is mutable: module state, never a constant
-        return all(_constant(e) for e in node.elts)
-    if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.USub, ast.UAdd)):
-        return _constant(node.operand)
-    if isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Add, ast.Sub, ast.Mult, ast.Div, ast.Pow)):
-        return _constant(node.left) and _constant(node.right)
-    if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "frozenset" and len(node.args) <= 1:
-        return all(_constant(a) for a in node.args)
-    return False
-
-
-def source_problems(text: str, function: str, params: list[str], where: str = "the file") -> list[str]:
-    """What a browser function's source breaks of the review rules (empty: none)."""
-    out = []
-    if len(text.encode("utf-8")) > MAX_BYTES:
-        out.append(f"{where} is larger than {MAX_BYTES // 1024} KB")
-    try:
-        tree = ast.parse(text)
-    except SyntaxError as e:
-        return out + [f"{where} does not parse: line {e.lineno}: {e.msg}"]
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Import):
-            for a in node.names:
-                if a.name.split(".")[0] not in ALLOWED_IMPORTS:
-                    out.append(f"{where} line {node.lineno}: imports {a.name} (only math, numpy, scipy and a short pure standard-library list)")
-                if a.asname and (a.asname in FORBIDDEN_REACH or a.asname in FORBIDDEN_NAMES):
-                    out.append(f"{where} line {node.lineno}: imports as {a.asname}")
-        elif isinstance(node, ast.ImportFrom):
-            if node.level or (node.module or "").split(".")[0] not in ALLOWED_IMPORTS:
-                out.append(f"{where} line {node.lineno}: imports from {'.' * node.level}{node.module or ''} (only math, numpy, scipy and a short pure standard-library list)")
-            for a in node.names:
-                if a.name == "*":
-                    out.append(f"{where} line {node.lineno}: imports * (name what is imported)")
-                elif a.name in FORBIDDEN_REACH or a.name in FORBIDDEN_NAMES or a.name in FRAME_ATTRS or a.name.startswith("_"):
-                    out.append(f"{where} line {node.lineno}: imports {a.name}")
-                if a.asname and (a.asname in FORBIDDEN_REACH or a.asname in FORBIDDEN_NAMES):
-                    out.append(f"{where} line {node.lineno}: imports as {a.asname}")
-        elif isinstance(node, ast.Name) and (node.id in FORBIDDEN_NAMES or node.id in FORBIDDEN_REACH):
-            out.append(f"{where} line {node.lineno}: names {node.id}")
-        elif isinstance(node, ast.Attribute) and node.attr in FORBIDDEN_REACH:
-            out.append(f"{where} line {node.lineno}: reaches {node.attr}")
-        elif isinstance(node, ast.Attribute) and node.attr.startswith("_"):      # private and dunder alike (collections._sys, x.__class__)
-            out.append(f"{where} line {node.lineno}: reaches {node.attr}")
-        elif isinstance(node, ast.Attribute) and node.attr in FRAME_ATTRS:
-            out.append(f"{where} line {node.lineno}: reaches {node.attr}")
-        elif isinstance(node, ast.Match):                   # a class pattern reads attributes by keyword (case object(sys=m)): no match at all
-            out.append(f"{where} line {node.lineno}: match (write if and elif)")
-        elif isinstance(node, (ast.MatchClass, ast.MatchMapping, ast.MatchAs, ast.MatchStar)):
-            out.append(f"{where} line {getattr(node, 'lineno', 0)}: match pattern")
-        elif isinstance(node, (ast.Global, ast.Nonlocal)):
-            out.append(f"{where} line {node.lineno}: {type(node).__name__.lower()} state")
-    public = []
-    for node in tree.body:
-        if isinstance(node, (ast.Import, ast.ImportFrom)):
-            continue
-        if isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant) and isinstance(node.value.value, str):
-            continue                                                       # the docstring
-        if isinstance(node, (ast.FunctionDef,)):
-            if not node.name.startswith("_"):
-                public.append(node)
-            continue
-        if isinstance(node, (ast.Assign, ast.AnnAssign)) and node.value is not None and _constant(node.value):
-            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
-            if all(isinstance(t, ast.Name) and t.id.isupper() for t in targets):
-                continue
-        out.append(f"{where} line {node.lineno}: module state besides constants (an UPPER_CASE constant, imports and functions only)")
-    fn = [f for f in public if f.name == function]
-    if not fn:
-        out.append(f"{where} has no public function {function}")
-    else:
-        a = fn[0].args
-        got = [x.arg for x in a.posonlyargs + a.args + a.kwonlyargs]
-        if a.vararg or a.kwarg or sorted(got) != sorted(params):
-            out.append(f"{where}: {function}({', '.join(got)}) does not take exactly the declared in: {', '.join(params) or 'nothing'}")
-    return out
-
-
-def declaration_problems(d) -> list[str]:
-    """What one ``browser.python`` entry breaks (the file aside)."""
-    if not isinstance(d, dict):
-        return ["an entry of browser.python is a mapping"]
-    name = str(d.get("name") or "")
-    out = [] if NAME.match(name) else [f"name {name!r}: a Python function name"]
-    if not isinstance(d.get("file"), str) or not d["file"].endswith(".py") or d["file"].startswith(("/", "..")) or ".." in Path(d["file"]).parts:
-        out.append(f"{name}: file is a .py path inside the module")
-    packages = d.get("packages") or []
-    if not isinstance(packages, list):
-        out.append(f"{name}: packages is a list (numpy, scipy)")
-        packages = []
-    for p in packages:
-        if not isinstance(p, str) or p not in PACKAGES:
-            out.append(f"{name}: package {p} is not in the runtime (numpy, scipy)")
-    spec_in = d.get("in") or {}
-    if not isinstance(spec_in, dict) or any(not NAME.match(str(k)) or not isinstance(v, str) or v not in KINDS for k, v in spec_in.items()):
-        out.append(f"{name}: in is a mapping of parameter names to kinds ({', '.join(sorted(KINDS))})")
-    o = d.get("out")
-    if not ((isinstance(o, str) and o in KINDS) or (isinstance(o, dict) and o and all(NAME.match(str(k)) and isinstance(v, str) and v in KINDS
-                                                                                    for k, v in o.items()))):
-        out.append(f"{name}: out is a kind or a mapping of names to kinds")
-    t = d.get("timeoutMs", 2000)
-    if not isinstance(t, (int, float)) or isinstance(t, bool) or not 0 < t <= 60000:
-        out.append(f"{name}: timeoutMs is a number of milliseconds up to 60000")
-    if d.get("mirrors") is not None and not MIRRORS.match(str(d["mirrors"])):
-        out.append(f"{name}: mirrors names a drishti-math function (drishti-math:quantile)")
-    if d.get("vectors") is not None and not isinstance(d.get("vectors"), str):
-        out.append(f"{name}: vectors is a path inside the module")
-    if not d.get("mirrors") and not d.get("vectors"):
-        out.append(f"{name}: a function without mirrors carries vectors (written by the server's CPython from the same file)")
-    return out
-
-
-def problems(folder: Path, manifest) -> dict[str, list[str]]:
-    """Every ``browser.python`` entry of the module at ``folder`` (its files) declared by ``manifest`` (the module's manifest as read by its
-    caller) and what it breaks: {name: [problem, ...]} (an empty list: accepted)."""
-    folder = Path(folder)
-    if not isinstance(manifest, dict):
-        return {"manifest": ["it is not a mapping"]}
-    browser = manifest.get("browser")
-    entries = browser.get("python") if isinstance(browser, dict) else None
-    if entries is not None and not isinstance(entries, list):
-        return {"browser.python": ["browser.python is a list of function declarations"]}
-    out: dict[str, list[str]] = {}
-    for i, d in enumerate(entries or []):
-        name = str(d.get("name")) if isinstance(d, dict) and d.get("name") is not None else f"entry {i + 1}"
-        try:                                                   # one malformed declaration never takes the module's other functions down
-            why = declaration_problems(d)
-            if not why:
-                f = folder / d["file"]
-                if not f.is_file():
-                    why.append(f"{name}: {d['file']} is not in the module")
-                else:
-                    why += source_problems(f.read_text(encoding="utf-8"), name, list((d.get("in") or {}).keys()), d["file"])
-                if d.get("vectors") and not (folder / d["vectors"]).is_file():
-                    why.append(f"{name}: vectors {d['vectors']} is not in the module")
-        except (OSError, ValueError, TypeError, AttributeError) as e:
-            why = [f"{name}: cannot be read: {type(e).__name__}"]
-        if name in out:
-            why.append(f"{name} is declared twice")
-        out[name] = why
-    return out
+    """On when ``elements.python.enabled`` says so and the review rules are there (an SDK without them leaves it off)."""
+    return rules_present() and str(settings.get("elements.python.enabled", False)).lower() in ("true", "1", "yes", "on")
 
 
 def table_id(module_id: str) -> str:
@@ -233,6 +76,9 @@ class Functions:
             return
         table, files = [], {}
         named: set[str] = set()
+        if not rules_present():                               # no rules, nothing accepted: fail closed
+            self._table, self._files, self._key = table, files, key
+            return
         for p in sorted((getattr(getattr(parts, "snapshot", None), "parts", None) or {}).values(), key=lambda p: p.id):
             try:
                 rows, held = self._module(p)

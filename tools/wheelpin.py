@@ -129,7 +129,8 @@ def _purge(package: str) -> None:
 def ensure(w: Wheel) -> None:
     """Makes ``import <package>`` give the PINNED version, with no pip install, or raises ImportError saying what is wrong. An installed
     copy of the pinned version is used as it is. One of another version is stepped over: the pinned wheel goes first on the import path and
-    the package is imported again from it. With neither, it refuses by name. The development folder is taken as it is."""
+    the package is imported again from it. With neither, it refuses by name. The development folder is taken as it is: when its variable is
+    set, the package comes from it even when another copy is installed."""
     import importlib
     p = pin(w.pin_file, w.product)
     want = p["version"]
@@ -138,8 +139,8 @@ def ensure(w: Wheel) -> None:
     try:
         module = importlib.import_module(w.package)
         have = installed_version(w, module)
-        if have == want or dev:
-            return
+        if dev and _inside(module, dev) or have == want and not dev:
+            return                                              # the development folder's own copy, or the pinned version installed
     except ImportError:
         pass
     path = find(w)
@@ -158,9 +159,18 @@ def ensure(w: Wheel) -> None:
     except ImportError as e:
         raise ImportError(f"the pinned wheel {wheel} cannot be imported: {e}") from e
     got = installed_version(w, module)
-    if got != want and not (path == dev and got is None):          # a source folder may carry no version (the SDK's has no metadata)
+    if path != dev and got != want:                                # the development folder is taken as it is (its version is its own)
         raise ImportError(f"{w.package} {got} is imported although {want} is pinned (installed: {have}; wheel: {wheel}): remove the other copy "
                           "from the import path")
+
+
+def _inside(module, folder: str) -> bool:
+    """True when ``module`` was imported from ``folder`` (the development folder), not from an installed copy elsewhere on the path."""
+    f = getattr(module, "__file__", None)
+    try:
+        return f is not None and pathlib.Path(f).resolve().is_relative_to(pathlib.Path(folder).resolve())
+    except OSError:
+        return False
 
 
 def report(w: Wheel) -> int:

@@ -137,22 +137,25 @@ def run_module_cli(a: argparse.Namespace, args: list[str], capture: bool = False
 
 
 def browser_python_problems(path) -> int:
-    """`module verify|check` on a module folder: the review rules of its browser Python functions (``browser.python`` of module.yaml;
-    drishti-console/core/browser_python.py, the console's own check) before the Java checks; 1 and each problem on stderr when one fails."""
+    """`module verify|check` on a module folder: the review rules of its browser Python functions (``browser.python`` of module.yaml), from
+    their one home in the Drishti API's SDK (``drishti_sdk._browser_python``, the console's check too), before the Java checks; 1 and each
+    problem on stderr when one fails, or when the SDK on the path is too old to hold the rules (said in words, never skipped)."""
     folder = pathlib.Path(str(path))
     if not (folder.is_dir() and (folder / "module.yaml").is_file()):
         return 0
-    spec = importlib.util.spec_from_file_location("drishti_browser_python",
-                                                  pathlib.Path(__file__).resolve().parents[1] / "drishti-console" / "core" / "browser_python.py")
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
+    try:
+        from drishti_sdk._browser_python import problems
+    except ImportError:
+        print("browser.python: the Drishti API SDK on the path has no review rules (drishti_sdk._browser_python, drishti-client 1.3.0 or later): "
+              "build the pinned wheel (lib/api-wheel.pin) or set DRISHTI_API_HOME to a drishti-api checkout that has them", file=sys.stderr)
+        return 1
     yaml = need_yaml()
     try:
         manifest = yaml.safe_load((folder / "module.yaml").read_text(encoding="utf-8"))
     except (OSError, ValueError, yaml.YAMLError) as e:
         print(f"browser.python: module.yaml: cannot read it: {e}", file=sys.stderr)
         return 1
-    bad = {n: why for n, why in mod.problems(folder, manifest).items() if why}
+    bad = {n: why for n, why in problems(folder, manifest).items() if why}
     for why in bad.values():
         for w in why:
             print(f"browser.python: {w}", file=sys.stderr)

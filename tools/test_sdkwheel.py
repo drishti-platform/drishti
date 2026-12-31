@@ -144,6 +144,41 @@ def test_drishti_api_home_is_used_only_when_set(tmp_path, monkeypatch):
     assert sw.find() == str(dev / "python")
 
 
+
+def test_drishti_api_home_wins_over_an_installed_copy(tmp_path):
+    """Set, DRISHTI_API_HOME's python folder is the SDK imported even when another drishti_sdk is installed (its code under development
+    is what runs); its version is its own."""
+    import os
+    import subprocess
+    installed = tmp_path / "site"
+    (installed / "drishti_sdk").mkdir(parents=True)
+    (installed / "drishti_sdk" / "__init__.py").write_text("__version__ = '0.0.1'\n", encoding="utf-8")
+    dev = tmp_path / "api"
+    (dev / "python" / "drishti_sdk").mkdir(parents=True)
+    (dev / "python" / "drishti_sdk" / "__init__.py").write_text("", encoding="utf-8")
+    env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
+    env.update(DRISHTI_API_HOME=str(dev), PYTHONPATH=str(installed))
+    code = f"import sys; sys.path.insert(0, {str(HERE)!r}); import sdkwheel, drishti_sdk; print(drishti_sdk.__file__)"
+    r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env=env, cwd=tmp_path)
+    assert r.returncode == 0, r.stderr
+    assert pathlib.Path(r.stdout.strip()).resolve().is_relative_to((dev / "python").resolve()), r.stdout
+
+
+def test_the_pinned_sdk_holds_the_browser_review_rules():
+    """The console's browser Python and `module check|verify` read their review rules from the SDK (drishti_sdk._browser_python, from
+    drishti-client 1.3.0): the pin is never older (an older wheel leaves browser Python off)."""
+    pin = _load_pin()
+    assert tuple(int(x) for x in pin["version"].split(".")[:3]) >= (1, 3, 0), pin
+
+
+def _load_pin() -> dict:
+    out = {}
+    for ln in (ROOT / "lib" / "api-wheel.pin").read_text(encoding="utf-8").splitlines():
+        if "=" in ln and not ln.lstrip().startswith("#"):
+            k, v = ln.split("=", 1)
+            out[k.strip()] = v.strip()
+    return out
+
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']

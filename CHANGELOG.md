@@ -17,6 +17,10 @@
 
 ## 2.9.11.i15 (unreleased)
 
+- **Browser Python's review rules have one home.** The rules a module's `browser.python` functions must meet live in the Drishti API's SDK
+  (`drishti_sdk._browser_python`, drishti-client 1.3.0, pinned in `lib/api-wheel.pin`); the console serves only the functions they accept and
+  `drishti.py module check|verify` applies the same rules, neither loading the other's code. An SDK without them leaves browser Python off
+  and makes `module check|verify` say so. `DRISHTI_API_HOME`, when set, is the SDK imported even when another copy is installed.
 - **A cut Arrow answer is never a shorter table.** Every reader of an Arrow stream answer walks its framing to the end-of-stream marker:
   a node that forwards another node's answer (placement, BI runs, engines) answers `503 DRS-1032` in words, with `X-Drishti-Placement`,
   instead of passing a stream that ended early, over HTTP/2 as over HTTP/1.1; the console's BI and Notebook paths answer the same, and a

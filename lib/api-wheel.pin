@@ -1,12 +1,12 @@
 # The Drishti API Python wheel this Drishti pins (distribution drishti-client: drishti_client, drishti_flight and the SDK drishti_sdk): the
 # one place its version is written (tools/sdkwheel.py reads it through tools/wheelpin.py; tools/test_sdkwheel.py holds
-# drishti-console/requirements.txt to it). It is built from the drishti-api ref below (tag v1.2.0; until it exists
+# drishti-console/requirements.txt to it). It is built from the drishti-api ref below (the commit until tag v1.3.0 exists;
 # the drill builds it from the API checkout and checks the sha256), and the build is reproducible (hatchling 1.32.3: the same bytes every time).
 #
 # To get it (Linux, macOS, Windows; needs uv, https://docs.astral.sh/uv/; no download: --offline):
 #     git clone https://github.com/drishti-platform/drishti-api.git && git -C drishti-api checkout <ref>
 #     uv build --wheel --offline drishti-api/python --out-dir <drishti home>/lib/wheels
 # or take it from the release bundle into <drishti home>/lib/wheels. Then `python tools/sdkwheel.py` checks it.
-ref=v1.2.0
-version=1.2.0
-sha256=23fc36539f28506319719522e22e15dc864e82092bbb4c15a7a6c5a61a6cb259
+ref=e538980783230c192c1605ddb78569977e755c23
+version=1.3.0
+sha256=7f88d815bbf8d4c74623199aecff0aef3e704893f19ea8d79bfadac7b7bad013

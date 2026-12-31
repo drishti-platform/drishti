@@ -75,9 +75,8 @@ def test_the_setting_is_documented_and_off_by_default():
 
 
 def test_the_sandbox_site_never_serves_a_worker_or_the_runtime():
-    """The GenUI code sandbox's host filter (core/sandbox_edge.py) answers only its frame route: both workers and /pyodide/ are 404 there.
-    Until that module is on this branch, the BI and gallery sandbox guards above stand alone."""
-    edge = pytest.importorskip("core.sandbox_edge", reason="the GenUI sandbox host filter arrives with the S15 GenUI bridge")
+    """The GenUI code sandbox's host filter (core/sandbox_edge.py) answers only its frame route: both workers and /pyodide/ are 404 there."""
+    from core import sandbox_edge as edge
     import asyncio
 
     seen = []
@@ -108,7 +107,7 @@ def test_the_sandbox_site_never_serves_a_worker_or_the_runtime():
 def test_the_sandbox_site_answers_503_until_its_status_is_known():
     """Before the first sandbox status answer, a request to any host is not handed to the console as the sandbox host could be it:
     the filter answers 503, never the console's page, worker or a module file."""
-    edge = pytest.importorskip("core.sandbox_edge", reason="the GenUI sandbox host filter arrives with the S15 GenUI bridge")
+    from core import sandbox_edge as edge
     import asyncio
 
     seen = []

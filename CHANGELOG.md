@@ -36,7 +36,7 @@
 - **Admin, BI settings and BI usage answer an administrator where Rupaka is not installed.** The page says the module is not installed or is
   switched off, instead of refusing for a power nobody there can hold.
 - **The module cards of Help are a finger tall on a phone.**
-- **Drishti Elements 5.1.0.** The vendored release tree is 5.1.0 (commit 2e25b4a5, prepared; the release cut checks it against the tag), with the
+- **Drishti Elements 5.1.0.** The vendored release tree is 5.1.0 (commit 2e25b4a5; it differs from the tag `v5.1.0` only in documents, one test and a list of checks), with the
   render folder, the pinned paths and drishti-insight moved with it; a module is built for `elements: '>=5.1 <6'`.
 - **The generated path's ladder covers controls and header actions.** An `el.select`, `el.multiselect`, `el.switch`, `el.button-group`,
   `el.date`, `el.date-range` or `el.tree-picker` panel that writes only a control's options (and at most one bind, or a change that only sets

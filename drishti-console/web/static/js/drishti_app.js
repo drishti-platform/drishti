@@ -89,7 +89,10 @@ window.Drishti.pageArgs = function (search) {
    overlay (a bind request naming the overlay, overlay=<id>, with the page's args: given a view's JSON address) and follow(handle) (the route
    event: the page goes to the route's address). cfg: {entity: the entity page's own route (Drishti.pagePath) when the page sends forms, bind: the
    view's JSON address when overlays are bound by the server, actions: {name: fn(effect, where)} the host actions the page runs, permissions:
-   the permissions the person holds, as the server told the page}. */
+   the permissions the person holds, as the server told the page, services: true on a page whose `host:` effects name action contracts (an
+   application page): such an effect goes to Drishti.serviceAction (the host's confirmation with the server's words, then the confirmed submit),
+   say: fn(words, tone) where the answer's words are shown}. host.pickFiles({accept, multiple}) is the host's own file picker (the painter makes
+   no file input). */
 window.Drishti.hostOptions = function (cfg) {
   cfg = cfg || {};
   var D = window.Drishti, actions = cfg.actions || {}, held = cfg.permissions || [], args = D.pageArgs();
@@ -104,7 +107,12 @@ window.Drishti.hostOptions = function (cfg) {
     links: { href: D.linkHref, route: D.routeHref },
     host: {
       allowed: function (name) { return held.indexOf(name) >= 0; },
-      run: function (effect, where) { if (effect && own(effect.action)) { actions[effect.action](effect, where); } },
+      run: function (effect, where, ask) {
+        if (effect && own(effect.action)) { actions[effect.action](effect, where); return undefined; }
+        if (cfg.services && effect && effect.contract && typeof effect.contract === 'object') { return D.serviceAction(effect, Object.assign({}, ask || {}, { say: cfg.say })); }
+        return undefined;
+      },
+      pickFiles: function (spec) { return D.pickFiles(spec); },
       post: function (sent) {
         if (!cfg.entity) { return Promise.resolve(refused('This page sends no forms.')); }
         return fetch(withArgs(cfg.entity.replace(/\/+$/, '') + '/form/' + encodeURIComponent(sent.panel)), { method: 'POST', credentials: 'same-origin',
@@ -126,6 +134,82 @@ window.Drishti.hostOptions = function (cfg) {
     };
   }
   return o;
+};
+/* A painted `host:` effect on an action contract (Rachana 1.10 2.18.9, 1.13 2.21): the host asks, the host runs, the server decides. The server's
+   confirmation comes first (POST /api/genui/actions/{id}/confirm through Drishti.once: its words, its summary and a single-use token, or its problems);
+   the host's own dialog shows the server's words, then the page's own words marked as the page's; only the person's Confirm sends the confirmed
+   submit (POST /api/genui/actions/{id} with the same inputs and the token), once, never tried again. A compute contract is not confirmed: it is
+   submitted at once. `once` never reaches the caller: Drishti.once takes it out of the answer and shows it in its own dialog. Answers {done,
+   outcome, answer (the server's FormAnswer), problems, words, job?}: outcome sent, refused or cancelled (the person said no; nothing was sent).
+   effect: {action, with, contract}; o: {pageConfirm?: the page's own words, say?: fn(words, tone)}. */
+window.Drishti.serviceAction = function (effect, o) {
+  o = o || {};
+  var D = window.Drishti, name = effect && typeof effect.action === 'string' ? effect.action : '';
+  var input = effect && effect['with'] && typeof effect['with'] === 'object' && !Array.isArray(effect['with']) ? JSON.parse(JSON.stringify(effect['with'])) : {};
+  var mode = effect && effect.contract && typeof effect.contract.mode === 'string' ? effect.contract.mode : 'write';
+  var said = function (words, tone) { if (words && typeof o.say === 'function') { try { o.say(words, tone); } catch (e) { /* the page's note only */ } } };
+  var wordsOf = function (b, fallback) {
+    var ps = b && Array.isArray(b.problems) ? b.problems : b && b.answer && Array.isArray(b.answer.problems) ? b.answer.problems : [];
+    var list = ps.filter(function (p) { return p && p.message; }).map(function (p) { return (p.field ? p.field + ': ' : '') + p.message; });
+    if (list.length) { return list.join(' '); }
+    return b && (b.code || b.detail) ? D.drsMessage(b, fallback) : fallback;
+  };
+  var refused = function (b, fallback) {
+    var words = wordsOf(b, fallback);
+    said(words, 'bad');
+    var problems = b && b.answer && Array.isArray(b.answer.problems) ? b.answer.problems : b && Array.isArray(b.problems) ? b.problems : [{ message: words }];
+    return { done: false, outcome: 'refused', answer: b && b.answer ? b.answer : { outcome: 'refused', problems: problems }, problems: problems, words: words };
+  };
+  if (!/^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)+$/.test(name) || !D.once) { return Promise.resolve(refused(null, 'This page cannot run that action.')); }
+  var send = function (token) {
+    var body = { input: input };
+    if (token) { body.confirmation = token; }
+    return D.once.submit(name, body).then(function (r) {
+      var b = r.body || {};
+      var answer = b.answer && typeof b.answer === 'object' ? b.answer : null;
+      if (!r.ok || !answer || answer.outcome !== 'sent') { return refused(b, 'The server did not take this.'); }
+      var change = Array.isArray(b.changes) && b.changes[0] ? b.changes[0] : {};
+      var words = (answer.notice && answer.notice.text) || change.words || (change.state === 'awaiting' ? 'Sent for approval.' : 'Done.');
+      said(words, 'good');
+      var out = { done: true, outcome: 'sent', answer: answer, problems: [], words: words };
+      if (b.job) { out.job = b.job; }
+      return out;
+    }, function () { return refused(null, 'The console did not answer: nothing is known to have been done; look before you try again.'); });
+  };
+  if (mode === 'compute') { return send(null); }
+  return D.once.confirm(name, { input: input }).then(function (r) {
+    var b = r.body || {};
+    var token = typeof b.token === 'string' ? b.token : typeof b.confirmation === 'string' ? b.confirmation : '';
+    if (!r.ok || b.ok === false || !token) { return refused(b, 'The server did not confirm this.'); }
+    var server = String(b.summary || b.confirm || b.words || '').trim();
+    var page = typeof o.pageConfirm === 'string' && o.pageConfirm.trim() ? o.pageConfirm.trim().slice(0, 200) : '';
+    var preview = page ? [{ id: 'page', text: 'The page says: ' + page, tone: 'info' }] : undefined;
+    var ttl = typeof b.expires === 'number' && b.expires > 0 ? Date.now() + b.expires * 1000 : undefined;
+    return D.elements.load('drishti-inputs-forms').then(function () {
+      return D.elements.inputs_forms.guardedAction({ title: server || 'Confirm this change', intro: server ? 'The server says what this does. It is done only when you confirm.' : '',
+        preview: preview, reason: 'none', expiresAt: ttl, actions: [{ id: 'confirm', label: 'Confirm', tone: 'good' }] });
+    }).then(function (a) {
+      if (!(a && a.ok && a.action === 'confirm')) { return { done: false, outcome: 'cancelled', answer: { outcome: 'cancelled' }, problems: [], words: '' }; }
+      return send(token);
+    });
+  }, function () { return refused(null, 'The console did not answer; try again.'); });
+};
+/* The host's file picker (painter host hook pickFiles): a file input the host makes for one choice and removes; answers the chosen files (none when
+   the person walks away). accept: endings and media types, multiple: how many the field takes. The painter makes no file input of its own. */
+window.Drishti.pickFiles = function (spec) {
+  spec = spec || {};
+  return new Promise(function (resolve) {
+    var input = document.createElement('input');
+    input.type = 'file';
+    input.hidden = true;
+    if (Array.isArray(spec.accept) && spec.accept.length) { input.accept = spec.accept.join(','); }
+    if (spec.multiple > 1) { input.multiple = true; }
+    var done = function (files) { if (input.parentNode) { input.parentNode.removeChild(input); } resolve(files); };
+    input.addEventListener('change', function () { done(Array.prototype.slice.call(input.files || [])); });
+    input.addEventListener('cancel', function () { done([]); });
+    document.body.appendChild(input);
+    input.click();
+  });
 };
 /* "Back to where I was" on the not-active page (a command an administrator turned off): the page before, when it was one of ours. */
 (function () {                                      /* list attributes the server page wrote: chips (drishti-core) */

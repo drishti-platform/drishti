@@ -101,7 +101,7 @@ public record RunRecord(String runId, String job, String trigger, String by, Str
 
     /**
      * The row of the read {@code kernel.job-runs} (the names the progress panel reads): id, action, by, state, step, of, percent,
-     * words, started, ended, result.
+     * words, started, ended, result, node, and for a scheduled job's run its trigger and the fire it ran for.
      */
     public Map<String, Object> row() {
         Map<String, Object> m = new LinkedHashMap<>();
@@ -117,6 +117,8 @@ public record RunRecord(String runId, String job, String trigger, String by, Str
         m.put("ended", ended == null ? null : ended.toString());
         m.put("result", output.isEmpty() ? null : output);
         m.put("node", node);
+        m.put("trigger", trigger);
+        m.put("scheduledFor", scheduledFor == null ? null : scheduledFor.toString());
         return m;
     }
 

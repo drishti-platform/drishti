@@ -134,6 +134,9 @@
   Lake maintenance times are read by the scheduler (classic five-field cron, refused in the same words) and a time missed while the server was
   down still runs once at the next start. Data feeds, the lake build and `lake maintain --once` keep their outside scheduler. The server's
   own schedule readers (reports, subscriptions, refresh texts) are one reader now, with the same answers. Drishti Lake 0.11.4.
+- **The jobs as published contracts.** The read `kernel.jobs` (this server's jobs, with each module's jobs in one line) and the actions
+  `kernel.jobs.run`, `kernel.jobs.pause`, `kernel.jobs.resume` and `kernel.jobs.skip-next` change through the jobs route's own method, audited
+  as it audits. `kernel.job-runs` shows scheduled jobs' runs to an administrator, with two new columns, `trigger` and `scheduledFor`.
 - **Fix: a fixed time on the day clocks change runs once.** A schedule at a fixed time inside the skipped spring hour (02:30 in New York on
   14 March 2027) was skipped that day by most schedules; it now runs once, shifted by the gap (03:30). A fixed time inside the repeated autumn hour (01:30) ran
   twice; it now runs once, at its first occurrence. This holds for engine and reactive triggers, reports, subscriptions, dataset refresh,

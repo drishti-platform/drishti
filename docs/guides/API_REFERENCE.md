@@ -3206,6 +3206,8 @@ through the route's own method, with the route's audit line; the routes are unch
 | `kernel.members.remove` | write, **two approvals** | `node`: out of the member table; never this server |
 | `kernel.audit` | read | the newest 1000 events, or those about the filtered `subject` |
 | `kernel.sessions`, `kernel.sessions.end` | read, live; write, no approval | the standing sessions by a short reference (never an id); `username`: every session of the user ended on every node, never one's own |
+| `kernel.jobs` | read, live | the jobs of this server's scheduler as `GET /api/v1/admin/jobs` lists them, with `moduleHealth` (each module's jobs in one line); their runs are rows of `kernel.job-runs` (with `trigger` and `scheduledFor`), cancelled by `kernel.job-runs.cancel` |
+| `kernel.jobs.run`, `.pause`, `.resume`, `.skip-next` | write, no approval | `job, reason?`: the route's own method (`POST /api/v1/admin/jobs/<module>/<name>/<verb>`), audited `job-<verb>` |
 
 A site with fewer administrators may lower the module, pack and member approvals with `drishti.admin.change.approval: none`; granting a
 module to a role is an access change and is lowered only by `drishti.identity.access-change.approval: none`, as roles and packs (each said at

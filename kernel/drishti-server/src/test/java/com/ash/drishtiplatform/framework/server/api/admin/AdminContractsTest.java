@@ -94,7 +94,7 @@ class AdminContractsTest {
         AdminContracts.Declared loads = AdminContracts.read(AdminContracts.LOADS, "loads");
         assertThat(admin.module()).isEqualTo("core");
         assertThat(admin.reads().stream().map(r -> r.table("kernel")).toList()).containsExactly("kernel.tokens", "kernel.modules", "kernel.packs",
-                "kernel.caches", "kernel.memory", "kernel.health", "kernel.members", "kernel.audit", "kernel.sessions");
+                "kernel.caches", "kernel.memory", "kernel.health", "kernel.members", "kernel.audit", "kernel.sessions", "kernel.jobs");
         assertThat(loads.reads().stream().map(r -> r.table("loads")).toList()).containsExactly("loads.history", "loads.expectations");
         Map<String, ActionContract> byId = new LinkedHashMap<>();
         admin.actions().forEach(a -> byId.put(a.id(), a));
@@ -117,7 +117,7 @@ class AdminContractsTest {
             assertThat(hs.get(a.handler()).owner()).isEqualTo("core");
         });
         Set<String> providers = Set.of("kernel.tokens", "kernel.modules", "kernel.packs", "kernel.caches", "kernel.memory", "kernel.health",
-                "kernel.members", "kernel.audit", "kernel.sessions");
+                "kernel.members", "kernel.audit", "kernel.sessions", "kernel.jobs");
         assertThat(admin.reads().stream().map(ReadContract::provider).toList()).containsExactlyInAnyOrderElementsOf(providers);
         assertThat(loads.reads().stream().map(ReadContract::provider).toList()).containsExactly("loads.history", "loads.expectations");
     }
@@ -143,6 +143,10 @@ class AdminContractsTest {
         out.add(c.kernelMembersRemoveHandler(none(), none(), entitlements, contract));
         out.add(c.kernelMembersSetDrainedHandler(none(), entitlements, contract));
         out.add(c.kernelSessionsEndHandler(Mockito.mock(SessionStore.class), Mockito.mock(UserService.class), entitlements));
+        out.add(c.kernelJobsRunHandler(none(), none(), entitlements));
+        out.add(c.kernelJobsPauseHandler(none(), none(), entitlements));
+        out.add(c.kernelJobsResumeHandler(none(), none(), entitlements));
+        out.add(c.kernelJobsSkipNextHandler(none(), none(), entitlements));
         return out;
     }
 
@@ -255,6 +259,38 @@ class AdminContractsTest {
         assertThat(end.check(ADA, in("username", "ada"))).extracting(ActionHandler.Problem::message).containsExactly("this would sign you out: sign out instead");
         assertThat(end.check(ADA, in("username", "Eve"))).isEmpty();
         assertThat(end.apply(ADA, in("username", "Eve"), ActionHandler.Run.NONE).words()).isEqualTo("eve: 2 sessions ended");
+    }
+
+    @Test
+    void theJobsReadAndActionsGoThroughTheJobsRouteAndAnswerAnAdministratorOnly(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+        try (var t = new com.ash.drishtiplatform.framework.server.TestJobs(dir, Instant.parse("2027-02-01T12:00:00Z"))) {
+            var jobs = t.jobs;
+            jobs.register(com.ash.drishtiplatform.api.kernel.preview.JobDefinition.hostChore("host/purge", "Purge", com.ash.drishtiplatform.api.kernel.preview
+                    .JobSchedule.at("daily 06:00", java.time.ZoneOffset.UTC), com.ash.drishtiplatform.api.kernel.preview.JobDefinition.Target.host("purge"),
+                    com.ash.drishtiplatform.api.kernel.preview.JobDefinition.Where.EVERY_NODE), ctx -> com.ash.drishtiplatform.api.kernel.preview.JobResult.ok(""));
+            jobs.register(com.ash.drishtiplatform.api.kernel.preview.JobDefinition.hostChore("host/sweep", "Sweep", com.ash.drishtiplatform.api.kernel.preview
+                    .JobSchedule.at("daily 07:00", java.time.ZoneOffset.UTC), com.ash.drishtiplatform.api.kernel.preview.JobDefinition.Target.host("sweep"),
+                    com.ash.drishtiplatform.api.kernel.preview.JobDefinition.Where.EVERY_NODE), ctx -> com.ash.drishtiplatform.api.kernel.preview.JobResult.ok(""));
+            var route = new com.ash.drishtiplatform.framework.server.jobs.JobsAdminController(jobs, entitlements);
+            var pause = new AdminActionHandlers.JobAction("pause", of(route), of(jobs), entitlements);
+            assertThat(pause.check(CAL, in("job", "host/purge"))).as("an administrator's").isNotEmpty();
+            assertThat(pause.check(ADA, in("job", "host/none"))).extracting(ActionHandler.Problem::message).containsExactly("there is no job host/none on this server");
+            assertThat(pause.check(ADA, in("job", "host/purge"))).isEmpty();
+            assertThat(pause.summary(ADA, in("job", "host/purge"))).startsWith("Pause the job host/purge");
+            pause.apply(ADA, in("job", "host/purge", "reason", "month end"), null);
+            assertThat(jobs.show("host/purge").state()).as("the route's own method").isEqualTo("paused");
+
+            var read = new AdminReadProviders.Jobs(of(jobs), entitlements);
+            assertThat(read.rows(CAL, read("jobs"), all()).rows()).isEmpty();
+            List<Map<String, Object>> rows = read.rows(ADA, read("jobs"), all()).rows();
+            assertThat(rows).extracting(r -> r.get("id")).containsExactlyInAnyOrder("host/purge", "host/sweep");
+            assertThat(rows).allSatisfy(r -> assertThat(r.get("moduleHealth")).isEqualTo("2 jobs: 1 paused"));
+            assertThat(rows).allSatisfy(r -> assertThat(r.keySet()).containsExactlyElementsOf(read("jobs").columns().keySet()));
+
+            var resume = new AdminActionHandlers.JobAction("resume", of(route), of(jobs), entitlements);
+            resume.apply(ADA, in("job", "host/purge"), null);
+            assertThat(jobs.show("host/purge").state()).isEqualTo("active");
+        }
     }
 
     static ReadProvider.Query all() {

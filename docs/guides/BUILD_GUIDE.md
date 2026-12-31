@@ -818,7 +818,7 @@ resolved from the environment when the server starts (`root: ${HELPDESK_FILES_RO
 | `kinds` | server | `kinds: [ticket, agent]` | The kinds this pack owns | |
 | `mnemonics` | server | `TKT: { kind: ticket, label: Ticket }` | The commands | [4.5](#45-reserved-command-words) |
 | `graph.id-patterns` | server | `- { pattern: "^TKT-", kind: ticket }` | Recognise a bare id's kind | step 2 |
-| `graph.fields` | server | `ASSIGNEE: { kind: agent, label: Assigned agent }` | Turn a field's value into a link (`scope: pack`: in this pack's kinds only) | step 6 |
+| `graph.fields` | server | `ASSIGNEE: { kind: agent, label: Assigned agent }` | Turn a field's value into a link (`scope: pack`: in this pack's kinds only, so unrelated packs may use one field name) | step 6 |
 | `graph.badges` | server | `agent: "$.OPEN_TICKETS + ' open'"` | Text shown beside a link, read from the target | step 6 |
 | `graph.impact` | server | `follow: [CLIENT]`, `measures: { ticket: "$.AGE_HOURS" }` | What F8 rolls up and sums | step 7 |
 | `columns` | server | `ticket: [SUBJECT, STATUS, PRIORITY]` | Key fields in pick lists and searches | [4.3](#43-columns-the-key-fields-of-a-pick-list) |

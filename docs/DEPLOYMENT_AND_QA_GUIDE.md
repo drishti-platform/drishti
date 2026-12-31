@@ -2213,6 +2213,20 @@ once a day; **Delete permanently** needs the name typed. Everything above is in 
 *Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved.
 Proprietary and confidential. Unauthorised copying, use or distribution is prohibited.*
 
+### A second site for GenUI code panels (only if you turn the code layer on)
+
+Skip this unless `drishti.genui.layers` includes `code`. Code panels of an application run in a sandbox frame on a second https site.
+
+1. Give the console a second host name (for example `sandbox.example.org`) with its own certificate, on the same proxy, passing `Host` through.
+2. Set `drishti.genui.sandbox.origin: https://sandbox.example.org` and `drishti.genui.sandbox.console.origin: https://drishti.example.org`; keep
+   sign-in on, with a sign-in secret of at least 32 bytes.
+3. Restart. Check **Admin → Health**: the row `genui.sandbox` says the sandbox is available, or why not.
+
+The rules of the sandbox are in [GENUI_GUIDE.md section 13](guides/GENUI_GUIDE.md#13-applications-a-folder-of-pages-versions-review); the proxy
+notes in [OPERATIONS_GUIDE.md section 11.3](guides/OPERATIONS_GUIDE.md#113-tls-and-the-reverse-proxy).
+
+---
+
 ## Known limitations and workarounds
 
 Each item says what you see and what to do; commands are given for Linux and for PowerShell.

@@ -1915,6 +1915,13 @@ health checks need no change.
 - **Single sign-on** behind a proxy: set `DRISHTI_OIDC_REDIRECT_URI=https://drishti.example.org/auth/oidc/callback` and register exactly that URL
   with the identity provider (otherwise the console may build `http://127.0.0.1:17480/...`).
 
+**The second site of GenUI code panels.** Only when `drishti.genui.layers` includes `code`: code panels run in a frame of their own site, so
+they need a second https host name that is not the console's, pointed at the console, with its own certificate
+(`drishti.genui.sandbox.origin`; the console's public origins in `drishti.genui.sandbox.console.origin`). The console serves only the frame
+path on that host. The proxy passes the `Host` header of that site through unchanged, and nothing else of the console is reachable by it. The
+frame carries no cookie. Health row `genui.sandbox` says whether the sandbox can run and why not; while it cannot, code panels are refused and
+the rest of the application works ([GENUI_GUIDE.md section 13](GENUI_GUIDE.md#13-applications-a-folder-of-pages-versions-review)).
+
 ### 11.4 What leaves the server: Ask, the access log and AI
 
 - **The access log.** Every answered read is a row in `drishti_access` (about 150 bytes): 200 people opening 300 views a day add about 60,000
@@ -2101,6 +2108,12 @@ changed URL or secret needs a restart.
 
 With security on, read the token-protected ones through the console's Admin → Health, or from monitoring through the actuator. From a terminal,
 `python3 tools/drishti.py server health` (exit 1 unless OK), `server smoke` and `doctor` print the same.
+
+**What readiness waits for.** Readiness is `DOWN` until the node has joined its cluster, each enabled engine's newest date is open, the shards
+it owns are built and no connector is still starting, so the reference data a view or a check needs is there before traffic arrives. The wait
+for connectors ends after `drishti.node.readiness.connectors-wait-seconds` (120) and then says which are still starting.
+`GET :18480/api/v1/admin/health` names the same as `ready`, `readyWaitingFor` and `connectorsStarting`. Each gate can be turned off
+(`drishti.node.readiness.joining`, `.engines`, `.shards`, `.connectors`). Never point a restart check at readiness.
 
 ### 13.2 Admin → Health
 
@@ -3433,7 +3446,7 @@ so most problems clear once the cause is fixed.
 |---|---|---|
 | Pages say `DRS-5003 backend unreachable`, with a bar *Server not reachable, retrying…* | the console cannot reach the server (not started, restarting) | nothing: the page reloads when it is back. Otherwise start the server, or correct `DRISHTI_SERVER` (`curl -s http://localhost:18480/actuator/health`; Admin → Health, `GET /healthz/backend`) |
 | `/readyz` answers 503 `{"status":"DOWN","server":"unreachable","detail":"…"}` while `/healthz` is UP | the console runs but cannot reach the server; the `detail` says why (refused, timeout, bad token) | start the server, point the console at it, same `DRISHTI_TOKEN_SECRET`; it becomes ready by itself. Probes: liveness `/healthz`, readiness `/readyz` |
-| The server's readiness is `DOWN` or `OUT_OF_SERVICE` while liveness is UP | joining a cluster, opening an engine's newest date (minutes on a large lake), building a shard it owns; or drained | usually wait; Admin → Cluster shows what it waits for (`GET /api/v1/admin/node`: `readiness.waitingFor`, `drained`); **Undrain** or restart; a gate you do not want: `drishti.node.readiness.engines: false` (or `.joining`, `.shards`). Never point a restart check at readiness |
+| The server's readiness is `DOWN` or `OUT_OF_SERVICE` while liveness is UP | joining a cluster, opening an engine's newest date (minutes on a large lake), building a shard it owns, a connector still starting; or drained | usually wait; Admin → Cluster shows what it waits for (`GET /api/v1/admin/node`: `readiness.waitingFor`, `drained`); **Undrain** or restart; a gate you do not want: `drishti.node.readiness.engines: false` (or `.joining`, `.shards`, `.connectors`). Never point a restart check at readiness |
 | `ENG-5003` during a first open ("the kept images' disk cannot hold this build") | the disk holding the kept images (Admin → Caches → engines) is too full for the rows of the book being built, which stream to a scratch file beside the image while it builds (about 8 bytes a scenario and row, then the image). Nothing of the build is left. Free space on that disk, lower another folder's cap or purge dates in Admin → Caches, or lower `drishti.disk.min-free-gb` and `drishti.disk.min-free-percent` if the guard is stricter than the disk needs; then ask again |
 | `ENG-5025` *preparing … since …: waiting for a build slot: 2nd of 3 (1 building; the limit 1 …); ask again in a few seconds* | the engine's image for that snapshot is queued behind other builds: builds run a few at a time (by cores, by each engine's memory fit and by a cap), first in first out. The engine stays up and is never marked faulted; the place is held for a short time, so a request for the same snapshot takes it again | ask again in a few seconds; the figure `engine-images` in Admin → Health shows running and waiting builds and what sets the limit. To allow more at once, raise the cap (and check the memory fit) instead of retrying faster |
 | Pages are empty and the console's log says `DRS-5010 missing bearer token` | the server has sign-in on and the console not | start the console with the variables of [2.6](#26-start-the-console) |

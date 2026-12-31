@@ -469,6 +469,40 @@ The design and every field are [KERNEL_AND_MODULES.md section 3.3](../architectu
 - **A module that moved from hyphen ids.** An installation that ran the old id keeps its data: the server maps the old id in its own stores
   ([KERNEL_AND_MODULES.md section 7.4](../architecture/KERNEL_AND_MODULES.md#74-upgrade-and-rollback)); the module's own manifest, settings keys and distribution entries are renamed by its owner.
 
+### 1.6g Browser functions in Python (preview, off as shipped)
+
+A module may ship a small calculation that runs **in the reader's browser** for a preview, such as a what-if. Every figure it computes is a
+preview: nothing that stores, exports, pins, approves or checks a limit takes a figure from the page. It is off unless the console has
+`elements.python.enabled: true` (`DRISHTI_ELEMENTS_PYTHON`), and it needs the browser runtime installed (`python3 tools/drishti.py calc
+install`).
+
+Each function is one plain `.py` file and a declaration under `browser.python` of `module.yaml`:
+
+```yaml
+browser:
+  python:
+    - name: var_preview                 # the one public function of the file
+      file: browser/var_preview.py
+      packages: [numpy]                 # numpy, scipy
+      in: {pnl: "float64[]", level: number}
+      out: number
+      timeoutMs: 2000                   # at most 60000
+      vectors: browser/var_preview.vectors.json   # test vectors, required unless the function mirrors one of drishti-math (mirrors: drishti-math:<name>)
+```
+
+The kinds of `in` and `out` are `number`, `boolean`, `string`, `null`, `float64[]`, `float32[]`, `int32[]`, `uint8[]` and `matrix`.
+
+**The review rules** are applied by `drishti.py module verify` and `module check` on a module folder, and again by the console:
+
+- the file is at most 20 KB and has one public function of the declared name, taking exactly the declared `in`;
+- imports only `math`, `cmath`, `numpy`, `scipy` and a short pure standard-library list; no `import *`;
+- no `eval`, `exec`, `open`, `getattr` and the like; no name or attribute that starts with `_` or reaches the interpreter or the page; no
+  `match` statement;
+- no module state besides UPPER_CASE constants.
+
+A function that fails is left out of what the console offers, and the log says why once; the module's other functions stay. The console
+offers only the functions of modules on and drawn for the person, each file served under the hash of its content.
+
 ### 1.7 What a module can contribute
 
 A loaded module's beans (of its Spring configuration) and the `META-INF/services` entries of its jars that are of one of the kernel's

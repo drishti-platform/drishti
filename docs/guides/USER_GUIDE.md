@@ -149,6 +149,14 @@ so they follow you to every browser and are never seen by anyone else. Light and
 Homes of your roles, and only while the module that owns a Home is on. With one Home there is nothing to choose. With several, the page head has a
 **Home** picker and the one you choose becomes your start Home (kept on the server, so it opens the same on any browser).
 
+**A module's own Home.** A Home named like its one module is offered to everyone entitled to the module (while it is on, and you have not
+switched it off), after the Homes of their roles. A module's own lens is offered the same way.
+
+**Words a Home runs.** A Home's panels and buttons run ordinary commands: a mnemonic and an id, a module's word, or a page word the product
+keeps for itself: `HEALTH`, `LOADS [kind]`, `FEEDS`, `ALERTS`, `APPROVALS` and `MODULES`. `PLAY <MEASURE>` opens the playground of a
+measure for anyone who has that module; `PLAY` alone lists the playgrounds. A command the server refuses is said on the Home, never silently
+ignored.
+
 **View as (administrators).** An administrator is offered every Home of every module that is on, and the top of their Home has **View as**:
 **My Home** and one button for each Home, which shows that Home in place. This is the quickest way to see what each role sees, with one limit that never
 moves: every figure is still read as *you*, under your row rules and masks, so an administrator who may not read a desk's rows sees that Home with those
@@ -221,7 +229,7 @@ you are on is highlighted.
 
 | Menu | Column | Entries |
 |---|---|---|
-| **Views** | Look up | *Terminal* (`/t`), *Search & pick lists* (`/s`), *Forms* (`/forms`: the [forms home](#the-forms-home), query by form), *Functions* (`/func`, also `FUNC <GO>`: every command you can use, what it does and an example; administrators switch commands on or off there, [ADMIN_GUIDE.md (Functions)](ADMIN_GUIDE.md#20-functions-func-every-command-and-turning-one-on-or-off)), *Data map* (`/datamap`, also `DATAMAP <GO>`: every kind of data, how it joins and how much there is, [The data map](CLI_REFERENCE.md#205-the-data-map)), *Export data* (`/data`, also `EXPORT <GO>`: every dataset and its dates, a simple selection, a day downloaded as `.jsonl.gz`, [Export data](CLI_REFERENCE.md#206-export-data)), *My data* (`/data/mine`: the tables you declared over files under an approved folder, with Add data, Refresh, Delete and the drift in words, [Declared tables](DATA_GUIDE.md#declared-tables-point-at-a-file-preview)), *Reports* (`/reports`: every scheduled report and subscription, with a box to find one, and links to your alerts and the BI reports), *Pivot* (`/pivot`, also `PIVOT <GO>`: [Pivot](#pivot-slice-a-table-your-way)), *My boards* (`/genui/boards`: the views generated for you, private to you, [GENUI_GUIDE.md](GENUI_GUIDE.md#5-boards-ephemeral-kept-saved); where GenUI is on) |
+| **Views** | Look up | *Terminal* (`/t`), *Search & pick lists* (`/s`), *Forms* (`/forms`: the [forms home](#the-forms-home), query by form), *Functions* (`/func`, also `FUNC <GO>`: every command you can use, what it does and an example; administrators switch commands on or off there, [ADMIN_GUIDE.md (Functions)](ADMIN_GUIDE.md#20-functions-func-every-command-and-turning-one-on-or-off)), *Data map* (`/datamap`, also `DATAMAP <GO>`: every kind of data, how it joins and how much there is, [The data map](CLI_REFERENCE.md#205-the-data-map)), *Export data* (`/data`, also `EXPORT <GO>`: every dataset and its dates, a simple selection, a day downloaded as `.jsonl.gz`, [Export data](CLI_REFERENCE.md#206-export-data)), *My data* (`/data/mine`: the tables you declared over files under an approved folder, with Add data, Refresh, Delete and the drift in words, [Declared tables](DATA_GUIDE.md#declared-tables-point-at-a-file-preview)), *Reports* (`/reports`: every scheduled report and subscription, with a box to find one, and links to your alerts and the BI reports), *Pivot* (`/pivot`, also `PIVOT <GO>`: [Pivot](#pivot-slice-a-table-your-way)), *My boards* (`/genui/boards`: the views generated for you, private to you, [GENUI_GUIDE.md](GENUI_GUIDE.md#5-boards-ephemeral-kept-saved); where GenUI is on), *Applications* (`/genui/apps`: [Applications](#applications); where GenUI is on) |
 | | Watch | *Workspaces* (`/w`), *Monitors* (`/m`), *Alerts* (`/alerts`), *Approvals* (`/approvals`: [the one queue](#approvals), with the number waiting) |
 | **Domains** (named after its one domain when only one is active) | a column per menu a module brings (Markets, Companies, Economies ...) | each entry of a column runs its command; administrators also see *Admin → Engines* |
 | **Create** (BI: people with the `bi` power) | Business intelligence | *Catalogue* (`/bi/catalogue`), *My workspace* (`/bi/w/me`), *My runs*, *Workspaces* |
@@ -1916,6 +1924,21 @@ and the search does not run on its own; `since <date>` in a search is a conditio
 It is deterministic: no AI service, only the server's own vocabulary (its kinds, and each kind's fields and the
 values its documents have). Words it did not understand are listed as *Not understood, left out*, never guessed.
 Change the words, or edit the search itself.
+
+## Applications
+
+An **application** is several pages that work together, for example a list, a detail and a form that asks for a change. Where GenUI is on,
+**Views → Applications** (`/genui/apps`) lists the applications you may open, your own drafts and the proposals that wait for you.
+
+- Open an approved application and use it as any Drishti screen: its pages down the left, your rows and your masks, and links between pages.
+- A change is made only after you confirm it: the confirmation shows the action's words and the server's summary. An action that needs a
+  second person waits in the [Approvals](#approvals) queue, and nobody approves their own.
+- A version nobody has reviewed shows the banner **Generated; not reviewed**. A draft is visible only to its author.
+- Review happens on one page, read top to bottom: what the application may do, the custom code if it has any, what changed, the checks, and
+  the decision (approve, reject with words, or withdraw). A second person decides.
+
+The whole story, with the command line and the files: [tutorial 34](../tutorials/34-generate-review-ship-an-application.md) and
+[GENUI_GUIDE.md section 13](GENUI_GUIDE.md#13-applications-a-folder-of-pages-versions-review).
 
 ## Search by value
 

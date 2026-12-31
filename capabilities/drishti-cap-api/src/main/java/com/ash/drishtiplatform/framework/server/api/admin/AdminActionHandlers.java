@@ -673,9 +673,19 @@ public class AdminActionHandlers {
                 Map<String, Object> o = new LinkedHashMap<>();
                 switch (verb) {
                     case "run" -> {
-                        Object runId = c.run(module, name, reason, who).get("run");
+                        String runId = String.valueOf(c.run(module, name, reason, who).get("run"));
                         o.put("run", runId);
-                        return Outcome.done("waiting".equals(runId) ? id + " waits for a free slot" : id + " started (run " + runId + ")", o);
+                        if ("waiting".equals(runId)) {
+                            return Outcome.done(id + " waits: a run of it or of its group is going, or no slot is free; it starts when one ends", o);
+                        }
+                        var rec = jobs.get().run(runId).orElse(null);
+                        if (rec != null && (com.ash.drishtiplatform.framework.jobs.run.RunRecord.REFUSED.equals(rec.state())
+                                || com.ash.drishtiplatform.framework.jobs.run.RunRecord.SKIPPED.equals(rec.state()))) {
+                            return Outcome.refused(List.of(Problem.of(null, id + " did not run (" + rec.state() + "): " + rec.words())));
+                        }
+                        String state = rec == null ? "running" : rec.state();
+                        o.put("state", state);
+                        return Outcome.done(id + " started (run " + runId + ", " + state + ")", o);
                     }
                     case "pause" -> c.pause(module, name, reason, who);
                     case "resume" -> c.resume(module, name, reason, who);

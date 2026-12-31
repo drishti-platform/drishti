@@ -239,6 +239,7 @@ public final class JobsScheduler extends AbstractExecutorService implements Sche
                     JobDefinition.Target.host("source-" + owner), JobDefinition.Where.EVERY_NODE)
                     .concurrency(new JobDefinition.Concurrency(JobDefinition.Overlap.SKIP, GROUP, GROUP_MAX)),
                     ctx -> t.runOnce() ? JobResult.ok("") : JobResult.failed("the task failed or was cancelled: it runs no more"));
+            stopIfShut(t);
         } else {
             arm(t, Instant.now().plus(first), every, fixedRate, false);
         }
@@ -261,7 +262,15 @@ public final class JobsScheduler extends AbstractExecutorService implements Sche
                 JobDefinition.Target.host("source-" + owner), JobDefinition.Where.EVERY_NODE)
                 .concurrency(new JobDefinition.Concurrency(JobDefinition.Overlap.SKIP, GROUP, GROUP_MAX)),
                 ctx -> t.runOnce() ? JobResult.ok("") : JobResult.failed("the task failed or was cancelled: it runs no more"));
+        stopIfShut(t);
         return () -> t.cancel(false);
+    }
+
+    /** A shut-down that came between the task's start and its job's register found no job yet: the job goes now. */
+    private void stopIfShut(Task<?> t) {
+        if (shut) {
+            t.stop();
+        }
     }
 
     /** A short period: one timer wait after another (from the start of the last run at a fixed rate, from its end at a fixed delay). */

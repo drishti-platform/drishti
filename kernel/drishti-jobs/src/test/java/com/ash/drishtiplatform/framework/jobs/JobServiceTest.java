@@ -453,6 +453,23 @@ class JobServiceTest {
     }
 
     @Test
+    void aJobDeclaredOffWithAnEveryStaysOffAfterARunNow() throws Exception {
+        JobService s = service(null).startWithoutThread();
+        AtomicInteger n = new AtomicInteger();
+        s.register(host("host/off-every", JobSchedule.every(Duration.ofMinutes(10))).enabled(false), ok(n));
+        s.runNow("host/off-every", "admin-user", "check");
+        idle(s, null);
+        for (int i = 0; i < 3; i++) {
+            clock.advance(Duration.ofMinutes(10));
+            s.tick();
+            idle(s, null);
+        }
+        assertThat(n).hasValue(0);
+        assertThat(s.next("host/off-every")).isEmpty();
+        assertThat(runs("host/off-every")).as("only the Run now's refused row").hasSize(1);
+    }
+
+    @Test
     void aOneShotAfterCloseIsRefusedNotSilent() throws Exception {
         JobService s = service(null).startWithoutThread();
         s.close();

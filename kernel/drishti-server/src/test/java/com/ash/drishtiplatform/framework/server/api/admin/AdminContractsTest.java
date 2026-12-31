@@ -290,6 +290,19 @@ class AdminContractsTest {
             var resume = new AdminActionHandlers.JobAction("resume", of(route), of(jobs), entitlements);
             resume.apply(ADA, in("job", "host/purge"), null);
             assertThat(jobs.show("host/purge").state()).isEqualTo("active");
+
+            jobs.register(com.ash.drishtiplatform.api.kernel.preview.JobDefinition.hostChore("host/off", "Off", com.ash.drishtiplatform.api.kernel.preview
+                    .JobSchedule.at("daily 08:00", java.time.ZoneOffset.UTC), com.ash.drishtiplatform.api.kernel.preview.JobDefinition.Target.host("off"),
+                    com.ash.drishtiplatform.api.kernel.preview.JobDefinition.Where.EVERY_NODE).enabled(false),
+                    ctx -> com.ash.drishtiplatform.api.kernel.preview.JobResult.ok(""));
+            var run = new AdminActionHandlers.JobAction("run", of(route), of(jobs), entitlements);
+            var refused = run.apply(ADA, in("job", "host/off"), null);
+            assertThat(refused.done()).as("a refused Run now is not said as started").isFalse();
+            assertThat(refused.problems()).extracting(ActionHandler.Problem::message)
+                    .containsExactly("host/off did not run (refused): not active: the job is declared off");
+            var started = run.apply(ADA, in("job", "host/purge"), null);
+            assertThat(started.done()).isTrue();
+            assertThat(started.words()).startsWith("host/purge started (run ");
         }
     }
 

@@ -1,6 +1,6 @@
 # Project Drishti · Any data. Any domain. One grammar.
 # Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Proprietary and confidential.
-# reason: Drishti Jobs is the one scheduler: no private clock (scheduled executor, Timer, @Scheduled, TaskScheduler, fixed-rate or fixed-delay task) and no sleep loop (Thread.sleep, TimeUnit sleep, parkNanos) outside kernel/drishti-jobs, counted per file
+# reason: Drishti Jobs is the one scheduler: no private clock (scheduled executor, Timer, @Scheduled, TaskScheduler, fixed-rate or fixed-delay task), no cron parser of its own (CronExpression, CronTrigger: Schedules reads every schedule text) and no sleep loop (Thread.sleep, TimeUnit sleep, parkNanos) outside kernel/drishti-jobs, counted per file; a connector's periodic task on its own SourceContext scheduler (backed by Jobs) does not count
 # Today's violations of the guard mk-g14 (docs/architecture/MICROKERNEL.md, section "Guards"). The list only shrinks: a NEW violation is fixed, never added here.
 capabilities/drishti-cap-analytics-host/src/main/java/com/ash/drishtiplatform/framework/server/analytics/host/mq/StandingQueryRegistry.java : Thread.sleep x1
 capabilities/drishti-cap-analytics-host/src/main/java/com/ash/drishtiplatform/framework/server/analytics/host/mq/StandingQueryRegistry.java : fixed rate or delay x1

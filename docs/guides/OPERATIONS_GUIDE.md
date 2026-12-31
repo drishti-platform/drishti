@@ -3038,7 +3038,7 @@ restart its fires (kept in the switches ledger, so a pause survives a restart), 
 asks a run to stop. Each is audited (`job-run`, `job-pause`, …). Runs are journalled under `<data>/jobs/journal`; a job that fires more often than
 every 5 minutes journals only a change of state (ok to failed and back) and a summary each hour. Budgets and the journal's keep are the
 `drishti.jobs.*` settings ([CONFIGURATION.md](../admin/CONFIGURATION.md)). The same list is the published read `kernel.jobs`, and the same actions are
-`kernel.jobs.run`, `.pause`, `.resume` and `.skip-next` (a run's cancel is `kernel.job-runs.cancel`). The console has no jobs page yet: use the API.
+`kernel.jobs.run`, `.pause`, `.resume` and `.skip-next` (a run's cancel is `kernel.job-runs.cancel`, audited `genui.job.cancel` with no reason; the route's cancel audits `job-cancel` with its reason; a job that fires more often than every 5 minutes has no journal row for each run, so neither the read nor this cancel sees its runs: use the route). The console has no jobs page yet: use the API.
 
 **Times and the clock change.** A cron time is read in its zone (a report's site zone, a schedule's `schedule.zone`, the JVM's zone for the in-memory
 lake). On the day clocks go forward a fixed time in the skipped hour (02:30 in New York) runs **once**, shifted by the gap (03:30); a fixed time in the

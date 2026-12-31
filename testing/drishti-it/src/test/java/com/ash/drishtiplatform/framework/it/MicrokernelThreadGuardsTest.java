@@ -150,6 +150,6 @@ class MicrokernelThreadGuardsTest {
         Map<String, Pattern> kinds = g14Kinds();
         Set<String> found = GuardSources.hits(GuardSources.main(r -> true).stream().map(MicrokernelThreadGuardsTest::withoutContextSchedulerCalls).toList(), kinds,
                 r -> r.startsWith("kernel/drishti-jobs/"));
-        GuardBaseline.check("mk-g14", "Drishti Jobs is the one scheduler: no private clock (scheduled executor, Timer, @Scheduled, TaskScheduler, fixed-rate or fixed-delay task), no cron parser of its own (CronExpression, CronTrigger: Schedules reads every schedule text) and no sleep loop (Thread.sleep, TimeUnit sleep, parkNanos) outside kernel/drishti-jobs, counted per file", found);
+        GuardBaseline.check("mk-g14", "Drishti Jobs is the one scheduler: no private clock (scheduled executor, Timer, @Scheduled, TaskScheduler, fixed-rate or fixed-delay task), no cron parser of its own (CronExpression, CronTrigger: Schedules reads every schedule text) and no sleep loop (Thread.sleep, TimeUnit sleep, parkNanos) outside kernel/drishti-jobs, counted per file; a connector's periodic task on its own SourceContext scheduler (backed by Jobs) does not count", found);
     }
 }

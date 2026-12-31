@@ -850,7 +850,8 @@ public final class JobService implements JobsAdmin, AutoCloseable {
 
     /** An every measured from the end of the run: the next fire once nothing of the job runs. */
     private void restartEvery(Entry e, Instant now) {
-        if (e.def.when().every() != null && !e.def.when().fixedRate() && e.next == null && e.running == 0 && jobs.get(e.def.id()) == e) {
+        if (e.def.enabled() && e.def.when().every() != null && !e.def.when().fixedRate() && e.next == null && e.running == 0
+                && jobs.get(e.def.id()) == e) {                       // a job declared off never gets a next fire, whatever ended
             e.next = now.plus(e.def.when().every());
         }
     }
@@ -869,7 +870,7 @@ public final class JobService implements JobsAdmin, AutoCloseable {
     private String endWithoutRun(Fire f, String state, String words, Instant now) {
         Entry e = f.entry();
         restartEvery(e, now);
-        if (e.quiet()) {
+        if (e.quiet() && !"admin".equals(f.trigger())) {              // a person's Run now always gets its row, so its answer can say what happened
             if (RunRecord.SKIPPED.equals(state) || state.equals(e.quietState)) {
                 return null;
             }
@@ -1038,6 +1039,12 @@ public final class JobService implements JobsAdmin, AutoCloseable {
     }
 
     /** The runs in flight on this node, by id (for cancel). */
+    /** A journalled run by its id (a Run now's answer), empty for a quiet job's run in flight or an unknown id. */
+    public Optional<RunRecord> run(String runId) {
+        executor.journal().refresh();
+        return executor.journal().get(runId);
+    }
+
     public synchronized List<String> running(String job) {
         return active.values().stream().filter(a -> a.fire.entry().def.id().equals(job)).map(a -> a.id).toList();
     }

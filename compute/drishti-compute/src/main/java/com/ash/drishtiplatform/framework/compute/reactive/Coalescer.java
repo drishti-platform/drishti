@@ -110,7 +110,11 @@ public final class Coalescer<K> {
         }
         long untilMax = Duration.between(clock.instant(), st.first.plus(maxWait)).toMillis();
         long delay = Math.max(0, Math.min(quiet.toMillis(), untilMax));
-        st.timer = scheduler.schedule(() -> fire(key), delay, TimeUnit.MILLISECONDS);
+        try {
+            st.timer = scheduler.schedule(() -> fire(key), delay, TimeUnit.MILLISECONDS);
+        } catch (java.util.concurrent.RejectedExecutionException stopping) {
+            st.timer = null;                                          // the node is stopping: the event is dropped, as a stopped feed drops it
+        }
     }
 
     private void fire(K key) {

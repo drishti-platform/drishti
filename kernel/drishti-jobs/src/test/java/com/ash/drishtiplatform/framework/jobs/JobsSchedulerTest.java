@@ -218,7 +218,12 @@ class JobsSchedulerTest {
         long last = System.nanoTime();
         assertThat(fired.await(10, TimeUnit.SECONDS)).isTrue();
         Thread.sleep(100);
-        assertThat(fires).as("a fire for the burst (more than one only when the machine paused the burst past the quiet time)").hasPositiveValue();
+        long burstMs = (last - t0) / 1_000_000;
+        if (burstMs < 50) {
+            assertThat(fires).as("a burst shorter than the quiet time fires once").hasValue(1);
+        } else {                                                        // each extra fire needs a pause of the burst past the quiet time
+            assertThat(fires.get()).as("fires for a burst of " + burstMs + " ms").isBetween(1, (int) (1 + burstMs / 50));
+        }
         return new long[] {n * 1_000_000_000L / Math.max(1, last - t0), (firedAt[0] - last) / 1_000_000};
     }
 }

@@ -214,6 +214,11 @@ public final class RunExecutor implements AutoCloseable {
                 launch(l);
             } catch (RuntimeException x) {                            // its start row could not be written: nothing of the run is left here
                 local.remove(id);
+                try {                                                 // best effort: the queued row gets its end, so no read shows it queued
+                    journal.append(RunRecord.FAILED, Map.of("runId", id, "words", RunRecord.words("not started: " + describe(x))));
+                } catch (RuntimeException again) {
+                    x.addSuppressed(again);
+                }
                 throw x;
             }
             return id;

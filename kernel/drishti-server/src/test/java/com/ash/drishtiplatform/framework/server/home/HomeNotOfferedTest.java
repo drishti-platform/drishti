@@ -35,12 +35,12 @@ import org.springframework.test.web.servlet.MockMvc;
  * A Home not offered to the person answers exactly as a Home that does not exist: the same status and code, the same words but for the
  * name, so the answer never tells that the Home is there; and the person's list of Homes does not name it.
  */
-@Tag("kernel")
 @SpringBootTest(properties = {"drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.settings.ticking=false",
         "drishti.security.enabled=true", "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long", "drishti.identity.iterations=1000",
         "drishti.identity.database-url=jdbc:sqlite:${drishti.test.dir}/homes-not-offered-${random.uuid}.db",
         "drishti.homes.enabled=true", "drishti.homes.dir=${lake.repo.root}/config/homes"})   // the shipped Homes: the core's open with no module loaded
 @AutoConfigureMockMvc
+@Tag("kernel")
 class HomeNotOfferedTest {
 
     static final ObjectMapper JSON = new ObjectMapper();

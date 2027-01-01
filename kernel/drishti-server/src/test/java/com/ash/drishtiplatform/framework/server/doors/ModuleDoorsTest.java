@@ -262,7 +262,9 @@ class ModuleDoorsTest {
     @Test
     void everyNotForYouRowWithAnAddressIsClosedByTheGatesForEachPerson() {
         ids.addAll(List.of("G-1", "G-2"));
-        ModuleDoors d = doors(mine("doors_h", true), List.of(), "doors_h");                         // its Home not offered
+        // doors_h: active, its Home not offered; doors_off: switched off by the person; doors_none: not granted (no row of theirs)
+        Map<String, Object> mine = Map.of("mine", List.of(Map.of("id", "doors_h", "active", true), Map.of("id", "doors_off", "active", false)));
+        ModuleDoors d = doors(mine, List.of(), "doors_h", "doors_off", "doors_none");
         when(entitlements.mayOpenKind(any(), org.mockito.ArgumentMatchers.eq("greeting"))).thenReturn(false);   // nor the kind
         when(entitlements.isAdmin(any())).thenAnswer(i -> ((Principal) i.getArgument(0)).roles().contains("admin"));
         var gate = new ModuleDoors.TableGate(provider(d));
@@ -271,9 +273,29 @@ class ModuleDoorsTest {
             var closed = com.ash.drishtiplatform.framework.identity.DoorGate.all(List.of(gate), p);
             List<ModuleDoors.Row> off = d.of(p).stream().filter(r -> r.state().equals("not-for-you") && r.address() != null).toList();
             assertThat(off).as("a person with something not theirs").isNotEmpty();
+            assertThat(off).as("doors into a module switched off or not granted are in the table").extracting(ModuleDoors.Row::module)
+                    .contains("doors_off", "doors_none");
+            List<ModuleDoors.Row> all = d.of(p);
+            int shared = 0;
             for (ModuleDoors.Row r : off) {
-                assertThat(com.ash.drishtiplatform.framework.identity.DoorGate.find(closed, r.address())).as(p.user() + ": " + r.kind() + " " + r.id())
-                        .hasValueSatisfying(c -> assertThat(c.reason()).isEqualTo(r.reason()));
+                boolean another = all.stream().anyMatch(o -> !o.state().equals("not-for-you") && !o.state().equals("missing") && r.address().equals(o.address())
+                        && !o.module().equals(r.module()));
+                if (another) {                                                                    // the same address is theirs by another module: open
+                    shared++;
+                    continue;
+                }
+                List<String> reasons = off.stream().filter(o -> o.address().equals(r.address())).map(ModuleDoors.Row::reason).toList();   // one address, one reason of its rows
+                assertThat(com.ash.drishtiplatform.framework.identity.DoorGate.find(closed, r.address())).as(p.user() + ": " + r.module() + " " + r.kind() + " " + r.id())
+                        .hasValueSatisfying(c -> assertThat(reasons).contains(c.reason()));
+            }
+            if (p.user().equals("nobody")) {
+                assertThat(shared).as("the three modules share one plugin: a word of doors_h is also doors_none's").isPositive();
+            }
+            for (ModuleDoors.Row r : all) {                                                       // and nothing reachable is closed
+                boolean ownClosed = off.stream().anyMatch(o -> o.module().equals(r.module()) && o.address().equals(r.address()));   // e.g. a landing onto a Home not offered
+                if (!r.state().equals("not-for-you") && r.address() != null && !ownClosed) {
+                    assertThat(com.ash.drishtiplatform.framework.identity.DoorGate.find(closed, r.address())).as(p.user() + " open: " + r.module() + " " + r.id()).isEmpty();
+                }
             }
         }
     }

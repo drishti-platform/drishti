@@ -164,28 +164,38 @@ public class ModuleDoors {
     /** Every door of every module that is on, as {@code p} sees it, then the Homes offered to {@code p} that no module declares. */
     public List<Row> of(Principal p) {
         List<com.ash.drishtiplatform.framework.identity.DoorGate> others = gates.stream().filter(g -> !(g instanceof TableGate)).toList();
-        return gated(table(p, true, null), com.ash.drishtiplatform.framework.identity.DoorGate.all(others, p));   // the table's own closed rows are in it already
+        return gated(table(p, true), com.ash.drishtiplatform.framework.identity.DoorGate.all(others, p));   // the table's own closed rows are in it already
     }
 
     /**
-     * The addresses the doors table closes to the person: every not-for-you row of a module active for them that has an address, with the
-     * row's own reason (a record kind their roles do not open, an Admin page, a Home not offered, a word switched off). The one rule: what
-     * the table says is not theirs is what every link to it draws disabled ({@link TableGate}; no data probe is made for it).
+     * The addresses the doors table closes to the person: every not-for-you row that has an address, with the row's own reason (a module
+     * not granted to them or switched off by them, a record kind their roles do not open, an Admin page, a Home not offered, a word switched
+     * off). An address a row of ANOTHER module leaves reachable to them (open, no-data or unknown) stays open: two modules naming one
+     * address, the one that is theirs wins; within one module, not-for-you wins (a landing onto a Home not offered is closed with it).
+     * The one rule: what the table says is not theirs is what every link to it draws disabled ({@link TableGate}; no data probe is made for it).
      */
     public List<com.ash.drishtiplatform.framework.identity.DoorGate.Closed> closedOf(Principal p) {
-        Set<String> active = new LinkedHashSet<>();
+        List<Row> rows = table(p, false);
+        Map<String, Set<String>> reachable = new LinkedHashMap<>();    // address -> the modules with a row that leaves it reachable
+        for (Row r : rows) {
+            if (!"not-for-you".equals(r.state()) && !"missing".equals(r.state()) && r.address() != null) {
+                reachable.computeIfAbsent(r.address(), a -> new LinkedHashSet<>()).add(r.module());
+            }
+        }
+        Set<String> seen = new LinkedHashSet<>();
         List<com.ash.drishtiplatform.framework.identity.DoorGate.Closed> out = new ArrayList<>();
-        for (Row r : table(p, false, active)) {
-            if ("not-for-you".equals(r.state()) && r.address() != null && !r.address().isBlank() && active.contains(r.module())) {
+        for (Row r : rows) {
+            Set<String> by = reachable.getOrDefault(r.address(), Set.of());
+            boolean another = by.stream().anyMatch(m -> !m.equals(r.module()));
+            if ("not-for-you".equals(r.state()) && r.address() != null && !r.address().isBlank() && !another && seen.add(r.address())) {
                 out.add(new com.ash.drishtiplatform.framework.identity.DoorGate.Closed(r.address(), false, r.reason()));
             }
         }
         return out;
     }
 
-    /** The table before the gates: each door's row ({@code probe}: whether the module has data is asked; {@code active}: filled with the
-     *  modules active for the person, when given). */
-    private List<Row> table(Principal p, boolean probe, Set<String> activeOut) {
+    /** The table before the gates: each door's row ({@code probe}: whether the module has data is asked). */
+    private List<Row> table(Principal p, boolean probe) {
         Map<String, Boolean> mine = new LinkedHashMap<>();         // module -> active for this person
         Object rows = words.mineOf(p).get("mine");
         if (rows instanceof List<?> l) {
@@ -206,9 +216,6 @@ public class ModuleDoors {
         Set<String> moduleHomes = new LinkedHashSet<>();
         for (String mid : on()) {
             Boolean active = mine.get(mid);
-            if (active != null && active && activeOut != null) {
-                activeOut.add(mid);
-            }
             Probe data = probe && active != null && active ? dataOf(mid) : null;
             for (DeclaredDoors.Door d : doors(mid)) {
                 if (d.kind().equals("home") && d.id() != null) {

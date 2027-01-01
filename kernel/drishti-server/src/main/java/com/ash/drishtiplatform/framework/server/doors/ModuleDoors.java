@@ -168,22 +168,62 @@ public class ModuleDoors {
     }
 
     /**
-     * The addresses the doors table closes to the person: every not-for-you row of a module active for them that has an address, with the
-     * row's own reason (a record kind their roles do not open, an Admin page, a Home not offered, a word switched off). The one rule: what
-     * the table says is not theirs is what every link to it draws disabled ({@link TableGate}; no data probe is made for it).
+     * The addresses the doors table closes to the person, each with its row's own reason. The one rule: what the table says is not theirs is
+     * what every link to it draws disabled ({@link TableGate}; no data probe is made for it).
+     * <ul>
+     * <li>A module active for them: every not-for-you row with an address (a record kind their roles do not open, an Admin page, a Home not
+     *     offered, a word switched off); within the module, not-for-you wins (a landing onto a Home not offered is closed with it).</li>
+     * <li>A module on for the site but not granted to them, or switched off by them: its doors at the module's OWN addresses only
+     *     ({@code /doors/open?module=<id>&...}, {@code /m/<id>/...}, and the addresses of its own Homes, lenses, words and
+     *     {@code /admin/<id>} pages). An {@code href:} to a kernel page, or a {@code cmd:} go-link to a word that is not its own, is not the
+     *     module's to close: the kernel's own links to that page stay open.</li>
+     * <li>An address a row of ANOTHER module leaves reachable to them (open, no-data or unknown; matched as the console matches,
+     *     {@link com.ash.drishtiplatform.framework.identity.DoorGate.Closed#covers}) stays open: two modules naming one address, the one that
+     *     is theirs wins.</li>
+     * </ul>
      */
     public List<com.ash.drishtiplatform.framework.identity.DoorGate.Closed> closedOf(Principal p) {
         Set<String> active = new LinkedHashSet<>();
-        List<com.ash.drishtiplatform.framework.identity.DoorGate.Closed> out = new ArrayList<>();
-        for (Row r : table(p, false, active)) {
-            if ("not-for-you".equals(r.state()) && r.address() != null && !r.address().isBlank() && active.contains(r.module())) {
-                out.add(new com.ash.drishtiplatform.framework.identity.DoorGate.Closed(r.address(), false, r.reason()));
+        List<Row> rows = table(p, false, active);
+        List<Row> reachable = rows.stream().filter(r -> !"not-for-you".equals(r.state()) && !"missing".equals(r.state()) && r.address() != null).toList();
+        Map<String, Set<String>> ownOf = new LinkedHashMap<>();         // module -> the addresses of its own Homes, lenses, words, Admin pages
+        for (Row r : rows) {
+            boolean own = switch (r.kind()) {
+                case "home", "lens", "word" -> true;
+                case "admin" -> ("/admin/" + r.id()).equals(r.address());
+                default -> false;
+            };
+            if (own && r.address() != null) {
+                ownOf.computeIfAbsent(r.module(), m -> new LinkedHashSet<>()).add(r.address());
             }
+        }
+        Set<String> seen = new LinkedHashSet<>();
+        List<com.ash.drishtiplatform.framework.identity.DoorGate.Closed> out = new ArrayList<>();
+        for (Row r : rows) {
+            if (!"not-for-you".equals(r.state()) || r.address() == null || r.address().isBlank() || seen.contains(r.address())) {
+                continue;
+            }
+            if (!active.contains(r.module()) && !ownAddress(r.module(), r.address(), ownOf.getOrDefault(r.module(), Set.of()))) {
+                continue;
+            }
+            var c = new com.ash.drishtiplatform.framework.identity.DoorGate.Closed(r.address(), false, r.reason());
+            if (reachable.stream().anyMatch(o -> !o.module().equals(r.module()) && c.covers(o.address()))) {
+                continue;
+            }
+            seen.add(r.address());
+            out.add(c);
         }
         return out;
     }
 
-    /** The table before the gates: each door's row ({@code probe}: whether the module has data is asked; {@code active}: filled with the
+    /** Whether {@code address} is the module's own: its record-picking door, a path under its routes, or one of {@code own} (its Homes,
+     *  lenses, words and Admin pages). */
+    static boolean ownAddress(String module, String address, Set<String> own) {
+        return address.startsWith(DeclaredDoors.OPEN_ADDRESS + "?module=" + enc(module) + "&") || address.equals("/m/" + module)
+                || address.startsWith("/m/" + module + "/") || address.startsWith("/m/" + module + "?") || own.contains(address);
+    }
+
+    /** The table before the gates: each door's row ({@code probe}: whether the module has data is asked; {@code activeOut}: filled with the
      *  modules active for the person, when given). */
     private List<Row> table(Principal p, boolean probe, Set<String> activeOut) {
         Map<String, Boolean> mine = new LinkedHashMap<>();         // module -> active for this person

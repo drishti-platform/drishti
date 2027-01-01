@@ -94,7 +94,7 @@ def _root(tmp_path):
 
 
 #: one version per pinned family in these tests' root pom
-PINS = {"rachana": "0.11.0", "lake": "0.9.0", "tools": "1.0.0", "math": "0.3.0", "ai": "0.10.0", "api": "1.0.1", "engines": "0.5.0"}
+PINS = {"rachana": "0.11.0", "lake": "0.9.0", "tools": "1.0.0", "math": "0.3.0", "ai": "0.10.0", "api": "1.0.1", "engines": "0.5.0", "events": "0.1.0"}
 
 
 def _pins(**versions) -> str:
@@ -121,6 +121,7 @@ def test_the_pinned_products_are_carried_at_their_pinned_versions(tmp_path):
     assert "com/ash/drishtiplatform/math/a-core/0.3.0/a-core-0.3.0.jar" in written
     assert "com/ash/drishtiplatform/engines/a-core/0.5.0/a-core-0.5.0.pom" in written
     assert "com/ash/drishtiplatform/ai/a-api/0.10.0/a-api-0.10.0.jar" in written
+    assert "com/ash/drishtiplatform/events/a-core/0.1.0/a-core-0.1.0.jar" in written
     assert not any("-cli.jar" in w for w in written)
     assert all((repo / w).is_file() for w in written)
     assert not any("rachana/a-core/0.10.0" in w or "_remote" in w or "metadata" in w or "sources" in w for w in written)
@@ -312,6 +313,17 @@ def test_the_module_parent_passes_the_modules_path_to_conformance():
     assert "<argument>--modules-path</argument><argument>${drishti.modules.path}</argument>" in pom
     assert "<drishti.modules.path>${drishti.modules.repo.dmod},${drishti.home}/modules</drishti.modules.path>" in pom
 
+
+
+def test_every_drishti_product_the_root_pom_pins_is_copied_into_the_sdk():
+    """A Drishti artifact the root pom pins by a version property (another product: Rachana, Lake, Events...) is not built here, so the SDK's
+    repository only holds it when its group is one of sdkbuild.PINNED_PRODUCTS; a group missing there leaves the repository incomplete
+    (check_complete refuses it on a fresh install)."""
+    pom = (ROOT / "pom.xml").read_text(encoding="utf-8")
+    pinned = set(re.findall(r"<groupId>(com\.ash\.drishtiplatform\.[a-z.]+)</groupId><artifactId>[^<]+</artifactId><version>\$\{(?!project\.version|revision)[^}]+\}", pom))
+    assert pinned, "no product pinned by a version property in the root pom: the pattern no longer reads it"
+    copied = {group for _, group in sdkbuild.PINNED_PRODUCTS}
+    assert sorted(pinned - copied) == [], "pinned by the root pom but not copied into the SDK: add to sdkbuild.PINNED_PRODUCTS"
 
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402

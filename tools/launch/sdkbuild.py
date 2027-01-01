@@ -18,7 +18,7 @@ A third party builds a module from this folder alone, with no kernel source::
 
     <home>/sdk/repo/                     a Maven file repository: the kernel API (drishti-kernel-api and what it needs), the product's
                                          parent pom, drishti-module-parent and the archetype
-    <home>/sdk/repo/com/ash/drishtiplatform/{rachana,lake,tools,math,ai,api,engines}/   the pinned Drishti products: every jar and pom of
+    <home>/sdk/repo/com/ash/drishtiplatform/{rachana,lake,tools,math,ai,api,engines,events}/   the pinned Drishti products: every jar and pom of
                                          the version the product's pom pins, copied from the local Maven repository (the owner installs a
                                          released product there from its tag) - one rule for all, never a build of them here. The folder is
                                          complete: every Drishti artifact a pom in it names is in it too (``check_complete``), so a module builds
@@ -89,7 +89,8 @@ PINNED_PRODUCTS = (("drishti.rachana.version", "com.ash.drishtiplatform.rachana"
                    ("drishti.ai.version", "com.ash.drishtiplatform.ai"),
                    ("drishti.api.version", "com.ash.drishtiplatform.api"),
                    ("drishti.api.version", "com.ash.drishtiplatform.api.engine"),
-                   ("drishti.engines.version", "com.ash.drishtiplatform.engines"))
+                   ("drishti.engines.version", "com.ash.drishtiplatform.engines"),
+                   ("drishti.events.version", "com.ash.drishtiplatform.events"))
 #: the groups of Drishti's own artifacts: no public repository has them, so the SDK must
 OWN_GROUPS = "com.ash.drishtiplatform."
 #: the files of a version folder that are not part of the repository (Maven's bookkeeping; a stand-alone command, the

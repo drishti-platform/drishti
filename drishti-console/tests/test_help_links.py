@@ -120,3 +120,37 @@ def test_a_module_packages_copy_of_a_shipped_guide_keeps_its_links(tmp_path):
     copy.write_text((here.parent / "docs" / "guides" / "rupaka" / "GROUPINGS_AND_ANALYTICS.md").read_text(encoding="utf-8"), encoding="utf-8")
     body = lib.fragment(copy)
     assert "data-unavailable" not in body, re.findall(r'data-unavailable="([^"]+)"', body)
+
+
+def test_a_module_package_file_the_consoles_copy_does_not_carry_is_named_not_a_dead_link(tmp_path):
+    """The console keeps a module's parts it shows (module.yaml, console/, docs/, guides/...), not its packs: a guide's link to
+    ../../packs/<pack>/README.md names that package file; a link into a folder the copy does carry that is not there stays a dead link."""
+    from pathlib import Path
+    from core import guides
+    here = Path(__file__).resolve().parents[1]
+    lib = guides.Library(here, here / "config" / "help.yaml", here.parent / "docs")
+    part = tmp_path / "shop" / "1.0.0"
+    (part / "docs" / "bring-your-data").mkdir(parents=True)
+    (part / "module.yaml").write_text("id: shop\n", encoding="utf-8")
+    page = part / "docs" / "bring-your-data" / "orders.md"
+    page.write_text("# Orders\n\nSee [the pack](../../packs/shop-orders/README.md) and [gone](../missing.md).\n", encoding="utf-8")
+    body = lib.fragment(page)
+    assert 'title="In the module package: packs/shop-orders/README.md"' in body and ">the pack</span>" in body
+    assert re.findall(r'data-unavailable="([^"]+)"', body) == ["../missing.md"]
+
+
+def test_a_link_to_a_guide_hidden_from_the_person_is_drawn_closed(client, monkeypatch):
+    """A page is rendered once for everyone; a guide it links to that this person is not shown (another edition's, a module or pack that
+    is off) answers 404 for them, so the link is drawn disabled with the reason, as any door closed to them is (routes/help_routes.hidden_links)."""
+    from routes import help_routes
+    page = client.get("/help/build-guide")
+    assert page.status_code == 200
+    linked = sorted(set(re.findall(r'<a [^>]*href="/help/([\w-]+)[#"]', page.text)) - {"build-guide"})
+    assert linked, "the page links no other guide"
+    hide = linked[0]
+    shown = help_routes.visible
+    monkeypatch.setattr(help_routes, "visible", lambda request, g: g.slug != hide and shown(request, g))
+    again = client.get("/help/build-guide").text
+    assert not re.search(rf'<a [^>]*href="/help/{hide}[#"]', again), hide
+    assert f'data-why="{help_routes.HIDDEN_GUIDE}"' in again
+    assert all(re.search(rf'<a [^>]*href="/help/{s}[#"]', again) for s in linked[1:3])      # the others stay links

@@ -554,6 +554,20 @@ class Library:
                     return shipped
         return path
 
+    @staticmethod
+    def _package_file(source: Path, path: Path) -> str | None:
+        """For a guide of a module package's copy (the folder above it that holds ``module.yaml``), the package path of ``path`` when it lies
+        in a top folder the copy does not carry (a pack README under ``packs/``: the console keeps only the parts it shows), else None. A
+        target in a folder the copy does carry that is not there stays a dead link, so the help-centre crawl still finds a broken one."""
+        root = next((d for d in source.resolve().parents if (d / "module.yaml").is_file()), None)
+        if root is None:
+            return None
+        try:
+            rel = path.resolve().relative_to(root)
+        except ValueError:
+            return None
+        return rel.as_posix() if len(rel.parts) > 1 and not (root / rel.parts[0]).exists() else None
+
     def _shipped_original(self, name: str) -> Path | None:
         """The one document named ``name`` under ``docs_dir`` (None when none or several), found once per name."""
         cache = self.__dict__.setdefault("_originals", {})
@@ -656,6 +670,9 @@ class Library:
         if not path.exists():
             if "/" not in target and "." not in target:
                 return m.group(0)                    # a console guide's link to another guide by slug: /help/<slug>
+            held = self._package_file(source, path)
+            if held is not None:                     # a module package's file the console's copy of its parts does not carry: named
+                return f'<span class="help-repo" title="In the module package: {html.escape(held)}">{m.group(3)}</span>'
             try:
                 gone = path.relative_to(self.docs_dir.resolve()).as_posix()
             except ValueError:

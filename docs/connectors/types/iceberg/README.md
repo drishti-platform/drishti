@@ -107,7 +107,7 @@ The connector reads the Iceberg tables Drishti writes, in a hadoop (path-based),
 |---|---|---|---|
 | `lake` | string |  | The lake this connector reads (config/lakes/<lake>.yaml, docs/guides/DATA_LAKE_GUIDE.md): root, storage, catalog, table folders, promoted columns and vectors come from its file; with lake set, root, domain, table.<kind> and layout.<kind>.* are refused here. Not set: the older form (those keys in this file, one warning) |
 | `lake-tables` | list |  | With lake: the lake file's entries this connector reads (trading.trade_endur), where a kind has several tables; not set: the one table of each kind |
-| `may-be-empty` | boolean | `false` | For a store over what a feed loads: while its folder on local disk is not there (nothing loaded yet) it is healthy ('empty: nothing loaded yet') and searches are not marked partial; false: a missing folder is reported as a fault |
+| `may-be-empty` | boolean | `false` | For a store over what a feed loads, or over results the server writes itself (official results): while its folder on local disk is not there, or holds none of its tables yet (nothing loaded yet), it is healthy ('empty: nothing loaded yet') and searches are not marked partial; false: a missing folder or table is reported as a fault |
 | `layout.*` | string |  | Per-kind layout: layout.<kind>.columns (promoted document paths), layout.<kind>.vectors (list<double> columns such as a P&L vector, read in bulk and put back into documents) |
 | `doc-disk-cache.enabled` | bool | `true` | Documents already read also kept on disk (RocksDB, one per connector), keyed by the date's files: answered without reading a data file, also after a restart |
 | `doc-disk-cache.dir` | path | `<data dir>/cache/<connector>/docs` | Its folder |

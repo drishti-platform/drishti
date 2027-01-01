@@ -38,8 +38,16 @@ class LakeEmptyUntilLoadedTest {
     Path tmp;
 
     private static LakeSourcePlugin plugin(Path root, Map<String, String> more) throws Exception {
+        return plugin(root, more, false);
+    }
+
+    /** {@code discover}: no {@code kinds} setting, so it serves the tables its folder holds (as a pack's connector over a lake file's tables). */
+    private static LakeSourcePlugin plugin(Path root, Map<String, String> more, boolean discover) throws Exception {
         Map<String, String> settings = new HashMap<>(Map.of("layout.trade.search", "true", "root", root.toString(), "domain", "desk", "lake-name", "newslake",
                 "kinds", "trade,counterparty", "source-name", "feed-store", "engine", "native", "warm-dates", "0"));
+        if (discover) {
+            settings.remove("kinds");
+        }
         settings.putAll(more);
         LakeSourcePlugin p = LakeSourcePlugin.of("delta");
         p.start(DatedSourceContract.context(settings));
@@ -76,21 +84,60 @@ class LakeEmptyUntilLoadedTest {
         }
     }
 
+    /** The sample tables ({@code desk/trade}) copied under {@code root}: the first load, or the server's own first write. */
+    private static void load(Path root) throws Exception {
+        Path src = Path.of(TestRoots.module(), "src", "test", "resources", "lake-layout");
+        try (Stream<Path> files = Files.walk(src)) {
+            for (Path f : files.toList()) {
+                Path to = root.resolve(src.relativize(f).toString());
+                if (Files.isDirectory(f)) {
+                    Files.createDirectories(to);
+                } else if (Files.notExists(to)) {
+                    Files.copy(f, to);
+                }
+            }
+        }
+    }
+
+    /**
+     * A store over results the server writes itself (official results), whose folder another table of the same folder made first: none of its
+     * own tables yet is still nothing loaded (UP, empty), and the first write is read without a restart (the server tells it with the
+     * data-load signal, {@code refreshVersions}).
+     */
+    @Test
+    void withItsFolderThereButNoTableOfItsOwnYetItIsUpAndTheFirstWriteIsReadWithoutARestart() throws Exception {
+        Path root = tmp.resolve("newslake");
+        Files.createDirectories(root.resolve("desk").resolve("other-results"));     // another store's first write made the shared folder
+        Map<String, String> settings = new HashMap<>(Map.of("may-be-empty", "true"));
+        try (LakeSourcePlugin p = plugin(root, settings, true)) {
+            Health h = p.health();
+            assertThat(h.state()).isEqualTo(Health.State.UP);
+            assertThat(h.reasons()).contains("empty: nothing loaded yet").noneMatch(d -> d.contains("no Delta tables"));
+            load(root);                                                             // its own first write
+            p.refreshVersions();
+            assertThat(p.holdsNone("trade")).isFalse();
+            p.reindex();
+            assertThat(p.health().state()).isEqualTo(Health.State.UP);
+            assertThat(p.health().reasons()).doesNotContain("empty: nothing loaded yet");
+            assertThat(p.search("trade", "", 10)).isNotEmpty();
+        }
+    }
+
+    @Test
+    void aStoreThatMustHoldDataWithNoTableInItsFolderIsStillDown() throws Exception {
+        Path root = tmp.resolve("newslake");
+        Files.createDirectories(root.resolve("desk").resolve("other-results"));
+        try (LakeSourcePlugin p = plugin(root, Map.of(), true)) {
+            assertThat(p.health().state()).isEqualTo(Health.State.DOWN);
+            assertThat(p.health().reasons()).anyMatch(d -> d.contains("no Delta tables"));
+        }
+    }
+
     @Test
     void onceLoadedItAnswersAsAnyStore() throws Exception {
         Path root = tmp.resolve("newslake");
         try (LakeSourcePlugin p = plugin(root, Map.of("may-be-empty", "true"))) {
-            Path src = Path.of(TestRoots.module(), "src", "test", "resources", "lake-layout");
-            try (Stream<Path> files = Files.walk(src)) {
-                for (Path f : files.toList()) {
-                    Path to = root.resolve(src.relativize(f).toString());
-                    if (Files.isDirectory(f)) {
-                        Files.createDirectories(to);
-                    } else {
-                        Files.copy(f, to);
-                    }
-                }
-            }
+            load(root);
             p.refreshVersions();
             p.reindex();
             assertThat(p.health().state()).isEqualTo(Health.State.UP);

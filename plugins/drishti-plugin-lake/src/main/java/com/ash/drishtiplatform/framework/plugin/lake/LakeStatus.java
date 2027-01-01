@@ -43,7 +43,7 @@ final class LakeStatus {
 
 
     /**
-     * A store that {@code may-be-empty} (what it reads is loaded by a feed a person runs) before the first load: its folder, on local disk, is
+     * A store that {@code may-be-empty} (what it reads is loaded by a feed a person runs, or written by the server itself, as official results are) before the first load: its folder, on local disk, is
      * not there. A folder that is there and cannot be read, or one in object storage (absent and unreachable look alike), is not this.
      */
     boolean nothingLoadedYet() {
@@ -70,6 +70,10 @@ final class LakeStatus {
         }
         if (!h.reachable()) {
             return com.ash.drishtiplatform.api.engine.Health.down(now, unreachable(), engineName);
+        }
+        if (p.tables.isEmpty() && p.mayBeEmpty) {
+            // its folder is there (another table of the same folder was written first) but none of its own tables yet: still nothing loaded
+            return new com.ash.drishtiplatform.api.engine.Health(com.ash.drishtiplatform.api.engine.Health.State.UP, List.of(EMPTY_NOT_LOADED, engineName), now);
         }
         if (p.tables.isEmpty()) {
             return com.ash.drishtiplatform.api.engine.Health.down(now, "no Delta tables under " + h.describe(), engineName);

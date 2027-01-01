@@ -645,7 +645,15 @@ public final class PackReloader implements AutoCloseable {
             }
         }
         for (String n : out) {
-            problems.put(n, (current.containsKey(n) ? error + " (the last good version keeps running)" : notLoaded(error)));
+            // each pack left out is told its own reason: its clash with the packs kept, never the first clash of the whole set (another pair's)
+            String own = error;
+            if (again == null) {
+                Set<String> others = new LinkedHashSet<>(out);
+                others.remove(n);
+                String alone = problem(loader, revert(candidate, current, others));
+                own = alone == null ? error : alone;
+            }
+            problems.put(n, (current.containsKey(n) ? own + " (the last good version keeps running)" : notLoaded(own)));
         }
         if (again == null) {
             return all;

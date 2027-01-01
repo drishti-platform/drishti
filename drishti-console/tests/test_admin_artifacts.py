@@ -76,6 +76,19 @@ def test_the_uninstalled_tab_can_be_opened_directly(client, backend, monkeypatch
     assert 'data-tab="uninstalled"' in page and 'aria-selected="true" tabindex="-1"' not in page.split('id="artTabUninstalled"')[1][:200]
 
 
+def test_a_refused_extra_of_the_page_never_refuses_the_listing(client, backend, monkeypatch):
+    """The uninstalled list and the admin status are extras: a refusal of either (logged) leaves the listing of installed items answering
+    200, its failed pack shown as a problem row."""
+    async def admin(method, path, ident, body=None, timeout=None, headers=None, **params):
+        if path == "/artifacts":
+            return ARTIFACTS
+        raise BackendError(422, "DRS-2002", "the status could not be made")
+    monkeypatch.setattr(backend, "admin", admin)
+    r = client.get("/admin/artifacts")
+    assert r.status_code == 200
+    assert "kind &#39;trade&#39; is owned by pack trading" in r.text and "Uninstalled (0)" in r.text
+
+
 def test_the_page_is_closed_to_non_admins_and_shows_server_errors(client, backend, monkeypatch):
     with_artifacts(backend, monkeypatch, [], fail=BackendError(403, "DRS-5002", "not an administrator"))
     assert client.get("/admin/artifacts").status_code == 403

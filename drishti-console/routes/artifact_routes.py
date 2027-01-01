@@ -20,6 +20,7 @@ same-origin JSON. A refusal because other things depend on the artifact is passe
 and offer "disable instead"."""
 from __future__ import annotations
 
+import logging
 from urllib.parse import quote
 
 from fastapi import APIRouter, Request
@@ -30,6 +31,7 @@ from core.csrf import BodyError, json_body, limited_body
 from routes.common import ident, render
 
 router = APIRouter(prefix="/admin/artifacts", include_in_schema=False)
+LOG = logging.getLogger("drishti.console.artifacts")
 
 # what an action may carry; anything else in the body is dropped, not passed on
 _ACTION = ("kind", "subtype", "name", "cascade", "confirm")
@@ -58,10 +60,20 @@ async def page(request: Request, tab: str = "installed"):
         return render(request, "admin/forbidden.html", status_code=403)
     try:
         listing = await _server(request, "GET", "")
+    except BackendError as e:
+        LOG.warning("Admin, Installed items: the server refused the listing: HTTP %s %s %s", e.status, e.code, e.detail)
+        return render(request, "admin/forbidden.html", status_code=e.page_status, error=e)
+    # the uninstalled archives and the admin status are extras of the page: a refusal of either is logged and the listing still shows
+    try:
         archived = await _server(request, "GET", "/uninstalled")
+    except BackendError as e:
+        LOG.warning("Admin, Installed items: the server refused the uninstalled list: HTTP %s %s %s", e.status, e.code, e.detail)
+        archived = {}
+    try:
         status = await request.app.state.backend.admin("GET", "/status", me)
     except BackendError as e:
-        return render(request, "admin/forbidden.html", status_code=e.page_status, error=e)
+        LOG.warning("Admin, Installed items: the server refused the admin status: HTTP %s %s %s", e.status, e.code, e.detail)
+        status = {}
     rows = listing.get("artifacts", [])
     counts = {k: sum(1 for r in rows if r["kind"] == k) for k in ("pack", "connector", "bi")}
     attention = sum(1 for r in rows if r.get("problems") or r.get("state") == "problem")

@@ -41,7 +41,7 @@
 #                               smoke never; default: full only when the diff since origin/main needs it (container_smoke.py full-needed)
 #   tools/drill.sh --resume     a full drill that skips what already passed (at a newer commit: only what its changed main sources do not reach, see
 #                               TEST_HARNESS.md 3.10a): every finished test of the lanes is a line of
-#                               <data>/drill/journal.jsonl (tools/drillkit/drill_journal.py); with --resume a test that passed there with the
+#                               <data>/drill/journal.jsonl (DRILL_JOURNAL names another file; tools/drillkit/drill_journal.py); with --resume a test that passed there with the
 #                               same key (hash of its own files) is not run again; failed and missing tests run. The gate always runs.
 #   tools/drill.sh --affected [--base REF] [--dry-run]   only the Maven modules and test files the diff against REF (default origin/develop) can reach
 #                               (tools/drillkit/affected.py; for builders, never a release proof; working-tree edits included; no push)
@@ -330,7 +330,8 @@ T0=$SECONDS; STAGES=()
 # Lines of other commits are dropped; the resume lists of the last run and its counts are this run's own.
 JOURNAL_PY=tools/drillkit/drill_journal.py
 export DRILL_COMMIT; DRILL_COMMIT=$(git rev-parse HEAD)
-export DRILL_JOURNAL="$LOGS/journal.jsonl" DRILL_RESUMED="$LOGS/journal-resumed.jsonl"
+# DRILL_JOURNAL set by the caller keeps the journal outside the data folder (the release proof's framework leg: one journal per release and inputs)
+export DRILL_JOURNAL="${DRILL_JOURNAL:-$LOGS/journal.jsonl}" DRILL_RESUMED="$LOGS/journal-resumed.jsonl"
 rm -f "$LOGS"/resume-*.jsonl "$DRILL_RESUMED"
 (( RESUME )) && python3 "$JOURNAL_PY" rebase   # a resume at a new commit: every test of what the changed main sources reach runs again
 python3 "$JOURNAL_PY" prune

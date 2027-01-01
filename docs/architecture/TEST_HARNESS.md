@@ -240,12 +240,15 @@ a test that failed once and passed on its rerun is a `<flakyFailure>` and green)
 fork timeout in Maven's output (`data/drill/maven-<part>.log`: with test failures ignored a killed fork is only logged, and its class may leave
 no report).
 
-A resume at a **newer commit** (a fix was committed) does not start from nothing and does not trust a green test whose main code changed: the lines
-of the journal's stamped commit (the newest line not of this commit) are carried over (`drill_journal.py rebase`) except the failed ones and
-every test the changed main sources reach. `affected.classify` decides, the one module graph of `--affected`: every test class of a changed
-Java module and of the modules that depend on it, every console or tools test file `tools/drillkit/affected-map.txt` (or the file's name) ties
-to a changed path, every test of an area when the change is shared infrastructure or no test names it. Test sources are left out of the
-diff: their own key already reruns them. A stamped commit git does not know carries nothing over.
+A resume at a **newer commit** (a fix was committed) does not start from nothing and does not trust a green test whose code changed: the lines
+of the journal's stamped commit (the newest line not of this commit) are carried over (`drill_journal.py rebase`) only when every change since
+then is console code, tools, documents or a test source. Any other change (Java main sources and resources, a pom, the build, a module's
+files, configuration, test data) drops every line: every part runs again. Within that fine selection `affected.classify` decides, the one
+map of `--affected`: every console or tools test file `tools/drillkit/affected-map.txt` (or the file's name) ties to a changed path, the docs
+and help tests for a document, every test of a Java module whose test sources changed, every test of an area when the change is shared
+infrastructure or no test names it. Pytest test files are left out of the diff: their own key already reruns them. The failed lines never
+carry over, and a stamped commit git does not know carries nothing over. `DRILL_JOURNAL` names a journal outside the data folder (the release
+proof keeps one per release and inputs).
 
 **Resuming one part** (`--resume --parts X`): a part whose every test already passed at this commit prints `nothing left to run at this commit` and
 ends with exit code 0, whatever its kind (Java classes, pytest files, the anywhere and tools parts). The run's verdict is that of the parts it was

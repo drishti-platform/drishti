@@ -35,7 +35,25 @@ import org.springframework.beans.factory.ObjectProvider;
 
 /** The person's console answer carries {@code closed}: every address a door gate closes to them, with the words (S15 module doors). */
 @Tag("kernel")
-class ConsoleClosedTest {
+public class ConsoleClosedTest {
+
+    /** The {@code closed} of the person's console answer ({@code GET /api/v1/me/console}) with these door gates (the doors table's tests ask it). */
+    @SuppressWarnings("unchecked")
+    public static Object closedOfAnswer(List<DoorGate> gates, Principal p) {
+        ConsoleAnswers answers = mock(ConsoleAnswers.class);
+        CatalogController catalog = mock(CatalogController.class);
+        when(catalog.packs(any())).thenReturn(List.of());
+        AtomicReference<Map<String, Object>> doc = new AtomicReference<>();
+        when(answers.person(any())).thenAnswer(i -> {
+            doc.set(i.getArgument(0));
+            throw new IllegalStateException("seen");
+        });
+        ConsoleController c = new ConsoleController(answers, mock(Entitlements.class), mock(PackAccess.class), catalog,
+                mock(ObjectProvider.class), mock(ObjectProvider.class));
+        c.doorGates(gates);
+        assertThatThrownBy(() -> c.me(p, null)).hasMessage("seen");
+        return doc.get().get("closed");
+    }
 
     @Test
     @SuppressWarnings("unchecked")

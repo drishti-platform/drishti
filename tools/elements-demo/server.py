@@ -20,7 +20,7 @@ It has nothing to do with Drishti except what a real host would do: its own page
 server to server, so the app secret never reaches the browser. The page is served with the Content-Security-Policy a
 strict host would have (no 'unsafe-inline', no frame-src); reports are collected at /api/csp-reports.
 
-    python3 tools/elements-demo/server.py --port 17968 --console http://127.0.0.1:17969 --secret <app secret>
+    python3 tools/elements-demo/server.py --port 17968 --console http://127.0.0.1:17969 --secret=<app secret>
 
 The token is exchanged at the Drishti server (RFC 8693) with this host's client secret and an RS256 assertion signed with
 demo-host-key.json (a DEMO key; the host is registered with its public half); see README.md.

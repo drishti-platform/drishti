@@ -68,7 +68,7 @@
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-surefire-plugin</artifactId>
         <configuration>
-          <!-- the load test runs only when asked: -Dgroups=load -Ddrishti.compute.load.workers=32 -->
+          <!-- the load test runs only when asked: -Dgroups=load -Ddrishti.compute.load.workers=32; the parent's exclusions (timing, written-red) stay -->
           <excludedGroups>${compute.excluded.groups}</excludedGroups>
           <systemPropertyVariables>
             <drishti.data.dir>${project.build.directory}/test-run/fork${surefire.forkNumber}/data</drishti.data.dir>
@@ -80,7 +80,7 @@
   <properties>
     <!-- Arrow's memory module reads java.nio.Buffer.address -->
     <argLine>--add-opens=java.base/java.nio=ALL-UNNAMED</argLine>
-    <compute.excluded.groups>load</compute.excluded.groups>
+    <compute.excluded.groups>${drishti.surefire.excluded},load</compute.excluded.groups>
     <!-- the API reference (the parent's profile api-docs): the measure-agnostic shard machinery and the peers' fan-out -->
     <drishti.apidocs.skip>false</drishti.apidocs.skip>
     <drishti.apidocs.packages>com.ash.drishtiplatform.framework.compute.shard:com.ash.drishtiplatform.framework.compute.cluster</drishti.apidocs.packages>

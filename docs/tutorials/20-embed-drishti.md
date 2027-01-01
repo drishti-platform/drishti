@@ -107,7 +107,7 @@ Run these from the Drishti folder (the repository root, or the install folder of
 
 ```bash
 python3 tools/elements-demo/server.py --port 17944 --app harbour-crm \
-    --console http://127.0.0.1:17480 --server http://127.0.0.1:18480 --secret "<the secret>"
+    --console http://127.0.0.1:17480 --server http://127.0.0.1:18480 --secret="<the secret>"
 ```
 
 You should see the host's backend start on port 17944. A host page has **one Drishti line**, an element, and a token provider:

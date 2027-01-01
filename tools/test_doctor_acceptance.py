@@ -573,9 +573,13 @@ def test_module_doors_is_a_kernel_step_and_any_red_fails_the_run():
     assert "no Home sa_cva_py is offered" in res[0]["detail"] and "drishti.py doors" in res[0]["fix"]
     assert red.asked[0][3] == ("admin", "role", "none"), "with the token secret, the three people are asked"
     green = _Doors([_door(True), _door(True, "market_data", "home")])
-    res = doctor.module_doors("http://c", "http://s", doctor.ACCEPT_USER, PASSWORD, {}, runner=green)
+    res = doctor.module_doors("http://c", "http://s", doctor.ACCEPT_USER, "another-password", {}, runner=green)
     assert doctor.exit_code(res) == 0 and [r["level"] for r in res] == ["ok", "skip"], res
     assert green.asked[0][3] == ("admin",), "without the secret only the administrator, and the skip says so"
+    demo = _Doors([_door(True), _door(True, "market_data", "home")])
+    res = doctor.module_doors("http://c", "http://s", doctor.ACCEPT_USER, PASSWORD, {}, runner=demo)
+    assert demo.asked[0][3] == ("admin", "role", "none") and demo.asked[0][2] == devsecrets.DEV["DRISHTI_TOKEN_SECRET"], \
+        "the development password goes with the development token secret (a demo stack takes them as a pair)"
     many = _Doors([_door(False, f"m{i}") for i in range(doctor.DOORS_SHOWN + 3)])
     res = doctor.module_doors("http://c", "http://s", doctor.ACCEPT_USER, PASSWORD, {"DRISHTI_TOKEN_SECRET": "s3cret"}, runner=many)
     assert len(res) == doctor.DOORS_SHOWN + 1 and "3 more doors are red" in res[-1]["detail"]
@@ -914,3 +918,33 @@ def test_a_warning_only_run_passes_with_the_warn_lines_and_the_count():
     assert out[:2] == ["[WARN] SMPL sample-capital: no record (search)", "[WARN] SMPV sample-vectors: no record (DATA)"], out
     assert out[-1].startswith("PASS (2 kind check(s) to review)  Drishti acceptance"), out
     assert [r["level"] for r in json.loads(json.dumps({"checks": res}))["checks"]].count("warn") == 2
+
+
+def test_a_stores_own_tables_decide_whether_its_part_of_a_shared_lake_is_empty():
+    """Another module's tables filled in the same lake (a Python module loading capitalmarket) say nothing of an off store's own table."""
+    state = {"state": "FAILED", "health": "DOWN"}
+    tables = [{"lake": "capitalmarket", "name": "us-equities.price-history", "error": "no delta table at /c/us-equities/price-history"},
+              {"lake": "capitalmarket", "name": "energy.power-price", "rows": 4000}]
+    assert doctor.lake_empty("capitalmarket", state, tables, "us-equities.price-history")
+    assert doctor.lake_empty("capitalmarket", state, tables, ["us-equities.price-history"])
+    assert not doctor.lake_empty("capitalmarket", state, tables), "no own tables named: the whole lake, as before"
+    assert not doctor.lake_empty("capitalmarket", state, tables, "us-equities.price-history,us-equities.quotes"), \
+        "every named own table must have its row: one the server does not list proves nothing"
+    assert not doctor.lake_empty("capitalmarket", state, tables, "price-history"), "a name not in the lake file's form proves nothing"
+    filled = [{**tables[0], "error": None, "rows": 9}] + tables[1:]
+    assert not doctor.lake_empty("capitalmarket", state, filled, "us-equities.price-history"), "its own table has rows: not empty"
+
+
+def test_a_store_off_in_the_settings_is_judged_by_the_kinds_its_packs_use():
+    """The server lists a DISABLED pack store with no kinds of its own (kinds: []) and names them in usedBy: the feed-only rule reads those,
+    as the clean-room install's answers show (us-equities-price-store after the Python modules were installed)."""
+    state = {"name": "us-equities-price-store", "plugin": "lake", "kinds": [], "enabled": False, "state": "DISABLED", "health": None,
+             "usedBy": [{"pack": "us-equities", "kinds": ["price-history"]}]}
+    settings = {"may-be-empty": "true", "lake": "capitalmarket", "lake-tables": "us-equities.price-history", "mode.price-history": "effective"}
+    feeds = [{"feed": "yahoo-prices", "lake": "capitalmarket", "enabled": False, "datasets": ["price-history"], "lastRun": None, "lastSuccess": None,
+              "rows": None, "running": False}]
+    tables = [{"lake": "capitalmarket", "name": "us-equities.price-history", "kind": "price-history",
+               "error": "no table at /h/data/delta/capitalmarket/us-equities/price-history"}]
+    why = doctor.feed_only_off("us-equities-price-store", state, settings, feeds, tables)
+    assert "filled only by the feed(s) yahoo-prices" in why, why
+    assert doctor.feed_only_off("us-equities-price-store", {**state, "usedBy": []}, settings, feeds, tables) == "", "no kind known: a failure"

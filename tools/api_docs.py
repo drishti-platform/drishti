@@ -55,6 +55,18 @@ APIDOCS = Path("target") / "reports" / "apidocs"
 NOT_CLASS_PAGES = {"package-summary.html", "package-tree.html", "package-use.html"}
 
 
+
+def _tools_module(name: str):
+    """A module of tools/ by its file: a test session may hold another module of the same name first on the path (drishti-console/tests/engines_home.py)."""
+    import importlib.util
+    key = f"drishti_tools_{name}"
+    if key not in sys.modules:
+        spec = importlib.util.spec_from_file_location(key, Path(__file__).resolve().parent / f"{name}.py")
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules[key] = mod
+        spec.loader.exec_module(mod)
+    return sys.modules[key]
+
 def config() -> dict:
     """``tools/api_docs.yaml``: the Java modules and Python surfaces."""
     return yaml.safe_load(CONFIG.read_text(encoding="utf-8"))
@@ -148,8 +160,7 @@ def surface_path(p: str) -> Path:
         import api_home
         return api_home.home() / p[len("${DRISHTI_API_HOME}"):].lstrip("/")
     if p.startswith("${DRISHTI_ENGINES_HOME}"):
-        import engines_home
-        return engines_home.home() / p[len("${DRISHTI_ENGINES_HOME}"):].lstrip("/")
+        return _tools_module("engines_home").home() / p[len("${DRISHTI_ENGINES_HOME}"):].lstrip("/")
     return ROOT / p
 
 

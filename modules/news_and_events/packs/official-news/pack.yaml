@@ -47,6 +47,7 @@ connectors:
     enabled: ${DRISHTI_LAKE_ENABLED:true}
     kinds: [release-source, press-release]
     settings:
+      may-be-empty: true            # nothing until the feed has run: healthy and empty
       layout:
         release-source: { search: true }
         press-release: { search: true }

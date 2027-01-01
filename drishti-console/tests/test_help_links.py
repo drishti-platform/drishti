@@ -106,3 +106,17 @@ import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]
+
+
+def test_a_module_packages_copy_of_a_shipped_guide_keeps_its_links(tmp_path):
+    """A module package carries docs/guides/rupaka/X.md as guides/X.md: its relative links resolve as they stand beside the shipped original,
+    so a packaged module's Help page draws no dead link (the clean-room install's doors check)."""
+    from pathlib import Path
+    from core import guides
+    here = Path(__file__).resolve().parents[1]
+    lib = guides.Library(here, here / "config" / "help.yaml", here.parent / "docs")
+    copy = tmp_path / "market_data" / "guides" / "GROUPINGS_AND_ANALYTICS.md"
+    copy.parent.mkdir(parents=True)
+    copy.write_text((here.parent / "docs" / "guides" / "rupaka" / "GROUPINGS_AND_ANALYTICS.md").read_text(encoding="utf-8"), encoding="utf-8")
+    body = lib.fragment(copy)
+    assert "data-unavailable" not in body, re.findall(r'data-unavailable="([^"]+)"', body)

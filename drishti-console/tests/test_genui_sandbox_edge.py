@@ -126,6 +126,9 @@ def test_until_the_status_is_known_every_request_is_503_never_the_console(client
                 r = client.get(host + path)
                 assert r.status_code == 503 and r.text.startswith("SANDBOX-503"), (host, path)
         assert asked, "the first request asks the server at once"
+        page = client.get("/v/desk/NOPE", headers={"accept": "text/html,*/*"})     # a browser is told in words, with nothing of the console's
+        assert page.status_code == 503 and "data-server-watch" in page.text and "not reachable" in page.text
+        assert "<script" not in page.text and "/static/" not in page.text and "set-cookie" not in page.headers
         assert client.post("/launcher/stop").status_code != 503            # the launcher's stop is always passed
         assert client.get("/healthz").status_code != 503                    # liveness is passed (no supervisor restart)
         assert client.get("/readyz").status_code == 503                     # readiness waits with every page
@@ -247,3 +250,22 @@ import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]
+
+
+def test_the_watch_s_answer_teaches_a_worker_that_no_request_reached(client, backend, monkeypatch):
+    """Each worker learns the status from its own watch of the server, without waiting for a request or for the retry pause."""
+    import asyncio
+    import time
+
+    from core import sandbox_edge
+
+    async def none(ident):
+        from core.backend import BackendError
+        raise BackendError(404, "DRS-404", "not found")
+    monkeypatch.setattr(backend, "sandbox_status", none, raising=False)
+    client.app.state.sandbox_status = {"next": time.monotonic() + 60}     # asked before the server was up: waiting to ask again
+    try:
+        asyncio.run(sandbox_edge.learn(client.app))
+        assert sandbox_edge.known(client.app)
+    finally:
+        client.app.state.sandbox_status = {}

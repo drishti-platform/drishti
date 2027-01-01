@@ -792,7 +792,7 @@ release_anywhere() {
 # lifecycle, health, stats, suspend and resume, a licence that does not grant its product (ENG-1014), an incompatible engine API (ENG-1002),
 # removal (nothing left) and a pack and a connector dropped in the same way. Its result table ends the job log, data/drill/dropin.log. About 10 minutes (six server starts).
 release_dropin() {
-  timeout --kill-after=60 2400 "$PY" tools/drillkit/dropin.py run   # its stdout is the job log, data/drill/dropin.log: the steps as they pass, then the result table
+  DRISHTI_DRILL_TMP="$DRILL_TMP" timeout --kill-after=60 2400 "$PY" tools/drillkit/dropin.py run   # its scratch install in the drill's own temporary folder; its stdout is the job log, data/drill/dropin.log: the steps as they pass, then the result table
 }
 
 # The containers lane (TEST_HARNESS.md, "The container smoke test"): the images as shipped, built and booted on the host's network beside

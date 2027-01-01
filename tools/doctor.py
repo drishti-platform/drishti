@@ -520,6 +520,14 @@ def acceptance(console: str, password: str | None = None, wait: int = 0, opener=
 DOORS_SHOWN = 25
 
 
+def _demo_secret(password: str) -> str:
+    """The development token secret when the run signs in with the development password: a demo stack (``start --demo``) takes the development
+    secrets together, only where none is set (tools/launch/devsecrets.py), so the two go as a pair; any other run names its own secret."""
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "launch"))
+    import devsecrets
+    return devsecrets.DEV["DRISHTI_TOKEN_SECRET"] if password and password == devsecrets.DEV["DRISHTI_SEED_PASSWORD"] else ""
+
+
 def module_doors(console: str, server: str, user: str, password: str, env=None, runner=None) -> list[dict]:
     """The kernel step "module doors": every door of every installed module opened, as the administrator and (with the token secret) as an ordinary
     role and a person with no role (tools/doors_check.py; KERNEL_AND_MODULES.md, "Doors"). Any red fails the run: a module whose button, menu entry,
@@ -531,7 +539,7 @@ def module_doors(console: str, server: str, user: str, password: str, env=None, 
             sys.path.insert(0, p)
         import doors_check
         runner = doors_check
-    secret = _sc().secret(env)
+    secret = _sc().secret(env) or _demo_secret(password)
     t = runner.run(console, server, runner.role_of(env), secret, password, "" if user == ACCEPT_USER else user,
                    people=("admin", "role", "none") if secret else ("admin",))
     reds = t.reds()
@@ -882,6 +890,8 @@ def feed_only_off(name: str, state: dict | None, settings: dict | None, feeds: l
     if not isinstance(state, dict) or str(state.get("state") or "") == "RUNNING" or not isinstance(settings, dict) or feeds is None:
         return ""
     lake, kinds = str(settings.get("lake") or ""), [str(k) for k in state.get("kinds") or []]
+    if not kinds:                                                    # a store off in the settings lists no kinds of its own: the packs' use of it names them
+        kinds = list(dict.fromkeys(str(k) for u in state.get("usedBy") or [] if isinstance(u, dict) for k in u.get("kinds") or []))
     if not lake or not kinds:
         return ""
     ids: list[str] = []
@@ -893,19 +903,27 @@ def feed_only_off(name: str, state: dict | None, settings: dict | None, feeds: l
             if f.get("enabled") is not False or f.get("running") or f.get("lastRun") or f.get("lastSuccess") or f.get("rows") is not None:
                 return ""                                            # an enabled feed, or one that ran
             ids.append(str(f.get("feed")))
-    if not lake_empty(lake, state, tables):
+    if not lake_empty(lake, state, tables, settings.get("lake-tables")):
         return ""
     return f"its lake {lake} is filled only by the feed(s) {', '.join(dict.fromkeys(ids))}, off in the settings: no data expected"
 
 
-def lake_empty(lake: str, state: dict, tables: list | None) -> bool:
-    """The server's proof that the lake holds nothing: the store's health line says its folder is missing (LakeStatus "no such folder"), or
-    GET /api/v1/admin/lakes/tables (``tables``; None: unreadable) shows no table of the lake that exists (each says "no ... table at")."""
+def lake_empty(lake: str, state: dict, tables: list | None, own=None) -> bool:
+    """The server's proof that the store's part of the lake holds nothing: the store's health line says its folder is missing (LakeStatus
+    "no such folder"), or GET /api/v1/admin/lakes/tables (``tables``; None: unreadable) shows no table that exists among the store's own
+    tables (``own``: its ``lake-tables`` setting, a list or comma-separated; each named table must have its row in the answer, else nothing is
+    proven; unset: every table of the lake), each saying "no ... table at". Another module's tables in the same lake say nothing of this store."""
     if "no such folder" in str(state.get("health") or ""):
         return True
     if tables is None:
         return False
     rows = [t for t in tables if isinstance(t, dict) and str(t.get("lake") or "") == lake]
+    names = {n.strip() for n in (own if isinstance(own, list) else str(own or "").split(",")) if str(n).strip()}
+    if names:
+        mine = [t for t in rows if str(t.get("name") or "") in names]
+        if {str(t.get("name") or "") for t in mine} != names:     # a named table the server does not list: nothing proven
+            return False
+        rows = mine
     if not rows:            # no row of the lake at all proves nothing
         return False
     for t in rows:

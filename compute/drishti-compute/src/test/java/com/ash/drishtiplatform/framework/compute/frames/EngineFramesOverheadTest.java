@@ -64,6 +64,7 @@ class EngineFramesOverheadTest {
     }
 
     @Test
+    @Tag("timing")   // a time budget: run by the timing execution (-Ddrishti.timing.skip=false), never judged under a loaded build
     void theEngineApisFramesCostAtMostOneMillisecondMoreThanCollect() throws Exception {
         int rows = Integer.getInteger("frames.load.rows", 10_000);
         String yaml = "compute:\n  enabled: true\n  frames: { engine: java, pool: frames, streaming-above: 1GB, timeout: 2m }\n  pools:\n    frames:\n"

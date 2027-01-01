@@ -42,6 +42,8 @@ class SourceRegistryRetryTest {
     /** The stub "server": a switch the test flips; the plugin cannot start while it is off and reports DOWN when it goes off. */
     static final AtomicBoolean UP = new AtomicBoolean();
     static final List<String> LOG = new CopyOnWriteArrayList<>();
+    static volatile java.util.concurrent.CountDownLatch HOLD;
+    static volatile java.util.concurrent.CountDownLatch ENTERED = new java.util.concurrent.CountDownLatch(1);
 
     public static final class Stubbed implements SourcePlugin {
         public PluginManifest manifest() {
@@ -49,6 +51,15 @@ class SourceRegistryRetryTest {
         }
 
         public void start(SourceContext c) {
+            java.util.concurrent.CountDownLatch hold = HOLD;
+            if (hold != null) {                                       // a start that takes its time, so a test can look while it runs
+                ENTERED.countDown();
+                try {
+                    hold.await(10, java.util.concurrent.TimeUnit.SECONDS);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }
             if (!UP.get()) {
                 throw new IllegalStateException("connection refused: stub is down");
             }
@@ -102,6 +113,23 @@ class SourceRegistryRetryTest {
             assertThat(r.connectorStatuses().get("lake").state()).isEqualTo("RUNNING");
             assertThat(r.retryStatus("lake")).isEmpty();
             assertThat(r.failures()).doesNotContainKey("lake");
+        }
+    }
+
+    @Test
+    void aFailedConnectorBeingRetriedIsNotStillStarting() throws Exception {
+        UP.set(false);
+        try (SourceRegistry r = registry(Map.of("lake", cs()))) {
+            ENTERED = new java.util.concurrent.CountDownLatch(1);
+            var hold = new java.util.concurrent.CountDownLatch(1);
+            HOLD = hold;
+            try {
+                assertThat(ENTERED.await(10, java.util.concurrent.TimeUnit.SECONDS)).as("the retry board starts it again").isTrue();
+                assertThat(r.connectorsStarting()).as("readiness does not wait for a failed connector's retry").isEmpty();
+            } finally {
+                HOLD = null;
+                hold.countDown();
+            }
         }
     }
 

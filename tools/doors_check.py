@@ -534,6 +534,13 @@ def help_pass(o: Opener, who: Who, t: Table, everyone: dict | None) -> dict | No
     return doc
 
 
+def devsecrets_pw() -> str:
+    """The development administrator's password (tools/launch/devsecrets.py)."""
+    sys.path.insert(0, str(HERE / "launch"))
+    import devsecrets
+    return devsecrets.DEV["DRISHTI_SEED_PASSWORD"]
+
+
 def run(console: str, server: str, role: str = "", secret: str = "", password: str = "", user: str = "", measures=(), people=("admin", "role", "none"),
         keep: bool = False, hot: str = "") -> Table:
     t = Table()
@@ -669,7 +676,11 @@ def main(argv=None) -> int:
     if not pw:
         import devsecrets
         pw = devsecrets.DEV["DRISHTI_SEED_PASSWORD"]
-    t = run(a.console, a.server, a.role or role_of(), (os.environ.get("DRISHTI_TOKEN_SECRET") or "").strip(), pw, (os.environ.get("DRISHTI_SEED_USERNAME") or "").strip(),
+    secret = (os.environ.get("DRISHTI_TOKEN_SECRET") or "").strip()
+    if not secret and pw == devsecrets_pw():                     # the development password: a demo stack, which took the development secrets as a pair
+        import devsecrets
+        secret = devsecrets.DEV["DRISHTI_TOKEN_SECRET"]
+    t = run(a.console, a.server, a.role or role_of(), secret, pw, (os.environ.get("DRISHTI_SEED_USERNAME") or "").strip(),
             a.measure, tuple(x.strip() for x in a.people.split(",") if x.strip()), a.keep, a.hot)
     if a.json:
         pathlib.Path(a.json).write_text(json.dumps(as_json(t), indent=1), encoding="utf-8")

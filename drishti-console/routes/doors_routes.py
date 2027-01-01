@@ -33,7 +33,10 @@ def _local(address: str) -> bool:
 @router.get("/doors/open")
 async def open_door(request: Request, module: str = "", kind: str = "", id: str = ""):     # noqa: A002 - the door's id, as the table names it
     """Where a door opens now, for this person: the record the server picked, or the module's first-use panel when the kind has no rows; a door
-    that is not theirs says so in the kernel shell (never a blank or another Home)."""
+    that is not theirs says so in the kernel shell (never a blank or another Home). Opened with no door named (a bookmark, a walk of the pages), it
+    goes to the modules the person may use."""
+    if not (module and kind and id):
+        return RedirectResponse("/modules", status_code=303)
     me = ident(request)
     try:
         answer = await request.app.state.backend._get("/modules/doors/open", me, module=module, kind=kind, id=id)

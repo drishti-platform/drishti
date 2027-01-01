@@ -19,16 +19,25 @@
    such link into <span class="link-off" aria-disabled="true" data-why="...">, never a live link that answers 403. */
 (function () {
   "use strict";
-  var node = document.querySelector('meta[name="drishti-closed"]');
-  if (!node) { return; }
-  var closed;
-  try { closed = JSON.parse(node.getAttribute("content") || "[]"); } catch (e) { return; }
-  if (!Array.isArray(closed) || !closed.length) { return; }
-  var base = (document.querySelector('meta[name="drishti-base"]') || {}).content || "";
+  function query(q) {                    // the decoded parameters, in a canonical order, as one string
+    var out = {};
+    q.split("&").forEach(function (part) {
+      if (!part) { return; }
+      var kv = part.split("="), k = decodeURIComponent(kv[0].replace(/\+/g, " ")), v = decodeURIComponent(kv.slice(1).join("=").replace(/\+/g, " "));
+      (out[k] = out[k] || []).push(v);
+    });
+    return JSON.stringify(Object.keys(out).sort().map(function (k) { return [k, out[k]]; }));
+  }
 
-  function covers(c, path) {
+  function covers(c, path, whole) {
     var address = String(c.address || "");
     if (!address) { return false; }
+    if (address.indexOf("?") >= 0) {     // one door of /doors/open: that address only, its query decoded (DoorGate.Closed.covers); prefix ignored
+      var a = address.split("?"), h = whole.split("?");
+      try {
+        return h.length > 1 && a[0] === h[0] && query(a.slice(1).join("?")) === query(h.slice(1).join("?"));
+      } catch (e) { return false; }      // a broken % escape: not this address, and the sweep goes on
+    }
     if (c.prefix) {
       var bare = address.replace(/\/+$/, "");
       return path === bare || path.indexOf(bare + "/") === 0;
@@ -36,12 +45,23 @@
     return path === address;
   }
 
+  if (typeof module === "object" && module.exports) {       // the shared cases (doors/closed-address-vectors.json) test it under node
+    module.exports = {covers: function (c, href) { return covers(c, href.split(/[?#]/)[0], href.split("#")[0]); }};
+  }
+  if (typeof document === "undefined") { return; }
+  var node = document.querySelector('meta[name="drishti-closed"]');
+  if (!node) { return; }
+  var closed;
+  try { closed = JSON.parse(node.getAttribute("content") || "[]"); } catch (e) { return; }
+  if (!Array.isArray(closed) || !closed.length) { return; }
+  var base = (document.querySelector('meta[name="drishti-base"]') || {}).content || "";
+
   function why(href) {
     if (!href || href.charAt(0) !== "/" || href.charAt(1) === "/") { return ""; }
     if (base && (href === base || href.indexOf(base + "/") === 0)) { href = href.slice(base.length) || "/"; }
-    var path = href.split(/[?#]/)[0];
+    var path = href.split(/[?#]/)[0], whole = href.split("#")[0];
     for (var i = 0; i < closed.length; i++) {
-      if (covers(closed[i], path)) { return String(closed[i].reason || "not available to you"); }
+      if (covers(closed[i], path, whole)) { return String(closed[i].reason || "not available to you"); }
     }
     return "";
   }

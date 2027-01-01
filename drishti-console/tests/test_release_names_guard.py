@@ -30,7 +30,7 @@ def test_no_release_code_in_a_string_of_the_server_sources():
     bad = []
     for p in sorted(ROOT.glob("**/src/main/java/**/*.java")):
         rel = p.relative_to(ROOT).as_posix()
-        if rel in ALLOWED or "/target/" in rel:
+        if rel in ALLOWED or "/target/" in rel or rel.startswith("data/"):     # data/ holds scratch copies (a drill's drop-in install), never sources
             continue
         for n, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
             if CODE_IN_STRING.search(line):

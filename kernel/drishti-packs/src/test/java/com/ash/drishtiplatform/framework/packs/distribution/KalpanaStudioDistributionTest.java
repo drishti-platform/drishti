@@ -55,7 +55,10 @@ class KalpanaStudioDistributionTest {
         env.getPropertySources().remove(StandardEnvironment.SYSTEM_PROPERTIES_PROPERTY_SOURCE_NAME);
         env.getPropertySources().addLast(new MapPropertySource("site", Map.of("drishti.distribution", "kalpana-studio",
                 "drishti.distributions-dir", REPO.resolve("config/distributions").toString(),
-                "drishti.packs.dir", REPO.resolve("config/packs").toString(), "drishti.home", REPO.toString())));
+                "drishti.packs.dir", REPO.resolve("config/packs").toString(), "drishti.home", REPO.toString(),
+                // the modules a booted server publishes: the checkout's module folders (a build's shipped .dmods may not exist yet)
+                com.ash.drishtiplatform.framework.common.resolution.ModuleHomes.PROPERTY,
+                com.ash.drishtiplatform.framework.common.resolution.ModuleHomes.source(REPO).toProperty())));
         env.getPropertySources().addLast(new MapPropertySource("Config resource 'class path resource [application.yaml]' via location 'optional:classpath:/'",
                 Map.of("drishti.genui.enabled", "${DRISHTI_GENUI_ENABLED:false}")));
         new EditionEnvironmentPostProcessor().postProcessEnvironment(env, new SpringApplication());

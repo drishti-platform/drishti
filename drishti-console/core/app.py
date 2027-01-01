@@ -673,6 +673,9 @@ def create_app(settings: Settings) -> FastAPI:
         if s.id != catalogue.default:
             await _follow_facts(s, about)
             return
+        from core import sandbox_edge
+
+        await sandbox_edge.learn(app)                    # every worker learns the sandbox origin while the server is there
         app.state.editions.learn(about)                  # what runs and what is loaded; the distribution follows the installation answer
         await _follow_facts(s, about)
     app.state.backend_watch.on_about = _on_about

@@ -1,7 +1,7 @@
 {
   "_about": "The drop-in test's pins and its recorded answer (tools/drillkit/dropin.py). The sample engine (module engine-sample) is built from the drishti-api repository at engineRef; bump engineRef with the pinned drishti-api version. 'hostApi' is the engine API the SERVER provides (the words of step 4 and the platform route of step 7 name it); 'jarApi' is the API the sample JAR built at engineRef declares in its descriptor (step 4 rewrites it). They move separately: a host upgrade changes hostApi only; a new engineRef changes jarApi. 'api' holds the server routes the lane calls: a route moves here, never into the code.",
   "engineRepo": "https://github.com/drishti-platform/drishti-api.git",
-  "engineRef": "43ee60dc0a500b13e9945456bd1da7bd958a1377",
+  "engineRef": "04a478be79648a63e7f2f34cc2f3d1814714b588",
   "engineModule": "engine-sample",
   "hostApi": "0.1.12",
   "jarApi": "0.1.1",

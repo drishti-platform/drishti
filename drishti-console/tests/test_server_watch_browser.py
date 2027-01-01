@@ -77,6 +77,16 @@ def marker(page):
         raise
 
 
+def waiting(page) -> bool:
+    """Whether the page still says the server is unreachable (True too while it is between two loads)."""
+    try:
+        return "unreachable" in page.content()
+    except Exception as e:  # noqa: BLE001 - Playwright's Error
+        if "navigat" in str(e):
+            return True
+        raise
+
+
 def stop(p) -> None:
     p.terminate()
     try:
@@ -113,16 +123,15 @@ def test_banner_appears_recovers_and_returns(tmp_path):
             server = start_server(tmp_path)                               # the server starts later
             wait(SERVER + "/actuator/health/readiness", proc=server)
             end = time.time() + 90
-            while marker(page) == 1:                                      # until the page has reloaded by itself
+            while waiting(page) or marker(page) == 1:                     # until the page has reloaded by itself, with the server
                 assert time.time() < end, "the page did not recover: " + page.locator("[data-server-watch]").inner_text() + " / " + (tmp_path / "console.log").read_text()[-600:]
                 page.wait_for_timeout(1000)
             page.wait_for_load_state("load")
-            assert "unreachable" not in page.content()
             assert page.locator("[data-server-watch]").count() == 0 or not page.locator("[data-server-watch]").is_visible()
             stop(server)                                                  # the server stops: the first failed call brings the banner back
             server = None
             page.wait_for_timeout(2500)                                   # the console's watch notices
-            page.evaluate("fetch('/v/desk/NOPE/ask', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{\"question\":\"x\"}'})")
+            page.evaluate("fetch('/api/explain/kinds')")                  # a call the console makes to the server
             page.locator("[data-server-watch]").wait_for(state="visible", timeout=15000)
             assert "not reachable" in page.locator("[data-server-watch]").inner_text()
             b.close()

@@ -48,4 +48,10 @@ class HomeReflowTest {
                 .containsExactly("a a a", "c d d");
         assertThat(HomeComposer.reflow(cross, List.of(), List.of())).isEqualTo(cross);
     }
+
+    @Test
+    void anEmptiedAreaBesideAnotherIsTakenOnceThatOneIs() {
+        assertThat(HomeComposer.reflow(List.of("calendar indicators attention", "days days health"), List.of("calendar", "indicators"),
+                List.of("attention", "days", "health"))).containsExactly("attention attention attention", "days days health");
+    }
 }

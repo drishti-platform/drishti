@@ -196,7 +196,8 @@ def stack(request, tmp_path_factory):
             s.app_secret = register_host()
             s.start_console()
             s.procs["host"] = subprocess.Popen([sys.executable, str(ROOT / "tools/elements-demo/server.py"), "--port", str(HOST_PORT), "--console", CONSOLE_URL,
-                                                "--server", SERVER, "--secret", s.app_secret, "--main", f"{KIND}:{MAIN_ID}", "--side", f"{KIND}:{SIDE_ID}"], stdout=open(tmp / "host.log", "ab"), stderr=subprocess.STDOUT)
+                                                "--server", SERVER, f"--secret={s.app_secret}",   # "=": a secret may start with "-", which argparse reads as an option
+                                                 "--main", f"{KIND}:{MAIN_ID}", "--side", f"{KIND}:{SIDE_ID}"], stdout=open(tmp / "host.log", "ab"), stderr=subprocess.STDOUT)
             _wait(HOST + "/api/me")
             s.ports = (SERVER_PORT, CONSOLE_PORT, HOST_PORT)
             yield s

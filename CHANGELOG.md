@@ -193,6 +193,10 @@
 
 ## 2.9.11.i15 (unreleased; tag `v2.9.11.i_15`)
 
+- **A console started before its server says so again.** Until the server first answers, a browser gets a waiting page that reloads by
+  itself, instead of the bare text `SANDBOX-503`.
+- **A connector that stays down no longer makes the server unready.** Readiness waits only for connectors starting for the first time or on
+  new settings; the retries of a failed or lost connector leave it ready, and Admin Health lists that connector as failing.
 - **Legal-entity contracts match the screens.** The `JURISDICTION` field of bank legal entities and GLEIF entities is data, not a link, and
   their data contracts no longer list one.
 - **Messages name the product as configured.** The Events answers and the refusal when write-back corrections cannot be read take the name
@@ -270,6 +274,8 @@
   that declares no `playground:` keeps its `<MEASURE>PLAY` playgrounds for one more release, with a start-log warning. `open: latest` is the newest by the kind's date. Links a script draws
   follow the person's closed addresses, and a door gate that fails never breaks the console answer.
 - **A connector's detail says, per kind, whether search finds it** (`indexed`, from the plugin's own `SearchScope`).
+- **News stores with nothing loaded are healthy.** `gdelt-store` and `officialnews-store` declare `may-be-empty: true`: until their feeds
+  have run they are up and empty, not down, and searches are not marked partial.
 - **`news-feed-store` is on by default.** It reads the lake only, never the web, and starts with nothing loaded: until
   `feed run news-and-markets` has run it is healthy (`empty: nothing loaded yet`), searches are whole, and the committed snapshot
   answers (`DRISHTI_NEWS_FEED_ENABLED=false` turns it off). A lake store can say the same of itself with `may-be-empty: true`;

@@ -1,0 +1,18 @@
+{
+  "about": "Whether a closed address covers a link: one table for the server (DoorGate.Closed.covers), the console (core/closed_links.py) and the page script (drishti_closed-links.js). An address with a query closes that one address: the same path and the same decoded query parameters, in any order; the fragment and prefix are ignored.",
+  "vectors": [
+    {"address": "/live/trade", "prefix": false, "href": "/live/trade", "covers": true},
+    {"address": "/live/trade", "prefix": false, "href": "/live/trade?x=1#top", "covers": true},
+    {"address": "/live/trade", "prefix": false, "href": "/live/trades", "covers": false},
+    {"address": "/bi/", "prefix": true, "href": "/bi", "covers": true},
+    {"address": "/bi/", "prefix": true, "href": "/bi/models/x", "covers": true},
+    {"address": "/bi/", "prefix": true, "href": "/bin/x", "covers": false},
+    {"address": "/doors/open?module=sa_ccr_py&kind=menu&id=SA-CCR%20trades", "prefix": false, "href": "/doors/open?module=sa_ccr_py&kind=menu&id=SA-CCR%20trades", "covers": true},
+    {"address": "/doors/open?module=sa_ccr_py&kind=menu&id=SA-CCR%20trades", "prefix": false, "href": "/doors/open?id=SA-CCR+trades&kind=menu&module=sa_ccr_py#x", "covers": true},
+    {"address": "/doors/open?module=sa_ccr_py&kind=menu&id=SA-CCR%20trades", "prefix": false, "href": "/doors/open?module=sa_ccr_py&kind=menu&id=SA-CCR%20netting%20sets", "covers": false},
+    {"address": "/doors/open?module=sa_ccr_py&kind=menu&id=SA-CCR%20trades", "prefix": false, "href": "/doors/open", "covers": false},
+    {"address": "/doors/open?module=sa_ccr_py&kind=menu&id=SA-CCR%20trades", "prefix": true, "href": "/doors/open/x?module=sa_ccr_py&kind=menu&id=SA-CCR%20trades", "covers": false},
+    {"address": "/go?q=VAR%20%3CGO%3E", "prefix": false, "href": "/go?q=VAR+%3CGO%3E", "covers": true},
+    {"address": "/doors/open?module=m&kind=menu&id=a", "prefix": false, "href": "/doors/open?module=m&kind=menu&id=%E0%A4%A", "covers": false}
+  ]
+}

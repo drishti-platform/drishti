@@ -26,8 +26,9 @@ console carries two things for the code sandbox on the one listener it already h
 
 The sandbox origin is learned from the server's ``GET /genui/sandbox/status`` (asked as the console's service identity, kept a minute, never per
 person). Until the first answer the sandbox host is not known, so the filter cannot tell it from the console's: every request is then answered
-``503``, never handed to the console, whose pages, workers and module files the sandbox host must never serve. The first
-request asks at once (at most three seconds). The status is known once the server answered it, or answered that it has no such route (``404``:
+``503``, never handed to the console, whose pages, workers and module files the sandbox host must never serve. A browser opening a page
+gets, with that 503, one fixed waiting page of this module (no script, no file, no identity, reloading itself), so a console started before
+its server still says so in words. The first request asks at once (at most three seconds). The status is known once the server answered it, or answered that it has no such route (``404``:
 GenUI off, no sandbox); a console with no server to ask is itself. A later failure keeps the last answer. The launcher's stop is always passed.
 The session cookie is host-only (no ``Domain``), so a request on that host never carries the console's session either way. The four person
 routes are in ``routes/sandbox_routes.py``."""
@@ -131,6 +132,17 @@ async def refresh(app, wait: bool = False) -> None:
         app.state.sandbox_status_task = task       # kept, so it is not collected
 
 
+async def learn(app) -> None:
+    """The server has just answered the watch (core/backend_watch.py): a process that does not know the status yet asks now, so every worker of
+    the console learns it while the server is there, not only one that a request reaches (one that never learnt it would answer
+    ``SANDBOX-503`` where the others say the server is unreachable, once the server is gone)."""
+    if known(app):
+        return
+    state = getattr(app.state, "sandbox_status", None) or {}
+    app.state.sandbox_status = {**state, "next": 0.0}
+    await refresh(app, wait=True)
+
+
 def _plain(status: int, code: str) -> list:   # noqa: ARG001 - the same three headers for every refusal
     return [(b"content-type", b"text/plain; charset=utf-8"), (b"cache-control", b"no-store"), (b"x-content-type-options", b"nosniff")]
 
@@ -143,6 +155,26 @@ async def _answer(send, status: int, headers: list, body: bytes) -> None:
 # Paths answered while the server's status is not known yet: stopping the console, and its liveness (a supervisor that reads /healthz
 # must not restart a console that is only waiting for its server). Readiness (/readyz) waits like every page.
 UNKNOWN_PASSES = frozenset({"/launcher/stop", "/healthz"})
+
+
+#: what a browser shows while the status is unknown: fixed text and style only (nothing of the console's), the server banner's words and marks
+#: (``data-server-watch``, ``sw-retry``); it reloads itself, so the page asked for opens once the server answers
+WAITING_PAGE = b"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="refresh" content="3"><title>Waiting for the server</title>
+<style>body{margin:0;font:16px/1.5 system-ui,sans-serif;background:#10172a;color:#e8ecf5}main{padding:24px 16px;text-align:center}
+.sw-retry{display:inline-block;box-sizing:border-box;min-height:44px;padding:10px 20px;border:1px solid currentColor;border-radius:22px;color:inherit;text-decoration:none}</style></head>
+<body><main data-server-watch role="status"><p>Server not reachable \xe2\x80\x94 retrying\xe2\x80\xa6</p><p>The console is waiting: the server is unreachable.
+This page opens by itself when it answers.</p><a class="sw-retry" href="">Retry now</a></main></body></html>
+"""
+_WAITING_HEADERS = [(b"content-type", b"text/html; charset=utf-8"), (b"cache-control", b"no-store"), (b"x-content-type-options", b"nosniff"),
+                    (b"content-security-policy", b"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'")]
+
+
+def _wants_page(scope) -> bool:
+    """A browser opening a page (GET that accepts HTML, outside the frame route): it can be told in words."""
+    accept = next((v for k, v in scope.get("headers") or [] if k.lower() == b"accept"), b"")
+    return scope.get("method") == "GET" and b"text/html" in accept and not scope.get("path", "").startswith("/frame")
 
 
 class SandboxHost:
@@ -163,6 +195,8 @@ class SandboxHost:
                 if scope["type"] == "websocket":
                     await send({"type": "websocket.close", "code": 1013})
                     return
+                if _wants_page(scope):
+                    return await _answer(send, 503, _WAITING_HEADERS, WAITING_PAGE)
                 return await _answer(send, 503, _plain(503, "SANDBOX-503"), b"SANDBOX-503: the console is waiting for the server")
         else:
             await refresh(owner)

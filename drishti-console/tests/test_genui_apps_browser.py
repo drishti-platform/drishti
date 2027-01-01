@@ -100,11 +100,8 @@ def test_approve_asks_first_and_reject_needs_words(browser, site):
     pg.click("[data-genui-act='approve']")
     pg.get_by_role("dialog").wait_for(timeout=10000)                 # Elements' guarded action: a modal <dialog> (its role is the element's own)
     assert len([c for c in calls if c[0] == "POST" and c[1].endswith(("/approve", "/reject"))]) == before
-    pg.get_by_role("dialog").locator("button", has_text="Approve").click()
-    for _ in range(100):                                              # the decision is posted, then the page reloads
-        if len([c for c in calls if c[0] == "POST" and c[1].endswith(("/approve", "/reject"))]) > before:
-            break
-        pg.wait_for_timeout(100)
+    with pg.expect_navigation():                                      # the decision is posted, then the page reloads: check the new page
+        pg.get_by_role("dialog").locator("button", has_text="Approve").click()
     assert [c[1].rsplit("/", 1)[1] for c in calls if c[0] == "POST" and c[1].endswith(("/approve", "/reject"))][before:] == ["approve"]
     clean(pg)
     pg.close()

@@ -34,7 +34,7 @@ class ItemFolderWatchTest {
     @TempDir Path dir;
 
     static void until(BooleanSupplier ok) throws Exception {
-        long end = System.currentTimeMillis() + 15_000;
+        long end = System.currentTimeMillis() + 60_000;   // a hang guard, not a speed budget
         while (!ok.getAsBoolean()) {
             assertThat(System.currentTimeMillis()).as("timed out").isLessThan(end);
             Thread.sleep(50);

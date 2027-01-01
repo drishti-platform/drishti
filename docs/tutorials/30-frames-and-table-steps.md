@@ -53,8 +53,6 @@ About 25 minutes.
 
 **In the UI.** Admin → Health: the figure **frames** names the setting, the engine serving, the Polars version and what Polars cannot run. Admin → Compute lists the pool `frames` among the pools.
 
-*(screenshot filled in the heavy run: `python3 tools/docs/screenshots.py --guide frameengines`)*
-
 **On the command line.**
 
 ```bash
@@ -132,8 +130,6 @@ curl -s -X POST -H "Authorization: Bearer $DRISHTI_TOKEN" -H "Content-Type: appl
 
 **In the UI.** A Sutra entry written `steps: [...]` is planned by Rachana into the same plan and sent in the same query when a page shows it; Admin → Compute lists the pool whose worker runs it. **YAML.** The entry is the Sutra's own `steps:` list (the Rachana reference of the Sutra language has its operations); the query above is what it sends:
 
-*(screenshot filled in the heavy run)*
-
 **You should see** `{table, version, columns, values, total}`: one row per group, the columns `GROUP_COL` and `TOTAL`, `values` at most `limit` rows (the default and the cap are 10,000) and `total` the whole answer. NaN and infinities
 are `null`. Nothing besides `frame`, `limit` and `params` may be given in such a query (`422 rdp.query.invalid`).
 
@@ -168,8 +164,6 @@ curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" "http://localhost:18480/api/v1
 ```
 
 **YAML.** None; the line is written for every run.
-
-*(screenshot filled in the heavy run)*
 
 **You should see** one line for the run of Step 4: the person, the tables, the engine and the rows and milliseconds, for example `ok engine=polars rows=12 41 ms`. A refused run writes none. The line never holds a value.
 

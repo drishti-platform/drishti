@@ -82,7 +82,6 @@ python3 tools/drishti.py edits status                                           
 You should see the page say *There is no application you may see.*
 
 <!-- picture: img/t34/01-applications-empty.jpg -->
-*(screenshot filled in the heavy run)*
 
 ## Step 2 · Store the application as a draft
 
@@ -142,7 +141,6 @@ application is listed under **Yours** as *draft*. Open it: the pages are down th
 you can see it.** A draft is its author's alone; not even an approver sees it.
 
 <!-- picture: img/t34/02-draft-shell.jpg -->
-*(screenshot filled in the heavy run)*
 
 ## Step 3 · Drive it on invented rows
 
@@ -181,10 +179,8 @@ The review reads top to bottom:
 5. **Decision**: **Approve version …** or **Reject** (with words).
 
 <!-- picture: img/t34/03-review.jpg -->
-*(screenshot filled in the heavy run)*
 
 <!-- picture: img/t34/04-decision.jpg -->
-*(screenshot filled in the heavy run)*
 
 Press **Approve version**. You should see the state become *Approved*; the version it replaces, if any, becomes *Retired*.
 
@@ -213,10 +209,8 @@ confirmation shows the action's words above the server's summary of the change; 
 it in **Approvals**. You should see the note on the record.
 
 <!-- picture: img/t34/05-groups.jpg -->
-*(screenshot filled in the heavy run)*
 
 <!-- picture: img/t34/06-note-confirm.jpg -->
-*(screenshot filled in the heavy run)*
 
 **On the command line.** The approved version and one page's view, drawn as you:
 

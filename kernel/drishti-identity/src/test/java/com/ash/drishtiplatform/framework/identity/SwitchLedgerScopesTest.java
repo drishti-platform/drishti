@@ -43,7 +43,7 @@ class SwitchLedgerScopesTest {
         try {
             SwitchLedger a = ctx.getBean(SwitchLedger.class);
             long t = Instant.parse("2026-11-30T10:00:00Z").toEpochMilli() << 16;
-            SwitchLedger.Entry module = new SwitchLedger.Entry("module", "market-risk", "*", false, "audit", "ann", t, "n-bbbbbbbbbb", null);
+            SwitchLedger.Entry module = new SwitchLedger.Entry("module", "pricing", "*", false, "audit", "ann", t, "n-bbbbbbbbbb", null);
             SwitchLedger.Entry connector = new SwitchLedger.Entry("connector", "trades", "*", false, "", "ann", t + 1, "n-bbbbbbbbbb", null);
             SwitchLedger.Entry engineAll = new SwitchLedger.Entry("engine", "blas", "*", true, "", "ann", t + 2, "n-bbbbbbbbbb", null);
             SwitchLedger.Entry engineNode = new SwitchLedger.Entry("engine", "blas", "n-aaaaaaaaaa", false, "", "ann", t + 3, "n-bbbbbbbbbb", null);
@@ -53,12 +53,12 @@ class SwitchLedgerScopesTest {
                     .as("a peer's module, connector and engine entries are applied, not dropped")
                     .containsExactlyInAnyOrder(module, connector, engineAll, engineNode);
             assertThat(a.hash()).isNotEqualTo(before);
-            assertThat(a.on("module", "market-risk")).isFalse();
+            assertThat(a.on("module", "pricing")).isFalse();
             assertThat(a.on("connector", "trades")).isFalse();
             assertThat(a.on("engine", "blas")).as("the entry for every node").isTrue();
             assertThat(a.entries()).extracting(SwitchLedger.Entry::key).contains("engine:blas:*", "engine:blas:n-aaaaaaaaaa");
 
-            SwitchLedger.Entry older = new SwitchLedger.Entry("module", "market-risk", "*", true, "", "bob", t - 1, "n-cccccccccc", null);
+            SwitchLedger.Entry older = new SwitchLedger.Entry("module", "pricing", "*", true, "", "bob", t - 1, "n-cccccccccc", null);
             assertThat(a.merge(List.of(older))).as("an older entry loses").isEmpty();
 
             SwitchLedger restarted = new SwitchLedger(ctx.getBean(com.ash.drishtiplatform.framework.identity.db.IdentityRepositories.Switches.class),
@@ -79,9 +79,9 @@ class SwitchLedgerScopesTest {
             assertThat(a.on(SwitchLedger.JOB, "host/inbox-purge")).isFalse();
             assertThat(a.find(SwitchLedger.JOB, "host/inbox-purge").orElseThrow().reason()).isEqualTo("month end");
             long t = Instant.parse("2027-11-30T10:00:00Z").toEpochMilli() << 16;
-            SwitchLedger.Entry peer = new SwitchLedger.Entry("job", "banking/var-prewarm", "*", false, "", "bob", t, "n-bbbbbbbbbb", null);
+            SwitchLedger.Entry peer = new SwitchLedger.Entry("job", "shop/var-prewarm", "*", false, "", "bob", t, "n-bbbbbbbbbb", null);
             assertThat(a.merge(List.of(peer))).as("a peer's job pause is applied, not dropped").containsExactly(peer);
-            assertThat(a.on(SwitchLedger.JOB, "banking/var-prewarm")).isFalse();
+            assertThat(a.on(SwitchLedger.JOB, "shop/var-prewarm")).isFalse();
         } finally {
             ctx.close();
         }

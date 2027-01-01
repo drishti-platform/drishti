@@ -89,7 +89,7 @@ PIVOT <GO>                                     →  any table or measure as a pi
 
 ## Compatibility
 
-This is **release s15** of Drishti (the version is in [.mvn/maven.config](.mvn/maven.config)). It goes with Drishti API 1.3.0, Rachana 1.12.0, Drishti Elements 5.1.0, Drishti Lake 0.11.3, Drishti Math 0.4.0,
+This is **release s15** of Drishti, version 2.9.11.i15 (tag v2.9.11.i_15; the version is in [.mvn/maven.config](.mvn/maven.config)). It goes with Drishti API 1.3.0, Rachana 1.12.0, Drishti Elements 5.1.0, Drishti Lake 0.11.3, Drishti Math 0.4.0,
 Drishti AI 0.10.3, Drishti Platform Engines 0.7.1 and, if you use it, Drishti Events 0.1.0. What is new for its reader:
 
 - **Every way into a module works from one table**: Home, View as, menus, words and `PLAY <measure>` (`drishti.py doors` opens each); a link the person may not open is drawn disabled, with the reason.

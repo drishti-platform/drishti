@@ -167,6 +167,13 @@ class ConnectorManagerTest {
         assertThat(d.get("usedBy").toString()).contains("risk").contains("trade");
     }
 
+    @Test
+    void aPackConnectorThatIsOffListsTheKindsItsTemplateNames(@TempDir Path dir) throws Exception {
+        build(dir, PACK.replace("    plugin: fake\n", "    plugin: fake\n    enabled: false\n"), null, null, Map.of());
+
+        assertThat(manager.summary("risk-db")).containsEntry("state", "DISABLED").containsEntry("kinds", java.util.List.of("trade"));
+    }
+
     private static final String PACK_RENAMED = PACK.replace("kinds: [trade]\nroutes", "kinds: [trade-new]\nroutes").replace("    kinds: [trade]\n", "    kinds: [trade-new]\n");
 
     /** The same pack redeployed with a new default setting (its connector template changed). */

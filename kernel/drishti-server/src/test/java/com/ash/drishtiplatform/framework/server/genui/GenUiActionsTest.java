@@ -87,8 +87,11 @@ class GenUiActionsTest {
         return ActionContract.listOf(List.of(m), "test").get(0);
     }
 
+    /** The id of {@link #explain()}'s action. */
+    static final String EXPLAIN = "var-limit.explain-breach";
+
     static ActionContract explain() {
-        return contract(Map.of("id", "var-limit.explain-breach", "title", "Record a breach explanation", "kind", "var-limit", "form", "var-limit#explain",
+        return contract(Map.of("id", EXPLAIN, "title", "Record a breach explanation", "kind", "var-limit", "form", "var-limit#explain",
                 "input", List.of("explanation"), "requires", List.of("risk-manager"), "confirm", "Record this explanation on the limit's record",
                 "audit", "limit-explanation"));
     }

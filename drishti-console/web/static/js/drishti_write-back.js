@@ -154,7 +154,7 @@
         : 'Recompute: no computed connector was triggered'));
       return;
     }
-    l.state.textContent = words(d.type === 'approval' ? d.state : d.type, d) + (d.reason ? ': ' + d.reason : '') + ' · ' + d.id;
+    l.state.textContent = words(d.type === 'approval' || d.type === 'submitted' ? d.state : d.type, d) + (d.reason ? ': ' + d.reason : '') + ' · ' + d.id;
     l.box.setAttribute('data-wb-state-now', d.type);
   });
 

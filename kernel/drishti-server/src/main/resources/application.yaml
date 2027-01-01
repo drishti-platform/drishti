@@ -705,6 +705,18 @@ drishti:
         description: "Drain this server before it stops and take it back (the stop hooks and the rolling upgrade runner, CLUSTER_GUIDE.md section 10.1): forwarded work and VaR shards handed to other members, readiness out of service. Needs the admin role at call time."
         allow:
           - POST /api/v1/admin/node/drain
+      "[jobs:admin]":
+        description: "Drishti Jobs: run a scheduled job now, pause, resume or skip its next fire, and cancel a run (Admin -> Jobs, OPERATIONS_GUIDE.md, the jobs API). Needs the admin role at call time."
+        allow:
+          - POST /api/v1/admin/jobs/*/*/run
+          - POST /api/v1/admin/jobs/*/*/pause
+          - POST /api/v1/admin/jobs/*/*/resume
+          - POST /api/v1/admin/jobs/*/*/skip-next
+          - POST /api/v1/admin/jobs/runs/*/cancel
+      "[lookup:use]":
+        description: "Look one id up live (WORLD_DATA_GUIDE.md, Live lookup; drishti.py doctor --lookup-probe): the id goes to the outside source the notice names. Needs the data:lookup permission and the kind open to you at call time."
+        allow:
+          - POST /api/v1/lookup/*/*
       "[ai:use]":
         description: "Call the configured models and MCP tools through the AI policy (chat, MCP tool calls, and the BI hooks: report from words, ask the data, explain this number). Admin pages stay closed."
         allow:
@@ -774,6 +786,8 @@ drishti:
       - POST /api/v1/genui/sandbox/bridge
       - POST /api/v1/genui/sandbox/confirm
       - POST /api/v1/genui/sandbox/bundles
+      - POST /api/v1/desktop/estimates   # desktop data: a person's console session only (DesktopPolicy.requireConsoleSession); a token never asks
+      - POST /api/v1/desktop/grants      # the desktop grant's Arrow stream: a person's console session only, never a token
       - POST /api/v1/events/ticket       # a Drishti Events ticket: the console asks for the signed-in person (server to server); a token never mints one
       - PUT /api/v1/homes/me             # the caller's own start Home: a person's choice in the console
       - POST /api/v1/homes/state         # the person's Home layout state (what they moved, hid or collapsed): personal state, saved from the console

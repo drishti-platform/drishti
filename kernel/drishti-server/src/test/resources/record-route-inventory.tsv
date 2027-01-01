@@ -118,6 +118,7 @@ GET /api/v1/admin/dataload	admin	refused to everyone who is not an administrator
 GET /api/v1/admin/dataload/choices	admin	refused to everyone who is not an administrator; no row rule limits an administrator
 GET /api/v1/admin/dataload/item/{id}	admin	refused to everyone who is not an administrator; no row rule limits an administrator
 GET /api/v1/admin/dataload/report	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/desktop	admin	refused to everyone who is not an administrator; no row rule limits an administrator
 GET /api/v1/admin/distributions	admin	refused to everyone who is not an administrator; no row rule limits an administrator
 GET /api/v1/admin/edits	admin	refused to everyone who is not an administrator; no row rule limits an administrator
 GET /api/v1/admin/edits/overlays	admin	refused to everyone who is not an administrator; no row rule limits an administrator
@@ -138,6 +139,8 @@ GET /api/v1/admin/hot/budgets	admin	refused to everyone who is not an administra
 GET /api/v1/admin/hot/health	admin	refused to everyone who is not an administrator; no row rule limits an administrator
 GET /api/v1/admin/hot/schedules	admin	refused to everyone who is not an administrator; no row rule limits an administrator
 GET /api/v1/admin/hot/window	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/jobs	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/admin/jobs/{module}/{name}	admin	refused to everyone who is not an administrator; no row rule limits an administrator
 GET /api/v1/admin/lakes/files	admin	refused to everyone who is not an administrator; no row rule limits an administrator
 GET /api/v1/admin/lakes/maintenance	admin	refused to everyone who is not an administrator; no row rule limits an administrator
 GET /api/v1/admin/lakes/maintenance/runs/{id}	admin	refused to everyone who is not an administrator; no row rule limits an administrator
@@ -222,6 +225,7 @@ GET /api/v1/compute/requests/{id}/stream	own	state, progress and times of the pe
 GET /api/v1/compute/sandboxes	own	the person's own sandboxes and requests; asking is the way "a computed answer"
 GET /api/v1/console/bootstrap	none	settings and files of the console
 GET /api/v1/data	none	which datasets a person may open and how many dates each has
+GET /api/v1/desktop/policy	none	the sources and columns this person could be granted now and the caps: names and types, never a row
 GET /api/v1/directory	none	names of people
 GET /api/v1/distribution/status	own	the person's own subscriptions as they wrote them; what they deliver is asked by the subscription ways
 GET /api/v1/drafts/{draft}	test	DraftsTest.aDraftIsNotGivenBackToAPersonWhoNowSeesOnlySomeOfTheKindsRecords: a kept draft carries the record's values as they were
@@ -258,6 +262,10 @@ GET /api/v1/genui/fragments/{library}/{name}	none	the library's parts
 GET /api/v1/genui/language	none	the card's facts (usable layers, offered kinds, AI on or off, limits, permission names): no record
 GET /api/v1/genui/promoted	none	promotion requests and promoted applications: names, versions and words, no record
 GET /api/v1/genui/promotions	none	promotion requests and promoted applications: names, versions and words, no record
+GET /api/v1/genui/reads	test	GenUiReadsAndSecretRuleTest.aReadIsOfferedOnlyToWhomItMayServeAndJoinsDescribeData: the reads offered to the person: names, words and columns, never a row
+GET /api/v1/genui/reads/{table:.+}	test	GenUiReadsAndSecretRuleTest.aWindowAnswersDeclaredColumnsOnlyWithMasksApplied: a service read (users, roles, access changes), no kind of the lake; offered only to a holder of its requires, declared columns only, masks applied
+GET /api/v1/genui/runs	test	GenUiModesTest.aRunIsSeenAndCancelledOnlyAsTheContractSays: the runs of job actions (state and words, no record), seen only by their owner, an administrator or the contract's watch roles
+GET /api/v1/genui/runs/{id}	test	GenUiModesTest.aRunIsSeenAndCancelledOnlyAsTheContractSays: the runs of job actions (state and words, no record), seen only by their owner, an administrator or the contract's watch roles
 GET /api/v1/genui/sandbox/frame/{token}	none	the frame document of the code sandbox: the harness page, no identity and no data
 GET /api/v1/genui/sandbox/status	none	the code sandbox's status (on or off, its origin)
 GET /api/v1/genui/streams/{id}/ops	test	GenUiBoardViewTest.aBoardOverAKindShowsNothingToAPersonWithARowRuleOnIt: the stream's owner only; each panel is drawn by the board view as the person
@@ -271,6 +279,8 @@ GET /api/v1/homes/{home}/tables/{table}	module	a Home's tables, tiles and facts 
 GET /api/v1/homes/{home}/why	module	a Home's tables, tiles and facts come from the modules that declare them, each asked with the person
 GET /api/v1/issues	test	QualityAccessTest.issuesOfALimitedReaderDoNotMoveWithWhatTheyMayNotSee: only issues of kinds the person may open; a limited reader sees no count, figure or key, and nothing moves with rows they may not see
 GET /api/v1/issues/{id}	test	QualityAccessTest.aPersonWhoMayNotOpenTheKindSeesNoIssueNoHoldAndNoState: an issue of a kind the person may not open is refused; a limited reader sees no count, figure or key
+GET /api/v1/lookup	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+GET /api/v1/lookup/offer	none	whether a live lookup is offered to the person for one id, and the notice of where the name goes: fetches and answers no record
 GET /api/v1/me/arrange/{sutra}	own	the person's own arrangement
 GET /api/v1/me/calc-snippets	own	the person's own snippets, the settings, and sums over the numbers in the request
 GET /api/v1/me/console	none	settings and files of the console
@@ -443,6 +453,11 @@ POST /api/v1/admin/feeds/{feed}/run	admin	refused to everyone who is not an admi
 POST /api/v1/admin/hot/load	admin	refused to everyone who is not an administrator; no row rule limits an administrator
 POST /api/v1/admin/hot/pin	admin	refused to everyone who is not an administrator; no row rule limits an administrator
 POST /api/v1/admin/hot/unpin	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/jobs/runs/{runId}/cancel	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/jobs/{module}/{name}/pause	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/jobs/{module}/{name}/resume	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/jobs/{module}/{name}/run	admin	refused to everyone who is not an administrator; no row rule limits an administrator
+POST /api/v1/admin/jobs/{module}/{name}/skip-next	admin	refused to everyone who is not an administrator; no row rule limits an administrator
 POST /api/v1/admin/lakes/maintenance/command	admin	refused to everyone who is not an administrator; no row rule limits an administrator
 POST /api/v1/admin/lakes/maintenance/runs	admin	refused to everyone who is not an administrator; no row rule limits an administrator
 POST /api/v1/admin/lakes/maintenance/runs/{id}/cancel	admin	refused to everyone who is not an administrator; no row rule limits an administrator
@@ -529,6 +544,8 @@ POST /api/v1/compute/peer/cancel/{id}	nodes	answers the cluster's signed calls a
 POST /api/v1/compute/peer/run	nodes	answers the cluster's signed calls and administrators only
 POST /api/v1/compute/sandboxes	own	the person's own sandboxes and requests; asking is the way "a computed answer"
 POST /api/v1/compute/sandboxes/{id}/copy	own	the person's own sandboxes and requests; asking is the way "a computed answer"
+POST /api/v1/desktop/estimates	test	DesktopGrantsTest.anEstimateWritesNoViewLineAndReadsNoRows: counts only, no row, no view line
+POST /api/v1/desktop/grants	test	DesktopGrantsTest.theBuiltInKindSourceAppliesThePersonsRowRule: the stream is read as the person; a module source is refused to a person with a row rule on its kind (DesktopGrantsTest.aModuleSourceIsRefusedToAPersonWithARowRuleOnItsKind)
 POST /api/v1/embed/sign-in-window	none	embedding applications and their tokens
 POST /api/v1/embed/token	none	embedding applications and their tokens
 POST /api/v1/engines/{id}/output	test	PrincipalAccessModuleRowsTest.theRolesRuleAndTheModulesBothMustPass: an engine reads each kind with the person's row rule
@@ -536,7 +553,9 @@ POST /api/v1/events/ticket	none	a ticket for the Drishti Events server: it names
 POST /api/v1/explain	module	the parts of a number come from the module or the pivot that computed it, asked as the person
 POST /api/v1/forms/check	none	checks the values in the request
 POST /api/v1/genui/actions/{id}	test	GenUiSandboxBridgeRulesTest.aRowRuleOnTheActionsKindRefusesTheRequestAndTheConfirmAlikeForAHiddenAndAShownRecord: asked over HTTP as the person; the write-back front door's own check and submit (EditService.changes and submit) refuse a hidden and a shown record in the same words under a row rule on the kind, and nothing is sent
+POST /api/v1/genui/actions/{id}/confirm	test	GenUiServiceActionsTest.nothingRunsWithoutTheConfirmationOfThatPersonForThatRequestOnce: the server's words and a single-use token for that person and request, no record
 POST /api/v1/genui/actions/{id}/dry-run	test	GenUiSandboxBridgeRulesTest.aRowRuleOnTheActionsKindRefusesTheRequestAndTheConfirmAlikeForAHiddenAndAShownRecord: asked over HTTP as the person; the write-back front door's own check and submit (EditService.changes and submit) refuse a hidden and a shown record in the same words under a row rule on the kind, and nothing is sent
+POST /api/v1/genui/actions/{id}/upload	test	GenUiModesTest.anUploadIsDescribedAndAnswersAHandleWithTheTypeFoundByContent: takes the person's file and answers a handle and its type, no record
 POST /api/v1/genui/apps	none	an application's source text, lock and review state: no record; its pages are drawn as the person who opens them
 POST /api/v1/genui/apps/check	none	checks the text of an application folder: problems, names and hashes, no row
 POST /api/v1/genui/apps/{app}/retire	none	an application's source text, lock and review state: no record; its pages are drawn as the person who opens them
@@ -553,6 +572,8 @@ POST /api/v1/genui/check	none	checks the text of a board
 POST /api/v1/genui/drive/{app}/versions/{version}/actions/{action}	none	a driven session: the files, the scenarios and synthetic rows made from the data contracts' samples, never a lake record; writes are dry runs of the contract and form checks only
 POST /api/v1/genui/fragments/search	none	the library's parts
 POST /api/v1/genui/promotions/{id}/decline	none	promotion requests and promoted applications: names, versions and words, no record
+POST /api/v1/genui/runs/{id}/cancel	test	GenUiModesTest.aRunIsSeenAndCancelledOnlyAsTheContractSays: a cancel answers the run's state, no record; only as the contract says
+POST /api/v1/genui/runs/{id}/cancel/confirm	test	GenUiModesTest.aRunIsSeenAndCancelledOnlyAsTheContractSays: the server's words and a single-use token, no record; only as the contract says
 POST /api/v1/genui/sandbox/bridge	test	GenUiSandboxBridgeRulesTest.eachPersonReadsTheirOwnRowsAndTotalAsTheCorePanelDrawsThem: a code panel reads a catalogue table as the person (TablesService.read through the data port), whose own rules, masks and hidden columns decide its rows and total, as the Core panel draws them; its requests are only confirmations
 POST /api/v1/genui/sandbox/bundles	none	stores a checked script for a code panel: no record
 POST /api/v1/genui/sandbox/confirm	test	GenUiSandboxBridgeRulesTest.aRowRuleOnTheActionsKindRefusesTheRequestAndTheConfirmAlikeForAHiddenAndAShownRecord: the confirmed action goes through the write-back front door as the person at the confirm; a row rule on the kind refuses a hidden and a shown record alike
@@ -565,6 +586,7 @@ POST /api/v1/homes/admin/snapshot	admin	refused to everyone who is not an admini
 POST /api/v1/homes/state	module	a Home's tables, tiles and facts come from the modules that declare them, each asked with the person
 POST /api/v1/issues	test	QualityAccessTest.aPersonWhoMayNotOpenTheKindSeesNoIssueNoHoldAndNoState: opening needs the manage power and the kind open to the person; the answer is the issue as that person may see it
 POST /api/v1/issues/{id}/{action}	test	QualityAccessTest.aPersonWhoMayNotOpenTheKindSeesNoIssueNoHoldAndNoState: an action needs the manage power and an issue the person may see; the answer is the issue as that person may see it
+POST /api/v1/lookup/{kind}/{id}	test	LookupOfferControllerTest.aPersonTheKindIsClosedToIsRefusedTheLookupBeforeAnythingIsFetched: asks mayOpen, closed to a person with a row rule on the kind, before anything is fetched
 POST /api/v1/me/inbox/read	own	how many entries the person has, and that they read them
 POST /api/v1/me/layouts/{sutra}/{kind}/promotion	own	the person's own arrangement of a page
 POST /api/v1/me/subscriptions/{name}/pause	own	the person's own subscriptions as they wrote them; what they deliver is asked by the subscription ways

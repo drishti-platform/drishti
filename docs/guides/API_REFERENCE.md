@@ -2730,6 +2730,8 @@ patterns, and the server decides in one filter (`TokenScopes`):
 | `pivot:approve` | `POST /approvals/function/{id}/approve` and `/reject`, `POST /pivot/functions/{owner}/{ref}/revoke` | an approver who is not the author (`pivot-approver` or admin) |
 | `pivot:admin` | `POST /pivot/rollups`, `DELETE /pivot/rollups/{id}`, `POST /pivot/rollups/{id}/refresh` | `admin` |
 | `node:drain` | `POST /admin/node/drain` (the drain before a stop, [node readiness and drain](#225-administration-node-readiness-and-the-drain-before-a-stop)); give the stop hooks' token this scope alone | `admin` |
+| `jobs:admin` | Drishti Jobs: `POST /admin/jobs/{module}/{name}/run`, `/pause`, `/resume` and `/skip-next`, `POST /admin/jobs/runs/{runId}/cancel` | `admin` |
+| `lookup:use` | The live lookup: `POST /lookup/{kind}/{id}` (one id to the outside source the notice names) | `data:lookup` and the kind open to you |
 | `edit` | Write-back ([changes](#213-write-back-changes)): `POST /changes`, `POST /approvals/change/{id}/approve`, `/reject` and `/withdraw`. No token has it unless chosen; another write scope never implies it; Admin → Edits' switches are never open to a token | the `edit` power (and, to approve, an approver role, never your own change), the field's roles; editing must be on |
 
 There is no `admin` scope and no `data:admin`: data is loaded by your ETL, or staged by

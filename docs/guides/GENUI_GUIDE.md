@@ -419,7 +419,8 @@ text, never a row:
 | File | What |
 |---|---|
 | `<name>.app.yaml` | the application document (header `app:`): its pages, navigation, shared state, the actions it uses, the permissions it needs |
-| `pages/<sutra>.sutra.yaml` | one page each, a Sutra that declares `app: <name>` |
+| `pages/<sutra>.sutra.yaml` | one page each, a Sutra that declares `app: <name>`; `<sutra>.v<N>.sutra.yaml` is taken too, N being the version the application gives the page |
+| `brief.yaml`, `plan.yaml`, `README.md` | carried with the application: plain text within the limits, never compiled or served |
 | `tests/<name>.scenario.yaml` | scenarios: steps and expectations, never rows (test data is made from the contracts' sample rows) |
 | `app.lock` | written by the server, never sent: the level of each file, the hash of each file, the layers used, the pin of each action (module and contract hash), of each non-Core kind and of each code bundle, and what made it (model, card, question) |
 

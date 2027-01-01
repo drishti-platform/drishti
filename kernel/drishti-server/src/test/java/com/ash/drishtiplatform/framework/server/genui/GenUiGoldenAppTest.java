@@ -200,13 +200,20 @@ class GenUiGoldenAppTest {
         files.put(name, Files.readString(app.resolve(name), StandardCharsets.UTF_8));
         if (Files.isDirectory(app.resolve("pages"))) {
             try (Stream<Path> pages = Files.list(app.resolve("pages"))) {
-                for (Path page : pages.toList()) {                  // the folder's names: pages/<name>.sutra.yaml (Rachana's <name>.v<N> is made again)
-                    String plain = page.getFileName().toString().replaceFirst("\\.v[0-9]+\\.sutra\\.yaml$", ".sutra.yaml");
-                    files.put("pages/" + plain, Files.readString(page, StandardCharsets.UTF_8));
+                for (Path page : pages.toList()) {
+                    files.put("pages/" + page.getFileName(), Files.readString(page, StandardCharsets.UTF_8));
                 }
             }
         }
-        return files;
+        return read(files);
+    }
+
+    /** The folder as the server reads it. */
+    private static Map<String, String> read(Map<String, String> files) {
+        List<GenUiAppFolder.Problem> problems = new java.util.ArrayList<>();
+        GenUiAppFolder.Folder folder = GenUiAppFolder.read(files, GenUiAppFolder.Limits.defaults(), java.util.Set.of(), problems);
+        assertThat(problems).as("the folder").isEmpty();
+        return folder.files();
     }
 
     /** The module's Sutra of that name (its highest version), parsed by the host. */

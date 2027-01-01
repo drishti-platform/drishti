@@ -1,7 +1,8 @@
 # Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved.
 # Proprietary and confidential: see the LICENSE file at the root of this repository.
 scenario: account
-about: "covers: [A9]. Edit the profile and reset the password on the account page."
+covers: [A9]
+about: "Edit the profile and reset the password on the account page."
 steps:
 - {open: people}
 - click: {panel: queue, row: 1}

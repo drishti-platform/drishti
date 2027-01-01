@@ -33,7 +33,9 @@ import java.util.regex.Pattern;
 
 /**
  * An application as an artifact (GenUI design section 7; Rachana level 1.10, 2.18.1): a folder of text files, never a row. The files are
- * {@code <name>.app.yaml} (header {@code app:}), its pages {@code pages/<sutra>.sutra.yaml} and its scenarios {@code tests/<name>.scenario.yaml};
+ * {@code <name>.app.yaml} (header {@code app:}), its pages {@code pages/<sutra>.sutra.yaml} and its scenarios {@code tests/<name>.scenario.yaml}.
+ * A page may also be sent under Rachana's name {@code <sutra>.v<N>.sutra.yaml}, N being the version the application gives it; the folder keeps it
+ * under the plain name. {@code brief.yaml}, {@code plan.yaml} and {@code README.md} are carried: text within the limits, never compiled or served.
  * {@code app.lock} is written by the server, never taken from a sender. This class reads a sent folder into what the host must know (the
  * application's name, pages, the tables they read, the actions it uses, the layers and the non-Core kinds), says what cannot stand, writes the
  * lock, names a version by the hash of its content and compares two versions as data for the review screen.
@@ -50,8 +52,10 @@ public final class GenUiAppFolder {
     public static final int LOCK_FORMAT = 1;
     /** An application's name (Rachana 2.18.1). */
     public static final Pattern NAME = Pattern.compile("[a-z][a-z0-9-]{1,63}");
-    private static final Pattern PATH = Pattern.compile("(?:([a-z][a-z0-9-]{1,63})\\.app\\.yaml|pages/([A-Za-z0-9][A-Za-z0-9_-]{0,63})\\.sutra\\.yaml"
+    private static final Pattern PATH = Pattern.compile("(?:([a-z][a-z0-9-]{1,63})\\.app\\.yaml|pages/([A-Za-z0-9][A-Za-z0-9_-]{0,63})(?:\\.v([1-9][0-9]{0,9}))?\\.sutra\\.yaml"
             + "|tests/([A-Za-z0-9][A-Za-z0-9_-]{0,63})\\.scenario\\.yaml)");
+    /** Files that travel with an application and are not part of it: not compiled, never a page. */
+    private static final Set<String> CARRIED = Set.of("brief.yaml", "plan.yaml", "README.md");
     private static final Pattern PAGE_REF = Pattern.compile("([A-Za-z0-9][A-Za-z0-9_-]{0,63})@([1-9][0-9]{0,9})");
     private static final Pattern LEVEL = Pattern.compile("(?m)^rachana:\\s*[\"']?([0-9]+)(?:\\.([0-9]+))?[\"']?\\s*(?:#.*)?$");
     /** Keys of a screen that an application document does not take (2.18.1, RCH-2140), and data (an application holds none). */
@@ -189,6 +193,7 @@ public final class GenUiAppFolder {
             return null;
         }
         String appFile = null;
+        Map<String, String> versioned = new TreeMap<>();                // plain page file -> the version its sent name carried
         for (Map.Entry<String, String> e : sent.entrySet()) {
             String path = e.getKey() == null ? "" : e.getKey();
             if (path.equals(LOCK)) {
@@ -196,8 +201,10 @@ public final class GenUiAppFolder {
             }
             String text = e.getValue();
             Matcher pm = PATH.matcher(path);
-            if (!pm.matches()) {
-                out.add(new Problem("RGK-202", "'" + path + "' is not a file of an application: <name>.app.yaml, pages/<sutra>.sutra.yaml or tests/<name>.scenario.yaml", path, ""));
+            boolean carried = CARRIED.contains(path);
+            if (!carried && !pm.matches()) {
+                out.add(new Problem("RGK-202", "'" + path + "' is not a file of an application: <name>.app.yaml, pages/<sutra>.sutra.yaml, "
+                        + "tests/<name>.scenario.yaml, brief.yaml, plan.yaml or README.md", path, ""));
                 continue;
             }
             if (text == null) {
@@ -212,14 +219,23 @@ public final class GenUiAppFolder {
                 out.add(new Problem("RGK-202", "'" + path + "' is not plain text (an application is text only)", path, ""));
                 continue;
             }
-            if (pm.group(1) != null) {
+            if (!carried && pm.group(1) != null) {
                 if (appFile != null) {
                     out.add(new Problem("RCH-2140", "one application document in a folder: " + appFile + " and " + path, path, ""));
                     continue;
                 }
                 appFile = path;
             }
-            files.put(path, text);
+            String kept = path;
+            if (!carried && pm.group(2) != null) {
+                kept = "pages/" + pm.group(2) + ".sutra.yaml";
+                if (pm.group(3) != null) {
+                    versioned.put(kept, pm.group(3));
+                }
+            }
+            if (files.put(kept, text) != null) {
+                out.add(new Problem("RGK-202", "one page under two names: " + kept + " is also sent with a version in its name", path, ""));
+            }
         }
         if (files.size() > limits.files()) {
             out.add(new Problem("RGK-202", files.size() + " files; at most " + limits.files(), "", ""));
@@ -232,6 +248,9 @@ public final class GenUiAppFolder {
         }
         Map<String, Object> roots = new TreeMap<>();
         for (Map.Entry<String, String> e : files.entrySet()) {
+            if (CARRIED.contains(e.getKey())) {
+                continue;
+            }
             try {
                 Object root = GenUiYaml.load(e.getValue());
                 if (!(root instanceof Map<?, ?>)) {
@@ -246,12 +265,12 @@ public final class GenUiAppFolder {
         if (out.size() > before) {
             return null;
         }
-        Capability cap = application(appFile, files, roots, limits, hostKinds, out);
+        Capability cap = application(appFile, files, versioned, roots, limits, hostKinds, out);
         return out.size() > before || cap == null ? null : new Folder(files, roots, cap);
     }
 
-    private static Capability application(String appFile, Map<String, String> files, Map<String, Object> roots, Limits limits, Set<String> hostKinds,
-            List<Problem> out) {
+    private static Capability application(String appFile, Map<String, String> files, Map<String, String> versioned, Map<String, Object> roots,
+            Limits limits, Set<String> hostKinds, List<Problem> out) {
         Map<?, ?> doc = (Map<?, ?>) roots.get(appFile);
         String fileName = appFile.substring(0, appFile.length() - ".app.yaml".length());
         if (!(doc.get("app") instanceof String name) || !NAME.matcher(name).matches()) {
@@ -309,6 +328,11 @@ public final class GenUiAppFolder {
                 continue;
             }
             named.add(file);
+            String inName = versioned.get(file);
+            if (inName != null && !inName.equals(rm.group(2))) {
+                out.add(new Problem("RGK-202", "pages/" + rm.group(1) + ".v" + inName + ".sutra.yaml: its name says version " + inName
+                        + ", the application gives page '" + id + "' version " + rm.group(2), file, ""));
+            }
             Object v = sutra.get("version") == null ? 1 : sutra.get("version");
             boolean whole = v instanceof Integer || v instanceof Long || v instanceof java.math.BigInteger;   // a quoted or decimal version names none
             if (!rm.group(1).equals(sutra.get("sutra")) || !whole || !rm.group(2).equals(String.valueOf(v))) {
@@ -440,7 +464,7 @@ public final class GenUiAppFolder {
         Map<String, String> levels = new TreeMap<>();
         Map<String, String> hashes = new TreeMap<>();
         f.files().forEach((path, text) -> {
-            String lv = level(text);
+            String lv = CARRIED.contains(path) ? null : level(text);
             if (lv != null) {
                 levels.put(path, lv);
             }

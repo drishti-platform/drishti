@@ -1,7 +1,8 @@
 # Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved.
 # Proprietary and confidential: see the LICENSE file at the root of this repository.
 scenario: self-guard
-about: "covers: [A6]. The account page carries the note about the reader's own account; the server refuses the action itself."
+covers: [A6]
+about: "The account page carries the note about the reader's own account; the server refuses the action itself."
 steps:
 - {open: people}
 - click: {panel: queue, row: 1}

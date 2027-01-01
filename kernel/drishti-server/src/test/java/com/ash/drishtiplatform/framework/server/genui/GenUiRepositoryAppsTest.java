@@ -162,16 +162,18 @@ class GenUiRepositoryAppsTest {
         return o instanceof Map<?, ?> m ? m : Map.of();
     }
 
-    /** The folder as the server takes it: the application document and the pages under the folder's names. */
+    /** The folder as the server reads it: the application document and its pages. */
     private static Map<String, String> files(Folder f) throws IOException {
         Map<String, String> files = new TreeMap<>();
         files.put(f.app() + ".app.yaml", Files.readString(f.dir().resolve(f.app() + ".app.yaml"), StandardCharsets.UTF_8));
         try (Stream<Path> pages = Files.list(f.dir().resolve("pages"))) {
             for (Path page : pages.toList()) {
-                files.put("pages/" + page.getFileName().toString().replaceFirst("\\.v[0-9]+\\.sutra\\.yaml$", ".sutra.yaml"),
-                        Files.readString(page, StandardCharsets.UTF_8));
+                files.put("pages/" + page.getFileName(), Files.readString(page, StandardCharsets.UTF_8));
             }
         }
-        return files;
+        List<GenUiAppFolder.Problem> problems = new java.util.ArrayList<>();
+        GenUiAppFolder.Folder folder = GenUiAppFolder.read(files, GenUiAppFolder.Limits.defaults(), Set.of(), problems);
+        assertThat(problems).as("the folder %s", f.dir()).isEmpty();
+        return folder.files();
     }
 }

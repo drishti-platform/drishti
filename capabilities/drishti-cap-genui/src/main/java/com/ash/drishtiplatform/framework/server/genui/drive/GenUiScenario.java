@@ -102,9 +102,12 @@ public final class GenUiScenario {
             return new Scenario(file, "", List.of(), List.of("a scenario is a map {scenario, steps}"));
         }
         for (Object k : m.keySet()) {
-            if (!"scenario".equals(k) && !"steps".equals(k) && !"about".equals(k)) {
-                problems.add("'" + k + "' is not part of a scenario (scenario, about, steps)");
+            if (!"scenario".equals(k) && !"steps".equals(k) && !"about".equals(k) && !"covers".equals(k)) {
+                problems.add("'" + k + "' is not part of a scenario (scenario, about, covers, steps)");
             }
+        }
+        if (m.containsKey("covers") && !(m.get("covers") instanceof List<?> c && c.stream().allMatch(x -> x instanceof String))) {
+            problems.add("covers: is a list of ids");
         }
         String name = m.get("scenario") == null ? "" : String.valueOf(m.get("scenario")).strip();
         if (name.isEmpty()) {

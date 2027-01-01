@@ -62,6 +62,8 @@ class GenUiDriveTest {
         assertThat(s.name()).isEqualTo("respond");
         assertThat(s.steps()).hasSize(10);
 
+        assertThat(GenUiScenario.read("t", "scenario: x\ncovers: [A1, A2]\nsteps:\n  - { open: list }\n").problems()).isEmpty();
+        assertThat(GenUiScenario.read("t", "scenario: x\ncovers: A1\nsteps:\n  - { open: list }\n").problems()).containsExactly("covers: is a list of ids");
         assertThat(GenUiScenario.read("t", "scenario: x\nsteps:\n  - { open: list }\n  - { fly: away }\n").problems())
                 .singleElement().asString().startsWith("step 2: 'fly' is not a step");
         assertThat(GenUiScenario.read("t", "scenario: x\nsteps:\n  - { open: list }\n  - { submit: { panel: f, values: {} }, expect: { dryRun: false } }\n").problems())

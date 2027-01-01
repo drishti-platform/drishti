@@ -248,7 +248,8 @@ public final class ModuleLifecycles {
     /**
      * The module's health: its state (a module with no machine here says its load state in words: off, refused, not placed, failed), its
      * own check (each entry's {@code health()}, through the guard: a throw or a late answer is DEGRADED), then each part that is not UP
-     * named (a part DOWN or SUSPENDED makes the module DEGRADED; a part whose only reason is "live updates paused" is skipped).
+     * named (a part DOWN or SUSPENDED makes the module DEGRADED; a part whose only reason is "live updates paused" is skipped, and so is a
+     * connector its settings switch off, as shipped or by an administrator).
      */
     public Health health(String id) {
         Instant now = Instant.now();
@@ -275,14 +276,30 @@ public final class ModuleLifecycles {
             h = h.with(checks.bounded("module:" + id + (i == 0 ? "" : "#" + i), own.get(i)::health), null);
         }
         DependencyGraph g = packs.graph();
+        Function<String, Health> connector = partHealth(sources);
         for (String n : parts(g, id)) {
-            Health part = n.startsWith("pack:") ? packs.health(n.substring(5)) : sources.health(n.substring(10));
+            Health part = n.startsWith("pack:") ? packs.health(n.substring(5)) : connector.apply(n.substring(10));
+            if (part == null) {
+                continue;                                             // off by its settings (off as shipped, or switched off): a choice, not a fault
+            }
             if (part.state() != Health.State.UP && !part.livePausedOnly()) {
                 h = h.with(Health.degraded(part.checkedAt(), part.reasons().isEmpty()
                         ? List.of(part.state().name().toLowerCase(java.util.Locale.ROOT)) : part.reasons()), n);
             }
         }
         return h;
+    }
+
+    /**
+     * A connector's health as a part of a module or a pack sees it: null (nothing to say, read as UP) for a connector its settings switch off
+     * ({@code enabled: false}, as shipped or by an administrator), which is a choice and not a fault; else its health. Admin -> Health still
+     * lists the connector itself as off.
+     */
+    static Function<String, Health> partHealth(SourceRegistry sources) {
+        return name -> {
+            SourceRegistry.ConnectorStatus st = sources.connectorStatuses().get(name);
+            return st != null && "DISABLED".equals(st.state()) ? null : sources.health(name);
+        };
     }
 
     /** The one place a module's load state ({@link ModuleHealth}) becomes a health verdict: loaded is UP, every other state DOWN in words. */

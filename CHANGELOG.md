@@ -17,6 +17,13 @@
 
 ## 2.9.11.i16 (unreleased)
 
+- **Doors: three tightenings of the one rule.** An address under a module's own prefix (`/m/<id>`, `/doors/open?module=<id>&`) is
+  closed to a person without the module even when another module of theirs links to it: only that module can own such an address
+  (before, the other module's link reopened it). A `cmd:` entry whose first word is a module's own word is that module's door, with
+  arguments or without, and is drawn closed as the command line refuses it. A door that names one record (a route with its id given,
+  no `open:`) is closed to a person whose roles do not open the record's kind, as an `open:` door already was.
+  The console's closed-links sweep now also draws disabled a single-quoted `href`, a `data-href` (dropped), a button's `formaction`
+  (disabled) and a form's `action` (made inert); templates never navigate from an inline event attribute.
 - **Live lookup and jobs follow the platform's one ways.** `GET /api/v1/lookup` gives each lookup connector's health as Admin -> Health
   does (its state, then its own check through the one bounded guard). The lookup's User-Agent and its refusal of an unmanaged lake name
   the product from `drishti.branding`. The run journal's file work runs under a lock, not a monitor. The live lookup's checks of the

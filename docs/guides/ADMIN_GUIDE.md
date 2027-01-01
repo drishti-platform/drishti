@@ -449,7 +449,7 @@ People read Drishti from scripts, notebooks and Excel with personal API tokens t
   `bi:write`, `bi:approve`, `bi:admin`, `ai:use`, `ai:admin`, `loads:write` (an ETL job announcing that a batch landed:
   [DATA_GUIDE.md](DATA_GUIDE.md#10-permissions)), `pivot:write` (end live
   pivots, save and submit custom functions), `pivot:comment` (cell comments on saved pivot views), `pivot:approve` or `pivot:admin` (pivot
-  rollups) (`drishti.security.token-scopes`; the account page lists them in words). What a token may do is the scope **and** the roles its
+  rollups), `jobs:admin` (run now, pause, resume, skip and cancel scheduled jobs), `lookup:use` (the live lookup) (`drishti.security.token-scopes`; the account page lists them in words). What a token may do is the scope **and** the roles its
   user holds at the time of each call: `design:approve` is useless to someone who is not an approver, `packs:admin` to someone who is not an
   admin. `packs:admin` covers loading and deploying packs, the registry, Retry now and writes to `/api/v1/admin/connectors/**`; the `bi:*`
   scopes cover the write calls of business intelligence and still need the BI power and the workspace role each call needs; `ai:use` opens

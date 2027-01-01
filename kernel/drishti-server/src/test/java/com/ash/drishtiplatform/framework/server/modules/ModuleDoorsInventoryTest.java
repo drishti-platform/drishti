@@ -184,7 +184,10 @@ class ModuleDoorsInventoryTest {
             Map.entry("modules/ModuleNode.java", "not a door: the node's module host"),
             Map.entry("modules/ModuleSets.java", "not a door: the node's module set service (add and remove), reached only through ModuleSetCoordinator"),
             Map.entry("modules/ModuleAccessRows.java", "not a door: the one writer of module access rows (Admin's Access tab and a hot add); it asks the registry for a grant's closure"),
-            Map.entry("security/SecurityConfiguration.java", "not a door: hands the registry to Entitlements"));
+            Map.entry("security/SecurityConfiguration.java", "not a door: hands the registry to Entitlements"),
+            Map.entry("api/admin/AdminActionHandlers.java", "not a door: the module switch and access actions check a module id exists and name it in the summary; the change is ModuleAdminController's, an administrator's"),
+            Map.entry("api/admin/AdminReadProviders.java", "not a door: the read kernel.modules lists Admin, Modules' switches to an administrator only (AdminOnly)"),
+            Map.entry("genui/GenUiServiceConfiguration.java", "not a door: reads the notice kinds the installed modules' manifests declare; a notice reaches only its addressed people"));
 
     static final Principal ANALYST = new Principal("ann", List.of("analyst"));
     static final Principal OUTSIDER = new Principal("carl", List.of("contractor"));

@@ -16,9 +16,12 @@
 package com.ash.drishtiplatform.framework.server.compute;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.ash.drishtiplatform.api.AsOf;
@@ -28,6 +31,8 @@ import com.ash.drishtiplatform.api.EntityReader;
 import com.ash.drishtiplatform.api.EntityRef;
 import com.ash.drishtiplatform.api.SourceContext;
 import com.ash.drishtiplatform.api.compute.Viewer;
+import com.ash.drishtiplatform.api.error.DrishtiException;
+import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.compute.functions.WebGet;
 import com.ash.drishtiplatform.framework.compute.lookup.LookupHost;
@@ -245,6 +250,17 @@ class LookupOfferControllerTest {
         Map<String, Object> closed = controller.offer("QUOTE-ACME", "", ADMIN);
         assertThat(closed).containsEntry("offered", false).containsEntry("why", "You may not open quote.");
         assertThat((String) closed.get("notice")).as("the notice is still said").contains("query1.finance.yahoo.com");
+        assertThat(host.calls).isZero();
+    }
+
+    /** The lookup asks mayOpen, which is closed to a person with a row rule on the kind: refused before the permission and before anything is fetched. */
+    @Test
+    void aPersonTheKindIsClosedToIsRefusedTheLookupBeforeAnythingIsFetched() {
+        running();
+        when(entitlements.mayOpen(any(), anyString())).thenReturn(false);
+        assertThatThrownBy(() -> controller.lookup("quote", "QUOTE-ACME", READER)).isInstanceOf(DrishtiException.class)
+                .satisfies(e -> assertThat(((DrishtiException) e).errorCode()).isEqualTo(ErrorCode.FORBIDDEN)).hasMessageContaining("may not open kind quote");
+        verify(entitlements, never()).requirePermission(any(), anyString());
         assertThat(host.calls).isZero();
     }
 }

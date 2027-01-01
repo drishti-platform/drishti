@@ -17,6 +17,11 @@
 
 ## 2.9.11.i16 (unreleased)
 
+- **Tokens for the jobs and the live lookup; desktop grants for people only.** Two token scopes: `jobs:admin` (run now, pause, resume and
+  skip a scheduled job, cancel a run; the admin role still needed) and `lookup:use` (`POST /api/v1/lookup/{kind}/{id}`, as
+  `drishti.py doctor --lookup-probe` calls it; `data:lookup` and the kind open to the caller still needed). `POST /api/v1/desktop/estimates`
+  and `/grants` are never open to a token (a console session only). Every new route of the jobs, desktop, GenUI reads, runs, confirmations and
+  uploads and the live lookup names the test that shows it keeps a hidden record hidden, or why it tells none.
 - **No DRS-9601 for a module's own tables.** A module keeps its tables under `tables/<module>/` in whatever domain it names them; the
   rule that a table file is in its domain's folder now speaks only of the other layers' files.
 - **A pack connector that is off lists its kinds.** Admin -> Connectors and the connector list give the kinds its template names instead

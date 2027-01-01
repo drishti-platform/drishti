@@ -19,7 +19,7 @@
 
 - **Doors: three tightenings of the one rule.** An address under a module's own prefix (`/m/<id>`, `/doors/open?module=<id>&`) is
   closed to a person without the module even when another module of theirs links to it: only that module can own such an address
-  (before, the other module's link reopened it). A `cmd:` entry whose first word is a module's own word is that module's door, with
+  (before, the other module's link reopened it). A `cmd:` entry whose command (its first two words when they are one command, as `PLAY VAR` in `PLAY VAR BANK`, else its first word) is a module's own is that module's door, with
   arguments or without, and is drawn closed as the command line refuses it. A door that names one record (a route with its id given,
   no `open:`) is closed to a person whose roles do not open the record's kind, as an `open:` door already was.
   The console's closed-links sweep now also draws disabled a single-quoted `href`, a `data-href` (dropped), a button's `formaction`

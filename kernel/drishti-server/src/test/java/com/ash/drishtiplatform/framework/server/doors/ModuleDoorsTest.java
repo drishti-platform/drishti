@@ -42,6 +42,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -334,6 +335,24 @@ class ModuleDoorsTest {
     }
 
     @Test
+    void aTwoWordCommandWithArgumentsOfAModuleThePersonLacksIsClosed() {
+        functions.put("doors_x", "[{word: PLAY VAR}]");
+        plugins.put("doors_x", """
+                format: 2
+                routes:
+                  - {id: pv, path: "/pv/{id}", sutra: testing/greeting, function: PLAY VAR}
+                menus:
+                  - {menu: m, label: Play it, cmd: "PLAY VAR BANK"}
+                  - {menu: m, label: Other, cmd: "PLAY BANK"}
+                """);
+        ModuleDoors d = doors(Map.of("mine", List.of(Map.of("id", "doors_y", "active", true))), List.of(home("doors_y")), "doors_x", "doors_y");
+        var closed = d.closedOf(ana);
+        java.util.function.Function<String, Boolean> shut = a -> com.ash.drishtiplatform.framework.identity.DoorGate.find(closed, a).isPresent();
+        assertThat(shut.apply(com.ash.drishtiplatform.framework.module.runtime.DeclaredDoors.go("PLAY VAR BANK"))).as("its two words with an argument").isTrue();
+        assertThat(shut.apply(com.ash.drishtiplatform.framework.module.runtime.DeclaredDoors.go("PLAY BANK"))).as("another command").isFalse();
+    }
+
+    @Test
     void aCommandEntryWithArgumentsOfAModuleThePersonLacksIsClosedAndOneToAnotherWordStaysOpen() {
         functions.put("doors_x", "[{word: XRAY}]");
         plugins.put("doors_x", """
@@ -360,6 +379,12 @@ class ModuleDoorsTest {
         assertThat(ModuleDoors.goWord("/go?q=%3CGO%3E")).isNull();
         assertThat(ModuleDoors.goWord("/m/doors_x/go?q=XRAY")).isNull();
         assertThat(ModuleDoors.goWord("/go?q=%zz")).isNull();
+        // a command of two words is read whole when it is one, as the command line reads it; else the first word
+        assertThat(ModuleDoors.goWord("/go?q=PLAY%20VAR%20BANK%20%3CGO%3E", Set.of("PLAY VAR", "PLAY"))).isEqualTo("PLAY VAR");
+        assertThat(ModuleDoors.goWord("/go?q=play+var", Set.of("PLAY VAR"))).isEqualTo("PLAY VAR");
+        assertThat(ModuleDoors.goWord("/go?q=PLAY%20BANK", Set.of("PLAY VAR", "PLAY"))).isEqualTo("PLAY");
+        assertThat(ModuleDoors.goWord("/go?q=PLAY", Set.of("PLAY VAR"))).isEqualTo("PLAY");
+        assertThat(ModuleDoors.goWord("/home/x", Set.of("PLAY VAR"))).isNull();
     }
 
     /** A door naming one record (a literal id, no {@code open:}) has the record kind's right, as an {@code open:} door does. */

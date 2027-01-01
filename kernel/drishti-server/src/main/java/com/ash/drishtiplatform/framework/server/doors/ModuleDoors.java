@@ -202,6 +202,8 @@ public class ModuleDoors {
                 ownOf.computeIfAbsent(r.module(), m -> new LinkedHashSet<>()).add(r.address());
             }
         }
+        Set<String> allWords = new LinkedHashSet<>();                  // every module's words: a go-link's command is read against them all
+        wordsOf.values().forEach(allWords::addAll);
         Set<String> seen = new LinkedHashSet<>();
         List<com.ash.drishtiplatform.framework.identity.DoorGate.Closed> out = new ArrayList<>();
         for (Row r : rows) {
@@ -209,7 +211,7 @@ public class ModuleDoors {
                 continue;
             }
             if (!active.contains(r.module()) && !ownAddress(r.module(), r.address(), ownOf.getOrDefault(r.module(), Set.of()),
-                    wordsOf.getOrDefault(r.module(), Set.of()))) {
+                    wordsOf.getOrDefault(r.module(), Set.of()), allWords)) {
                 continue;
             }
             var c = new com.ash.drishtiplatform.framework.identity.DoorGate.Closed(r.address(), false, r.reason());
@@ -225,11 +227,12 @@ public class ModuleDoors {
 
     /**
      * Whether {@code address} is the module's own: its record-picking door, a path under its routes ({@link #ownPrefix}), one of {@code own}
-     * (its Homes, lenses, words and Admin pages), or a command go-link whose first word is one of its {@code words} (upper case), such as
+     * (its Homes, lenses, words and Admin pages), or a command go-link whose command is one of its {@code words} (upper case), such as
      * {@code /go?q=WORD%20ARG%20<GO>}: the command line refuses that word to a person without the module, so the door is drawn closed to match.
+     * The command is read as the command line reads it ({@link #goWord(String, Set)} against {@code known}, every module's words).
      */
-    static boolean ownAddress(String module, String address, Set<String> own, Set<String> words) {
-        return ownPrefix(module, address) || own.contains(address) || words.contains(goWord(address));
+    static boolean ownAddress(String module, String address, Set<String> own, Set<String> words, Set<String> known) {
+        return ownPrefix(module, address) || own.contains(address) || words.contains(goWord(address, known));
     }
 
     /** Whether {@code address} is under an address only the module can have: {@code /doors/open?module=<id>&...} or {@code /m/<id>}. */
@@ -253,6 +256,23 @@ public class ModuleDoors {
         }
         String[] words = typed.replace("<GO>", " ").replace("<go>", " ").trim().split("\\s+");
         return words[0].isEmpty() ? null : words[0].toUpperCase(java.util.Locale.ROOT);
+    }
+
+    /**
+     * The command of a go-link as the command line reads it: its first two words when they are a known command of two words (such as
+     * {@code PLAY VAR} in {@code PLAY VAR BANK}), else its first word ({@link #goWord(String)}); null for any other address.
+     */
+    static String goWord(String address, Set<String> known) {
+        String one = goWord(address);
+        if (one == null) {
+            return null;
+        }
+        String q = address.substring("/go?q=".length());
+        int amp = q.indexOf('&');
+        String[] words = java.net.URLDecoder.decode(amp < 0 ? q : q.substring(0, amp), java.nio.charset.StandardCharsets.UTF_8)
+                .replace("<GO>", " ").replace("<go>", " ").trim().toUpperCase(java.util.Locale.ROOT).split("\\s+");
+        String two = words.length > 1 ? words[0] + " " + words[1] : null;
+        return two != null && known.contains(two) ? two : one;
     }
 
     /** The table before the gates: each door's row ({@code probe}: whether the module has data is asked; {@code activeOut}: filled with the

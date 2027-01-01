@@ -70,3 +70,10 @@ def test_the_menus_are_drawn_only_by_the_base_page_that_render_fills():
     assert users, "the top-bar menu template is included somewhere"
     for u in users:
         assert "embed/" not in u, f"{u}: an embedded page draws the top-bar menu outside the closed-doors render"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

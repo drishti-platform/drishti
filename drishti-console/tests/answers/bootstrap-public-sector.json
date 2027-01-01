@@ -692,7 +692,7 @@
     "api" : [ "/api/v1/admin/data-out" ],
     "cluster" : true,
     "console" : [ "/admin/data-out", "/admin/api/data-out" ],
-    "help" : [ "integration-guide" ],
+    "help" : [ ],
     "here" : true,
     "id" : "flight",
     "landings" : [ ],

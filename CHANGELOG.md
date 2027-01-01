@@ -15,7 +15,7 @@
 -->
 # Changelog
 
-## 2.9.11.i15 (unreleased; tag `v2.9.11.i_15`)
+## 2.9.11.i15 (2027-01-01; tag `v2.9.11.i_15`)
 
 - **A search by name or ticker finds the same records on a weekend or holiday.** When the business date reads the day before a snapshot
   table's newest day (a Saturday, a Sunday or a holiday with a newer day loaded), the search answered words such as a company name or a

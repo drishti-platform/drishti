@@ -519,17 +519,7 @@ public class ModuleDoors {
 
     private List<DeclaredDoors.Door> doors(String mid) {
         String version = node.entry(mid).map(ModuleNode.Entry::version).orElse("");
-        return declared.computeIfAbsent(mid + "@" + version, k -> node.runtime().candidate(mid).map(c -> {
-            List<String> inferred = DeclaredDoors.inferredPlaygrounds(c);
-            if (!inferred.isEmpty()) {                                  // once per module version: the fallback of one release (F5)
-                LOG.warn("{}: declare playground:, the inference from route names ends next release (inferred {})", mid, inferred);
-            }
-            for (String shared : DeclaredDoors.sharedLabels(c)) {     // once per module version: released packages keep opening (S16 ends it)
-                LOG.warn("{}: two entries labelled '{}'; give each its own label, the runtime check ends next release ({})", mid,
-                        shared.substring(shared.indexOf(' ') + 1, shared.indexOf(": ")), shared);
-            }
-            return DeclaredDoors.of(c);
-        }).orElse(List.of()));
+        return declared.computeIfAbsent(mid + "@" + version, k -> node.runtime().candidate(mid).map(DeclaredDoors::of).orElse(List.of()));
     }
 
     /** measure -> the modules whose package names it as a playground: two modules for one measure leave PLAY ambiguous, a fault of both. */

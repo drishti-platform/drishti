@@ -30,12 +30,12 @@ def _part(mid, routes, missing=()):
     return mp.Part(mid, "1.0.0", mid, folder=None, routes=part.routes, doors=doors)
 
 
-def test_a_route_declares_its_measures_and_a_module_declaring_none_keeps_the_older_word_for_one_release():
+def test_a_route_declares_its_measures_and_a_route_declaring_none_is_no_playground_whatever_its_word():
     cva = _part("sa_cva_py", [{"id": "play", "path": "/play", "page": "p.html", "function": "CVAPLAY", "playground": ["SACVA", "cva"]}])
     old = _part("sa_ccr_py", [{"id": "capital", "path": "/capital", "page": "c.html", "function": "CCRPLAY"},
                               {"id": "ns", "path": "/ns/{id}", "sutra": "x/ns", "function": "CCRNS"}])
     assert cva.playgrounds()[0][0] == "SACVA" and [m for m, _ in cva.playgrounds()] == ["SACVA", "CVA"]
-    assert [(m, r.id) for m, r in old.playgrounds()] == [("CCR", "capital")]   # no `playground:` anywhere: CCRPLAY still declares CCR (one release)
+    assert old.playgrounds() == []                                          # no `playground:`: CCRPLAY declares nothing (no inference from the word)
     both = _part("mix", [{"id": "a", "path": "/a", "page": "a.html", "function": "VARPLAY"}, {"id": "b", "path": "/b", "page": "b.html", "playground": "PNL"}])
     assert [m for m, _ in both.playgrounds()] == ["PNL"]                    # a module that declares `playground:` gets no inference
     assert _part("x", [{"id": "s", "path": "/s", "sutra": "x/s", "function": "XPLAY"}]).playgrounds() == []   # a Sutra route: not a playground page

@@ -37,13 +37,13 @@ def test_a_link_is_the_tables_address_never_one_made_from_the_route(tmp_path):
     assert "names the route x" in parts.why_not({"module": "sa_x", "title": "Gone"})
 
 
-def test_entries_of_a_released_package_that_share_a_label_each_open_by_their_target(tmp_path):
-    """As the released large_exposures_py 0.1.1: two menu entries labelled alike are keyed ``<label>@<route>`` by the server; each still opens."""
-    parts = _parts(tmp_path, {("menu", "Large exposures@concentration"): {"address": "/m/sa_x/concentration", "state": "open"},
-                              ("menu", "Large exposures@lex"): {"address": "/m/sa_x/lex", "state": "open"}})
-    assert parts.href({"module": "sa_x", "label": "Large exposures", "route": "concentration"}) == "/m/sa_x/concentration"
-    assert parts.href({"module": "sa_x", "label": "Large exposures", "route": "lex"}) == "/m/sa_x/lex"
-    assert parts.href({"module": "sa_x", "label": "Large exposures", "route": "other"}) == ""
+def test_entries_that_share_a_label_are_the_one_missing_door_the_server_names(tmp_path):
+    """Two menu entries labelled alike are one missing door in the server's table (C19 refuses such a package): neither opens, the reason is said."""
+    parts = _parts(tmp_path, {("menu", "Large exposures"): {"address": None, "state": "missing",
+                                                            "reason": "console/plugin.yaml: 2 menu entries are labelled 'Large exposures'; a label names one door"}})
+    for route in ("concentration", "lex"):
+        assert parts.href({"module": "sa_x", "label": "Large exposures", "route": route}) == ""
+    assert "2 menu entries are labelled" in parts.why_not({"module": "sa_x", "label": "Large exposures", "route": "lex"})
 
 
 def test_an_entry_the_table_does_not_hold_has_no_link_and_says_so(tmp_path):

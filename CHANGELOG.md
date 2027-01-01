@@ -17,6 +17,9 @@
 
 ## 2.9.11.i16 (unreleased)
 
+- **Modules ask the server's one schedule parser.** The kernel API's `ScheduleTexts` (preview) answers whether a schedule text reads in
+  a place's dialect, with that place's words, from the server's own parser; Rūpaka's board alerts check their `trigger:` through it
+  instead of reaching the jobs' internal parser.
 - **A connector that is off by its settings no longer degrades its module.** A connector shipped off (such as the news module's live
   lookup) or switched off by an administrator is a choice, not a fault: its module and the packs that use it stay UP, and the Home's
   "Engines and modules" line counts them up. Admin -> Health still shows the connector itself as off; a connector that should run and is

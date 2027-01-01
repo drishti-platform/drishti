@@ -70,6 +70,7 @@ public final class TablesService {
     private volatile Path site;
     /** The table and model files by label ({@code <domain>/<name>.table.yaml}): the one resolution's {@code tables}; null: the folders {@link #layers}. */
     private volatile java.util.function.Supplier<Map<String, Path>> resolved;
+    private volatile java.util.function.Supplier<java.util.Set<String>> fromModules = java.util.Set::of;   // which resolved files a module brings
     /** Whether a domain folder of the tables is read (false for an off module's: {@link #domains}). */
     private volatile java.util.function.Predicate<String> domainOn = d -> true;
     private final DataViewService data;
@@ -294,6 +295,7 @@ public final class TablesService {
             scan.get().forEach(l -> out.put(l.rel(), l.path()));
             return out;
         };
+        this.fromModules = () -> scan.get().stream().filter(l -> l.module() != null).map(l -> l.rel()).collect(java.util.stream.Collectors.toSet());
         return this;
     }
 
@@ -431,7 +433,7 @@ public final class TablesService {
             Catalogue c;
             List<Problem> problems = new ArrayList<>();
             try {
-                c = resolved != null ? Catalogue.load(resolved.get(), items, domainOn) : Catalogue.load(layers(), items, domainOn);
+                c = resolved != null ? Catalogue.load(resolved.get(), items, domainOn, fromModules.get()) : Catalogue.load(layers(), items, domainOn);
                 problems.addAll(c.check());
             } catch (IOException | RuntimeException e) {
                 LOG.warn("virtual tables under {} could not be read: {}", root, e.getMessage());

@@ -19,6 +19,41 @@
 
 - **An application folder as it is written.** Pages may be sent as `<name>.v<N>.sutra.yaml` (N must be the version the application gives
   the page), `brief.yaml`, `plan.yaml` and `README.md` are carried, and a scenario may say `covers:`.
+- **Modules ask the server's one schedule parser.** The kernel API's `ScheduleTexts` (preview) answers whether a schedule text reads in
+  a place's dialect, with that place's words, from the server's own parser; Rūpaka's board alerts check their `trigger:` through it
+  instead of reaching the jobs' internal parser.
+- **The write-back sheet keeps saying who it waits for.** The live notice of your own submit no longer replaces "Waiting for an
+  approver" with the word "submitted".
+- **Console: a person's answer is bound only for the check that reads it.** The check whether a domain module's static file is served to the
+  person binds their module answer for that check alone and resets it after, so nothing that runs later in the same context reads it.
+- **A connector that is off by its settings no longer degrades its module.** A connector shipped off (such as the news module's live
+  lookup) or switched off by an administrator is a choice, not a fault: its module and the packs that use it stay UP, and the Home's
+  "Engines and modules" line counts them up. Admin -> Health still shows the connector itself as off; a connector that should run and is
+  down still makes its module DEGRADED.
+- **A password field's submit passes the secret input check.** The GenUI application check read a page's `on:` only under that
+  spelling, while its YAML reader gives the key as the boolean true; a secret sent from the submitting form's password field is now
+  accepted, and every other source is still refused (RGK-230). A retouched view also keeps a row's key and a panel's move, drag and
+  drop settings.
+- **Tokens for the jobs and the live lookup; desktop grants for people only.** Two token scopes: `jobs:admin` (run now, pause, resume and
+  skip a scheduled job, cancel a run; the admin role still needed) and `lookup:use` (`POST /api/v1/lookup/{kind}/{id}`, as
+  `drishti.py doctor --lookup-probe` calls it; `data:lookup` and the kind open to the caller still needed). `POST /api/v1/desktop/estimates`
+  and `/grants` are never open to a token (a console session only). Every new route of the jobs, desktop, GenUI reads, runs, confirmations and
+  uploads and the live lookup names the test that shows it keeps a hidden record hidden, or why it tells none.
+- **Doors: three tightenings of the one rule.** An address under a module's own prefix (`/m/<id>`, `/doors/open?module=<id>&`) is
+  closed to a person without the module even when another module of theirs links to it: only that module can own such an address
+  (before, the other module's link reopened it). A `cmd:` entry whose command (its first two words when they are one command, as `PLAY VAR` in `PLAY VAR BANK`, else its first word) is a module's own is that module's door, with
+  arguments or without, and is drawn closed as the command line refuses it. A door that names one record (a route with its id given,
+  no `open:`) is closed to a person whose roles do not open the record's kind, as an `open:` door already was.
+  The console's closed-links sweep now also draws disabled a single-quoted `href`, a `data-href` (dropped), a button's `formaction`
+  (disabled) and a form's `action` (made inert); templates never navigate from an inline event attribute.
+- **The tools see a change in every modules folder the settings name.** A module rebuilt in a folder given by `drishti.modules.home` or
+  `DRISHTI_MODULES_HOME` is resolved again, not answered from the tools' cache.
+- **No DRS-9601 for a module's own tables.** A module keeps its tables under `tables/<module>/` in whatever domain it names them; the
+  rule that a table file is in its domain's folder now speaks only of the other layers' files.
+- **A pack connector that is off lists its kinds.** Admin -> Connectors and the connector list give the kinds its template names instead
+  of none; the doctor takes the packs' use of a store as its kinds only for a store that is off.
+- **A Home's launch bar offers only what the person may run.** A mnemonic the command line would refuse (its module off, not granted or
+  switched off by the person, or the function switched off) is no longer a chip on the Home.
 - **Live lookup and jobs follow the platform's one ways.** `GET /api/v1/lookup` gives each lookup connector's health as Admin -> Health
   does (its state, then its own check through the one bounded guard). The lookup's User-Agent and its refusal of an unmanaged lake name
   the product from `drishti.branding`. The run journal's file work runs under a lock, not a monitor. The live lookup's checks of the
@@ -193,7 +228,7 @@
   look is now a job of the node's scheduler (Drishti Jobs) that runs on one node of such a cluster, the owner of the job; a failover moves it.
   With SQLite (each node its own store, where a report or subscription lives on the node it was saved on) each node still looks at its own.
 
-## 2.9.11.i15 (unreleased; tag `v2.9.11.i_15`)
+## 2.9.11.i15 (2027-01-01; tag `v2.9.11.i_15`)
 
 - **A search by name or ticker finds the same records on a weekend or holiday.** When the business date reads the day before a snapshot
   table's newest day (a Saturday, a Sunday or a holiday with a newer day loaded), the search answered words such as a company name or a

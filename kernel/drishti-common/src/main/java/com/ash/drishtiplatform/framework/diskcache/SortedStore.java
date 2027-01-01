@@ -43,7 +43,8 @@ import org.slf4j.LoggerFactory;
  * write-ahead log (after a crash the folder is deleted and built again). Keys are UTF-8 strings, read back in their sort order.
  *
  * <p>Writes are batched ({@link #put}, then {@link #finish}); reads ({@link #get}, {@link #scan}) are for after {@link #finish}.
- * {@link #close} closes it and deletes its folder once no read is running.
+ * {@link #close} closes it and deletes its folder once no read is running. Folders are named and made here only ({@link #createNew}); a
+ * store is opened at most once per process, and making one never empties a folder.
  */
 public final class SortedStore implements AutoCloseable {
 
@@ -55,6 +56,7 @@ public final class SortedStore implements AutoCloseable {
     }
 
     private final Path dir;
+    private final Path key;
     private final Options options;
     private final RocksDB db;
     private final WriteOptions write = new WriteOptions().setDisableWAL(true);
@@ -64,38 +66,98 @@ public final class SortedStore implements AutoCloseable {
     private volatile boolean closing;
     private boolean closed;
 
-    private SortedStore(Path dir, Options options, RocksDB db) {
+    private SortedStore(Path dir, Path key, Options options, RocksDB db) {
         this.dir = dir;
+        this.key = key;
         this.options = options;
         this.db = db;
     }
 
-    /** A new, empty store in {@code dir}, which must not exist or be empty (a left-over folder is removed first). */
+    /**
+     * The real paths of the stores open in this process (added when opened, removed when released): a store is never opened twice in one
+     * process, and {@link #inUse} answers for these without touching their {@code LOCK} file.
+     */
+    private static final java.util.Set<Path> OPEN = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    /** This process's start time in base 36: the middle part of every folder name {@link #createNew} gives. */
+    private static final String STARTED = Long.toString(java.lang.management.ManagementFactory.getRuntimeMXBean().getStartTime(), 36);
+    /** The last part of every folder name {@link #createNew} gives (package-private: tests force a repeat). */
+    static final java.util.concurrent.atomic.AtomicLong SEQUENCE = new java.util.concurrent.atomic.AtomicLong();
+    /** Times {@link #inUse} asked the operating system's lock (package-private: tests check that a store open here is never probed). */
+    static final AtomicInteger PROBES = new AtomicInteger();
+    private static final int NAME_TRIES = 100;
+
+    /**
+     * A new, empty store in a folder of its own under {@code root}, named {@code <prefix>-<process start>-<sequence>}. The folder is made
+     * atomically: when a folder of that name exists (another process, or a repeat), the next sequence number is taken. No folder is deleted.
+     */
+    public static SortedStore createNew(Path root, String prefix) throws IOException {
+        Files.createDirectories(root);
+        for (int i = 0; i < NAME_TRIES; i++) {
+            Path dir = root.resolve(prefix + "-" + STARTED + "-" + SEQUENCE.incrementAndGet());
+            try {
+                Files.createDirectory(dir);
+            } catch (java.nio.file.FileAlreadyExistsException taken) {
+                continue;
+            }
+            return openNew(dir);
+        }
+        throw new IOException("cannot make a new sorted store folder under " + root + ": " + NAME_TRIES + " names in a row are taken");
+    }
+
+    /** A new, empty store in {@code dir}, which must not exist or be empty: a folder holding files is refused, never emptied. */
     public static SortedStore create(Path dir) throws IOException {
-        deleteFolder(dir);
         Files.createDirectories(dir);
+        try (Stream<Path> files = Files.list(dir)) {
+            if (files.findAny().isPresent()) {
+                throw new IOException("cannot make a sorted store at " + dir + ": the folder holds files");
+            }
+        }
+        return openNew(dir);
+    }
+
+    private static SortedStore openNew(Path dir) throws IOException {
+        Path key = key(dir);
+        if (!OPEN.add(key)) {
+            throw new IOException("cannot make a sorted store at " + dir + ": a store is open there in this process");
+        }
         Options o = new Options().setCreateIfMissing(true).setCompressionType(CompressionType.LZ4_COMPRESSION)
                 .setWriteBufferSize(64L * 1024 * 1024).setCompactionStyle(CompactionStyle.LEVEL).setLevelCompactionDynamicLevelBytes(true);
         try {
-            return new SortedStore(dir, o, RocksDB.open(o, dir.toString()));
-        } catch (RocksDBException e) {
+            return new SortedStore(dir, key, o, RocksDB.open(o, dir.toString()));
+        } catch (RocksDBException | RuntimeException e) {
             o.close();
+            OPEN.remove(key);
             throw new IOException("cannot open a sorted store at " + dir + ": " + e.getMessage(), e);
         }
     }
 
-    /** A store written earlier (kept across a restart), or null when {@code dir} holds none that opens. */
+    /** A store written earlier (kept across a restart), or null when {@code dir} holds none that opens or this process has it open already. */
     public static SortedStore open(Path dir) {
         if (!Files.isDirectory(dir)) {
+            return null;
+        }
+        Path key = key(dir);
+        if (!OPEN.add(key)) {
+            LOG.debug("sorted store {}: not opened, it is open in this process already", dir);
             return null;
         }
         Options o = new Options().setCreateIfMissing(false).setCompressionType(CompressionType.LZ4_COMPRESSION)
                 .setCompactionStyle(CompactionStyle.LEVEL).setLevelCompactionDynamicLevelBytes(true);
         try {
-            return new SortedStore(dir, o, RocksDB.open(o, dir.toString()));
-        } catch (RocksDBException e) {
+            return new SortedStore(dir, key, o, RocksDB.open(o, dir.toString()));
+        } catch (RocksDBException | RuntimeException e) {
             o.close();
+            OPEN.remove(key);
             return null;
+        }
+    }
+
+    /** The name a folder is known by in {@link #OPEN}: its real path when it exists, else its absolute path. */
+    private static Path key(Path dir) {
+        try {
+            return dir.toRealPath();
+        } catch (IOException e) {
+            return dir.toAbsolutePath().normalize();
         }
     }
 
@@ -245,6 +307,7 @@ public final class SortedStore implements AutoCloseable {
         write.close();
         db.close();
         options.close();
+        OPEN.remove(key);
         if (keep) {
             return;
         }
@@ -256,14 +319,24 @@ public final class SortedStore implements AutoCloseable {
     }
 
     /**
-     * Whether another process has the store in {@code dir} open: RocksDB holds a lock on its {@code LOCK} file while open (an fcntl lock,
-     * which {@link java.nio.channels.FileChannel#tryLock} sees on Linux and macOS). A folder without one, or whose lock is free, is not in use.
+     * Whether a store in {@code dir} is open, in this process or another. A store this process has open is known without touching its
+     * {@code LOCK} file (RocksDB's lock is an fcntl lock: a probe from the same process would succeed, and closing the probe's file would drop
+     * RocksDB's lock). For any other folder the lock is probed ({@link java.nio.channels.FileChannel#tryLock} sees another process's fcntl
+     * lock on Linux and macOS). A folder without a {@code LOCK} file, or whose lock is free, is not in use.
      */
     public static boolean inUse(Path dir) {
+        // the order matters: the LOCK file is looked at first, then the stores open here. A store being opened in this process is in the
+        // open set before RocksDB makes its LOCK file, so a LOCK file seen here that is not in the set afterwards is never one of this
+        // process's stores: the probe below (whose close would drop RocksDB's lock) runs only for another process's folder
         Path lock = dir.resolve("LOCK");
-        if (!Files.isRegularFile(lock)) {
+        boolean locked = Files.isRegularFile(lock);
+        if (OPEN.contains(key(dir))) {
+            return true;
+        }
+        if (!locked) {
             return false;
         }
+        PROBES.incrementAndGet();
         try (java.nio.channels.FileChannel ch = java.nio.channels.FileChannel.open(lock, java.nio.file.StandardOpenOption.WRITE)) {
             java.nio.channels.FileLock l = ch.tryLock();
             if (l == null) {

@@ -72,6 +72,20 @@ def test_the_menus_are_drawn_only_by_the_base_page_that_render_fills():
         assert "embed/" not in u, f"{u}: an embedded page draws the top-bar menu outside the closed-doors render"
 
 
+#: inline navigation in an event attribute (onclick="location.href=...", window.open(...)): the closed-links sweep cannot see it, so a template
+#: navigates only through href, data-href, formaction or a form's action (core/closed_links.py)
+INLINE_NAVIGATION = re.compile(r"""\son[a-z]+\s*=\s*(["'])[^"']*?(location\b|window\.open\s*\(|\.navigate\s*\()""", re.I)
+
+
+def test_no_template_navigates_from_an_inline_event_attribute():
+    found = []
+    for p in sorted((ROOT / "web" / "templates").rglob("*.html")):
+        for n, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
+            if INLINE_NAVIGATION.search(line):
+                found.append(f"{p.relative_to(ROOT).as_posix()}:{n}")
+    assert not found, f"inline navigation the closed-links sweep cannot draw disabled (use href or data-href): {found}"
+
+
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']

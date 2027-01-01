@@ -156,7 +156,7 @@ class CapabilityDependencyGuardTest {
     @Test
     void theModuleGraphIsAnAcyclicDag() throws IOException {
         Spec spec = spec();
-        assertThat(spec.allowed()).hasSize(18);
+        assertThat(spec.allowed()).hasSize(19);
         for (String m : spec.allowed().keySet()) {
             assertThat(spec.allowed().get(m)).as("%s depends on a module that is not listed", m).isSubsetOf(spec.allowed().keySet());
             assertThat(reach(spec, m, new HashSet<>())).as("%s reaches itself: a cycle", m).doesNotContain(m);
@@ -190,7 +190,7 @@ class CapabilityDependencyGuardTest {
         Path jobs = Path.of(TestRoots.repo(), "kernel", "drishti-jobs");
         assertThat(Files.readString(jobs.resolve("pom.xml"), StandardCharsets.UTF_8)).as("kernel/drishti-jobs/pom.xml").doesNotContain("drishti-cap-")
                 .doesNotContain("<artifactId>drishti-server</artifactId>");
-        try (java.util.stream.Stream<Path> files = Files.walk(jobs.resolve(Path.of("src", "main", "java")))) {
+        try (java.util.stream.Stream<Path> files = Files.walk(jobs.resolve("src").resolve("main").resolve("java"))) {
             for (Path f : files.filter(p -> p.toString().endsWith(".java")).toList()) {
                 assertThat(Files.readString(f, StandardCharsets.UTF_8)).as("%s names a server class", jobs.relativize(f))
                         .doesNotContain("com.ash.drishtiplatform.framework.server.");

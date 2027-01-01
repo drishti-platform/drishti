@@ -67,6 +67,28 @@ def test_a_rebuilt_module_changes_the_key(tmp_path):
     assert resolved.modules_fingerprint(tmp_path) == after
 
 
+def test_a_module_rebuilt_in_a_folder_the_settings_file_names_is_asked_again(tmp_path, monkeypatch):
+    second = tmp_path / "app-modules"
+    second.mkdir()
+    module = second / "trading-1.0.0.dmod"
+    _dmod(module, "id: trading\nversion: 1.0.0\n", "x  module.yaml\n")
+    asks = []
+    monkeypatch.delenv("DRISHTI_MODULES_HOME", raising=False)
+    monkeypatch.setenv("DRISHTI_RESOLVED_CACHE", str(tmp_path / "cache"))
+    monkeypatch.setattr(resolved.javacmd, "settings", lambda: ("s.ini", {"drishti.modules.home": f"{second}"}))
+    monkeypatch.setattr(resolved.javacmd, "server_jar", lambda **k: tmp_path / "server.jar")
+    monkeypatch.setattr(resolved.javacmd, "find_java", lambda: "java")
+    monkeypatch.setattr(resolved.javacmd, "java_cmd", lambda *a, **k: ["java"])
+    monkeypatch.setattr(resolved.subprocess, "run", lambda *a, **k: asks.append(1) or resolved.subprocess.CompletedProcess(a, 0, "{}", ""))
+    resolved._ask(())
+    resolved._ask(())
+    assert len(asks) == 1
+    _dmod(module, "id: trading\nversion: 1.0.0\n", "y  module.yaml\n")
+    os.utime(module, ns=(module.stat().st_atime_ns, module.stat().st_mtime_ns + 1_000_000))
+    resolved._ask(())
+    assert len(asks) == 2
+
+
 def test_the_cache_key_carries_the_fingerprint():
     src = Path(resolved.__file__).read_text(encoding="utf-8")
     assert "_fingerprints(args)" in src.split("def _ask", 1)[1].split("def _resolution", 1)[0]

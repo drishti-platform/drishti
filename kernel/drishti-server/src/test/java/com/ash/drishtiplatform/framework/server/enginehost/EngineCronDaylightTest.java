@@ -33,7 +33,7 @@ import org.junit.jupiter.api.Test;
  * host asked Spring's cron for the next fire after each fire; what that gave is kept here as written down from it ({@code BEFORE}), and the
  * job gives the same list on every other day. The one change is the daylight-saving fix: a fixed time in the gap of the spring-forward day
  * fires once, shifted by the gap (before: no fire that day), and a fixed time in the repeated hour of the fall-back day fires once, at its
- * first occurrence (before: twice). The nightly VaR pre-warm ({@code 0 30 2 * * *}, America/New_York) is the shipped trigger they pin.
+ * first occurrence (before: twice). The nightly pre-warm ({@code 0 30 2 * * *}, America/New_York) is the shipped trigger they pin.
  */
 @Tag("kernel")
 class EngineCronDaylightTest {

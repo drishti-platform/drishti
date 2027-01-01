@@ -48,7 +48,12 @@ class DeltaLayoutTest {
 
     @BeforeAll
     static void copy() throws Exception {
-        root = Files.createTempDirectory("drishti-lake-layout");
+        root = copyOfLayout();
+    }
+
+    /** A copy of the laid-out lake of src/test/resources/lake-layout, in a new temporary folder. */
+    static Path copyOfLayout() throws Exception {
+        Path root = Files.createTempDirectory("drishti-lake-layout");
         Path src = Path.of(TestRoots.module(), "src", "test", "resources", "lake-layout");
         try (Stream<Path> files = Files.walk(src)) {
             for (Path f : files.toList()) {
@@ -60,6 +65,7 @@ class DeltaLayoutTest {
                 }
             }
         }
+        return root;
     }
 
     /** The Delta engine these tests read with. */
@@ -138,9 +144,12 @@ class DeltaLayoutTest {
         java.util.concurrent.atomic.AtomicBoolean failing = new java.util.concurrent.atomic.AtomicBoolean(true);
         p.columnSets = failingWhile(p.columnSets, failing);
         p.purgeCaches();
+        int warned = p.lakeSearch.wordsWarnings.get();
         p.reindex();                                                                 // listed before: the earlier words stay
         assertThat(p.search("trade", "CP-1", 100)).hasSize(byWord);
         assertThat(p.listingProblem("trade")).isPresent();
+        p.reindex();                                                                 // the same listing fails again: said once
+        assertThat(p.lakeSearch.wordsWarnings.get() - warned).as("warnings for one kind and listing").isEqualTo(1);
         p.lakeTables.listed.remove("trade");                                         // as on a first listing
         p.reindex();
         assertThat(p.search("trade", "CP-1", 100)).isEmpty();
@@ -151,6 +160,81 @@ class DeltaLayoutTest {
         p.reindex();                                                                 // the same table version: the words read now, and index again
         assertThat(p.lakeTables.versions.get("trade")).isEqualTo(stamp);
         assertThat(p.search("trade", "CP-1", 100)).hasSize(byWord);
+        assertThat(p.listingProblem("trade")).isEmpty();
+    }
+
+    /** The earlier day of the laid-out table (a weekend or holiday date reads it): its listing is built once per table version and day. */
+    private static final LocalDate EARLIER = LocalDate.parse("2026-09-29");
+
+    private static Map<String, String> wordsSettings(Path lake) {
+        return new HashMap<>(Map.of("layout.trade.search", "true", "root", lake.toString(), "domain", "desk", "source-name", "lake", "engine", "native",
+                "layout.trade.columns", String.join(",", PROMOTED), "layout.trade.type-ahead", "book, counterparty.id", "columns-cache-mb", "16"));
+    }
+
+    @Test
+    void anEarlierDaysListingIsBuiltOncePerTableVersionAndDay() throws Exception {
+        Map<String, String> s = wordsSettings(root);
+        s.put("engine", engine());
+        LakeSourcePlugin p = LakeSourcePlugin.of("delta");
+        p.start(DatedSourceContract.context(s));
+        int byWord = p.search("trade", "CP-1", 100, AsOf.of(EARLIER)).size();
+        assertThat(byWord).isPositive();
+        int built = p.lakeSearch.earlierDayBuilds.get();
+        for (String text : List.of("C", "CP", "CP-1", "T-0", "T-001")) {               // keystrokes
+            assertThat(p.search("trade", text, 100, AsOf.of(EARLIER))).isNotEmpty();
+        }
+        assertThat(p.lakeSearch.earlierDayBuilds.get()).as("built again for the same version and day").isEqualTo(built);
+        assertThat(p.search("trade", "CP-1", 100, AsOf.of(EARLIER))).hasSize(byWord);
+    }
+
+    /**
+     * An earlier day whose words cannot be read is listed by id only, logged once, and the listing says partial; it is not kept, so once
+     * the words read the next search finds the entities by them again and the listing is whole.
+     */
+    @Test
+    void anEarlierDayWhoseWordsFailIsFoundByIdSaysPartialAndRecovers() throws Exception {
+        Map<String, String> s = wordsSettings(root);
+        s.put("engine", engine());
+        LakeSourcePlugin p = LakeSourcePlugin.of("delta");
+        p.start(DatedSourceContract.context(s));
+        java.util.concurrent.atomic.AtomicBoolean failing = new java.util.concurrent.atomic.AtomicBoolean(true);
+        p.columnSets = failingWhile(p.columnSets, failing);
+        int warned = p.lakeSearch.wordsWarnings.get();
+        assertThat(p.search("trade", "CP-1", 100, AsOf.of(EARLIER))).isEmpty();
+        assertThat(p.search("trade", "T-001", 5, AsOf.of(EARLIER))).isNotEmpty();      // found by id
+        assertThat(p.listingProblem("trade")).hasValueSatisfying(why -> assertThat(why).contains("found by id only"));
+        assertThat(p.lakeSearch.wordsWarnings.get() - warned).as("warnings for one kind and listing").isEqualTo(1);
+        failing.set(false);
+        assertThat(p.search("trade", "CP-1", 100, AsOf.of(EARLIER))).isNotEmpty();     // read now: not kept while it failed
+        assertThat(p.listingProblem("trade")).isEmpty();
+    }
+
+    /** A new table version while the words still fail is a new listing: said again, and the earlier day is built again for it. */
+    @Test
+    void aNewTableVersionWhileTheWordsFailIsSaidAgain() throws Exception {
+        Path lake = copyOfLayout();
+        Map<String, String> s = wordsSettings(lake);
+        s.put("engine", engine());
+        LakeSourcePlugin p = LakeSourcePlugin.of("delta");
+        p.start(DatedSourceContract.context(s));
+        java.util.concurrent.atomic.AtomicBoolean failing = new java.util.concurrent.atomic.AtomicBoolean(true);
+        p.columnSets = failingWhile(p.columnSets, failing);
+        int warned = p.lakeSearch.wordsWarnings.get();
+        p.search("trade", "CP-1", 100, AsOf.of(EARLIER));
+        p.search("trade", "CP", 100, AsOf.of(EARLIER));
+        assertThat(p.lakeSearch.wordsWarnings.get() - warned).isEqualTo(1);
+        String before = p.lakeTables.versions.get("trade");
+        Path log = lake.resolve("desk").resolve("trade").resolve("_delta_log");
+        Files.writeString(log.resolve("00000000000000000006.json"), "{\"commitInfo\":{\"timestamp\":" + (System.currentTimeMillis())
+                + ",\"operation\":\"WRITE\",\"operationParameters\":{\"mode\":\"Append\"}}}\n");
+        p.refreshVersions();
+        p.search("trade", "CP-1", 100, AsOf.of(EARLIER));
+        assertThat(p.lakeSearch.wordsWarnings.get() - warned).as("the new version's listing is said too").isEqualTo(2);
+        assertThat(p.listingProblem("trade")).isPresent();
+        failing.set(false);
+        assertThat(p.search("trade", "CP-1", 100, AsOf.of(EARLIER))).isNotEmpty();
+        p.reindex();                                                                 // the newest day's listing of the new version reads too
+        assertThat(p.lakeTables.versions.get("trade")).isNotEqualTo(before);
         assertThat(p.listingProblem("trade")).isEmpty();
     }
 

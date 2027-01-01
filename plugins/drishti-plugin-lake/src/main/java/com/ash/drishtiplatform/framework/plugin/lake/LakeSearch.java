@@ -36,6 +36,32 @@ final class LakeSearch {
         this.p = p;
     }
 
+    /** Which read of a kind's type-ahead words failed: the newest day's listing, an earlier day's listing, a day of the multi-day index. */
+    enum Words { NEWEST, EARLIER, DAYS }
+
+    private record WordsKey(String kind, Words which) {}
+
+    /** An earlier day's search index, kept for the table version ({@link LakeTables#stamp}) and day it was built from. */
+    private record EarlierDay(String stamp, LocalDate day, com.ash.drishtiplatform.api.pluginkit.HitIndex index) {}
+
+    /**
+     * Each kind's last earlier-day index (one per kind: a weekend or holiday type-ahead asks for the same day at every keystroke). Built again
+     * when the table's version or the day changes; an index whose words could not be read is not kept, so the next keystroke tries again.
+     */
+    private final Map<String, EarlierDay> earlierDays = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * Each kind's type-ahead words reads that failed and were logged, with the listing (table version, and day) they failed on: one warning per
+     * kind, read and listing. An earlier-day or multi-day entry also makes the kind's listing partial until the words read again.
+     */
+    private final Map<WordsKey, String> wordsFailing = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Warnings logged for failed words reads so far (tests: once per kind, read and listing). */
+    final java.util.concurrent.atomic.AtomicInteger wordsWarnings = new java.util.concurrent.atomic.AtomicInteger();
+
+    /** Earlier-day indexes built so far (tests: the cache answers repeated searches). */
+    final java.util.concurrent.atomic.AtomicInteger earlierDayBuilds = new java.util.concurrent.atomic.AtomicInteger();
+
 
     boolean indexed(String kind) {
         return p.scope.indexed(kind);
@@ -105,13 +131,37 @@ final class LakeSearch {
                     }
                     // the earlier day answers by the search index's own rule (id prefix, id, then title and type-ahead words): the same
                     // entities are found by the same text whichever day a date reads (a weekend or holiday date reads the day before the newest)
-                    com.ash.drishtiplatform.api.pluginkit.HitIndex day = new com.ash.drishtiplatform.api.pluginkit.HitIndex();
-                    indexDay(day, kind, l.get(), answering.get(0), typeAheadWords(kind, l.get(), answering.get(0)));
-                    return day.search(kind, text, limit);
+                    return earlierDay(kind, l.get(), answering.get(0)).search(kind, text, limit);
                 }
             }
         }
         return p.index.search(kind, text, limit);
+    }
+
+    /** The earlier day's search index of the kind: the kept one when the table's version and the day are the same, else built (and kept when whole). */
+    private com.ash.drishtiplatform.api.pluginkit.HitIndex earlierDay(String kind, TableSnapshot l, LocalDate day) {
+        String stamp = LakeTables.stamp(l);
+        EarlierDay had = earlierDays.get(kind);
+        if (had != null && had.stamp().equals(stamp) && had.day().equals(day)) {
+            return had.index();
+        }
+        earlierDayBuilds.incrementAndGet();
+        Map<String, String> words;
+        boolean whole = true;
+        try {
+            words = readTypeAheadWords(kind, l, day);
+            wordsRead(kind, Words.EARLIER);
+        } catch (RuntimeException e) {
+            wordsFailed(kind, Words.EARLIER, stamp + " " + day, day, "that day is found by id only until they read", e);
+            words = Map.of();                                   // ids alone: the type-ahead still finds them by id, and the listing says partial
+            whole = false;
+        }
+        com.ash.drishtiplatform.api.pluginkit.HitIndex index = new com.ash.drishtiplatform.api.pluginkit.HitIndex();
+        indexDay(index, kind, l, day, words);
+        if (whole) {
+            earlierDays.put(kind, new EarlierDay(stamp, day, index));
+        }
+        return index;
     }
 
     /**
@@ -130,23 +180,33 @@ final class LakeSearch {
         index.replaceKind(kind, kind + " · " + p.sourceName, ids, own);
     }
 
-    /** A day's ids from the id column alone, for the multi-day type-ahead. */
+    /**
+     * A day's ids from the id column alone, for the multi-day type-ahead. A words read that fails throws (logged once, the listing says
+     * partial): the multi-day index keeps the day as it was and tries it again, rather than keeping it without its words.
+     */
     List<EntityHit> dayHits(String kind, LocalDate day) {
         Optional<TableSnapshot> l = p.lakeTables.layout(kind, null);
         List<EntityHit> out = new ArrayList<>();
         if (indexed(kind) && l.isPresent() && l.get().dates().contains(day)) {
-            out.addAll(idHits(kind, l.get(), day));
+            Map<String, String> words;
+            try {
+                words = readTypeAheadWords(kind, l.get(), day);
+                wordsRead(kind, Words.DAYS);
+            } catch (RuntimeException e) {
+                wordsFailed(kind, Words.DAYS, LakeTables.stamp(l.get()) + " " + day, day, "that day keeps its earlier entries until they read", e);
+                throw e;
+            }
+            out.addAll(idHits(kind, l.get(), day, words));
         }
         return out;
     }
 
     /**
      * A day's type-ahead hits: its ids from the id column alone, each with the values of the kind's {@code layout.<kind>.type-ahead}
-     * columns in its subtitle (read from the day's promoted columns), so a name or another identifier finds the entity too.
+     * columns ({@code words}, from {@link #readTypeAheadWords}) in its subtitle, so a name or another identifier finds the entity too.
      */
-    List<EntityHit> idHits(String kind, TableSnapshot l, LocalDate day) {
+    List<EntityHit> idHits(String kind, TableSnapshot l, LocalDate day, Map<String, String> words) {
         String subtitle = kind + " · " + p.sourceName;
-        Map<String, String> words = typeAheadWords(kind, l, day);
         List<EntityHit> out = new ArrayList<>();
         for (String id : p.lakeIdMaps.idsOf(kind, l, day)) {
             String w = words.get(id);
@@ -155,16 +215,10 @@ final class LakeSearch {
         return out;
     }
 
-    /** Id to the joined values of the kind's type-ahead columns on one day; empty when it declares none or they cannot be read. */
-    Map<String, String> typeAheadWords(String kind, TableSnapshot l, LocalDate day) {
-        try {
-            return readTypeAheadWords(kind, l, day);
-        } catch (RuntimeException e) {
-            return Map.of();                                    // ids alone: the type-ahead still finds them by id
-        }
-    }
-
-    /** As {@link #typeAheadWords}, but a column read that fails throws: the search index must not lose a kind's words without saying so. */
+    /**
+     * Id to the joined values of the kind's type-ahead columns on one day; empty when it declares none. A column read that fails throws:
+     * no caller loses a kind's words without saying so.
+     */
     Map<String, String> readTypeAheadWords(String kind, TableSnapshot l, LocalDate day) {
         List<String> wanted = p.typeAhead.getOrDefault(kind, List.of());
         Map<String, String> cols = p.lakeTables.promotedColumns(kind, l);
@@ -186,6 +240,36 @@ final class LakeSearch {
             }
         }
         return out;
+    }
+
+    /** A words read of the kind succeeded: its warning may be logged again, and (earlier days, multi-day) its listing is whole again. */
+    void wordsRead(String kind, Words which) {
+        wordsFailing.remove(new WordsKey(kind, which));
+    }
+
+    /**
+     * A words read of the kind failed on {@code listing}: logged once per kind, read and listing, with its cause and what the person sees
+     * meanwhile ({@code meanwhile}); never swallowed.
+     */
+    void wordsFailed(String kind, Words which, String listing, LocalDate day, String meanwhile, RuntimeException e) {
+        if (!listing.equals(wordsFailing.put(new WordsKey(kind, which), listing))) {
+            wordsWarnings.incrementAndGet();
+            LakeSourcePlugin.LOG.warn("lake {}: the type-ahead words of {} on {} cannot be read; {}", p.sourceName, kind, day, meanwhile, e);
+        }
+    }
+
+    /** Why the kind's type-ahead is partial now (an earlier day's or the multi-day index's words failed to read); empty when it is whole. */
+    Optional<String> wordsProblem(String kind) {
+        if (wordsFailing.containsKey(new WordsKey(kind, Words.EARLIER)) || wordsFailing.containsKey(new WordsKey(kind, Words.DAYS))) {
+            return Optional.of("the names and other type-ahead words of its earlier days cannot be read yet: those days are found by id only");
+        }
+        return Optional.empty();
+    }
+
+    /** Forgets what is kept for kinds the connector no longer has. */
+    void retainKinds(Set<String> kinds) {
+        earlierDays.keySet().retainAll(kinds);
+        wordsFailing.keySet().removeIf(k -> !kinds.contains(k.kind()));
     }
 
     public java.util.Optional<com.ash.drishtiplatform.api.TypeAheadIndex> typeAheadIndex() {

@@ -22,7 +22,6 @@ import com.ash.drishtiplatform.framework.module.runtime.ModulePack;
 import com.ash.drishtiplatform.framework.packs.PackLoader;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -38,12 +37,9 @@ import org.junit.jupiter.api.Test;
 class NewsLookupShippedFilesTest {
 
     private static Path module() {
-        Path repo = Path.of("").toAbsolutePath();
-        while (repo != null && !Files.isDirectory(repo.resolve("modules/news_and_events"))) {
-            repo = repo.getParent();
-        }
-        assertThat(repo).as("the repository's modules folder").isNotNull();
-        return repo.resolve("modules/news_and_events");
+        Path module = Path.of(com.ash.drishtiplatform.lake.tck.TestRoots.repo(), "modules", "news_and_events");
+        assertThat(module).as("the repository's modules folder").isDirectory();
+        return module;
     }
 
     @Test

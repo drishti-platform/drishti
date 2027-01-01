@@ -173,6 +173,8 @@ class ModuleDoorsInventoryTest {
             Map.entry("console/ConsoleAnswers.java", "not a door: /api/v1/console/bootstrap is for the service identity only (requireService)"),
             Map.entry("doors/ModuleDoors.java", "not a door: the doors table (S15) lists each module's ways in for a person from the MODULE word's own answer (ModuleWordController.mineOf) and the Homes HomeController offers; it opens nothing and grants nothing"),
             Map.entry("home/HomeController.java", "door: HOME (a Home's modules through Entitlements.mayModule)"),
+            Map.entry("home/HomeTables.java", "door: HOME (the launch bar offers a mnemonic only when the registry lets the person run it)"),
+            Map.entry("home/HomeConfiguration.java", "not a door: hands the module registry to the Home tables"),
             Map.entry("security/Entitlements.java", "the decision's one caller in the server: mayOpen, mayReach, reachState, mayPack, mayModule, subject"),
             Map.entry("enginehost/ModuleEnginesCheck.java", "not a door: checks the engines a module brings at the start"),
             Map.entry("lifecycle/LifecycleConfiguration.java", "not a door: pack lifecycles follow module switches"),
@@ -182,7 +184,10 @@ class ModuleDoorsInventoryTest {
             Map.entry("modules/ModuleNode.java", "not a door: the node's module host"),
             Map.entry("modules/ModuleSets.java", "not a door: the node's module set service (add and remove), reached only through ModuleSetCoordinator"),
             Map.entry("modules/ModuleAccessRows.java", "not a door: the one writer of module access rows (Admin's Access tab and a hot add); it asks the registry for a grant's closure"),
-            Map.entry("security/SecurityConfiguration.java", "not a door: hands the registry to Entitlements"));
+            Map.entry("security/SecurityConfiguration.java", "not a door: hands the registry to Entitlements"),
+            Map.entry("api/admin/AdminActionHandlers.java", "not a door: the module switch and access actions check a module id exists and name it in the summary; the change is ModuleAdminController's, an administrator's"),
+            Map.entry("api/admin/AdminReadProviders.java", "not a door: the read kernel.modules lists Admin, Modules' switches to an administrator only (AdminOnly)"),
+            Map.entry("genui/GenUiServiceConfiguration.java", "not a door: reads the notice kinds the installed modules' manifests declare; a notice reaches only its addressed people"));
 
     static final Principal ANALYST = new Principal("ann", List.of("analyst"));
     static final Principal OUTSIDER = new Principal("carl", List.of("contractor"));

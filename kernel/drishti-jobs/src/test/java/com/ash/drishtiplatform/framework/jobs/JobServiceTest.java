@@ -740,17 +740,17 @@ class JobServiceTest {
     @Test
     void aModulesDoorTakesOnlyItsOwnIds() {
         JobService s = service(null).startWithoutThread();
-        Jobs door = s.forModule("banking");
-        door.register(JobDefinition.of("banking/var-prewarm", null, JobSchedule.at("0 30 2 * * *", ZoneId.of("America/New_York")),
-                JobDefinition.Target.engine("market-risk", "prewarm-index")), ctx -> JobResult.ok(""));
+        Jobs door = s.forModule("shop");
+        door.register(JobDefinition.of("shop/var-prewarm", null, JobSchedule.at("0 30 2 * * *", ZoneId.of("America/New_York")),
+                JobDefinition.Target.engine("pricing", "prewarm-index")), ctx -> JobResult.ok(""));
         s.register(host("host/purge", JobSchedule.at("daily 01:00", ZoneOffset.UTC)), ctx -> JobResult.ok(""));
-        assertThat(door.list()).extracting(v -> v.id()).containsExactly("banking/var-prewarm");
-        assertThatThrownBy(() -> door.remove("host/purge")).hasMessageContaining("only its own jobs (banking/…)");
+        assertThat(door.list()).extracting(v -> v.id()).containsExactly("shop/var-prewarm");
+        assertThatThrownBy(() -> door.remove("host/purge")).hasMessageContaining("only its own jobs (shop/…)");
         assertThatThrownBy(() -> door.register(host("host/x", JobSchedule.none()), ctx -> JobResult.ok(""))).hasMessageContaining("only its own jobs");
         assertThatThrownBy(() -> door.show("market_data/feed-refresh")).hasMessageContaining("only its own jobs");
         assertThatThrownBy(() -> s.register(host("host/bad", JobSchedule.at("after-load", null)), ctx -> JobResult.ok("")))
                 .hasMessageContaining("also-on");
-        assertThat(door.next("banking/var-prewarm")).contains(Instant.parse("2027-02-02T07:30:00Z"));
+        assertThat(door.next("shop/var-prewarm")).contains(Instant.parse("2027-02-02T07:30:00Z"));
     }
 
     @Test

@@ -20,8 +20,8 @@
 - **A store that may be empty stays healthy when its folder is there but none of its tables yet.** A `may-be-empty` store whose
   folder another table made first (two result stores in one folder) reads "empty: nothing loaded yet" instead of DOWN "no Delta tables",
   and reads its first table at the write's data-load signal, with no restart.
-- **The Knowledge home lists your modules' terms.** Under the framework's glossary, the terms of the modules you have are listed, each
-  linking to its module's page.
+- **The Knowledge home lists your modules' terms.** Under the framework's glossary, your modules' pages and terms are listed, each term
+  linking to its page.
 - **A drill resume keeps a green only across console, tools, documents or test changes.** `tools/drill.sh --resume` at a newer commit
   runs every part again after any change to Java main sources (or the build, a module's files, configuration); a changed Java test helper
   reruns its module. `DRILL_JOURNAL` may name a journal outside the data folder.

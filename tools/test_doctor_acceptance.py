@@ -928,5 +928,8 @@ def test_a_stores_own_tables_decide_whether_its_part_of_a_shared_lake_is_empty()
     assert doctor.lake_empty("capitalmarket", state, tables, "us-equities.price-history")
     assert doctor.lake_empty("capitalmarket", state, tables, ["us-equities.price-history"])
     assert not doctor.lake_empty("capitalmarket", state, tables), "no own tables named: the whole lake, as before"
+    assert not doctor.lake_empty("capitalmarket", state, tables, "us-equities.price-history,us-equities.quotes"), \
+        "every named own table must have its row: one the server does not list proves nothing"
+    assert not doctor.lake_empty("capitalmarket", state, tables, "price-history"), "a name not in the lake file's form proves nothing"
     filled = [{**tables[0], "error": None, "rows": 9}] + tables[1:]
     assert not doctor.lake_empty("capitalmarket", state, filled, "us-equities.price-history"), "its own table has rows: not empty"

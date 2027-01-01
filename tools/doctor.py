@@ -855,16 +855,19 @@ def feed_only_off(name: str, state: dict | None, settings: dict | None, feeds: l
 def lake_empty(lake: str, state: dict, tables: list | None, own=None) -> bool:
     """The server's proof that the store's part of the lake holds nothing: the store's health line says its folder is missing (LakeStatus
     "no such folder"), or GET /api/v1/admin/lakes/tables (``tables``; None: unreadable) shows no table that exists among the store's own
-    tables (``own``: its ``lake-tables`` setting, a list or comma-separated; unset or naming none of the lake's rows: every table of the lake,
-    each saying "no ... table at"). Another module's tables in the same lake say nothing of this store."""
+    tables (``own``: its ``lake-tables`` setting, a list or comma-separated; each named table must have its row in the answer, else nothing is
+    proven; unset: every table of the lake), each saying "no ... table at". Another module's tables in the same lake say nothing of this store."""
     if "no such folder" in str(state.get("health") or ""):
         return True
     if tables is None:
         return False
     rows = [t for t in tables if isinstance(t, dict) and str(t.get("lake") or "") == lake]
     names = {n.strip() for n in (own if isinstance(own, list) else str(own or "").split(",")) if str(n).strip()}
-    mine = [t for t in rows if str(t.get("name") or "") in names]
-    rows = mine or rows
+    if names:
+        mine = [t for t in rows if str(t.get("name") or "") in names]
+        if {str(t.get("name") or "") for t in mine} != names:     # a named table the server does not list: nothing proven
+            return False
+        rows = mine
     if not rows:            # no row of the lake at all proves nothing
         return False
     for t in rows:

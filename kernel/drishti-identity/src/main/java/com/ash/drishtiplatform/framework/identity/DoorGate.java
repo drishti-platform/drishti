@@ -40,14 +40,17 @@ public interface DoorGate {
      */
     record Closed(String address, boolean prefix, String reason) {
 
-        /** Whether this closes {@code href} (its path: the query and fragment are not part of the judgement; an address that names a query,
-         *  one door of {@code /doors/open}, closes that exact address only). */
+        /** Whether this closes {@code href}: its path (the query and fragment are not part of the judgement), everything under the address
+         *  when {@code prefix}. An address with a query (one door of {@code /doors/open}) closes that one address: the same path and the same
+         *  decoded query parameters, in any order; {@code prefix} is then ignored. The cases: doors/closed-address-vectors.json. */
         public boolean covers(String href) {
             if (href == null) {
                 return false;
             }
             if (address.indexOf('?') >= 0) {
-                return href.split("#", 2)[0].equals(address);
+                String[] a = address.split("\\?", 2);
+                String[] h = href.split("#", 2)[0].split("\\?", 2);
+                return h.length == 2 && a[0].equals(h[0]) && query(a[1]).equals(query(h[1]));
             }
             String path = href.split("[?#]", 2)[0];
             if (prefix) {
@@ -56,6 +59,21 @@ public interface DoorGate {
             }
             return path.equals(address);
         }
+    }
+
+    /** A query's parameters decoded (form encoding: {@code +} is a space), each name with its values in order. */
+    private static java.util.Map<String, List<String>> query(String q) {
+        java.util.Map<String, List<String>> out = new java.util.TreeMap<>();
+        for (String part : q.split("&")) {
+            if (part.isEmpty()) {
+                continue;
+            }
+            String[] kv = part.split("=", 2);
+            String k = java.net.URLDecoder.decode(kv[0], java.nio.charset.StandardCharsets.UTF_8);
+            String v = kv.length > 1 ? java.net.URLDecoder.decode(kv[1], java.nio.charset.StandardCharsets.UTF_8) : "";
+            out.computeIfAbsent(k, x -> new java.util.ArrayList<>()).add(v);
+        }
+        return out;
     }
 
     /** The addresses this gate closes to the person (empty: none). */

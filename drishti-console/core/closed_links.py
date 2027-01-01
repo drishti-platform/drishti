@@ -20,9 +20,18 @@ from __future__ import annotations
 
 import html
 import re
+import urllib.parse
 
 ANCHOR = re.compile(r'<a\b([^>]*?)\shref="([^"]*)"([^>]*)>(.*?)</a>', re.S | re.I)
 CLASS = re.compile(r'\sclass="([^"]*)"', re.I)
+
+
+def _query(q: str) -> dict:
+    """A query's parameters decoded (``+`` a space), each name with its values in order (the server's DoorGate query rule)."""
+    out: dict = {}
+    for k, v in urllib.parse.parse_qsl(q, keep_blank_values=True):
+        out.setdefault(k, []).append(v)
+    return out
 
 
 def covers(closed: dict, href: str) -> bool:
@@ -30,8 +39,13 @@ def covers(closed: dict, href: str) -> bool:
     address = str(closed.get("address") or "")
     if not address:
         return False
-    if "?" in address:                          # one door of /doors/open: that exact address only (the server's DoorGate.Closed.covers)
-        return href.split("#", 1)[0] == address
+    if "?" in address:                          # one door of /doors/open: that address only, its query decoded (DoorGate.Closed.covers); prefix ignored
+        a_path, a_query = address.split("?", 1)
+        h = href.split("#", 1)[0]
+        if "?" not in h:
+            return False
+        h_path, h_query = h.split("?", 1)
+        return a_path == h_path and _query(a_query) == _query(h_query)
     path = re.split(r"[?#]", href, maxsplit=1)[0]
     if closed.get("prefix"):
         bare = address.rstrip("/")

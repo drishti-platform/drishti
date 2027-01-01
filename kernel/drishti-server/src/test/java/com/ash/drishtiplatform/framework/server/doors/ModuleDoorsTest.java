@@ -253,11 +253,47 @@ class ModuleDoorsTest {
         assertThat(latest.state()).isEqualTo("not-for-you");
         assertThat(latest.reason()).contains("may not open greeting");
         assertThat(d.open(ana, "doors_h", "menu", "Latest")).isEmpty();      // no id of a record they may not open, in any address
-        // the same door closed to the person as its exact address: their console draws the menu entry disabled, never a live 403
-        var closed = d.kindClosed(ana);
-        assertThat(closed).extracting(com.ash.drishtiplatform.framework.identity.DoorGate.Closed::address).contains(latest.address());
-        assertThat(closed.get(0).covers(latest.address())).isTrue();
-        assertThat(closed.get(0).covers(ModuleDoors.OPEN + "?module=doors_h&kind=menu&id=Other")).isFalse();
+        // the same door in the person's console answer (GET /api/v1/me/console closed), its exact address and the table's own words
+        var gate = new ModuleDoors.TableGate(provider(d));
+        assertThat(com.ash.drishtiplatform.framework.server.console.ConsoleClosedTest.closedOfAnswer(List.of(gate), ana)).asList()
+                .contains(Map.of("address", latest.address(), "prefix", false, "reason", latest.reason()));
+    }
+
+    @Test
+    void everyNotForYouRowWithAnAddressIsClosedByTheGatesForEachPerson() {
+        ids.addAll(List.of("G-1", "G-2"));
+        ModuleDoors d = doors(mine("doors_h", true), List.of(), "doors_h");                         // its Home not offered
+        when(entitlements.mayOpenKind(any(), org.mockito.ArgumentMatchers.eq("greeting"))).thenReturn(false);   // nor the kind
+        when(entitlements.isAdmin(any())).thenAnswer(i -> ((Principal) i.getArgument(0)).roles().contains("admin"));
+        var gate = new ModuleDoors.TableGate(provider(d));
+        d.doorGates(List.of(gate, p -> List.of(new com.ash.drishtiplatform.framework.identity.DoorGate.Closed("/bi/", true, "needs the bi power"))));
+        for (Principal p : List.of(ana, new Principal("nobody", List.of()), new Principal("root", List.of("admin")))) {
+            var closed = com.ash.drishtiplatform.framework.identity.DoorGate.all(List.of(gate), p);
+            List<ModuleDoors.Row> off = d.of(p).stream().filter(r -> r.state().equals("not-for-you") && r.address() != null).toList();
+            assertThat(off).as("a person with something not theirs").isNotEmpty();
+            for (ModuleDoors.Row r : off) {
+                assertThat(com.ash.drishtiplatform.framework.identity.DoorGate.find(closed, r.address())).as(p.user() + ": " + r.kind() + " " + r.id())
+                        .hasValueSatisfying(c -> assertThat(c.reason()).isEqualTo(r.reason()));
+            }
+        }
+    }
+
+    @Test
+    void theSharedCasesOfAClosedAddressHoldOnTheServer() throws Exception {
+        Path file = Path.of(com.ash.drishtiplatform.lake.tck.TestRoots.repo(), "kernel", "drishti-identity", "src", "test", "resources", "doors",
+                "closed-address-vectors.json");
+        var tree = new com.fasterxml.jackson.databind.ObjectMapper().readTree(file.toFile());
+        for (var v : tree.get("vectors")) {
+            var c = new com.ash.drishtiplatform.framework.identity.DoorGate.Closed(v.get("address").asText(), v.get("prefix").asBoolean(), "x");
+            assertThat(c.covers(v.get("href").asText())).as(v.toString()).isEqualTo(v.get("covers").asBoolean());
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static ObjectProvider<ModuleDoors> provider(ModuleDoors d) {
+        ObjectProvider<ModuleDoors> p = mock(ObjectProvider.class);
+        when(p.getIfAvailable()).thenReturn(d);
+        return p;
     }
 
     @Test

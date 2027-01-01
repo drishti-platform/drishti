@@ -92,6 +92,36 @@ def test_a_distribution_without_the_module_has_no_menu_of_it(backend, monkeypatc
     assert ECONOMIES not in page and '<span class="tbar-menu-l">Views</span>' in page
 
 
+def test_a_module_menu_entry_the_doors_table_closes_is_drawn_disabled_with_its_reason(backend, monkeypatch):
+    """The one rule, through render(): a module's menu entry to a door the person's doors table holds as not-for-you (GET /api/v1/me/console
+    ``closed``, the server's TableGate) is drawn disabled with the table's words, never a live link that answers 403; another door of
+    /doors/open beside it stays a link. The closed address is written with its query in another order and encoding, as the server may."""
+    import copy
+    import hashlib
+    import json
+    app = _console(backend, monkeypatch, ALL_ON, _answer())
+    doc = copy.deepcopy(app.state.editions.answer)
+    ext = next(m for m in doc["modules"] if m["id"] == "external_data")
+    col = ext["console-menus"][0]["columns"][0]
+    col["items"] = [*col["items"], {"id": "trades", "label": "Door trades", "href": "/doors/open?module=external_data&kind=menu&id=Door%20trades"},
+                    {"id": "sets", "label": "Door sets", "href": "/doors/open?module=external_data&kind=menu&id=Door%20sets"}]
+    doc["digest"] = hashlib.sha256(json.dumps(doc, sort_keys=True).encode()).hexdigest()[:16]
+    app.state.editions.follow(doc)
+    before = backend.me_console
+
+    async def closing(ident=None, etag=None):
+        status, person = await before(ident, None)
+        return status, {**person, "closed": [{"address": "/doors/open?id=Door+trades&kind=menu&module=external_data", "prefix": False,
+                                              "reason": "you may not open trade records: an administrator grants the kind on a role"}],
+                        "stamp": "closed-table-gate"}
+
+    monkeypatch.setattr(backend, "me_console", closing)
+    page = _client(app).get("/t").text
+    assert 'data-why="you may not open trade records: an administrator grants the kind on a role"' in page
+    assert 'href="/doors/open?module=external_data&amp;kind=menu&amp;id=Door%20trades"' not in page, "the closed entry is not a live link"
+    assert 'href="/doors/open?module=external_data&amp;kind=menu&amp;id=Door%20sets"' in page, "another door stays a link"
+
+
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']

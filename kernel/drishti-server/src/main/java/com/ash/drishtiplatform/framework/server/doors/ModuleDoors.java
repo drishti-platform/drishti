@@ -163,6 +163,29 @@ public class ModuleDoors {
 
     /** Every door of every module that is on, as {@code p} sees it, then the Homes offered to {@code p} that no module declares. */
     public List<Row> of(Principal p) {
+        List<com.ash.drishtiplatform.framework.identity.DoorGate> others = gates.stream().filter(g -> !(g instanceof TableGate)).toList();
+        return gated(table(p, true, null), com.ash.drishtiplatform.framework.identity.DoorGate.all(others, p));   // the table's own closed rows are in it already
+    }
+
+    /**
+     * The addresses the doors table closes to the person: every not-for-you row of a module active for them that has an address, with the
+     * row's own reason (a record kind their roles do not open, an Admin page, a Home not offered, a word switched off). The one rule: what
+     * the table says is not theirs is what every link to it draws disabled ({@link TableGate}; no data probe is made for it).
+     */
+    public List<com.ash.drishtiplatform.framework.identity.DoorGate.Closed> closedOf(Principal p) {
+        Set<String> active = new LinkedHashSet<>();
+        List<com.ash.drishtiplatform.framework.identity.DoorGate.Closed> out = new ArrayList<>();
+        for (Row r : table(p, false, active)) {
+            if ("not-for-you".equals(r.state()) && r.address() != null && !r.address().isBlank() && active.contains(r.module())) {
+                out.add(new com.ash.drishtiplatform.framework.identity.DoorGate.Closed(r.address(), false, r.reason()));
+            }
+        }
+        return out;
+    }
+
+    /** The table before the gates: each door's row ({@code probe}: whether the module has data is asked; {@code active}: filled with the
+     *  modules active for the person, when given). */
+    private List<Row> table(Principal p, boolean probe, Set<String> activeOut) {
         Map<String, Boolean> mine = new LinkedHashMap<>();         // module -> active for this person
         Object rows = words.mineOf(p).get("mine");
         if (rows instanceof List<?> l) {
@@ -183,7 +206,10 @@ public class ModuleDoors {
         Set<String> moduleHomes = new LinkedHashSet<>();
         for (String mid : on()) {
             Boolean active = mine.get(mid);
-            Probe data = active != null && active ? dataOf(mid) : null;
+            if (active != null && active && activeOut != null) {
+                activeOut.add(mid);
+            }
+            Probe data = probe && active != null && active ? dataOf(mid) : null;
             for (DeclaredDoors.Door d : doors(mid)) {
                 if (d.kind().equals("home") && d.id() != null) {
                     moduleHomes.add(d.id());
@@ -197,7 +223,7 @@ public class ModuleDoors {
                 out.add(new Row(owner, "home", d.name(), d.title(), "/home/" + d.name(), "open", null, null));
             }
         }
-        return gated(out, com.ash.drishtiplatform.framework.identity.DoorGate.all(gates, p));
+        return out;
     }
 
     /** The open doors whose address a gate closes to the person: not-for-you, with the gate's words (a disabled entry, never a live 403). */
@@ -305,42 +331,19 @@ public class ModuleDoors {
                 + " records: an administrator grants the kind on a role", null);
     }
 
-    /**
-     * The open: doors whose record kind the person's roles do not open, as closed addresses (each door's exact address, its query included):
-     * the person's console answer carries them, so a module's menu entry or card to one is drawn disabled with these words, never a live
-     * link that answers 403 ({@link KindGate}).
-     */
-    public List<com.ash.drishtiplatform.framework.identity.DoorGate.Closed> kindClosed(Principal p) {
-        if (entitlements == null || p == null || entitlements.isAdmin(p)) {
-            return List.of();
-        }
-        List<com.ash.drishtiplatform.framework.identity.DoorGate.Closed> out = new ArrayList<>();
-        for (String mid : on()) {
-            for (DeclaredDoors.Door d : doors(mid)) {
-                String address = d.tableAddress();
-                String kind = kindOf(d.record());
-                if (address != null && address.startsWith(OPEN + "?") && kind != null && !entitlements.mayOpenKind(p, kind)) {
-                    out.add(new com.ash.drishtiplatform.framework.identity.DoorGate.Closed(address, false,
-                            "you may not open " + kind + " records: an administrator grants the kind on a role"));
-                }
-            }
-        }
-        return out;
-    }
-
-    /** The door gate of the record kinds: {@link #kindClosed} (the doors table is read lazily, so the gate list of the table holds it too). */
+    /** The doors table as a door gate: {@link #closedOf} (the table is read lazily, so the table's own gate list can hold it). */
     @Component
-    static class KindGate implements com.ash.drishtiplatform.framework.identity.DoorGate {
+    static class TableGate implements com.ash.drishtiplatform.framework.identity.DoorGate {
         private final ObjectProvider<ModuleDoors> doors;
 
-        KindGate(ObjectProvider<ModuleDoors> doors) {
+        TableGate(ObjectProvider<ModuleDoors> doors) {
             this.doors = doors;
         }
 
         @Override
         public List<Closed> closed(Principal p) {
             ModuleDoors d = doors.getIfAvailable();
-            return d == null ? List.of() : d.kindClosed(p);
+            return d == null ? List.of() : d.closedOf(p);
         }
     }
 

@@ -20,24 +20,48 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-#: HTML built outside render(), each a fragment or window that draws no menu and no door
-NO_DOORS = {
-    ("routes/studio_routes.py", "HTMLResponse("): "the Studio preview: one fragment of the author's YAML, no menu",
-    ("routes/embed_signin_routes.py", "TemplateResponse("): "the embedded sign-in window: no menu, no module link",
+#: every site that draws HTML outside render(), by (file, what it draws): the template it renders or the response it builds, and why no
+#: door link in it is drawn live. A fragment a page script inserts is swept by drishti_closed-links.js as it appears; a fragment placed into
+#: a page that render() draws is swept with that page. (Lines as of this commit; a site that goes away fails the stale check.)
+SITES = {
+    ("routes/build_routes.py", "studio/_preview.html"): "line 323: the Build preview fragment, inserted by the page script (closed-links.js sweeps it)",
+    ("routes/build_routes.py", "build/_diff.html"): "line 618: a draft's diff, inserted by the page script; no menu",
+    ("routes/help_routes.py", "help/_examples.html"): "line 393: the Examples body, placed into framed_page(), which render() draws",
+    ("routes/help_routes.py", "help/_developer.html"): "line 427: the Developer page head, placed into framed_page(), which render() draws",
+    ("routes/pack_routes.py", "studio/_preview.html"): "line 309: a pack view's preview fragment, inserted by the page script",
+    ("routes/ship_routes.py", "studio/_preview.html"): "line 220: the Ship preview fragment, inserted by the page script",
+    ("routes/studio_routes.py", "studio/_preview.html"): "line 212: the Studio preview fragment (returned by HTMLResponse), inserted by the page script",
+    ("routes/studio_routes.py", "studio/_summary.html"): "line 267: the Studio Summary tab, inserted by the page script; no menu",
+    ("routes/studio_routes.py", "HTMLResponse("): "line 213: returns the Studio preview fragment above",
+    ("routes/embed_signin_routes.py", "TemplateResponse("): "line 126: the embedded sign-in window: no menu, no module link",
 }
+TEMPLATE = re.compile(r"""get_template\(\s*["']([^"']+)["']\s*\)(\s*\.module\b)?""")
+RESPONSE = re.compile(r"(?<![\w])(HTMLResponse|TemplateResponse)\(")
 
 
-def test_every_page_is_drawn_through_the_one_render_that_closes_doors():
+def _sites() -> set:
     found = set()
     for f in sorted((ROOT / "routes").glob("*.py")) + sorted((ROOT / "core").glob("*.py")):
         rel = f.relative_to(ROOT).as_posix()
         if rel == "routes/common.py":
             continue
         text = f.read_text(encoding="utf-8")
-        for call in ("HTMLResponse(", "TemplateResponse("):
-            if re.search(r"(?<![\w.])" + re.escape(call) + r"|\." + re.escape(call), text):
-                found.add((rel, call))
-    assert found <= set(NO_DOORS), f"HTML drawn outside routes/common.py render(): {sorted(found - set(NO_DOORS))}"
+        for m in TEMPLATE.finditer(text):
+            if not m.group(2):                                   # a macro module (``.module``) draws nothing by itself
+                found.add((rel, m.group(1)))
+        for m in RESPONSE.finditer(text):
+            if not text[max(0, m.start() - 7):m.start()].endswith("import "):
+                found.add((rel, m.group(1) + "("))
+    return found
+
+
+def test_every_page_is_drawn_through_the_one_render_that_closes_doors():
+    found = _sites()
+    assert found <= set(SITES), f"HTML drawn outside routes/common.py render(), not listed with its reason: {sorted(found - set(SITES))}"
+
+
+def test_no_listed_site_is_stale():
+    assert set(SITES) <= _sites(), f"listed sites no longer in the code (remove them): {sorted(set(SITES) - _sites())}"
 
 
 def test_the_menus_are_drawn_only_by_the_base_page_that_render_fills():

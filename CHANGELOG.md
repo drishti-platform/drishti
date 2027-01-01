@@ -17,6 +17,10 @@
 
 ## 2.9.11.i16 (unreleased)
 
+- **A password field's submit passes the secret input check.** The GenUI application check read a page's `on:` only under that
+  spelling, while its YAML reader gives the key as the boolean true; a secret sent from the submitting form's password field is now
+  accepted, and every other source is still refused (RGK-230). A retouched view also keeps a row's key and a panel's move, drag and
+  drop settings.
 - **No DRS-9601 for a module's own tables.** A module keeps its tables under `tables/<module>/` in whatever domain it names them; the
   rule that a table file is in its domain's folder now speaks only of the other layers' files.
 - **A pack connector that is off lists its kinds.** Admin -> Connectors and the connector list give the kinds its template names instead

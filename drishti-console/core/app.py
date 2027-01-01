@@ -175,9 +175,12 @@ async def _module_asset_refused(request, rel: str) -> str | None:
     lens = None
     auth = request.app.state.auth
     who = await auth.current(request.cookies.get(auth.cookie), request.app.state.backend)
-    if who is not None:
-        modules.use_person((await request.app.state.packs.decisions(request.app.state.backend, who)).get("modules"))
-    return modules.asset_refusal(rel, lens)
+    answer = None if who is None else (await request.app.state.packs.decisions(request.app.state.backend, who)).get("modules")
+    token = modules.use_person(answer)           # bound for this check only: nothing after it reads the person through this file's request
+    try:
+        return modules.asset_refusal(rel, lens)
+    finally:
+        modules.reset_person(token)
 
 
 class AuthGate(BaseHTTPMiddleware):

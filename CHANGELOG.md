@@ -17,6 +17,8 @@
 
 ## 2.9.11.i16 (unreleased)
 
+- **Console: a person's answer is bound only for the check that reads it.** The check whether a domain module's static file is served to the
+  person binds their module answer for that check alone and resets it after, so nothing that runs later in the same context reads it.
 - **A connector that is off by its settings no longer degrades its module.** A connector shipped off (such as the news module's live
   lookup) or switched off by an administrator is a choice, not a fault: its module and the packs that use it stay UP, and the Home's
   "Engines and modules" line counts them up. Admin -> Health still shows the connector itself as off; a connector that should run and is

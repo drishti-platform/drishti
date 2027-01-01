@@ -217,6 +217,7 @@ help-sections:
 # Pages the menus do not list because they open from another page (the guard, tests/test_sitemap.py, holds each to a page of a menu):
 # the address and where it is reached from.
 in-context:
+  /lookup: "a not-held record's Look up live button, and the command LOOKUP <id> <GO>"
   /playgrounds: "the PLAY command with no measure, or a measure no module has (the playgrounds the person may open)"
   /doors/open: "a module's door (a Home card, a link of the module's doors): goes where the door opens now, or says in the shell why it is not the person's"
   /modules: "the module switcher in the top bar and Home's setup card (the modules the person may use)"

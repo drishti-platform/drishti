@@ -69,6 +69,7 @@ class ModuleDoorsTest {
 
     private final Principal ana = new Principal("ana", List.of("analyst"));
     private final List<String> ids = new ArrayList<>();
+    private final Map<String, String> plugins = new java.util.HashMap<>();   // a module's own plugin.yaml (default PLUGIN)
     /** The search's failure for the next listing (a source that timed out), or null. */
     private String searchFails;
     /** The store's answer for a kind the search does not hold: its rows' key values (null: the store has no such dataset). */
@@ -86,7 +87,7 @@ class ModuleDoorsTest {
         List<ModuleNode.Entry> entries = new ArrayList<>();
         for (String id : modules) {
             Path work = tmp.resolve("w-" + id);
-            Path dmod = new TestModule(id).file("console/plugin.yaml", PLUGIN)
+            Path dmod = new TestModule(id).file("console/plugin.yaml", plugins.getOrDefault(id, PLUGIN))
                     .manifestLines("landing: \"home:" + id + "\"\nhome: {home: " + id + ", file: homes/" + id + ".home.yaml}\n")
                     .file("homes/" + id + ".home.yaml", "home: " + id + "\n").pack(work);
             Path dir = work.resolve("unpacked");
@@ -298,6 +299,36 @@ class ModuleDoorsTest {
                 }
             }
         }
+    }
+
+    @Test
+    void aModuleThePersonDoesNotHaveClosesOnlyItsOwnAddresses() {
+        plugins.put("doors_x", """
+                format: 2
+                routes:
+                  - {id: board, path: /board, page: b.html}
+                  - {id: list, path: /list, page: l.html}
+                menus:
+                  - {menu: m, label: Pivot, href: /pivot}
+                  - {menu: m, label: Scopes, href: /admin/scopes}
+                  - {menu: m, label: Board, route: board}
+                  - {menu: m, label: List, route: list}
+                """);
+        plugins.put("doors_y", """
+                format: 2
+                menus:
+                  - {menu: m, label: Their board, href: "/m/doors_x/board?tab=a"}
+                """);
+        ModuleDoors d = doors(Map.of("mine", List.of(Map.of("id", "doors_y", "active", true))), List.of(home("doors_y")), "doors_x", "doors_y");
+        var closed = d.closedOf(ana);
+        java.util.function.Function<String, Boolean> shut = a -> com.ash.drishtiplatform.framework.identity.DoorGate.find(closed, a).isPresent();
+        assertThat(shut.apply("/m/doors_x/list")).as("its own route").isTrue();
+        assertThat(shut.apply("/home/doors_x")).as("its own Home").isTrue();
+        assertThat(shut.apply("/pivot")).as("a kernel page it links to").isFalse();
+        assertThat(shut.apply("/admin/scopes")).as("a kernel Admin page it links to").isFalse();
+        assertThat(shut.apply("/m/doors_x/board?tab=a")).as("another module's open door onto the same path").isFalse();
+        assertThat(d.of(ana).stream().filter(r -> r.module().equals("doors_x") && r.address() != null).map(ModuleDoors.Row::state))
+                .as("every door of the module is not theirs in the table").containsOnly("not-for-you");
     }
 
     @Test

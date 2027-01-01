@@ -30,6 +30,13 @@
   `drishti.py doctor --lookup-probe` calls it; `data:lookup` and the kind open to the caller still needed). `POST /api/v1/desktop/estimates`
   and `/grants` are never open to a token (a console session only). Every new route of the jobs, desktop, GenUI reads, runs, confirmations and
   uploads and the live lookup names the test that shows it keeps a hidden record hidden, or why it tells none.
+- **Doors: three tightenings of the one rule.** An address under a module's own prefix (`/m/<id>`, `/doors/open?module=<id>&`) is
+  closed to a person without the module even when another module of theirs links to it: only that module can own such an address
+  (before, the other module's link reopened it). A `cmd:` entry whose command (its first two words when they are one command, as `PLAY VAR` in `PLAY VAR BANK`, else its first word) is a module's own is that module's door, with
+  arguments or without, and is drawn closed as the command line refuses it. A door that names one record (a route with its id given,
+  no `open:`) is closed to a person whose roles do not open the record's kind, as an `open:` door already was.
+  The console's closed-links sweep now also draws disabled a single-quoted `href`, a `data-href` (dropped), a button's `formaction`
+  (disabled) and a form's `action` (made inert); templates never navigate from an inline event attribute.
 - **No DRS-9601 for a module's own tables.** A module keeps its tables under `tables/<module>/` in whatever domain it names them; the
   rule that a table file is in its domain's folder now speaks only of the other layers' files.
 - **A pack connector that is off lists its kinds.** Admin -> Connectors and the connector list give the kinds its template names instead

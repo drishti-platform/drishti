@@ -42,6 +42,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -70,6 +71,8 @@ class ModuleDoorsTest {
     private final Principal ana = new Principal("ana", List.of("analyst"));
     private final List<String> ids = new ArrayList<>();
     private final Map<String, String> plugins = new java.util.HashMap<>();   // a module's own plugin.yaml (default PLUGIN)
+    private final Map<String, String> functions = new java.util.HashMap<>(); // a module's own functions (default [{word: HELLO}])
+    private final Map<String, String> landings = new java.util.HashMap<>();  // a module's own landing (default home:<id>)
     /** The search's failure for the next listing (a source that timed out), or null. */
     private String searchFails;
     /** The store's answer for a kind the search does not hold: its rows' key values (null: the store has no such dataset). */
@@ -87,8 +90,8 @@ class ModuleDoorsTest {
         List<ModuleNode.Entry> entries = new ArrayList<>();
         for (String id : modules) {
             Path work = tmp.resolve("w-" + id);
-            Path dmod = new TestModule(id).file("console/plugin.yaml", plugins.getOrDefault(id, PLUGIN))
-                    .manifestLines("landing: \"home:" + id + "\"\nhome: {home: " + id + ", file: homes/" + id + ".home.yaml}\n")
+            Path dmod = new TestModule(id).functions(functions.getOrDefault(id, "[{word: HELLO}]")).file("console/plugin.yaml", plugins.getOrDefault(id, PLUGIN))
+                    .manifestLines("landing: \"" + landings.getOrDefault(id, "home:" + id) + "\"\nhome: {home: " + id + ", file: homes/" + id + ".home.yaml}\n")
                     .file("homes/" + id + ".home.yaml", "home: " + id + "\n").pack(work);
             Path dir = work.resolve("unpacked");
             Dmod.unpack(dmod, dir);
@@ -326,9 +329,89 @@ class ModuleDoorsTest {
         assertThat(shut.apply("/home/doors_x")).as("its own Home").isTrue();
         assertThat(shut.apply("/pivot")).as("a kernel page it links to").isFalse();
         assertThat(shut.apply("/admin/scopes")).as("a kernel Admin page it links to").isFalse();
-        assertThat(shut.apply("/m/doors_x/board?tab=a")).as("another module's open door onto the same path").isFalse();
+        assertThat(shut.apply("/m/doors_x/board?tab=a")).as("its own prefix: another module's door onto it never reopens it").isTrue();
         assertThat(d.of(ana).stream().filter(r -> r.module().equals("doors_x") && r.address() != null).map(ModuleDoors.Row::state))
                 .as("every door of the module is not theirs in the table").containsOnly("not-for-you");
+    }
+
+    @Test
+    void aTwoWordCommandWithArgumentsOfAModuleThePersonLacksIsClosed() {
+        functions.put("doors_x", "[{word: PLAY VAR}]");
+        plugins.put("doors_x", """
+                format: 2
+                routes:
+                  - {id: pv, path: "/pv/{id}", sutra: testing/greeting, function: PLAY VAR}
+                menus:
+                  - {menu: m, label: Play it, cmd: "PLAY VAR BANK"}
+                  - {menu: m, label: Other, cmd: "PLAY BANK"}
+                """);
+        ModuleDoors d = doors(Map.of("mine", List.of(Map.of("id", "doors_y", "active", true))), List.of(home("doors_y")), "doors_x", "doors_y");
+        var closed = d.closedOf(ana);
+        java.util.function.Function<String, Boolean> shut = a -> com.ash.drishtiplatform.framework.identity.DoorGate.find(closed, a).isPresent();
+        assertThat(shut.apply(com.ash.drishtiplatform.framework.module.runtime.DeclaredDoors.go("PLAY VAR BANK"))).as("its two words with an argument").isTrue();
+        assertThat(shut.apply(com.ash.drishtiplatform.framework.module.runtime.DeclaredDoors.go("PLAY BANK"))).as("another command").isFalse();
+    }
+
+    @Test
+    void aCommandEntryWithArgumentsOfAModuleThePersonLacksIsClosedAndOneToAnotherWordStaysOpen() {
+        functions.put("doors_x", "[{word: XRAY}]");
+        plugins.put("doors_x", """
+                format: 2
+                routes:
+                  - {id: xr, path: "/xr/{id}", sutra: testing/greeting, function: XRAY}
+                menus:
+                  - {menu: m, label: Scan, cmd: "XRAY DESK-1"}
+                  - {menu: m, label: Pivot it, cmd: "PIVOT DESK-1"}
+                """);
+        ModuleDoors d = doors(Map.of("mine", List.of(Map.of("id", "doors_y", "active", true))), List.of(home("doors_y")), "doors_x", "doors_y");
+        var closed = d.closedOf(ana);
+        java.util.function.Function<String, Boolean> shut = a -> com.ash.drishtiplatform.framework.identity.DoorGate.find(closed, a).isPresent();
+        assertThat(shut.apply(com.ash.drishtiplatform.framework.module.runtime.DeclaredDoors.go("XRAY"))).as("its word").isTrue();
+        assertThat(shut.apply(com.ash.drishtiplatform.framework.module.runtime.DeclaredDoors.go("XRAY DESK-1"))).as("its word with an argument").isTrue();
+        assertThat(shut.apply(com.ash.drishtiplatform.framework.module.runtime.DeclaredDoors.go("PIVOT DESK-1"))).as("a word not its own").isFalse();
+    }
+
+    @Test
+    void theFirstWordOfAGoLinkIsReadAsTheCommandLineReadsIt() {
+        assertThat(ModuleDoors.goWord("/go?q=xray%20DESK-1%20%3CGO%3E")).isEqualTo("XRAY");
+        assertThat(ModuleDoors.goWord("/go?q=XRAY%20%3CGO%3E")).isEqualTo("XRAY");
+        assertThat(ModuleDoors.goWord("/go?q=XRAY+DESK")).isEqualTo("XRAY");
+        assertThat(ModuleDoors.goWord("/go?q=%3CGO%3E")).isNull();
+        assertThat(ModuleDoors.goWord("/m/doors_x/go?q=XRAY")).isNull();
+        assertThat(ModuleDoors.goWord("/go?q=%zz")).isNull();
+        // a command of two words is read whole when it is one, as the command line reads it; else the first word
+        assertThat(ModuleDoors.goWord("/go?q=PLAY%20VAR%20BANK%20%3CGO%3E", Set.of("PLAY VAR", "PLAY"))).isEqualTo("PLAY VAR");
+        assertThat(ModuleDoors.goWord("/go?q=play+var", Set.of("PLAY VAR"))).isEqualTo("PLAY VAR");
+        assertThat(ModuleDoors.goWord("/go?q=PLAY%20BANK", Set.of("PLAY VAR", "PLAY"))).isEqualTo("PLAY");
+        assertThat(ModuleDoors.goWord("/go?q=PLAY", Set.of("PLAY VAR"))).isEqualTo("PLAY");
+        assertThat(ModuleDoors.goWord("/home/x", Set.of("PLAY VAR"))).isNull();
+    }
+
+    /** A door naming one record (a literal id, no {@code open:}) has the record kind's right, as an {@code open:} door does. */
+    @Test
+    void aDoorNamingOneRecordIsClosedToAPersonWhoLacksItsKindAndOpenToOneWhoHasIt() {
+        ids.addAll(List.of("G-1", "G-2"));
+        plugins.put("doors_h", PLUGIN.replace("menus:\n", "menus:\n  - {menu: m, label: Sample, route: rec, params: {id: G-1}, sample: true}\n"));
+        ModuleDoors d = doors(mine("doors_h", true), List.of(home("doors_h")), "doors_h");
+        ModuleDoors.Row sample = byId(d.of(ana)).get("menu:Sample");
+        assertThat(sample.state()).as("has the kind").isEqualTo("open");
+        assertThat(sample.address()).endsWith("/rec/G-1");
+        when(entitlements.mayOpenKind(any(), org.mockito.ArgumentMatchers.eq("greeting"))).thenReturn(false);
+        sample = byId(d.of(ana)).get("menu:Sample");
+        assertThat(sample.state()).as("lacks the kind").isEqualTo("not-for-you");
+        assertThat(sample.reason()).contains("may not open greeting");
+        assertThat(com.ash.drishtiplatform.framework.identity.DoorGate.find(d.closedOf(ana), sample.address())).isPresent();
+    }
+
+    /** A sutra: landing of a module the person lacks is not the module's own address: the kind's right governs /view/<kind>, not the doors table. */
+    @Test
+    void aSutraLandingOfAModuleThePersonLacksStaysGovernedByTheKindRight() {
+        landings.put("doors_s", "sutra:greeting");
+        ModuleDoors d = doors(Map.of("mine", List.of(Map.of("id", "doors_y", "active", true))), List.of(home("doors_y")), "doors_s", "doors_y");
+        ModuleDoors.Row landing = byId(d.of(ana)).get("landing:sutra:greeting");
+        assertThat(landing.address()).isEqualTo("/view/greeting");
+        assertThat(landing.state()).isEqualTo("not-for-you");
+        assertThat(com.ash.drishtiplatform.framework.identity.DoorGate.find(d.closedOf(ana), "/view/greeting")).as("not closed by the module").isEmpty();
     }
 
     @Test

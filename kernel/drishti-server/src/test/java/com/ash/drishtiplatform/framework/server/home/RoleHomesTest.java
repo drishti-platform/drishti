@@ -261,6 +261,30 @@ class RoleHomesTest {
     }
 
     @Test
+    void aMnemonicThatOnlyWaitsForDataStaysForAPersonWhoHasItsModuleAndNoOneElse() {
+        var registry = org.mockito.Mockito.mock(com.ash.drishtiplatform.framework.registry.AccessRegistry.class);
+        org.mockito.Mockito.when(registry.moduleOfFunction(org.mockito.ArgumentMatchers.anyString())).thenAnswer(a -> switch (a.<String>getArgument(0)) {
+            case "FIG" -> java.util.Optional.of("figures");
+            default -> java.util.Optional.empty();
+        });
+        org.mockito.Mockito.when(registry.dataGateReason(org.mockito.ArgumentMatchers.anyString()))
+                .thenAnswer(a -> "FIG".equals(a.getArgument(0)) ? java.util.Optional.of("bind the figures") : java.util.Optional.empty());
+        org.mockito.Mockito.when(registry.functionAllowed(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyString()))
+                .thenAnswer(a -> !"FIG".equals(a.getArgument(1)));                                                      // waiting for data: refused
+        org.mockito.Mockito.when(registry.moduleAllowed(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq("figures")))
+                .thenAnswer(a -> "with".equals(a.<com.ash.drishtiplatform.framework.registry.Subject>getArgument(0).user()));
+        var rule = HomeTables.launchable(registry,
+                p -> new com.ash.drishtiplatform.framework.registry.Subject(p.user(), Set.of(), Set.copyOf(p.roles()), false), () -> null);
+        HomeTables t = tables(new FakeVar(), new HomeStore(data, 30)).launching(rule);
+        HomeDefinition d = fixtureCatalogue().find("desk-lead").orElseThrow();
+
+        assertEquals(List.of("FIG FIRM", "FIG DESK", "FIGLIM", "FIG HIST", "LOADS", "HEALTH"),
+                t.rows("home_mnemonics", new Principal("with", List.of("desk-lead")), d).orElseThrow().stream().map(r -> r.get("MNEMONIC")).toList());
+        assertEquals(List.of("FIGLIM", "LOADS", "HEALTH"),
+                t.rows("home_mnemonics", new Principal("without", List.of("desk-lead")), d).orElseThrow().stream().map(r -> r.get("MNEMONIC")).toList());
+    }
+
+    @Test
     void theRiskManagersTablesAnswerFromTheEngineAndStaySilentWhenItIsOff() {
         HomeStore store = new HomeStore(data, 30);
         FakeVar var = new FakeVar();

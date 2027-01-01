@@ -770,11 +770,15 @@ public final class ConnectorManager {
         m.put("name", name);
         m.put("origin", origin(name));
         m.put("plugin", plugin);
-        m.put("kinds", kinds.isEmpty() ? List.copyOf(bindings.kindsOf(name)) : kinds);       // the kinds bound to it (config/bindings.yaml)
-        m.put("description", d == null ? "" : d.description());
-        var status = registry.connectorStatuses().get(name);
         // the resolved value (QA4-04: "${DRISHTI_LAKE_ENABLED:true}" with the variable false was listed as on while DISABLED)
         boolean enabled = d != null ? shownEnabled(d) : live.map(SourcesProperties.ConnectorSettings::enabled).orElse(startup.map(SourcesProperties.ConnectorSettings::enabled).orElse(true));
+        List<String> listed = kinds.isEmpty() ? List.copyOf(bindings.kindsOf(name)) : kinds;       // the kinds bound to it (config/bindings.yaml)
+        if (listed.isEmpty() && !enabled) {                 // one that is off is routed nothing and so bound nothing: its template says what it carries
+            listed = t.map(x -> ConnectorFiles.kindNames(x.definition().get("kinds"))).orElse(listed);
+        }
+        m.put("kinds", listed);
+        m.put("description", d == null ? "" : d.description());
+        var status = registry.connectorStatuses().get(name);
         m.put("enabled", enabled);
         m.put("state", status == null ? (fileProblems.containsKey(name) ? "NOT_LOADED" : enabled ? "NOT_LOADED" : "DISABLED") : status.state());
         com.ash.drishtiplatform.api.engine.Health health = null;

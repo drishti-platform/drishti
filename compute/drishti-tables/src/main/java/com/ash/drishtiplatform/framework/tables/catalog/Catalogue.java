@@ -66,6 +66,8 @@ public final class Catalogue {
     private final Map<String, Entry> tables = new LinkedHashMap<>();
     private final Map<String, Entry> models = new LinkedHashMap<>();
     private final List<Problem> problems = new ArrayList<>();
+    /** The labels of files a module brings: their folder is the module's, not a domain ({@link #load(Map, ItemStore, java.util.function.Predicate, Set)}). */
+    private final Set<String> moduleFiles = new HashSet<>();
     /** The names two definitions claimed (key: kind + name): refused, so neither is read and every reference to the name fails. */
     private final Map<String, List<String>> refusedTwice = new LinkedHashMap<>();
     /** Whose catalogue this is: {@link TableScope#SHARED} for the shared one, the viewer's personal scope for {@link #forViewer}. */
@@ -87,6 +89,7 @@ public final class Catalogue {
         }
         Catalogue c = new Catalogue();
         c.scope = viewer;
+        c.moduleFiles.addAll(moduleFiles);
         c.tables.putAll(tables);
         c.models.putAll(models);
         c.problems.addAll(problems);
@@ -265,7 +268,17 @@ public final class Catalogue {
      * found (its {@code tables} kind: the site's, the modules' that are on, the kernel's), in label order. A name is unique across them already.
      */
     public static Catalogue load(Map<String, Path> files, ItemStore store, java.util.function.Predicate<String> domainOn) throws IOException {
+        return load(files, store, domainOn, Set.of());
+    }
+
+    /**
+     * As {@link #load(Map, ItemStore, java.util.function.Predicate)}, saying which labels are a module's own files. A module keeps its tables
+     * under {@code tables/<module>/}, whatever domain they are named in, so the rule that a file is in its domain's folder is not asked of them.
+     */
+    public static Catalogue load(Map<String, Path> files, ItemStore store, java.util.function.Predicate<String> domainOn, Set<String> fromModules)
+            throws IOException {
         Catalogue c = new Catalogue();
+        c.moduleFiles.addAll(fromModules);
         for (Map.Entry<String, Path> e : new java.util.TreeMap<>(files).entrySet()) {
             Path f = e.getValue();
             String file = f.getFileName().toString();
@@ -434,7 +447,8 @@ public final class Catalogue {
         for (Entry e : entries()) {
             out.addAll(e.readProblems());
             if (e.table() != null) {
-                String folder = e.source().contains("/") && !e.source().startsWith("item:") ? e.source().substring(0, e.source().indexOf('/')) : null;
+                String folder = e.source().contains("/") && !e.source().startsWith("item:") && !moduleFiles.contains(e.source())
+                        ? e.source().substring(0, e.source().indexOf('/')) : null;
                 TableDef eff = effective(e.table(), new java.util.HashSet<>());
                 tc.check(eff, folder).forEach(p -> out.add(p.in(e.source())));
                 String kind = TableName.isPersonal(eff.name()) ? null : rootKind(eff);

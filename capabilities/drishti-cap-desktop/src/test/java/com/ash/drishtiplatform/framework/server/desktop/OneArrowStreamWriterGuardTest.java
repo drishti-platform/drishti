@@ -35,12 +35,8 @@ class OneArrowStreamWriterGuardTest {
 
     @Test
     void onlyTheOneStreamWriterBuildsAnArrowStreamWriter() throws IOException {
-        Path root = Path.of("").toAbsolutePath();
-        while (root != null && !Files.isDirectory(root.resolve("capabilities"))) {
-            root = root.getParent();
-        }
-        assertThat(root).as("the repository root").isNotNull();
-        Path repo = root;
+        Path repo = Path.of(System.getProperty("lake.repo.root"));   // the repository, absolute (the parent pom's surefire settings)
+        assertThat(repo.resolve("capabilities")).as("the repository root").isDirectory();
         List<String> found;
         try (Stream<Path> files = Stream.of("compute", "capabilities", "kernel").flatMap(d -> walk(repo.resolve(d)))) {
             found = files.filter(f -> f.toString().endsWith(".java") && f.toString().contains("/src/main/")).filter(f -> {

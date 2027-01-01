@@ -81,7 +81,6 @@ compute:
 **In the UI.** Admin → Compute lists the pools. Open the **Functions** table under them.
 
 ![Admin, Compute: the pools and the Functions table](img/python-functions/01-functions-table.jpg)
-*(screenshot filled in the heavy run: `python3 tools/docs/screenshots.py --guide pyfunctions`)*
 
 **You should see** a row `compute-demo/path-sum@1` with the state **on**, its pool, its calls (0 so far) and no error. With compute off the same row says **off** and why: *compute is off*.
 
@@ -196,7 +195,6 @@ python3 tools/drishti.py sutra lint <your pack folder>
 ```
 
 ![A panel whose value is computed by a pack function](img/python-functions/02-call-panel.jpg)
-*(screenshot filled in the heavy run)*
 
 **You should see** `-75` in the panel (100 − 250 + 75), and, back in Admin → Compute → Functions, the row's **Calls** count go up and its **p95** show a figure in milliseconds. The call
 ran as you: it is audited as `function-call` with the reference, the outcome and the milliseconds, never the values.
@@ -230,7 +228,6 @@ Two rules run on every Python function, per reference and per node, in memory:
 (`requires:`) after you install a missing library yourself.
 
 ![Admin, Compute: Check packages again above the Functions table, where Switch on again appears on a switched-off row](img/python-functions/03-check-packages.jpg)
-*(screenshot filled in the heavy run)*
 
 **On the command line** (administrators; both are audited with the reason):
 

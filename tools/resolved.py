@@ -260,6 +260,16 @@ def _stamp(paths: list[Path]) -> tuple:
     return tuple(out)
 
 
+def _module_folders(args: tuple) -> list[Path]:
+    """The modules folders this process's own settings name (``DRISHTI_MODULES_HOME``, the settings file's ``drishti.modules.home``), beside
+    this install's: their modules are part of the answer, so of the cache key. None for a root or a site asked by name."""
+    if args and args[0] != "--connectors":
+        return []
+    named = f'{os.environ.get("DRISHTI_MODULES_HOME") or ""},{javacmd.settings()[1].get("drishti.modules.home") or ""}'
+    home = javacmd.find_home()[0]
+    return list(dict.fromkeys(home / x.strip() for x in named.split(",") if x.strip()))     # an absolute name stays itself
+
+
 def _inputs(args: tuple) -> list[Path]:
     """The folders and files the answer depends on: the packs and modules folders (each module's manifest), the switch files, the
     connectors folder and its files, the jar."""
@@ -268,6 +278,7 @@ def _inputs(args: tuple) -> list[Path]:
     roots = []
     for r in named + [home]:                                  # a checkout or site named, and this install, each with its layers
         roots += [r, r / "config" / "packs", r / "modules", r / "config" / "modules", r / "config" / "connectors", r / "config" / "acceptance"]
+    roots += _module_folders(args)
     out: list[Path] = []
     for b in dict.fromkeys(roots):
         out.append(b)
@@ -360,7 +371,8 @@ def _stat(f: Path) -> tuple:
 def _fingerprints(args: tuple) -> list[str]:
     """The modules' fingerprint of every modules folder the answer reads: a checkout named (source mode) and this install's."""
     named = [Path(a) for a in args[1::2] if a and not a.startswith("--")]
-    return [modules_fingerprint(r / "modules") for r in dict.fromkeys(named + [javacmd.find_home()[0]])]
+    folders = [r / "modules" for r in dict.fromkeys(named + [javacmd.find_home()[0]])] + _module_folders(args)
+    return [modules_fingerprint(f) for f in dict.fromkeys(folders)]
 
 
 def _cache_dir() -> Path:

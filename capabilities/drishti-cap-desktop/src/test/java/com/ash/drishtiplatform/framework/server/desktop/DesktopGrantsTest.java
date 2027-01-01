@@ -489,7 +489,7 @@ class DesktopGrantsTest {
         assertThat(read(b, "N").get(9)).isEqualTo(9L);
         assertThat(read(b, "FLAG").get(0)).isEqualTo(true);
         assertThat(read(b, "VEC").get(3).toString()).isEqualTo("[3.0,3.25,3.5,3.75]");
-        java.nio.file.Path out = java.nio.file.Path.of("target", "desktop-grant.arrows");
+        java.nio.file.Path out = java.nio.file.Path.of(System.getProperty("lake.module.root"), "target", "desktop-grant.arrows");
         java.nio.file.Files.createDirectories(out.getParent());
         java.nio.file.Files.write(out, b);                                     // read by pyarrow and Arrow JS in ArrowReadersTest
     }

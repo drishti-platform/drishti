@@ -155,9 +155,9 @@ class JobsWiringTest {
 
     @Test
     void aLongJobIdIsKeptInTheLedgerAsItsHeadAndAHash() {
-        String id = "banking/" + "x".repeat(100);
+        String id = "shop/" + "x".repeat(100);
         String name = JobsAdminController.switchName(id);
-        assertThat(name).hasSize(JobsAdminController.MAX_NAME).startsWith("banking/xxx").contains("~");
+        assertThat(name).hasSize(JobsAdminController.MAX_NAME).startsWith("shop/xxx").contains("~");
         assertThat(JobsAdminController.switchName("host/purge")).isEqualTo("host/purge");
         assertThat(JobsAdminController.switchName(id + "y")).isNotEqualTo(name);
     }

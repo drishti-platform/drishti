@@ -56,8 +56,8 @@ class GenUiPromoteTest {
     private final AtomicLong now = new AtomicLong(1_800_000_000_000L);
     private final List<String> layerWords = new ArrayList<>(List.of("sutra"));
     private final AtomicBoolean sandboxUp = new AtomicBoolean(false);
-    private final Map<String, Map<String, String>> installedPins = new TreeMap<>(Map.of("limits.propose", Map.of("module", "banking", "contract", "c2"),
-            "limits.approve", Map.of("module", "banking", "contract", "c1")));
+    private final Map<String, Map<String, String>> installedPins = new TreeMap<>(Map.of("limits.propose", Map.of("module", "shop", "contract", "c2"),
+            "limits.approve", Map.of("module", "shop", "contract", "c1")));
     private final List<GenUiPromoted.Shipped> shipped = new ArrayList<>();
     private final AtomicLong snapshot = new AtomicLong(1);
     private final Set<String> modulesOpen = new java.util.HashSet<>(Set.of("acme", "other"));
@@ -317,11 +317,11 @@ class GenUiPromoteTest {
         GenUiApps.Version v = approved(n);
         install("acme", n, promotion().export(BEN, n, v.hash()));
         GenUiPromoted p = promoted();
-        installedPins.put("limits.propose", Map.of("module", "banking", "contract", "c2-changed"));
+        installedPins.put("limits.propose", Map.of("module", "shop", "contract", "c2-changed"));
         assertThat(p.now().refused()).singleElement().satisfies(r -> assertThat(r.reasons()).anyMatch(s -> s.contains("limits.propose changed since the review")));
         installedPins.remove("limits.propose");
         assertThat(p.now().refused()).singleElement().satisfies(r -> assertThat(r.reasons()).anyMatch(s -> s.contains("limits.propose is not installed here")));
-        installedPins.put("limits.propose", Map.of("module", "banking", "contract", "c2"));
+        installedPins.put("limits.propose", Map.of("module", "shop", "contract", "c2"));
         assertThat(p.app(n)).as("judged at every call: the same contract again, served again").isPresent();
     }
 
@@ -361,10 +361,10 @@ class GenUiPromoteTest {
         assertThat(p.now().refused()).isEmpty();
         assertThat(p.app(n).orElseThrow().toMap()).containsEntry("source", "module core");
         assertThat(p.open(REX, n)).isPresent();
-        installedPins.put("limits.propose", Map.of("module", "banking", "contract", "c2-changed"));
+        installedPins.put("limits.propose", Map.of("module", "shop", "contract", "c2-changed"));
         assertThat(p.now().refused()).as("a stale lock").singleElement()
                 .satisfies(r -> assertThat(r.reasons()).anyMatch(x -> x.contains("limits.propose changed since the review")));
-        installedPins.put("limits.propose", Map.of("module", "banking", "contract", "c2"));
+        installedPins.put("limits.propose", Map.of("module", "shop", "contract", "c2"));
         install("acme", n, folder);
         GenUiPromoted.State both = promoted().now();
         assertThat(both.apps()).as("a module shipping the core's name: both refused").doesNotContainKey(n);

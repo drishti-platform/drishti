@@ -175,11 +175,12 @@ public class ModuleDoors {
      *     offered, a word switched off); within the module, not-for-you wins (a landing onto a Home not offered is closed with it).</li>
      * <li>A module on for the site but not granted to them, or switched off by them: its doors at the module's OWN addresses only
      *     ({@code /doors/open?module=<id>&...}, {@code /m/<id>/...}, and the addresses of its own Homes, lenses, words and
-     *     {@code /admin/<id>} pages). An {@code href:} to a kernel page, or a {@code cmd:} go-link to a word that is not its own, is not the
-     *     module's to close: the kernel's own links to that page stay open.</li>
+     *     {@code /admin/<id>} pages, and a {@code cmd:} go-link whose first word is its own, arguments or not). An {@code href:} to a kernel
+     *     page, or a {@code cmd:} go-link to a word that is not its own, is not the module's to close: the kernel's own links to that page stay
+     *     open.</li>
      * <li>An address a row of ANOTHER module leaves reachable to them (open, no-data or unknown; matched as the console matches,
      *     {@link com.ash.drishtiplatform.framework.identity.DoorGate.Closed#covers}) stays open: two modules naming one address, the one that
-     *     is theirs wins.</li>
+     *     is theirs wins. Not under the module's own prefix ({@code /m/<id>}, {@code /doors/open?module=<id>&}): only it can own those.</li>
      * </ul>
      */
     public List<com.ash.drishtiplatform.framework.identity.DoorGate.Closed> closedOf(Principal p) {
@@ -187,7 +188,11 @@ public class ModuleDoors {
         List<Row> rows = table(p, false, active);
         List<Row> reachable = rows.stream().filter(r -> !"not-for-you".equals(r.state()) && !"missing".equals(r.state()) && r.address() != null).toList();
         Map<String, Set<String>> ownOf = new LinkedHashMap<>();         // module -> the addresses of its own Homes, lenses, words, Admin pages
+        Map<String, Set<String>> wordsOf = new LinkedHashMap<>();       // module -> its own words (a go-link whose first word is one is its own)
         for (Row r : rows) {
+            if (r.kind().equals("word") && r.id() != null) {
+                wordsOf.computeIfAbsent(r.module(), m -> new LinkedHashSet<>()).add(r.id().toUpperCase(java.util.Locale.ROOT));
+            }
             boolean own = switch (r.kind()) {
                 case "home", "lens", "word" -> true;
                 case "admin" -> ("/admin/" + r.id()).equals(r.address());
@@ -197,17 +202,21 @@ public class ModuleDoors {
                 ownOf.computeIfAbsent(r.module(), m -> new LinkedHashSet<>()).add(r.address());
             }
         }
+        Set<String> allWords = new LinkedHashSet<>();                  // every module's words: a go-link's command is read against them all
+        wordsOf.values().forEach(allWords::addAll);
         Set<String> seen = new LinkedHashSet<>();
         List<com.ash.drishtiplatform.framework.identity.DoorGate.Closed> out = new ArrayList<>();
         for (Row r : rows) {
             if (!"not-for-you".equals(r.state()) || r.address() == null || r.address().isBlank() || seen.contains(r.address())) {
                 continue;
             }
-            if (!active.contains(r.module()) && !ownAddress(r.module(), r.address(), ownOf.getOrDefault(r.module(), Set.of()))) {
+            if (!active.contains(r.module()) && !ownAddress(r.module(), r.address(), ownOf.getOrDefault(r.module(), Set.of()),
+                    wordsOf.getOrDefault(r.module(), Set.of()), allWords)) {
                 continue;
             }
             var c = new com.ash.drishtiplatform.framework.identity.DoorGate.Closed(r.address(), false, r.reason());
-            if (reachable.stream().anyMatch(o -> !o.module().equals(r.module()) && c.covers(o.address()))) {
+            // only the module owns its prefix addresses: another module's door onto one never reopens it
+            if (!ownPrefix(r.module(), r.address()) && reachable.stream().anyMatch(o -> !o.module().equals(r.module()) && c.covers(o.address()))) {
                 continue;
             }
             seen.add(r.address());
@@ -216,11 +225,54 @@ public class ModuleDoors {
         return out;
     }
 
-    /** Whether {@code address} is the module's own: its record-picking door, a path under its routes, or one of {@code own} (its Homes,
-     *  lenses, words and Admin pages). */
-    static boolean ownAddress(String module, String address, Set<String> own) {
+    /**
+     * Whether {@code address} is the module's own: its record-picking door, a path under its routes ({@link #ownPrefix}), one of {@code own}
+     * (its Homes, lenses, words and Admin pages), or a command go-link whose command is one of its {@code words} (upper case), such as
+     * {@code /go?q=WORD%20ARG%20<GO>}: the command line refuses that word to a person without the module, so the door is drawn closed to match.
+     * The command is read as the command line reads it ({@link #goWord(String, Set)} against {@code known}, every module's words).
+     */
+    static boolean ownAddress(String module, String address, Set<String> own, Set<String> words, Set<String> known) {
+        return ownPrefix(module, address) || own.contains(address) || words.contains(goWord(address, known));
+    }
+
+    /** Whether {@code address} is under an address only the module can have: {@code /doors/open?module=<id>&...} or {@code /m/<id>}. */
+    static boolean ownPrefix(String module, String address) {
         return address.startsWith(DeclaredDoors.OPEN_ADDRESS + "?module=" + enc(module) + "&") || address.equals("/m/" + module)
-                || address.startsWith("/m/" + module + "/") || address.startsWith("/m/" + module + "?") || own.contains(address);
+                || address.startsWith("/m/" + module + "/") || address.startsWith("/m/" + module + "?");
+    }
+
+    /** The first word of a command go-link ({@code /go?q=...}), upper case, as the command line reads it; null for any other address. */
+    static String goWord(String address) {
+        if (address == null || !address.startsWith("/go?q=")) {
+            return null;
+        }
+        String q = address.substring("/go?q=".length());
+        int amp = q.indexOf('&');
+        String typed;
+        try {
+            typed = java.net.URLDecoder.decode(amp < 0 ? q : q.substring(0, amp), java.nio.charset.StandardCharsets.UTF_8);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+        String[] words = typed.replace("<GO>", " ").replace("<go>", " ").trim().split("\\s+");
+        return words[0].isEmpty() ? null : words[0].toUpperCase(java.util.Locale.ROOT);
+    }
+
+    /**
+     * The command of a go-link as the command line reads it: its first two words when they are a known command of two words (such as
+     * {@code PLAY VAR} in {@code PLAY VAR BANK}), else its first word ({@link #goWord(String)}); null for any other address.
+     */
+    static String goWord(String address, Set<String> known) {
+        String one = goWord(address);
+        if (one == null) {
+            return null;
+        }
+        String q = address.substring("/go?q=".length());
+        int amp = q.indexOf('&');
+        String[] words = java.net.URLDecoder.decode(amp < 0 ? q : q.substring(0, amp), java.nio.charset.StandardCharsets.UTF_8)
+                .replace("<GO>", " ").replace("<go>", " ").trim().toUpperCase(java.util.Locale.ROOT).split("\\s+");
+        String two = words.length > 1 ? words[0] + " " + words[1] : null;
+        return two != null && known.contains(two) ? two : one;
     }
 
     /** The table before the gates: each door's row ({@code probe}: whether the module has data is asked; {@code activeOut}: filled with the
@@ -353,17 +405,18 @@ public class ModuleDoors {
         return Optional.empty();
     }
 
-    /** An open door that picks a record of a kind the person's roles do not open: not-for-you, with the entitlement's words. */
+    /** An open door onto a record (picked or named) of a kind the person's roles do not open: not-for-you, with the entitlement's words. */
     private Row kindRight(Principal p, Row r) {
         if (entitlements != null && r.kind().equals("admin") && (r.state().equals("open") || r.state().equals("no-data") || r.state().equals("unknown"))
                 && !entitlements.isAdmin(p)) {
             return new Row(r.module(), r.kind(), r.id(), r.title(), r.address(), "not-for-you", "an Admin page: for administrators", null);
         }
-        if (entitlements == null || r.address() == null || !r.address().startsWith(OPEN + "?") || r.state().equals("missing") || r.state().equals("not-for-you")) {
+        if (entitlements == null || r.address() == null || r.state().equals("missing") || r.state().equals("not-for-you")) {
             return r;
         }
         DeclaredDoors.Door d = doors(r.module()).stream().filter(x -> x.kind().equals(r.kind()) && x.id().equals(r.id())).findFirst().orElse(null);
-        String kind = d == null ? null : kindOf(d.record());
+        // a door onto one record, picked when clicked (open:) or named (a literal id): the record's kind right decides
+        String kind = d == null || d.open() == null && d.literal() == null ? null : kindOf(d.record());
         if (kind == null || entitlements.mayOpenKind(p, kind)) {
             return r;
         }

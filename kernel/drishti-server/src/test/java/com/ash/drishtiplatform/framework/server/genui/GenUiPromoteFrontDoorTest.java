@@ -147,9 +147,11 @@ class GenUiPromoteFrontDoorTest {
         assertThat(requests.path("requests").get(0).path("state").asText()).isEqualTo("exported");
 
         Path dir = modules.resolve("core");
+        // where the promoted rows read an application of this module: the core's row reads its folder itself, a module's row its apps/
+        Path app = new GenUiPromoted.Shipped("core", dir, List.of("desk-brief")).appsDir().resolve("desk-brief");
         for (Iterator<Map.Entry<String, JsonNode>> it = export.path("files").fields(); it.hasNext(); ) {
             Map.Entry<String, JsonNode> e = it.next();
-            Path f = dir.resolve("apps/desk-brief").resolve(e.getKey());
+            Path f = app.resolve(e.getKey());
             Files.createDirectories(f.getParent());
             Files.writeString(f, e.getValue().asText(), StandardCharsets.UTF_8);
         }
@@ -163,7 +165,7 @@ class GenUiPromoteFrontDoorTest {
         assertThat(served.path("files").path("pages/desk-brief-home.sutra.yaml").asText()).contains("Brief for the desk");
         assertThat(call(get("/api/v1/genui/promoted"), ray, null, 200).path("apps").get(0).path("app").asText()).isEqualTo("desk-brief");
 
-        Path page = dir.resolve("apps/desk-brief/pages/desk-brief-home.sutra.yaml");
+        Path page = app.resolve("pages/desk-brief-home.sutra.yaml");
         Files.writeString(page, Files.readString(page).replace("Brief for the desk", "Changed after review"));
         VERSION.incrementAndGet();
         call(get("/api/v1/genui/apps/desk-brief"), ray, null, 404);

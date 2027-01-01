@@ -78,11 +78,31 @@
     a.parentNode.replaceChild(span, a);
   }
 
+  // the other ways an element navigates, as the server's sweep reads them (core/closed_links.py): data-href (dropped), a button's
+  // formaction (the button disabled), a form's action (the form made inert)
+  var NAVIGATES = "[data-href], button[formaction], input[formaction], form[action]";
+
+  function disableOther(el) {
+    var how = el.hasAttribute("data-href") ? "data-href" : el.hasAttribute("formaction") ? "formaction" : el.tagName === "FORM" ? "action" : "";
+    var said = how ? why(el.getAttribute(how)) : "";
+    if (!said) { return; }
+    if (how === "data-href") { el.removeAttribute("data-href"); }
+    if (how === "formaction") { el.disabled = true; }
+    if (how === "action") { el.setAttribute("inert", ""); }
+    el.classList.add("link-off");
+    el.setAttribute("aria-disabled", "true");
+    el.setAttribute("data-why", said);
+    el.title = said;
+  }
+
   function sweep(root) {
     if (root.nodeType !== 1) { return; }
+    if (root.matches(NAVIGATES)) { disableOther(root); }
     if (root.tagName === "A" && root.hasAttribute("href")) { disable(root); return; }
     var links = root.querySelectorAll("a[href]");
     for (var i = 0; i < links.length; i++) { disable(links[i]); }
+    var others = root.querySelectorAll(NAVIGATES);
+    for (var j = 0; j < others.length; j++) { disableOther(others[j]); }
   }
 
   function start() {
@@ -90,9 +110,10 @@
     new MutationObserver(function (changes) {
       changes.forEach(function (ch) {
         ch.addedNodes.forEach(sweep);
-        if (ch.type === "attributes" && ch.target.tagName === "A") { disable(ch.target); }
+        if (ch.type === "attributes" && ch.target.tagName === "A" && ch.attributeName === "href") { disable(ch.target); }
+        else if (ch.type === "attributes" && ch.target.matches(NAVIGATES)) { disableOther(ch.target); }
       });
-    }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["href"] });
+    }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["href", "data-href", "formaction", "action"] });
   }
   if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", start); } else { start(); }
 })();

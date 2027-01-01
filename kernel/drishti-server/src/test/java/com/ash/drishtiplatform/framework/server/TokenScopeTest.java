@@ -219,4 +219,48 @@ class TokenScopeTest {
         mvc.perform(delete("/api/v1/me/tokens/" + id).header("Authorization", as("aud", "author"))).andExpect(status().isNoContent());   // revoke
         send(bearer, "POST", "/api/v1/builder/designs").andExpect(status().isUnauthorized());
     }
+
+    /** jobs:admin opens the jobs' writes to a token, never beyond its user: a person without the admin role is refused by the route itself. */
+    @Test
+    void theJobsScopeOpensTheDoorButTheRouteStillWantsAnAdministrator() throws Exception {
+        user("joan", "author");
+        user("jadmin", "admin");
+        String notAdmin = token("joan", "author", "{\"name\":\"ops\",\"days\":30,\"scopes\":[\"jobs:admin\"]}");
+        var refused = send(notAdmin, "POST", "/api/v1/admin/jobs/host/alerts/run").andReturn().getResponse();
+        assertThat(refused.getStatus()).as(refused.getContentAsString()).isEqualTo(403);
+        assertThat(refused.getContentAsString()).as("the route's own refusal, not the scope's").doesNotContain("lacks the scope");
+        String adminRead = token("jadmin", "admin", "{\"name\":\"plain\",\"days\":30}");
+        send(adminRead, "POST", "/api/v1/admin/jobs/host/alerts/run").andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.detail").value("this token lacks the scope jobs:admin"));
+        String adminJobs = token("jadmin", "admin", "{\"name\":\"ops\",\"days\":30,\"scopes\":[\"jobs:admin\"]}");
+        assertThat(code(adminJobs, "POST", "/api/v1/admin/jobs/no-module/no-job/run")).as("the scope lets an administrator's token reach the route").isNotEqualTo(403);
+    }
+
+    /** The live lookup sends an id outside the site: a token asks it only with lookup:use (and its user's data:lookup). */
+    @Test
+    void aTokenWithoutTheLookupScopeIsRefusedTheLookup() throws Exception {
+        user("ladmin", "admin");
+        String read = token("ladmin", "admin", "{\"name\":\"plain\",\"days\":30}");
+        send(read, "POST", "/api/v1/lookup/quote/QUOTE-ACME").andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.detail").value("this token lacks the scope lookup:use"));
+        String lookup = token("ladmin", "admin", "{\"name\":\"probe\",\"days\":30,\"scopes\":[\"lookup:use\"]}");
+        var res = send(lookup, "POST", "/api/v1/lookup/quote/QUOTE-ACME").andReturn().getResponse();
+        assertThat(res.getContentAsString()).as("the scope opens the route (it answers that the lookup is off here)").doesNotContain("lacks the scope");
+    }
+
+    /** A {@code *} in a scope's pattern is one path segment: the jobs and lookup scopes open their own routes and nothing deeper. */
+    @Test
+    void aStarInAScopePatternIsOneSegment() {
+        var jobs = List.of("read", "jobs:admin");
+        var lookup = List.of("read", "lookup:use");
+        var allowed = com.ash.drishtiplatform.framework.server.security.TokenScopes.Verdict.ALLOWED;
+        assertThat(scopes.check(jobs, "POST", "/api/v1/admin/jobs/host/alerts/run")).isEqualTo(allowed);
+        assertThat(scopes.check(jobs, "POST", "/api/v1/admin/jobs/runs/r-1/cancel")).isEqualTo(allowed);
+        assertThat(scopes.check(jobs, "POST", "/api/v1/admin/jobs/host/alerts/extra/run")).isNotEqualTo(allowed);
+        assertThat(scopes.check(jobs, "POST", "/api/v1/admin/jobs/host/run")).isNotEqualTo(allowed);
+        assertThat(scopes.check(lookup, "POST", "/api/v1/lookup/quote/QUOTE-ACME")).isEqualTo(allowed);
+        assertThat(scopes.check(lookup, "POST", "/api/v1/lookup/quote/QUOTE-ACME/more")).isNotEqualTo(allowed);
+        assertThat(scopes.check(List.of("read"), "POST", "/api/v1/lookup/quote/QUOTE-ACME"))
+                .isEqualTo(com.ash.drishtiplatform.framework.server.security.TokenScopes.Verdict.NEEDS_SCOPE);
+    }
 }

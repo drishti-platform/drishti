@@ -35,6 +35,36 @@ def test_a_link_to_a_closed_address_becomes_a_disabled_span_with_the_servers_wor
     assert '<a href="/home">Home</a>' in out
 
 
+def test_a_single_quoted_href_is_swept_as_a_double_quoted_one():
+    out = cl.disable("<a class='mega-item' href='/live/trade'>Trades</a><a href='/live/trades'>Positions</a>", CLOSED)
+    assert '<span class="link-off mega-item" aria-disabled="true" data-why="you may not read trades: ask your administrator"' in out
+    assert ">Trades</span>" in out and "<a href='/live/trades'>Positions</a>" in out
+
+
+def test_a_closed_data_href_is_dropped_and_the_element_drawn_disabled():
+    out = cl.disable('<tr class="row" data-href="/bi/r/1" data-id="1"><td>x</td></tr><tr data-href="/home"><td>y</td></tr>', CLOSED)
+    assert '<tr data-id="1" class="link-off row" aria-disabled="true" data-why="needs the bi power"' in out
+    assert 'data-href="/bi/r/1"' not in out and '<tr data-href="/home">' in out, "an open address keeps its data-href"
+
+
+def test_a_button_whose_formaction_is_closed_is_disabled():
+    out = cl.disable('<button class="btn" formaction="/live/trade">Go</button><input type="submit" formaction="/bi/x"/>'
+                     '<button formaction="/home">ok</button>', CLOSED)
+    assert ('<button formaction="/live/trade" class="link-off btn" aria-disabled="true" '
+            'data-why="you may not read trades: ask your administrator"') in out
+    assert 'ask your administrator" disabled>Go</button>' in out, "the button is disabled; its formaction stays, as a form keeps its action"
+    assert 'data-why="needs the bi power" title="needs the bi power" disabled />' in out, "a self-closed input stays self-closed"
+    assert '<button formaction="/home">ok</button>' in out
+
+
+def test_a_form_whose_action_is_closed_is_made_inert_and_only_a_form_has_an_action():
+    out = cl.disable('<form method="post" action="/drishti/bi/save"><input name="a"></form><div action="/bi/x"></div>'
+                     '<form action="/home"></form>', CLOSED, "/drishti")
+    assert '<form method="post" action="/drishti/bi/save" class="link-off" aria-disabled="true" data-why="needs the bi power"' in out
+    assert ' inert><input name="a">' in out
+    assert '<div action="/bi/x"></div>' in out and '<form action="/home"></form>' in out
+
+
 VECTORS = Path(__file__).resolve().parents[2] / "kernel" / "drishti-identity" / "src" / "test" / "resources" / "doors" / "closed-address-vectors.json"
 
 

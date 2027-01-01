@@ -170,6 +170,7 @@ public final class DiskCache implements AutoCloseable {
             if (fifo != null) {
                 fifo.close();
             }
+            SortedStore.unclaim(dir);
             if (!keepFiles) {
                 deleteTree(dir);
             }
@@ -247,11 +248,11 @@ public final class DiskCache implements AutoCloseable {
         Files.createDirectories(this.root);
         Path previous = persistent || reopen ? newestGeneration() : null;
         if (previous == null) {
-            deleteGenerations();              // a cache: whatever a previous run left is stale by definition
+            deleteGenerations();              // a cache: whatever a previous run left is stale by definition (a folder in use stays)
             store.set(open());
         } else {
-            try (Stream<Path> gens = Files.list(this.root)) {   // keep the newest, drop older leftovers
-                gens.filter(g -> g.getFileName().toString().startsWith("gen-") && !g.equals(previous)).forEach(DiskCache::deleteTree);
+            try (Stream<Path> gens = Files.list(this.root)) {   // keep the newest, drop older leftovers (a folder in use stays)
+                gens.filter(g -> g.getFileName().toString().startsWith("gen-") && !g.equals(previous)).forEach(this::deleteUnused);
             }
             store.set(open(previous));
         }
@@ -288,6 +289,9 @@ public final class DiskCache implements AutoCloseable {
 
     private Store open(Path dir) throws IOException {
         Files.createDirectories(dir);
+        if (!SortedStore.claim(dir)) {
+            throw new IOException("cannot open disk cache at " + dir + ": it is open in this process already");
+        }
         // a cache drops its oldest files past the budget; a store keeps the latest value of every key, whatever its size
         CompactionOptionsFIFO fifo = persistent ? null : new CompactionOptionsFIFO().setMaxTableFilesSize(maxBytes);
         Options o = new Options().setCreateIfMissing(true).setCompressionType(CompressionType.LZ4_COMPRESSION)
@@ -304,11 +308,12 @@ public final class DiskCache implements AutoCloseable {
         }
         try {
             return new Store(dir, RocksDB.open(o, dir.toString()), o, fifo, durability);
-        } catch (RocksDBException e) {
+        } catch (RocksDBException | RuntimeException e) {
             o.close();
             if (fifo != null) {
                 fifo.close();
             }
+            SortedStore.unclaim(dir);
             throw new IOException("cannot open disk cache at " + dir + ": " + e.getMessage(), e);
         }
     }
@@ -505,8 +510,17 @@ public final class DiskCache implements AutoCloseable {
 
     private void deleteGenerations() throws IOException {
         try (Stream<Path> gens = Files.list(root)) {
-            gens.filter(p -> p.getFileName().toString().startsWith("gen-")).forEach(DiskCache::deleteTree);
+            gens.filter(p -> p.getFileName().toString().startsWith("gen-")).forEach(this::deleteUnused);
         }
+    }
+
+    /** Deletes a leftover generation, unless a cache has it open (in this process, or another process sharing the folder): that one stays. */
+    private void deleteUnused(Path gen) {
+        if (SortedStore.inUse(gen)) {
+            LOG.info("disk cache {}: generation {} is open elsewhere; left in place", root, gen.getFileName());
+            return;
+        }
+        deleteTree(gen);
     }
 
     private static void deleteTree(Path dir) {

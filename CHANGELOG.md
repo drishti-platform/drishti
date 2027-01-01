@@ -17,6 +17,9 @@
 
 ## 2.9.11.i16 (unreleased)
 
+- **A drill resume keeps a green only across console, tools, documents or test changes.** `tools/drill.sh --resume` at a newer commit
+  runs every part again after any change to Java main sources (or the build, a module's files, configuration); a changed Java test helper
+  reruns its module. `DRILL_JOURNAL` may name a journal outside the data folder.
 - **The drill hides no Java test behind a red module.** The drill's Java parts run every module's tests past a red one, and each part is
   judged from its Surefire reports: a failed test, no report at all, or a fork killed at its timeout makes it red, whatever Maven's exit code.
   The reports of a module deeper than two folders (the market data service) now reach the journal too.

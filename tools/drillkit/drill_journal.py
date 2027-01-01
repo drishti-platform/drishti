@@ -196,7 +196,16 @@ def red_lanes(journal: str, commit: str, exclude: set[str]) -> dict[str, int]:
 
 
 def is_test_source(path: str) -> bool:
-    return "/src/test/" in path or (path.startswith(("drishti-console/tests/", "tools/")) and Path(path).name.startswith("test_"))
+    """A pytest test file: its own key reruns it. A Java test source is not left out: a helper class or a resource under src/test reaches every
+    test of its module, which the class key alone would not see."""
+    return path.startswith(("drishti-console/tests/", "tools/")) and Path(path).name.startswith("test_")
+
+
+def fine(path: str) -> bool:
+    """A change the journal may select finely: console code, tools, documents, a test source. Anything else (Java main sources and resources, a
+    pom, the build, a module's files, configuration, test data) reruns every test: a green kept across it could be false."""
+    import affected
+    return "/src/main/" not in path and (bool(affected.DOCS_RE.search(path)) or path.startswith(("drishti-console/", "tools/")) or "/src/test/" in path)
 
 
 def stale(rec: dict, plan) -> bool:
@@ -220,8 +229,9 @@ def changed_since(root: Path, stamped: str, commit: str) -> list[str] | None:
 
 def rebase(journal: str, commit: str, root: Path) -> tuple[int, int]:
     """A resume at a new commit: the lines of the journal's stamped commit (the newest line not of this commit) are kept, re-stamped to this
-    commit, unless the main sources changed since then reach their test (every test class of a changed Java module and its users, every
-    mapped console or tools file: affected.classify, one module graph); the failed lines go too. Returns (kept, dropped)."""
+    commit, only when every change since then is console code, tools, documents or a test source, and then unless that change reaches their
+    test (affected.classify: every mapped console or tools file, the docs tests, a Java test source's module). Any other change (Java main
+    sources above all) drops every line: every part runs again. The failed lines always go. Returns (kept, dropped)."""
     import affected   # the one module graph and map (tools/drillkit/affected.py)
     recs = read(journal)
     others = [r for r in recs if r.get("commit") != commit]
@@ -229,7 +239,11 @@ def rebase(journal: str, commit: str, root: Path) -> tuple[int, int]:
         return (0, 0)
     stamped = others[-1]["commit"]
     files = changed_since(root, stamped, commit)
-    plan = affected.classify([f for f in files if not is_test_source(f)], root) if files is not None else None
+    plan = None
+    if files is not None:
+        coarse = [f for f in files if not fine(f)]
+        plan = affected.Plan(everything=True, reasons=[f"{coarse[0]}: not console, tools, documents or a test: every test"]) if coarse \
+            else affected.classify([f for f in files if not is_test_source(f)], root)
     kept, dropped, out = 0, 0, [r for r in recs if r.get("commit") == commit]
     for r in others:
         if r.get("commit") != stamped:

@@ -253,6 +253,11 @@ class ModuleDoorsTest {
         assertThat(latest.state()).isEqualTo("not-for-you");
         assertThat(latest.reason()).contains("may not open greeting");
         assertThat(d.open(ana, "doors_h", "menu", "Latest")).isEmpty();      // no id of a record they may not open, in any address
+        // the same door closed to the person as its exact address: their console draws the menu entry disabled, never a live 403
+        var closed = d.kindClosed(ana);
+        assertThat(closed).extracting(com.ash.drishtiplatform.framework.identity.DoorGate.Closed::address).contains(latest.address());
+        assertThat(closed.get(0).covers(latest.address())).isTrue();
+        assertThat(closed.get(0).covers(ModuleDoors.OPEN + "?module=doors_h&kind=menu&id=Other")).isFalse();
     }
 
     @Test

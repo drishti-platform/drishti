@@ -305,6 +305,45 @@ public class ModuleDoors {
                 + " records: an administrator grants the kind on a role", null);
     }
 
+    /**
+     * The open: doors whose record kind the person's roles do not open, as closed addresses (each door's exact address, its query included):
+     * the person's console answer carries them, so a module's menu entry or card to one is drawn disabled with these words, never a live
+     * link that answers 403 ({@link KindGate}).
+     */
+    public List<com.ash.drishtiplatform.framework.identity.DoorGate.Closed> kindClosed(Principal p) {
+        if (entitlements == null || p == null || entitlements.isAdmin(p)) {
+            return List.of();
+        }
+        List<com.ash.drishtiplatform.framework.identity.DoorGate.Closed> out = new ArrayList<>();
+        for (String mid : on()) {
+            for (DeclaredDoors.Door d : doors(mid)) {
+                String address = d.tableAddress();
+                String kind = kindOf(d.record());
+                if (address != null && address.startsWith(OPEN + "?") && kind != null && !entitlements.mayOpenKind(p, kind)) {
+                    out.add(new com.ash.drishtiplatform.framework.identity.DoorGate.Closed(address, false,
+                            "you may not open " + kind + " records: an administrator grants the kind on a role"));
+                }
+            }
+        }
+        return out;
+    }
+
+    /** The door gate of the record kinds: {@link #kindClosed} (the doors table is read lazily, so the gate list of the table holds it too). */
+    @Component
+    static class KindGate implements com.ash.drishtiplatform.framework.identity.DoorGate {
+        private final ObjectProvider<ModuleDoors> doors;
+
+        KindGate(ObjectProvider<ModuleDoors> doors) {
+            this.doors = doors;
+        }
+
+        @Override
+        public List<Closed> closed(Principal p) {
+            ModuleDoors d = doors.getIfAvailable();
+            return d == null ? List.of() : d.kindClosed(p);
+        }
+    }
+
     private static String kindOf(String record) {
         return record == null ? null : record.substring(record.indexOf('/') + 1);
     }

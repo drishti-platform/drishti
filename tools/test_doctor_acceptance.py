@@ -918,3 +918,15 @@ def test_a_warning_only_run_passes_with_the_warn_lines_and_the_count():
     assert out[:2] == ["[WARN] SMPL sample-capital: no record (search)", "[WARN] SMPV sample-vectors: no record (DATA)"], out
     assert out[-1].startswith("PASS (2 kind check(s) to review)  Drishti acceptance"), out
     assert [r["level"] for r in json.loads(json.dumps({"checks": res}))["checks"]].count("warn") == 2
+
+
+def test_a_stores_own_tables_decide_whether_its_part_of_a_shared_lake_is_empty():
+    """Another module's tables filled in the same lake (a Python module loading capitalmarket) say nothing of an off store's own table."""
+    state = {"state": "FAILED", "health": "DOWN"}
+    tables = [{"lake": "capitalmarket", "name": "us-equities.price-history", "error": "no delta table at /c/us-equities/price-history"},
+              {"lake": "capitalmarket", "name": "energy.power-price", "rows": 4000}]
+    assert doctor.lake_empty("capitalmarket", state, tables, "us-equities.price-history")
+    assert doctor.lake_empty("capitalmarket", state, tables, ["us-equities.price-history"])
+    assert not doctor.lake_empty("capitalmarket", state, tables), "no own tables named: the whole lake, as before"
+    filled = [{**tables[0], "error": None, "rows": 9}] + tables[1:]
+    assert not doctor.lake_empty("capitalmarket", state, filled, "us-equities.price-history"), "its own table has rows: not empty"

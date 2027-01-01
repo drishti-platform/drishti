@@ -26,9 +26,10 @@
   if (!Array.isArray(closed) || !closed.length) { return; }
   var base = (document.querySelector('meta[name="drishti-base"]') || {}).content || "";
 
-  function covers(c, path) {
+  function covers(c, path, whole) {
     var address = String(c.address || "");
     if (!address) { return false; }
+    if (address.indexOf("?") >= 0) { return whole === address; }   // one door of /doors/open: that exact address only (the server's rule)
     if (c.prefix) {
       var bare = address.replace(/\/+$/, "");
       return path === bare || path.indexOf(bare + "/") === 0;
@@ -39,9 +40,9 @@
   function why(href) {
     if (!href || href.charAt(0) !== "/" || href.charAt(1) === "/") { return ""; }
     if (base && (href === base || href.indexOf(base + "/") === 0)) { href = href.slice(base.length) || "/"; }
-    var path = href.split(/[?#]/)[0];
+    var path = href.split(/[?#]/)[0], whole = href.split("#")[0];
     for (var i = 0; i < closed.length; i++) {
-      if (covers(closed[i], path)) { return String(closed[i].reason || "not available to you"); }
+      if (covers(closed[i], path, whole)) { return String(closed[i].reason || "not available to you"); }
     }
     return "";
   }

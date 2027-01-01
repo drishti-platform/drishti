@@ -40,10 +40,14 @@ public interface DoorGate {
      */
     record Closed(String address, boolean prefix, String reason) {
 
-        /** Whether this closes {@code href} (its path: the query and fragment are not part of the judgement). */
+        /** Whether this closes {@code href} (its path: the query and fragment are not part of the judgement; an address that names a query,
+         *  one door of {@code /doors/open}, closes that exact address only). */
         public boolean covers(String href) {
             if (href == null) {
                 return false;
+            }
+            if (address.indexOf('?') >= 0) {
+                return href.split("#", 2)[0].equals(address);
             }
             String path = href.split("[?#]", 2)[0];
             if (prefix) {

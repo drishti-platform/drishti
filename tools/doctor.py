@@ -847,19 +847,24 @@ def feed_only_off(name: str, state: dict | None, settings: dict | None, feeds: l
             if f.get("enabled") is not False or f.get("running") or f.get("lastRun") or f.get("lastSuccess") or f.get("rows") is not None:
                 return ""                                            # an enabled feed, or one that ran
             ids.append(str(f.get("feed")))
-    if not lake_empty(lake, state, tables):
+    if not lake_empty(lake, state, tables, settings.get("lake-tables")):
         return ""
     return f"its lake {lake} is filled only by the feed(s) {', '.join(dict.fromkeys(ids))}, off in the settings: no data expected"
 
 
-def lake_empty(lake: str, state: dict, tables: list | None) -> bool:
-    """The server's proof that the lake holds nothing: the store's health line says its folder is missing (LakeStatus "no such folder"), or
-    GET /api/v1/admin/lakes/tables (``tables``; None: unreadable) shows no table of the lake that exists (each says "no ... table at")."""
+def lake_empty(lake: str, state: dict, tables: list | None, own=None) -> bool:
+    """The server's proof that the store's part of the lake holds nothing: the store's health line says its folder is missing (LakeStatus
+    "no such folder"), or GET /api/v1/admin/lakes/tables (``tables``; None: unreadable) shows no table that exists among the store's own
+    tables (``own``: its ``lake-tables`` setting, a list or comma-separated; unset or naming none of the lake's rows: every table of the lake,
+    each saying "no ... table at"). Another module's tables in the same lake say nothing of this store."""
     if "no such folder" in str(state.get("health") or ""):
         return True
     if tables is None:
         return False
     rows = [t for t in tables if isinstance(t, dict) and str(t.get("lake") or "") == lake]
+    names = {n.strip() for n in (own if isinstance(own, list) else str(own or "").split(",")) if str(n).strip()}
+    mine = [t for t in rows if str(t.get("name") or "") in names]
+    rows = mine or rows
     if not rows:            # no row of the lake at all proves nothing
         return False
     for t in rows:

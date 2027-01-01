@@ -29,6 +29,15 @@ def test_a_link_to_a_closed_address_becomes_a_disabled_span_with_the_servers_wor
     assert '<a href="/home">Home</a>' in out
 
 
+def test_a_closed_door_address_with_a_query_closes_that_door_only():
+    closed = [{"address": "/doors/open?module=sa_ccr_py&kind=menu&id=SA-CCR%20trades", "prefix": False, "reason": "you may not open TRADES records"}]
+    page = ('<a href="/doors/open?module=sa_ccr_py&amp;kind=menu&amp;id=SA-CCR%20trades">Trades</a>'
+            '<a href="/doors/open?module=sa_ccr_py&amp;kind=menu&amp;id=SA-CCR%20netting%20sets">Netting sets</a>')
+    out = cl.disable(page, closed)
+    assert 'data-why="you may not open TRADES records"' in out and ">Trades</span>" in out
+    assert 'href="/doors/open?module=sa_ccr_py&amp;kind=menu&amp;id=SA-CCR%20netting%20sets"' in out, "another door of /doors/open stays a link"
+
+
 def test_nothing_closed_leaves_the_page_as_it_is():
     page = '<a href="/bi/catalogue">x</a>'
     assert cl.disable(page, [], "") is page

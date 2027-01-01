@@ -30,6 +30,8 @@ def covers(closed: dict, href: str) -> bool:
     address = str(closed.get("address") or "")
     if not address:
         return False
+    if "?" in address:                          # one door of /doors/open: that exact address only (the server's DoorGate.Closed.covers)
+        return href.split("#", 1)[0] == address
     path = re.split(r"[?#]", href, maxsplit=1)[0]
     if closed.get("prefix"):
         bare = address.rstrip("/")

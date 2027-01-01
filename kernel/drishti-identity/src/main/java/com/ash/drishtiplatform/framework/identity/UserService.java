@@ -144,7 +144,8 @@ public final class UserService {
 
     /** Whether the account exists, is enabled and signs in with {@code password} (a published one: the production start check asks). */
     public boolean signsInWith(String username, String password) {
-        return store.find(norm(username)).map(u -> u.enabled() && hasher.verify(password, u.passwordHash())).orElse(false);
+        return store.find(norm(username)).map(u -> u.enabled() && hasher.verify(password, u.passwordHash())
+                && !PasswordHasher.onceExpired(u.passwordHash(), Instant.now())).orElse(false);
     }
 
     // ---- sign-in and self service --------------------------------------------------------------
@@ -180,6 +181,10 @@ public final class UserService {
             audit.record(name, "login-refused", name, "disabled");
             throw new DrishtiException(ErrorCode.BAD_CREDENTIALS, "this account is disabled");
         }
+        if (PasswordHasher.onceExpired(u.passwordHash(), now)) {
+            audit.record(name, "login-refused", name, "one-time password expired");
+            throw new DrishtiException(ErrorCode.BAD_CREDENTIALS, ONCE_EXPIRED);
+        }
         User signedIn = u.withLogin(now);
         store.put(signedIn);
         audit.record(name, "login", name, "");
@@ -195,6 +200,10 @@ public final class UserService {
         if (!hasher.verify(current == null ? "" : current, u.passwordHash())) {
             audit.record(username, "password-change-failed", username, "wrong current password");
             throw new DrishtiException(ErrorCode.BAD_CREDENTIALS, "current password is wrong");
+        }
+        if (PasswordHasher.onceExpired(u.passwordHash(), Instant.now())) {
+            audit.record(username, "password-change-failed", username, "one-time password expired");
+            throw new DrishtiException(ErrorCode.BAD_CREDENTIALS, ONCE_EXPIRED);
         }
         checkPassword(next, username);
         if (hasher.verify(next, u.passwordHash())) {
@@ -424,6 +433,55 @@ public final class UserService {
         return next;
     }
 
+    /** The words of a sign-in with a one-time password whose time is over. */
+    public static final String ONCE_EXPIRED = "this one-time password has expired: ask an administrator for a new password reset";
+
+    /**
+     * A password reset a second administrator approved: a random one-time password, signing in for {@code lasts} and to be changed at that
+     * sign-in (the user chooses their own then). The password is answered once and never kept, logged or audited.
+     *
+     * @param user the account as it now is
+     * @param password the one-time password, to be shown once to the approver
+     */
+    public record OneTime(User user, String password) {
+        @Override
+        public String toString() {
+            return "OneTime[" + user.username() + "]";
+        }
+    }
+
+    /** Sets a one-time password for {@code username} that signs in for {@code lasts}; see {@link OneTime}. */
+    public OneTime resetPasswordOnce(String actor, String username, java.time.Duration lasts) {
+        return asAdmin(norm(username), () -> {
+            User u = require(username);
+            String password = oneTimePassword(u.username());
+            Instant now = Instant.now();
+            User next = u.withPassword(hasher.hashOnce(password, now.plus(lasts)), true, now);
+            store.put(next);
+            audit.record(actor, "password-reset-one-time", u.username(), "signs in until " + now.plus(lasts));
+            return new OneTime(next, password);
+        });
+    }
+
+    private static final java.security.SecureRandom RANDOM = new java.security.SecureRandom();
+    /** Letters and digits a person reads back without doubt (no 0/O, 1/l/I). */
+    private static final String READABLE = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+    /** Twenty readable characters (more when the length rule asks) with letters and digits, never the user name. */
+    private String oneTimePassword(String username) {
+        int length = Math.max(20, props.minPasswordLength());
+        while (true) {
+            StringBuilder b = new StringBuilder(length);
+            for (int i = 0; i < length; i++) {
+                b.append(READABLE.charAt(RANDOM.nextInt(READABLE.length())));
+            }
+            String p = b.toString();
+            if (p.chars().anyMatch(Character::isLetter) && p.chars().anyMatch(Character::isDigit) && !p.equalsIgnoreCase(username)) {
+                return p;
+            }
+        }
+    }
+
     public void delete(String actor, String username) {
         asAdmin(norm(username), () -> {
             delete0(actor, username);
@@ -477,6 +535,11 @@ public final class UserService {
     }
 
     // ---- rules ---------------------------------------------------------------------------------
+
+    /** The active administrators: enabled accounts with the role {@code admin} (a second one is what four eyes on access needs). */
+    public int activeAdmins() {
+        return (int) store.all().stream().filter(u -> u.enabled() && u.roles().contains(ADMIN)).count();
+    }
 
     private void guardLastAdmin(User before, User after) {
         boolean wasActiveAdmin = before.enabled() && before.roles().contains(ADMIN);

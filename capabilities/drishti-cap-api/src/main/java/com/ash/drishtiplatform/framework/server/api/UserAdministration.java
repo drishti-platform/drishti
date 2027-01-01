@@ -129,6 +129,13 @@ public class UserAdministration {
         return u;
     }
 
+    /** Sets a one-time password a second administrator approved ({@link UserService#resetPasswordOnce}) and signs the user out everywhere. */
+    public UserService.OneTime resetPasswordOnce(String actor, String username, java.time.Duration lasts) {
+        UserService.OneTime t = users.resetPasswordOnce(actor, username, lasts);
+        sessions.endAll(t.user().username(), actor, "password reset");
+        return t;
+    }
+
     /**
      * Deletes the account and what belongs to it: cached packs, preferences, Build designs and their samples, inbox (shares the user
      * sent stay: they are the record), personal API tokens; then ends every session.

@@ -82,6 +82,7 @@ final class GenUiServiceActions {
     private final GenUiAudit audit;
     private final People people;
     private final Set<String> said = ConcurrentHashMap.newKeySet();
+    private final ApprovedOnce approvedOnce = new ApprovedOnce();
 
     /** @param moduleOpen the module is on, the person is entitled to it and it is active for them (the core is always open) */
     GenUiServiceActions(Function<String, Optional<ActionHandler>> handlers, java.util.function.BiPredicate<Principal, String> moduleOpen,
@@ -185,8 +186,9 @@ final class GenUiServiceActions {
      * An action that shows a value once may not wait for approval (a waiting request would show it to nobody): a handler or a site policy that
      * raises its approval above none refuses it before anything runs.
      */
-    private static void onceNeedsNoApproval(ActionContract a, int approval) {
-        if (a.showsOnce() && approval > 0) {
+    private void onceNeedsNoApproval(Handled h, int approval) {
+        ActionContract a = h.contract();
+        if (a.showsOnce() && approval > 0 && !(h.handler() instanceof OnceToApprover)) {
             throw new GenUiException(503, "ACT-503", "this action shows a value once and cannot wait for approval: it is not available on this server");
         }
     }
@@ -477,7 +479,7 @@ final class GenUiServiceActions {
         out.put("problems", c.problems().stream().map(GenUiServiceActions::problem).toList());
         out.put("confirm", a.confirm());
         int approval = approval(h);
-        onceNeedsNoApproval(a, approval);
+        onceNeedsNoApproval(h, approval);
         out.put("approval", ActionContract.APPROVALS.get(approval));
         if (c.ok()) {
             out.put("summary", h.handler().summary(p, c.input()));
@@ -501,7 +503,7 @@ final class GenUiServiceActions {
         Call c = read(p, a, body, false);
         check(p, h, c);
         int approval = approval(h);
-        onceNeedsNoApproval(a, approval);
+        onceNeedsNoApproval(h, approval);
         String verdict;
         List<Map<String, Object>> effects = new ArrayList<>();
         String code = null;
@@ -593,6 +595,11 @@ final class GenUiServiceActions {
         }
         audit.actionWritten(p, "genui.action.submit", a.id(), detail(h, c, verdict + (once != null ? " shown-once" : onceDropped[0] ? " once-dropped" : "")));
         return out;
+    }
+
+    /** The values approvals made for their approvers ({@link OnceToApprover}). */
+    ApprovedOnce approvedOnce() {
+        return approvedOnce;
     }
 
     /**
@@ -769,7 +776,10 @@ final class GenUiServiceActions {
             Ran ran = h.contract().isJob() ? start(requester, h, c.input()) : run(requester, h, c.input());
             if (ran.outcome().done()) {
                 verdict += " done";
-                if (ran.outcome().once() != null) {                   // an approved request shows nothing to anybody: the value is dropped
+                if (ran.outcome().once() != null && h.handler() instanceof OnceToApprover && h.contract().showsOnce()) {
+                    approvedOnce.put(approver.user(), r.action(), r.entity(), ran.outcome().once());   // for this approver alone, taken once
+                    verdict += " shown-once-to-approver";
+                } else if (ran.outcome().once() != null) {            // an approved request shows nothing to anybody else: the value is dropped
                     LOG.error("GenUI action {}: its handler answered a value to be shown once after an approval; the value was dropped", r.action());
                     verdict += " once-dropped";
                 }
@@ -816,7 +826,10 @@ final class GenUiServiceActions {
 
     private String policy(Handled h) {
         String s = h.handler().approvalSetting();
-        return s == null || approval(h) == h.contract().approval() ? "" : " approval=" + ActionContract.APPROVALS.get(approval(h)) + " (site setting " + s + ")";
+        if (s == null || approval(h) == h.contract().approval()) {
+            return "";
+        }
+        return " approval=" + ActionContract.APPROVALS.get(approval(h)) + (s.startsWith("direct:") ? " (" + s + ")" : " (site setting " + s + ")");
     }
 
     /** One audit line: the action, module, subject, the input names, the verdict; never a value. */

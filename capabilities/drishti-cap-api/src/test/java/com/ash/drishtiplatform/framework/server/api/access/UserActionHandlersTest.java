@@ -84,7 +84,7 @@ class UserActionHandlersTest {
 
     @Test
     void onlyAnAdministratorChangesAccounts() {
-        var h = new UserActionHandlers.SetEnabled(users, admin, entitlements, packs);
+        var h = new UserActionHandlers.SetEnabled(users, admin, entitlements, packs, four);
         assertThat(messages(h.check(CAL, in("username", "eve", "enabled", false)))).containsExactly("only an administrator changes user accounts");
     }
 
@@ -100,7 +100,7 @@ class UserActionHandlersTest {
         people.remove("bob");
         Principal root = new Principal("root", List.of("admin"));        // a token-less operator not in the store
         assertThat(messages(roles.check(root, in("username", "ada", "roles", List.of("analyst"))))).anyMatch(m -> m.contains("last"));
-        var disable = new UserActionHandlers.SetEnabled(users, admin, entitlements, packs);
+        var disable = new UserActionHandlers.SetEnabled(users, admin, entitlements, packs, four);
         assertThat(disable.check(ADA, in("username", "ada", "enabled", false))).isNotEmpty();
         var delete = new UserActionHandlers.Delete(users, admin, entitlements, packs);
         assertThat(delete.check(ADA, in("username", "ada"))).isNotEmpty();
@@ -113,7 +113,7 @@ class UserActionHandlersTest {
         var low = new UserActionHandlers.SetRoles(users, admin, entitlements, packs, lowered);
         assertThat(low.approval(1)).isZero();
         assertThat(low.approvalSetting()).isEqualTo(ApprovalPolicy.ACCESS);
-        assertThat(new UserActionHandlers.SetEnabled(users, admin, entitlements, packs).approval(0)).isZero();
+        assertThat(new UserActionHandlers.SetEnabled(users, admin, entitlements, packs, four).approval(0)).isZero();
         assertThat(new UserActionHandlers.SetRoles(users, admin, entitlements, packs, four).approval(0)).as("no contract drops four eyes").isEqualTo(1);
         assertThat(new UserActionHandlers.SetPacks(users, admin, entitlements, packs, four).approval(0)).isEqualTo(1);
         assertThat(new UserActionHandlers.SetRoles(users, admin, entitlements, packs, four).owner()).isEqualTo("core");

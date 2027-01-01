@@ -77,7 +77,8 @@ class IdentityControllerSideEffectsTest {
     }
 
     IdentityController controller() {
-        return new IdentityController(users, entitlements, new UserAdministration(users, packAccess, preferences, designs, inbox, apiTokens, sessions), packAccess);
+        return new IdentityController(users, entitlements, new UserAdministration(users, packAccess, preferences, designs, inbox, apiTokens, sessions), packAccess,
+                com.ash.drishtiplatform.framework.server.api.access.ApprovalPolicy.access("one", () -> 1));   // a sole administrator: changes run at once
     }
 
     @BeforeEach

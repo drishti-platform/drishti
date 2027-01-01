@@ -151,6 +151,17 @@ actions:
     confirm: "Change whether this user may sign in (disabling signs them out everywhere)"
     approval: none
     audit: user-enabled
+  - id: kernel.users.set-admin-enabled
+    title: Disable or enable an administrator
+    about: Disabling an administrator, or letting a disabled one sign in again, is an access change approved by another active administrator (never the one it changes); with a sole active administrator it runs at once.
+    handler: identity.users.set-admin-enabled
+    input:
+      username: {type: text, required: true, max-length: 64}
+      enabled: {type: boolean, required: true}
+    requires: [admin]
+    confirm: "Change whether this administrator may sign in (disabling signs them out everywhere)"
+    approval: one
+    audit: user-enabled
   - id: kernel.users.reset-password
     title: Reset a password
     handler: identity.users.reset-password
@@ -158,8 +169,21 @@ actions:
       username: {type: text, required: true, max-length: 64}
       password: {type: secret, required: true, max-length: 256}
     requires: [admin]
-    confirm: "Reset this user's password and sign them out everywhere"
+    confirm: "Reset this user's password and sign them out everywhere (where access changes need no second administrator)"
     approval: none
+    audit: user-password
+  - id: kernel.users.one-time-password
+    title: Give a one-time password
+    about: A password reset a second administrator approves. The request carries no password; the approval sets a random one-time password, signs the user out everywhere and shows it once to the approver. It signs in until drishti.identity.one-time-password-expiry (24 h) and must be changed at that sign-in.
+    handler: identity.users.one-time-password
+    input:
+      username: {type: text, required: true, max-length: 64}
+    requires: [admin]
+    confirm: "Ask for a one-time password for this user (a second administrator approves and sees it once)"
+    # the contract says none because a value shown once is declared only so; the access policy raises it to one second administrator
+    # (drishti.identity.access-change.approval), and the approver alone sees the value
+    approval: none
+    once: One-time password
     audit: user-password
   - id: kernel.users.delete
     title: Delete a user

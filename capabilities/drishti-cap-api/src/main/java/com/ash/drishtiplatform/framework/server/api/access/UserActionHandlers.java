@@ -85,6 +85,9 @@ public class UserActionHandlers {
                 return out;
             }
             rules(who, in, out);
+            if (out.isEmpty() && this instanceof AccessChange a) {
+                a.approvers(who, in, out);
+            }
             return out;
         }
 
@@ -129,10 +132,37 @@ public class UserActionHandlers {
             return policy.approval(declared);
         }
 
+        /**
+         * Where a second administrator is needed, someone must be able to approve: an active administrator other than the maker and other than
+         * everyone the request changes. With nobody, the request is refused when it is asked ({@link #NO_APPROVER}); it is never filed to wait
+         * for nobody, and never applied at once.
+         */
+        void approvers(Principal who, Input in, List<Problem> out) {
+            if (policy.direct()) {
+                return;
+            }
+            if (approversFor(users, who.user(), subjects(in)) == 0) {
+                out.add(Problem.of(null, NO_APPROVER));
+            }
+        }
+
         @Override
         public String approvalSetting() {
             return policy.setting();
         }
+    }
+
+    /** The words of an access change nobody could approve. */
+    public static final String NO_APPROVER = "nobody could approve this: the only other active administrator is a person it changes. Ways out: "
+            + "that person asks for it themself, a third administrator asks for it, or, to break the glass, the site sets "
+            + ApprovalPolicy.ACCESS + ": none (logged at start-up)";
+
+    /** The active administrators who could approve a request of {@code maker} that changes {@code subjects}. */
+    public static long approversFor(UserService users, String maker, Collection<String> subjects) {
+        Set<String> out = new java.util.HashSet<>();
+        out.add(maker == null ? "" : maker.strip().toLowerCase(Locale.ROOT));
+        subjects.forEach(x -> out.add(x == null ? "" : x.strip().toLowerCase(Locale.ROOT)));
+        return users.list("").stream().filter(u -> u.enabled() && u.roles().contains(UserService.ADMIN) && !out.contains(u.username())).count();
     }
 
     /** "give a, b; remove c" between two sets, or "no change". */
@@ -336,8 +366,11 @@ public class UserActionHandlers {
 
     /** {@code kernel.users.set-enabled}: sign-in on or off (off signs the user out everywhere). */
     static final class SetEnabled extends Base {
-        SetEnabled(UserService u, UserAdministration a, Entitlements e, PackAccess p) {
+        final ApprovalPolicy policy;
+
+        SetEnabled(UserService u, UserAdministration a, Entitlements e, PackAccess p, ApprovalPolicy policy) {
             super(u, a, e, p);
+            this.policy = policy;
         }
 
         @Override
@@ -354,7 +387,13 @@ public class UserActionHandlers {
                     out.add(Problem.of("enabled", "you cannot disable your own account"));
                 } else if (x.enabled() && x.roles().contains(UserService.ADMIN) && !otherAdmins(Set.of(x.username()))) {
                     out.add(Problem.of("enabled", lastAdmin(x.username())));
+                } else if (x.enabled() && x.roles().contains(UserService.ADMIN) && !policy.direct()) {
+                    out.add(Problem.of("enabled", ADMIN_ENABLED_WAITS));
                 }
+            }
+            if (u.isPresent() && Boolean.TRUE.equals(in.bool("enabled")) && !u.get().enabled() && u.get().roles().contains(UserService.ADMIN)
+                    && !policy.direct()) {
+                out.add(Problem.of("enabled", ADMIN_ENABLED_WAITS));
             }
         }
 
@@ -375,10 +414,77 @@ public class UserActionHandlers {
         }
     }
 
-    /** {@code kernel.users.reset-password}: a password chosen by the administrator (a secret: never kept, logged or shown). */
+    /** The words of disabling or enabling an administrator asked for directly where it needs a second administrator. */
+    static final String ADMIN_ENABLED_WAITS = "disabling or enabling an administrator needs a second administrator on this site: ask with "
+            + "kernel.users.set-admin-enabled";
+
+    /**
+     * {@code kernel.users.set-admin-enabled}: disable an administrator (signed out everywhere) or let a disabled one sign in again, approved by
+     * another active administrator (never the maker, never the one it changes). Runs at once with a sole active administrator.
+     */
+    static final class SetAdminEnabled extends AccessChange {
+        SetAdminEnabled(UserService u, UserAdministration a, Entitlements e, PackAccess p, ApprovalPolicy policy) {
+            super(u, a, e, p, policy);
+        }
+
+        @Override
+        public String id() {
+            return "identity.users.set-admin-enabled";
+        }
+
+        @Override
+        void rules(Principal who, Input in, List<Problem> out) {
+            Optional<User> u = existing(in, out);
+            if (u.isEmpty()) {
+                return;
+            }
+            User x = u.get();
+            boolean enable = Boolean.TRUE.equals(in.bool("enabled"));
+            if (!x.roles().contains(UserService.ADMIN)) {
+                out.add(Problem.of("username", x.username() + " is not an administrator: kernel.users.set-enabled changes their sign-in"));
+            } else if (enable && x.enabled()) {
+                out.add(Problem.of("enabled", x.username() + " may sign in already"));
+            } else if (!enable && x.username().equals(who.user())) {
+                out.add(Problem.of("enabled", "you cannot disable your own account"));
+            } else if (!enable && !x.enabled()) {
+                out.add(Problem.of("enabled", x.username() + " is disabled already"));
+            } else if (!enable && !otherAdmins(Set.of(x.username()))) {
+                out.add(Problem.of("enabled", lastAdmin(x.username())));
+            }
+        }
+
+        @Override
+        public String summary(Principal who, Input in) {
+            return Boolean.TRUE.equals(in.bool("enabled")) ? "Let the administrator " + entity(in) + " sign in again"
+                    : "Disable the administrator " + entity(in) + " and sign them out everywhere";
+        }
+
+        @Override
+        public Outcome apply(Principal who, Input in, Run run) {
+            try {
+                User u = administration.setEnabled(who.user(), entity(in), Boolean.TRUE.equals(in.bool("enabled")));
+                return Outcome.done(u.username() + (u.enabled() ? " may sign in" : " is disabled and signed out everywhere"));
+            } catch (DrishtiException e) {
+                return refused(e);
+            }
+        }
+    }
+
+    /** The words of a password reset asked for directly where it needs a second administrator. */
+    static final String RESET_WAITS = "a password reset needs a second administrator on this site: ask for a one-time password "
+            + "(kernel.users.one-time-password); the approver sees it once";
+
+    /**
+     * {@code kernel.users.reset-password}: a password chosen by the administrator (a secret: never kept, logged or shown). Only where access
+     * changes need no second administrator ({@code drishti.identity.access-change.approval: none}): a secret cannot wait for an approval, so
+     * elsewhere the reset is {@link OneTimePassword}.
+     */
     static final class ResetPassword extends Base {
-        ResetPassword(UserService u, UserAdministration a, Entitlements e, PackAccess p) {
+        final ApprovalPolicy policy;
+
+        ResetPassword(UserService u, UserAdministration a, Entitlements e, PackAccess p, ApprovalPolicy policy) {
             super(u, a, e, p);
+            this.policy = policy;
         }
 
         @Override
@@ -389,6 +495,9 @@ public class UserActionHandlers {
         @Override
         void rules(Principal who, Input in, List<Problem> out) {
             existing(in, out);
+            if (!policy.direct()) {
+                out.add(Problem.of(null, RESET_WAITS));
+            }
         }
 
         @Override
@@ -401,6 +510,52 @@ public class UserActionHandlers {
             try {
                 User u = administration.resetPassword(who.user(), entity(in), in.text("password"));
                 return Outcome.done("The password of " + u.username() + " is reset; they are signed out everywhere");
+            } catch (DrishtiException e) {
+                return refused(e);
+            }
+        }
+    }
+
+    /**
+     * {@code kernel.users.one-time-password}: a password reset a second administrator approves. The request names the user and carries no
+     * password; the approval sets a random one-time password that signs in for {@code drishti.identity.one-time-password-expiry} (24 h) and must be
+     * changed at that sign-in, signs the user out everywhere, and shows the password once to the approver ({@link OnceToApprover}). A rejected or
+     * withdrawn request changes nothing. Where access changes need no second administrator it runs at once and the administrator sees it.
+     */
+    static final class OneTimePassword extends AccessChange implements com.ash.drishtiplatform.framework.server.genui.OnceToApprover {
+        final java.time.Duration lasts;
+
+        OneTimePassword(UserService u, UserAdministration a, Entitlements e, PackAccess p, ApprovalPolicy policy, java.time.Duration lasts) {
+            super(u, a, e, p, policy);
+            this.lasts = lasts;
+        }
+
+        @Override
+        public String id() {
+            return "identity.users.one-time-password";
+        }
+
+        @Override
+        void rules(Principal who, Input in, List<Problem> out) {
+            existing(in, out);
+        }
+
+        @Override
+        public String summary(Principal who, Input in) {
+            return "Give " + entity(in) + " a one-time password (shown once to the administrator who approves; it signs in for " + words(lasts)
+                    + " and must be changed then) and sign them out everywhere";
+        }
+
+        static String words(java.time.Duration d) {
+            return d.toMinutes() % 60 == 0 ? d.toHours() + " h" : d.toMinutes() + " min";
+        }
+
+        @Override
+        public Outcome apply(Principal who, Input in, Run run) {
+            try {
+                UserService.OneTime t = administration.resetPasswordOnce(who.user(), entity(in), lasts);
+                return Outcome.shownOnce("The password of " + t.user().username() + " is reset to a one-time password; they are signed out everywhere",
+                        t.password());
             } catch (DrishtiException e) {
                 return refused(e);
             }
@@ -514,13 +669,34 @@ public class UserActionHandlers {
     }
 
     @Bean
-    ActionHandler userSetEnabledHandler(UserService u, UserAdministration a, Entitlements e, PackAccess p) {
-        return new SetEnabled(u, a, e, p);
+    ActionHandler userSetEnabledHandler(UserService u, UserAdministration a, Entitlements e, PackAccess p,
+            @Qualifier(ApprovalPolicy.Beans.ACCESS_BEAN) ApprovalPolicy policy) {
+        return new SetEnabled(u, a, e, p, policy);
     }
 
     @Bean
-    ActionHandler userResetPasswordHandler(UserService u, UserAdministration a, Entitlements e, PackAccess p) {
-        return new ResetPassword(u, a, e, p);
+    ActionHandler userSetAdminEnabledHandler(UserService u, UserAdministration a, Entitlements e, PackAccess p,
+            @Qualifier(ApprovalPolicy.Beans.ACCESS_BEAN) ApprovalPolicy policy) {
+        return new SetAdminEnabled(u, a, e, p, policy);
+    }
+
+    @Bean
+    ActionHandler userResetPasswordHandler(UserService u, UserAdministration a, Entitlements e, PackAccess p,
+            @Qualifier(ApprovalPolicy.Beans.ACCESS_BEAN) ApprovalPolicy policy) {
+        return new ResetPassword(u, a, e, p, policy);
+    }
+
+    /** The setting of how long a one-time password signs in. */
+    public static final String ONE_TIME_EXPIRY = "drishti.identity.one-time-password-expiry";
+
+    @Bean
+    ActionHandler userOneTimePasswordHandler(UserService u, UserAdministration a, Entitlements e, PackAccess p,
+            @Qualifier(ApprovalPolicy.Beans.ACCESS_BEAN) ApprovalPolicy policy,
+            @org.springframework.beans.factory.annotation.Value("${" + ONE_TIME_EXPIRY + ":24h}") java.time.Duration lasts) {
+        if (lasts.isNegative() || lasts.isZero()) {
+            throw new IllegalStateException(ONE_TIME_EXPIRY + " is a positive duration (found " + lasts + ")");
+        }
+        return new OneTimePassword(u, a, e, p, policy, lasts);
     }
 
     @Bean

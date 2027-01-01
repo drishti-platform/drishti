@@ -430,6 +430,21 @@ public final class GenUiActions {
         return s.decide(p, requestId, decision, comment, h, admin);
     }
 
+    /**
+     * The value an approval by {@code approver} of {@code action} on {@code subject} made to be shown to them once ({@link OnceToApprover}),
+     * answered once; empty when none waits.
+     */
+    public Optional<String> takeApprovedOnce(String approver, String action, String subject) {
+        GenUiServiceActions s = services;
+        return s == null ? Optional.empty() : s.approvedOnce().take(approver, action, subject);
+    }
+
+    /** The subjects whose value approved by {@code approver} for {@code action} waits to be taken ({@link #takeApprovedOnce}). */
+    public List<String> approvedOnceSubjects(String approver, String action) {
+        GenUiServiceActions s = services;
+        return s == null ? List.of() : s.approvedOnce().subjects(approver, action);
+    }
+
     /** The secret inputs of each installed service action that has any (the generated path's RGK-230 rule). */
     public Map<String, List<String>> secretInputs() {
         Map<String, List<String>> out = new LinkedHashMap<>();

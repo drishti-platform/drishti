@@ -161,8 +161,12 @@ public final class DerivedSourcePlugin implements SourcePlugin {
      */
     private long purges;
     private final Map<String, Long> startedAt = new java.util.HashMap<>();
-    /** Dates whose version refresh runs now (a purge meanwhile serves the last pages until it ends, rather than starting a second read). */
-    private final java.util.Set<String> refreshing = new java.util.HashSet<>();
+    /**
+     * The build running now for each key (under the cache lock): at most one per key. A refresh behind the last pages is here too, so a
+     * purge meanwhile serves the last pages until it ends, and a reader that would build waits for it and then looks again: a build runs
+     * after another of the same key, never beside it.
+     */
+    private final Map<String, CompletableFuture<Snapshot>> building = new java.util.HashMap<>();
     /** The rebuild of the latest pages after a purge (store: disk): one runs, and purges while it waits or runs ask for one more at most. */
     private final java.util.concurrent.atomic.AtomicBoolean rebuildRunning = new java.util.concurrent.atomic.AtomicBoolean();
     private final java.util.concurrent.atomic.AtomicBoolean rebuildWanted = new java.util.concurrent.atomic.AtomicBoolean();
@@ -506,6 +510,22 @@ public final class DerivedSourcePlugin implements SourcePlugin {
      * cannot, the computation is rebuilt once it is {@code refresh} old.
      */
     private Snapshot snapshot(AsOf asOf) {
+        java.util.concurrent.atomic.AtomicReference<CompletableFuture<Snapshot>> wait = new java.util.concurrent.atomic.AtomicReference<>();
+        while (true) {
+            Snapshot s = snapshotOrWait(asOf, wait);
+            if (s != null) {
+                return s;
+            }
+            try {
+                wait.getAndSet(null).join();                  // the build of this key that runs now; then look again
+            } catch (CompletionException | java.util.concurrent.CancellationException e) {
+                // its failure is said by that build; looking again decides
+            }
+        }
+    }
+
+    /** The pages, or null with {@code wait} set to the build of this key that runs now (the caller waits for it outside the lock and asks again). */
+    private Snapshot snapshotOrWait(AsOf asOf, java.util.concurrent.atomic.AtomicReference<CompletableFuture<Snapshot>> wait) {
         String key = asOf.live() ? "live" : asOf.businessDate() + "@" + asOf.knownAt();
         Boolean changed = null;                               // null: not asked, or the sources cannot say now
         boolean asked = false;
@@ -532,7 +552,7 @@ public final class DerivedSourcePlugin implements SourcePlugin {
             // pages a previous run left are served only once their data's version is found current (or cannot be said and the build is awaited)
             boolean unverified = f != null && f.isDone() && !f.isCompletedExceptionally() && f.join().restored() && !Boolean.FALSE.equals(changed);
             purged = purged || unverified;
-            if (purged && refreshing.contains(key) && !f.isCompletedExceptionally()) {
+            if (purged && building.containsKey(key) && !f.isCompletedExceptionally()) {
                 return f.join();
             }
             boolean done = !purged && f != null && f.isDone() && !f.isCompletedExceptionally();
@@ -544,13 +564,16 @@ public final class DerivedSourcePlugin implements SourcePlugin {
             boolean timer = done && f.join().at().plus(refresh).isBefore(Instant.now());
             // a version the sources can say decides (a load rebuilds); without one, the refresh timer does
             boolean stale = done && (f.join().version() == null ? timer : Boolean.TRUE.equals(changed) || asked && changed == null && timer);
+            if (stale && building.containsKey(key)) {
+                return f.join();                              // its refresh runs now: the last computation until it ends
+            }
             if (stale) {
                 // serve the last computation now and refresh it behind: a reader never waits for a recomputation
                 Snapshot last = f.join();
                 CompletableFuture<Snapshot> next = new CompletableFuture<>();
                 put(key, CompletableFuture.completedFuture(last.checked(Instant.now())));   // one refresh at a time
                 long epoch = purges;
-                refreshing.add(key);
+                building.put(key, next);
                 Thread.ofVirtual().name("derived-refresh").start(() -> {
                     try {
                         builds.incrementAndGet();
@@ -563,16 +586,26 @@ public final class DerivedSourcePlugin implements SourcePlugin {
                         // the last computation stays in use; out of memory is said, not left to kill the thread silently
                         health = e instanceof OutOfMemoryError ? com.ash.drishtiplatform.api.engine.Health.degraded(java.time.Instant.now(), String.valueOf(e)) : com.ash.drishtiplatform.api.engine.Health.down(java.time.Instant.now(), String.valueOf(e));
                         LOG.warn("derived pages for {} could not be refreshed: {}", asOf, e.toString());
+                        next.completeExceptionally(e);
                     } finally {
+                        if (!next.isDone()) {
+                            next.completeExceptionally(new IllegalStateException("derived pages for " + asOf + ": the refresh ended without pages"));
+                        }
                         synchronized (cache) {
-                            refreshing.remove(key);
+                            building.remove(key, next);
                         }
                     }
                 });
                 return last;
             }
             if (f == null || f.isCompletedExceptionally() || purged) {
+                CompletableFuture<Snapshot> running = building.get(key);
+                if (running != null) {
+                    wait.set(running);                        // one build per key: wait for it, then look again
+                    return null;
+                }
                 f = new CompletableFuture<>();
+                building.put(key, f);
                 put(key, f);
                 startedAt.put(key, purges);
                 mine = true;
@@ -605,6 +638,10 @@ public final class DerivedSourcePlugin implements SourcePlugin {
                 health = com.ash.drishtiplatform.api.engine.Health.down(java.time.Instant.now(), String.valueOf(e));
                 f.completeExceptionally(e);
                 throw e;
+            } finally {
+                synchronized (cache) {
+                    building.remove(key, f);
+                }
             }
         }
         try {
@@ -827,6 +864,10 @@ public final class DerivedSourcePlugin implements SourcePlugin {
         Map<String, DerivedKind> byName = new HashMap<>();
         kinds.forEach(k -> byName.put(k.kind(), k));
         for (Map.Entry<String, java.nio.file.Path> e : newest.entrySet()) {
+            if (com.ash.drishtiplatform.framework.diskcache.SortedStore.inUse(e.getValue())) {
+                keep.remove(e.getValue());                        // another instance serves it: neither opened nor deleted (below)
+                continue;
+            }
             com.ash.drishtiplatform.framework.diskcache.SortedStore store = com.ash.drishtiplatform.framework.diskcache.SortedStore.open(e.getValue());
             if (store == null) {
                 keep.remove(e.getValue());
@@ -855,14 +896,28 @@ public final class DerivedSourcePlugin implements SourcePlugin {
             LOG.info("derived pages {} ({}): {} pages kept from the previous run (data version checked as usual)", sourceName,
                     e.getKey(), frozen.values().stream().mapToInt(Map::size).sum());
         }
+        // only true left-overs go: a folder open anywhere (this process or a server sharing the data folder) stays, and so does a young
+        // folder without pages or a lock (another instance has just made it and is opening its store)
+        java.time.Instant youngAfter = Instant.now().minus(leftOverGrace());
         try (var dirs = java.nio.file.Files.list(storeRoot)) {
             for (java.nio.file.Path d : dirs.filter(d -> !keep.contains(d)).toList()) {
                 if (com.ash.drishtiplatform.framework.diskcache.SortedStore.inUse(d)) {
-                    continue;                                     // another process (a server sharing the data folder) has it open
+                    continue;
+                }
+                boolean pages = java.nio.file.Files.exists(d.resolve(MANIFEST));
+                boolean locked = java.nio.file.Files.exists(d.resolve("LOCK"));
+                if (!pages && !locked && !java.nio.file.Files.getLastModifiedTime(d).toInstant().isBefore(youngAfter)) {
+                    continue;
                 }
                 com.ash.drishtiplatform.framework.diskcache.SortedStore.deleteFolder(d);
             }
         }
+    }
+
+    /** How old a folder without pages or a lock must be before a start removes it: twice {@code retire-after}, at least two minutes. */
+    private Duration leftOverGrace() {
+        Duration twice = retireAfter.multipliedBy(2);
+        return twice.compareTo(Duration.ofMinutes(2)) < 0 ? Duration.ofMinutes(2) : twice;
     }
 
     private static final byte[] NOTHING = new byte[0];
@@ -877,14 +932,14 @@ public final class DerivedSourcePlugin implements SourcePlugin {
     private Snapshot computeOnDisk(AsOf asOf, boolean announce, String version, long started) {
         String date = asOf.live() ? "latest" : String.valueOf(asOf.businessDate());
         LocalDate today = todayOf(asOf);
-        java.nio.file.Path dir = storeRoot.resolve((asOf.live() ? "live" : date + "-" + (asOf.knownAt() == null ? "now" : asOf.knownAt().toEpochMilli()))
-                + "-" + System.nanoTime());
+        String prefix = asOf.live() ? "live" : date + "-" + (asOf.knownAt() == null ? "now" : asOf.knownAt().toEpochMilli());
         com.ash.drishtiplatform.framework.diskcache.SortedStore store;
         try {
-            store = com.ash.drishtiplatform.framework.diskcache.SortedStore.create(dir);
+            store = com.ash.drishtiplatform.framework.diskcache.SortedStore.createNew(storeRoot, prefix);   // a folder of its own, never reused
         } catch (java.io.IOException e) {
             throw new IllegalStateException("derived pages " + sourceName + ": " + e.getMessage(), e);
         }
+        java.nio.file.Path dir = store.dir();
         Map<String, String> rowKeys = new HashMap<>();       // row signature -> a short name in keys
         Map<String, Map<String, DerivedKind.Totals>> totals = new HashMap<>();
         Map<String, DerivedKind> byName = new HashMap<>();
@@ -962,6 +1017,7 @@ public final class DerivedSourcePlugin implements SourcePlugin {
             throw e;
         }
         health = com.ash.drishtiplatform.api.engine.Health.up(java.time.Instant.now());
+        LOG.debug("derived pages {} ({}): built in folder {}", sourceName, date, dir.getFileName());
         say(announce, "derived pages {} ({}) built in {} s on disk ({} MB): {}", sourceName, date, String.format("%.1f", (System.nanoTime() - started) / 1e9),
                 store.sizeOnDisk() / (1024 * 1024), frozen.entrySet().stream()
                         .map(t -> t.getKey() + " " + t.getValue().size() + " pages from " + String.format("%,d", scanned.getOrDefault(t.getKey(), 0)))

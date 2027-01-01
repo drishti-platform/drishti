@@ -22,6 +22,7 @@ import time
 import pytest
 
 from conftest import CONSOLE, BackendError, FakeBackend
+from wb_live import open_ready  # noqa: E402
 
 sync_api = pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install playwright)")
 
@@ -99,8 +100,7 @@ def _open(browser, url, path, width=1366, height=900, wait="body"):
     pg = ctx.new_page()
     errors = []
     pg.on("pageerror", lambda e: errors.append(str(e)))
-    pg.goto(url + path)
-    pg.wait_for_selector(wait)
+    open_ready(pg, url + path, wait)
     return ctx, pg, errors
 
 

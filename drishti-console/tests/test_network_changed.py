@@ -15,7 +15,7 @@
 """The browser tests' one-reload rule for net::ERR_NETWORK_CHANGED, and the wait() that applies it."""
 import pytest
 
-from wb_live import should_reload
+from wb_live import open_ready, should_reload
 import test_workbench_browser as wb
 
 
@@ -73,3 +73,39 @@ import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]
+
+
+class Loading:
+    """A page whose first load has a cancelled request (or another failure) and never shows the element; a reload shows it."""
+
+    def __init__(self, failure):
+        self.failure, self.reloads, self.url = failure, 0, "u"
+
+    def on(self, _event, handler):
+        self.handler = handler
+
+    def goto(self, _url):
+        self.handler(type("R", (), {"url": "u/a.js", "failure": self.failure})())
+
+    def reload(self):
+        self.reloads += 1
+
+    def locator(self, _selector):
+        page = self
+        return type("L", (), {"first": type("F", (), {"is_visible": lambda self: page.reloads > 0})()})()
+
+    def wait_for_timeout(self, _ms):
+        pass
+
+
+def test_opening_a_page_whose_script_was_cancelled_reloads_it_at_once():
+    page = Loading("net::ERR_NETWORK_CHANGED")
+    open_ready(page, "u", "#x", seconds=30)
+    assert page.reloads == 1
+
+
+def test_opening_a_page_that_fails_for_another_cause_does_not_reload():
+    page = Loading("net::ERR_CONNECTION_REFUSED")
+    with pytest.raises(AssertionError, match="CONNECTION_REFUSED"):
+        open_ready(page, "u", "#x", seconds=0.05)
+    assert page.reloads == 0

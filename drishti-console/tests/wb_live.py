@@ -95,6 +95,24 @@ def should_reload(network, reloaded: bool) -> bool:
     return (not reloaded) and any(NETWORK_CHANGED in str(n) for n in (network or []))
 
 
+def open_ready(page, url: str, selector: str, seconds: float = BROWSER_WAIT_MS / 1000) -> None:
+    """Loads ``url`` and waits until ``selector`` is visible. A page whose script or first call Chromium cancelled because the network changed
+    (``should_reload``) never gets ready however long it is waited for: it is loaded once more, as soon as the cancellation is seen."""
+    failed: list[str] = []
+    page.on("requestfailed", lambda r: failed.append(f"request failed: {r.url} ({r.failure})"))
+    page.goto(url)
+    target, reloaded, deadline = page.locator(selector).first, False, time.monotonic() + seconds
+    while not target.is_visible():
+        if should_reload(failed, reloaded):
+            reloaded, deadline = True, time.monotonic() + seconds
+            failed.clear()
+            page.reload()
+        elif time.monotonic() >= deadline:
+            raise AssertionError(f"{selector} not visible after {seconds}s at {page.url}; failed requests: {failed}")
+        else:
+            page.wait_for_timeout(100)   # wait-ok: polling for the element beside the failed requests
+
+
 def free_port(env: str = "") -> int:
     """A free port, or the one the environment variable ``env`` names (a run that must stay on fixed scratch ports sets DRISHTI_WB_SERVER_PORT and
     DRISHTI_WB_CONSOLE_PORT; only one such stack may then be up at a time)."""

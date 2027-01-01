@@ -442,6 +442,25 @@ async def help_api_file(request: Request, path: str):
     return Response(body, media_type=media, headers={"Cache-Control": "public, max-age=300"})
 
 
+def _module_terms(request, lib, slug: str) -> str:
+    """On the Knowledge home, under the framework's own glossary: the terms of the modules this person has (the same list ``WHAT`` asks),
+    each linking to its module's page. Empty on any other page and without a module's term."""
+    from core.knowledge import HOME
+
+    kernel = request.app.state.glossary.dir
+    if lib.by_file.get((kernel / HOME).resolve()) != slug:
+        return ""
+    rows = Markup("")
+    for e in sorted(request.app.state.glossary.entries(), key=lambda x: x.term.lower()):
+        page = lib.by_file.get(e.folder.resolve() / e.page) if e.folder and e.folder != kernel else None
+        if page:
+            rows += Markup('<tr><td><a href="/help/{}#{}"><b>{}</b></a>{}</td><td>{}</td></tr>').format(
+                page, e.anchor, e.term, f" ({e.name})" if e.name else "", e.meaning)
+    if not rows:
+        return ""
+    return Markup('<h2 id="your-modules-terms">Your modules\' terms</h2><table><thead><tr><th>Term</th><th>Meaning</th></tr></thead><tbody>{}</tbody></table>').format(rows)
+
+
 @router.get("/help/{slug}")
 async def help_guide(request: Request, slug: str):
     lib = await library(request)
@@ -454,6 +473,8 @@ async def help_guide(request: Request, slug: str):
                       screen="help", **_frame(request, lib, ""))
     g = lib.guides[slug]
     page = await asyncio.to_thread(lib.render, slug)               # a big page (the Elements API reference) renders off the event loop, once per source version
+    if terms := _module_terms(request, lib, slug):
+        page = {**page, "html": Markup(page["html"]) + terms}
     if uc.help_marked(slug):
         page = {**page, "html": Markup('<p class="drishti_uc-banner">') + under_construction.CHIP
                 + Markup(" What this page describes depends on work not built yet; its figures are not shown in the console.</p>") + Markup(page["html"])}

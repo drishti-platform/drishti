@@ -20,6 +20,8 @@
 - **A store that may be empty stays healthy when its folder is there but none of its tables yet.** A `may-be-empty` store whose
   folder another table made first (two result stores in one folder) reads "empty: nothing loaded yet" instead of DOWN "no Delta tables",
   and reads its first table at the write's data-load signal, with no restart.
+- **The Knowledge home lists your modules' terms.** Under the framework's glossary, the terms of the modules you have are listed, each
+  linking to its module's page.
 - **Modules ask the server's one schedule parser.** The kernel API's `ScheduleTexts` (preview) answers whether a schedule text reads in
   a place's dialect, with that place's words, from the server's own parser; Rūpaka's board alerts check their `trigger:` through it
   instead of reaching the jobs' internal parser.

@@ -53,12 +53,12 @@ def test_the_shared_cases_of_a_closed_address_hold_here_and_in_the_page_script()
 
 
 def test_a_closed_door_address_with_a_query_closes_that_door_only():
-    closed = [{"address": "/doors/open?module=sa_ccr_py&kind=menu&id=SA-CCR%20trades", "prefix": False, "reason": "you may not open TRADES records"}]
-    page = ('<a href="/doors/open?module=sa_ccr_py&amp;kind=menu&amp;id=SA-CCR%20trades">Trades</a>'
-            '<a href="/doors/open?module=sa_ccr_py&amp;kind=menu&amp;id=SA-CCR%20netting%20sets">Netting sets</a>')
+    closed = [{"address": "/doors/open?module=shop_py&kind=menu&id=Orders", "prefix": False, "reason": "you may not open ORDER records"}]
+    page = ('<a href="/doors/open?module=shop_py&amp;kind=menu&amp;id=Orders">Orders</a>'
+            '<a href="/doors/open?module=shop_py&amp;kind=menu&amp;id=Order%20lines">Order lines</a>')
     out = cl.disable(page, closed)
-    assert 'data-why="you may not open TRADES records"' in out and ">Trades</span>" in out
-    assert 'href="/doors/open?module=sa_ccr_py&amp;kind=menu&amp;id=SA-CCR%20netting%20sets"' in out, "another door of /doors/open stays a link"
+    assert 'data-why="you may not open ORDER records"' in out and ">Orders</span>" in out
+    assert 'href="/doors/open?module=shop_py&amp;kind=menu&amp;id=Order%20lines"' in out, "another door of /doors/open stays a link"
 
 
 def test_nothing_closed_leaves_the_page_as_it_is():

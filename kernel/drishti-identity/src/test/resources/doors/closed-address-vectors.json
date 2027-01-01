@@ -7,12 +7,12 @@
     {"address": "/bi/", "prefix": true, "href": "/bi", "covers": true},
     {"address": "/bi/", "prefix": true, "href": "/bi/models/x", "covers": true},
     {"address": "/bi/", "prefix": true, "href": "/bin/x", "covers": false},
-    {"address": "/doors/open?module=sa_ccr_py&kind=menu&id=SA-CCR%20trades", "prefix": false, "href": "/doors/open?module=sa_ccr_py&kind=menu&id=SA-CCR%20trades", "covers": true},
-    {"address": "/doors/open?module=sa_ccr_py&kind=menu&id=SA-CCR%20trades", "prefix": false, "href": "/doors/open?id=SA-CCR+trades&kind=menu&module=sa_ccr_py#x", "covers": true},
-    {"address": "/doors/open?module=sa_ccr_py&kind=menu&id=SA-CCR%20trades", "prefix": false, "href": "/doors/open?module=sa_ccr_py&kind=menu&id=SA-CCR%20netting%20sets", "covers": false},
-    {"address": "/doors/open?module=sa_ccr_py&kind=menu&id=SA-CCR%20trades", "prefix": false, "href": "/doors/open", "covers": false},
-    {"address": "/doors/open?module=sa_ccr_py&kind=menu&id=SA-CCR%20trades", "prefix": true, "href": "/doors/open/x?module=sa_ccr_py&kind=menu&id=SA-CCR%20trades", "covers": false},
-    {"address": "/go?q=VAR%20%3CGO%3E", "prefix": false, "href": "/go?q=VAR+%3CGO%3E", "covers": true},
+    {"address": "/doors/open?module=shop_py&kind=menu&id=Open%20orders", "prefix": false, "href": "/doors/open?module=shop_py&kind=menu&id=Open%20orders", "covers": true},
+    {"address": "/doors/open?module=shop_py&kind=menu&id=Open%20orders", "prefix": false, "href": "/doors/open?id=Open+orders&kind=menu&module=shop_py#x", "covers": true},
+    {"address": "/doors/open?module=shop_py&kind=menu&id=Open%20orders", "prefix": false, "href": "/doors/open?module=shop_py&kind=menu&id=Order%20lines", "covers": false},
+    {"address": "/doors/open?module=shop_py&kind=menu&id=Open%20orders", "prefix": false, "href": "/doors/open", "covers": false},
+    {"address": "/doors/open?module=shop_py&kind=menu&id=Open%20orders", "prefix": true, "href": "/doors/open/x?module=shop_py&kind=menu&id=Open%20orders", "covers": false},
+    {"address": "/go?q=LIST%20%3CGO%3E", "prefix": false, "href": "/go?q=LIST+%3CGO%3E", "covers": true},
     {"address": "/doors/open?module=m&kind=menu&id=a", "prefix": false, "href": "/doors/open?module=m&kind=menu&id=%E0%A4%A", "covers": false}
   ]
 }

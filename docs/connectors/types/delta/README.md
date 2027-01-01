@@ -100,7 +100,7 @@ The connector reads the Delta tables of a lake (a folder or `s3://bucket/prefix`
 |---|---|---|---|
 | `lake` | string |  | The lake this connector reads (config/lakes/<lake>.yaml, docs/guides/DATA_LAKE_GUIDE.md): root, storage, catalog, table folders, promoted columns and vectors come from its file; with lake set, root, domain, table.<kind> and layout.<kind>.* are refused here. Not set: the older form (those keys in this file, one warning) |
 | `lake-tables` | list |  | With lake: the lake file's entries this connector reads (trading.trade_endur), where a kind has several tables; not set: the one table of each kind |
-| `may-be-empty` | boolean | `false` | For a store over what a feed loads: while its folder on local disk is not there (nothing loaded yet) it is healthy ('empty: nothing loaded yet') and searches are not marked partial; false: a missing folder is reported as a fault |
+| `may-be-empty` | boolean | `false` | For a store over what a feed loads, or over results the server writes itself (official results): while its folder on local disk is not there, or holds none of its tables yet (nothing loaded yet), it is healthy ('empty: nothing loaded yet') and searches are not marked partial; false: a missing folder or table is reported as a fault |
 | `lake-name` | string |  | Written by the server from lake: (the lake's name, so what the connector says when it cannot reach its tables names the lake); not set by hand |
 | `root` | path | `<data dir>/delta` | Lake root (folder, or s3://bucket/prefix); default: the delta folder of the data directory |
 | `domain` | string |  | The data-domain folder under the root; may not contain `..` or start with `/` |

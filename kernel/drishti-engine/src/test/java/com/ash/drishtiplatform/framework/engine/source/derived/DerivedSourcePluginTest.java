@@ -556,6 +556,31 @@ class DerivedSourcePluginTest {
     }
 
     @Test
+    void aStartWhosePreviousPagesCannotBeReadRemovesNoFolderAnotherInstanceHolds(@org.junit.jupiter.api.io.TempDir java.nio.file.Path tmp) throws Exception {
+        java.nio.file.Path root = tmp.resolve("pages");
+        Map<String, String> s = settings();
+        s.put("store", "disk");
+        s.put("store-dir", root.toString());
+        DerivedSourcePlugin serving = started(s, new Stream());                  // an instance serving its pages from this folder
+        assertThat(book(serving).get("mtm").asDouble()).isEqualTo(60);
+        List<java.nio.file.Path> held = folders(root);
+        assertThat(held).hasSize(1);
+        // the newest pages a previous run left, whose totals cannot be read: the next start's restore fails on them
+        java.nio.file.Path broken = root.resolve("live-broken");
+        var store = com.ash.drishtiplatform.framework.diskcache.SortedStore.create(broken);
+        store.put("t\u0001book-pnl\u0001RATES-1", "not totals".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        store.finish();
+        store.closeKeepingFiles();
+        java.nio.file.Files.copy(held.get(0).resolve("pages.json"), broken.resolve("pages.json"));
+        java.nio.file.Files.setLastModifiedTime(broken.resolve("pages.json"), java.nio.file.attribute.FileTime.from(Instant.now().plusSeconds(60)));
+        DerivedSourcePlugin starting = started(s, new Stream());
+        assertThat(held.get(0)).as("the serving instance's folder").exists();
+        assertThat(broken).as("the unreadable left-over").doesNotExist();
+        assertThat(book(serving).get("mtm").asDouble()).isEqualTo(60);
+        assertThat(book(starting).get("mtm").asDouble()).isEqualTo(60);
+    }
+
+    @Test
     void aStartRemovesOnlyTrueLeftOvers(@org.junit.jupiter.api.io.TempDir java.nio.file.Path tmp) throws Exception {
         java.nio.file.Path root = tmp.resolve("pages");
         java.nio.file.Path young = root.resolve("live-being-made");

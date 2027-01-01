@@ -325,11 +325,15 @@ public final class SortedStore implements AutoCloseable {
      * lock on Linux and macOS). A folder without a {@code LOCK} file, or whose lock is free, is not in use.
      */
     public static boolean inUse(Path dir) {
+        // the order matters: the LOCK file is looked at first, then the stores open here. A store being opened in this process is in the
+        // open set before RocksDB makes its LOCK file, so a LOCK file seen here that is not in the set afterwards is never one of this
+        // process's stores: the probe below (whose close would drop RocksDB's lock) runs only for another process's folder
+        Path lock = dir.resolve("LOCK");
+        boolean locked = Files.isRegularFile(lock);
         if (OPEN.contains(key(dir))) {
             return true;
         }
-        Path lock = dir.resolve("LOCK");
-        if (!Files.isRegularFile(lock)) {
+        if (!locked) {
             return false;
         }
         PROBES.incrementAndGet();

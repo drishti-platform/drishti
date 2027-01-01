@@ -64,6 +64,13 @@ def _on(client, backend, monkeypatch, tmp_path):
     reg = Registry(EXTRA)
     reg.state = "active"
     c = _console(client, tmp_path, reg, backend, monkeypatch)
+    # a call outside a request (the glossary's lookups, packs.admin_pages) asks core/modules.py for the modules state and the person's answer
+    # of the calling context: the process default (the NEWEST app's) and whatever an earlier test of this worker left bound. This test's app's
+    # state and no person, put back after it, so the module's contributions do not depend on what ran before in the worker
+    from core import modules as _mods
+    mine = c.app.state.editions.modules
+    monkeypatch.setattr(_mods, "state", lambda: mine)
+    monkeypatch.setattr(_mods, "person", lambda: None)
     c.get("/t")                                                                       # the console learns the module (its parts refresh)
     return reg, c
 

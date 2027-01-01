@@ -198,13 +198,12 @@ public final class DeclaredDoors {
     }
 
     /**
-     * The menu entries or cards of the plugin, each by its label (title). A label two of them carry (C19 refuses it in a new package) still
-     * opens for a package already released: each entry is a door keyed by its target, {@code <label>@<route|href|cmd|fill>} ({@link #sharedKey}),
-     * so the doors table stays unambiguous; the server warns once per module version ({@link #sharedLabels}). The runtime fallback ends in S16.
+     * The menu entries or cards of the plugin, each by its label (title): a label names one door. A label two of them carry (C19 refuses such a
+     * package) is one missing door with the reason, never two doors that open.
      */
     private static void entries(String mid, String kind, String key, List<?> items, Map<String, RouteTable.Route> byId, String file, List<Door> out) {
         Map<String, Integer> seen = counts(items, key);
-        Set<String> keyed = new LinkedHashSet<>();
+        Set<String> told = new LinkedHashSet<>();
         for (Object o : items) {
             Map<String, Object> x = DmodManifest.map(o);
             String id = DmodManifest.str(x.get(key));
@@ -213,25 +212,11 @@ public final class DeclaredDoors {
             }
             if (seen.get(id) == 1) {
                 out.add(entry(mid, kind, id, x, byId, file));
-                continue;
-            }
-            String shared = id + "@" + sharedKey(x);
-            if (keyed.add(shared)) {                                  // the same label to the same target twice: one door
-                Door d = entry(mid, kind, id, x, byId, file);
-                out.add(new Door(d.module(), d.kind(), shared, id, d.address(), d.open(), d.record(), d.literal(), d.sample(), d.problem(), d.fix()));
+            } else if (told.add(id)) {
+                out.add(missing(mid, kind, id, id, file + ": " + seen.get(id) + " " + (kind.equals("menu") ? "menu entries are" : "cards are") + " labelled '"
+                        + id + "'; a label names one door", "give each its own `" + key + ":`"));
             }
         }
-    }
-
-    /** The target an entry or card that shares its label is keyed by: its {@code route}, else {@code href}, {@code cmd} or {@code fill}. */
-    public static String sharedKey(Map<String, Object> x) {
-        for (String k : List.of("route", "href", "cmd", "fill")) {
-            String v = DmodManifest.str(x.get(k));
-            if (v != null) {
-                return v;
-            }
-        }
-        return "";
     }
 
     private static Map<String, Integer> counts(List<?> items, String key) {
@@ -243,34 +228,6 @@ public final class DeclaredDoors {
             }
         }
         return seen;
-    }
-
-    /**
-     * The labels two or more menu entries (or cards) of a package share, each in plain words ({@code "menu L: console/plugin.yaml: 2 menu
-     * entries are labelled 'L'; a label names one door (give each its own `label:`)"}): C19 refuses a package with any; the server warns.
-     */
-    public static List<String> sharedLabels(ModuleCandidate c) {
-        String pluginFile = DmodManifest.str(c.manifest().console() == null ? null : c.manifest().console().get("plugin"));
-        if (pluginFile == null) {
-            return List.of();
-        }
-        Map<String, Object> plugin;
-        try {
-            plugin = c.yaml(pluginFile, "V1");
-        } catch (ModuleRefusedException e) {
-            return List.of();
-        }
-        List<String> out = new ArrayList<>();
-        for (String[] k : new String[][] {{"menu", "label"}, {"card", "title"}}) {
-            List<?> items = k[0].equals("menu") ? list(plugin.get("menus")) : list(DmodManifest.map(plugin.get("home")).get("cards"));
-            counts(items, k[1]).forEach((id, n) -> {
-                if (n > 1) {
-                    out.add(k[0] + " " + id + ": " + pluginFile + ": " + n + " " + (k[0].equals("menu") ? "menu entries are" : "cards are") + " labelled '" + id
-                            + "'; a label names one door (give each its own `" + k[1] + ":`)");
-                }
-            });
-        }
-        return out;
     }
 
     /** An administrator's tab ({@code admin-pages:}): its route (no parameters), a console path ({@code href:}), else {@code /admin/<id>}. */
@@ -429,42 +386,8 @@ public final class DeclaredDoors {
         return missing(mid, kind, id, id, where + " names no route, href or cmd", "give it `route: <id>` (or `cmd:`)");
     }
 
-    /**
-     * The measures inferred from route words for a module that declares no {@code playground:} at all (a page route whose word is
-     * {@code <MEASURE>PLAY}): the fallback of one release, so released modules keep {@code PLAY <MEASURE>}; the server warns at start
-     * ({@code <id>: declare playground:, the inference from route names ends next release}). Empty when any route declares {@code playground:}.
-     */
-    public static List<String> inferredPlaygrounds(List<?> routes) {
-        List<String> out = new ArrayList<>();
-        for (Object o : routes) {
-            if (DmodManifest.map(o).containsKey("playground")) {
-                return List.of();
-            }
-        }
-        for (Object o : routes) {
-            Map<String, Object> r = DmodManifest.map(o);
-            String fn = String.valueOf(r.get("function") == null ? "" : r.get("function")).toUpperCase(Locale.ROOT);
-            if (r.get("page") != null && fn.endsWith(PLAY) && MEASURE.matcher(fn.substring(0, fn.length() - PLAY.length())).matches()
-                    && !out.contains(fn.substring(0, fn.length() - PLAY.length()))) {
-                out.add(fn.substring(0, fn.length() - PLAY.length()));
-            }
-        }
-        return out;
-    }
-
-    /** {@link #inferredPlaygrounds(List)} of one module package (none when its console plugin does not read). */
-    public static List<String> inferredPlaygrounds(ModuleCandidate c) {
-        String pluginFile = DmodManifest.str(c.manifest().console() == null ? null : c.manifest().console().get("plugin"));
-        try {
-            return pluginFile == null ? List.of() : inferredPlaygrounds(list(c.yaml(pluginFile, "V1").get("routes")));
-        } catch (ModuleRefusedException e) {
-            return List.of();
-        }
-    }
-
     private static void playgrounds(String mid, List<?> routes, String file, List<Door> out) {
         Set<String> seen = new LinkedHashSet<>();
-        List<String> inferred = inferredPlaygrounds(routes);
         for (Object o : routes) {
             Map<String, Object> r = DmodManifest.map(o);
             Object raw = r.get("playground");
@@ -473,11 +396,6 @@ public final class DeclaredDoors {
                 given.add(s);
             } else if (raw instanceof List<?> l) {
                 l.forEach(v -> given.add(String.valueOf(v)));
-            } else if (!inferred.isEmpty()) {
-                String fn = String.valueOf(r.get("function") == null ? "" : r.get("function")).toUpperCase(Locale.ROOT);
-                if (r.get("page") != null && fn.endsWith(PLAY) && inferred.contains(fn.substring(0, fn.length() - PLAY.length()))) {
-                    given.add(fn.substring(0, fn.length() - PLAY.length()));    // the fallback of one release (inferredPlaygrounds)
-                }
             }
             for (String g : given) {
                 String measure = g.strip().toUpperCase(Locale.ROOT);

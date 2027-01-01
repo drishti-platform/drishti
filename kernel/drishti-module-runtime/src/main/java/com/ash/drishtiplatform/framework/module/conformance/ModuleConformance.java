@@ -335,7 +335,7 @@ public final class ModuleConformance {
      */
     static List<String> doors(Path dir, DmodManifest m, List<String> files) {
         ModuleCandidate c = new ModuleCandidate(m, dir, null);
-        List<String> out = new ArrayList<>(DeclaredDoors.sharedLabels(c));   // refused here; still opens at run time for released packages
+        List<String> out = new ArrayList<>();                                 // a shared label is a missing door, said below
         for (DeclaredDoors.Door d : DeclaredDoors.of(c)) {
             if (d.missing()) {
                 out.add(d.kind() + " " + d.id() + ": " + d.problem() + (d.fix() == null ? "" : " (" + d.fix() + ")"));

@@ -144,7 +144,7 @@ class DeclaredDoorsTest {
     }
 
     @Test
-    void twoEntriesWithOneLabelEachOpenKeyedByTheirTargetAndAnExternalLinkMustBeHttps() {
+    void twoEntriesWithOneLabelAreOneMissingDoorAndAnExternalLinkMustBeHttps() {
         TestModule t = new TestModule("doord");
         t.extraFiles.put("console/plugin.yaml", """
                 format: 2
@@ -169,12 +169,10 @@ class DeclaredDoorsTest {
                 """);
         List<DeclaredDoors.Door> all = doors(t);
         Map<String, DeclaredDoors.Door> d = byId(all);
-        assertThat(d).doesNotContainKeys("menu:Same", "card:Twice");          // a shared label is no door of its own: each entry keyed by its target
-        assertThat(d.get("menu:Same@a").address()).isEqualTo("/m/doord/a");
-        assertThat(d.get("menu:Same@a").title()).isEqualTo("Same");
-        assertThat(d.get("menu:Same@DA").address()).isEqualTo("/go?q=DA%20%3CGO%3E");
+        assertThat(d.get("menu:Same").missing()).isTrue();                      // a shared label is one missing door, never two that open
+        assertThat(d.get("menu:Same").problem()).contains("2 menu entries are labelled 'Same'");
         assertThat(all.stream().filter(x -> x.kind().equals("card") && x.title().equals("Twice"))).singleElement()
-                .satisfies(x -> assertThat(x.id()).isEqualTo("Twice@a"));
+                .satisfies(x -> assertThat(x.problem()).contains("2 cards are labelled 'Twice'"));
         assertThat(d.get("menu:Docs").address()).isEqualTo("https://example.org/guide");
         assertThat(DeclaredDoors.external(d.get("menu:Docs").address())).isTrue();
         assertThat(d.get("menu:Plain").problem()).contains("neither a console path nor an https: address");
@@ -188,8 +186,8 @@ class DeclaredDoorsTest {
     }
 
     @Test
-    void aModuleDeclaringNoPlaygroundKeepsTheOlderWordForOneReleaseAndAWordlessHookRouteHasItsDoor() {
-        TestModule t = new TestModule("sa_ccr_old");                         // as the released sa_ccr_py 0.1.1: CCRPLAY, no `playground:`
+    void aRouteThatDeclaresNoPlaygroundIsNoneWhateverItsWordAndAWordlessHookRouteHasItsDoor() {
+        TestModule t = new TestModule("sa_ccr_old");                         // an older package: CCRPLAY, no `playground:`
         t.extraFiles.put("console/plugin.yaml", """
                 format: 2
                 routes:
@@ -200,18 +198,15 @@ class DeclaredDoorsTest {
                   - {pattern: '^\\s*no$', title: "No", route: absent}
                 """);
         Map<String, DeclaredDoors.Door> d = byId(doors(t));
-        assertThat(d.get("playground:CCR").address()).isEqualTo("/go?q=PLAY%20CCR%20%3CGO%3E");
+        assertThat(d).as("no playground inferred from a route's word").doesNotContainKey("playground:CCR");
         assertThat(d.get("hook:item").address()).isEqualTo("/m/sa_ccr_old/item/{name}");
         assertThat(DeclaredDoors.fill(d.get("hook:item").address(), "box 7")).isEqualTo("/m/sa_ccr_old/item/box%207");
         assertThat(d.get("hook:absent").problem()).contains("names the route absent");
-        assertThat(DeclaredDoors.inferredPlaygrounds(List.of(Map.of("id", "c", "page", "c.html", "function", "CCRPLAY")))).containsExactly("CCR");
-        assertThat(DeclaredDoors.inferredPlaygrounds(List.of(Map.of("id", "c", "page", "c.html", "function", "CCRPLAY"),
-                Map.of("id", "p", "page", "p.html", "playground", "PNL")))).isEmpty();
     }
 
     @Test
-    void aReleasedPackageWithTwoEntriesOfOneLabelKeepsBothOpenAndIsNamedForTheWarningAndC19() {
-        TestModule t = new TestModule("le_old");                              // as the released large_exposures_py 0.1.1
+    void twoEntriesOfOneLabelAreOneMissingDoorWithTheReasonAndAreNamedForC19() {
+        TestModule t = new TestModule("le_old");                              // an older package: two entries labelled alike
         t.extraFiles.put("console/plugin.yaml", """
                 format: 2
                 routes:
@@ -227,11 +222,9 @@ class DeclaredDoorsTest {
         Path dir = t.install(work, work.resolve("modules"));
         ModuleCandidate c = new ModuleCandidate(ModuleFolder.manifest(dir), dir, null);
         Map<String, DeclaredDoors.Door> d = byId(DeclaredDoors.of(c));
-        assertThat(d.get("menu:Large exposures@concentration").address()).isEqualTo("/m/le_old/concentration");
-        assertThat(d.get("menu:Large exposures@lex").address()).isEqualTo("/m/le_old/lex");
+        assertThat(d.get("menu:Large exposures").missing()).isTrue();
+        assertThat(d.get("menu:Large exposures").problem()).contains("2 menu entries are labelled 'Large exposures'");
+        assertThat(d).doesNotContainKeys("menu:Large exposures@concentration", "menu:Large exposures@lex");
         assertThat(d.get("menu:Large exposure counterparties").address()).isEqualTo("/m/le_old/lecp");
-        assertThat(d.values()).noneMatch(DeclaredDoors.Door::missing);
-        assertThat(DeclaredDoors.sharedLabels(c)).singleElement().asString()
-                .startsWith("menu Large exposures: console/plugin.yaml: 2 menu entries are labelled 'Large exposures'");
     }
 }

@@ -150,14 +150,9 @@ class Part:
 
     def door(self, item: dict) -> dict | None:
         """The server's door of one of its menu entries (``label``) or Home cards (``title``): ``{address, state, reason, fix}``, None when the
-        table has no such door (an older server). Entries that share a label (a released package; C19 refuses it in a new one) are keyed
-        ``<label>@<route|href|cmd|fill>`` as the server keys them (DeclaredDoors.sharedKey)."""
+        table has no such door (an older server). A label names one door: two entries sharing one are a missing door in the table."""
         kind, key = ("menu", item.get("label")) if item.get("label") else ("card", item.get("title"))
-        d = self.doors.get((kind, str(key or "")))
-        if d is None:                                       # a label two entries share (a released package): each door keyed by its target
-            target = next((str(item[k]) for k in ("route", "href", "cmd", "fill") if item.get(k)), "")
-            d = self.doors.get((kind, f"{key or ''}@{target}"))
-        return d
+        return self.doors.get((kind, str(key or "")))
 
     def word_open(self, word: str) -> bool:
         """Whether the server's table has the module's word as an open door (a word it does not declare, or a missing one, opens nothing here)."""
@@ -247,7 +242,6 @@ EMPTY = Snapshot()
 
 def _routes(module: str, raw: list) -> tuple:
     out = []
-    declares = any(isinstance(r, dict) and "playground" in r for r in raw or [])   # none: the fallback of one release (DeclaredDoors.inferredPlaygrounds)
     for r in raw or []:
         if not isinstance(r, dict) or not r.get("id") or not str(r.get("path") or "").startswith("/"):
             continue
@@ -256,18 +250,14 @@ def _routes(module: str, raw: list) -> tuple:
         aliases = tuple((str(a), _compile(str(a))) for a in ([al] if isinstance(al, str) else al if isinstance(al, list) else []) if _alias_problem(str(a)) is None)
         fn = str(r.get("function") or "").upper()
         out.append(Route(str(r["id"]), path, _compile(path), str(r.get("page") or ""), str(r.get("sutra") or ""), fn,
-                         str(r.get("title") or r["id"]), aliases, _query(r.get("query")), _playground(r.get("playground"), fn, bool(r.get("page")) and not declares)))
+                         str(r.get("title") or r["id"]), aliases, _query(r.get("query")), _playground(r.get("playground"))))
     return tuple(out)
 
 
-def _playground(raw, function: str, infer: bool) -> tuple:
-    """The measures a route is the playground of: ``playground: SACVA`` or ``[SACVA, CVA]``. For one release, a module that declares no
-    ``playground:`` at all keeps the older form (``infer``: a page route whose word is ``<MEASURE>PLAY``), as the server's doors do
-    (DeclaredDoors.inferredPlaygrounds, with a start-log warning naming the module); the next release drops it."""
+def _playground(raw) -> tuple:
+    """The measures a route is the playground of: ``playground: SACVA`` or ``[SACVA, CVA]`` (a route that declares none is no playground)."""
     given = [raw] if isinstance(raw, str) else raw if isinstance(raw, list) else []
     out = [str(m).strip().upper() for m in given if PLAY_MEASURE.fullmatch(str(m).strip().upper())]
-    if not out and infer and function.endswith(PLAY_WORD) and PLAY_MEASURE.fullmatch(function[:-len(PLAY_WORD)]):
-        out = [function[:-len(PLAY_WORD)]]
     return tuple(dict.fromkeys(out))
 
 

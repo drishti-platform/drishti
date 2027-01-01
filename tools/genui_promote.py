@@ -34,7 +34,7 @@ import shutil
 
 NAME = re.compile(r"[a-z][a-z0-9-]{1,63}")
 PATHS = re.compile(r"(?:[a-z][a-z0-9-]{1,63}\.app\.yaml|pages/[A-Za-z0-9][A-Za-z0-9_-]{0,63}\.sutra\.yaml"
-                   r"|tests/[A-Za-z0-9][A-Za-z0-9_-]{0,63}\.scenario\.yaml|app\.lock|review\.json|bundles/[0-9a-f]{64}\.js)")
+                   r"|tests/[A-Za-z0-9][A-Za-z0-9_-]{0,63}\.scenario\.yaml|brief\.yaml|plan\.yaml|README\.md|app\.lock|review\.json|bundles/[0-9a-f]{64}\.js)")
 
 
 class PromoteError(Exception):

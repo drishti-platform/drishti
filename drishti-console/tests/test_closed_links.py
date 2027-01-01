@@ -50,7 +50,9 @@ def test_a_closed_data_href_is_dropped_and_the_element_drawn_disabled():
 def test_a_button_whose_formaction_is_closed_is_disabled():
     out = cl.disable('<button class="btn" formaction="/live/trade">Go</button><input type="submit" formaction="/bi/x"/>'
                      '<button formaction="/home">ok</button>', CLOSED)
-    assert '<button class="link-off btn" aria-disabled="true" data-why="you may not read trades: ask your administrator"' in out
+    assert ('<button formaction="/live/trade" class="link-off btn" aria-disabled="true" '
+            'data-why="you may not read trades: ask your administrator"') in out
+    assert 'ask your administrator" disabled>Go</button>' in out, "the button is disabled; its formaction stays, as a form keeps its action"
     assert 'data-why="needs the bi power" title="needs the bi power" disabled />' in out, "a self-closed input stays self-closed"
     assert '<button formaction="/home">ok</button>' in out
 

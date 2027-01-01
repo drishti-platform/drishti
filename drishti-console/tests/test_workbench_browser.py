@@ -26,7 +26,7 @@ import time
 import pytest
 
 from conftest import CONSOLE
-from wb_live import BROWSER_WAIT_MS, should_reload, live_console, new_design, post, showcase_json, showcase_sutra  # noqa: F401 - the fixture
+from wb_live import BROWSER_WAIT_MS, record_reload, should_reload, live_console, new_design, post, showcase_json, showcase_sutra  # noqa: F401 - the fixture
 from core import elements_pin  # noqa: E402  (the vendored Drishti Elements)
 from elements_libs import bundles  # noqa: E402
 
@@ -78,6 +78,7 @@ def wait(page, js, seconds=BROWSER_WAIT_MS / 1000):   # generous: the full suite
     if should_reload(getattr(page, "network", None), getattr(page, "reloaded_for_network", False)):
         page.reloaded_for_network = True
         page.network.append("drill: reloaded once after ERR_NETWORK_CHANGED")
+        record_reload(getattr(page, "url", ""))
         page.reload()
         if _poll(page, js, seconds):
             return

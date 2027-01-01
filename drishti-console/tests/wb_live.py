@@ -95,6 +95,15 @@ def should_reload(network, reloaded: bool) -> bool:
     return (not reloaded) and any(NETWORK_CHANGED in str(n) for n in (network or []))
 
 
+def record_reload(url: str) -> None:
+    """In a drill run (``DRILL_LIVE_FAILURES`` set), one line in that run's ``flakes.log``: a reload is a repeat, and the run's judge lists it."""
+    live = os.environ.get("DRILL_LIVE_FAILURES")
+    if live:
+        test = os.environ.get("PYTEST_CURRENT_TEST", "?").split(" ")[0]
+        with open(Path(live).parent / "flakes.log", "a", encoding="utf-8") as fh:
+            fh.write(f"{time.strftime('%Y-%m-%dT%H:%M:%S%z')} reloaded once after ERR_NETWORK_CHANGED: {test} {url}\n")
+
+
 def open_ready(page, url: str, selector: str, seconds: float = BROWSER_WAIT_MS / 1000) -> None:
     """Loads ``url`` and waits until ``selector`` is visible. A page whose script or first call Chromium cancelled because the network changed
     (``should_reload``) never gets ready however long it is waited for: it is loaded once more, as soon as the cancellation is seen."""
@@ -106,6 +115,7 @@ def open_ready(page, url: str, selector: str, seconds: float = BROWSER_WAIT_MS /
         if should_reload(failed, reloaded):
             reloaded, deadline = True, time.monotonic() + seconds
             failed.clear()
+            record_reload(url)
             page.reload()
         elif time.monotonic() >= deadline:
             raise AssertionError(f"{selector} not visible after {seconds}s at {page.url}; failed requests: {failed}")

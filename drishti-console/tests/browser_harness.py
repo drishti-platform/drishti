@@ -34,7 +34,7 @@ import time
 from pathlib import Path
 
 import browser_engine
-from wb_live import BROWSER_WAIT_MS, should_reload
+from wb_live import BROWSER_WAIT_MS, record_reload, should_reload
 
 SETTLED_JS = Path(__file__).resolve().parent.parent / "web" / "static" / "js" / "drishti_settled.js"
 CSP_JS = ("window.__csp = []; document.addEventListener('securitypolicyviolation', (e) => window.__csp.push(e.violatedDirective + ' ' "
@@ -227,6 +227,7 @@ async def open_settled(page, url: str, ready: str | None = None, phases: Phases 
         if not should_reload(page.network, False):
             raise
     if should_reload(page.network, False):
+        record_reload(url)
         del page.errors[:], page.reqs[:], page.network[:]
         await page.context.clear_cookies(name="drishti-device")
         await once()

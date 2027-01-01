@@ -109,3 +109,10 @@ def test_opening_a_page_that_fails_for_another_cause_does_not_reload():
     with pytest.raises(AssertionError, match="CONNECTION_REFUSED"):
         open_ready(page, "u", "#x", seconds=0.05)
     assert page.reloads == 0
+
+
+def test_a_reload_in_a_drill_run_is_recorded_in_its_flakes_log(tmp_path, monkeypatch):
+    monkeypatch.setenv("DRILL_LIVE_FAILURES", str(tmp_path / "live-failures.log"))
+    open_ready(Loading("net::ERR_NETWORK_CHANGED"), "http://u/x", "#x", seconds=30)
+    said = (tmp_path / "flakes.log").read_text(encoding="utf-8")
+    assert "reloaded once after ERR_NETWORK_CHANGED" in said and "test_a_reload_in_a_drill_run" in said and "http://u/x" in said

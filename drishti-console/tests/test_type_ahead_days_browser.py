@@ -94,7 +94,9 @@ def test_a_past_date_type_ahead_answers_at_once_and_health_shows_the_days(browse
     t0 = time.monotonic()
     box.type("TRD T-29")
     page.locator("[data-command] .cmd-list [role=option]").first.wait_for(timeout=30000)
-    print(f"type-ahead: {time.monotonic() - t0:.2f} s from typing to the list")   # reported, not asserted: it measures the machine
+    took = time.monotonic() - t0
+    print(f"type-ahead: {took:.2f} s from typing to the list, budget 2 s")   # over the budget is said (it measures the machine); ten times over fails
+    assert took < 20.0, took
     shown = page.locator("[data-command] .cmd-list [role=option]").all_inner_texts()
     assert any("T-29-0" in s for s in shown), shown
     assert not any("T-30" in s for s in shown), shown                       # no other day's ids

@@ -27,3 +27,10 @@ def test_every_genui_reader_of_a_page_s_on_also_reads_the_boolean_the_yaml_reade
     looking = {f.name: text for f in GENUI.rglob("*.java") if LOOKS_UP.search(text := f.read_text(encoding="utf-8"))}
     assert set(FROM_JSON) < set(looking), sorted(looking)
     assert [n for n, text in looking.items() if "Boolean.TRUE" not in text and n not in FROM_JSON] == []
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

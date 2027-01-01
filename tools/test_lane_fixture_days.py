@@ -31,3 +31,10 @@ def days(as_of):
 def test_the_fixture_trades_days_are_never_after_the_lane_s_business_date():
     assert days(None) == ["2026-10-07", "2026-10-08"] == days("2026-10-08")
     assert days("2026-09-30") == ["2026-09-29", "2026-09-30"]
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

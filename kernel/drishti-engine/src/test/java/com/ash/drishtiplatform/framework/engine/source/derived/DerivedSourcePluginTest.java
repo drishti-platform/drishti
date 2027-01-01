@@ -175,7 +175,7 @@ class DerivedSourcePluginTest {
      * The trades of {@link Trades}, read in one pass ({@link EntityReader#documents}) with a data version the test moves (a
      * load); reading entity by entity is counted, and must not happen.
      */
-    static final class Stream extends Trades {
+    static class Stream extends Trades {
         final AtomicInteger passes = new AtomicInteger();
         final AtomicInteger versionAsks = new AtomicInteger();
         volatile String version = "v1";
@@ -258,6 +258,8 @@ class DerivedSourcePluginTest {
     void pagesKeptOnDiskAreTheSamePagesAndTheirFolderGoesWhenTheyAreRetired(@org.junit.jupiter.api.io.TempDir java.nio.file.Path tmp) throws Exception {
         java.nio.file.Path root = tmp.resolve("derived").resolve("pages");
         java.nio.file.Files.createDirectories(root.resolve("left-over-from-a-crash"));
+        java.nio.file.Files.setLastModifiedTime(root.resolve("left-over-from-a-crash"),          // older than any build still being opened
+                java.nio.file.attribute.FileTime.from(Instant.now().minus(java.time.Duration.ofHours(1))));
         Map<String, String> s = settings();
         s.put("store", "disk");
         s.put("store-dir", root.toString());
@@ -446,6 +448,156 @@ class DerivedSourcePluginTest {
             Thread.sleep(10);
         }
         assertThat(p.fetch(EntityRef.of("book-pnl", "RATES-1")).orElseThrow().data().get("mtm").asDouble()).isEqualTo(65);
+    }
+
+    /** {@link Stream}, whose passes wait at a gate once it is shut: counts the passes that entered and the most running at once. */
+    static final class Gated extends Stream {
+        volatile java.util.concurrent.CountDownLatch gate = new java.util.concurrent.CountDownLatch(0);
+        final java.util.concurrent.Semaphore entered = new java.util.concurrent.Semaphore(0);
+        final AtomicInteger running = new AtomicInteger();
+        final AtomicInteger peak = new AtomicInteger();
+
+        @Override
+        public boolean documents(String kind, AsOf asOf, java.util.function.Consumer<EntityDocument> sink) {
+            peak.accumulateAndGet(running.incrementAndGet(), Math::max);
+            try {
+                entered.release();
+                gate.await();
+                return super.documents(kind, asOf, sink);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new IllegalStateException(e);
+            } finally {
+                running.decrementAndGet();
+            }
+        }
+    }
+
+    /** The RATES-1 book, read as any reader would (a failure fails the caller). */
+    private static DataNode book(DerivedSourcePlugin p) {
+        try {
+            return p.fetch(EntityRef.of("book-pnl", "RATES-1")).orElseThrow().data();
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static List<java.nio.file.Path> folders(java.nio.file.Path root) throws java.io.IOException {
+        try (var dirs = java.nio.file.Files.list(root)) {
+            return dirs.sorted().toList();
+        }
+    }
+
+    @Test
+    void twoInstancesOnOneFolderBuildAtOnceAndAThirdStartingMeanwhileDeletesNeither(@org.junit.jupiter.api.io.TempDir java.nio.file.Path tmp) throws Exception {
+        // the cluster topology: node instances in one process on one data folder, one building while another starts
+        java.nio.file.Path root = tmp.resolve("pages");
+        Map<String, String> s = settings();
+        s.put("store", "disk");
+        s.put("store-dir", root.toString());
+        Gated a = new Gated();
+        Gated b = new Gated();
+        java.util.concurrent.CountDownLatch gate = new java.util.concurrent.CountDownLatch(1);
+        a.gate = gate;
+        b.gate = gate;
+        DerivedSourcePlugin first = started(s, a);
+        DerivedSourcePlugin second = started(s, b);
+        var firstAnswer = java.util.concurrent.CompletableFuture.supplyAsync(() -> book(first));
+        var secondAnswer = java.util.concurrent.CompletableFuture.supplyAsync(() -> book(second));
+        assertThat(a.entered.tryAcquire(30, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+        assertThat(b.entered.tryAcquire(30, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+        List<java.nio.file.Path> building = folders(root);
+        assertThat(building).as("one folder per build").hasSize(2);
+        started(s, new Stream());                                   // a third instance starts: its clean-up runs while both build
+        assertThat(folders(root)).containsAll(building);
+        gate.countDown();
+        assertThat(firstAnswer.get(30, java.util.concurrent.TimeUnit.SECONDS).get("mtm").asDouble()).isEqualTo(60);
+        assertThat(secondAnswer.get(30, java.util.concurrent.TimeUnit.SECONDS).get("mtm").asDouble()).isEqualTo(60);
+        for (java.nio.file.Path d : building) {
+            assertThat(d.resolve("pages.json")).as(d.getFileName().toString()).exists();
+        }
+    }
+
+    @Test
+    void aPurgeDuringARefreshGivesOneMoreBuildAfterItNeverBesideIt() throws Exception {
+        Gated trades = new Gated();
+        Map<String, String> s = settings();
+        s.put("version-check", "0s");
+        s.put("rebuild-delay", "0s");
+        DerivedSourcePlugin p = started(s, trades);
+        assertThat(p.fetch(EntityRef.of("book-pnl", "RATES-1")).orElseThrow().data().get("mtm").asDouble()).isEqualTo(60);
+        trades.entered.drainPermits();
+        long before = p.builds();
+        java.util.concurrent.CountDownLatch gate = new java.util.concurrent.CountDownLatch(1);
+        trades.gate = gate;
+        trades.extra = 5;                                           // a load: the next read refreshes behind the last pages
+        trades.version = "v2";
+        Thread.sleep(2);
+        assertThat(p.fetch(EntityRef.of("book-pnl", "RATES-1")).orElseThrow().data().get("mtm").asDouble()).isEqualTo(60);
+        assertThat(trades.entered.tryAcquire(30, java.util.concurrent.TimeUnit.SECONDS)).as("the refresh reads").isTrue();
+        p.purgeCaches();                                            // the last pages go; the rebuild after a purge starts too
+        List<Thread> readers = new ArrayList<>();
+        List<Double> answers = java.util.Collections.synchronizedList(new ArrayList<>());
+        for (int i = 0; i < 8; i++) {
+            readers.add(Thread.ofVirtual().start(() -> answers.add(book(p).get("mtm").asDouble())));
+        }
+        for (Thread t : readers) {                                  // every reader waits (for the refresh, or, without one build per key, in a second read)
+            for (int i = 0; i < 3000 && t.isAlive() && t.getState() != Thread.State.WAITING; i++) {
+                Thread.sleep(10);
+            }
+        }
+        gate.countDown();
+        for (Thread t : readers) {
+            t.join(30_000);
+        }
+        assertThat(answers).hasSize(8).containsOnly(65.0);
+        assertThat(trades.peak.get()).as("reads of one key at once").isEqualTo(1);
+        assertThat(p.builds() - before).as("the refresh and one build after the purge").isEqualTo(2);
+    }
+
+    @Test
+    void aStartWhosePreviousPagesCannotBeReadRemovesNoFolderAnotherInstanceHolds(@org.junit.jupiter.api.io.TempDir java.nio.file.Path tmp) throws Exception {
+        java.nio.file.Path root = tmp.resolve("pages");
+        Map<String, String> s = settings();
+        s.put("store", "disk");
+        s.put("store-dir", root.toString());
+        DerivedSourcePlugin serving = started(s, new Stream());                  // an instance serving its pages from this folder
+        assertThat(book(serving).get("mtm").asDouble()).isEqualTo(60);
+        List<java.nio.file.Path> held = folders(root);
+        assertThat(held).hasSize(1);
+        // the newest pages a previous run left, whose totals cannot be read: the next start's restore fails on them
+        java.nio.file.Path broken = root.resolve("live-broken");
+        var store = com.ash.drishtiplatform.framework.diskcache.SortedStore.create(broken);
+        store.put("t\u0001book-pnl\u0001RATES-1", "not totals".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        store.finish();
+        store.closeKeepingFiles();
+        java.nio.file.Files.copy(held.get(0).resolve("pages.json"), broken.resolve("pages.json"));
+        java.nio.file.Files.setLastModifiedTime(broken.resolve("pages.json"), java.nio.file.attribute.FileTime.from(Instant.now().plusSeconds(60)));
+        DerivedSourcePlugin starting = started(s, new Stream());
+        assertThat(held.get(0)).as("the serving instance's folder").exists();
+        assertThat(broken).as("the unreadable left-over").doesNotExist();
+        assertThat(book(serving).get("mtm").asDouble()).isEqualTo(60);
+        assertThat(book(starting).get("mtm").asDouble()).isEqualTo(60);
+    }
+
+    @Test
+    void aStartRemovesOnlyTrueLeftOvers(@org.junit.jupiter.api.io.TempDir java.nio.file.Path tmp) throws Exception {
+        java.nio.file.Path root = tmp.resolve("pages");
+        java.nio.file.Path young = root.resolve("live-being-made");
+        java.nio.file.Path old = root.resolve("live-from-a-crash");
+        java.nio.file.Path otherPages = root.resolve("live-other-definitions");
+        java.nio.file.Files.createDirectories(young);
+        java.nio.file.Files.createDirectories(old);
+        java.nio.file.Files.setLastModifiedTime(old, java.nio.file.attribute.FileTime.from(Instant.now().minus(java.time.Duration.ofHours(1))));
+        java.nio.file.Files.createDirectories(otherPages);
+        java.nio.file.Files.writeString(otherPages.resolve("pages.json"), "{\"key\":\"live\",\"rowKeys\":{\"other\":\"s0\"}}");
+        Map<String, String> s = settings();
+        s.put("store", "disk");
+        s.put("store-dir", root.toString());
+        started(s, new Stream());
+        assertThat(young).as("made just now by another instance, not open yet").exists();
+        assertThat(old).doesNotExist();
+        assertThat(otherPages).as("pages no one serves").doesNotExist();
     }
 
     /** 2,500 trades served as columns only: reading a document would fail the test. */

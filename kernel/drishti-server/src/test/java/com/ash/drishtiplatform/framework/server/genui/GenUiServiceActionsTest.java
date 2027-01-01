@@ -175,7 +175,7 @@ class GenUiServiceActionsTest {
                 audit, people::get);
         GenUiActionsTest.Fake fake = new GenUiActionsTest.Fake();
         declared.addAll(List.of(new GenUiActions.Declared("core", SET_ROLES), new GenUiActions.Declared("core", RESET),
-                new GenUiActions.Declared("core", MANY), new GenUiActions.Declared("banking", GenUiActionsTest.explain())));
+                new GenUiActions.Declared("core", MANY), new GenUiActions.Declared("shop", GenUiActionsTest.explain())));
         actions = new GenUiActions(() -> declared, fake, fake, audit, () -> LocalDate.of(2026, 12, 29));
         actions.services(services);
     }
@@ -228,10 +228,10 @@ class GenUiServiceActionsTest {
                 .as("two sessions, two answers to one body").satisfies(t -> assertThat(code(t)).isEqualTo("ACT-404"));
         assertThat(actions.pins(ADA)).as("the admin edits no limit form: service actions only")
                 .containsKeys("kernel.users.set-roles", "kernel.users.reset-password", "kernel.users.set-roles-many")
-                .doesNotContainKey("var-limit.explain-breach");
+                .doesNotContainKey(GenUiActionsTest.EXPLAIN);
         Principal ria = new Principal("ria", List.of("risk-manager"));
         assertThat(actions.pins(ria)).as("a risk manager who edits the form holds the form action and no service action")
-                .containsKey("var-limit.explain-breach").noneSatisfy((id, pin) -> assertThat(id).startsWith("kernel."));
+                .containsKey(GenUiActionsTest.EXPLAIN).noneSatisfy((id, pin) -> assertThat(id).startsWith("kernel."));
     }
 
     @Test
@@ -335,7 +335,7 @@ class GenUiServiceActionsTest {
         assertThat(actions.bridgeRefusal("kernel.users.set-roles-many")).isNotNull();
         assertThat(actions.bridgeRefusal("kernel.users.reset-password")).isNotNull();
         assertThat(actions.bridgeRefusal("kernel.users.set-roles")).as("a service write is confirmed on the page").contains("confirmed on the page");
-        assertThat(actions.bridgeRefusal("var-limit.explain-breach")).isNull();
+        assertThat(actions.bridgeRefusal(GenUiActionsTest.EXPLAIN)).isNull();
         var contracts = actions.rachanaContracts();
         assertThat(contracts.get("kernel.users.set-roles")).isNotNull();
         assertThat(contracts.get("kernel.users.set-roles-many")).as("no 1.12 page calls a records action").isNull();
@@ -361,11 +361,11 @@ class GenUiServiceActionsTest {
 
     @Test
     void anotherModuleCannotRepublishAKernelHandler() {
-        declared.add(new GenUiActions.Declared("banking", contract("""
-                {id: banking.promote, title: Promote, handler: identity.users.set-roles, requires: [admin], confirm: Promote, approval: none,
+        declared.add(new GenUiActions.Declared("shop", contract("""
+                {id: shop.promote, title: Promote, handler: identity.users.set-roles, requires: [admin], confirm: Promote, approval: none,
                  approve-requires: [viewer], input: {username: {type: text, required: true}, roles: {type: list, required: true}}}""")));
-        assertThat(actions.describe(ADA)).noneMatch(m -> "banking.promote".equals(m.get("id")));
-        assertThatThrownBy(() -> actions.confirm(ADA, "banking.promote", body("input", in("username", "eve", "roles", List.of("admin")))))
+        assertThat(actions.describe(ADA)).noneMatch(m -> "shop.promote".equals(m.get("id")));
+        assertThatThrownBy(() -> actions.confirm(ADA, "shop.promote", body("input", in("username", "eve", "roles", List.of("admin")))))
                 .satisfies(t -> assertThat(code(t)).isEqualTo("ACT-404"));
     }
 

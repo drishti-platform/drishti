@@ -18,7 +18,7 @@
 The library runs a page's slices, groups and tails in one Web Worker over the first-party kernel of drishti-math (a WebAssembly file that
 ships inside the pinned Elements, ``elements/drishti-analytics/kernel/``). Every figure it answers is a **preview**: the server computes risk,
 and no route that stores, exports, pins, approves or checks a limit takes a figure from a page. The browser analytics never replaces a server
-answer (additive: server VaR stays).
+answer (additive: the server's figures stay).
 
 The console:
 

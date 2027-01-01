@@ -24,6 +24,12 @@
   no `open:`) is closed to a person whose roles do not open the record's kind, as an `open:` door already was.
   The console's closed-links sweep now also draws disabled a single-quoted `href`, a `data-href` (dropped), a button's `formaction`
   (disabled) and a form's `action` (made inert); templates never navigate from an inline event attribute.
+- **No DRS-9601 for a module's own tables.** A module keeps its tables under `tables/<module>/` in whatever domain it names them; the
+  rule that a table file is in its domain's folder now speaks only of the other layers' files.
+- **A pack connector that is off lists its kinds.** Admin -> Connectors and the connector list give the kinds its template names instead
+  of none; the doctor takes the packs' use of a store as its kinds only for a store that is off.
+- **A Home's launch bar offers only what the person may run.** A mnemonic the command line would refuse (its module off, not granted or
+  switched off by the person, or the function switched off) is no longer a chip on the Home.
 - **Live lookup and jobs follow the platform's one ways.** `GET /api/v1/lookup` gives each lookup connector's health as Admin -> Health
   does (its state, then its own check through the one bounded guard). The lookup's User-Agent and its refusal of an unmanaged lake name
   the product from `drishti.branding`. The run journal's file work runs under a lock, not a monitor. The live lookup's checks of the
@@ -198,7 +204,7 @@
   look is now a job of the node's scheduler (Drishti Jobs) that runs on one node of such a cluster, the owner of the job; a failover moves it.
   With SQLite (each node its own store, where a report or subscription lives on the node it was saved on) each node still looks at its own.
 
-## 2.9.11.i15 (unreleased; tag `v2.9.11.i_15`)
+## 2.9.11.i15 (2027-01-01; tag `v2.9.11.i_15`)
 
 - **A search by name or ticker finds the same records on a weekend or holiday.** When the business date reads the day before a snapshot
   table's newest day (a Saturday, a Sunday or a holiday with a newer day loaded), the search answered words such as a company name or a

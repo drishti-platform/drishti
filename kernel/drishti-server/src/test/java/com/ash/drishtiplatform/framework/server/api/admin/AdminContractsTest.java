@@ -197,20 +197,20 @@ class AdminContractsTest {
     void aModuleSwitchGoesThroughTheRouteAndNeverTouchesTheCore() {
         ModuleAdminController route = Mockito.mock(ModuleAdminController.class);
         AccessRegistry registry = Mockito.mock(AccessRegistry.class);
-        Mockito.when(registry.module("banking")).thenReturn(Optional.of(new ModuleState("banking", "Banking", "risk", true, true, true, true, null, "ledger")));
+        Mockito.when(registry.module("shop")).thenReturn(Optional.of(new ModuleState("shop", "Shop", "risk", true, true, true, true, null, "ledger")));
         Mockito.when(registry.module("nope")).thenReturn(Optional.empty());
         Mockito.when(route.change(Mockito.any(), Mockito.any())).thenReturn(Map.of("enabled", false, "on", false));
         var h = new AdminActionHandlers.SetModuleEnabled(of(route), registry, entitlements, contract);
-        assertThat(h.check(CAL, in("module", "banking", "enabled", false, "reason", "r"))).extracting(ActionHandler.Problem::message)
+        assertThat(h.check(CAL, in("module", "shop", "enabled", false, "reason", "r"))).extracting(ActionHandler.Problem::message)
                 .containsExactly("only an administrator makes this change");
         assertThat(h.check(ADA, in("module", "core", "enabled", false, "reason", "r"))).extracting(ActionHandler.Problem::message)
                 .containsExactly("the core is always on");
         assertThat(h.check(ADA, in("module", "nope", "enabled", false, "reason", "r"))).hasSize(1);
-        var input = in("module", "banking", "enabled", false, "reason", "quarter end");
+        var input = in("module", "shop", "enabled", false, "reason", "quarter end");
         assertThat(h.check(ADA, input)).isEmpty();
-        assertThat(h.summary(ADA, input)).isEqualTo("Switch Banking (banking) off on every node, because: quarter end");
+        assertThat(h.summary(ADA, input)).isEqualTo("Switch Shop (shop) off on every node, because: quarter end");
         assertThat(h.apply(ADA, input, ActionHandler.Run.NONE).done()).isTrue();
-        Mockito.verify(route).change(new ModuleAdminController.Change("banking", false, "quarter end"), ADA);
+        Mockito.verify(route).change(new ModuleAdminController.Change("shop", false, "quarter end"), ADA);
         assertThat(h.approval(1)).isEqualTo(1);
         assertThat(new AdminActionHandlers.SetModuleEnabled(of(route), registry, entitlements, lowered).approval(1)).isZero();
         assertThat(new AdminActionHandlers.SetModuleEnabled(of(route), registry, entitlements, lowered).approvalSetting())
@@ -343,13 +343,13 @@ class AdminContractsTest {
 
         AccessRegistry registry = Mockito.mock(AccessRegistry.class);
         Mockito.when(registry.modules()).thenReturn(List.of(new ModuleState("core", "Core", "", true, true, true, true, null, "always"),
-                new ModuleState("banking", "Banking", "risk", true, true, false, false, "switched off", "ledger")));
+                new ModuleState("shop", "Shop", "risk", true, true, false, false, "switched off", "ledger")));
         var modules = new AdminReadProviders.Modules(registry, entitlements);
         List<Map<String, Object>> rows = modules.rows(ADA, read("modules"), all()).rows();
         Map<Object, Map<String, Object>> byId = new LinkedHashMap<>();
         rows.forEach(r -> byId.put(r.get("id"), r));
         assertThat(byId.get("core")).containsEntry("core", true);
-        assertThat(byId.get("banking")).containsEntry("core", false).containsEntry("on", false).containsEntry("reason", "switched off");
+        assertThat(byId.get("shop")).containsEntry("core", false).containsEntry("on", false).containsEntry("reason", "switched off");
     }
 
     @Test
@@ -357,13 +357,13 @@ class AdminContractsTest {
         ModuleNotices notices = Mockito.mock(ModuleNotices.class);
         Notice n = new Notice(41, "eve", Instant.EPOCH, Notice.MODULE, "loads", "loads.failed", null, null, null, null, "loads", null, "loads.failed", "{}");
         Mockito.when(notices.raise("loads", "loads.failed", "eve", Map.of())).thenReturn(Optional.of(n));
-        Mockito.when(notices.raise("banking", "loads.failed", "eve", Map.of()))
+        Mockito.when(notices.raise("shop", "loads.failed", "eve", Map.of()))
                 .thenThrow(new ModuleNotices.Refused("ACT-403", "the notice kind loads.failed belongs to module loads"));
         ObjectProvider<ModuleNotices> p = AdminContractsTest.<ModuleNotices>none();
         Mockito.when(p.getIfAvailable()).thenReturn(notices);
         var door = new AdminContracts().moduleNoticesDoor(p);
         assertThat(door.forModule("loads").raise("loads.failed", "eve", Map.of())).contains(41L);
-        assertThatThrownBy(() -> door.forModule("banking").raise("loads.failed", "eve", Map.of()))
+        assertThatThrownBy(() -> door.forModule("shop").raise("loads.failed", "eve", Map.of()))
                 .isInstanceOfSatisfying(Kernel.Refused.class, r -> {
                     assertThat(r.status()).isEqualTo(403);
                     assertThat(r.code()).isEqualTo("ACT-403");

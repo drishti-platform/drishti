@@ -159,8 +159,19 @@ class GenUiGoldenAppTest {
 
     private static ElementsManifest kinds() {
         String named = System.getenv("DRISHTI_ELEMENTS_KINDS");
-        String where = named != null ? named : Path.of(TestRoots.repo(), "vendor", "drishti-elements").toString();
-        return GenUiElementsSource.read(where, List.of()).manifest();
+        return GenUiElementsSource.read(named != null ? named : vendoredKinds().toString(), List.of()).manifest();
+    }
+
+    /** The vendored Elements' kind folder: {@code vendor/drishti-elements/<the pinned version>/elements} (the one version folder there). */
+    private static Path vendoredKinds() {
+        Path home = Path.of(TestRoots.repo(), "vendor", "drishti-elements");
+        try (Stream<Path> all = Files.list(home)) {
+            List<Path> versions = all.filter(Files::isDirectory).toList();
+            assertThat(versions).as("one pinned Elements version under " + home).hasSize(1);
+            return versions.get(0).resolve("elements");
+        } catch (IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
     }
 
     private static List<ActionContracts.Contract> contracts(Path module) throws IOException {

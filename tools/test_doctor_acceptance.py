@@ -573,9 +573,13 @@ def test_module_doors_is_a_kernel_step_and_any_red_fails_the_run():
     assert "no Home sa_cva_py is offered" in res[0]["detail"] and "drishti.py doors" in res[0]["fix"]
     assert red.asked[0][3] == ("admin", "role", "none"), "with the token secret, the three people are asked"
     green = _Doors([_door(True), _door(True, "market_data", "home")])
-    res = doctor.module_doors("http://c", "http://s", doctor.ACCEPT_USER, PASSWORD, {}, runner=green)
+    res = doctor.module_doors("http://c", "http://s", doctor.ACCEPT_USER, "another-password", {}, runner=green)
     assert doctor.exit_code(res) == 0 and [r["level"] for r in res] == ["ok", "skip"], res
     assert green.asked[0][3] == ("admin",), "without the secret only the administrator, and the skip says so"
+    demo = _Doors([_door(True), _door(True, "market_data", "home")])
+    res = doctor.module_doors("http://c", "http://s", doctor.ACCEPT_USER, PASSWORD, {}, runner=demo)
+    assert demo.asked[0][3] == ("admin", "role", "none") and demo.asked[0][2] == devsecrets.DEV["DRISHTI_TOKEN_SECRET"], \
+        "the development password goes with the development token secret (a demo stack takes them as a pair)"
     many = _Doors([_door(False, f"m{i}") for i in range(doctor.DOORS_SHOWN + 3)])
     res = doctor.module_doors("http://c", "http://s", doctor.ACCEPT_USER, PASSWORD, {"DRISHTI_TOKEN_SECRET": "s3cret"}, runner=many)
     assert len(res) == doctor.DOORS_SHOWN + 1 and "3 more doors are red" in res[-1]["detail"]

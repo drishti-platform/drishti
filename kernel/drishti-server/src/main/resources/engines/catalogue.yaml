@@ -129,7 +129,7 @@ engines:
     console: [/admin/data-out, /admin/api/data-out]
     words: []
     menus: []
-    help: [integration-guide]
+    help: []
     landings: []
     tiles: []
     lenses: []

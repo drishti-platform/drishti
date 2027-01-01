@@ -544,7 +544,23 @@ class Library:
             shipped = (self.docs_dir / target.rsplit("docs/", 1)[1]).resolve()
             if shipped.exists():
                 return shipped
+        if not path.exists() and self.docs_dir.resolve() not in source.resolve().parents:
+            # a copy of a shipped document outside docs/ (a module package carries docs/guides/rupaka/X.md as guides/X.md): its links as they
+            # stand beside the one shipped document of that name
+            original = self._shipped_original(source.name)
+            if original is not None:
+                shipped = (original.parent / target).resolve()
+                if shipped.exists():
+                    return shipped
         return path
+
+    def _shipped_original(self, name: str) -> Path | None:
+        """The one document named ``name`` under ``docs_dir`` (None when none or several), found once per name."""
+        cache = self.__dict__.setdefault("_originals", {})
+        if name not in cache:
+            found = [p for p in self.docs_dir.rglob(name) if p.is_file()] if name.endswith(".md") else []
+            cache[name] = found[0].resolve() if len(found) == 1 else None
+        return cache[name]
 
     def fragment(self, path: Path, text: str | None = None) -> str:
         """One markdown note (an example's, as ``text`` of ``path``) as help HTML, its links resolved like any guide's."""

@@ -466,6 +466,14 @@ def acceptance(console: str, password: str | None = None, wait: int = 0, opener=
 DOORS_SHOWN = 25
 
 
+def _demo_secret(password: str) -> str:
+    """The development token secret when the run signs in with the development password: a demo stack (``start --demo``) takes the development
+    secrets together, only where none is set (tools/launch/devsecrets.py), so the two go as a pair; any other run names its own secret."""
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "launch"))
+    import devsecrets
+    return devsecrets.DEV["DRISHTI_TOKEN_SECRET"] if password and password == devsecrets.DEV["DRISHTI_SEED_PASSWORD"] else ""
+
+
 def module_doors(console: str, server: str, user: str, password: str, env=None, runner=None) -> list[dict]:
     """The kernel step "module doors": every door of every installed module opened, as the administrator and (with the token secret) as an ordinary
     role and a person with no role (tools/doors_check.py; KERNEL_AND_MODULES.md, "Doors"). Any red fails the run: a module whose button, menu entry,
@@ -477,7 +485,7 @@ def module_doors(console: str, server: str, user: str, password: str, env=None, 
             sys.path.insert(0, p)
         import doors_check
         runner = doors_check
-    secret = _sc().secret(env)
+    secret = _sc().secret(env) or _demo_secret(password)
     t = runner.run(console, server, runner.role_of(env), secret, password, "" if user == ACCEPT_USER else user,
                    people=("admin", "role", "none") if secret else ("admin",))
     reds = t.reds()

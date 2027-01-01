@@ -114,6 +114,18 @@
   }
   function recalling() { return input.value.trim() === '' || hIdx >= 0; }
 
+  /* A list that is not whole says so: one quiet line under it, drawn after each answer (the search box marks data-searched). */
+  new MutationObserver(function () {
+    var missing = (box.answer && box.answer.partial) || [];
+    if (!missing.length || box.list.hidden) { return; }
+    var line = document.createElement('li');
+    line.className = 'sg-empty';
+    line.setAttribute('role', 'presentation');
+    line.setAttribute('data-partial', '');
+    line.textContent = 'Not the whole list: ' + missing.map(function (f) { return f.source + ': ' + f.reason; }).join('; ');
+    box.list.appendChild(line);
+  }).observe(box.list, { attributes: true, attributeFilter: ['data-searched'] });
+
   input.addEventListener('input', function () { hIdx = -1; });
   input.addEventListener('focus', function () { input.select(); });
   /** For a workspace: a suggestion dragged into a pane opens there; one clicked without dragging opens as usual. */

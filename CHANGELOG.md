@@ -30,6 +30,8 @@
   The reports of a module deeper than two folders (the market data service) now reach the journal too.
 - **An application folder as it is written.** Pages may be sent as `<name>.v<N>.sutra.yaml` (N must be the version the application gives
   the page), `brief.yaml`, `plan.yaml` and `README.md` are carried, and a scenario may say `covers:`.
+- **The type-ahead says when its list is partial.** After a command that names a kind, a source that could not list it whole is named under
+  the list with why, as a search does (`GET /api/v1/command/suggest?partial=true`).
 - **Modules ask the server's one schedule parser.** The kernel API's `ScheduleTexts` (preview) answers whether a schedule text reads in
   a place's dialect, with that place's words, from the server's own parser; Rūpaka's board alerts check their `trigger:` through it
   instead of reaching the jobs' internal parser.

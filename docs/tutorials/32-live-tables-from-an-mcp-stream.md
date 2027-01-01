@@ -125,7 +125,6 @@ curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" http://localhost:18480/api/v1/
 **In the UI.** Open `/live/fx-quotes`. The first reader opens one upstream subscription, shared by every reader; the page shows the state view, then keyed changes.
 
 ![The fx-quotes live table following the feed](img/mcp-feeds/01-live.jpg)
-*(screenshot filled in the heavy run: `python3 tools/docs/screenshots.py --guide mcpfeeds`)*
 
 **From the command line**, read the table's current rows (the same route every table has):
 
@@ -150,7 +149,6 @@ A page shows the feed's state as one chip, and the table's paused words say why:
 | off | Feed off | MCP off (`drishti.mcp.enabled=false`), a server that is not available, `streams.enabled` false, a tool that is not on `streams.allowed-tools`, more feeds than `max-feeds`, or a refusal of the gateway's policy: the table stays declared and empty with `off: ...` as its words |
 
 ![A feed that is off: the table declared, empty, with its reason](img/mcp-feeds/02-feed-off.jpg)
-*(screenshot filled in the heavy run)*
 
 **Try it.** **YAML:** set `streams.enabled: false` in the SAJHA server file of Step 2 and save; **In the UI:** reload the page. **From the command line:** `curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" http://localhost:18480/api/v1/admin/health` shows the figure `mcp-feeds` of Step 7.
 

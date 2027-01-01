@@ -381,12 +381,12 @@ class ModuleDoorsTest {
     /** A sutra: landing of a module the person lacks is not the module's own address: the kind's right governs /view/<kind>, not the doors table. */
     @Test
     void aSutraLandingOfAModuleThePersonLacksStaysGovernedByTheKindRight() {
-        landings.put("doors_s", "sutra:testing/greeting");
+        landings.put("doors_s", "sutra:greeting");
         ModuleDoors d = doors(Map.of("mine", List.of(Map.of("id", "doors_y", "active", true))), List.of(home("doors_y")), "doors_s", "doors_y");
-        ModuleDoors.Row landing = byId(d.of(ana)).get("landing:sutra:testing/greeting");
-        assertThat(landing.address()).isEqualTo("/view/testing/greeting");
+        ModuleDoors.Row landing = byId(d.of(ana)).get("landing:sutra:greeting");
+        assertThat(landing.address()).isEqualTo("/view/greeting");
         assertThat(landing.state()).isEqualTo("not-for-you");
-        assertThat(com.ash.drishtiplatform.framework.identity.DoorGate.find(d.closedOf(ana), "/view/testing/greeting")).as("not closed by the module").isEmpty();
+        assertThat(com.ash.drishtiplatform.framework.identity.DoorGate.find(d.closedOf(ana), "/view/greeting")).as("not closed by the module").isEmpty();
     }
 
     @Test

@@ -142,6 +142,8 @@ const plainHooks = () => D.hostOptions({});
 
   reset([[202, { answer: { outcome: 'sent', problems: [] }, changes: [{ do: 'action', state: 'done', output: { ok: false, message: 'That name is taken' } }] }]]);
   out.check = { r: await hooks.host.fieldCheck({ action: 'users.name-free', with: { username: 'ana' } }), fetched, dialogs: dialogs.length };
+  reset([[428, { code: 'ACT-428', detail: 'confirm users.rename first' }]]);
+  out.checkWrite = { r: await hooks.host.fieldCheck({ action: 'users.rename', with: { username: 'ana' } }), fetched, dialogs: dialogs.length };
 
   const was = D.once;
   try { D.once = { submit() {} }; } catch (e) { /* strict code would throw */ }
@@ -317,6 +319,11 @@ def test_a_painted_host_effect_is_confirmed_by_the_host_and_submitted_once_as_th
     ck = out["check"]
     assert ck["r"] == {"ok": False, "message": "That name is taken"} and ck["dialogs"] == 0
     assert ck["fetched"] == [["/base/api/genui/actions/users.name-free", {"input": {"username": "ana"}}, "POST"]]
+    cw = out["checkWrite"]
+    assert cw["fetched"] == [["/base/api/genui/actions/users.rename", {"input": {"username": "ana"}}, "POST"]], \
+        "a check names no mode to the server: the server decides it from its own contract"
+    assert cw["r"]["ok"] is False and "confirm users.rename first" in cw["r"]["message"] and cw["dialogs"] == 0, \
+        "a write named in a check is refused by the server, never run or confirmed from the check"
     assert out["onceKept"] is True, "Drishti.once cannot be replaced by another script"
 
 

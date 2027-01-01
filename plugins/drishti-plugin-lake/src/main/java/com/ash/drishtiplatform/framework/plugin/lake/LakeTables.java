@@ -382,8 +382,9 @@ final class LakeTables {
      */
     void refresh(String kind, TableSnapshot l) {
         RuntimeException wordsUnread = null;
-        String was = versions.put(kind, stamp(l));
-        if (was == null || !was.equals(stamp(l))) {
+        String now = stamp(l);
+        String was = versions.get(kind);                        // the stamp is put once the newest day's ids and words were read (below)
+        if (was == null || !was.equals(now)) {
             Instant committed = l.committed();                  // the version's commit time
             Instant before = p.lastUpdate;
             if (before == null || committed.isAfter(before)) {
@@ -398,7 +399,7 @@ final class LakeTables {
                     words = p.lakeSearch.readTypeAheadWords(kind, l, newest);
                     wordsWarned.remove(kind);
                 } catch (RuntimeException e) {
-                    if (!stamp(l).equals(wordsWarned.put(kind, stamp(l)))) {   // once per kind and listing, with its cause: never swallowed
+                    if (!now.equals(wordsWarned.put(kind, now))) {   // once per kind and listing, with its cause: never swallowed
                         LakeSourcePlugin.LOG.warn("lake {}: the type-ahead words of {} on {} cannot be read; {}", p.sourceName, kind, newest,
                                 listed.containsKey(kind) ? "its earlier ids and words stay searchable" : "it is found by id only until they read", e);
                     }
@@ -409,13 +410,17 @@ final class LakeTables {
                     words = Map.of();
                 }
                 p.lakeSearch.indexDay(p.index, kind, l, newest, words);
+                if (wordsUnread != null) {
+                    listed.put(kind, Instant.now());            // its ids are listed (by id only): the listing says so, not "none"
+                }
             } else {
                 p.index.removeKind(kind);
             }
+            versions.put(kind, now);                            // after a failed read the stamp stays the older one: the retry restates
             if (p.lakeSearch.indexed(kind) && p.dated.enabled()) {
                 p.dated.putDay(kind, l.dates().last(), p.lakeSearch.idHits(kind, l, l.dates().last()));
                 p.dated.plan(kind, l.dates());
-                if (was != null && !was.equals(stamp(l))) {
+                if (was != null && !was.equals(now)) {
                     p.dated.restatedAll(kind);                    // a commit: a past day may have been restated
                 }
             }
@@ -423,6 +428,7 @@ final class LakeTables {
             // loads them into the budgeted cache (columnSet), and the same answers follow
         } else {
             p.index.removeKind(kind);
+            versions.put(kind, now);
         }
         if (wordsUnread != null) {
             throw new com.ash.drishtiplatform.api.UnreadableData("its names and other type-ahead words cannot be read yet: it is found by id only", wordsUnread);

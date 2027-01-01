@@ -145,9 +145,11 @@ class DeltaLayoutTest {
         p.reindex();
         assertThat(p.search("trade", "CP-1", 100)).isEmpty();
         assertThat(p.search("trade", "T-001", 5)).isNotEmpty();                      // found by id
-        assertThat(p.listingProblem("trade")).hasValueSatisfying(why -> assertThat(why).contains("found by id only"));
+        assertThat(p.listingProblem("trade")).hasValueSatisfying(why -> assertThat(why).contains("found by id only").doesNotContain("it lists none"));
+        String stamp = p.lakeTables.versions.get("trade");
         failing.set(false);
-        p.reindex();
+        p.reindex();                                                                 // the same table version: the words read now, and index again
+        assertThat(p.lakeTables.versions.get("trade")).isEqualTo(stamp);
         assertThat(p.search("trade", "CP-1", 100)).hasSize(byWord);
         assertThat(p.listingProblem("trade")).isEmpty();
     }

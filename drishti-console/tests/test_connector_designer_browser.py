@@ -155,9 +155,8 @@ def test_a_typed_secret_is_refused_and_the_old_new_connector_button_comes_here(b
     sign_in(page, base)
     page.goto(base + "/admin/connectors")
     assert page.locator("a[data-new]").get_attribute("href") == "/build/connector/designer"      # one way to make a connector
-    page.goto(base + "/admin/connectors?new=somewhere")
+    wb_live.open_ready(page, base + "/admin/connectors?new=somewhere", "[data-types-grid] [role=row]:has-text('jdbc')", seconds=60)
     page.wait_for_url("**/build/connector/designer?new=somewhere")
-    page.locator("[data-types-grid] [role=row]", has_text="jdbc").first.wait_for(timeout=LONG)
     page.locator("[data-types-grid] [role=row]", has_text="jdbc").first.click()
     page.click("[data-next]")
     page.fill("[data-f=name]", "cdui-db")

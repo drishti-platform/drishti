@@ -154,7 +154,7 @@ public class ModuleDoors {
         for (Object o : list) {
             String name = String.valueOf(o).trim();
             String why = packs.problems().get(name);
-            if (why != null) {
+            if (why != null && packs.packs().stream().noneMatch(k -> k.name().equals(name))) {   // a refused reload keeps the last good one running: open
                 return "the pack " + name + " of the module " + mid + " did not load: " + why;
             }
         }

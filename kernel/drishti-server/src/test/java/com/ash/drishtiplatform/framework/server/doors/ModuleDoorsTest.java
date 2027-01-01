@@ -216,6 +216,19 @@ class ModuleDoorsTest {
         });
     }
 
+    /** A refused reload of a pack whose last good version keeps running is a problem of the pack, not a closed module: its doors stay open. */
+    @Test
+    void theDoorsOfAModuleWhosePackKeepsItsLastGoodVersionStayOpen() {
+        ids.add("G-1");
+        packLines.put("doors_k", "packs: {folder: packs, list: [doors_k]}\n");
+        ModuleDoors d = doors(mine("doors_k", true), List.of(home("doors_k")), "doors_k");
+        var running = new com.ash.drishtiplatform.framework.packs.Pack("doors_k", "1.0.0", "Doors k", "", tmp, Map.of());
+        var registry = com.ash.drishtiplatform.framework.packs.PackRegistry.of(List.of(running));
+        registry.problems().put("doors_k", "field COUNTRY is defined by both pack 'other' and pack 'doors_k' (the last good version keeps running)");
+        d.packs(registry);
+        assertThat(byId(d.of(ana)).get("home:doors_k").state()).isEqualTo("open");
+    }
+
     @Test
     void aModuleWithNoRowsOpensItsFirstUsePanel() {
         stored = List.of();                                                   // the store holds the kind and it is empty

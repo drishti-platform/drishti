@@ -15,6 +15,8 @@
 """A resume at a new commit reruns every test of what the changed main sources reach (drill lessons 2.9.11: ApiSurfaceTest stayed red)."""
 import subprocess
 import sys
+
+import pytest as _tag_pytest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -184,6 +186,20 @@ def test_a_changed_java_test_source_reruns_its_module_only(tmp_path):
     assert dj.rebase(j, c2, root) == (1, 1)
     assert [r["id"] for r in dj.passed(j, "l", c2)] == ["p.ApiTest#t"]
 
+
+@_tag_pytest.mark.parametrize("judge", ["tools/drill.sh", "tools/drillkit/drill_journal.py", "tools/drillkit/sub/helper.py"])
+def test_a_change_to_the_drill_itself_reruns_everything(tmp_path, judge):
+    """The drill and its kit judge every part: a change to them carries no green over (affected.SHARED), though they sit under tools/."""
+    root = _repo(tmp_path)
+    c1 = _git(root, "rev-parse", "HEAD")
+    j = str(tmp_path.parent / (tmp_path.name + "-j.jsonl"))
+    dj.append(j, _line(c1, "p.apiTest#t", "kernel/api"))
+    dj.append(j, _line(c1, "drishti-console/tests/test_x.py::t"))
+    (root / judge).parent.mkdir(parents=True, exist_ok=True)
+    (root / judge).write_text("# changed\n")
+    _git(root, "add", "-A")
+    _git(root, "commit", "-qm", "c2")
+    assert dj.rebase(j, _git(root, "rev-parse", "HEAD"), root) == (0, 2)
 
 def test_the_caller_may_keep_the_journal_outside_the_data_folder():
     """The release proof keeps one journal per release beside its evidence (a fresh clone or an emptied data folder loses <data>/drill)."""

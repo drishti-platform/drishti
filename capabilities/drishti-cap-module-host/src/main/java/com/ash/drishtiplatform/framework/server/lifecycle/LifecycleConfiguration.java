@@ -129,7 +129,7 @@ public class LifecycleConfiguration {
                 },
                 modulePacks::get,
                 () -> moduleConnectors(modulePacks.get(), registry),
-                sources::health,
+                ModuleLifecycles.partHealth(sources),
                 id -> engineHealth(hostedEngines, hosted.getIfAvailable(), engines.getIfAvailable(), id),
                 com.ash.drishtiplatform.framework.packs.PackHealth.of(() -> {
                     var b = bindings.getIfAvailable();

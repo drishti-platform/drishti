@@ -17,6 +17,10 @@
 
 ## 2.9.11.i16 (unreleased)
 
+- **A connector that is off by its settings no longer degrades its module.** A connector shipped off (such as the news module's live
+  lookup) or switched off by an administrator is a choice, not a fault: its module and the packs that use it stay UP, and the Home's
+  "Engines and modules" line counts them up. Admin -> Health still shows the connector itself as off; a connector that should run and is
+  down still makes its module DEGRADED.
 - **A password field's submit passes the secret input check.** The GenUI application check read a page's `on:` only under that
   spelling, while its YAML reader gives the key as the boolean true; a secret sent from the submitting form's password field is now
   accepted, and every other source is still refused (RGK-230). A retouched view also keeps a row's key and a panel's move, drag and

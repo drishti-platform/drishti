@@ -540,7 +540,8 @@ by the normal module release path, and runs it with the AI layer off.
    a folder: `POST /api/v1/genui/apps/{app}/versions/{version}/export`. Only the approved version is exported, never a token's call. The
    folder holds the application's files, its `app.lock`, a `review.json` (who proposed and who decided, when, the decision's words, the
    capability; never a row) and, for each code panel, its bundle as `bundles/<sha-256>.js`. The same version always gives the same folder.
-   The version's open requests close as `exported`.
+   The answer's `folder` says where the files go: `apps/<app>/` of a module, or `<app>/` of the core's applications folder when the newest
+   request names `core`. The version's open requests close as `exported`.
 3. **Into the module.** Save the answer as a file and run `python3 tools/drishti.py module app-add <file> --module <module folder>`: the
    folder is written to `apps/<app>/` of the module (replaced whole) and `apps:` of its `module.yaml` names it
    ([KERNEL_AND_MODULES.md section 3.3](../architecture/KERNEL_AND_MODULES.md#33-the-manifest-moduleyaml)).

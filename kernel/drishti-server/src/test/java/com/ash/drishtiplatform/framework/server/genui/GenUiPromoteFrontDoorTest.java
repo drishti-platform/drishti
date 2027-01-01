@@ -142,7 +142,11 @@ class GenUiPromoteFrontDoorTest {
         call(post("/api/v1/genui/apps/desk-brief/versions/" + v1 + "/export"), agent, null, 403);   // never a token's call
         call(post("/api/v1/genui/apps/desk-brief/versions/" + v1 + "/export"), pia, null, 403);     // the author is no approver
         JsonNode export = call(post("/api/v1/genui/apps/desk-brief/versions/" + v1 + "/export"), oto, null, 200);
-        assertThat(export.path("folder").asText()).isEqualTo("apps/desk-brief/");
+        assertThat(export.path("folder").asText()).isEqualTo("desk-brief/");      // the core's applications folder holds it itself
+        assertThat(export.path("next").asText()).contains("--kernel");
+        call(post("/api/v1/genui/apps/desk-brief/versions/" + v1 + "/promotion"), agent, Map.of("module", "acme", "note", "for acme too"), 200);
+        JsonNode forModule = call(post("/api/v1/genui/apps/desk-brief/versions/" + v1 + "/export"), oto, null, 200);
+        assertThat(forModule.path("folder").asText()).isEqualTo("apps/desk-brief/");   // the newest request says where it goes
         JsonNode requests = call(get("/api/v1/genui/promotions"), oto, null, 200);
         assertThat(requests.path("requests").get(0).path("state").asText()).isEqualTo("exported");
 

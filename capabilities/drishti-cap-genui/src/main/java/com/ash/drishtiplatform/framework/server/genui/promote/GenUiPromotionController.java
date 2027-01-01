@@ -16,6 +16,7 @@
 package com.ash.drishtiplatform.framework.server.genui.promote;
 
 import com.ash.drishtiplatform.api.kernel.security.Principal;
+import com.ash.drishtiplatform.framework.registry.ModuleManifest;
 import com.ash.drishtiplatform.framework.server.genui.GenUiApps;
 import com.ash.drishtiplatform.framework.server.genui.GenUiAudit;
 import com.ash.drishtiplatform.framework.server.genui.GenUiController;
@@ -102,13 +103,17 @@ public class GenUiPromotionController {
     @PostMapping("/apps/{app}/versions/{version}/export")
     public Map<String, Object> export(@PathVariable String app, @PathVariable String version, @RequestAttribute(Principal.ATTRIBUTE) Principal who) {
         Map<String, String> folder = promotion.export(who, app, version);
+        // where the newest request (not a declined one) wants it: the core's applications folder holds <app>/ itself, a module apps/<app>/
+        boolean core = promotion.requests(who).stream().filter(r -> r.app().equals(app) && r.version().equals(version) && !GenUiPromotion.DECLINED.equals(r.state()))
+                .findFirst().map(r -> ModuleManifest.CORE.equals(r.module())).orElse(false);
         audit.app(who, "genui.app.export", app, "version=" + version + " files=" + folder.size(), true);
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("app", app);
         out.put("version", version);
-        out.put("folder", "apps/" + app + "/");
+        out.put("folder", core ? app + "/" : "apps/" + app + "/");
         out.put("files", folder);
-        out.put("next", "drishti.py module app-add <this answer as a file> --module <module folder>, then module pack");
+        out.put("next", core ? "drishti.py module app-add <this answer as a file> --kernel <the core's applications folder, kernel/apps>"
+                : "drishti.py module app-add <this answer as a file> --module <module folder>, then module pack");
         return out;
     }
 

@@ -32,6 +32,8 @@
   the page), `brief.yaml`, `plan.yaml` and `README.md` are carried, and a scenario may say `covers:`.
 - **The type-ahead says when its list is partial.** After a command that names a kind, a source that could not list it whole is named under
   the list with why, as a search does (`GET /api/v1/command/suggest?partial=true`).
+- **An export for the core names the core's folder.** When the newest promotion request names `core`, the export answers `<app>/` (the
+  core's applications folder holds it itself) and `--kernel` as the next step, not a module's `apps/<app>/`.
 - **Modules ask the server's one schedule parser.** The kernel API's `ScheduleTexts` (preview) answers whether a schedule text reads in
   a place's dialect, with that place's words, from the server's own parser; Rūpaka's board alerts check their `trigger:` through it
   instead of reaching the jobs' internal parser.

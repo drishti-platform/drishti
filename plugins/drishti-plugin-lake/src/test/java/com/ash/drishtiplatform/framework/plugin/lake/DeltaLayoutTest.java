@@ -123,6 +123,52 @@ class DeltaLayoutTest {
         assertThat(plugin(true).search("trade", "CP-1", 100)).isEmpty();               // undeclared: ids alone
     }
 
+    /**
+     * A type-ahead words read that fails (a busy machine, a file being rewritten) never empties the search silently: a kind listed before
+     * keeps its earlier ids and words, a first listing is found by id only, and in both cases the search says why until the words read.
+     */
+    @Test
+    void aTypeAheadWordsReadThatFailsKeepsTheEarlierWordsAndTheSearchSaysWhy() throws Exception {
+        Map<String, String> s = new HashMap<>(Map.of("layout.trade.search", "true", "root", root.toString(), "domain", "desk", "source-name", "lake", "engine", engine(),
+                "layout.trade.columns", String.join(",", PROMOTED), "layout.trade.type-ahead", "book, counterparty.id", "columns-cache-mb", "16"));
+        LakeSourcePlugin p = LakeSourcePlugin.of("delta");
+        p.start(DatedSourceContract.context(s));
+        int byWord = p.search("trade", "CP-1", 100).size();
+        assertThat(byWord).isPositive();
+        java.util.concurrent.atomic.AtomicBoolean failing = new java.util.concurrent.atomic.AtomicBoolean(true);
+        p.columnSets = failingWhile(p.columnSets, failing);
+        p.purgeCaches();
+        p.reindex();                                                                 // listed before: the earlier words stay
+        assertThat(p.search("trade", "CP-1", 100)).hasSize(byWord);
+        assertThat(p.listingProblem("trade")).isPresent();
+        p.lakeTables.listed.remove("trade");                                         // as on a first listing
+        p.reindex();
+        assertThat(p.search("trade", "CP-1", 100)).isEmpty();
+        assertThat(p.search("trade", "T-001", 5)).isNotEmpty();                      // found by id
+        assertThat(p.listingProblem("trade")).hasValueSatisfying(why -> assertThat(why).contains("found by id only"));
+        failing.set(false);
+        p.reindex();
+        assertThat(p.search("trade", "CP-1", 100)).hasSize(byWord);
+        assertThat(p.listingProblem("trade")).isEmpty();
+    }
+
+    /** The column-set cache, whose reads fail while {@code failing} holds. */
+    @SuppressWarnings("unchecked")
+    private static com.github.benmanes.caffeine.cache.AsyncCache<LakeSourcePlugin.PartKey, ColumnSet> failingWhile(
+            com.github.benmanes.caffeine.cache.AsyncCache<LakeSourcePlugin.PartKey, ColumnSet> real, java.util.concurrent.atomic.AtomicBoolean failing) {
+        return (com.github.benmanes.caffeine.cache.AsyncCache<LakeSourcePlugin.PartKey, ColumnSet>) java.lang.reflect.Proxy.newProxyInstance(
+                DeltaLayoutTest.class.getClassLoader(), new Class<?>[] {com.github.benmanes.caffeine.cache.AsyncCache.class}, (proxy, m, args) -> {
+                    if (failing.get() && m.getName().equals("get") && args != null && args.length == 2) {
+                        return java.util.concurrent.CompletableFuture.failedFuture(new java.io.UncheckedIOException(new java.io.IOException("the read failed")));
+                    }
+                    try {
+                        return m.invoke(real, args);
+                    } catch (java.lang.reflect.InvocationTargetException e) {
+                        throw e.getCause();
+                    }
+                });
+    }
+
     @Test
     void columnsAnswerWhatTheDocumentsSay() throws Exception {
         LakeSourcePlugin p = plugin(true);

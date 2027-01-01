@@ -317,9 +317,18 @@ def test_market_data_refuses_the_repository_and_dry_runs(capsys, data_dir):
     assert MD.main(["status"]) == 0 and "Public domain" in capsys.readouterr().out
 
 
-def test_market_data_refresh_from_the_cache(tmp_path, data_dir, capsys):
-    """A full offline refresh from a cache of the recorded responses: files, manifest, check."""
+def test_market_data_refresh_from_the_cache(tmp_path, data_dir, capsys, monkeypatch):
+    """A full offline refresh from a cache of the recorded responses: files, manifest, check. The run's today is pinned to the recorded
+    year's last day: the Treasury source asks for every year from --since to today, and the cache holds 2026 only (a run on 1 January
+    otherwise asks for a year the recording has not got)."""
     import zipfile
+
+    class _Dec31(MD.date):
+        @classmethod
+        def today(cls):
+            return cls(2026, 12, 31)
+
+    monkeypatch.setattr(MD, "date", _Dec31)
     c = tmp_path / "cache"
     (c / "ecb-fx").mkdir(parents=True)
     with zipfile.ZipFile(c / "ecb-fx" / "eurofxref-hist.zip", "w") as z:

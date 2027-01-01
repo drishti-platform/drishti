@@ -17,6 +17,11 @@
 
 ## 2.9.11.i15 (unreleased; tag `v2.9.11.i_15`)
 
+- **A search by name or ticker finds the same records on a weekend or holiday.** When the business date reads the day before a snapshot
+  table's newest day (a Saturday, a Sunday or a holiday with a newer day loaded), the search answered words such as a company name or a
+  share-class ticker with nothing; that day now answers by the search index's own rule, ids and type-ahead words alike.
+- **A lake search never loses a kind's names silently.** When a kind's type-ahead columns cannot be read, the names listed before stay
+  searchable, a first listing is found by id until they read, the search says why, and the server log names the cause once.
 - **A console started before its server says so again.** Until the server first answers, a browser gets a waiting page that reloads by
   itself, instead of the bare text `SANDBOX-503`.
 - **A connector that stays down no longer makes the server unready.** Readiness waits only for connectors starting for the first time or on

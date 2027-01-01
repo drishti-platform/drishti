@@ -92,6 +92,12 @@ def lens_consoles():
         while not server.started and time.monotonic() < deadline:
             time.sleep(0.05)
         assert server.started, f"the {name} console did not start"
+        # a freshly started console answers its first page and scripts once before a browser asks: the first width's page under a busy
+        # machine otherwise met a cold console whose settled script had not run (Drishti.settled not a function)
+        import urllib.request
+        for path in ("/t", "/static/js/drishti_settled.js"):
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}{path}", timeout=60) as r:
+                assert r.status == 200, f"the {name} console answered {path} with {r.status}"
         servers.append(server)
         out[name] = f"http://127.0.0.1:{port}"
     yield out
@@ -109,6 +115,7 @@ def test_top_bar_controls_never_overlap_on_a_lens(browser, lens_consoles, width)
     try:
         for name, url in lens_consoles.items():
             page.goto(url + "/t", wait_until="load")
+            page.wait_for_function("() => typeof (window.Drishti || {}).settled === 'function'", timeout=10000)   # the signal's script has run
             page.evaluate("(o) => window.Drishti.settled(o)", {"quiet": 100, "timeout": 10000})   # the top bar drawn: the page's settled signal, not a pause
             s = page.evaluate(BOXES)
             for i, a in enumerate(s["boxes"]):

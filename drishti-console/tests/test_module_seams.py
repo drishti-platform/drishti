@@ -113,10 +113,14 @@ def test_knowledge_glossary_and_pages(client, backend, monkeypatch, tmp_path):
     assert where.status_code == 303 and where.headers["location"].endswith("-hello#term-helloworld"), where.headers
     assert "The greeter module" in c.get(where.headers["location"].split("#")[0]).text
     assert "knowledge-greeter-hello" in c.get("/help/section/knowledge").text          # the Knowledge section lists its page
+    home = c.get("/what", follow_redirects=False).headers["location"]
+    assert "What the greeter module says first." in c.get(home).text                    # the Knowledge home's glossary holds the module's term
+    assert "What the greeter module says first." not in c.get("/help/knowledge-greeter-hello").text
     reg.state = "off"
     c.get("/t")
     assert c.app.state.glossary.find("salutation") is None
     assert "knowledge-greeter-hello" not in c.get("/help/section/knowledge").text
+    assert "What the greeter module says first." not in c.get(home).text
 
 
 def test_the_kernels_term_wins_a_clash(tmp_path):

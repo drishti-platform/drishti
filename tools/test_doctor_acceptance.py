@@ -948,3 +948,5 @@ def test_a_store_off_in_the_settings_is_judged_by_the_kinds_its_packs_use():
     why = doctor.feed_only_off("us-equities-price-store", state, settings, feeds, tables)
     assert "filled only by the feed(s) yahoo-prices" in why, why
     assert doctor.feed_only_off("us-equities-price-store", {**state, "usedBy": []}, settings, feeds, tables) == "", "no kind known: a failure"
+    waiting = {**state, "enabled": True, "state": "NOT_LOADED"}
+    assert doctor.feed_only_off("us-equities-price-store", waiting, settings, feeds, tables) == "", "not off: the packs' use is no stand-in"

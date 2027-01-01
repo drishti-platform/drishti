@@ -37,6 +37,8 @@
   no `open:`) is closed to a person whose roles do not open the record's kind, as an `open:` door already was.
   The console's closed-links sweep now also draws disabled a single-quoted `href`, a `data-href` (dropped), a button's `formaction`
   (disabled) and a form's `action` (made inert); templates never navigate from an inline event attribute.
+- **The tools see a change in every modules folder the settings name.** A module rebuilt in a folder given by `drishti.modules.home` or
+  `DRISHTI_MODULES_HOME` is resolved again, not answered from the tools' cache.
 - **No DRS-9601 for a module's own tables.** A module keeps its tables under `tables/<module>/` in whatever domain it names them; the
   rule that a table file is in its domain's folder now speaks only of the other layers' files.
 - **A pack connector that is off lists its kinds.** Admin -> Connectors and the connector list give the kinds its template names instead

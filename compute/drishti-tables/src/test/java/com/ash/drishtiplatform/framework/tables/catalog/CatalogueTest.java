@@ -115,13 +115,13 @@ class CatalogueTest {
     @Test
     void aModulesTablesNeedNoDomainFolderButASitesFileInTheWrongOneIsStillSaid() throws Exception {
         write("aml/trades.table.yaml", TRADES);                                          // a module's: tables/<module>/, named trading.trades
-        write("banking/desks.table.yaml", DESKS);                                        // a site's, filed under the wrong domain
+        write("sales/desks.table.yaml", DESKS);                                          // a site's, filed under the wrong domain
         java.util.Map<String, Path> files = java.util.Map.of("aml/trades.table.yaml", root.resolve("aml/trades.table.yaml"),
-                "banking/desks.table.yaml", root.resolve("banking/desks.table.yaml"));
+                "sales/desks.table.yaml", root.resolve("sales/desks.table.yaml"));
 
         Catalogue c = Catalogue.load(files, ItemStore.NONE, d -> true, java.util.Set.of("aml/trades.table.yaml"));
 
-        assertThat(errors(c.check())).singleElement().asString().contains("DRS-9601", "folder 'banking'", "domain 'core'");
+        assertThat(errors(c.check())).singleElement().asString().contains("DRS-9601", "folder 'sales'", "domain 'core'");
     }
 
     @Test

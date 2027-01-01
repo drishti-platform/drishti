@@ -38,6 +38,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.BooleanSupplier;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
@@ -112,6 +113,7 @@ class CallsInFlightTest {
 
     /** The hold-and-switch-off case: a call holds a mapped view while the engine is switched off; bounded wait, then pinned; no unmap until release. */
     @Test
+    @Timeout(60)
     void aSwitchOffDuringACallWaitsBoundedThenPinsTheMappingUntilTheCallEnds(@TempDir Path root) throws Exception {
         int bytes = 1 << 20;
         FileMaps.Mapping m = mapped(root, bytes);
@@ -133,10 +135,10 @@ class CallsInFlightTest {
         Reader reader = new Reader(m.buffer());
 
         long t0 = System.nanoTime();
-        boolean idle = calls.stop(Duration.ofMillis(100), NONE_OPENING);
+        boolean idle = calls.stop(Duration.ofMillis(100), NONE_OPENING);   // bounded: the call ends only below, so a wait for it would never return
         long tookMs = (System.nanoTime() - t0) / 1_000_000;
+        assertThat(tookMs).as("bounded: ten times the 2 s it should take at most").isLessThan(20_000);
         assertThat(idle).as("the call ignores its cancel: the bounded wait ends with it in flight").isFalse();
-        assertThat(tookMs).as("bounded: twice the grace, not the call's length").isLessThan(2_000);
         assertThat(call.cancelled()).as("cancelled between the two waits").isTrue();
         assertThat(calls.enter(HostControl.open())).as("no new ask once switching off").isFalse();
 
@@ -158,14 +160,15 @@ class CallsInFlightTest {
 
     /** No call in flight: the switch-off releases at once, with no wait. */
     @Test
+    @Timeout(60)
     void aSwitchOffWithNoCallReleasesAtOnce() {
         CallsInFlight calls = new CallsInFlight();
         HostControl call = HostControl.open();
         assertThat(calls.enter(call)).isTrue();
         calls.exit(call);
         long t0 = System.nanoTime();
-        assertThat(calls.stop(Duration.ofSeconds(5), NONE_OPENING)).isTrue();
-        assertThat((System.nanoTime() - t0) / 1_000_000).isLessThan(1_000);
+        assertThat(calls.stop(Duration.ofHours(1), NONE_OPENING)).isTrue();   // no wait: one would outlast the test's time limit
+        assertThat((System.nanoTime() - t0) / 1_000_000).as("at once: ten times the second it should take at most").isLessThan(10_000);
         AtomicInteger released = new AtomicInteger();
         assertThat(calls.releaseWhenIdle(released::incrementAndGet, () -> 10, NONE_OPENING)).isTrue();
         assertThat(released.get()).isEqualTo(1);

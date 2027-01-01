@@ -145,7 +145,7 @@ class ExplainThroughModuleChangesTest {
         assertThat(Extensions.settled()).isTrue();
         long t0 = System.nanoTime();
         assertThatThrownBy(() -> ask("no-such-kind")).isInstanceOf(DrishtiException.class).hasMessageContaining("no explainer of the kind no-such-kind");
-        assertThat(TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - t0)).isLessThan(1000);
+        assertThat(TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - t0)).as("at once: not the wait for the modules sat out").isLessThan(NumberExplainService.SETTLE_MILLIS / 2);
     }
 
     @Test

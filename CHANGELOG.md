@@ -17,6 +17,8 @@
 
 ## 2.9.11.i16 (unreleased)
 
+- **The tools see a change in every modules folder the settings name.** A module rebuilt in a folder given by `drishti.modules.home` or
+  `DRISHTI_MODULES_HOME` is resolved again, not answered from the tools' cache.
 - **No DRS-9601 for a module's own tables.** A module keeps its tables under `tables/<module>/` in whatever domain it names them; the
   rule that a table file is in its domain's folder now speaks only of the other layers' files.
 - **A pack connector that is off lists its kinds.** Admin -> Connectors and the connector list give the kinds its template names instead

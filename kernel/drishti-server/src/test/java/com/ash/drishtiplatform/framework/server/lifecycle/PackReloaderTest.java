@@ -100,7 +100,13 @@ class PackReloaderTest {
     /** Writes a small pack: a kind, a mnemonic, a Sutra, and a connector template named {@code <name>-feed}. */
     private static void write(String name, String title, List<String> extend, List<String> kinds, String mnemonic, boolean connector, boolean sample)
             throws IOException {
-        Path pack = Files.createDirectories(root.resolve("packs").resolve(name));
+        writeIn(root.resolve("packs"), name, title, extend, kinds, mnemonic, connector, sample);
+    }
+
+    /** As {@link #write}, into {@code folder}. */
+    private static void writeIn(Path folder, String name, String title, List<String> extend, List<String> kinds, String mnemonic, boolean connector,
+            boolean sample) throws IOException {
+        Path pack = Files.createDirectories(folder.resolve(name));
         Files.createDirectories(pack.resolve("sutras"));
         Files.writeString(pack.resolve("pack.yaml"), "pack: " + name + "\n" + (sample ? "sample: true\n" : "") + "version: 1.0.0\ntitle: " + title
                 + "\nextends: " + extend + "\nkinds: " + kinds + "\nmnemonics:\n  " + mnemonic + ": {kind: " + kinds.get(0) + ", label: " + title + "}\n"
@@ -328,6 +334,26 @@ class PackReloaderTest {
         assertThat(pack("delta").title()).isEqualTo("Delta");
         Files.writeString(root.resolve("packs/delta/pack.yaml"), good.replace("[size]", "[size, colour]"));        // fixed
         until("the fix", () -> search.columnsOf("gizmo").size() == 2 && !registry.problems().containsKey("(all)"));
+    }
+
+    /**
+     * Two new packs arrive together, each clashing with a different running pack: both are refused, and each is told its own clash, never
+     * the other pair's (a failure of one pair must not appear in the load of an unrelated pack).
+     */
+    @Test
+    void twoNewPacksThatClashWithDifferentRunningPacksAreEachToldTheirOwnClash() throws Exception {
+        write("beta", "Beta", List.of(), List.of("wbeta"), "WBE", false, false);
+        write("gamma", "Gamma", List.of(), List.of("wgamma"), "WGA", false, false);
+        until("beta and gamma to run", () -> pack("beta") != null && pack("gamma") != null);
+        Path waiting = root.resolve("waiting");                                                  // made beside the packs, moved in together
+        writeIn(waiting, "delta", "Delta", List.of(), List.of("wdelta"), "WBE", false, false);  // beta's mnemonic, another label
+        writeIn(waiting, "solo", "Solo", List.of(), List.of("wsolo"), "WGA", false, false);     // gamma's mnemonic, another label
+        Files.move(waiting.resolve("delta"), root.resolve("packs/delta"));
+        Files.move(waiting.resolve("solo"), root.resolve("packs/solo"));
+        until("both refused", () -> registry.problems().containsKey("delta") && registry.problems().containsKey("solo"));
+        assertThat(registry.problems().get("delta")).contains("WBE").doesNotContain("WGA");
+        assertThat(registry.problems().get("solo")).contains("WGA").doesNotContain("WBE");
+        assertThat(names()).contains("alpha", "beta", "gamma").doesNotContain("delta", "solo");
     }
 
     @Test

@@ -73,6 +73,7 @@ class ModuleDoorsTest {
     private final Map<String, String> plugins = new java.util.HashMap<>();   // a module's own plugin.yaml (default PLUGIN)
     private final Map<String, String> functions = new java.util.HashMap<>(); // a module's own functions (default [{word: HELLO}])
     private final Map<String, String> landings = new java.util.HashMap<>();  // a module's own landing (default home:<id>)
+    private final Map<String, String> packLines = new java.util.HashMap<>(); // a module's own packs: line (default none)
     /** The search's failure for the next listing (a source that timed out), or null. */
     private String searchFails;
     /** The store's answer for a kind the search does not hold: its rows' key values (null: the store has no such dataset). */
@@ -91,7 +92,8 @@ class ModuleDoorsTest {
         for (String id : modules) {
             Path work = tmp.resolve("w-" + id);
             Path dmod = new TestModule(id).functions(functions.getOrDefault(id, "[{word: HELLO}]")).file("console/plugin.yaml", plugins.getOrDefault(id, PLUGIN))
-                    .manifestLines("landing: \"" + landings.getOrDefault(id, "home:" + id) + "\"\nhome: {home: " + id + ", file: homes/" + id + ".home.yaml}\n")
+                    .manifestLines("landing: \"" + landings.getOrDefault(id, "home:" + id) + "\"\nhome: {home: " + id + ", file: homes/" + id + ".home.yaml}\n"
+                            + packLines.getOrDefault(id, ""))
                     .file("homes/" + id + ".home.yaml", "home: " + id + "\n").pack(work);
             Path dir = work.resolve("unpacked");
             Dmod.unpack(dmod, dir);
@@ -195,6 +197,23 @@ class ModuleDoorsTest {
         assertThat(r.get("home:trader").module()).isEqualTo("trader");         // a Home offered that no module declares: the View as row
         assertThat(d.open(ana, "doors_a", "menu", "Latest")).contains("/m/doors_a/rec/G-2");
         assertThat(d.open(ana, "doors_a", "menu", "Gone")).isEmpty();
+    }
+
+    /** A module whose pack did not load (a clash with another pack): every door of it is drawn closed with that pack's reason, never a link to a 404. */
+    @Test
+    void theDoorsOfAModuleWhosePackDidNotLoadAreClosedWithItsReason() {
+        ids.add("G-1");
+        packLines.put("doors_p", "packs: {folder: packs, list: [doors_p]}\n");
+        ModuleDoors d = doors(mine("doors_p", true), List.of(home("doors_p")), "doors_p");
+        var registry = com.ash.drishtiplatform.framework.packs.PackRegistry.of(List.of());
+        registry.problems().put("doors_p", "field COUNTRY is defined by both pack 'other' and pack 'doors_p'");
+        d.packs(registry);
+        List<ModuleDoors.Row> rows = d.of(ana).stream().filter(r -> r.module().equals("doors_p") && !r.id().equals("Gone")).toList();   // Gone is missing for its own reason
+        assertThat(rows).isNotEmpty().allSatisfy(r -> {
+            assertThat(r.state()).as(r.kind() + " " + r.id()).isEqualTo("missing");
+            assertThat(r.address()).isNull();
+            assertThat(r.reason()).contains("the pack doors_p of the module doors_p did not load").contains("field COUNTRY");
+        });
     }
 
     @Test

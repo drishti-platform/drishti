@@ -130,6 +130,37 @@ public class ModuleDoors {
         this.gates = List.copyOf(all);
     }
 
+    private com.ash.drishtiplatform.framework.packs.PackRegistry packs;
+
+    /** The packs loaded and the ones that did not: a door of a module whose pack did not load is drawn closed with that pack's reason. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void packs(com.ash.drishtiplatform.framework.packs.PackRegistry r) {
+        this.packs = r;
+    }
+
+    /** "the pack P of the module M did not load: why" for the first pack of the module that did not load, or null when all loaded. */
+    private String packNotLoaded(String mid) {
+        if (packs == null || mid == null || mid.isBlank() || packs.problems().isEmpty()) {
+            return null;
+        }
+        ModuleCandidate c = node.runtime().candidate(mid).orElse(null);
+        Object declared = c == null ? null : c.manifest().section("packs");
+        if (declared instanceof Map<?, ?> p) {
+            declared = p.get("list");                                       // packs: {folder: packs, list: [a, b]}
+        }
+        if (!(declared instanceof List<?> list)) {
+            return null;
+        }
+        for (Object o : list) {
+            String name = String.valueOf(o).trim();
+            String why = packs.problems().get(name);
+            if (why != null) {
+                return "the pack " + name + " of the module " + mid + " did not load: " + why;
+            }
+        }
+        return null;
+    }
+
     private com.ash.drishtiplatform.framework.server.security.Entitlements entitlements;
     private com.ash.drishtiplatform.framework.server.data.DataViewService data;
 
@@ -546,6 +577,10 @@ public class ModuleDoors {
         String address = d.tableAddress();
         if (d.missing()) {
             return new Row(d.module(), d.kind(), d.id(), d.title(), null, "missing", d.problem(), d.fix());
+        }
+        String notLoaded = packNotLoaded(d.module());
+        if (notLoaded != null) {
+            return new Row(d.module(), d.kind(), d.id(), d.title(), null, "missing", notLoaded, "/admin/artifacts");
         }
         if (active == null) {
             return new Row(d.module(), d.kind(), d.id(), d.title(), address, "not-for-you", "the module " + d.module() + " is not yours: an administrator grants it", null);

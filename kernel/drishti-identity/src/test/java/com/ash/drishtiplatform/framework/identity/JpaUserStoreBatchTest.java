@@ -130,7 +130,8 @@ class JpaUserStoreBatchTest {
         });
         List<User> batch = List.of(user("ann", "risk"), user("ben", "risk"), user("cal", "risk"));
 
-        assertThatThrownBy(() -> store.putAll(batch)).hasRootCauseMessage("the second save fails");
+        assertThatThrownBy(() -> store.putAll(batch)).as("the save's own failure, as the transaction rethrows it").isInstanceOf(IllegalStateException.class)
+                .hasMessage("the second save fails");
         assertThat(saves.get()).isEqualTo(2);
         for (String n : List.of("ann", "ben", "cal")) {
             assertThat(rolesNow(n)).as(n + ": the first save rolled back too").containsExactly("trader");

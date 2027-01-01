@@ -22,6 +22,7 @@ import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.slf4j.LoggerFactory;
@@ -33,7 +34,7 @@ import org.springframework.boot.logging.LoggingSystem;
  * The engines and the API log through {@code System.Logger} (they carry no logging library). A DEBUG line of theirs reaches the server's log when
  * {@code logging.level.<name>} asks for it, and only then: Spring Boot's bridge from java.util.logging and its level propagator carry both ways.
  */
-@org.junit.jupiter.api.Tag("kernel")
+@Tag("kernel")
 class SystemLoggerReachesLogTest {
 
     static class Nothing {

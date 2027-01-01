@@ -152,6 +152,19 @@ public final class SortedStore implements AutoCloseable {
         }
     }
 
+    /**
+     * Records that this process opens a RocksDB folder that is not a sorted store (a {@link DiskCache} generation), so {@link #inUse} answers for
+     * it without touching its {@code LOCK} file. Call before RocksDB opens it; false when it is open in this process already.
+     */
+    static boolean claim(Path dir) {
+        return OPEN.add(key(dir));
+    }
+
+    /** The end of a {@link #claim}: call once RocksDB has closed the folder (before deleting it). */
+    static void unclaim(Path dir) {
+        OPEN.remove(key(dir));
+    }
+
     /** The name a folder is known by in {@link #OPEN}: its real path when it exists, else its absolute path. */
     private static Path key(Path dir) {
         try {

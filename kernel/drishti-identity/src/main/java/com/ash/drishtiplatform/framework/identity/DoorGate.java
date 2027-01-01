@@ -50,7 +50,11 @@ public interface DoorGate {
             if (address.indexOf('?') >= 0) {
                 String[] a = address.split("\\?", 2);
                 String[] h = href.split("#", 2)[0].split("\\?", 2);
-                return h.length == 2 && a[0].equals(h[0]) && query(a[1]).equals(query(h[1]));
+                try {
+                    return h.length == 2 && a[0].equals(h[0]) && query(a[1]).equals(query(h[1]));
+                } catch (IllegalArgumentException malformed) {               // a broken % escape: not this address (never a throw in a sweep)
+                    return false;
+                }
             }
             String path = href.split("[?#]", 2)[0];
             if (prefix) {

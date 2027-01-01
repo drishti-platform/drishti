@@ -18,7 +18,6 @@ import shutil
 import subprocess
 from pathlib import Path
 
-import pytest
 
 from core import closed_links as cl
 
@@ -45,8 +44,7 @@ def test_the_shared_cases_of_a_closed_address_hold_here_and_in_the_page_script()
     for v in cases:
         assert cl.covers({"address": v["address"], "prefix": v["prefix"]}, v["href"]) is v["covers"], v
     node = shutil.which("node")
-    if node is None:
-        pytest.skip("needs node for the page script's half")
+    assert node, "node is needed for the page script's half of the shared cases (the drill's path carries it)"
     js = Path(__file__).resolve().parents[1] / "web" / "static" / "js" / "drishti_closed-links.js"
     prog = ("const m=require(process.argv[1]);const cs=JSON.parse(require('fs').readFileSync(process.argv[2],'utf8')).vectors;"
             "const bad=cs.filter(v=>m.covers({address:v.address,prefix:v.prefix},v.href)!==v.covers);console.log(JSON.stringify(bad));")

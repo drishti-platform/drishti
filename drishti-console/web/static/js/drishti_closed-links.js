@@ -34,7 +34,9 @@
     if (!address) { return false; }
     if (address.indexOf("?") >= 0) {     // one door of /doors/open: that address only, its query decoded (DoorGate.Closed.covers); prefix ignored
       var a = address.split("?"), h = whole.split("?");
-      return h.length > 1 && a[0] === h[0] && query(a.slice(1).join("?")) === query(h.slice(1).join("?"));
+      try {
+        return h.length > 1 && a[0] === h[0] && query(a.slice(1).join("?")) === query(h.slice(1).join("?"));
+      } catch (e) { return false; }      // a broken % escape: not this address, and the sweep goes on
     }
     if (c.prefix) {
       var bare = address.replace(/\/+$/, "");

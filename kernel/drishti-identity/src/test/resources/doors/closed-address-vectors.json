@@ -12,6 +12,7 @@
     {"address": "/doors/open?module=sa_ccr_py&kind=menu&id=SA-CCR%20trades", "prefix": false, "href": "/doors/open?module=sa_ccr_py&kind=menu&id=SA-CCR%20netting%20sets", "covers": false},
     {"address": "/doors/open?module=sa_ccr_py&kind=menu&id=SA-CCR%20trades", "prefix": false, "href": "/doors/open", "covers": false},
     {"address": "/doors/open?module=sa_ccr_py&kind=menu&id=SA-CCR%20trades", "prefix": true, "href": "/doors/open/x?module=sa_ccr_py&kind=menu&id=SA-CCR%20trades", "covers": false},
-    {"address": "/go?q=VAR%20%3CGO%3E", "prefix": false, "href": "/go?q=VAR+%3CGO%3E", "covers": true}
+    {"address": "/go?q=VAR%20%3CGO%3E", "prefix": false, "href": "/go?q=VAR+%3CGO%3E", "covers": true},
+    {"address": "/doors/open?module=m&kind=menu&id=a", "prefix": false, "href": "/doors/open?module=m&kind=menu&id=%E0%A4%A", "covers": false}
   ]
 }

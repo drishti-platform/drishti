@@ -450,15 +450,17 @@ def _module_terms(request, lib, slug: str) -> str:
     kernel = request.app.state.glossary.dir
     if lib.by_file.get((kernel / HOME).resolve()) != slug:
         return ""
-    rows = Markup("")
+    rows, pages = Markup(""), {}
     for e in sorted(request.app.state.glossary.entries(), key=lambda x: x.term.lower()):
         page = lib.by_file.get(e.folder.resolve() / e.page) if e.folder and e.folder != kernel else None
         if page:
+            pages[page] = lib.guides[page].title
             rows += Markup('<tr><td><a href="/help/{}#{}"><b>{}</b></a>{}</td><td>{}</td></tr>').format(
                 page, e.anchor, e.term, f" ({e.name})" if e.name else "", e.meaning)
     if not rows:
         return ""
-    return Markup('<h2 id="your-modules-terms">Your modules\' terms</h2><table><thead><tr><th>Term</th><th>Meaning</th></tr></thead><tbody>{}</tbody></table>').format(rows)
+    links = Markup(", ").join(Markup('<a href="/help/{}">{}</a>').format(page, title) for page, title in sorted(pages.items()))
+    return Markup('<h2 id="your-modules-terms">Your modules\' terms</h2><p>Their pages: {}.</p><table><thead><tr><th>Term</th><th>Meaning</th></tr></thead><tbody>{}</tbody></table>').format(links, rows)
 
 
 @router.get("/help/{slug}")

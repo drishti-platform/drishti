@@ -235,6 +235,8 @@ def test_keyboard_only_tabs_escape_and_focus(stack, people, browser):
     ann.keyboard.press("Enter")
     ann.locator("#aboutDrawer:not([hidden])").wait_for()
     assert ann.locator("#discTab").get_attribute("aria-selected") == "true"
+    wait(ann, "document.activeElement.id === 'discBody'")                   # the comments loaded: the focus is in the comment box, where ? is typed
+    ann.locator("#discTab").focus()                                          # off the box (a slow answer used to leave the focus on the opener)
     ann.keyboard.press("?")                                                  # ? still opens About (on the same drawer)
     wait(ann, "document.getElementById('aboutTab').getAttribute('aria-selected') === 'true'")
     assert ann.evaluate("document.getElementById('aboutDrawer').getAttribute('data-tab')") == "about"

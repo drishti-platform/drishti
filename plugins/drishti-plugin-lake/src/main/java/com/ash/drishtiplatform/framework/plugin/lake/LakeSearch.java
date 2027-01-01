@@ -100,30 +100,34 @@ final class LakeSearch {
                     return List.of();
                 }
                 if (!answering.get(0).equals(l.get().dates().last())) {
-                    return matching(indexed(kind) ? idHits(kind, l.get(), answering.get(0)) : List.of(), text, limit);
+                    if (!indexed(kind)) {
+                        return List.of();
+                    }
+                    // the earlier day answers by the search index's own rule (id prefix, id, then title and type-ahead words): the same
+                    // entities are found by the same text whichever day a date reads (a weekend or holiday date reads the day before the newest)
+                    com.ash.drishtiplatform.api.pluginkit.HitIndex day = new com.ash.drishtiplatform.api.pluginkit.HitIndex();
+                    indexDay(day, kind, l.get(), answering.get(0), typeAheadWords(kind, l.get(), answering.get(0)));
+                    return day.search(kind, text, limit);
                 }
             }
         }
         return p.index.search(kind, text, limit);
     }
 
-    /** Hits whose id starts with {@code text}, then those whose id or title holds it, each in id order, at most {@code limit}; all when blank. */
-    static List<EntityHit> matching(List<EntityHit> hits, String text, int limit) {
-        String q = text == null ? "" : text.trim().toLowerCase(java.util.Locale.ROOT);
-        java.util.Comparator<EntityHit> byId = java.util.Comparator.comparing(h -> h.ref().id());
-        List<EntityHit> prefix = new ArrayList<>(), within = new ArrayList<>();
-        for (EntityHit h : hits) {
-            String id = h.ref().id().toLowerCase(java.util.Locale.ROOT);
-            if (id.startsWith(q)) {
-                prefix.add(h);
-            } else if (id.contains(q) || (h.title() != null && h.title().toLowerCase(java.util.Locale.ROOT).contains(q))) {
-                within.add(h);
+    /**
+     * One rule for the search index and an earlier day's listing: the day's ids, each with its type-ahead words ({@code words}: id to
+     * words, empty for none), into {@code index} as the kind's entries.
+     */
+    void indexDay(com.ash.drishtiplatform.api.pluginkit.HitIndex index, String kind, TableSnapshot l, LocalDate day, Map<String, String> words) {
+        String[] ids = p.lakeIdMaps.idsOf(kind, l, day);
+        String[] own = null;
+        if (!words.isEmpty()) {
+            own = new String[ids.length];
+            for (int i = 0; i < ids.length; i++) {
+                own[i] = words.get(ids[i]);
             }
         }
-        prefix.sort(byId);
-        within.sort(byId);
-        prefix.addAll(within);
-        return prefix.subList(0, Math.min(Math.max(0, limit), prefix.size()));
+        index.replaceKind(kind, kind + " · " + p.sourceName, ids, own);
     }
 
     /** A day's ids from the id column alone, for the multi-day type-ahead. */
@@ -153,30 +157,35 @@ final class LakeSearch {
 
     /** Id to the joined values of the kind's type-ahead columns on one day; empty when it declares none or they cannot be read. */
     Map<String, String> typeAheadWords(String kind, TableSnapshot l, LocalDate day) {
+        try {
+            return readTypeAheadWords(kind, l, day);
+        } catch (RuntimeException e) {
+            return Map.of();                                    // ids alone: the type-ahead still finds them by id
+        }
+    }
+
+    /** As {@link #typeAheadWords}, but a column read that fails throws: the search index must not lose a kind's words without saying so. */
+    Map<String, String> readTypeAheadWords(String kind, TableSnapshot l, LocalDate day) {
         List<String> wanted = p.typeAhead.getOrDefault(kind, List.of());
         Map<String, String> cols = p.lakeTables.promotedColumns(kind, l);
         if (wanted.stream().noneMatch(cols::containsKey) || l.deletes()) {
             return Map.of();
         }
-        try {
-            com.ash.drishtiplatform.api.ColumnSet c = p.lakeBulk.columnSet(kind, l, day, cols);
-            Map<String, String> out = new HashMap<>();
-            for (int i = 0; i < c.size(); i++) {
-                StringBuilder b = new StringBuilder();
-                for (String path : wanted) {
-                    Object v = c.has(path) ? c.value(path, i) : null;
-                    if (v != null && !String.valueOf(v).isBlank()) {
-                        b.append(b.isEmpty() ? "" : " · ").append(v);
-                    }
-                }
-                if (!b.isEmpty()) {
-                    out.put(c.ids()[i], b.toString());
+        com.ash.drishtiplatform.api.ColumnSet c = p.lakeBulk.columnSet(kind, l, day, cols);
+        Map<String, String> out = new HashMap<>();
+        for (int i = 0; i < c.size(); i++) {
+            StringBuilder b = new StringBuilder();
+            for (String path : wanted) {
+                Object v = c.has(path) ? c.value(path, i) : null;
+                if (v != null && !String.valueOf(v).isBlank()) {
+                    b.append(b.isEmpty() ? "" : " · ").append(v);
                 }
             }
-            return out;
-        } catch (RuntimeException e) {
-            return Map.of();                                    // ids alone: the type-ahead still finds them by id
+            if (!b.isEmpty()) {
+                out.put(c.ids()[i], b.toString());
+            }
         }
+        return out;
     }
 
     public java.util.Optional<com.ash.drishtiplatform.api.TypeAheadIndex> typeAheadIndex() {

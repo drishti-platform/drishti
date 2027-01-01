@@ -75,6 +75,8 @@ class LakeListingAsOfTest {
         LakeSourcePlugin p = LakeSourcePlugin.of("delta");
         Map<String, String> s = new HashMap<>(Map.of("root", root, "domain", "desk", "source-name", "listing-asof", "layout.cap.search", "true",
                 "refresh-seconds", "3600"));
+        s.put("layout.cap.columns", "LEVEL,CAPITAL");
+        s.put("layout.cap.type-ahead", "LEVEL");
         s.put("id-map-disk.dir", tmp.resolve("cache/idmaps").toString());
         s.put("doc-disk-cache.dir", tmp.resolve("cache/docs").toString());
         p.start(DatedSourceContract.context(s));
@@ -87,6 +89,11 @@ class LakeListingAsOfTest {
             }
             assertThat(ids(p.search("cap", "cap-20261203-3", 100, AsOf.of(D2)))).as("the text narrows it, as the index does").containsExactly("CAP-20261203-3");
             assertThat(ids(p.search("cap", "", 2, AsOf.of(D2)))).as("at most the limit").hasSize(2);
+            // a word of the kind's type-ahead columns finds the entity on any day by the index's one rule: an older day (a weekend or holiday
+            // business date reads the day before the newest) answers a word search as the newest day does, never with nothing
+            assertThat(ids(p.search("cap", "total", 100, AsOf.of(D3)))).as("the newest day, by a word").containsExactly("CAP-20261204-1");
+            assertThat(ids(p.search("cap", "total", 100, AsOf.of(D2)))).as("an older day, by a word").containsExactly("CAP-20261203-1");
+            assertThat(ids(p.search("cap", "bucket", 100, AsOf.of(D2)))).as("every match of that day").containsExactly("CAP-20261203-2", "CAP-20261203-3", "CAP-20261203-4");
             assertThat(p.search("cap", "", 100, AsOf.of(D1.minusDays(1)))).as("before the first date: nothing is listed").isEmpty();
             assertThat(p.search("cap", "", 100, AsOf.of(D3.plusDays(30)))).as("past the look-back: nothing a fetch would find").isEmpty();
         } finally {

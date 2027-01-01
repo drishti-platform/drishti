@@ -124,6 +124,27 @@ def test_no_id_is_cut_in_the_dropdown_on_a_laptop_width(browser, kinds_console, 
     page.close()
 
 
+def test_a_list_that_is_not_whole_says_so_under_the_list(browser, kinds_console, monkeypatch):
+    from core.backend import Suggestions
+
+    async def suggest(self, q, user, limit=None):
+        found = Suggestions([{"type": "entity", "mnemonic": "TRD", "kind": "trade", "id": "100100", "title": "100100", "complete": "TRD 100100"}])
+        found.failed = [{"source": "lake", "reason": "found by id only"}]
+        return found
+
+    monkeypatch.setattr(KindsBackend, "suggest", suggest)
+    page = browser.new_page()
+    page.goto(kinds_console + "/admin/connectors")
+    box = page.locator("[data-command] .cmd-input")
+    box.click()
+    box.type("TRD 1")
+    line = page.locator("[data-command] .cmd-list [data-partial]")
+    line.wait_for(timeout=5000)
+    assert line.inner_text() == "Not the whole list: lake: found by id only"
+    assert line.count() == 1
+    page.close()
+
+
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']

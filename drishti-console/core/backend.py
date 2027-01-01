@@ -90,6 +90,12 @@ SUTRA_NAME = re.compile(r"[A-Za-z0-9._-]+")      # the Sutra name grammar (the s
 DESKTOP_SURFACE = {"X-Drishti-Surface": "console"}
 
 
+class Suggestions(list):
+    """The type-ahead's list, with what it is missing: ``failed`` is ``[{source, reason}]``."""
+
+    failed: list = []
+
+
 class BackendError(Exception):
     """The server answered with a problem (RFC 7807) or could not be reached."""
 
@@ -413,7 +419,12 @@ class BackendClient:
         return await self._get(f"/entities/{where}/raw", ident, **q)
 
     async def suggest(self, q: str, ident, limit: int | None = None) -> list:
-        return await self._get("/command/suggest", ident, q=q, **({"limit": limit} if limit else {}))
+        got = await self._get("/command/suggest", ident, q=q, partial="true", **({"limit": limit} if limit else {}))
+        if not isinstance(got, dict):
+            return got
+        found = Suggestions(got.get("suggestions") or [])
+        found.failed = got.get("failed") or []
+        return found
 
     async def command(self, text: str, ident=None) -> dict:
         return await self._send("POST", "/command", ident, json={"text": text})

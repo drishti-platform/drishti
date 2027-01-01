@@ -261,7 +261,9 @@ async def command_line(request: Request, q: str, limit: int | None) -> list:
         return await form_words(request, m.group(1), m.group(2), q.endswith(" "))
     keyword = module_page_words(request, text) + plugins.hint_lines(ed, q) + keyword                                  # a module's lines first (a VAR command's horizons)
     from core import modules
-    return modules.allowed(keyword + await request.app.state.backend.suggest(q, _ident(request), limit))   # a function off: not offered
+    found = await request.app.state.backend.suggest(q, _ident(request), limit)
+    request.state.partial = getattr(found, "failed", [])                           # what the server's list is missing, and why
+    return modules.allowed(keyword + found)                                        # a function off: not offered
 
 
 # ---- the other sources -----------------------------------------------------------------------------------------------------------------
@@ -411,7 +413,8 @@ async def search(request: Request, q: str, where: str = "all", limit: int | None
             if not groups or groups[-1]["group"] != s["group"]:
                 groups.append({"group": s["group"], "label": dict(GROUPS)[s["group"]], "items": []})
             groups[-1]["items"].append(s)
-        return {"query": q, "where": where, "groups": groups, "items": items, "failed": failed, "ms": _ms(started)}
+        return {"query": q, "where": where, "groups": groups, "items": items, "failed": failed,
+                "partial": getattr(request.state, "partial", []), "ms": _ms(started)}
     if where == "help":
         tasks = {"help": help_pages(request, q, limit=limit or 8)}
     else:

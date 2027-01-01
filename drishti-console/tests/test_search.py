@@ -88,6 +88,18 @@ def _find(c, q, where="all"):
     return r.json()
 
 
+def test_the_command_lines_answer_carries_what_the_list_is_missing(client, backend, monkeypatch):
+    from core.backend import Suggestions
+
+    async def suggest(q, ident=None, limit=None):
+        found = Suggestions([{"type": "entity", "mnemonic": "TRD", "kind": "trade", "id": "T-1", "title": "T-1", "complete": "TRD T-1"}])
+        found.failed = [{"source": "lake", "reason": "found by id only"}]
+        return found
+
+    monkeypatch.setattr(backend, "suggest", suggest, raising=False)
+    assert _find(client, "TRD T", "command")["partial"] == [{"source": "lake", "reason": "found by id only"}]
+
+
 def test_ranking_puts_the_same_before_the_start_before_a_word_before_inside():
     assert rank("trades", "Trades") == 100
     assert rank("tra", "Trades") == 80

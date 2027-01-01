@@ -29,6 +29,7 @@ import com.ash.drishtiplatform.framework.engine.source.SourceRouter;
 import com.ash.drishtiplatform.rachana.view.ViewModel;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Locale;
@@ -232,7 +233,26 @@ public class CommandController {
     @GetMapping("/suggest")
     public List<Suggestion> suggest(@RequestParam(defaultValue = "") String q, @RequestParam(required = false) Integer limit, AsOf asOf,
             @RequestAttribute(Principal.ATTRIBUTE) Principal principal) {
-        List<Suggestion> local = masks.apply(principal, q, entitlements.filter(principal, suggestions.suggest(q, principal.user(), limit, asOf)), asOf)
+        return suggested(q, limit, asOf, principal, new LinkedHashMap<>());
+    }
+
+    /**
+     * The type-ahead with what its list is missing: {@code {suggestions, failed: [{source, reason}]}}, {@code failed} as a structured search's.
+     * Only for a command that names a kind the caller may open.
+     */
+    @GetMapping(value = "/suggest", params = "partial=true")
+    public Map<String, Object> suggestPartial(@RequestParam(defaultValue = "") String q, @RequestParam(required = false) Integer limit, AsOf asOf,
+            @RequestAttribute(Principal.ATTRIBUTE) Principal principal) {
+        Map<String, String> failed = new LinkedHashMap<>();
+        List<Suggestion> found = suggested(q, limit, asOf, principal, failed);
+        String first = q.replaceAll("(?i)<\\s*GO\\s*>", "").trim().split("\\s+", 2)[0];
+        boolean may = mnemonics.of(first).map(m -> edition.kindShown(m.kind()) && entitlements.mayOpenKind(principal, m.kind())).orElse(false);
+        return Map.of("suggestions", found, "failed",
+                may ? failed.entrySet().stream().map(e -> Map.of("source", e.getKey(), "reason", e.getValue())).toList() : List.of());
+    }
+
+    private List<Suggestion> suggested(String q, Integer limit, AsOf asOf, Principal principal, Map<String, String> failed) {
+        List<Suggestion> local = masks.apply(principal, q, entitlements.filter(principal, suggestions.suggest(q, principal.user(), limit, asOf, failed)), asOf)
                 .stream().filter(s -> edition.kindShown(s.kind())).toList();      // the edition's hidden commands are never suggested
         // Drishti*net: the peers' suggestions too, within the short type-ahead budget; a slow peer is simply left out
         com.ash.drishtiplatform.framework.server.net.SearchScatter sc = scatter == null ? null : scatter.getIfAvailable();

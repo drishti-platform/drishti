@@ -58,6 +58,14 @@ public final class SuggestionService {
 
     /** Suggestions for the command line; entity hits come from the sources as of the business date. */
     public List<Suggestion> suggest(String query, String user, Integer limit, com.ash.drishtiplatform.api.AsOf asOf) {
+        return suggest(query, user, limit, asOf, new LinkedHashMap<>());
+    }
+
+    /**
+     * As {@link #suggest(String, String, Integer, com.ash.drishtiplatform.api.AsOf)}; when a command names the kind, the sources whose listing of
+     * it is not whole (failed, still searching, or saying so: {@code SourcePlugin.listingProblem}) are put in {@code failed} with why.
+     */
+    public List<Suggestion> suggest(String query, String user, Integer limit, com.ash.drishtiplatform.api.AsOf asOf, Map<String, String> failed) {
         int max = limit == null || limit <= 0 ? defaultLimit : Math.min(limit, 50);
         String q = query == null ? "" : query.replaceAll("(?i)<\\s*GO\\s*>", "");
         String trimmed = q.trim();
@@ -74,7 +82,7 @@ public final class SuggestionService {
             ranges(parts[0].toUpperCase(Locale.ROOT), kind, rest, q.endsWith(" "), user, asOf).forEach(s -> add(out, s));
             recents.of(user).stream().filter(h -> h.ref().kind().equals(kind) && matches(h, rest))
                     .forEach(h -> add(out, entity("recent", h)));
-            router.search(kind, rest, max, budget, grace, asOf).forEach(h -> add(out, entity("entity", h)));
+            listed(kind, rest, max, asOf, failed).forEach(h -> add(out, entity("entity", h)));
             return cap(out, max);
         }
         String word = parts[0].toUpperCase(Locale.ROOT);
@@ -86,12 +94,19 @@ public final class SuggestionService {
         if (m.isPresent()) {                    // TRD alone: trades, not every id that happens to contain "trd"
             String kind = m.get().kind();
             recents.of(user).stream().filter(h -> h.ref().kind().equals(kind)).forEach(h -> add(out, entity("recent", h)));
-            router.search(kind, "", max, budget, grace, asOf).forEach(h -> add(out, entity("entity", h)));
+            listed(kind, "", max, asOf, failed).forEach(h -> add(out, entity("entity", h)));
             return cap(out, max);
         }
         recents.of(user).stream().filter(h -> matches(h, trimmed)).forEach(h -> add(out, entity("recent", h)));
         router.search(null, trimmed, max, budget, grace, asOf).forEach(h -> add(out, entity("entity", h)));
         return cap(out, max);
+    }
+
+    private List<com.ash.drishtiplatform.api.EntityHit> listed(String kind, String text, int max, com.ash.drishtiplatform.api.AsOf asOf,
+            Map<String, String> failed) {
+        var listing = router.list(kind, text, max, budget, grace, asOf, new com.ash.drishtiplatform.rachana.bind.SourceFailures());
+        failed.putAll(listing.failed());
+        return listing.hits();
     }
 
     /** The ranges offered after an entity ({@code TRD 1000015 } gives {@code 30}, {@code 3M}, {@code YTD}, {@code 30 DIFF}). */

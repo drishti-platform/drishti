@@ -114,6 +114,37 @@ class SuggestionWarmupTest {
         assertThat((System.nanoTime() - t0) / 1_000_000).isLessThan(600);
     }
 
+    /** A source that finds by id only and says so. */
+    static final class Partly implements SourcePlugin {
+        private final Source whole = new Source("lake", 0, List.of("1000122"));
+
+        public PluginManifest manifest() {
+            return whole.manifest();
+        }
+
+        public void start(SourceContext c) {}
+
+        public Optional<EntityDocument> fetch(EntityRef ref) {
+            return Optional.empty();
+        }
+
+        public List<EntityHit> search(String kind, String text, int limit) {
+            return whole.search(kind, text, limit);
+        }
+
+        public Optional<String> listingProblem(String kind) {
+            return Optional.of("found by id only");
+        }
+    }
+
+    @Test
+    void aListingThatIsNotWholeIsSaidWithTheSuggestions() {
+        var s = service(Duration.ofMillis(400), new Partly());
+        Map<String, String> failed = new java.util.HashMap<>();
+        assertThat(ids(s.suggest("TRD 1000", "u", null, com.ash.drishtiplatform.api.AsOf.LATEST, failed))).containsExactly("1000122");
+        assertThat(failed).containsExactly(Map.entry("lake", "found by id only"));
+    }
+
     @Test
     void noGraceKeepsTheBudgetAsTheOnlyWait() {
         var s = service(Duration.ZERO, new Source("lake", 150, List.of("1000122")));

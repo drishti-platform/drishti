@@ -131,7 +131,7 @@ def test_a_module_package_file_the_consoles_copy_does_not_carry_is_named_not_a_d
     lib = guides.Library(here, here / "config" / "help.yaml", here.parent / "docs")
     part = tmp_path / "shop" / "1.0.0"
     (part / "docs" / "bring-your-data").mkdir(parents=True)
-    (part / "module.yaml").write_text("id: shop\n", encoding="utf-8")
+    lib.packages.add(part.resolve())                 # the part's folder, as the module's Help hands its pages over (module_parts._help: package)
     page = part / "docs" / "bring-your-data" / "orders.md"
     page.write_text("# Orders\n\nSee [the pack](../../packs/shop-orders/README.md) and [gone](../missing.md).\n", encoding="utf-8")
     body = lib.fragment(page)
@@ -154,3 +154,15 @@ def test_a_link_to_a_guide_hidden_from_the_person_is_drawn_closed(client, monkey
     assert not re.search(rf'<a [^>]*href="/help/{hide}[#"]', again), hide
     assert f'data-why="{help_routes.HIDDEN_GUIDE}"' in again
     assert all(re.search(rf'<a [^>]*href="/help/{s}[#"]', again) for s in linked[1:3])      # the others stay links
+
+
+def test_a_module_help_page_names_its_package_folder(tmp_path):
+    """Each page of a module's Help carries the folder of its part (``package``): the help centre tells a file the copy does not carry
+    from a broken link by it, without reading the part's files for a marker."""
+    from core import module_parts
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs" / "a.md").write_text("# A\n", encoding="utf-8")
+    (tmp_path / "docs" / "help.yaml").write_text("sections:\n  - id: shop\n    pages:\n      - {file: a.md, title: A}\n", encoding="utf-8")
+    out = module_parts._help("shop", "Shop", tmp_path, {"docs": {"help": "docs/help.yaml"}})
+    page = out["sections"][0]["groups"][0]["guides"][0]
+    assert page["package"] == str(tmp_path) and page["doc"] == str((tmp_path / "docs" / "a.md").resolve())

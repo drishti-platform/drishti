@@ -243,6 +243,7 @@ class Library:
         self.extra = {str(g["slug"]): {k: g[k] for k in ("track", "product") if g.get(k)} for groups in extra.values() for grp in groups for g in grp["guides"]}
         self.categories = []
         self.guides: dict[str, Guide] = {}
+        self.packages: set[Path] = set()      # the folders of the hosted module parts whose pages are guides (core/module_parts.py _help: package)
         self.documents = {str(k): str(v) for k, v in (data.get("documents") or {}).items()}
         for head in sections:
             sec = {**pages.get(str(head["id"]), {}), **head}
@@ -266,6 +267,8 @@ class Library:
                                   section=str(g.get("section") or ""), until=str(g.get("until") or ""), auto=str(g.get("split") or "") == "auto")
                     if path.exists():
                         self.guides[guide.slug] = guide
+                        if g.get("package"):
+                            self.packages.add(Path(g["package"]).resolve())
                         for kid in kids:
                             self.guides[kid.slug] = kid
                         items.append(guide)
@@ -554,12 +557,13 @@ class Library:
                     return shipped
         return path
 
-    @staticmethod
-    def _package_file(source: Path, path: Path) -> str | None:
-        """For a guide of a module package's copy (the folder above it that holds ``module.yaml``), the package path of ``path`` when it lies
-        in a top folder the copy does not carry (a pack README under ``packs/``: the console keeps only the parts it shows), else None. A
-        target in a folder the copy does carry that is not there stays a dead link, so the help-centre crawl still finds a broken one."""
-        root = next((d for d in source.resolve().parents if (d / "module.yaml").is_file()), None)
+    def _package_file(self, source: Path, path: Path) -> str | None:
+        """For a page of a hosted module part (its folder, as the module's Help names it: ``package`` of the page), the package path of
+        ``path`` when it lies in a top folder the console's copy does not carry (a pack README under ``packs/``: the console keeps only the
+        parts it shows), else None. A target in a folder the copy does carry that is not there stays a dead link, so the help-centre crawl
+        still finds a broken one."""
+        src = source.resolve()
+        root = next((r for r in self.packages if r in src.parents), None)
         if root is None:
             return None
         try:

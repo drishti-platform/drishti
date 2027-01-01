@@ -358,7 +358,7 @@ def _help(module: str, title: str, folder: Path, manifest: dict) -> dict:
             f = (hf.parent / str(p["file"])).resolve()
             if folder.resolve() not in f.parents or not f.is_file():
                 continue
-            guides.append({"slug": f"{sid}-{i + 1}", "doc": str(f), "title": str(p.get("title") or f.stem), "domain": module,
+            guides.append({"slug": f"{sid}-{i + 1}", "doc": str(f), "package": str(folder), "title": str(p.get("title") or f.stem), "domain": module,
                            "icon": "puzzle", "summary": str(p.get("summary") or ""), "pack": str(p.get("pack") or ""),
                            "engine": str(p.get("engine") or "")})   # an engine that runs nowhere greys (administrator) or leaves out the page
             groups.setdefault(str(p.get("group") or s.get("title") or title), []).append(guides[-1])

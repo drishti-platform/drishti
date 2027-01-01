@@ -158,7 +158,6 @@ def user_body(name: str, roles: list[str], desk: str) -> dict:
 
 DESKS = ["DESK-FX", "DESK-FI", "DESK-EQD"]
 BOOKS = ["BOOK-FX-1", "BOOK-FI-1", "BOOK-EQ-1"]
-DAYS = ("2026-10-07", "2026-10-08")
 #: the two business days of the shared lake the fixture trades also hold (a test pins a view to a past date of the lake)
 def _pin_days(as_of: str) -> tuple[str, str]:
     """The lake's last business day and the one before it (a weekend is skipped)."""
@@ -171,6 +170,8 @@ def _pin_days(as_of: str) -> tuple[str, str]:
 
 
 PIN_DAYS = _pin_days(AS_OF)
+#: the fixture trades' own two business days; a lane whose business date is earlier holds them on its last two days (a day in the future is refused, DRS-4003)
+DAYS = ("2026-10-07", "2026-10-08") if AS_OF >= "2026-10-08" else PIN_DAYS
 ROWS = 60
 #: the trader names of the fixture trades (TRADER_ID is masked for a reader without the raw power)
 TRADERS = ["FROSSI", "KUMAR", "NG"]

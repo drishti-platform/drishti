@@ -50,11 +50,8 @@ class ShippedContractNamesGuardTest {
         List<ActionContract> all = new ArrayList<>(new KernelContracts().actions());
         all.addAll(AdminContracts.read(AdminContracts.ADMIN, "kernel").actions());
         all.addAll(AdminContracts.read(AdminContracts.LOADS, "loads").actions());
-        Path root = Path.of("").toAbsolutePath();
-        while (root != null && !Files.isDirectory(root.resolve("modules"))) {
-            root = root.getParent();
-        }
-        assertThat(root).as("the repository's modules folder").isNotNull();
+        Path root = Path.of(com.ash.drishtiplatform.lake.tck.TestRoots.repo());
+        assertThat(root.resolve("modules")).as("the repository's modules folder").isDirectory();
         try (Stream<Path> s = Files.list(root.resolve("modules"))) {
             for (Path m : s.map(d -> d.resolve("module.yaml")).filter(Files::isRegularFile).sorted().toList()) {
                 try (InputStream in = Files.newInputStream(m)) {

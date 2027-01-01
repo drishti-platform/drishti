@@ -159,7 +159,9 @@ class ViewModelSchemaTest {
                 "level-1-10-panels.sutra.yaml", "test");
         ViewModel z = pipeline.preview(Optional.of(level110), new EntityDocument(EntityRef.of("notice", "NTC-1"),
                 codec.read(Files.readString(flow.resolve("level-1-4-panels.json"))), new Provenance("test", 1, Instant.now(), true)));
+        ViewModel app = appPage(flow.resolve("level-1-13-app"), "pages/home.sutra.yaml");
         Set<String> shown = new TreeSet<>(kinds(v.panels()));
+        shown.addAll(kinds(app.panels()));
         shown.addAll(kinds(z.panels()));
         shown.addAll(kinds(w.panels()));
         shown.addAll(kinds(x.panels()));
@@ -170,6 +172,32 @@ class ViewModelSchemaTest {
         assertThat(errors(x, null)).isEmpty();
         assertThat(errors(y, null)).isEmpty();
         assertThat(errors(z, null)).isEmpty();
+        assertThat(errors(app, null)).isEmpty();
+    }
+
+    /**
+     * A page of the application in {@code folder} (its application document, {@code actions.yaml} with the contracts it names, its pages), compiled
+     * as the host compiles an application's page and drawn: the kinds that sit only in an application's page (level 1.13's progress) are shown so.
+     */
+    private ViewModel appPage(Path folder, String page) throws Exception {
+        Map<String, String> files = new LinkedHashMap<>();
+        try (var walk = Files.walk(folder)) {
+            for (Path f : walk.filter(Files::isRegularFile).sorted().toList()) {
+                String name = folder.relativize(f).toString().replace('\\', '/');
+                if (!"actions.yaml".equals(name)) {
+                    files.put(name, Files.readString(f));
+                }
+            }
+        }
+        com.ash.drishtiplatform.rachana.app.ActionContracts contracts = com.ash.drishtiplatform.rachana.app.ActionContracts.read(Files.readString(folder.resolve("actions.yaml")));
+        var compiler = new com.ash.drishtiplatform.framework.server.genui.GenUiAppCompiler(() -> com.ash.drishtiplatform.framework.rachana.DrishtiRachana.current().grammar(),
+                com.ash.drishtiplatform.framework.rachana.DrishtiRachana::compiler, null, () -> contracts);
+        assertThat(compiler.check(new com.ash.drishtiplatform.api.kernel.security.Principal("ana", List.of("author")), files)).as("the application " + folder.getFileName()).isEmpty();
+        Sutra s = compiler.page(files, page);
+        assertThat(s).as(page + " compiles as a page of its application").isNotNull();
+        return pipeline.preview(Optional.of(s), new EntityDocument(EntityRef.of("notice", "NTC-1"),
+                codec.read(Files.readString(Path.of(TestRoots.repo(), "kernel", "drishti-server", "src", "test", "resources", "viewmodel", "level-1-4-panels.json"))),
+                new Provenance("test", 1, Instant.now(), true)));
     }
 
     @Test

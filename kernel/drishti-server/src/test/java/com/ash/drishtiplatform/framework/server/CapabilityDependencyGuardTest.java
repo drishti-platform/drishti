@@ -190,7 +190,7 @@ class CapabilityDependencyGuardTest {
         Path jobs = Path.of(TestRoots.repo(), "kernel", "drishti-jobs");
         assertThat(Files.readString(jobs.resolve("pom.xml"), StandardCharsets.UTF_8)).as("kernel/drishti-jobs/pom.xml").doesNotContain("drishti-cap-")
                 .doesNotContain("<artifactId>drishti-server</artifactId>");
-        try (java.util.stream.Stream<Path> files = Files.walk(jobs.resolve(Path.of("src", "main", "java")))) {
+        try (java.util.stream.Stream<Path> files = Files.walk(jobs.resolve("src").resolve("main").resolve("java"))) {
             for (Path f : files.filter(p -> p.toString().endsWith(".java")).toList()) {
                 assertThat(Files.readString(f, StandardCharsets.UTF_8)).as("%s names a server class", jobs.relativize(f))
                         .doesNotContain("com.ash.drishtiplatform.framework.server.");

@@ -17,6 +17,8 @@
 
 ## 2.9.11.i16 (unreleased)
 
+- **An export for the core names the core's folder.** When the newest promotion request names `core`, the export answers `<app>/` (the
+  core's applications folder holds it itself) and `--kernel` as the next step, not a module's `apps/<app>/`.
 - **Modules ask the server's one schedule parser.** The kernel API's `ScheduleTexts` (preview) answers whether a schedule text reads in
   a place's dialect, with that place's words, from the server's own parser; Rūpaka's board alerts check their `trigger:` through it
   instead of reaching the jobs' internal parser.

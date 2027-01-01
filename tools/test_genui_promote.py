@@ -60,6 +60,11 @@ class AppAdd(unittest.TestCase):
         self.assertFalse((self.module / "apps/limit-review/pages/old.sutra.yaml").exists(), "the folder is replaced whole")
         self.assertEqual(text, (self.module / "module.yaml").read_text(encoding="utf-8"), "named once")
 
+    def test_the_carried_documents_of_an_export_go_in_too(self):
+        genui_promote.app_add(self.write(export(**{"brief.yaml": "brief: 3\n", "plan.yaml": "app-plan: 1\n", "README.md": "# x\n"})), self.module)
+        for name in ("brief.yaml", "plan.yaml", "README.md"):
+            self.assertTrue((self.module / "apps/limit-review" / name).is_file(), name)
+
     def test_both_list_forms_take_the_name(self):
         self.assertEqual(genui_promote.add_to_manifest("id: m\napps: [a-a]  # two\n", "b-b"), "id: m\napps: [a-a, b-b]\n")
         self.assertEqual(genui_promote.add_to_manifest("id: m\napps:\n  - a-a\n\nother: 1\n", "b-b"), "id: m\napps:\n  - a-a\n  - b-b\n\nother: 1\n")

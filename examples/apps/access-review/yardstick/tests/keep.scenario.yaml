@@ -1,7 +1,8 @@
 # Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved.
 # Proprietary and confidential: see the LICENSE file at the root of this repository.
 scenario: keep
-about: "covers: [A4]. Pick a person in the queue and keep their access."
+covers: [A4]
+about: "Pick a person in the queue and keep their access."
 steps:
 - {open: people}
 - click: {panel: queue, row: 1}

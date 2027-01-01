@@ -9,7 +9,7 @@ packs waits for a second administrator. It binds only to the kernel's published 
 | Path | What it is |
 |---|---|
 | `access-review.app.yaml`, `pages/`, `tests/` | **the application**: its document, three pages and their scenarios |
-| `brief.yaml`, `plan.yaml` | the documents of the GenUI kit's build loop (draft forms, `brief: 3` and `app-plan: 1`): the ask, and the plan the pages were written from. They are **not** yet part of a folder a server installs: the kit refuses them as application files |
+| `brief.yaml`, `plan.yaml` | the documents of the GenUI kit's build loop (draft forms, `brief: 3` and `app-plan: 1`): the ask, and the plan the pages were written from. A server carries them with the application (within the file limits) and never compiles or serves them. `yardstick/` is not part of the folder: leave it out of an upload |
 | `yardstick/` | the same application written by hand, at language level 1.10, kept to compare. It is not installed, and it is **never shown to a page writer** that is asked to build this application again |
 
 ## Checking it

@@ -176,6 +176,43 @@ class GenUiAppStoreTest {
     }
 
     @Test
+    void aPageMayBeSentUnderItsVersionedName() {
+        String n = name();
+        Map<String, String> f = folder(n, PLAIN);
+        String plain = "pages/" + n + "-list.sutra.yaml";
+        f.put("pages/" + n + "-list.v1.sutra.yaml", f.remove(plain));
+        GenUiAppCheck.Result r = ok(ANA, f);
+        assertThat(r.folder().files()).containsKey(plain);
+        assertThat(r.hash()).as("the same application under either name").isEqualTo(ok(ANA, folder(n, PLAIN)).hash());
+
+        Map<String, String> wrong = folder(n, PLAIN);
+        wrong.put("pages/" + n + "-list.v2.sutra.yaml", wrong.remove(plain));
+        GenUiAppCheck.Result refused = checker().check(ANA, wrong, Map.of());
+        assertThat(codes(refused)).containsExactly("RGK-202");
+        assertThat(refused.problems().get(0).message()).contains("version 2").contains("version 1");
+
+        Map<String, String> twice = folder(n, PLAIN);
+        twice.put("pages/" + n + "-list.v1.sutra.yaml", twice.get(plain));
+        assertThat(codes(checker().check(ANA, twice, Map.of()))).containsExactly("RGK-202");
+    }
+
+    @Test
+    void theBuildDocumentsAreCarriedAndNothingElseIs() {
+        String n = name();
+        Map<String, String> f = folder(n, PLAIN);
+        f.put("brief.yaml", "brief: 3\n");
+        f.put("plan.yaml", "app-plan: 1\n");
+        f.put("README.md", "# Limits\n\nText, not a mapping.\n");
+        GenUiAppCheck.Result r = ok(ANA, f);
+        assertThat(r.folder().files()).containsKeys("brief.yaml", "plan.yaml", "README.md");
+        assertThat(r.folder().roots()).doesNotContainKeys("brief.yaml", "plan.yaml", "README.md");
+        assertThat(r.folder().capability().pages()).hasSize(2);
+
+        f.put("notes.md", "x\n");
+        assertThat(codes(checker().check(ANA, f, Map.of()))).containsExactly("RGK-202");
+    }
+
+    @Test
     void rowsNeverEnterAnApplication() {
         String n = name();
         for (String body : List.of("data:\n  x: { rows: [ { a: 1 } ] }\npanels: []\n", "data:\n  x: { record: { a: 1 } }\npanels: []\n",

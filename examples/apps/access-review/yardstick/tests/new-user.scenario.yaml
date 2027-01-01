@@ -1,7 +1,8 @@
 # Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved.
 # Proprietary and confidential: see the LICENSE file at the root of this repository.
 scenario: new-user
-about: "covers: [A8]. A new account takes no role or pack; the password comes from a password field."
+covers: [A8]
+about: "A new account takes no role or pack; the password comes from a password field."
 steps:
 - {open: people}
 - action: New user

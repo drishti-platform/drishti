@@ -1,7 +1,8 @@
 # Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved.
 # Proprietary and confidential: see the LICENSE file at the root of this repository.
 scenario: remove-role
-about: "covers: [A3]. One person, one role; the server's confirmation and a second administrator are the contract's (approval one)."
+covers: [A3]
+about: "One person, one role; the server's confirmation and a second administrator are the contract's (approval one)."
 steps:
 - {open: people}
 - click: {panel: queue, row: 1}

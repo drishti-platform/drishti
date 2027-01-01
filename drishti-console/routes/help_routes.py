@@ -472,7 +472,24 @@ def framed_page(request, lib, g, page: dict, template: str = "help/guide.html", 
     model = offered(request, lib, g, page_model(request, lib, g.slug) or {})
     pdf = model.get("pdf") or (f"/help/pdf/{g.slug}" if _pdf_of(request, g) is not None else "")
     return render(request, template, guide=g, page=page, model=model, pdf=pdf, open_screen=_screen_link(request, model.get("screen") or ""),
-                  screen="help", **_frame(request, lib, head, g.slug), **more)
+                  screen="help", _closed_more=hidden_links(request, lib, page.get("html")), **_frame(request, lib, head, g.slug), **more)
+
+
+_HELP_HREF = re.compile(r'href="/help/([\w-]+)[#"?]')
+HIDDEN_GUIDE = "this help page is not part of this installation"
+
+
+def hidden_links(request, lib, body) -> list[dict]:
+    """The guides a page links to that this person is not shown (another edition's, a module or pack that is off, a role's): closed
+    addresses for render(), which draws those links disabled like any door closed to them (the page itself answers 404 for them).
+    A page is rendered once per source, for everyone; this is asked per request, over the links the page holds."""
+    uc = under_construction.of(request)
+    out = []
+    for slug in sorted(set(_HELP_HREF.findall(str(body or "")))):
+        g = lib.guides.get(slug)
+        if g is not None and (not visible(request, g) or uc.help_hidden(slug)):
+            out.append({"address": f"/help/{slug}", "prefix": False, "reason": HIDDEN_GUIDE})
+    return out
 
 
 def offered(request, lib, g, model: dict) -> dict:

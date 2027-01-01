@@ -79,7 +79,8 @@ def render(request: Request, template: str, status_code: int = 200, **context: A
                 context.setdefault(g, edition.branding(key))
     from core import shell_model
     context.setdefault("shell", shell_model.build(request, context))     # the chrome's model, built once here (the templates read it; captured by tests)
-    closed = (getattr(request.state, "person", None) or {}).get("closed") or []
+    # the server's closed addresses for the person, then any the page adds for itself (a help page: the guides hidden from this person)
+    closed = [*((getattr(request.state, "person", None) or {}).get("closed") or []), *(context.pop("_closed_more", None) or [])]
     context.setdefault("closed_links", closed)                    # the page model's closed addresses: script-drawn links follow them too
     response = templates.TemplateResponse(request, template, context, status_code=status_code)
     if closed:                                           # links to what the server closes to the person: disabled with its words (core/closed_links.py)

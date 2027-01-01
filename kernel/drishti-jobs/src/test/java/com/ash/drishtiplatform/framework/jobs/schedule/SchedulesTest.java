@@ -159,7 +159,7 @@ class SchedulesTest {
         // fixed hours 1 and 2: from inside the second pass, 02:00 EST comes next (not skipped)
         assertThat(Schedules.cron("0 0 1,2 * * *").next(Instant.parse("2027-11-07T06:10:00Z"), NEW_YORK, NY))
                 .contains(Instant.parse("2027-11-07T07:00:00Z"));
-        // the VaR pre-warm at 02:30 is not in the repeated hour: once, as before
+        // the nightly pre-warm at 02:30 is not in the repeated hour: once, as before
         assertThat(fires(Schedules.cron("0 30 2 * * *"), "2027-11-06T04:00:00Z", "2027-11-09T05:00:00Z")).containsExactly(
                 Instant.parse("2027-11-06T06:30:00Z"), Instant.parse("2027-11-07T07:30:00Z"), Instant.parse("2027-11-08T07:30:00Z"));
     }

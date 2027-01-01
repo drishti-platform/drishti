@@ -153,10 +153,13 @@ public class HomeConfiguration {
     @Bean
     public HomeTables homeTables(HomeProperties props, HomeStore store, HomeClock clock, ObjectProvider<MeasureSource> sources,
             ObjectProvider<HomeTable> tables, ChangeEngineHost host, ExpectationService expectations, com.ash.drishtiplatform.framework.server.security.Entitlements entitlements,
-            ObjectProvider<HomePersonal> personal) {
-        return new HomeTables(props, store, clock, sources.orderedStream().toList(), tables.orderedStream().toList(), host,
+            ObjectProvider<HomePersonal> personal, ObjectProvider<com.ash.drishtiplatform.framework.registry.AccessRegistry> registry,
+            ObjectProvider<com.ash.drishtiplatform.api.kernel.module.ActiveModules> activation) {
+        HomeTables made = new HomeTables(props, store, clock, sources.orderedStream().toList(), tables.orderedStream().toList(), host,
                 () -> List.<ExpectationService.State>copyOf(expectations.attention(Clock.systemUTC().instant())), entitlements::mayOpen,
                 personal.getIfAvailable(() -> HomePersonal.NONE));
+        var access = registry.getIfAvailable();
+        return access == null ? made : made.launching(HomeTables.launchable(access, entitlements::subject, activation::getIfAvailable));
     }
 
     /** The person's own alerts, approvals and pins, read as the person (an absent service gives none). */

@@ -1078,7 +1078,7 @@ own words. A column masked for the person, for every row or
 for some, refuses the grant by its name; it is never sent masked or empty. Sources: `kind:<kind>` (the numeric and dimension columns of a
 stored kind, read through the Data view's own read; scope `{where: [...]}` in the selection's line syntax; a filter on a column the person may not have (masked, or `desktop: never`) is
 refused, since counts by it would tell its values) and those a module registers
-through the kernel API's `preview.DesktopSource` (Banking's `var.scenario-pnl`). Types on the wire: float64, int64, boolean, text as a
+through the kernel API's `preview.DesktopSource` (a module's `<module>.<source>`). Types on the wire: float64, int64, boolean, text as a
 dictionary, and a fixed-width float64 vector. A module's source names the kinds it reads (`kinds`, which the steward's list must hold) and the kinds whose columns it
 sends beside them (`attributeKinds`, a trade's book and desk next to a P&L vector): `desktop: never`, masks, opening and internal-only
 apply over both, a person with a row rule on an attribute kind is refused in the limited view's words, and the audit line names every kind. A text column with more than 100,000 distinct values is refused unless it is the row key.

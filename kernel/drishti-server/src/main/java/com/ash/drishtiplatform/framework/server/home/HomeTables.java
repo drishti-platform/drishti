@@ -63,6 +63,8 @@ public final class HomeTables {
     private final java.util.function.BiPredicate<Principal, String> mayOpen;
     private final HomeProperties props;
     private final HomePersonal personal;
+    /** Whether a person is offered a mnemonic in the launch bar ({@link #launchable}); a server without a module registry offers all. */
+    private java.util.function.BiPredicate<Principal, String> mayLaunch = (p, mnemonic) -> true;
 
     public HomeTables(HomeProperties props, HomeStore store, HomeClock clock, List<MeasureSource> sources, List<HomeTable> extra, ChangeEngineHost changes,
             Supplier<List<ExpectationService.State>> loadStates, java.util.function.BiPredicate<Principal, String> mayOpen) {
@@ -80,6 +82,37 @@ public final class HomeTables {
         this.changes = changes;
         this.loadStates = loadStates;
         this.mayOpen = mayOpen;
+    }
+
+    /** The rule the launch bar is filtered by; set once, as the tables are made. */
+    HomeTables launching(java.util.function.BiPredicate<Principal, String> rule) {
+        this.mayLaunch = rule;
+        return this;
+    }
+
+    /**
+     * The command line's own rule, asked for a mnemonic as typed ({@code VAR BANK}; a command of two words such as {@code PLAY VAR} is asked
+     * whole): the person may use the function (a function that only waits for data stays: its page says what to bind) and its module is one
+     * they have switched on for themselves.
+     */
+    static java.util.function.BiPredicate<Principal, String> launchable(com.ash.drishtiplatform.framework.registry.AccessRegistry registry,
+            java.util.function.Function<Principal, com.ash.drishtiplatform.framework.registry.Subject> subject,
+            Supplier<com.ash.drishtiplatform.api.kernel.module.ActiveModules> activation) {
+        return (p, mnemonic) -> {
+            String[] parts = mnemonic.strip().toUpperCase(java.util.Locale.ROOT).split("\\s+");
+            String two = parts.length > 1 ? parts[0] + " " + parts[1] : parts[0];
+            String word = registry.moduleOfFunction(two).isPresent() ? two : parts[0];
+            java.util.Optional<String> module = registry.moduleOfFunction(word);
+            var who = subject.apply(p);
+            boolean allowed = registry.functionAllowed(who, word)
+                    || registry.dataGateReason(word).isPresent() && module.map(m -> registry.moduleAllowed(who, m)).orElse(true);
+            if (!allowed || module.isEmpty()) {
+                return allowed;
+            }
+            var act = activation.get();
+            Set<String> mine = act == null ? null : act.active(p);
+            return mine == null || mine.contains(module.get());
+        };
     }
 
     /** Every table a Home may read. */
@@ -581,6 +614,9 @@ public final class HomeTables {
     private List<Map<String, Object>> mnemonics(HomeTable.Context c) {
         List<Map<String, Object>> out = new ArrayList<>();
         for (Map<String, String> m : c.home().measures().mnemonics()) {
+            if (!mayLaunch.test(c.person(), m.get("mnemonic"))) {
+                continue;                                               // a chip the command line would refuse is not offered
+            }
             out.add(row("MNEMONIC", m.get("mnemonic"), "ABOUT", m.getOrDefault("about", "")));
         }
         return out;

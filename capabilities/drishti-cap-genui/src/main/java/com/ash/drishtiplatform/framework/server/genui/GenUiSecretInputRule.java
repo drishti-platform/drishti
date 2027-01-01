@@ -86,7 +86,8 @@ final class GenUiSecretInputRule {
         }
         Map<String, String> mine = formFields(m);
         for (Map.Entry<?, ?> en : m.entrySet()) {
-            String k = String.valueOf(en.getKey());
+            // the key on: reads as the boolean true in the package's YAML reader (YAML 1.1), so both spellings are the page's on:
+            String k = Boolean.TRUE.equals(en.getKey()) ? "on" : String.valueOf(en.getKey());
             if (k.equals("on") && en.getValue() instanceof Map<?, ?> on) {
                 for (Map.Entry<?, ?> ev : on.entrySet()) {
                     boolean isSubmit = "submit".equals(String.valueOf(ev.getKey())) && mine != null;

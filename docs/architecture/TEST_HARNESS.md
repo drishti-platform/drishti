@@ -233,6 +233,13 @@ the lane starts, so every xdist worker collects the same tests); a Java class wh
 (`-Dsurefire.excludesFile`, or out of the lane's `-Dtest` list); a failed or missing test, and a class killed before its report, runs again. The
 gate always runs. The summary prints per lane what passed, failed and was resumed.
 
+**A Java part's verdict is its reports', never Maven's exit code.** Its Maven runs go on past a red module (`-Dmaven.test.failure.ignore=true`
+with `--fail-at-end`), so a red module never skips the tests of the modules that depend on it. Maven then ends 0 over red tests and only a broken
+build makes it fail; the part is red when `drill_journal.py java-red` finds a failed test in the copy's Surefire reports (a module at any depth;
+a test that failed once and passed on its rerun is a `<flakyFailure>` and green), finds no report at all (no test ran), or finds Surefire's
+fork timeout in Maven's output (`data/drill/maven-<part>.log`: with test failures ignored a killed fork is only logged, and its class may leave
+no report).
+
 A resume at a **newer commit** (a fix was committed) does not start from nothing and does not trust a green test whose main code changed: the lines
 of the journal's stamped commit (the newest line not of this commit) are carried over (`drill_journal.py rebase`) except the failed ones and
 every test the changed main sources reach. `affected.classify` decides, the one module graph of `--affected`: every test class of a changed

@@ -22,6 +22,9 @@
   and reads its first table at the write's data-load signal, with no restart.
 - **The Knowledge home lists your modules' terms.** Under the framework's glossary, the terms of the modules you have are listed, each
   linking to its module's page.
+- **The drill hides no Java test behind a red module.** The drill's Java parts run every module's tests past a red one, and each part is
+  judged from its Surefire reports: a failed test, no report at all, or a fork killed at its timeout makes it red, whatever Maven's exit code.
+  The reports of a module deeper than two folders (the market data service) now reach the journal too.
 - **Modules ask the server's one schedule parser.** The kernel API's `ScheduleTexts` (preview) answers whether a schedule text reads in
   a place's dialect, with that place's words, from the server's own parser; Rūpaka's board alerts check their `trigger:` through it
   instead of reaching the jobs' internal parser.

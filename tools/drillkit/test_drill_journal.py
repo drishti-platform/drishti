@@ -12,7 +12,8 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""The drill's journal (drill_journal.py): the lines, the resume list and the Java classes that count as done."""
+"""The drill's journal (drill_journal.py): the lines, the resume list, the Java classes that count as done and a Java part's verdict."""
+import subprocess
 import sys
 from pathlib import Path
 
@@ -67,6 +68,67 @@ def test_a_class_level_failure_is_superseded_by_the_classes_later_tests(tmp_path
     dj.append(j, {"lane": "java", "id": "p.A#", "outcome": "failed", "commit": "c1", "key": "stale", "module": "m/x"})
     assert dj.java_done_classes(j, "java", "c1", tmp_path) == []          # a later death counts again
 
+
+
+def _report(tree: Path, module: str, cls: str, body: str) -> None:
+    d = tree / module / "target" / "surefire-reports"
+    d.mkdir(parents=True, exist_ok=True)
+    (d / f"TEST-{cls}.xml").write_text(f'<testsuite name="{cls}"><testcase classname="{cls}" name="t" time="1">{body}</testcase></testsuite>')
+
+
+def _red(tree: Path, *extra: str) -> subprocess.CompletedProcess:
+    return subprocess.run([sys.executable, str(Path(dj.__file__)), "java-red", "--root", str(tree), *extra], capture_output=True, text=True)
+
+
+def test_a_java_part_is_red_on_a_failed_test_in_its_reports_though_maven_ended_0(tmp_path):
+    """The Java parts run with maven.test.failure.ignore (a red module never skips its dependants' tests): Maven then ends 0 over red tests, so the
+    verdict is the reports'. A test that failed once and passed on its rerun (<flakyFailure>) is green; one that failed twice is red."""
+    _report(tmp_path, "kernel/a", "p.Green", "")
+    _report(tmp_path, "kernel/a", "p.Flaky", '<flakyFailure message="x"/>')
+    _report(tmp_path, "kernel/b", "p.Red", '<failure message="x"/><rerunFailure message="x"/>')
+    _report(tmp_path, "kernel/b", "p.Broken", '<error message="x"/>')
+    failed, n = dj.java_red(tmp_path)
+    assert sorted(failed) == ["p.Broken#t", "p.Red#t"] and n == 4
+    r = _red(tmp_path)
+    assert r.returncode == 1 and set(r.stdout.split()) == {"p.Red#t", "p.Broken#t"}
+    for f in (tmp_path / "kernel/b/target/surefire-reports").iterdir():
+        f.unlink()
+    assert _red(tmp_path).returncode == 0
+
+
+def test_a_java_part_that_wrote_no_report_is_red(tmp_path):
+    """Maven ended 0 and no report exists: no test ran, which is never a green part."""
+    (tmp_path / "kernel/a/target").mkdir(parents=True)
+    r = _red(tmp_path)
+    assert r.returncode == 1 and "no Surefire report" in r.stdout
+
+
+def test_a_fork_timeout_is_red_though_its_class_left_no_report(tmp_path):
+    """With maven.test.failure.ignore Surefire only logs a fork it killed at forkedProcessTimeoutInSeconds: Maven's output is read for it."""
+    _report(tmp_path, "kernel/a", "p.Green", "")
+    log = tmp_path / "maven.log"
+    log.write_text("[ERROR] There was a timeout in the fork\n")
+    assert _red(tmp_path, "--maven-log", str(log)).returncode == 1
+    log.write_text("")
+    assert _red(tmp_path, "--maven-log", str(log)).returncode == 0
+
+
+def test_the_reports_of_a_module_at_any_depth_reach_the_journal_and_the_verdict(tmp_path):
+    """modules/market_data/java/market-data-service is a reactor module four folders down: its tests were in no journal and no verdict."""
+    j = str(tmp_path / "j.jsonl")
+    _report(tmp_path, "modules/market_data/java/market-data-service", "p.Deep", '<failure message="x"/>')
+    _report(tmp_path, "capabilities", "p.Top", "")
+    assert dj.scan(tmp_path, "java", "c1", j, {}) == 2
+    assert {r["id"]: r["module"] for r in dj.read(j)} == {"p.Deep#t": "modules/market_data/java/market-data-service", "p.Top#t": "capabilities"}
+    assert dj.java_red(tmp_path)[0] == ["p.Deep#t"]
+
+
+def test_every_java_test_run_of_the_drill_ignores_test_failures_and_is_judged_by_the_reports():
+    """tools/drill.sh copy_verify: each Maven run that runs tests goes on past a red module, and the part's verdict is java-red's."""
+    body = (Path(dj.__file__).parents[1] / "drill.sh").read_text(encoding="utf-8").split("copy_verify() {", 1)[1].split("\n}\n", 1)[0]
+    runs = [x for x in body.split("./mvnw")[1:] if "-DskipTests" not in x.split("\n", 1)[0]]
+    assert len(runs) == 2 and all("-Dmaven.test.failure.ignore=true" in x.split("|| rc=$?", 1)[0] for x in runs)
+    assert 'java-red --root "$copy" --maven-log "$mlog"' in body and body.index("java-red") < body.index("(( rc == 0 )) || return $rc")
 
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402

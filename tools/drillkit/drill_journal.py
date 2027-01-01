@@ -21,7 +21,7 @@ test that changed never counts as done. Lines are appended with O_APPEND in one 
 
 Commands: ``rebase`` (a resume at a new commit: carry over the lines the changed main sources do not reach), ``prune`` (drop the lines of other commits), ``snapshot`` (the passed tests of a lane at a commit whose key still matches, for
 the pytest plugin's --deselect), ``java-watch`` / ``java-scan`` (Surefire's TEST-*.xml of a tree into the journal as classes finish),
-``java-done`` (the classes whose every method passed: the exclusion file, or a -Dtest list less those classes), ``status`` (the run's
+``java-red`` (a Java part's verdict from its Surefire reports, never Maven's exit code), ``java-done`` (the classes whose every method passed: the exclusion file, or a -Dtest list less those classes), ``status`` (the run's
 first line: whether it skips anything or is effectively a full run; the journal keeps 0 lines for a first run, a missing file, or when the rebase
 drops them all), ``summary``.
 """
@@ -111,9 +111,42 @@ def java_records(tree: Path, lane: str, commit: str, xml: Path):
                "key": java_key(tree, module, cls), "module": module}
 
 
+def reports(tree: Path):
+    """Every Surefire report under the tree, a module at any depth (modules/market_data/java/market-data-service as much as kernel/drishti-server)."""
+    for folder, dirs, files in os.walk(tree):
+        dirs[:] = [d for d in dirs if d not in (".git", "node_modules", "data", "src")]
+        if os.path.basename(folder) == "surefire-reports" and os.path.basename(os.path.dirname(folder)) == "target":
+            yield from (Path(folder, f) for f in sorted(files) if f.startswith("TEST-") and f.endswith(".xml"))
+
+
+#: Surefire's words for a fork it killed at forkedProcessTimeoutInSeconds: with maven.test.failure.ignore that timeout is only logged (Maven ends 0)
+#: and the killed class may leave no report, so Maven's output is read for it
+FORK_TIMEOUT = "There was a timeout in the fork"
+
+
+def java_red(tree: Path, maven_log: str = "") -> tuple[list[str], int]:
+    """(the tests that failed, the number of reports): a Java part's verdict read from the reports Surefire wrote, never from Maven's exit code
+    (the parts run with -Dmaven.test.failure.ignore=true, so a red module never hides its dependants' tests and Maven ends 0 over red tests).
+    A test that failed once and passed on its rerun is a <flakyFailure>, not a failure: it counts as passed."""
+    failed, n = [], 0
+    try:
+        if maven_log and FORK_TIMEOUT in Path(maven_log).read_text(encoding="utf-8", errors="replace"):
+            failed.append(f"{FORK_TIMEOUT} (Maven's output, {maven_log}): the killed tests have no report")
+    except OSError:
+        pass
+    for xml in reports(tree):
+        recs = java_records(tree, "", "", xml)
+        if recs is None:
+            failed.append(f"{xml.name}: the report cannot be read")
+            continue
+        n += 1
+        failed += [r["id"] for r in recs if r["outcome"] == "failed"]
+    return failed, n
+
+
 def scan(tree: Path, lane: str, commit: str, journal: str, seen: dict) -> int:
     n = 0
-    for xml in tree.glob("*/*/target/surefire-reports/TEST-*.xml"):
+    for xml in reports(tree):
         try:
             m = xml.stat().st_mtime
         except OSError:
@@ -227,7 +260,7 @@ def status_line(recs: list[dict], commit: str, resume: bool) -> str:
 def main() -> int:
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for name in ("prune", "rebase", "snapshot", "java-watch", "java-scan", "java-done", "summary", "resumed", "skipped", "status", "red"):
+    for name in ("prune", "rebase", "snapshot", "java-watch", "java-scan", "java-red", "java-done", "summary", "resumed", "skipped", "status", "red"):
         p = sub.add_parser(name)
         p.add_argument("--journal", default=os.environ.get("DRILL_JOURNAL", str(ROOT / "data" / "drill" / "journal.jsonl")))
         p.add_argument("--commit", default=os.environ.get("DRILL_COMMIT", ""))
@@ -236,6 +269,7 @@ def main() -> int:
         p.add_argument("--root", default=str(ROOT))
         p.add_argument("--list", default="", help="java-done: a comma list of simple class names to filter")
         p.add_argument("--count", type=int, default=0)
+        p.add_argument("--maven-log", default="", help="java-red: Maven's output of the part (a fork timeout is said only there)")
         p.add_argument("--resume", action="store_true", help="status: the drill was started with --resume")
         p.add_argument("--exclude", default="", help="red: a comma list of the lanes this run was asked to run")
         p.add_argument("--resumed-file", default=os.environ.get("DRILL_RESUMED", ""))
@@ -253,6 +287,13 @@ def main() -> int:
         print(len(recs))
     elif a.cmd == "java-scan":
         print(scan(Path(a.root).resolve(), a.lane, a.commit, a.journal, {}))
+    elif a.cmd == "java-red":   # a Java part's verdict from its reports: rc 1 on a failed test, or when no report was written at all
+        failed, n = java_red(Path(a.root).resolve(), a.maven_log)
+        for t in failed:
+            print(t)
+        if not n:
+            print(f"no Surefire report under {a.root}: no test ran")
+        return 1 if failed or not n else 0
     elif a.cmd == "java-watch":
         tree, seen = Path(a.root).resolve(), {}
         while tree.exists():

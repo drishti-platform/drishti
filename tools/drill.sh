@@ -688,18 +688,19 @@ copy_verify() {   # name, JDK, whether the copy's data/ and config/ are checked;
     goals=(-T "${DRILL_DOCKER_THREADS:-6}" test-compile surefire:test@default-test)
   fi
   # each finished test class reaches the journal as Surefire writes its report (a watcher; the last scan after Maven ends)
-  local wpid=""
+  local wpid="" mlog="$LOGS/maven-$name.log"; : > "$mlog"   # Maven's output: a fork timeout is said only there once test failures are ignored
   python3 "$REPO/$JOURNAL_PY" java-watch --root "$copy" --lane "$name" & wpid=$!
   if (( ${COPY_FROM_GATE:-0} )); then   # each run of the part (MVN_RUNS, quoted words): only its tests, on the gate's classes (no recompile, and the kernel's build-info.properties is the gate's, not stamped again: the modules the gate packed are stamped for it, a new stamp would have the in-process server refuse them)
     local run
     for run in "${MVN_RUNS[@]}"; do
       eval "local -a words=($run)"
       JAVA_HOME="$jdk" ./mvnw -q -o test-compile "surefire:test@${COPY_EXEC:-default-test}" -Dmaven.compiler.useIncrementalCompilation=false \
-        -Dspring-boot.build-info.skip=true --fail-at-end -Dsurefire.rerunFailingTestsCount=1 "${words[@]}" "$@" ${DRILL_MVN_ARGS:-} || rc=$?
+        -Dspring-boot.build-info.skip=true --fail-at-end -Dmaven.test.failure.ignore=true -Dsurefire.rerunFailingTestsCount=1 "${words[@]}" "$@" ${DRILL_MVN_ARGS:-} >> "$mlog" 2>&1 || rc=$?
     done
   else
-    JAVA_HOME="$jdk" ./mvnw -q -o "${goals[@]}" --fail-at-end -Dsurefire.rerunFailingTestsCount=1 "$@" ${DRILL_MVN_ARGS:-} || rc=$?
+    JAVA_HOME="$jdk" ./mvnw -q -o "${goals[@]}" --fail-at-end -Dmaven.test.failure.ignore=true -Dsurefire.rerunFailingTestsCount=1 "$@" ${DRILL_MVN_ARGS:-} >> "$mlog" 2>&1 || rc=$?
   fi
+  cat "$mlog"
   # the cases the route-shape tests excused (EXPECTED-RED: a skipped test) and the ones that pass now (NOW GREEN: a cause to remove): in the lane's
   # log, never only in a file the copy's removal deletes (testing/drishti-modules-it RouteShapes.report)
   local rep
@@ -708,6 +709,12 @@ copy_verify() {   # name, JDK, whether the copy's data/ and config/ are checked;
   done
   kill "$wpid" 2>/dev/null || true; wait "$wpid" 2>/dev/null || true
   python3 "$REPO/$JOURNAL_PY" java-scan --root "$copy" --lane "$name" >/dev/null || true
+  # the verdict is the reports': the tests run with maven.test.failure.ignore (a red module never skips its dependants' tests), so Maven's exit
+  # code stays 0 over red tests and only says the build itself broke
+  local red
+  if ! red=$(python3 "$REPO/$JOURNAL_PY" java-red --root "$copy" --maven-log "$mlog"); then
+    echo "drill: $name: FAILED (the Surefire reports):"; sed 's/^/  /' <<< "$red"; (( rc )) || rc=1
+  fi
   local flaky
   flaky=$(grep -l -E '<flaky(Failure|Error)' $(find . -path '*/target/surefire-reports/TEST-*.xml' 2>/dev/null) /dev/null 2>/dev/null \
           | sed -E 's|.*/TEST-(.*)\.xml|\1|' | sort -u || true)

@@ -836,6 +836,8 @@ def feed_only_off(name: str, state: dict | None, settings: dict | None, feeds: l
     if not isinstance(state, dict) or str(state.get("state") or "") == "RUNNING" or not isinstance(settings, dict) or feeds is None:
         return ""
     lake, kinds = str(settings.get("lake") or ""), [str(k) for k in state.get("kinds") or []]
+    if not kinds:                                                    # a store off in the settings lists no kinds of its own: the packs' use of it names them
+        kinds = list(dict.fromkeys(str(k) for u in state.get("usedBy") or [] if isinstance(u, dict) for k in u.get("kinds") or []))
     if not lake or not kinds:
         return ""
     ids: list[str] = []

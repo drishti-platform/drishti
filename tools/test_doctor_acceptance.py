@@ -933,3 +933,18 @@ def test_a_stores_own_tables_decide_whether_its_part_of_a_shared_lake_is_empty()
     assert not doctor.lake_empty("capitalmarket", state, tables, "price-history"), "a name not in the lake file's form proves nothing"
     filled = [{**tables[0], "error": None, "rows": 9}] + tables[1:]
     assert not doctor.lake_empty("capitalmarket", state, filled, "us-equities.price-history"), "its own table has rows: not empty"
+
+
+def test_a_store_off_in_the_settings_is_judged_by_the_kinds_its_packs_use():
+    """The server lists a DISABLED pack store with no kinds of its own (kinds: []) and names them in usedBy: the feed-only rule reads those,
+    as the clean-room install's answers show (us-equities-price-store after the Python modules were installed)."""
+    state = {"name": "us-equities-price-store", "plugin": "lake", "kinds": [], "enabled": False, "state": "DISABLED", "health": None,
+             "usedBy": [{"pack": "us-equities", "kinds": ["price-history"]}]}
+    settings = {"may-be-empty": "true", "lake": "capitalmarket", "lake-tables": "us-equities.price-history", "mode.price-history": "effective"}
+    feeds = [{"feed": "yahoo-prices", "lake": "capitalmarket", "enabled": False, "datasets": ["price-history"], "lastRun": None, "lastSuccess": None,
+              "rows": None, "running": False}]
+    tables = [{"lake": "capitalmarket", "name": "us-equities.price-history", "kind": "price-history",
+               "error": "no table at /h/data/delta/capitalmarket/us-equities/price-history"}]
+    why = doctor.feed_only_off("us-equities-price-store", state, settings, feeds, tables)
+    assert "filled only by the feed(s) yahoo-prices" in why, why
+    assert doctor.feed_only_off("us-equities-price-store", {**state, "usedBy": []}, settings, feeds, tables) == "", "no kind known: a failure"

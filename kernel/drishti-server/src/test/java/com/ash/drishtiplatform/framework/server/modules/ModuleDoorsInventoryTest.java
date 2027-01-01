@@ -173,6 +173,8 @@ class ModuleDoorsInventoryTest {
             Map.entry("console/ConsoleAnswers.java", "not a door: /api/v1/console/bootstrap is for the service identity only (requireService)"),
             Map.entry("doors/ModuleDoors.java", "not a door: the doors table (S15) lists each module's ways in for a person from the MODULE word's own answer (ModuleWordController.mineOf) and the Homes HomeController offers; it opens nothing and grants nothing"),
             Map.entry("home/HomeController.java", "door: HOME (a Home's modules through Entitlements.mayModule)"),
+            Map.entry("home/HomeTables.java", "door: HOME (the launch bar offers a mnemonic only when the registry lets the person run it)"),
+            Map.entry("home/HomeConfiguration.java", "not a door: hands the module registry to the Home tables"),
             Map.entry("security/Entitlements.java", "the decision's one caller in the server: mayOpen, mayReach, reachState, mayPack, mayModule, subject"),
             Map.entry("enginehost/ModuleEnginesCheck.java", "not a door: checks the engines a module brings at the start"),
             Map.entry("lifecycle/LifecycleConfiguration.java", "not a door: pack lifecycles follow module switches"),

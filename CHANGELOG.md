@@ -21,6 +21,8 @@
   rule that a table file is in its domain's folder now speaks only of the other layers' files.
 - **A pack connector that is off lists its kinds.** Admin -> Connectors and the connector list give the kinds its template names instead
   of none; the doctor takes the packs' use of a store as its kinds only for a store that is off.
+- **A Home's launch bar offers only what the person may run.** A mnemonic the command line would refuse (its module off, not granted or
+  switched off by the person, or the function switched off) is no longer a chip on the Home.
 - **Live lookup and jobs follow the platform's one ways.** `GET /api/v1/lookup` gives each lookup connector's health as Admin -> Health
   does (its state, then its own check through the one bounded guard). The lookup's User-Agent and its refusal of an unmanaged lake name
   the product from `drishti.branding`. The run journal's file work runs under a lock, not a monitor. The live lookup's checks of the

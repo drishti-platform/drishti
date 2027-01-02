@@ -86,13 +86,20 @@ public class BuilderController {
     private final Entitlements entitlements;
     private final ObjectMapper mapper;
     private final SampleCheckService checks;
-    /** Built at each use, never held: a module started later adds host kinds to the instance, and a parser of an older one refuses them (DRS-2021). */
-    private OpApplier applier() {
-        return new OpApplier(com.ash.drishtiplatform.framework.rachana.DrishtiRachana.parser());
+    private final com.ash.drishtiplatform.framework.server.rachana.RachanaAsCaller asCaller;
+
+    /**
+     * Built at each use, never held, with the instance as the caller may use it: a module started later adds host kinds to the instance (a parser
+     * of an older one refuses them, DRS-2021), and a module the caller is not entitled to is not installed for them.
+     */
+    private OpApplier applier(Principal who) {
+        return new OpApplier(asCaller.rachana(who).parser());
     }
 
     public BuilderController(ShapeService shapes, Entitlements entitlements, AutoDesigner designer, ViewPipeline pipeline,
-            SutraRegistry sutras, com.ash.drishtiplatform.framework.common.JsonCodec codec, SampleCheckService checks) {
+            SutraRegistry sutras, com.ash.drishtiplatform.framework.common.JsonCodec codec, SampleCheckService checks,
+            com.ash.drishtiplatform.framework.server.rachana.RachanaAsCaller asCaller) {
+        this.asCaller = asCaller;
         this.checks = checks;
         this.shapes = shapes;
         this.designer = designer;
@@ -175,12 +182,12 @@ public class BuilderController {
      * every signed-in user.
      */
     @PostMapping(path = "/edit", consumes = MediaType.APPLICATION_JSON_VALUE)
-    public Map<String, Object> edit(HttpServletRequest request) throws IOException {
+    public Map<String, Object> edit(HttpServletRequest request, @RequestAttribute(Principal.ATTRIBUTE) Principal principal) throws IOException {
         JsonNode b = tree(read(request));
         if (!b.path("yaml").isTextual()) {
             throw bad("'yaml' is required: the Sutra text to edit");
         }
-        OpResult r = com.ash.drishtiplatform.framework.rachana.DrishtiRachana.drs(applier().apply(b.get("yaml").asText(), ops(b)));
+        OpResult r = com.ash.drishtiplatform.framework.rachana.DrishtiRachana.drs(applier(principal).apply(b.get("yaml").asText(), ops(b)));
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("yaml", r.yaml());
         out.put("problems", r.problems());
@@ -237,7 +244,7 @@ public class BuilderController {
                 throw bad("'" + name + "' has neither a 'document' nor a 'ref'");
             }
         }
-        Sutra sutra = sutras.check(b.get("yaml").asText());
+        Sutra sutra = sutras.check(b.get("yaml").asText(), asCaller.rachana(principal));
         String kind = b.path("kind").isTextual() && !b.get("kind").asText().isBlank() ? b.get("kind").asText() : "sample";
         if (!AutoDesigner.KIND.matcher(kind.trim()).matches()) {
             throw bad("'kind' is letters, digits, . _ - (up to 64), starting with a letter or digit");
@@ -265,7 +272,7 @@ public class BuilderController {
         Object[] last = new Object[2];
         return (yaml, kind, document) -> {
             if (!yaml.equals(last[0])) {
-                last[1] = sutras.check(yaml);
+                last[1] = sutras.check(yaml, asCaller.rachana(principal));
                 last[0] = yaml;
             }
             EntityDocument doc = new EntityDocument(EntityRef.of(kind, "SAMPLE"), codec.read(document.toString()),

@@ -230,6 +230,19 @@ public final class SutraRegistry implements AutoCloseable {
     }
 
     /**
+     * {@link #check(String)} with the instance as one caller may use it ({@code as}, {@link DrishtiRachana#seenBy}): a function, panel kind or
+     * fragment they may not use is unknown to this check, as one that does not exist.
+     */
+    public Sutra check(String yaml, com.ash.drishtiplatform.rachana.Rachana as) {
+        Sutra s = as.parser().parse(yaml, SutraParser.STUDIO, "studio");
+        List<SutraProblem> problems = new SutraExpressions(as.compiler()).check(s);
+        if (!problems.isEmpty()) {
+            throw new SutraException(DrishtiRachana.drs(problems));
+        }
+        return s;
+    }
+
+    /**
      * {@code text} with every Sutra root directory taken off the front of the paths in it, so a problem shown to a
      * client names {@code config/packs/sample/sutras/x.sutra.yaml}'s place under its root and not the server's disk layout
      * (SEC-11). The log keeps the absolute paths.

@@ -78,7 +78,7 @@ class StudioEntitlementTest {
     void reset() {
         DrishtiRachana.blocks().kit(null);
         DrishtiRachana.blocks().load(List.of());
-        DrishtiRachana.servedKinds(null);
+        DrishtiRachana.reset();                                              // no module function remembered as off: each test starts clean
     }
 
     static Runnable startModule() {
@@ -159,6 +159,82 @@ class StudioEntitlementTest {
             assertThat(c.schema(INSIDER).toString()).as("the entitled caller has the kind (panel kinds are in no schema)").contains(DATA_KIND);
         } finally {
             stop.run();
+        }
+    }
+
+    // ---- /api/v1/builder ------------------------------------------------------------------------------------------------------------
+
+    static final String SUTRA = "rachana: 1.9\nsutra: probe\nversion: 1\nmatch: { kind: pos }\npanels:\n  - { id: m, kind: metric, title: M, value: \"1\" }\n";
+
+    static com.ash.drishtiplatform.framework.server.api.BuilderController builderController() {
+        com.ash.drishtiplatform.framework.engine.shape.ShapeService shapes = mock(com.ash.drishtiplatform.framework.engine.shape.ShapeService.class);
+        when(shapes.limits()).thenReturn(com.ash.drishtiplatform.framework.engine.shape.BuilderProperties.defaults());
+        com.ash.drishtiplatform.framework.rachana.SutraRegistry sutras = mock(com.ash.drishtiplatform.framework.rachana.SutraRegistry.class,
+                org.mockito.Mockito.withSettings().defaultAnswer(org.mockito.Mockito.CALLS_REAL_METHODS));      // check(yaml, as) reads no field
+        return new com.ash.drishtiplatform.framework.server.api.BuilderController(shapes, mock(com.ash.drishtiplatform.framework.server.security.Entitlements.class),
+                mock(com.ash.drishtiplatform.framework.engine.design.AutoDesigner.class), mock(com.ash.drishtiplatform.framework.engine.ViewPipeline.class), sutras,
+                mock(com.ash.drishtiplatform.framework.common.JsonCodec.class), mock(com.ash.drishtiplatform.framework.server.api.SampleCheckService.class), VISIBILITY);
+    }
+
+    static org.springframework.mock.web.MockHttpServletRequest body(String json) {
+        var r = new org.springframework.mock.web.MockHttpServletRequest("POST", "/");
+        r.setContentType("application/json");
+        r.setContent(json.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        return r;
+    }
+
+    static String json(Object o) {
+        try {
+            return new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(o);
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    @Test
+    void anEditOfASutraWithAPanelKindOfAModuleTheCallerIsNotEntitledToAnswersAsForAnUnknownKind() throws Exception {
+        var c = builderController();
+        String text = SUTRA + "  - { id: k, kind: " + KIND + ", report: r, alt: A vault }\n";
+        String op = json(Map.of("yaml", text, "ops", List.of(Map.of("op", "setOption", "panel", "m", "option", "title", "value", "N"))));
+        Map<String, Object> absent = c.edit(body(op), OUTSIDER);
+        Runnable stop = startModule();
+        try {
+            Map<String, Object> outsider = c.edit(body(op), OUTSIDER);
+            assertThat(outsider).as("as with the module not installed").isEqualTo(absent);
+            assertThat(String.valueOf(outsider.get("problems"))).contains("unknown panel kind");
+            assertThat(String.valueOf(c.edit(body(op), INSIDER).get("problems"))).as("the entitled caller's kind is known").doesNotContain("unknown panel kind");
+        } finally {
+            stop.run();
+        }
+    }
+
+    @Test
+    void aCheckUsingAFunctionOfAModuleTheCallerIsNotEntitledToAnswersAsAnUnknownFunction() {
+        var c = builderController();
+        String text = SUTRA.replace("value: \"1\"", "value: \"" + FUNCTION + "(1)\"");
+        String req = json(Map.of("yaml", text, "samples", List.of(Map.of("name", "a.json", "document", Map.of("x", 1)))));
+        String absent = refusal(() -> call(() -> c.check(body(req), OUTSIDER)));
+        assertThat(absent).contains("unknown function '" + FUNCTION + "'");
+        Runnable stop = startModule();
+        try {
+            assertThat(refusal(() -> call(() -> c.check(body(req), OUTSIDER)))).as("as with the module not installed").isEqualTo(absent);
+            assertThat(refusal(() -> call(() -> c.check(body(req), INSIDER)))).as("the entitled caller's check reads it").doesNotContain("unknown function");
+        } finally {
+            stop.run();
+        }
+    }
+
+    interface Call {
+        Object run() throws Exception;
+    }
+
+    static void call(Call c) {
+        try {
+            c.run();
+        } catch (RuntimeException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
         }
     }
 }

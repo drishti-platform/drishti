@@ -78,7 +78,7 @@ final class GenUiProblems {
     }
 
     /** A problem the compiler placed itself (line and column, 1-based; 0 for unknown). */
-    void placed(String code, String severity, String message, int line, int column, int endLine, int endColumn) {
+    Map<String, Object> placed(String code, String severity, String message, int line, int column, int endLine, int endColumn) {
         Map<String, Object> p = new LinkedHashMap<>();
         p.put("code", code);
         p.put("severity", severity);
@@ -96,6 +96,7 @@ final class GenUiProblems {
         }
         p.put("range", r);
         items.add(p);
+        return p;
     }
 
     private static Map<String, Object> range(org.yaml.snakeyaml.error.Mark a, org.yaml.snakeyaml.error.Mark b, int defLine, int defColumn) {

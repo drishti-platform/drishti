@@ -154,7 +154,7 @@ public final class GenUiCheck {
             problems.error("RGK-101", "the Sutra is larger than " + MAX_BYTES + " bytes: make it smaller", "", null);
         } else {
             name = nameOf(root);
-            compile(who, text, root, problems, plan);
+            compile(who, text, root, problems, plan, counted);
         }
         int n = counted ? count(who.user(), name) : 0;
         boolean ok = !problems.hasErrors();
@@ -201,7 +201,7 @@ public final class GenUiCheck {
         return result;
     }
 
-    private void compile(Principal who, String text, Node root, GenUiProblems problems, GenUiRules.Plan planOut) {
+    private void compile(Principal who, String text, Node root, GenUiProblems problems, GenUiRules.Plan planOut, boolean offerFixes) {
         List<GenUiData.Table> mine = data.tables(who);
         Map<String, GenUiData.Table> offered = new TreeMap<>();
         mine.forEach(t -> offered.put(t.name(), t));
@@ -221,18 +221,28 @@ public final class GenUiCheck {
         ElCompiler el = rachana.compiler();
         SutraExpressions exprs = new SutraExpressions(el);
         Sutra sutra;
+        String screen = asScreen(text, root);
         try {
-            sutra = rachana.parser().parse(asScreen(text, root), SutraParser.STUDIO, "genui");
+            sutra = rachana.parser().parse(screen, SutraParser.STUDIO, "genui");
         } catch (SutraException e) {
             Inside inside = new Inside(root, text, plan.fragments());
-            e.problems().forEach(p -> place(problems, p, inside, false));
+            List<Map<String, Object>> placed = new ArrayList<>();
+            e.problems().forEach(p -> placed.add(place(problems, p, inside, false)));
+            if (offerFixes) {
+                fixes(rachana, text, screen, e.problems(), placed);
+            }
             return;
         } catch (RuntimeException e) {
             problems.error("RCH-2001", "the text could not be read as a Sutra: " + plain(e.getMessage()), "", null);
             return;
         }
         Inside inside = new Inside(root, text, plan.fragments());
-        exprs.check(sutra).forEach(p -> place(problems, p, inside, true));
+        List<SutraProblem> raw = exprs.check(sutra);
+        List<Map<String, Object>> placed = new ArrayList<>();
+        raw.forEach(p -> placed.add(place(problems, p, inside, true)));
+        if (offerFixes) {
+            fixes(rachana, text, screen, raw, placed);
+        }
         if (inside.said()) {
             return;                                        // a fragment that cannot be used here: no plan of what it expands to
         }
@@ -384,19 +394,67 @@ public final class GenUiCheck {
         }
     }
 
-    private static void place(GenUiProblems out, SutraProblem p, Inside inside, boolean expression) {
+    /** The problem as the caller reads it, or null when it is said as a fragment's ({@link Inside}): a fix is attached to the first only. */
+    private static Map<String, Object> place(GenUiProblems out, SutraProblem p, Inside inside, boolean expression) {
         if (Inside.inFragmentFile(p) || expression && inside.quotesOthers(p.message())) {
             inside.say(out, p);
-            return;
+            return null;
         }
-        place(out, p);
+        return place(out, p);
     }
 
-    private static void place(GenUiProblems out, SutraProblem p) {
+    private static Map<String, Object> place(GenUiProblems out, SutraProblem p) {
         var r = p.range();
         int line = r != null ? r.line() : p.location() != null ? p.location().line() : 1;
         int col = r != null ? r.column() : p.location() != null ? p.location().column() : 1;
-        out.placed(p.code(), p.severity(), plain(p.message()), line, col, r != null ? r.endLine() : 0, r != null ? r.endColumn() : 0);
+        return out.placed(p.code(), p.severity(), plain(p.message()), line, col, r != null ? r.endLine() : 0, r != null ? r.endColumn() : 0);
+    }
+
+    /** The most problems, and the largest text, a check seeks certain fixes for (each fix is proved by compiling the text again). */
+    static final int FIX_PROBLEMS = 20, FIX_BYTES = 16 * 1024;
+
+    /**
+     * Rachana's certain fixes (SPEC 6.1 {@code fix}) of the compiler's own problems, on a check only (never on a publish's verify), for at most
+     * {@link #FIX_PROBLEMS} problems of a text of at most {@link #FIX_BYTES}. Sought with the instance the check compiled with, and writing no
+     * function a module provides (a fix names only what every caller has: a name the caller may not see neither appears in a fix nor changes
+     * which fix is given). Each fix is attached by its problem's place to that problem as the caller reads it; a problem said as a fragment's,
+     * a plan's or the kit's rules' gets none, and an edit that ends past the caller's text (the {@code match:} a check appends) is dropped.
+     */
+    private static void fixes(Rachana rachana, String text, String screen, List<SutraProblem> raw, List<Map<String, Object>> placed) {
+        if (raw.isEmpty() || raw.size() > FIX_PROBLEMS || text.getBytes(StandardCharsets.UTF_8).length > FIX_BYTES
+                || placed.stream().allMatch(java.util.Objects::isNull)) {
+            return;
+        }
+        java.util.Set<String> hostFunctions = DrishtiRachana.hostFunctions().keySet();
+        for (com.ash.drishtiplatform.rachana.ProblemFixes.Fix f : rachana.fixes(screen, SutraParser.STUDIO, "genui", raw, name -> !hostFunctions.contains(name))) {
+            Map<String, Object> to = f.problem() >= 0 && f.problem() < placed.size() ? placed.get(f.problem()) : null;
+            if (to == null || to.containsKey("fix") || f.offset() < 0 || f.offset() > f.endOffset() || f.endOffset() > text.length()) {
+                continue;
+            }
+            Map<String, Object> range = new LinkedHashMap<>();
+            range.put("start", at(text, f.offset()));
+            range.put("end", at(text, f.endOffset()));
+            Map<String, Object> edit = new LinkedHashMap<>();
+            edit.put("range", range);
+            edit.put("text", f.text());
+            to.put("fix", List.of(edit));
+        }
+    }
+
+    /** The 1-based line and column (in code points) and the 0-based UTF-16 offset of {@code offset} in {@code text} (SPEC 4.13). */
+    private static Map<String, Object> at(String text, int offset) {
+        int line = 1, start = 0;
+        for (int i = 0; i < offset; i++) {
+            if (text.charAt(i) == '\n') {
+                line++;
+                start = i + 1;
+            }
+        }
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("line", line);
+        m.put("column", text.codePointCount(start, offset) + 1);
+        m.put("offset", offset);
+        return m;
     }
 
     private static String schemaType(String t) {

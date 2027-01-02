@@ -1,0 +1,82 @@
+/*
+ * Drishti Elements
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY.
+ *
+ * This file is the proprietary property of Ashutosh Sinha.
+ * Copying, use, modification or distribution of this file, via any medium,
+ * is not permitted except with the express prior written permission of the
+ * copyright holder.
+ *
+ * See the LICENSE file in the root of this repository.
+ */
+/* drishti-inputs-runs, Elements 5.3: the run progress (di-runs-), the bulk bar (di-bulk-) and the upload file list, a large drop area and
+   one card per file (di-upload-). Theme tokens only; logical sides only; a state is said in words. */
+
+/* progress */
+.di-runs { display: flex; flex-direction: column; gap: var(--d-sp-8); color: var(--d-ink); }
+.di-runs-now { display: flex; flex-direction: column; gap: var(--d-sp-6); padding-inline-start: var(--d-sp-6); border-inline-start: 3px solid var(--d-border); }
+.di-runs-now[data-state="done"] { border-inline-start-color: var(--d-ok); }
+.di-runs-now[data-state="failed"] { border-inline-start-color: var(--d-bad); }
+.di-runs-now[data-state="cancelled"] { border-inline-start-color: var(--d-warn); }
+.di-runs-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--d-sp-8); }
+.di-runs-state { font-weight: 600; }
+.di-runs-step, .di-runs-pct, .di-runs-time, .di-runs-by { color: var(--d-muted); font-size: var(--d-fs-12); font-variant-numeric: tabular-nums; }
+.di-runs-words { margin: 0; color: var(--d-ink); }
+.di-runs-bar { position: relative; block-size: 8px; border-radius: var(--d-radius-pill); background: var(--d-border); overflow: hidden; }
+.di-runs-fill { position: absolute; inset-block: 0; inset-inline-start: 0; inline-size: var(--di-pct, 0%); background: var(--d-accent); border-radius: inherit;
+  transition: inline-size var(--d-dur-base) linear; }
+.di-runs-indeterminate .di-runs-fill { inline-size: 30%; }
+@media (prefers-reduced-motion: no-preference) {
+  .di-runs-indeterminate .di-runs-fill { animation: di-runs-sweep 1.4s ease-in-out infinite; }
+}
+@media (prefers-reduced-motion: reduce) { .di-runs-fill { transition: none; } }
+@keyframes di-runs-sweep { from { inset-inline-start: -30%; } to { inset-inline-start: 100%; } }
+.di-runs-steps { display: flex; flex-wrap: wrap; gap: var(--d-sp-4); margin: 0; padding: 0; list-style: none; counter-reset: di-step; }
+.di-runs-stepitem { counter-increment: di-step; padding-block: var(--d-sp-4); padding-inline: var(--d-sp-8); border: 1px solid var(--d-border); border-radius: var(--d-radius-pill);
+  color: var(--d-muted); font-size: var(--d-fs-12); }
+.di-runs-stepitem::before { content: counter(di-step) ". "; }
+.di-runs-stepdone { color: var(--d-ink); border-color: var(--d-ok); }
+.di-runs-stepnow { color: var(--d-ink); border-color: var(--d-accent); font-weight: 600; }
+.di-runs-earlier { display: flex; flex-direction: column; gap: var(--d-sp-4); margin: 0; padding: 0; list-style: none; }
+.di-runs-run { display: flex; flex-wrap: wrap; gap: var(--d-sp-8); align-items: baseline; padding-inline-start: var(--d-sp-6); border-inline-start: 2px solid var(--d-border); }
+.di-runs-run[data-state="done"] { border-inline-start-color: var(--d-ok); }
+.di-runs-run[data-state="failed"] { border-inline-start-color: var(--d-bad); }
+.di-runs-run[data-state="cancelled"] { border-inline-start-color: var(--d-warn); }
+.di-runs-cancel { align-self: flex-start; }
+.di-runs-empty { margin: 0; color: var(--d-muted); }
+
+.di-bulk { display: flex; flex-wrap: wrap; align-items: center; gap: var(--d-sp-4) var(--d-sp-8); padding: var(--d-sp-6) var(--d-sp-8); border-block-start: 1px solid var(--d-border); color: var(--d-ink); }
+.di-bulk[hidden] { display: none; }
+.di-bulk-status { margin: 0; font-variant-numeric: tabular-nums; }
+.di-bulk-notes { margin: 0; padding: 0; list-style: none; color: var(--d-bad); }
+.di-bulk-notes:empty { display: none; }
+.di-bulk-buttons { display: flex; flex-wrap: wrap; gap: var(--d-sp-6); margin-inline-start: auto; }
+.di-upload { display: flex; flex-direction: column; gap: var(--d-sp-8); color: var(--d-ink); }
+.di-upload-label { margin: 0; font-weight: 600; }
+.di-upload .di-upload-drop .di-upload-zone { display: flex; flex-direction: column; align-items: center; gap: var(--d-sp-6); padding: var(--d-sp-16) var(--d-sp-8); min-block-size: 8rem; justify-content: center; }
+.di-upload .di-upload-drop .di-upload-zone.di-upload-over { border-style: solid; border-color: var(--d-accent); background: var(--d-accent-tint); }
+.di-upload-title { color: var(--d-ink); font-size: var(--d-fs-14); }
+.di-upload-choose { pointer-events: none; }
+.di-upload-files { display: flex; flex-direction: column; gap: var(--d-sp-6); margin: 0; padding: 0; list-style: none; }
+.di-upload-file { display: flex; flex-direction: column; gap: var(--d-sp-4); padding: var(--d-sp-6) var(--d-sp-8); border: 1px solid var(--d-border); border-inline-start-width: 3px; border-radius: var(--d-radius); background: var(--d-surface); }
+.di-upload-file[data-state="sending"] { border-inline-start-color: var(--d-accent); }
+.di-upload-file[data-state="done"] { border-inline-start-color: var(--d-ok); }
+.di-upload-file[data-state="failed"], .di-upload-file[data-state="refused"] { border-inline-start-color: var(--d-bad); }
+.di-upload-top { display: flex; flex-wrap: wrap; align-items: center; gap: var(--d-sp-4) var(--d-sp-8); }
+.di-upload-name { font-weight: 600; overflow-wrap: anywhere; }
+.di-upload-size { color: var(--d-muted); font-size: var(--d-fs-12); font-variant-numeric: tabular-nums; }
+.di-upload-state { font-size: var(--d-fs-12); font-weight: 600; font-variant-numeric: tabular-nums; }
+.di-upload-file[data-state="done"] .di-upload-state { color: var(--d-ok); }
+.di-upload-file[data-state="failed"] .di-upload-state, .di-upload-file[data-state="refused"] .di-upload-state { color: var(--d-bad); }
+.di-upload-bar { position: relative; block-size: 8px; border-radius: var(--d-radius-pill); background: var(--d-border); overflow: hidden; }
+.di-upload-fill { position: absolute; inset-block: 0; inset-inline-start: 0; inline-size: var(--di-pct, 0%); background: var(--d-accent); border-radius: inherit; }
+.di-upload-words { margin: 0; color: var(--d-bad); font-size: var(--d-fs-12); }
+.di-upload-checks { display: flex; flex-direction: column; gap: var(--d-sp-2); margin: 0; padding: 0; list-style: none; font-size: var(--d-fs-12); }
+.di-upload-checks li { display: flex; gap: var(--d-sp-6); }
+.di-upload-checks li[data-ok="false"] { color: var(--d-bad); }
+.di-upload-verdict { font-weight: 600; min-inline-size: 4em; }
+.di-upload-remove { margin-inline-start: auto; }

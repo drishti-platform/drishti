@@ -51,7 +51,7 @@ def test_wasm_unsafe_eval_is_served_on_exactly_the_three_workers(client, python_
     want = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src testserver/static/ testserver/pyodide/"
     for path in (A.WORKER, A.PYTHON_WORKER):          # the analytics worker's own form of the policy: tests/test_browser_analytics.py
         assert client.get(path).headers["content-security-policy"] == want, path
-    for path in ("/t", "/static/js/drishti_calc.js", "/static/vendor/drishti-elements/5.1.0/elements/drishti-kernel/drishti_kernel.js", A.PLAYGROUND_FRAME,
+    for path in ("/t", "/static/js/drishti_calc.js", "/static/vendor/drishti-elements/5.3.0/elements/drishti-kernel/drishti_kernel.js", A.PLAYGROUND_FRAME,
                  "/api/elements/python", "/bi"):
         csp = client.get(path).headers.get("content-security-policy", "")
         assert "wasm" not in csp and ("unsafe-eval" not in csp or path == A.PLAYGROUND_FRAME), (path, csp)

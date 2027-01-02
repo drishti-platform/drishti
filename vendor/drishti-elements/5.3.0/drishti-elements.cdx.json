@@ -1,0 +1,4101 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "serialNumber": "urn:uuid:15e3b34f-b04d-5c93-99eb-13e5932ac5dc",
+  "version": 1,
+  "metadata": {
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "tools/elements/sbom.py",
+          "version": "5.3.0"
+        }
+      ]
+    },
+    "component": {
+      "type": "library",
+      "bom-ref": "drishti-elements",
+      "name": "drishti-elements",
+      "version": "5.3.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ]
+    },
+    "properties": [
+      {
+        "name": "drishti:form",
+        "value": "release tree"
+      },
+      {
+        "name": "drishti:notices",
+        "value": "THIRD-PARTY-NOTICES.txt"
+      },
+      {
+        "name": "drishti:inventory",
+        "value": "vendor/VENDOR.md"
+      },
+      {
+        "name": "drishti:kinds",
+        "value": "elements/drishti_kinds.json"
+      },
+      {
+        "name": "drishti:kindsSha256",
+        "value": "7f53219ca95ca9052d16d281a289cc9b69396719ff85c432cee0117af2c37a46"
+      }
+    ]
+  },
+  "components": [
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-app",
+      "name": "drishti-app",
+      "version": "5.3.0",
+      "description": "The application shell, command line and palette, dock, as-of control, API client, route state, selection chip, tour",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "31d0b8760ebabba49eb01b2a7cbc8f3e32c277dff58fb5cf78f2e021ec7d15b8"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "86f69d9806aae6fa84c986d10ab20c9a2ef30bbfa12ba7c2ec2938f7170408e27711945c34dad16c2c2b621c49901451"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-app/drishti_app.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "stable"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-chart-core",
+      "name": "drishti-chart-core",
+      "version": "5.3.0",
+      "description": "The chart spec over ECharts: the axis kinds and the map, Explain, the studio, export, <drishti-chart>",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "466350fa51392ec2bdac31f501ec5a9878bf9bc4e6dd89eadb31dc20aacae5f4"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "d81f6b63f4a040aeb4eee1d91e2b0ea718d5439d724180b37a0cb6eb41d65c7b31cfbd6d2738c4bc3fd0fad78a719b48"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-chart-core/drishti_chart_core.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "stable"
+        },
+        {
+          "name": "drishti:optionSchema",
+          "value": "elements/drishti-chart-core/drishti_options.schema.json"
+        },
+        {
+          "name": "drishti:optionSchemaSha256",
+          "value": "d1ebad549cdbf5f48346ab6edd71e8d5620a3d778aa54c892e211570ee43490e"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-chart-kinds",
+      "name": "drishti-chart-kinds",
+      "version": "5.3.0",
+      "description": "Pie, donut, gauge, treemap, sankey, radar, violin, ridgeline, curve, density, lollipop, 3D trace, segmented, matrix, calendar",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "51d433441df7fe30b7962d1e33fa74c8642294a07e4f492ab13913a3bb7ed43a"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "3741c9c9b7258bb5cfb00561e59e4b0354265d34a4b99e864a6d1242d3df01e16e12d3f1594fc6e0eef7f98de6bf9280"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-chart-kinds/drishti_chart_kinds.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "stable"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-chart-map",
+      "name": "drishti-chart-map",
+      "version": "5.3.0",
+      "description": "The map panel of the painter's charts (a lazy part)",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "affa0d267f0a200bea409a5334825b4988f6e4952295066c6cb6a768b005d924"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "ef3a2a278ae890ebe1c6a0df17289195ef2033519766aa6c09d5d56d6f6fade15382247d17566f7cd5314315aa2de8f5"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-chart-map/drishti_chart_map.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "internal"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-chart-map-zoom",
+      "name": "drishti-chart-map-zoom",
+      "version": "5.3.0",
+      "description": "The drill crumb, region shading and place pick of a map (a lazy part)",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "62183765532fadacabdd5100209396e81f31c816aea6a6c9adf3b4640cb2a54d"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "028458749d6736c2b287c41d0bdf17b43b667aefb7cf4b9e9fd4c33bf6bc55da84d10a394b4df8253691cae9ee28d87c"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-chart-map-zoom/drishti_chart_map_zoom.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "internal"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-chart-maps",
+      "name": "drishti-chart-maps",
+      "version": "5.3.0",
+      "description": "The chart's map kind and MapView (ranking and table modes)",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "902fbed9526d66daa8c03a94fc99f2c3765b8d36429c28ab2da5101ced823e04"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "9e04b4aa7679aa35ebe16e5db7f57adef082061d148f4055e7989c9c055a07820c83d9a85fe195b00c93f12bbb16ee37"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-chart-maps/drishti_chart_maps.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "stable"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-chart-panels",
+      "name": "drishti-chart-panels",
+      "version": "5.3.0",
+      "description": "The painter's charts: panelOption and PanelCharts",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "77592acdcd5406a717c0c695c2574616c6b9d7ec459b0075801be004385881b0"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "c8a8f6d82d34b304040f52622353b33de714e87a9b2394f5fe1b9b6a282dafdfc080dfa26f8e50dc2481fea496a4cce4"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-chart-panels/drishti_chart_panels.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "stable"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-chart-report",
+      "name": "drishti-chart-report",
+      "version": "5.3.0",
+      "description": "A report page's charts, drawn from the server's answers (loaded on demand)",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e8d16ac10c932ade3d70c075389e98a2579d49a95ac67ec9b24b78913cfe71d7"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "8cedfa61db9d0063a8a4fb631014533bd7c526e08996e544307cc1ee15cabc083ad04f64cea27ddec330beedce1b16e9"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-chart-report/drishti_chart_report.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "stable"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-chart-vega",
+      "name": "drishti-chart-vega",
+      "version": "5.3.0",
+      "description": "Vega-Lite translated into the chart spec",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "a6b8ebc06bedd3a1504977273c3a99bd354b8fdfc569500455bbfbdc97e34d92"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "f179656da3bed33e0fba3b64cd0ddc53da46155c915ee8e8470df7923021445c0a4e5ddd8d54e29c7f486f628c13659b"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-chart-vega/drishti_chart_vega.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "stable"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-data-core",
+      "name": "drishti-data-core",
+      "version": "5.3.0",
+      "description": "One data-source contract (memory, REST, server-side rows, Arrow, live), the Arrow client and the data worker",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "9b9f69cfb805f9918ae7e5a191d8b5b3e84b3ce108f91eb402d888cf9742b3f5"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "44fb3efc8bc6669b29ed4b725e447e90dea6a492ec403a2276b522f7cc97a2490d34d3af0ad0c8441df65c933c183f2b"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-data-core/drishti_data_core.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "stable"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-data-rdp",
+      "name": "drishti-data-rdp",
+      "version": "5.3.0",
+      "description": "The Data Protocol client: rdpSource and its wire",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "532ae932b9574c4ef169bc7c77bc3c390d522ec4440236c15972c26b1ff08a95"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "ddc2945edea4517ca5cfe7f049a803d1224644afe733583f35b9eea0c8b2f9fb647e66c56c4ee72bcecbc2f0f9b0d599"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-data-rdp/drishti_data_rdp.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "preview"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-designer",
+      "name": "drishti-designer",
+      "version": "5.3.0",
+      "description": "The designer kit: layout canvas, palette, inspector, outline, YAML pane, undo and redo, the designer shell",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "efaca2ecda3d392d032d37486e1d230a1da7702f60545de01c84428b008f1db0"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "b2ec2bd8e82f3d5875ba3c2adc716c64410e9f3196aa65a52d4fd7fef340eb028e36e213b60c5980c6873353dc0ee22d"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-designer/drishti_designer.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "preview"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-designer-graph",
+      "name": "drishti-designer-graph",
+      "version": "5.3.0",
+      "description": "Designer graph canvas: nodes, typed ports, edges, keyboard connect, markers, minimap (a lazy part of drishti-designer)",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "9324409896c3c3712a7aa8edff431aa1d402d4c4de452b12749ae6610c29d524"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "768a5d41044e421a09a5ace89cfefd1f28245b06d916733bb040549fbf365e9e3ecd6561dc0c8807912d5c041f1f60e8"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-designer-graph/drishti_designer_graph.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "preview"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-designer-rules",
+      "name": "drishti-designer-rules",
+      "version": "5.3.0",
+      "description": "The Format pane's rules and conditional-format editor: rule cards, colour scales, icons, colour per value (a lazy part of drishti-designer)",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "586c75b36d6089f83bca3c2eb144b925322c0e295f2938a8da7afc7f4bc53dba"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "c7809723fe3981ba17228712f0ebd6dcc7c144f86163cb4b7aba30683b87dadabf1065228afa67faadf56ba50c60abdf"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-designer-rules/drishti_designer_rules.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "preview"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-events-agui",
+      "name": "drishti-events-agui",
+      "version": "5.3.0",
+      "description": "AG-UI codec, turn reducer and turn view (a lazy part)",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e1196bb2e03ec1b6b67bd399796002663c8774a175fb6387d5caf76278b64beb"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "469651f6a6f9c948a53c50f79deeedf893471bdfe1738b02ac425e9da6d8f9a3a72cab3ba0b50ac3b828d857af7c3ca7"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-events-agui/drishti_events_agui.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "preview"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-events-core",
+      "name": "drishti-events-core",
+      "version": "5.3.0",
+      "description": "Events in the page and across tabs: topics, publish and subscribe, request and reply, streams",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "7dcc892dafbb3cf404e244dae4ecd12229d997c447c7f159ce472dcb75a9c815"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "53c28d88fd0af698f9c2e273015e798dd7f24c14c270c21b6d13ba46808e9e1fc6852eec5df795444f30e4ac59933efd"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-events-core/drishti_events_core.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "stable"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-events-inspector",
+      "name": "drishti-events-inspector",
+      "version": "5.3.0",
+      "description": "The events inspector on drishti-grid (loaded on demand)",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "1e84251b7845ddf8e21bee608df13dd6372f726df1355d9a2d0766f340708991"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "486a07793d159617144e49cf6f3caa3c2fa664c01815b5f88854de0179c7497675bc24a0c1d368e7e70ddec74f6fc236"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-events-inspector/drishti_events_inspector.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "stable"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-events-link",
+      "name": "drishti-events-link",
+      "version": "5.3.0",
+      "description": "Events with a server: connection, outbox, sequence, transports, status, the shared hub",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "85381210be30cc0b39d0330a7736ea259813f622f751b32ff0e42cff0513f3bd"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "9cc93c20dab338406851d67b3bf0c8f7f46a86ea2d8fa810ec8962445437ffa791656e197ec4b9572abadea4828c4fb8"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-events-link/drishti_events_link.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "stable"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-events-mock",
+      "name": "drishti-events-mock",
+      "version": "5.3.0",
+      "description": "The events mock server and MockTabs (loaded on demand)",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "8f96fce915da9e6b88fc04089bc6bf70af75a0dd101c555909f101302e771101"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "15c5b043a51d22f75bc8efcfb072eca45a8b42f9dd21db7abf3da6c1b2eb183946ed9edb2f767e0c0daecf8313aca593"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-events-mock/drishti_events_mock.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "preview"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-graph-core",
+      "name": "drishti-graph-core",
+      "version": "5.3.0",
+      "description": "Networks on a canvas for thousands of nodes: layouts, paths, groups, selection, an adjacency table, graph diff",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "74d96a216162b7f3fd15d30436c5ca5647f9223f8cfe026774cae05153a8b0a4"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "935e8662f993b1d62c5cea4037894e0d727d5245986ab72384ab4f9aaf7efa45f257d99c194642d4334818ff53b01a10"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-graph-core/drishti_graph_core.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "stable"
+        },
+        {
+          "name": "drishti:optionSchema",
+          "value": "elements/drishti-graph-core/drishti_options.schema.json"
+        },
+        {
+          "name": "drishti:optionSchemaSha256",
+          "value": "87988e7ce181e8bba0134e3023a9586d45871568e53d143f2851c5b237d731b4"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-graph-table",
+      "name": "drishti-graph-table",
+      "version": "5.3.0",
+      "description": "The graph's tables on drishti-grid, added to the graph through graph.panel",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "a51ed998c34e27b6eebc43e24028aff9d9b9ffe47d45953089240bcb8756cc0b"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "885ab9c9de60efe6627ccff39d8abfd09c84bf8260f89453f353d9941f1194b42586c357a5b7f248f028fc3ea98a215d"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-graph-table/drishti_graph_table.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "stable"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-grid-charts",
+      "name": "drishti-grid-charts",
+      "version": "5.3.0",
+      "description": "Range charts and pivot charts of a grid (a lazy part)",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "06d2be11d0bc66eb469f7afb927b7d3d38aa1a1121cf0f7addfefea32365111a"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "8b0a64662032dce6ba00a03a30721b26c4ac1df5ae4cce5d592607a07773b371a561271bf934a7e2e3b4560b9646e79d"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-grid-charts/drishti_grid_charts.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "stable"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-grid-chrome",
+      "name": "drishti-grid-chrome",
+      "version": "5.3.0",
+      "description": "Side panel, status items, menu items, overlays, tooltips and cell notes of a grid (a lazy part)",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "a1ca5a21a01d9ed0c8981e516efc53f213852c93299bd9b03fcedb9cb53c20bd"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "dddef422f0cc9be6d200bc119fdd9d1d1c0ea577011a7bd72734926d7e168cd018cf3aecd873bfd981f962264b26f255"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-grid-chrome/drishti_grid_chrome.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "stable"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-grid-clipboard",
+      "name": "drishti-grid-clipboard",
+      "version": "5.3.0",
+      "description": "HTML table copy and paste of a grid (a lazy part)",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "dc297854679d7d9eb0027524407c86b2c047d51c260f150b5b380de46bb7f31d"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "d5e5f3727859522f21324b46ffcea7d08745198d16170f83c2642abe2a40b822206757d4968ddfd887b79a499ccf8aea"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-grid-clipboard/drishti_grid_clipboard.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "stable"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-grid-columnar",
+      "name": "drishti-grid-columnar",
+      "version": "5.3.0",
+      "description": "A grid row model with no object per row: typed-array columns, dictionary-encoded text",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "19e617d40b1985fe9a86d511eaa04f93e5b83ce69c2547dbbb33cd3011a95f7b"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "121d0fb7eca36fd06a7a1b01daabad5ae99ebf0da8bfea00efca43d17203ef6603e3ec9bdc07690240ea7adb541b70cc"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-grid-columnar/drishti_grid_columnar.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "stable"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-grid-detail",
+      "name": "drishti-grid-detail",
+      "version": "5.3.0",
+      "description": "Master-detail panels of a grid (a lazy part)",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "a1b0a77599e4c9150bccc5c8e15d5e24864ca454be0a5cd77dcccc26bec4ab81"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "f288dd6ecce8167519a0690ea210c63402edb8160c9441390b7cebc51ffe40a887d3c752ebe8b566c2b2fcda552be034"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-grid-detail/drishti_grid_detail.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "stable"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-grid-export",
+      "name": "drishti-grid-export",
+      "version": "5.3.0",
+      "description": "Workbook and CSV export II: styles, merged headings, formulas, several sheets, deflate (a lazy part)",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "3901426fdb51d31aca1f160aada79ed6032f2fc5d037bd9c0b4045bf7236cfff"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "d6ec447262b7688d67ca5d7879167823642f022bb14355070cebe3ca1b85de226b0e1154bcb1aceb298a90dbd1fe5649"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-grid-export/drishti_grid_export.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "stable"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-grid-fill",
+      "name": "drishti-grid-fill",
+      "version": "5.3.0",
+      "description": "Fill handle of a grid (a lazy part)",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "8f86a1a856f33aa32dbef4a3e90487a98d2c7a15dcdee56c21017170f2e060bb"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "0ad4e7a1f4af95b96553c557b5b0ec4145b372f4474129d2209260c7a3cde1c8a8415380759beda512ddd82624f50f71"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-grid-fill/drishti_grid_fill.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "stable"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-grid-formula",
+      "name": "drishti-grid-formula",
+      "version": "5.3.0",
+      "description": "Calculated columns and cell formulas of a grid (a lazy part)",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "68ddb67d9a487d01485b60c2cfa60113ee7dcd2eb488556e788779e0d66376c2"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "d23651bf752726cb02ef30bddda13514c2bc6b8969363fbccc0485a6a13ab7d7b5fb89fa5adaa63c63044fe8029789ad"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-grid-formula/drishti_grid_formula.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "stable"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-grid-groups",
+      "name": "drishti-grid-groups",
+      "version": "5.3.0",
+      "description": "Sticky group rows of a grouped grid (a lazy part)",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "3a7bf9f2cce1d88b0b128556d011c91efc63b3d06839fd62fe5d287d0ad45553"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "1e7c9c12eb63c29c247321e55c1d92179b338d77bf72cb7e8f1d4cb4604077622b9d8b966149b7cc3d5301f04015f67b"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-grid-groups/drishti_grid_groups.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "stable"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-grid-headings",
+      "name": "drishti-grid-headings",
+      "version": "5.3.0",
+      "description": "Heading drag, pin zones, group well, locks and keys of a grid (a lazy part)",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "03362006f338011df23ace8bd3b082cf359d1e6bee8d754ce6644012634af7ac"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "e72c3622fba0bd498f6724c75fba6df5babd55d3469892dcec279f8c848993281b370a83f8e967efe9d09507e1bc0f30"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-grid-headings/drishti_grid_headings.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "stable"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-grid-live",
+      "name": "drishti-grid-live",
+      "version": "5.3.0",
+      "description": "A live table: live rows, the record panel and live editing",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "ebf65638996f64ab562adc658fc29e8d8e423118420d34648a45f5b46c54063a"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "a80e5374a669e4ae7f995e8e0f588e41da96cdf6daf2e39d85cd9a1c1f391783562ac6a73b9fd5b52724faaeee30ddb1"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-grid-live/drishti_grid_live.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "stable"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-grid-model",
+      "name": "drishti-grid-model",
+      "version": "5.3.0",
+      "description": "The grid's engine with no look: columns, row models, pivot, wells, selection, viewport, export",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "9230e55f2ca6634e20756b432d4b8fb86810f0aed1fc4cfcd22ad003911049ac"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "8f712a4ebd933a901edf0c3c24d4e92ec07a2be0da30aef5162fa90f65dc631a3e66d35f9ec107dba0c66d9e11595579"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-grid-model/drishti_grid_model.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "stable"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-grid-server",
+      "name": "drishti-grid-server",
+      "version": "5.3.0",
+      "description": "Server-side rows as frame slices with full or partial levels, select-all as all-except, transactions",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "2b41a4c02187f478366afe2b319fdea90fa31715c4075053f44319c8595f12d6"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "8ed7cb14bcdfe4dd27d018bec15114c6146add43ed9e9cdeb33aae64d6c17f0714cc2a44f719a90f6e7bad7aae4b0d1a"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-grid-server/drishti_grid_server.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "stable"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-grid-tools",
+      "name": "drishti-grid-tools",
+      "version": "5.3.0",
+      "description": "Find, batch bar, set filter and advanced filter of a grid (a lazy part)",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "c5c77a704ebae275aa18fee8e06312ab28d7f27c7ad7872a6d338dc4c1ac7d70"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "6477af0813d6b10aecc9f28d48f53c54001a429e9b0207ccee8e78487c11b328d84ada6ad5c5c1e03461898adabb090a"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-grid-tools/drishti_grid_tools.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "stable"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-grid-view",
+      "name": "drishti-grid-view",
+      "version": "5.3.0",
+      "description": "Grid and <drishti-grid>: layouts, densities, menus, wells UI, editors, cell drawings",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "fc68b368c13c7bc363bf13fc7a7114718b27d4c37f40f562f72c4aa2fc483fda"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "722fcf2f940edc4c13c054d5be33b4a4827ae3f1a2994572f4a2dff9b3b4a8f3426850f3611c113bb34eb5a08bc3012f"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-grid-view/drishti_grid_view.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "stable"
+        },
+        {
+          "name": "drishti:optionSchema",
+          "value": "elements/drishti-grid-view/drishti_options.schema.json"
+        },
+        {
+          "name": "drishti:optionSchemaSha256",
+          "value": "06405bf180ef5ac8d3f32de74f0884c4770cd9808782c375c25367133a51c381"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-grid-window",
+      "name": "drishti-grid-window",
+      "version": "5.3.0",
+      "description": "The window row model for live sets and the pager over any row model",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "0d8f2eaa569da393121b0be95fc1133d354ee79f40c8f76acccf36e7a0b3308a"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "4c8588e368d36e091ec0b58063247b951a4e0b88e7197d2c996aabaff9d4834016c78424d241a094506d9b7d621e05f9"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-grid-window/drishti_grid_window.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "stable"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-grid-words",
+      "name": "drishti-grid-words",
+      "version": "5.3.0",
+      "description": "The grid's word table, pseudo-locale and sample locales (a lazy part)",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "dfed2b96021acbe976d5f1bd8ddf153625a380c2d5300dc5ede15a5b0a526d69"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "997ac3d63549ceafb7f20ec531e1dfb06688ac40a932f5e1e5f675aaca8c9ab6d3a79af626322891e1a6c4abf92fc3cf"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-grid-words/drishti_grid_words.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "stable"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-grid-xlsx",
+      "name": "drishti-grid-xlsx",
+      "version": "5.3.0",
+      "description": "Plain Excel export, the zip writer and Excel formats (a lazy part)",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "11b98b57afb23a5477bce623f086257c036bbe225fc94a6db259ce91b9d95927"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "53e4099bbf56351fb5f1fec9fb9f882e2f096d471a5bdec54330951b1b5f260937732662aa7bc94db79c484b270251fe"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-grid-xlsx/drishti_grid_xlsx.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "stable"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-icons",
+      "name": "drishti-icons",
+      "version": "5.3.0",
+      "description": "The icon library",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "0d471cc2d843482a2603ae2b8e6465c4ed5bb1885dca4711d6d1e3bbbf1439a3"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "6787125ec4f47eeb62cffe911231cd978f08f79a56210daa1ed191f54246bdf6cb201ee598e71e2f7221b0bfdbbed88b"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-icons/drishti_icons.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "stable"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-inputs-approval",
+      "name": "drishti-inputs-approval",
+      "version": "5.3.0",
+      "description": "The approval panel",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "0f4a5a884c21a7308017ea64ababeffb1f44c5a2c5f39c062036a414e1d586be"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "161c230d866cddccd268589c63377e8243f1bf4145d32b141b3f7050d51ef18fcb84929e05004ac988da19b0254f43ff"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-inputs-approval/drishti_inputs_approval.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "stable"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-inputs-code",
+      "name": "drishti-inputs-code",
+      "version": "5.3.0",
+      "description": "The code editor and diff over CodeMirror",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "566022c338834041654a1bcf0f865c8b88ee505a406c8b5cfbda2330093c7050"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "8071a96d0a6504b3824ef443e50a56c00d787381326d9322d18b8eb980bb99a7d755f6f9e368a50bbfd6b5562d43252a"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-inputs-code/drishti_inputs_code.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "stable"
+        },
+        {
+          "name": "drishti:optionSchema",
+          "value": "elements/drishti-inputs-code/drishti_options.schema.json"
+        },
+        {
+          "name": "drishti:optionSchemaSha256",
+          "value": "3f4a86deba602577400b88e5d0187a96e6c0c96dc723fdce2486f1c10ff134d6"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-inputs-core",
+      "name": "drishti-inputs-core",
+      "version": "5.3.0",
+      "description": "Buttons, switch, select, multi-select, combobox, tree picker, tabs, split pane, lists: the everyday controls",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "5fd1019159336cecbe4c75834fb4c17b19944451023f439690ce53253d42f725"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "e1dd2dfb5e84a034abc16db46c5a775d784f63f8a4483d492c69ce6cefa35e99d9498d432e2a7b67410f6b51f1812d9f"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-inputs-core/drishti_inputs_core.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "stable"
+        },
+        {
+          "name": "drishti:optionSchema",
+          "value": "elements/drishti-inputs-core/drishti_options.schema.json"
+        },
+        {
+          "name": "drishti:optionSchemaSha256",
+          "value": "2f9565e85b7a758e73b1791bfa2909309d6e8c3fd6e9e82025f1a6c3b4c0bb0d"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-inputs-dates",
+      "name": "drishti-inputs-dates",
+      "version": "5.3.0",
+      "description": "Date, date-range, time and date-time pickers with holiday calendars",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "0f60457b928b925a97f9954ce15dcca4a0cdb09f1a9b92c33690301788f430dd"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "dc054ed165b555e2e0bee5150a312689e8055f6b2dadb6f048fe86e605ef85d289b6d2105ab3e11d7cd876829946b435"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-inputs-dates/drishti_inputs_dates.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "stable"
+        },
+        {
+          "name": "drishti:optionSchema",
+          "value": "elements/drishti-inputs-dates/drishti_options.schema.json"
+        },
+        {
+          "name": "drishti:optionSchemaSha256",
+          "value": "a21893f12fec8e60fde44cca261c92dec1d82191ec035db4337c3ef0f5a31b50"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-inputs-filters",
+      "name": "drishti-inputs-filters",
+      "version": "5.3.0",
+      "description": "The filter bar, the query builder and the what-if controls",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "a348f92d82082794751dcfc5f13cc9f51d3abf0bc1b05c7def11b08860d8b5c7"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "9d4e85881086a84f7027f50a3d37a52e634e47ab74db244e37fae70cbe96db5fc5d6e235e238875eb973b753bc1e5549"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-inputs-filters/drishti_inputs_filters.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "stable"
+        },
+        {
+          "name": "drishti:optionSchema",
+          "value": "elements/drishti-inputs-filters/drishti_options.schema.json"
+        },
+        {
+          "name": "drishti:optionSchemaSha256",
+          "value": "ca121af2f5310e2b38c0fcb7eb91ca767f0f04f148792bc1862a34409d981ca7"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-inputs-forms",
+      "name": "drishti-inputs-forms",
+      "version": "5.3.0",
+      "description": "Forms from a schema, the guarded action, column mapping, a page's own fields upgraded",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "4f7f27f6b33d7bff432bbb0a7eae06529fd5e6ab4afaf5a77dc49f071e1d0497"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "c8ff1be2e2f4026fe5a4c085957530651fa531d4f8258dd918ae51443643c8e5eb972b88e583279a2cbf4e869e14a2ff"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-inputs-forms/drishti_inputs_forms.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "stable"
+        },
+        {
+          "name": "drishti:optionSchema",
+          "value": "elements/drishti-inputs-forms/drishti_options.schema.json"
+        },
+        {
+          "name": "drishti:optionSchemaSha256",
+          "value": "f911bb0bc5dec1dde2b4801e1449ede390bb1f810877ea9cea36572b95a68279"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-inputs-more",
+      "name": "drishti-inputs-more",
+      "version": "5.3.0",
+      "description": "Number input, slider, masked text, tags input, accordion and wizard",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "f96f107d305f005cb91a8b1f1514deaaa504dc0414f6c070cbd4dcef4151bb2c"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "9957915cb71af7aa67842f4c11e6647e9ee72e57281f031be74c64471c4fe70d11078c3cbc866a7a3b155ba58aa3fe32"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-inputs-more/drishti_inputs_more.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "stable"
+        },
+        {
+          "name": "drishti:optionSchema",
+          "value": "elements/drishti-inputs-more/drishti_options.schema.json"
+        },
+        {
+          "name": "drishti:optionSchemaSha256",
+          "value": "c871e19bb00ae82c6642b82c758869d07b078e7f692cf812e73b22e46a916a81"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-inputs-runs",
+      "name": "drishti-inputs-runs",
+      "version": "5.3.0",
+      "description": "Job progress, bulk Save bar, upload file list",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "4d7a968c4e07f2c71042fb66f5e431059eecfd64d733c724ea7b120bdea0434b"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "5d602ae2a55d7178982c408513c7e3cd559a25ecf770d71196afb0afb312b8203f757d6366f2e61a99ca32282301d248"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-inputs-runs/drishti_inputs_runs.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "preview"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-kernel",
+      "name": "drishti-kernel",
+      "version": "5.3.0",
+      "description": "The kernel: base path, DOM maker, events, theme tokens, dialogs and toasts, the loader and the registry; imports no library",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "cdf82dc5df527378fed6e76a653a89fe7c048ed1e544f7aaf5d8c17a7d61d617"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "2fb9cb3ca060aeb6b641007c75119ffd7e664762c51259090e1eb39532cb45da545b982ce4f1ebf42b980a6aab21305a"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-kernel/drishti_kernel.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "stable"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-keys",
+      "name": "drishti-keys",
+      "version": "5.3.0",
+      "description": "The key registry and key maps (Drishti.GridKeys)",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e8adf89eefd8baeac942bb85761ccfe306f8fd3fc63e3e15c0c8d028b1ff5694"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "19186ba983717eba055d72f1fd81443923d9681785876bb1bc3aa0c727cbc83c5274293a00cfe0ef91b208be1b908ba1"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-keys/drishti_keys.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "stable"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-kits",
+      "name": "drishti-kits",
+      "version": "5.3.0",
+      "description": "Typed React, Vue, Angular and Svelte kits for every custom element (one binding)",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e6635b64db73b08a7332f73bb4e523ad5cbe9b9b9d0b85b9d7a1a71f9abed56f"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "3042174eb552b20e4e03d0f338017eb1401afc1b91c1b9b8697bf105aff77ceaaf937d7fd2708d6c4a77e8c2d0ce2b7b"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-kits/drishti_kits.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "stable"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-linked",
+      "name": "drishti-linked",
+      "version": "5.3.0",
+      "description": "The page frame, selection contexts, the re-ask coordinator, the page clock, the answer marks and their pills (a linked painter for views)",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "097a49b4e03b19c841074769c82e4dcf31d08bb7d60e276e29b018a66fd41d99"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "f775597e41b609e95ab451a96064b195a33413ec06e13e2206dee3b43e90edcc978b1b39575b694172190ee04a55fa63"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-linked/drishti_linked.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "preview"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-linked-brush",
+      "name": "drishti-linked-brush",
+      "version": "5.3.0",
+      "description": "Brushing of linked panels (a lazy part of drishti-linked)",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b572d730bfaae34af4aa1939785a70d55f9e576cf8eb1ddb7a90c47491d752af"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "ca223c5c104af7bf6425046bae9903a0bb66ae7208b71c40415e9c29afef09e9da4a9ccd482e1c3fff5e03305f246f28"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-linked-brush/drishti_linked_brush.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "preview"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-linked-chips",
+      "name": "drishti-linked-chips",
+      "version": "5.3.0",
+      "description": "Chip strip and panel badges of linked pages (a lazy part of drishti-linked)",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "7a9abbc292a2d50867c99ce93c84e5779270af4470657406833e3ab7d6b87e58"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "27fa10e2c091a8d45315df4ef298981bc0be0210a2dd203943c769a157fc674a047b17786f51ece8cc65582f0eaa90e0"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-linked-chips/drishti_linked_chips.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "preview"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-linked-live",
+      "name": "drishti-linked-live",
+      "version": "5.3.0",
+      "description": "Live-delta adapter, incremental live chart, frame consumers and link state of linked pages (a lazy part of drishti-linked)",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "0dcc49faf2550aad58d293c3f9e6eed4c85666b231840b8ea45ab3dadd20362d"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "216f2a94d66d547e6e7298a30e1291163f2640822b0bb0cab52ca7112ad5ef4e2467f9d01395594eeebcda08e46f67c4"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-linked-live/drishti_linked_live.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "preview"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-locale-hi",
+      "name": "drishti-locale-hi",
+      "version": "5.3.0",
+      "description": "Hindi words for the libraries and the grid (a lazy library)",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e752a146ef30959e48a129f7a3a1e8a97dae99b0b3c29f9242e7ce51afe13e07"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "c470aab90b1bec35205acb9af6c64dbfe1e58975570943884e7bdfe90de338ec8e2194cc92e4355f1415b029acaa8213"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-locale-hi/drishti_locale_hi.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "preview"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-maps",
+      "name": "drishti-maps",
+      "version": "5.3.0",
+      "description": "Map projections, the world's regions, the shape loader and the map helper",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "651114d0863f710eff430403c0616d19e9de3a1720686614df365a73f504f1bf"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "eb4be8341d4cae5ff72b85db86cde7612ec5d993d6b0770a8685b964650510cb804031df3c49b3300a27b49c3b6d33c9"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-maps/drishti_maps.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "stable"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-math",
+      "name": "drishti-math",
+      "version": "5.3.0",
+      "description": "Browser maths that mirrors the server's: statistics, distributions, time series, a worker runner and the preview marker",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "88bc3ede2900c4f4452a7e419a5d70655816ca1b5e8cdd9e51445aff790a8684"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "518de41873261c642f3b520102ec545d30274130da8d8347170b4a6c9dcdd4574ab21daf02dd13d649c5dc3bea82d017"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-math/drishti_math.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "preview"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-math-finance",
+      "name": "drishti-math-finance",
+      "version": "5.3.0",
+      "description": "Preview VaR and expected shortfall, parametric forms and the year fraction, as the server defines them",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e04acbad38aa3b8c8e6d4555acf1a6297e6fa446f02d0965913c5619907fcfe5"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "15ce15fab751967cb8af568593351fafb0e0a3617b1b6c4366f2fc96c7de0151189f36c1c4bade2c2dbee1cb57c90879"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-math-finance/drishti_math_finance.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "preview"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-modules",
+      "name": "drishti-modules",
+      "version": "5.3.0",
+      "description": "Module switcher, My modules cards, admin tabs, drawer and node strip, first-run setup, the unavailable state",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b399d8b8dc855cbd88bae8796497701da121a267a4b1e367778a42fc88dc3f22"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "499bb815494778efc389958e3213c757f7168c14bc120a0e136318e2fb68967689b1e28152385dd9cbeba8615513ba36"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-modules/drishti_modules.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "stable"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-resize",
+      "name": "drishti-resize",
+      "version": "5.3.0",
+      "description": "Resize handles for panels and tables",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "aa974d530b8c5319b558057028759f01c326a27d3f3f63f28fdc2920626e6809"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "fa32942fb09b1d4fce38b9cc2407f1156bd1225428497026df4add08d769a77fa7dd81ddbdb31a7542a727e942f1f673"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-resize/drishti_resize.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "stable"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-sandbox",
+      "name": "drishti-sandbox",
+      "version": "5.3.0",
+      "description": "Sandboxed generated panels: the host (DrishtiSandbox), the shared node builder (DrishtiNodes), the frame runtime and contract files",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "7f9020ceb4df9f79694cb58301f9fe93557414fce116d4358397307d806201e4"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "6b898a82430716e13111f5f244363640c136032484e76a447bd87f21fdb9ac9ee512722d5a3dc6bc460c744d928b634f"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-sandbox/drishti_sandbox.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "preview"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-tables",
+      "name": "drishti-tables",
+      "version": "5.3.0",
+      "description": "A page's own tables, sorted, filtered and selected, and the plain renderer",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "5440770e37e14a13842a1d4c93320e55156d88fd261f8f074661bd32ab98ab86"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "3fead3b4106defc775b586136bf852e1f61e0042d774b4e18385f0d3115a82d101df0092bbee070ab590ea2d8a0bfe8e"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-tables/drishti_tables.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "stable"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-tree-compare",
+      "name": "drishti-tree-compare",
+      "version": "5.3.0",
+      "description": "Run compare: two aligned span waterfalls with change tones and deltas (a lazy part)",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "aee487c6e9adc029a4920a0425b4c00c3a35c7d2a366603926a826bba22f8826"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "e252fd4a15e4e659e19290c0617edb2f8e0b8dcba1d1aa3e42f2c50ddab7832c785f1cf4625c1d274154e9ec9dbfc85e"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-tree-compare/drishti_tree_compare.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "preview"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-tree-core",
+      "name": "drishti-tree-core",
+      "version": "5.3.0",
+      "description": "Hierarchies as an org chart, a sunburst or an icicle, with measures, an edit mode and the outline of an authoring screen",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "822df6a8c274940c7a9d931b59b31e0bdebf12034f8ac600a2a83a24b070b016"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "40a2892f8423d8548991d339b742b28baf5c73f1b6681cdf553d3a8528d26aef6ee6f2192f2718ea7a3d9750022324f5"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-tree-core/drishti_tree_core.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "stable"
+        },
+        {
+          "name": "drishti:optionSchema",
+          "value": "elements/drishti-tree-core/drishti_options.schema.json"
+        },
+        {
+          "name": "drishti:optionSchemaSha256",
+          "value": "9d325ac4910d01172196bba4186ca03c9901267fddccb1e5002683b8b878a41c"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-tree-decomposition",
+      "name": "drishti-tree-decomposition",
+      "version": "5.3.0",
+      "description": "The decomposition tree",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b2b2ec1f79f6bdbc410deacf307d7af515a17a15a982275c870ff0f10e0216cd"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "bc98e0d4a8e5685432779ec1cb3e986c2681616ec39cabad1990d8fcaa6f61b1f31d08fd23275eb191fe533536dfd75d"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-tree-decomposition/drishti_tree_decomposition.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "stable"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-tree-grid",
+      "name": "drishti-tree-grid",
+      "version": "5.3.0",
+      "description": "The indented tree with measures, on the grid's tree data, and the table tree",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "6bcdf63cb83ac5f6ff5aab764ba98894bb2f9d90722fa5fafeb598a8a21a5016"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "fee4386a4c20b35721cc64065c9b68937f867d35eccc045884a4f63e75e70bf68be3155757026efc9be6e21afa14b3d3"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-tree-grid/drishti_tree_grid.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "stable"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-tree-sequence",
+      "name": "drishti-tree-sequence",
+      "version": "5.3.0",
+      "description": "Sequence diagrams",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "d2cf0cfe20183d276e33b8039d67904401636b6fa56c53af0fc261a0a467b83f"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "a50dec472a9df6043f923586dd7e8d466de2d471a7127bf256e331ac5b69cb851b18491d5c0878d08bedc9aaf9ba88b8"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-tree-sequence/drishti_tree_sequence.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "stable"
+        },
+        {
+          "name": "drishti:optionSchema",
+          "value": "elements/drishti-tree-sequence/drishti_options.schema.json"
+        },
+        {
+          "name": "drishti:optionSchemaSha256",
+          "value": "4ec3c587620baeba5cf489712611cee423478929f7378cbe6245c5cd6d2a3dda"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-tree-spans",
+      "name": "drishti-tree-spans",
+      "version": "5.3.0",
+      "description": "Spans: a trace, a Gantt chart and a timeline of one shared time axis",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "989540a03cbdd754277378fdb1424eab75b71dd44b17473ec52976b04a992c16"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "6515fea1f177e43fd984fb4bab215ed028bfc9712b4a61f595c1002604fa7f34f69b41b2f2f81df644eaf5c49acd099b"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-tree-spans/drishti_tree_spans.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "stable"
+        },
+        {
+          "name": "drishti:optionSchema",
+          "value": "elements/drishti-tree-spans/drishti_options.schema.json"
+        },
+        {
+          "name": "drishti:optionSchemaSha256",
+          "value": "2b4f92287763e3dc4011a04b98c951d725e820ac89f01c47189c184eb37c9e8c"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-values",
+      "name": "drishti-values",
+      "version": "5.3.0",
+      "description": "Number and date formats, parsing, CSV, the filter model, chips, aggregation, restricted values, states, the as-of value",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "d88c135f48042bd996d3b8805624d9a801defaa90a5ce6238df64ec3bca05ac0"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "6961be1b6729ae384e7fa07d77b5499fc0a81c8aac8fc32e57596b1d49be7418dedaffbf229caabf4582b286efe43a30"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-values/drishti_values.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "stable"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-views-board",
+      "name": "drishti-views-board",
+      "version": "5.3.0",
+      "description": "Board: cards in columns and lanes",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "aae4cc2ed48b12e07287144811032ddcfaa24a4bedf78a0a945f8e3fc0651c88"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "19971a853dc3c3239f8826c7118b5ffb0de189d0ff21624f409d0829588da6dc990ec170b107e74e1091c68c3f46f05e"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-views-board/drishti_views_board.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "stable"
+        },
+        {
+          "name": "drishti:optionSchema",
+          "value": "elements/drishti-views-board/drishti_options.schema.json"
+        },
+        {
+          "name": "drishti:optionSchemaSha256",
+          "value": "c3f41af9ffb323e67f8775c977b84f7d0505f59c38bb29d11dcf4d483eec9b57"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-views-core",
+      "name": "drishti-views-core",
+      "version": "5.3.0",
+      "description": "The painter: paint, frames and states of panels, layout, cells, state, patches, controls, forms, datasets, live, <elements-view>, the registry of kinds",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b3381b0989ebbf63bd9e85e1b7afaeb77deac143c880380ec8d102f23c56fe9a"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "24edc415dc6bfa16ebd716dccb42cc01b618779d0149f30c6d0a07f56b073ee29fbd5c544978a51f57a1d4aa963e86b3"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-views-core/drishti_views_core.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "stable"
+        },
+        {
+          "name": "drishti:optionSchema",
+          "value": "elements/drishti-views-core/drishti_options.schema.json"
+        },
+        {
+          "name": "drishti:optionSchemaSha256",
+          "value": "93a739450cc4bc3e760be1e4f7818f186ec64dd11a2fee94770d66e6a65b41a6"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-views-dense",
+      "name": "drishti-views-dense",
+      "version": "5.3.0",
+      "description": "Dense screens: tiles, a line or chips",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "ae8c853994275e980c452f336d2db67d9e915c565bfd66c0726b85fbede465bb"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "df12a69e0b4838bec8ab8dcf318efdbb78da6522e9a0f9dc30e88153d554ffafa8f92a2034c88d9c513a85a0de408544"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-views-dense/drishti_views_dense.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "stable"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-views-drag",
+      "name": "drishti-views-drag",
+      "version": "5.3.0",
+      "description": "Drag layer of the painted view (move, reorder, drop, Move to…)",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "f7aac9f6d77e00f32dc1f64fc755a64a2356c8ec50aa764672a8f231e28b3f26"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "4d6135360ed827a235ba401654e23bae8e4052b140903801d5b720669fc8c4ed59e53d1806dfd720df5b918592395f3a"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-views-drag/drishti_views_drag.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "preview"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-views-kinds",
+      "name": "drishti-views-kinds",
+      "version": "5.3.0",
+      "description": "The standard kinds: tables, charts, tabs, data kinds, page kinds",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "79864da6e77a008c4162046c287dbc4226e9fa452dfe755bc65993fbaa5b45ce"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "85867e30e2ecd88ace93cfa5a93c185222175099f68f527828c6c908b24d478a9fcc83891f919856f67044f8360fa9fe"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-views-kinds/drishti_views_kinds.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "stable"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-views-makers",
+      "name": "drishti-views-makers",
+      "version": "5.3.0",
+      "description": "Makers: drill and the painters of the dataset and flow kinds",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "3cd7ff9bb91048c5cde9a5f4982949d516960a46fab524de993f3e38bd938598"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "2e19891888ad4e260d2d5b5c60a10ea8422ba79d722212e33994ae1cc17d0874ea903796a03f411822a14edbcc1d1f75"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-views-makers/drishti_views_makers.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "stable"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-views-overlays",
+      "name": "drishti-views-overlays",
+      "version": "5.3.0",
+      "description": "Overlays: dialogs, drawers, the form answer, menus",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "04d3275ba4dca145a98a0ccb7c0939191d4c151e2e10c3a190f2d9c45dca70e8"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "d928585a18f157eeb643a8be4a50dfa7a56c927e7a08195cc7bc442bf340935a23bd805bfa49349976686a82cb7b5535"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-views-overlays/drishti_views_overlays.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "stable"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-views-pages",
+      "name": "drishti-views-pages",
+      "version": "5.3.0",
+      "description": "Page kinds: group, prose, image, alert, row actions and the submit bar",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b10843522b2e5cfce8deea282c2519395aff0fbf81b524539744408707d7d41b"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "58328abf6fd307dd39897677d9a2862fc98e2cce73ead4bed5a808408de856168f552138d6d411cc8ceecfcbea8bcb9d"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-views-pages/drishti_views_pages.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "stable"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-views-shell",
+      "name": "drishti-views-shell",
+      "version": "5.3.0",
+      "description": "The page chrome: the Shell and <elements-shell>",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "801a34a452f50a0034e7293d363fa24c039301f97f6e3e90067d2326506b78ee"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "e1e0a0d05906f3b061c4be420d6193cc7f2e11894b72db5761534d5f03b28ac6a15e71d97136a88a679ae9f9a90582cb"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-views-shell/drishti_views_shell.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "stable"
+        },
+        {
+          "name": "drishti:optionSchema",
+          "value": "elements/drishti-views-shell/drishti_options.schema.json"
+        },
+        {
+          "name": "drishti:optionSchemaSha256",
+          "value": "7f43522d92d7fc84d3707689eeac7816f3c05f068b5dc28c2c38ff716f6f8044"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-views-spec",
+      "name": "drishti-views-spec",
+      "version": "5.3.0",
+      "description": "The contract of views: schema, validator and builders (no DOM)",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "aaef317d22ac0dffed8ebf60694cc971773738b3454ac6abba286c145ee66050"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "bb6eada904c88af8daf44bc8c279782c2defac7dc4e3263d3b3e97e1bc73c859aaf4846c5db4a599536e06e0823796d0"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-views-spec/drishti_views_spec.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "stable"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-views-tabletools",
+      "name": "drishti-views-tabletools",
+      "version": "5.3.0",
+      "description": "Table tools: the table as a tree, the column menu, the pivot",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "7c04bd7c4b8e60b307a4dc885c6dc28ad58f5ab01522c7b0aaf589c7de311449"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "15e01d10f8a8c7ee95b930f48ccf495286a1c115116585610525fd2642d3db576048fb9af287253e3bf89002a2547cfd"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-views-tabletools/drishti_views_tabletools.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "stable"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-views-threads",
+      "name": "drishti-views-threads",
+      "version": "5.3.0",
+      "description": "Threads: a discussion over a dataset",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "d3ebeebc8dfbf983956b1a01b6167f59397a3b54f9a357591803db90efe11d22"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "800b1b8e24b3d656c93446da9762b48458fe2d0ba63cee8e18a93fd8ccb03ee7c64c5d994f6eff068182fe2b67341b3c"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-views-threads/drishti_views_threads.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "stable"
+        },
+        {
+          "name": "drishti:optionSchema",
+          "value": "elements/drishti-views-threads/drishti_options.schema.json"
+        },
+        {
+          "name": "drishti:optionSchemaSha256",
+          "value": "2d5babe55a8d4c403cbb74fc7136d6e76ef2250b6aface11eb175db57afc8f75"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "elements:drishti-visual",
+      "name": "drishti-visual",
+      "version": "5.3.0",
+      "description": "Tone and ramp colours, sparkline, Explain's drawing, the figure tile",
+      "licenses": [
+        {
+          "license": {
+            "name": "Proprietary: see LICENSE (no licence is granted without a written agreement)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b45b0aa53550e36393acb67558c368c0c57f0f5469ceb1b8d5c32bf9130df5c8"
+        },
+        {
+          "alg": "SHA-384",
+          "content": "6908fb32cbe62d01101fdb052f8682b46155142b5df1894845c59e4a1406fedcce358f974b7a59a12d35e63ffdec522e"
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:bundle",
+          "value": "elements/drishti-visual/drishti_visual.js"
+        },
+        {
+          "name": "drishti:stability",
+          "value": "stable"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "vendor:apache-echarts",
+      "name": "Apache ECharts",
+      "version": "6.1.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:vendorRow",
+          "value": "Apache ECharts (local changes: echarts/PATCHED.md)"
+        },
+        {
+          "name": "drishti:licenceText",
+          "value": "Apache-2.0 (LICENSE, NOTICE; LICENSE-d3 for the d3 code it bundles)"
+        },
+        {
+          "name": "drishti:path",
+          "value": "vendor/echarts/"
+        },
+        {
+          "name": "drishti:pathSha256",
+          "value": "437d5ba2a0ae3cb4a87c5bc6fd0fb37b86de642f2db516dbc4b071e233b2b7f4"
+        },
+        {
+          "name": "drishti:shipped",
+          "value": "yes"
+        }
+      ],
+      "pedigree": {
+        "notes": "Changed from the upstream release: see vendor/echarts/PATCHED.md (its text is in THIRD-PARTY-NOTICES.txt)."
+      }
+    },
+    {
+      "type": "data",
+      "bom-ref": "vendor:natural-earth-country-boundaries-1-110m-scale",
+      "name": "Natural Earth country boundaries, 1:110m scale",
+      "version": "5.1",
+      "licenses": [
+        {
+          "license": {
+            "name": "Public domain"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:vendorRow",
+          "value": "Natural Earth country boundaries, 1:110m scale (the map visual: countries only, no tiles, no CDN)"
+        },
+        {
+          "name": "drishti:licenceText",
+          "value": "Public domain (naturalearthdata.com/about/terms-of-use)"
+        },
+        {
+          "name": "drishti:path",
+          "value": "vendor/echarts/maps/world-countries.json"
+        },
+        {
+          "name": "drishti:pathSha256",
+          "value": "cee28ec80ffbe14ed935a86a122ed39984f4cce84d425b78856fb5893938f02e"
+        },
+        {
+          "name": "drishti:shipped",
+          "value": "yes"
+        }
+      ]
+    },
+    {
+      "type": "data",
+      "bom-ref": "vendor:natural-earth-admin-1",
+      "name": "Natural Earth admin-1",
+      "version": "5.1",
+      "licenses": [
+        {
+          "license": {
+            "name": "Public domain"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:vendorRow",
+          "value": "Natural Earth admin-1 (states, provinces, counties), 1:10m scale, simplified (the map's regions: a click on a country opens its regions)"
+        },
+        {
+          "name": "drishti:licenceText",
+          "value": "Public domain (naturalearthdata.com/about/terms-of-use)"
+        },
+        {
+          "name": "drishti:path",
+          "value": "vendor/echarts/maps/regions/"
+        },
+        {
+          "name": "drishti:pathSha256",
+          "value": "b255c2fa213d0898ea4860edbfc537ca9a6548207a233b62688225e186a9d0be"
+        },
+        {
+          "name": "drishti:shipped",
+          "value": "yes"
+        }
+      ]
+    },
+    {
+      "type": "data",
+      "bom-ref": "vendor:world-regions",
+      "name": "World regions",
+      "version": "5.1",
+      "licenses": [
+        {
+          "license": {
+            "name": "Public domain"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:vendorRow",
+          "value": "World regions (the grouping of countries into sub-regions and continents: the map's world-regions level and a host's own server may read the same table)"
+        },
+        {
+          "name": "drishti:licenceText",
+          "value": "Public domain (naturalearthdata.com/about/terms-of-use). Not the UN Statistics Division's M49 list: its terms of reuse are not plainly public domain, so the grouping is derived from Natural Earth's own fields"
+        },
+        {
+          "name": "drishti:path",
+          "value": "vendor/compute/drishti-rachana/src/main/resources/world-regions.yaml"
+        },
+        {
+          "name": "drishti:shipped",
+          "value": "no"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "vendor:echarts-gl",
+      "name": "ECharts GL",
+      "version": "2.1.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:vendorRow",
+          "value": "ECharts GL (one local change: echarts-gl/PATCHED.md)"
+        },
+        {
+          "name": "drishti:licenceText",
+          "value": "BSD-3-Clause (LICENSE)"
+        },
+        {
+          "name": "drishti:path",
+          "value": "vendor/echarts-gl/"
+        },
+        {
+          "name": "drishti:pathSha256",
+          "value": "5f38b478c413afe855fc63c2b7970af74957bf7043d7a623d3a459c87a2a95c5"
+        },
+        {
+          "name": "drishti:shipped",
+          "value": "yes"
+        }
+      ],
+      "pedigree": {
+        "notes": "Changed from the upstream release: see vendor/echarts-gl/PATCHED.md (its text is in THIRD-PARTY-NOTICES.txt)."
+      }
+    },
+    {
+      "type": "library",
+      "bom-ref": "vendor:codemirror-5",
+      "name": "CodeMirror 5",
+      "version": "5.65.21",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/codemirror@5.65.21",
+      "properties": [
+        {
+          "name": "drishti:vendorRow",
+          "value": "CodeMirror 5 (npm codemirror@5.65.21, tarball sha1 cacf320606c5450ad3b3da34bb9c666afec21068; codemirror.js sha256 e98aac5ffa07bae58acd4ff07c4293059f8921c0ae0eba506929d8c6f41c9288; the last 5.x)"
+        },
+        {
+          "name": "drishti:licenceText",
+          "value": "MIT"
+        },
+        {
+          "name": "drishti:path",
+          "value": "vendor/codemirror/"
+        },
+        {
+          "name": "drishti:pathSha256",
+          "value": "0bc00401d26658c0eb42a75d06e4f93222e6b6db80989c83080927945a9c8b4a"
+        },
+        {
+          "name": "drishti:shipped",
+          "value": "yes"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "vendor:bootstrap-icons",
+      "name": "Bootstrap Icons",
+      "version": "1.13.2",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/bootstrap-icons@1.13.2",
+      "properties": [
+        {
+          "name": "drishti:vendorRow",
+          "value": "Bootstrap Icons (the ONE icon library of Elements: Rachana's icon names and every id Drishti's shell and console draw; the font file is the source, the outlines are read from it by tools/icons/build_icons.py with the standard library and written as SVG path data on a 16 by 16 grid; nothing from it is loaded by a page)"
+        },
+        {
+          "name": "drishti:licenceText",
+          "value": "MIT (LICENSE, Copyright The Bootstrap Authors)"
+        },
+        {
+          "name": "drishti:path",
+          "value": "vendor/bootstrap-icons/"
+        },
+        {
+          "name": "drishti:pathSha256",
+          "value": "be05d44319ac7cf1578e70ffb1480b5f3a5e755fc7cd563555c8924beb69a7e2"
+        },
+        {
+          "name": "drishti:shipped",
+          "value": "no"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "vendor:apache-arrow-js-21-2-0",
+      "name": "Apache Arrow JS 21.2.0",
+      "version": "21.2.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:npm/apache-arrow@21.2.0",
+      "properties": [
+        {
+          "name": "drishti:vendorRow",
+          "value": "Apache Arrow JS 21.2.0 (read big tables as Arrow where a host serves them)"
+        },
+        {
+          "name": "drishti:licenceText",
+          "value": "Apache-2.0 (LICENSE, NOTICE beside it; the licence text lists the code bundled into it)"
+        },
+        {
+          "name": "drishti:path",
+          "value": "vendor/apache-arrow/21.2.0/Arrow.es2015.min.js"
+        },
+        {
+          "name": "drishti:pathSha256",
+          "value": "4d60150a8a5ab2f62322fb5aeb4e867039ef5be674cb65e687c68a30fab070bb"
+        },
+        {
+          "name": "drishti:shipped",
+          "value": "yes"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "vendor:terser",
+      "name": "terser",
+      "version": "5.46.1",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-2-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:vendorRow",
+          "value": "terser (the minifier of the build; tools/vendor/terser/terser.cjs, sha256 4fff1001598642bc5019957a5f31bb4da972508a74d213d9ec64371efa802b97; from the system package node-terser 5.46.1-4, unchanged)"
+        },
+        {
+          "name": "drishti:licenceText",
+          "value": "BSD-2-Clause (LICENSE)"
+        },
+        {
+          "name": "drishti:path",
+          "value": "tools/vendor/terser/"
+        },
+        {
+          "name": "drishti:pathSha256",
+          "value": "71d26276861987809f6d69c6b5dca4c0703f280d215ab04562afff24d3ee4a87"
+        },
+        {
+          "name": "drishti:shipped",
+          "value": "yes"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "vendor:jridgewell-source-map-0-3-2-gen-mapping-0-3-2-trace-mapping-0-3-17-sourcemap-codec-1-4-14-resolve-uri-3-1-0-set-array-1-1-2",
+      "name": "@jridgewell source-map 0.3.2, gen-mapping 0.3.2, trace-mapping 0.3.17, sourcemap-codec 1.4.14, resolve-uri 3.1.0, set-array 1.1.2",
+      "version": "as listed",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "drishti:vendorRow",
+          "value": "@jridgewell source-map 0.3.2, gen-mapping 0.3.2, trace-mapping 0.3.17, sourcemap-codec 1.4.14, resolve-uri 3.1.0, set-array 1.1.2 (terser's source maps; from the system package node-ampproject-remapping, unchanged)"
+        },
+        {
+          "name": "drishti:licenceText",
+          "value": "MIT (jridgewell/LICENSE)"
+        },
+        {
+          "name": "drishti:path",
+          "value": "tools/vendor/terser/jridgewell/"
+        },
+        {
+          "name": "drishti:pathSha256",
+          "value": "0b9ba46d49fd71ce297fc15aefd38e10670c3b319c3ed7f2b373ef31a60b3ca1"
+        },
+        {
+          "name": "drishti:shipped",
+          "value": "yes"
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "drishti-elements",
+      "dependsOn": [
+        "elements:drishti-app",
+        "elements:drishti-chart-core",
+        "elements:drishti-chart-kinds",
+        "elements:drishti-chart-map",
+        "elements:drishti-chart-map-zoom",
+        "elements:drishti-chart-maps",
+        "elements:drishti-chart-panels",
+        "elements:drishti-chart-report",
+        "elements:drishti-chart-vega",
+        "elements:drishti-data-core",
+        "elements:drishti-data-rdp",
+        "elements:drishti-designer",
+        "elements:drishti-designer-graph",
+        "elements:drishti-designer-rules",
+        "elements:drishti-events-agui",
+        "elements:drishti-events-core",
+        "elements:drishti-events-inspector",
+        "elements:drishti-events-link",
+        "elements:drishti-events-mock",
+        "elements:drishti-graph-core",
+        "elements:drishti-graph-table",
+        "elements:drishti-grid-charts",
+        "elements:drishti-grid-chrome",
+        "elements:drishti-grid-clipboard",
+        "elements:drishti-grid-columnar",
+        "elements:drishti-grid-detail",
+        "elements:drishti-grid-export",
+        "elements:drishti-grid-fill",
+        "elements:drishti-grid-formula",
+        "elements:drishti-grid-groups",
+        "elements:drishti-grid-headings",
+        "elements:drishti-grid-live",
+        "elements:drishti-grid-model",
+        "elements:drishti-grid-server",
+        "elements:drishti-grid-tools",
+        "elements:drishti-grid-view",
+        "elements:drishti-grid-window",
+        "elements:drishti-grid-words",
+        "elements:drishti-grid-xlsx",
+        "elements:drishti-icons",
+        "elements:drishti-inputs-approval",
+        "elements:drishti-inputs-code",
+        "elements:drishti-inputs-core",
+        "elements:drishti-inputs-dates",
+        "elements:drishti-inputs-filters",
+        "elements:drishti-inputs-forms",
+        "elements:drishti-inputs-more",
+        "elements:drishti-inputs-runs",
+        "elements:drishti-kernel",
+        "elements:drishti-keys",
+        "elements:drishti-kits",
+        "elements:drishti-linked",
+        "elements:drishti-linked-brush",
+        "elements:drishti-linked-chips",
+        "elements:drishti-linked-live",
+        "elements:drishti-locale-hi",
+        "elements:drishti-maps",
+        "elements:drishti-math",
+        "elements:drishti-math-finance",
+        "elements:drishti-modules",
+        "elements:drishti-resize",
+        "elements:drishti-sandbox",
+        "elements:drishti-tables",
+        "elements:drishti-tree-compare",
+        "elements:drishti-tree-core",
+        "elements:drishti-tree-decomposition",
+        "elements:drishti-tree-grid",
+        "elements:drishti-tree-sequence",
+        "elements:drishti-tree-spans",
+        "elements:drishti-values",
+        "elements:drishti-views-board",
+        "elements:drishti-views-core",
+        "elements:drishti-views-dense",
+        "elements:drishti-views-drag",
+        "elements:drishti-views-kinds",
+        "elements:drishti-views-makers",
+        "elements:drishti-views-overlays",
+        "elements:drishti-views-pages",
+        "elements:drishti-views-shell",
+        "elements:drishti-views-spec",
+        "elements:drishti-views-tabletools",
+        "elements:drishti-views-threads",
+        "elements:drishti-visual"
+      ]
+    },
+    {
+      "ref": "elements:drishti-app",
+      "dependsOn": [
+        "elements:drishti-kernel",
+        "elements:drishti-keys",
+        "elements:drishti-resize",
+        "elements:drishti-values"
+      ]
+    },
+    {
+      "ref": "elements:drishti-chart-core",
+      "dependsOn": [
+        "elements:drishti-inputs-core",
+        "elements:drishti-kernel",
+        "elements:drishti-values",
+        "elements:drishti-visual",
+        "vendor:apache-echarts",
+        "vendor:echarts-gl"
+      ]
+    },
+    {
+      "ref": "elements:drishti-chart-kinds",
+      "dependsOn": [
+        "elements:drishti-chart-core",
+        "elements:drishti-kernel"
+      ]
+    },
+    {
+      "ref": "elements:drishti-chart-map",
+      "dependsOn": [
+        "elements:drishti-chart-panels",
+        "elements:drishti-kernel"
+      ]
+    },
+    {
+      "ref": "elements:drishti-chart-map-zoom",
+      "dependsOn": [
+        "elements:drishti-kernel"
+      ]
+    },
+    {
+      "ref": "elements:drishti-chart-maps",
+      "dependsOn": [
+        "elements:drishti-chart-core",
+        "elements:drishti-inputs-core",
+        "elements:drishti-kernel",
+        "elements:drishti-maps",
+        "elements:drishti-values"
+      ]
+    },
+    {
+      "ref": "elements:drishti-chart-panels",
+      "dependsOn": [
+        "elements:drishti-kernel",
+        "elements:drishti-values",
+        "elements:drishti-visual"
+      ]
+    },
+    {
+      "ref": "elements:drishti-chart-report",
+      "dependsOn": [
+        "elements:drishti-chart-core",
+        "elements:drishti-kernel",
+        "elements:drishti-values"
+      ]
+    },
+    {
+      "ref": "elements:drishti-chart-vega",
+      "dependsOn": [
+        "elements:drishti-chart-core",
+        "elements:drishti-values"
+      ]
+    },
+    {
+      "ref": "elements:drishti-data-core",
+      "dependsOn": [
+        "elements:drishti-kernel",
+        "elements:drishti-values",
+        "vendor:apache-arrow-js-21-2-0"
+      ]
+    },
+    {
+      "ref": "elements:drishti-data-rdp",
+      "dependsOn": [
+        "elements:drishti-data-core",
+        "elements:drishti-kernel",
+        "elements:drishti-values"
+      ]
+    },
+    {
+      "ref": "elements:drishti-designer",
+      "dependsOn": [
+        "elements:drishti-inputs-code",
+        "elements:drishti-inputs-core",
+        "elements:drishti-inputs-forms",
+        "elements:drishti-kernel",
+        "elements:drishti-keys",
+        "elements:drishti-tree-core",
+        "elements:drishti-values"
+      ]
+    },
+    {
+      "ref": "elements:drishti-designer-graph",
+      "dependsOn": [
+        "elements:drishti-designer",
+        "elements:drishti-graph-core",
+        "elements:drishti-kernel"
+      ]
+    },
+    {
+      "ref": "elements:drishti-designer-rules",
+      "dependsOn": [
+        "elements:drishti-kernel"
+      ]
+    },
+    {
+      "ref": "elements:drishti-events-agui",
+      "dependsOn": [
+        "elements:drishti-events-core",
+        "elements:drishti-kernel"
+      ]
+    },
+    {
+      "ref": "elements:drishti-events-core",
+      "dependsOn": [
+        "elements:drishti-kernel",
+        "elements:drishti-values"
+      ]
+    },
+    {
+      "ref": "elements:drishti-events-inspector",
+      "dependsOn": [
+        "elements:drishti-events-core",
+        "elements:drishti-kernel",
+        "elements:drishti-visual"
+      ]
+    },
+    {
+      "ref": "elements:drishti-events-link",
+      "dependsOn": [
+        "elements:drishti-events-core",
+        "elements:drishti-kernel",
+        "elements:drishti-values"
+      ]
+    },
+    {
+      "ref": "elements:drishti-events-mock",
+      "dependsOn": [
+        "elements:drishti-events-core",
+        "elements:drishti-events-link",
+        "elements:drishti-kernel"
+      ]
+    },
+    {
+      "ref": "elements:drishti-graph-core",
+      "dependsOn": [
+        "elements:drishti-inputs-core",
+        "elements:drishti-kernel",
+        "elements:drishti-values",
+        "elements:drishti-visual"
+      ]
+    },
+    {
+      "ref": "elements:drishti-graph-table",
+      "dependsOn": [
+        "elements:drishti-graph-core",
+        "elements:drishti-grid-model",
+        "elements:drishti-grid-view",
+        "elements:drishti-kernel"
+      ]
+    },
+    {
+      "ref": "elements:drishti-grid-charts",
+      "dependsOn": [
+        "elements:drishti-chart-core",
+        "elements:drishti-grid-model",
+        "elements:drishti-inputs-core",
+        "elements:drishti-kernel",
+        "elements:drishti-values"
+      ]
+    },
+    {
+      "ref": "elements:drishti-grid-chrome",
+      "dependsOn": [
+        "elements:drishti-grid-model",
+        "elements:drishti-kernel",
+        "elements:drishti-values"
+      ]
+    },
+    {
+      "ref": "elements:drishti-grid-clipboard",
+      "dependsOn": [
+        "elements:drishti-kernel"
+      ]
+    },
+    {
+      "ref": "elements:drishti-grid-columnar",
+      "dependsOn": [
+        "elements:drishti-data-core",
+        "elements:drishti-grid-model",
+        "elements:drishti-kernel",
+        "elements:drishti-values"
+      ]
+    },
+    {
+      "ref": "elements:drishti-grid-detail",
+      "dependsOn": [
+        "elements:drishti-kernel"
+      ]
+    },
+    {
+      "ref": "elements:drishti-grid-export",
+      "dependsOn": [
+        "elements:drishti-grid-model",
+        "elements:drishti-grid-xlsx",
+        "elements:drishti-kernel",
+        "elements:drishti-values"
+      ]
+    },
+    {
+      "ref": "elements:drishti-grid-fill",
+      "dependsOn": [
+        "elements:drishti-kernel",
+        "elements:drishti-values"
+      ]
+    },
+    {
+      "ref": "elements:drishti-grid-formula",
+      "dependsOn": [
+        "elements:drishti-grid-model",
+        "elements:drishti-kernel"
+      ]
+    },
+    {
+      "ref": "elements:drishti-grid-groups",
+      "dependsOn": [
+        "elements:drishti-kernel"
+      ]
+    },
+    {
+      "ref": "elements:drishti-grid-headings",
+      "dependsOn": [
+        "elements:drishti-kernel"
+      ]
+    },
+    {
+      "ref": "elements:drishti-grid-live",
+      "dependsOn": [
+        "elements:drishti-grid-model",
+        "elements:drishti-grid-view",
+        "elements:drishti-grid-window",
+        "elements:drishti-inputs-core",
+        "elements:drishti-inputs-forms",
+        "elements:drishti-kernel",
+        "elements:drishti-values"
+      ]
+    },
+    {
+      "ref": "elements:drishti-grid-model",
+      "dependsOn": [
+        "elements:drishti-kernel",
+        "elements:drishti-keys",
+        "elements:drishti-values"
+      ]
+    },
+    {
+      "ref": "elements:drishti-grid-server",
+      "dependsOn": [
+        "elements:drishti-data-core",
+        "elements:drishti-grid-model",
+        "elements:drishti-kernel",
+        "elements:drishti-values"
+      ]
+    },
+    {
+      "ref": "elements:drishti-grid-tools",
+      "dependsOn": [
+        "elements:drishti-grid-model",
+        "elements:drishti-kernel",
+        "elements:drishti-kits"
+      ]
+    },
+    {
+      "ref": "elements:drishti-grid-view",
+      "dependsOn": [
+        "elements:drishti-grid-model",
+        "elements:drishti-inputs-code",
+        "elements:drishti-inputs-core",
+        "elements:drishti-inputs-dates",
+        "elements:drishti-inputs-forms",
+        "elements:drishti-kernel",
+        "elements:drishti-values",
+        "elements:drishti-visual"
+      ]
+    },
+    {
+      "ref": "elements:drishti-grid-window",
+      "dependsOn": [
+        "elements:drishti-grid-model",
+        "elements:drishti-kernel",
+        "elements:drishti-values"
+      ]
+    },
+    {
+      "ref": "elements:drishti-grid-words",
+      "dependsOn": [
+        "elements:drishti-kernel"
+      ]
+    },
+    {
+      "ref": "elements:drishti-grid-xlsx",
+      "dependsOn": [
+        "elements:drishti-grid-model",
+        "elements:drishti-kernel",
+        "elements:drishti-values"
+      ]
+    },
+    {
+      "ref": "elements:drishti-icons",
+      "dependsOn": [
+        "elements:drishti-kernel"
+      ]
+    },
+    {
+      "ref": "elements:drishti-inputs-approval",
+      "dependsOn": [
+        "elements:drishti-inputs-code",
+        "elements:drishti-inputs-core",
+        "elements:drishti-inputs-forms",
+        "elements:drishti-kernel",
+        "elements:drishti-keys",
+        "elements:drishti-values"
+      ]
+    },
+    {
+      "ref": "elements:drishti-inputs-code",
+      "dependsOn": [
+        "elements:drishti-inputs-core",
+        "elements:drishti-kernel",
+        "vendor:codemirror-5"
+      ]
+    },
+    {
+      "ref": "elements:drishti-inputs-core",
+      "dependsOn": [
+        "elements:drishti-kernel",
+        "elements:drishti-values"
+      ]
+    },
+    {
+      "ref": "elements:drishti-inputs-dates",
+      "dependsOn": [
+        "elements:drishti-inputs-core",
+        "elements:drishti-kernel",
+        "elements:drishti-values"
+      ]
+    },
+    {
+      "ref": "elements:drishti-inputs-filters",
+      "dependsOn": [
+        "elements:drishti-inputs-core",
+        "elements:drishti-inputs-dates",
+        "elements:drishti-inputs-more",
+        "elements:drishti-kernel",
+        "elements:drishti-values"
+      ]
+    },
+    {
+      "ref": "elements:drishti-inputs-forms",
+      "dependsOn": [
+        "elements:drishti-inputs-code",
+        "elements:drishti-inputs-core",
+        "elements:drishti-inputs-dates",
+        "elements:drishti-kernel",
+        "elements:drishti-values"
+      ]
+    },
+    {
+      "ref": "elements:drishti-inputs-more",
+      "dependsOn": [
+        "elements:drishti-inputs-core",
+        "elements:drishti-kernel",
+        "elements:drishti-values"
+      ]
+    },
+    {
+      "ref": "elements:drishti-inputs-runs",
+      "dependsOn": [
+        "elements:drishti-inputs-core",
+        "elements:drishti-kernel"
+      ]
+    },
+    {
+      "ref": "elements:drishti-kernel",
+      "dependsOn": []
+    },
+    {
+      "ref": "elements:drishti-keys",
+      "dependsOn": [
+        "elements:drishti-kernel"
+      ]
+    },
+    {
+      "ref": "elements:drishti-kits",
+      "dependsOn": []
+    },
+    {
+      "ref": "elements:drishti-linked",
+      "dependsOn": [
+        "elements:drishti-data-core",
+        "elements:drishti-kernel",
+        "elements:drishti-values"
+      ]
+    },
+    {
+      "ref": "elements:drishti-linked-brush",
+      "dependsOn": [
+        "elements:drishti-kernel",
+        "elements:drishti-linked"
+      ]
+    },
+    {
+      "ref": "elements:drishti-linked-chips",
+      "dependsOn": [
+        "elements:drishti-kernel",
+        "elements:drishti-linked"
+      ]
+    },
+    {
+      "ref": "elements:drishti-linked-live",
+      "dependsOn": [
+        "elements:drishti-kernel",
+        "elements:drishti-linked"
+      ]
+    },
+    {
+      "ref": "elements:drishti-locale-hi",
+      "dependsOn": [
+        "elements:drishti-kernel"
+      ]
+    },
+    {
+      "ref": "elements:drishti-maps",
+      "dependsOn": [
+        "elements:drishti-chart-panels",
+        "elements:drishti-kernel",
+        "elements:drishti-visual",
+        "vendor:apache-echarts",
+        "vendor:natural-earth-admin-1",
+        "vendor:natural-earth-country-boundaries-1-110m-scale"
+      ]
+    },
+    {
+      "ref": "elements:drishti-math",
+      "dependsOn": [
+        "elements:drishti-kernel"
+      ]
+    },
+    {
+      "ref": "elements:drishti-math-finance",
+      "dependsOn": [
+        "elements:drishti-math"
+      ]
+    },
+    {
+      "ref": "elements:drishti-modules",
+      "dependsOn": [
+        "elements:drishti-kernel"
+      ]
+    },
+    {
+      "ref": "elements:drishti-resize",
+      "dependsOn": [
+        "elements:drishti-kernel"
+      ]
+    },
+    {
+      "ref": "elements:drishti-sandbox",
+      "dependsOn": [
+        "elements:drishti-kernel"
+      ]
+    },
+    {
+      "ref": "elements:drishti-tables",
+      "dependsOn": [
+        "elements:drishti-inputs-core",
+        "elements:drishti-kernel",
+        "elements:drishti-values"
+      ]
+    },
+    {
+      "ref": "elements:drishti-tree-compare",
+      "dependsOn": [
+        "elements:drishti-kernel",
+        "elements:drishti-tree-core",
+        "elements:drishti-tree-spans",
+        "elements:drishti-values",
+        "elements:drishti-visual"
+      ]
+    },
+    {
+      "ref": "elements:drishti-tree-core",
+      "dependsOn": [
+        "elements:drishti-inputs-core",
+        "elements:drishti-kernel",
+        "elements:drishti-values",
+        "elements:drishti-visual"
+      ]
+    },
+    {
+      "ref": "elements:drishti-tree-decomposition",
+      "dependsOn": [
+        "elements:drishti-kernel",
+        "elements:drishti-values"
+      ]
+    },
+    {
+      "ref": "elements:drishti-tree-grid",
+      "dependsOn": [
+        "elements:drishti-grid-view",
+        "elements:drishti-kernel",
+        "elements:drishti-tree-core",
+        "elements:drishti-values",
+        "elements:drishti-visual"
+      ]
+    },
+    {
+      "ref": "elements:drishti-tree-sequence",
+      "dependsOn": [
+        "elements:drishti-kernel",
+        "elements:drishti-tree-core",
+        "elements:drishti-tree-spans",
+        "elements:drishti-values",
+        "elements:drishti-visual"
+      ]
+    },
+    {
+      "ref": "elements:drishti-tree-spans",
+      "dependsOn": [
+        "elements:drishti-kernel",
+        "elements:drishti-tree-core",
+        "elements:drishti-values",
+        "elements:drishti-visual"
+      ]
+    },
+    {
+      "ref": "elements:drishti-values",
+      "dependsOn": [
+        "elements:drishti-kernel"
+      ]
+    },
+    {
+      "ref": "elements:drishti-views-board",
+      "dependsOn": [
+        "elements:drishti-kernel",
+        "elements:drishti-values",
+        "elements:drishti-views-core",
+        "elements:drishti-visual"
+      ]
+    },
+    {
+      "ref": "elements:drishti-views-core",
+      "dependsOn": [
+        "elements:drishti-kernel",
+        "elements:drishti-values",
+        "elements:drishti-views-spec",
+        "elements:drishti-visual"
+      ]
+    },
+    {
+      "ref": "elements:drishti-views-dense",
+      "dependsOn": [
+        "elements:drishti-kernel",
+        "elements:drishti-views-core"
+      ]
+    },
+    {
+      "ref": "elements:drishti-views-drag",
+      "dependsOn": [
+        "elements:drishti-kernel",
+        "elements:drishti-views-core"
+      ]
+    },
+    {
+      "ref": "elements:drishti-views-kinds",
+      "dependsOn": [
+        "elements:drishti-kernel",
+        "elements:drishti-values",
+        "elements:drishti-views-core"
+      ]
+    },
+    {
+      "ref": "elements:drishti-views-makers",
+      "dependsOn": [
+        "elements:drishti-kernel",
+        "elements:drishti-values",
+        "elements:drishti-views-core",
+        "elements:drishti-views-kinds"
+      ]
+    },
+    {
+      "ref": "elements:drishti-views-overlays",
+      "dependsOn": [
+        "elements:drishti-kernel",
+        "elements:drishti-views-core"
+      ]
+    },
+    {
+      "ref": "elements:drishti-views-pages",
+      "dependsOn": [
+        "elements:drishti-kernel",
+        "elements:drishti-values",
+        "elements:drishti-views-core",
+        "elements:drishti-views-kinds"
+      ]
+    },
+    {
+      "ref": "elements:drishti-views-shell",
+      "dependsOn": [
+        "elements:drishti-kernel",
+        "elements:drishti-views-core"
+      ]
+    },
+    {
+      "ref": "elements:drishti-views-spec",
+      "dependsOn": []
+    },
+    {
+      "ref": "elements:drishti-views-tabletools",
+      "dependsOn": [
+        "elements:drishti-kernel",
+        "elements:drishti-values",
+        "elements:drishti-views-core",
+        "elements:drishti-views-kinds"
+      ]
+    },
+    {
+      "ref": "elements:drishti-views-threads",
+      "dependsOn": [
+        "elements:drishti-kernel",
+        "elements:drishti-values",
+        "elements:drishti-views-core",
+        "elements:drishti-visual"
+      ]
+    },
+    {
+      "ref": "elements:drishti-visual",
+      "dependsOn": [
+        "elements:drishti-kernel",
+        "elements:drishti-values"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+/*
+ * Drishti Elements
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY.
+ *
+ * This file is the proprietary property of Ashutosh Sinha.
+ * Copying, use, modification or distribution of this file, via any medium,
+ * is not permitted except with the express prior written permission of the
+ * copyright holder.
+ *
+ * See the LICENSE file in the root of this repository.
+ */
+/* drishti-views's drag layer, Elements 5.3 (dv-drag-), drawn "in place": the item dimmed at its target while the server answers, a refusal
+   in words on the item. Theme tokens only; every state is said in words as well as drawn (never colour alone); logical sides only. */
+.dv-drag-item { cursor: grab; }
+.dv-dragging, .dv-dragging * { cursor: grabbing; user-select: none; }
+.dv-drag-item:focus-visible { outline: 2px solid var(--d-accent); outline-offset: 1px; }
+.dv-drag-ghost { opacity: .35; }
+.dv-drag-lift { position: fixed; inset-inline-start: 0; inset-block-start: 0; z-index: 2147483000; pointer-events: none; max-inline-size: 20rem;
+  transform: translate(calc(var(--dv-drag-x, 0px) + 12px), calc(var(--dv-drag-y, 0px) + 8px)) rotate(-2deg); padding: var(--d-sp-4) var(--d-sp-8);
+  background: var(--d-surface); color: var(--d-ink); border: 1px solid var(--d-accent); border-radius: var(--d-radius); box-shadow: var(--d-shadow);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dv-drag-pending { opacity: .6; outline: 1px dashed var(--d-accent); outline-offset: -1px; }
+tr.dv-drag-pending > td { background: var(--d-accent-tint); }
+.dv-drag-child { margin-inline-start: var(--d-sp-16); }
+.dv-drag-refused { border-inline-start: 3px solid var(--d-bad); }
+tr.dv-drag-refused { border-inline-start: 0; }
+tr.dv-drag-refused > td:first-child { border-inline-start: 3px solid var(--d-bad); }
+tr.dv-drag-refused > td { background: var(--d-bad-tint); }
+.dv-drag-said { display: block; margin-block-start: var(--d-sp-2); font-size: var(--d-fs-12); color: var(--d-muted); }
+.dv-drag-refused .dv-drag-said { color: var(--d-bad); }
+.dv-drag-dismiss { margin-inline-start: var(--d-sp-8); }
+.dv-drag-line-before { box-shadow: inset 0 3px 0 var(--d-accent); }
+.dv-drag-line-after { box-shadow: inset 0 -3px 0 var(--d-accent); }
+.dv-drag-into { outline: 2px solid var(--d-accent); outline-offset: -2px; background: var(--d-accent-tint); }
+.dv-drag-ok { outline: 2px dashed var(--d-ok); outline-offset: -2px; background: var(--d-ok-tint); }
+.dv-drag-no { outline: 2px dashed var(--d-bad); outline-offset: -2px; background: var(--d-bad-tint); cursor: not-allowed; }
+.dv-drag-zone-words { margin: var(--d-sp-6) 0 0; font-size: var(--d-fs-12); font-weight: 600; }
+.dv-drag-ok .dv-drag-zone-words { color: var(--d-ok); }
+.dv-drag-no .dv-drag-zone-words { color: var(--d-bad); }
+@media (prefers-reduced-motion: reduce) { .dv-drag-lift { transform: translate(calc(var(--dv-drag-x, 0px) + 12px), calc(var(--dv-drag-y, 0px) + 8px)); } }

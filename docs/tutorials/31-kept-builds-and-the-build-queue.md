@@ -50,7 +50,7 @@ About 25 minutes.
 
 ## Step 1 · See the kept folder and the queue
 
-**In the UI.** Admin → Health: the figure **engine-images** shows the kept folder with its cap and its bytes, the one build queue (running, waiting, the limit and what sets it) and one block per engine that keeps images.
+**In the UI.** Admin → Health: under **Disk**, the row **engines (kept images)** shows the kept folder, its size against its cap and its state. The build queue and the engines are not drawn on the page: they are in the `engine-images` figure of `GET /api/v1/admin/health`, below.
 
 **On the command line.**
 
@@ -114,7 +114,7 @@ returns, sealed or failed; after a hard kill the start scan removes the `.part` 
 
 For an engine that keeps images this is what makes a book of 10,000 trades and 17,000 scenarios (1.36 GB of rows) build in a JVM of `-Xmx128m`: it reserves 16 MB plus 1,536 bytes a position instead of the rows times their values.
 
-**In the UI.** While a large build runs, open Admin → Health again: the engine's card shows `scratchBytes`, what the builds running now hold on the disk.
+**In the UI.** The page does not draw what the running builds hold on the disk: read `engine-images.engines.<engine id>.scratchBytes` from `GET /api/v1/admin/health` while a large build runs.
 
 **On the command line.**
 
@@ -153,9 +153,9 @@ drishti:
         - { on: data-version, ask: prewarm }
 ```
 
-**In the UI.** Admin → Health, the figure `engine-images`: `running` 1 while the dates build. **From the command line**, the figure of Step 1. The dates of the lake's own tables are kept ready by the hot memory instead: `python3 tools/drishti.py hot load --target <table> --date YYYY-MM-DD` and [OPERATIONS_GUIDE.md section 7.7](../guides/OPERATIONS_GUIDE.md#77-hot-memory-resident-mapped-and-cold-dates); a kept image is the engine's, the hot memory is the table's.
+**In the UI.** Admin → Health does not draw the build queue. **From the command line**, the figure of Step 1: `engine-images.builds.running` is 1 while the dates build. The dates of the lake's own tables are kept ready by the hot memory instead: `python3 tools/drishti.py hot load --target <table> --date YYYY-MM-DD` and [OPERATIONS_GUIDE.md section 7.7](../guides/OPERATIONS_GUIDE.md#77-hot-memory-resident-mapped-and-cold-dates); a kept image is the engine's, the hot memory is the table's.
 
-**You should see**, after a restart, the three newest dates built one after another through the queue of Step 3 (`running` 1 in Health) and then opened at once by people: no `ENG-5025` for those dates. The images of dates older than `limits.disk-dates` leave first, and the engines folder never passes `kept-max-gb`.
+**You should see**, after a restart, the three newest dates built one after another through the queue of Step 3 (`engine-images.builds.running` 1) and then opened at once by people: no `ENG-5025` for those dates. The images of dates older than `limits.disk-dates` leave first, and the engines folder never passes `kept-max-gb`.
 
 ## Next steps
 
@@ -170,7 +170,7 @@ drishti:
 |---|---|---|
 | `ENG-5025` *waiting for a build slot* | the image is queued behind other builds | ask again in a few seconds; raise `builds.max` only after checking the memory fit |
 | `ENG-5003` *the kept images' disk cannot hold this build* | the disk is too full for the rows of the book being built | free space, purge dates in Admin → Caches, or lower the disk guard's keys |
-| Health DEGRADED with `builds.force` named | the forced count is above an engine's memory fit | set `builds.force` back to 0, or lower it |
+| Health DEGRADED, `engine-images.degraded` naming `builds.force` | the forced count is above an engine's memory fit | set `builds.force` back to 0, or lower it |
 | `.part` files left in the kept folder | the server was killed during a build | nothing: the start scan removes them by their age |
 | `ENG-3003` naming `recent-<n>` | the snapshot word is malformed | write `recent-` and a whole number |
 | the kept folder is large | images are kept up to the caps | lower `kept-max-gb`, the engine's `limits.disk-gb` or `disk-dates`; or delete the folder while the server is stopped |

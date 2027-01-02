@@ -43,7 +43,7 @@ About 25 minutes.
 
 ## What you will learn
 
-- the two frame engines, the setting `compute.frames.engine` (`auto`, `java`, `polars`) and what *serving* and *degraded* mean in Health;
+- the two frame engines, the setting `compute.frames.engine` (`auto`, `java`, `polars`) and what *serving* and *degraded* mean in the health answer;
 - what a plan is, and how to write one for a group-by;
 - how a table step runs over the Data Protocol as the caller: masks, row rules, limits and refusals;
 - what the audit line `frame-run` says, and that it never holds a value;
@@ -51,7 +51,9 @@ About 25 minutes.
 
 ## Step 1 · See which engine serves
 
-**In the UI.** Admin → Health: the figure **frames** names the setting, the engine serving, the Polars version and what Polars cannot run. Admin → Compute lists the pool `frames` among the pools.
+**In the UI.** Admin → Compute lists the pool `frames` among the pools. Admin → Health does not draw the `frames` figure (its *frames sent* count is of live-channel messages, not of these frames): the setting (`engine`), the engine serving (`serving`), the Polars version (`polars`) and what Polars cannot run (`unsupported`) are in `GET /api/v1/admin/health`, below.
+
+![The compute pools: frames, served by the Polars frame engine](img/frame-engines/02-frames-pool.jpg)
 
 **On the command line.**
 

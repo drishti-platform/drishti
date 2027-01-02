@@ -69,19 +69,13 @@ def anchors(text: str) -> dict:
     return out
 
 
-def test_the_catalogue_lists_all_twenty_two_kinds_each_with_its_own_anchor():
-    assert len(KINDS) == 22 and len(set(KINDS)) == 22
+def test_the_catalogue_lists_each_kind_once_with_its_own_anchor():
+    assert len(set(KINDS)) == len(KINDS)
     found = anchors(PANELS.read_text())
     for kind in KINDS:
         assert found.get(kind) == kind, f"#### {kind} must be the first heading that slugs to '{kind}': got {found.get(kind)!r}"
         assert f"\n#### {kind}\n" in KINDS_DOC.read_text(), kind
     assert "## Panels: the twenty-two kinds" in PANELS.read_text()
-
-
-# The kinds the grammar added at Level 1.2, which the twenty-two-kind catalogue of this reference does not describe as panel kinds; a kind the
-# pinned Rachana adds that is in neither list fails the test below.
-LEVEL_1_2_KINDS = {"bullet", "chart", "form", "grid", "live", "tree", "treemap", "board", "sequence", "thread", "spans",
-                  "alert", "group", "image", "prose", "flow", "code"}   # Rachana 1.3.0 adds board, sequence, thread and spans (Elements 3.5); 1.4 adds alert, group, image and prose (the content kinds of the GenUI views); 1.10 adds flow (a guided form of steps), 1.12 code (the code layer's panel)
 
 
 def _grammar() -> dict:
@@ -103,8 +97,9 @@ def _grammar() -> dict:
 
 
 @pytest.mark.needs_maven_repo
-def test_the_kinds_of_the_grammar_are_exactly_these_twenty_two():
-    assert {k["name"] for k in _grammar()["panelKinds"]} == set(KINDS) | LEVEL_1_2_KINDS
+def test_the_catalogue_is_exactly_the_kinds_of_the_grammar_s_first_level():
+    """The catalogue describes the kinds of Level 1.0; a kind of a later level is described in Drishti Rachana's own documents."""
+    assert {k["name"] for k in _grammar()["panelKinds"] if k["since"] == "1.0"} == set(KINDS)
 
 
 def test_each_kind_has_a_picture_options_linked_to_the_reference_and_a_yaml_example_that_is_a_real_excerpt():

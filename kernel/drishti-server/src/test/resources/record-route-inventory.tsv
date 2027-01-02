@@ -118,7 +118,6 @@ GET /api/v1/admin/dataload	admin	refused to everyone who is not an administrator
 GET /api/v1/admin/dataload/choices	admin	refused to everyone who is not an administrator; no row rule limits an administrator
 GET /api/v1/admin/dataload/item/{id}	admin	refused to everyone who is not an administrator; no row rule limits an administrator
 GET /api/v1/admin/dataload/report	admin	refused to everyone who is not an administrator; no row rule limits an administrator
-GET /api/v1/admin/desktop	admin	refused to everyone who is not an administrator; no row rule limits an administrator
 GET /api/v1/admin/distributions	admin	refused to everyone who is not an administrator; no row rule limits an administrator
 GET /api/v1/admin/edits	admin	refused to everyone who is not an administrator; no row rule limits an administrator
 GET /api/v1/admin/edits/overlays	admin	refused to everyone who is not an administrator; no row rule limits an administrator
@@ -225,7 +224,6 @@ GET /api/v1/compute/requests/{id}/stream	own	state, progress and times of the pe
 GET /api/v1/compute/sandboxes	own	the person's own sandboxes and requests; asking is the way "a computed answer"
 GET /api/v1/console/bootstrap	none	settings and files of the console
 GET /api/v1/data	none	which datasets a person may open and how many dates each has
-GET /api/v1/desktop/policy	none	the sources and columns this person could be granted now and the caps: names and types, never a row
 GET /api/v1/directory	none	names of people
 GET /api/v1/distribution/status	own	the person's own subscriptions as they wrote them; what they deliver is asked by the subscription ways
 GET /api/v1/drafts/{draft}	test	DraftsTest.aDraftIsNotGivenBackToAPersonWhoNowSeesOnlySomeOfTheKindsRecords: a kept draft carries the record's values as they were
@@ -544,8 +542,6 @@ POST /api/v1/compute/peer/cancel/{id}	nodes	answers the cluster's signed calls a
 POST /api/v1/compute/peer/run	nodes	answers the cluster's signed calls and administrators only
 POST /api/v1/compute/sandboxes	own	the person's own sandboxes and requests; asking is the way "a computed answer"
 POST /api/v1/compute/sandboxes/{id}/copy	own	the person's own sandboxes and requests; asking is the way "a computed answer"
-POST /api/v1/desktop/estimates	test	DesktopGrantsTest.anEstimateWritesNoViewLineAndReadsNoRows: counts only, no row, no view line
-POST /api/v1/desktop/grants	test	DesktopGrantsTest.theBuiltInKindSourceAppliesThePersonsRowRule: the stream is read as the person; a module source is refused to a person with a row rule on its kind (DesktopGrantsTest.aModuleSourceIsRefusedToAPersonWithARowRuleOnItsKind)
 POST /api/v1/embed/sign-in-window	none	embedding applications and their tokens
 POST /api/v1/embed/token	none	embedding applications and their tokens
 POST /api/v1/engines/{id}/output	test	PrincipalAccessModuleRowsTest.theRolesRuleAndTheModulesBothMustPass: an engine reads each kind with the person's row rule

@@ -27,10 +27,6 @@ ANSWER = {"service": {"enabled": True, "running": True, "port": 18815, "tls": Tr
                     "node": "drishti-main"}],
           "recent": [], "limits": {"default": {"rows": 50000000, "bytes": 8 << 30, "seconds": 600, "memory": 512 << 20}, "roles": {}}, "tokens": []}
 
-DESKTOP = {"enabled": True, "kinds": ["var-scenario-pnl"], "caps": {}, "inFlight": 0,
-           "grants": [{"at": "2026-12-29T23:00:00Z", "user": "alice", "grant": "ab" * 16, "source": "var.scenario-pnl", "kinds": ["var-scenario-pnl"],
-                       "rows": 64000, "bytes": 256 << 20, "date": "2026-12-29"}]}
-
 
 def _fake(backend, monkeypatch, calls):
     async def admin(method, path, ident, body=None, timeout=None, headers=None, **params):
@@ -39,8 +35,6 @@ def _fake(backend, monkeypatch, calls):
             return {}
         if path == "/data-out":
             return ANSWER
-        if path == "/desktop":
-            return DESKTOP
         if path.endswith("/f1/stop"):
             return {"stopped": "f1", "node": "drishti-main"}
         raise BackendError(404, "DRS-1001", "no live Flight read on this node")
@@ -55,20 +49,6 @@ def test_the_page_opens_in_the_view_asked_with_the_answer(client, backend, monke
     assert "drishti-main" in page.text and "10.20.4.11" in page.text                                  # the answer, in the page's JSON
     assert 'data-dout-view="map"' in client.get("/admin/data-out?view=map").text
     assert ("GET", "/data-out") in calls
-
-
-def test_the_page_lists_desktop_grants_from_the_server_and_none_when_it_has_none(client, backend, monkeypatch):
-    calls = []
-    _fake(backend, monkeypatch, calls)
-    page = client.get("/admin/data-out").text
-    assert "data-dout-desktop" in page and "var.scenario-pnl" in page and "64,000" in page and "256.0" in page and ("GET", "/desktop") in calls
-    async def no_desktop(method, path, ident, body=None, timeout=None, headers=None, **params):
-        if path == "/desktop":
-            raise BackendError(404, "DRS-404", "not found")
-        return ANSWER if path == "/data-out" else {}
-    monkeypatch.setattr(backend, "admin", no_desktop, raising=False)
-    page = client.get("/admin/data-out")
-    assert page.status_code == 200 and "data-dout-desktop" not in page.text
 
 
 def test_the_api_and_stop_pass_through_and_a_refusal_keeps_its_code(client, backend, monkeypatch):

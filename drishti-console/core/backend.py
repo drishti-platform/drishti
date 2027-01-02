@@ -86,10 +86,6 @@ def joining_problem(status: int, text: str) -> bool:
 SUTRA_NAME = re.compile(r"[A-Za-z0-9._-]+")      # the Sutra name grammar (the server's): one URL path segment
 
 
-#: the surface header of the desktop routes (the server's drishti-cap-desktop answers only the console's own page)
-DESKTOP_SURFACE = {"X-Drishti-Surface": "console"}
-
-
 class Suggestions(list):
     """The type-ahead's list, with what it is missing: ``failed`` is ``[{source, reason}]``."""
 
@@ -449,12 +445,6 @@ class BackendClient:
         """What the person may see (docs/architecture/KERNEL_AND_MODULES.md section 19.2): the modules loaded and not (with why), the lenses open to
         them and the functions they may not use (``GET /api/v1/modules``, as the person; core/modules.py reads it)."""
         return await self._send("GET", "/modules", ident, timeout=10.0)
-
-    async def desktop_policy(self, ident) -> dict:
-        """The desktop analytics policy for the person (``GET /api/v1/desktop/policy``, the server's capability drishti-cap-desktop): enabled,
-        caps and the sources and columns they could be granted now. 404 while the server's switch is off (core/browser_analytics.py). The
-        desktop routes answer only the console's own page: the call names its surface (``X-Drishti-Surface: console``)."""
-        return await self._send("GET", "/desktop/policy", ident, timeout=10.0, headers=DESKTOP_SURFACE)
 
     async def explain_number(self, method: str, path: str, ident, body=None, **params) -> Any:
         """One Explain for every number (/api/v1/explain, docs/architecture/THIN_CONSOLE_DESIGN.md section 8.3), as the user. ``path`` starts after

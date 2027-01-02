@@ -68,8 +68,6 @@ public final class ViewAudit implements AutoCloseable {
     public static final String ROWS = "drishti.view-audit.rows";
     /** The longest query text kept in a line. */
     static final int QUERY_CHARS = 300;
-    /** The most characters of a desktop grant's scope (the person's own ask) in its line. */
-    static final int SCOPE_CHARS = 100;
     /** Lines waiting for the writer before a read writes its own line inline. */
     static final int QUEUE = 10_000;
     /** The most lines handed to the audit trail at once (what it writes as one group). */
@@ -170,67 +168,6 @@ public final class ViewAudit implements AutoCloseable {
             write(List.of(line));                                           // full: this read waits for the store, so the queue never grows past its size
         }
         return true;
-    }
-
-    /** The surface of a desktop grant's lines (browser analytics). */
-    public static final String DESKTOP = "desktop";
-
-    /**
-     * The lines of one desktop grant (browser analytics), whatever the kinds' contracts say about {@code audit:}: one {@code data.view} line
-     * per stored kind read, surface {@code desktop}, with the exact rows and the bytes sent, written <em>now</em> and in one write, before the
-     * first byte of the grant leaves. Never a value. No site setting turns them off.
-     *
-     * @param who     the person
-     * @param kinds   every stored kind the grant read
-     * @param query   {@code grant=<id> source=<id> scope=<…>} (the columns are added by {@link #desktopQuery})
-     * @param rows    the rows sent
-     * @param bytes   the bytes sent
-     * @param date    the business date, or null for the current one
-     * @throws IllegalStateException when there is no audit store or it refused the lines: the grant must then be refused
-     */
-    public void desktopViewed(Principal who, List<String> kinds, String query, long rows, long bytes, String date) {
-        if (audit == null) {
-            throw new IllegalStateException("no audit trail on this server");
-        }
-        String actor = who == null ? "anonymous" : who.user();
-        Instant at = Instant.now();
-        List<AuditLog.Event> lines = new ArrayList<>();
-        for (String kind : kinds) {
-            String detail = detail(new View(DESKTOP, kind, null, query, rows, date, "console"));
-            int d = detail.lastIndexOf("; date=");                       // the line's new field, after rows: bytes=N
-            lines.add(new AuditLog.Event(at, actor, ACTION, kind, detail.substring(0, d) + "; bytes=" + bytes + detail.substring(d)));
-        }
-        try {
-            audit.recordAllOrThrow(lines);
-        } catch (RuntimeException e) {
-            throw new IllegalStateException("the audit trail refused the lines: " + e.getMessage(), e);
-        }
-    }
-
-    /**
-     * A desktop line's query: {@code grant=<id> source=<id> scope=<scope> columns=a,b,c}, within {@link #QUERY_CHARS}: when it is longer the
-     * columns go first, their count kept ({@code columns=12: a,b,…}).
-     */
-    public static String desktopQuery(String grant, String source, String scope, List<String> columns) {
-        // the scope is the person's own words: cut so the columns always keep their room, no ';' so it can never pose as a field of the line,
-        // and no line breaks of any kind (NEL, LS, PS too) so the line stays one
-        String said = scope == null || scope.isBlank() ? "all" : oneLine(scope.replaceAll("[\\u0085\\u2028\\u2029]+", " "), SCOPE_CHARS).replace(';', ',');
-        String head = "grant=" + grant + " source=" + source + " scope=" + said;
-        String all = head + " columns=" + String.join(",", columns);
-        if (all.length() <= QUERY_CHARS) {
-            return all;
-        }
-        StringBuilder b = new StringBuilder(head).append(" columns=").append(columns.size()).append(':');
-        String sep = " ";
-        for (String c : columns) {
-            if (b.length() + sep.length() + c.length() + 1 > QUERY_CHARS) {
-                b.append(sep).append('…');
-                break;
-            }
-            b.append(sep).append(c);
-            sep = ",";
-        }
-        return b.length() <= QUERY_CHARS ? b.toString() : head.substring(0, Math.min(head.length(), QUERY_CHARS - 12)) + "… columns=" + columns.size();
     }
 
     private void drainSoon() {

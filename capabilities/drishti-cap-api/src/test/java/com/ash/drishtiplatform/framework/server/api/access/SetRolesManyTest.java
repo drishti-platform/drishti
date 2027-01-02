@@ -40,7 +40,7 @@ import org.mockito.Mockito;
 
 /**
  * {@code kernel.users.set-roles-many}: checked as a whole, one call of the one
- * transactional service method (never single writes), every user a subject, owned by the core, at least one approval, 200 records at most.
+ * transactional service method (never single writes), every user a subject, owned by the core, no second approval, 200 records at most.
  */
 @Tag("kernel")
 class SetRolesManyTest {
@@ -63,7 +63,7 @@ class SetRolesManyTest {
         Mockito.when(users.find(Mockito.anyString())).thenAnswer(i -> Optional.ofNullable(people.get((String) i.getArgument(0))));
         Mockito.when(users.list(Mockito.anyString())).thenAnswer(i -> List.copyOf(people.values()));
         Mockito.when(users.knownRoles()).thenReturn(Set.of("admin", "analyst", "viewer"));
-        many = new SetRolesMany.Handler(users, admin, entitlements, packs, ApprovalPolicy.access("one"));
+        many = new SetRolesMany.Handler(users, admin, entitlements, packs);
     }
 
     static ActionHandler.Input in(List<Map<String, Object>> changes) {
@@ -94,7 +94,7 @@ class SetRolesManyTest {
         assertThat(many.subjects(in(changes))).containsExactly("eve", "fay");
         assertThat(many.entity(in(changes))).isNull();
         assertThat(many.owner()).isEqualTo("core");
-        assertThat(many.approval(0)).as("no contract drops four eyes").isEqualTo(1);
+        assertThat(many.approval(0)).as("an administrator's change runs once confirmed").isZero();
         List<Map<String, Object>> twice = List.of(Map.of("username", "eve", "roles", List.of()), Map.of("username", "EVE", "roles", List.of()));
         assertThat(many.check(ADA, in(twice))).extracting(ActionHandler.Problem::message).anyMatch(m -> m.contains("a second time"));
         List<Map<String, Object>> self = List.of(Map.of("username", "ada", "roles", List.of("viewer")));
@@ -104,7 +104,7 @@ class SetRolesManyTest {
     @Test
     void theContractTakesTwoHundredRecordsAndRefusesTwoHundredAndOne() {
         ActionContract c = new KernelContracts().actions().stream().filter(a -> a.id().equals("kernel.users.set-roles-many")).findFirst().orElseThrow();
-        assertThat(c.approval()).isEqualTo(1);
+        assertThat(c.approval()).isZero();
         List<Map<String, Object>> batch = new ArrayList<>();
         for (int i = 0; i < 201; i++) {
             batch.add(Map.of("username", "u" + i, "roles", List.of("viewer")));

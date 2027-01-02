@@ -13,7 +13,7 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-package com.ash.drishtiplatform.framework.server.desktop;
+package com.ash.drishtiplatform.framework.server.data;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -27,8 +27,8 @@ import org.junit.jupiter.api.Test;
 
 /**
  * One Arrow stream writer on the server: every Arrow IPC stream of the compute layer, the capabilities and the kernel is written by
- * {@code ArrowStreams.run} (compute): the table answers' {@code ArrowIpcWriter} (its heap {@code Stream} and a desktop grant's
- * {@code Batches}) and the compute exchange's {@code ArrowIpc} are front ends on it.
+ * {@code ArrowStreams.run} (compute): the table answers' {@code ArrowIpcWriter} and the compute exchange's {@code ArrowIpc} are front
+ * ends on it.
  */
 @Tag("kernel")
 class OneArrowStreamWriterGuardTest {

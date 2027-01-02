@@ -78,6 +78,9 @@ Release date: 2027-01-02. Tag: `v2.9.11.i_16`.
 - A GenUI check message can name an installed module that the caller is not entitled to. This is fixed in the next release.
 - A signed-in person can see the names of kinds, fragments, layouts and designs of modules they are not entitled to, and read the text of those modules' Rachana fragments. No data rows are shown. Do not keep confidential text in fragments of a restricted module until the fix in the next release.
 - In the climate and emissions, public finance, supply chain and workforce modules, a term link on the Knowledge page may open the page at the top instead of at the term.
+- Tutorials 30, 31, 32 and 34 have fewer pictures than the other tutorials; the pictures follow in the first patch.
+- The PostgreSQL and Aerospike Lake stores were not re-proven in this release.
+- A whole lake on plain files cannot be configured; a lake is Delta, Iceberg, PostgreSQL or Aerospike.
 
 ## Upgrade steps from i15
 

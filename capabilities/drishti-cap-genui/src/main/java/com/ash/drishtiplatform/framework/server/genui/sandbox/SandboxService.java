@@ -670,7 +670,7 @@ public final class SandboxService implements GenUiLayers.SandboxHealth {
      * harness mode is on (the frame service refuses it otherwise), and harness mode is refused on a production site.
      */
     public Map<String, Object> publishUnchecked(Principal who, String script, JsonNode codePanel) {
-        if (!settings.harness()) {
+        if (!settings.harness() || settings.production() || stop() != null) {      // never on a production site, never while the sandbox is down
             throw new GenUiException(404, "DRS-404", "not found");
         }
         return store(who, script, codePanel, true);

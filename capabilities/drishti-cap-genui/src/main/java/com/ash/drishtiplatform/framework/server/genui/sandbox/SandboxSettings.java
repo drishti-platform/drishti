@@ -31,7 +31,7 @@ import java.util.Map;
  * @param tokenTtl        seconds a frame token lives (10–300)
  * @param confirmTtl      seconds a confirmation lives (15–300)
  * @param harness         harness mode (test builds only)
- * @param production      the site is marked production ({@code drishti.site.production})
+ * @param production      the site is production ({@code drishti.profile} production or prod, or the Spring profile prod or production)
  * @param browsers        the supported browsers, family → lowest major
  * @param panelsPerPage   code panels a page may hold (1–3)
  * @param bundleMaxBytes  the largest bundle (4 096–262 144)

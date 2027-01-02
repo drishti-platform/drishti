@@ -1010,6 +1010,48 @@ class GenUiSandboxBridgeTest {
         checkOk.set(true);
     }
 
+    /** The settings exactly as the configuration builds them from a site's environment. */
+    static SandboxSettings configured(org.springframework.core.env.Environment env) {
+        return new com.ash.drishtiplatform.framework.server.genui.sandbox.SandboxConfiguration().sandboxSettings(List.of("sutra", "code"), SANDBOX, CONSOLE, 60, 60,
+                true, env, "chromium>=156", 3, 262_144, 5000, 3000, 480, 120, 6);
+    }
+
+    @Test
+    void harnessModeOnAProdSiteAnswersNoHarnessFieldNoAuditScriptAndNoUncheckedStore() {
+        org.springframework.mock.env.MockEnvironment alias = new org.springframework.mock.env.MockEnvironment().withProperty("drishti.profile", "prod");
+        org.springframework.mock.env.MockEnvironment spring = new org.springframework.mock.env.MockEnvironment();
+        spring.setActiveProfiles("production");
+        org.springframework.mock.env.MockEnvironment springProd = new org.springframework.mock.env.MockEnvironment();
+        springProd.setActiveProfiles("prod");
+        assertThat(configured(new org.springframework.mock.env.MockEnvironment()).production()).as("development").isFalse();
+        Map<String, byte[]> files = elementsFilesWithAudit();
+        String hostile = "drishti.render(drishti.h('span', {}, 'unchecked'));\n";
+        for (org.springframework.mock.env.MockEnvironment env : List.of(alias, spring, springProd)) {
+            SandboxSettings s = configured(env);
+            assertThat(s.production()).as("production for " + env).isTrue();
+            assertThat(s.problems()).contains("harness mode is on and the site is marked production");
+            SandboxService prod = service(s, files::get);
+            Map<String, Object>[] answer = new Map[1];
+            assertThat(code(() -> answer[0] = prod.mount(RIA, names(), CONSOLE))).as("the code layer answers no mount").isNotEqualTo("ok");
+            assertThat(answer[0]).as("no mount answer, so no harness field").isNull();
+            SandboxService.FrameAnswer f = prod.frame(token(mount(RIA)), good());
+            assertThat(f.status() + " " + f.body()).startsWith("503").contains("FRAME-503");
+            assertThat(f.body()).doesNotContain(AUDIT_JS).doesNotContain("__drishtiAudit");
+            assertThat(String.valueOf(f.headers().get("Content-Security-Policy"))).doesNotContain(b64sha(AUDIT_JS));
+            assertThatThrownBy(() -> prod.publishUnchecked(ANA, hostile, declaration(bundleName(hostile)))).as("no unchecked store on production")
+                    .isInstanceOf(GenUiException.class).satisfies(e -> assertThat(((GenUiException) e).status()).isEqualTo(404));
+        }
+    }
+
+    @Test
+    void theUncheckedStoreIsRefusedWhileTheSandboxIsDown() {
+        String hostile = "drishti.render(drishti.h('span', {}, 'unchecked'));\n";
+        SandboxService broken = service(harnessSettings(false), elementsFiles()::get);   // a release without the audit file: broken files
+        assertThat(broken.healthWords()).isNotEqualTo("ok (harness mode: test builds only)");
+        assertThatThrownBy(() -> broken.publishUnchecked(ANA, hostile, declaration(bundleName(hostile)))).isInstanceOf(GenUiException.class)
+                .satisfies(e -> assertThat(((GenUiException) e).status()).isEqualTo(404));
+    }
+
     @Test
     void theHarnessRouteExistsOnlyWithTheSwitchOn() {
         org.springframework.boot.test.context.runner.ApplicationContextRunner runner = new org.springframework.boot.test.context.runner.ApplicationContextRunner()

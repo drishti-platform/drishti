@@ -154,6 +154,9 @@ public final class ProductionProfile {
         if (bool(env, "drishti.modules.dev", false)) {
             out.add("drishti.modules.dev is on: unverified module folders would load. Fix: remove DRISHTI_MODULES_DEV");
         }
+        if (bool(env, "drishti.genui.sandbox.harness", false)) {
+            out.add("drishti.genui.sandbox.harness is on: code apps could be stored unchecked and frames would carry the test audit script. Fix: remove DRISHTI_GENUI_SANDBOX_HARNESS (the containment suite only)");
+        }
         if (bool(env, "drishti.rachana.studio-save", false)) {
             out.add("drishti.rachana.studio-save is on: Sutra Studio would write files on the server. Fix: remove DRISHTI_STUDIO_SAVE (Sutras go live by propose and approve)");
         }

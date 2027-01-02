@@ -20,6 +20,7 @@ import com.ash.drishtiplatform.framework.engine.ViewerContext;
 import com.ash.drishtiplatform.framework.server.genui.GenUiActions;
 import com.ash.drishtiplatform.framework.server.genui.GenUiApps;
 import com.ash.drishtiplatform.framework.server.genui.GenUiData;
+import com.ash.drishtiplatform.framework.server.profile.ProductionProfile;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
 import com.ash.drishtiplatform.framework.server.security.SecurityProperties;
 import com.ash.drishtiplatform.framework.server.tables.TablesService;
@@ -34,6 +35,7 @@ import org.springframework.boot.actuate.health.HealthIndicator;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
 
 /**
  * The code sandbox's beans (L3 contract 1.0), present while {@code drishti.genui.enabled} is true. The service answers the code layer's
@@ -45,15 +47,15 @@ import org.springframework.context.annotation.Configuration;
 public class SandboxConfiguration {
 
     @Bean
-    SandboxSettings sandboxSettings(@Value("${drishti.genui.layers:sutra}") List<String> layers, @Value("${drishti.genui.sandbox.origin:}") String origin,
+    public SandboxSettings sandboxSettings(@Value("${drishti.genui.layers:sutra}") List<String> layers, @Value("${drishti.genui.sandbox.origin:}") String origin,
             @Value("${drishti.genui.sandbox.console.origin:}") String consoleOrigin, @Value("${drishti.genui.sandbox.token.ttl:60}") int tokenTtl,
             @Value("${drishti.genui.sandbox.confirm.ttl:60}") int confirmTtl, @Value("${drishti.genui.sandbox.harness:false}") boolean harness,
-            @Value("${drishti.profile:}") String profile, @Value("${drishti.genui.code.browsers:chromium>=156,firefox>=157}") String browsers,
+            Environment env, @Value("${drishti.genui.code.browsers:chromium>=156,firefox>=157}") String browsers,
             @Value("${drishti.genui.code.panels-per-page:3}") int panels, @Value("${drishti.genui.code.bundle.max-bytes:262144}") int bundleMax,
             @Value("${drishti.genui.code.limit.nodes:5000}") int nodes, @Value("${drishti.genui.code.limit.start-ms:3000}") int startMs,
             @Value("${drishti.genui.code.limit.height-max:480}") int heightMax, @Value("${drishti.genui.code.bridge.reads-per-minute:120}") int reads,
             @Value("${drishti.genui.code.bridge.requests-per-minute:6}") int requests) {
-        return SandboxSettings.of(layers, origin, consoleOrigin, tokenTtl, confirmTtl, harness, "production".equalsIgnoreCase(profile == null ? "" : profile.strip()), browsers,
+        return SandboxSettings.of(layers, origin, consoleOrigin, tokenTtl, confirmTtl, harness, ProductionProfile.production(env), browsers,
                 panels, bundleMax, nodes, startMs, heightMax, reads, requests);
     }
 

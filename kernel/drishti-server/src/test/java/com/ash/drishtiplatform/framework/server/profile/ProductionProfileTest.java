@@ -185,6 +185,22 @@ class ProductionProfileTest {
         assertTrue(ProductionProfile.refusals(e).size() >= 5);
     }
 
+    /** The containment harness switch is refused under every spelling of production: prod, production, and the Spring profiles. */
+    @Test
+    void theHarnessSwitchIsRefusedUnderEverySpellingOfProduction() {
+        for (String name : new String[] {"prod", "PROD", "production"}) {
+            StandardEnvironment e = env(Map.of("drishti.profile", name, "drishti.genui.sandbox.harness", "true"));
+            assertTrue(ProductionProfile.refusals(e).stream().anyMatch(l -> l.startsWith("drishti.genui.sandbox.harness")), name);
+        }
+        for (String spring : new String[] {"prod", "production"}) {
+            StandardEnvironment e = env(Map.of("drishti.genui.sandbox.harness", "true"));
+            e.setActiveProfiles(spring);
+            assertTrue(ProductionProfile.production(e), spring);
+            assertTrue(ProductionProfile.refusals(e).stream().anyMatch(l -> l.startsWith("drishti.genui.sandbox.harness")), spring);
+        }
+        assertTrue(ProductionProfile.refusals(env(Map.of("drishti.genui.sandbox.harness", "true"))).isEmpty());   // development: allowed
+    }
+
     /** Pre-gate B2: a name outside the one list (config/profiles/profile-names.json) refuses the start, never an open server. */
     @Test
     void anUnknownProfileNameRefusesTheStart() {
@@ -253,6 +269,7 @@ class ProductionProfileTest {
     void developmentSwitchesAreRefused() {
         assertOne(refusals(m -> m.put("drishti.modules.dev", "true")), "drishti.modules.dev");
         assertOne(refusals(m -> m.put("drishti.rachana.studio-save", "true")), "drishti.rachana.studio-save");
+        assertOne(refusals(m -> m.put("drishti.genui.sandbox.harness", "true")), "drishti.genui.sandbox.harness");
         assertOne(refusals(m -> m.put("springdoc.api-docs.enabled", "true")), "springdoc.api-docs.enabled");
     }
 

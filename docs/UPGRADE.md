@@ -13,8 +13,8 @@ a production server (release folders side by side, the switch and the switch bac
 ## Before you start
 
 - Read the [release notes](../RELEASE_NOTES.md) and the [known limitations](KNOWN_LIMITATIONS.md).
-- **Replace everything together:** the server jar, the engines, the console, every module package, and each application (Banking, Rūpaka,
-  Genomics). A module package built for s16 is not used with this server.
+- **Replace everything together:** the server jar, the engines, the console, every module package, and each application you installed.
+  A module package built for s16 is not used with this server.
 - **Your own secrets.** Under the production profile the server refuses a token or session secret that is published in Drishti's repositories
   (the development and test values). Set `DRISHTI_TOKEN_SECRET` and `DRISHTI_SESSION_SECRET` to values of your own, at least 32 bytes.
 - **Access is applied in more places.** A person now sees, in Studio, in generated screens and in pivot sources, only what their modules

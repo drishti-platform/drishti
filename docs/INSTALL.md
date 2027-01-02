@@ -47,4 +47,4 @@ step; the platform's `START_HERE` page for your operating system has the same st
    the development one removed. A production Linux server is described in the
    [operations guide](guides/OPERATIONS_GUIDE.md#production-deployment-linux).
 
-Applications (Banking, Rūpaka, Genomics) are installed on top, each by the guide in its own repository.
+Applications are installed on top, each by the guide in its own repository.

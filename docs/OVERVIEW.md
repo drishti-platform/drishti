@@ -29,14 +29,11 @@ Drishti 2027.1.0 is released with **limited availability**: for internal and par
 A **product** module is supported. A **sample** module shows how a field is built on Drishti: it runs on sample or public data, and comes
 with no support promise. Do not rely on a figure from a sample module for a decision or a report.
 
-| Product module | Where it comes from |
-|---|---|
-| `reference_data`, `market_data`, `external_data`, `news_and_events` | the framework |
-| `banking`, `trading_systems` | Drishti Banking |
-| `rupaka` (business intelligence) | Drishti Rūpaka |
+The product modules are the four the framework ships (`reference_data`, `market_data`, `external_data`, `news_and_events`), `rupaka`
+for business intelligence, and the two of the first domain application. The platform's
+[compatibility page](https://github.com/drishti-platform/drishti-platform/blob/main/COMPATIBILITY.md#product-and-sample-modules) names them all.
 
-Every other module is a sample: all of the Drishti Modules catalogue (including the SA-CCR, SA-CVA and large-exposures engines) and
-Drishti Genomics.
+Every other module is a sample, the whole of the Drishti Modules catalogue among them.
 
 ## Where to go next
 

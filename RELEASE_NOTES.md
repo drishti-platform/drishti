@@ -106,12 +106,12 @@ Release date: 2027-01-01. Tag: `v2.9.11.i_15`.
 ## What changes for operators
 
 - **Check your tables (a deliberate change).** A person a row rule limits now sees no rows of a table over that kind that has no rules of its own. Give the table rules, or `rows: open` if it is public reference data. Banking's tables without rules stay open to everyone else, as before.
-- **The server no longer fetches news or quotes.** The `news` and `yfinance` connectors are gone, and `DRISHTI_NEWS_ENABLED` and `DRISHTI_YFINANCE_ENABLED` with them. Load headlines and quotes with `feed run`. `news-feed-store` is on by default and reads the lake only.
+- **The server no longer fetches news or quotes.** The `news`, `yfinance` and `us-equities-prices` connectors are gone, and `DRISHTI_NEWS_ENABLED` and `DRISHTI_YFINANCE_ENABLED` with them. Load headlines and quotes with `feed run`. `news-feed-store` is on by default and reads the lake only.
 - **New reserved command words:** `HEALTH`, `LOADS`, `FEEDS`, `ALERTS`, `APPROVALS` and `MODULES`. A site pack that uses one as its own mnemonic stops loading: rename it first.
 - **Readiness** waits for connectors that are starting, and a connector that stays down no longer makes the server unready. `doctor --acceptance --wait` waits for a ready server.
 - **`drishti.py doors`** opens every door of every installed module.
 - **Archive limits** apply to every loader input (total size, entries, size and ratio per entry, line length).
-- The VaR access default is unchanged: `all`.
+- VaR access works as in i14: no setting changes.
 
 ## What changes for developers
 
@@ -169,7 +169,7 @@ Release date: 2026-12-30. Tag: `v2.9.11.i_14`.
 
 ## Upgrade steps from i13
 
-Give each role with node grants an entry that names a usable node, then rebuild your applications against Drishti API 1.2.0.
+Give each role with node grants an entry that names a usable node, then rebuild your modules and engines against Drishti API 1.2.0.
 
 # Drishti 2.9.11.i13: release notes
 
@@ -185,7 +185,7 @@ Release date: 2026-12-29. Tag: `v2.9.11.i_13`.
 | Drishti Platform Engines | 0.6.0 | `v0.6.0` |
 | Drishti Math | 0.3.0 | `v0.3.0` |
 | Rachana (language level 1.8) | 1.10.1 | `v1.10.1` |
-| Drishti Elements | 5.0.0 | `v5.0.0` |
+| Drishti Elements | 4.2.1 | `v4.2.1` |
 | Drishti Lake | 0.11.1 | `v0.11.1` |
 | Drishti Tools | 1.3.0 | `v1.3.0` |
 | Drishti Risk | 0.6.0 | `v0.6.0` |

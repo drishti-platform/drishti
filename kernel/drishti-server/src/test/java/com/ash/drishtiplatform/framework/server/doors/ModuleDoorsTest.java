@@ -76,6 +76,8 @@ class ModuleDoorsTest {
     private final Map<String, String> packLines = new java.util.HashMap<>(); // a module's own packs: line (default none)
     /** The search's failure for the next listing (a source that timed out), or null. */
     private String searchFails;
+    /** The business date the search's records are dated, or null: a listing as of an earlier date does not hold them (AsOf.LATEST does). */
+    private java.time.LocalDate searchDated;
     /** The store's answer for a kind the search does not hold: its rows' key values (null: the store has no such dataset). */
     private List<String> stored;
     /** A dated store (F10): its days, oldest first, and each day's rows ({greetingId, AT}); null: the undated store of {@link #stored}. */
@@ -114,7 +116,9 @@ class ModuleDoorsTest {
                 ((com.ash.drishtiplatform.rachana.bind.SourceFailures) i.getArgument(5)).add("lake", searchFails);
                 return new SourceRouter.Listing(List.of(), Map.of("lake", searchFails));
             }
-            return new SourceRouter.Listing(i.getArgument(0).equals("greeting") ? ids.stream().map(x -> new EntityHit(EntityRef.of("greeting", x), x, "")).toList()
+            java.time.LocalDate asked = ((com.ash.drishtiplatform.api.AsOf) i.getArgument(4)).businessDate();
+            boolean later = searchDated != null && asked != null && asked.isBefore(searchDated);
+            return new SourceRouter.Listing(i.getArgument(0).equals("greeting") && !later ? ids.stream().map(x -> new EntityHit(EntityRef.of("greeting", x), x, "")).toList()
                     : List.of(), Map.of());
         });
         ObjectProvider<SourceRouter> sources = mock(ObjectProvider.class);
@@ -560,6 +564,23 @@ class ModuleDoorsTest {
         ModuleDoors before = doors(mine("doors_u", true), List.of(home("doors_u")), "doors_u");
         before.businessDates(today);
         assertThat(before.open(ana, "doors_u", "menu", "Latest")).contains("/modules/doors_u/first-use");   // nothing on or before today: first use
+    }
+
+    @Test
+    void theSearchListsOnlyWhatARecordPageReadsAsOfBusinessToday() {
+        ids.add("P-1");                                                       // no store holds the kind: the search is asked
+        searchDated = java.time.LocalDate.of(2026, 12, 6);                    // a Sunday's data, and business today is the Friday before
+        var today = mock(com.ash.drishtiplatform.framework.engine.time.BusinessDates.class);
+        var friday = java.time.LocalDate.of(2026, 12, 4);
+        when(today.current()).thenReturn(friday);
+        when(today.resolve(com.ash.drishtiplatform.api.AsOf.LATEST)).thenReturn(new com.ash.drishtiplatform.api.AsOf(friday, null, true));
+        ModuleDoors d = doors(mine("doors_v", true), List.of(home("doors_v")), "doors_v");
+        d.businessDates(today);
+        assertThat(d.open(ana, "doors_v", "menu", "Latest")).contains("/modules/doors_v/first-use");   // its record page would answer 404
+        var monday = java.time.LocalDate.of(2026, 12, 7);
+        when(today.resolve(com.ash.drishtiplatform.api.AsOf.LATEST)).thenReturn(new com.ash.drishtiplatform.api.AsOf(monday, null, true));
+        d.forget();
+        assertThat(d.open(ana, "doors_v", "menu", "Latest")).contains("/m/doors_v/rec/P-1");
     }
 
     @Test

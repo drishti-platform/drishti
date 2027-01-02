@@ -709,10 +709,13 @@ public class ModuleDoors {
         }
         String bare = kindOf(record);
         com.ash.drishtiplatform.rachana.bind.SourceFailures failures = new com.ash.drishtiplatform.rachana.bind.SourceFailures();
+        // listed as of the date a record page reads (the store probe's bound): a later-dated record would answer 404
+        com.ash.drishtiplatform.api.AsOf asOf = businessDates == null ? com.ash.drishtiplatform.api.AsOf.LATEST
+                : businessDates.resolve(com.ash.drishtiplatform.api.AsOf.LATEST);
         List<String> ids = new ArrayList<>();
         for (String name : bare.equals(record) ? List.of(record) : List.of(bare, record)) {
             try {
-                SourceRouter.Listing l = router.list(name, "", SEARCH_LIMIT, SEARCH_BUDGET, com.ash.drishtiplatform.api.AsOf.LATEST, failures);
+                SourceRouter.Listing l = router.list(name, "", SEARCH_LIMIT, SEARCH_BUDGET, asOf, failures);
                 for (EntityHit h : l == null ? List.<EntityHit>of() : l.hits()) {
                     ids.add(h.ref().id());
                 }

@@ -61,6 +61,7 @@ KERNEL_PACKS = re.escape(PP.pack_dir("core").resolve().parent.relative_to(ROOT).
 R: list[tuple[str, str, str, str, str]] = [
     (r"(CHANGELOG|RELEASE_NOTES|THIRD-PARTY-NOTICES)\.md", "record", "A", "", ""),
     (r"(README|HOW_IT_FITS)\.md", "keep", "A", "", ""),
+    (r"(examples/apps/[^/]+|kernel/apps)/README\.md", "keep", "B", "", ""),
     (r"bin/README\.md", "merge", "A", GL + "OPERATIONS_GUIDE.md", ""),
     (r"compute/drishti-compute/README\.md", "merge", "A", GL + "DEVELOPER_GUIDE.md", ""),
     (r"(config|modules/[^/]+)/feeds/[^/]+\.md", "generate", "C", "", "tools/loaders/common/feedreadme.py"),

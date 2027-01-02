@@ -37,6 +37,7 @@ function node(tag) {
     appendChild(c) { c.parentNode = this; this.children.push(c); return c; },
     removeChild(c) { this.children = this.children.filter(x => x !== c); c.parentNode = null; return c; },
     addEventListener(ev, f) { (this.listeners[ev] = this.listeners[ev] || []).push(f); },
+    removeEventListener(ev, f) { this.listeners[ev] = (this.listeners[ev] || []).filter(x => x !== f); },
     click() { (this.listeners.click || []).forEach(f => f({})); }, focus() {}, select() {} };
   return n;
 }

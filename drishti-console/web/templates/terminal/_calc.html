@@ -22,6 +22,7 @@
        data-runtime-version="{{ calc.runtime.version or '' }}"
        data-worker="{{ BASE }}/static/js/drishti_calc-worker.js?v={{ ASSET_V }}"
        data-module="{{ BASE }}/static/calc/drishti.py?v={{ ASSET_V }}"
+       data-start="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-python/drishti_python-start.js?v={{ ASSET_V }}"
        data-max-rows="{{ calc.maxColumnRows or '' }}">
   <header><strong>Calc</strong> <span class="text-muted-d" data-calc-labs title="A Labs feature: a scratch pad in your browser; nothing here is published or shared">Labs · Scratch: runs in your browser</span> <span class="mono">Python · {{ vm.title.id }}</span>
     <span class="calc-status mono" data-calc-status role="status" aria-live="polite">{% if not calc.runtime.installed %}{{ calc.runtime.message }}{% else %}Python not started{% endif %}</span>

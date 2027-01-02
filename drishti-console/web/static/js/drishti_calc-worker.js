@@ -20,7 +20,7 @@
    same folder the first time a cell names it. The worker holds no credential: when Python reads data, it asks the page
    (postMessage), and the page fetches with the user's session.
 
-   page -> worker  {type: 'init', base, module}  {type: 'run', id, code, context}  {type: 'reply', rid, body}
+   page -> worker  {type: 'init', base, module, start}  {type: 'run', id, code, context}  {type: 'reply', rid, body}
    worker -> page  {type: 'ready', version, ms, sync}  {type: 'status', text}  {type: 'stdout'|'stderr', id, text}
                    {type: 'output', id, item}  {type: 'request', rid, op, args}  {type: 'done', id, ok, ms, error, traceback, line}
                    {type: 'failed', error} (the runtime itself could not start) */
@@ -44,15 +44,16 @@ let biLoaded = false;
 
 function post(msg) { self.postMessage(msg); }
 
-// TEMPORARY DUPLICATE (accepted until Drishti Elements 5.2, design PY-0 section 4): the runtime start-up below is repeated by Elements'
-// drishti-python worker (elements/drishti-python/drishti_python-worker.js). In 5.2 both share one start-up module.
-async function init(path, moduleUrl) {
+// The runtime is started by Drishti Elements' one start module (drishti_python-start.js, the one drishti-python's own worker uses): the page
+// passes its address, on this origin. It names every file of the runtime folder, so Pyodide has no reason to look anywhere else. Calc's Python
+// is meant to reach JavaScript (the bridge below), so js and pyodide_js stay.
+async function init(path, moduleUrl, startUrl) {
   const t0 = performance.now();
-  const base = new URL(path, self.location.origin).href;          // absolute, on this origin: Pyodide resolves packages by it
-  const { loadPyodide } = await import(base + 'pyodide.mjs');
-  pyodide = await loadPyodide({
-    indexURL: base, packageBaseUrl: base, lockFileURL: base + 'pyodide-lock.json', stdLibURL: base + 'python_stdlib.zip',
-    cdnUrl: base, env: { MPLBACKEND: 'agg', HOME: '/home/pyodide' },
+  const start = new URL(startUrl, self.location.origin);
+  if (start.origin !== self.location.origin) { throw new Error('refused: ' + startUrl + ' is not on this origin'); }
+  const { startPyodide } = await import(start.href);
+  pyodide = await startPyodide(new URL(path, self.location.origin).href, {
+    env: { MPLBACKEND: 'agg', HOME: '/home/pyodide' },
     stdout: (s) => post({ type: 'stdout', id: current, text: s + '\n' }),
     stderr: (s) => post({ type: 'stderr', id: current, text: s + '\n' })
   });
@@ -129,7 +130,7 @@ async function run(id, code, context) {
 self.onmessage = (e) => {
   const m = e.data || {};
   if (m.type === 'init') {
-    init(m.base, m.module).catch((err) => post({ type: 'failed', error: String(err && err.message || err) }));
+    init(m.base, m.module, m.start).catch((err) => post({ type: 'failed', error: String(err && err.message || err) }));
   } else if (m.type === 'run') {
     run(m.id, m.code, m.context);
   } else if (m.type === 'reply') {

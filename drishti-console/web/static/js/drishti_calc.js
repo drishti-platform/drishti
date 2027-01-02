@@ -107,7 +107,7 @@
       };
       worker.onerror = function (e) { status('Python could not start: ' + (e.message || 'worker error'), true); reject(e); };
     });
-    worker.postMessage({ type: 'init', base: base, module: drawer.getAttribute('data-module') });
+    worker.postMessage({ type: 'init', base: base, module: drawer.getAttribute('data-module'), start: drawer.getAttribute('data-start') });
     ready.catch(function () { /* shown in the status */ });
   }
 

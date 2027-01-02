@@ -79,31 +79,42 @@ def test_calc_code_names_no_other_origin():
 
 
 def test_the_worker_points_pyodide_at_this_origin_for_everything():
-    """Pyodide defaults its package URL to a CDN when it is not told otherwise; the worker tells it every location."""
+    """Pyodide defaults its package URL to a CDN when it is not told otherwise; Calc's worker starts it through Elements' start module,
+    which tells it every location."""
     worker = (WEB / "static/js/drishti_calc-worker.js").read_text(encoding="utf-8")
-    for option in ("indexURL: base", "packageBaseUrl: base", "lockFileURL: base + 'pyodide-lock.json'",
-                   "stdLibURL: base + 'python_stdlib.zip'", "cdnUrl: base"):
-        assert option in worker, option
-    assert "new URL(path, self.location.origin)" in worker          # absolute, but on this origin
+    assert "await startPyodide(new URL(path, self.location.origin).href" in worker     # absolute, but on this origin
+    assert "start.origin !== self.location.origin" in worker                          # the start module itself comes from here
+    assert "loadPyodide" not in worker and "indexURL" not in worker                   # no second start-up
+    start = elements_pin.static_path("elements/drishti-python/drishti_python-start.js").read_text(encoding="utf-8")
+    for option in ("indexURL: at", "packageBaseUrl: at", "lockFileURL: at + 'pyodide-lock.json'",
+                   "stdLibURL: at + 'python_stdlib.zip'", "cdnUrl: at"):
+        assert option in start, option
+    assert not CDN.search("\n".join(line for line in start.splitlines() if "Copyright" not in line))
     template = (WEB / "templates/terminal/_calc.html").read_text(encoding="utf-8")
     assert 'data-runtime="{{ (calc.runtime.base if calc.runtime.installed else \'\') | u }}"' in template   # under the console's base path (| u)
+    assert 'data-start="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-python/drishti_python-start.js' in template
+    assert "start: drawer.getAttribute('data-start')" in (WEB / "static/js/drishti_calc.js").read_text(encoding="utf-8")
     from core.calc import Runtime
     assert Runtime(REPO / "nowhere").base == ""
 
 
 def test_the_runtime_is_fetched_pinned_and_verified_and_never_committed():
+    """The pin, the download and the checks are the vendored Elements' one installer; tools/calcruntime.py runs it with Calc's profile."""
     script = (REPO / "tools/calcruntime.py").read_text(encoding="utf-8")
-    assert re.search(r'^VERSION = "\d+\.\d+\.\d+"$', script, re.M)
-    assert re.search(r'^SHA256 = "[0-9a-f]{64}"$', script, re.M)
-    assert 'URL = f"https://github.com/pyodide/pyodide/releases/download/{VERSION}/pyodide-{VERSION}.tar.bz2"' in script
-    assert "refusing it" in script                                   # a tarball with another hash is not unpacked
+    assert "*/tools/elements/python_runtime.py" in script and '"calc"' in script
+    assert not re.search(r'^(VERSION|SHA256) = "', script, re.M)                      # one pin, one home
+    installer = (elements_pin.ROOT / "tools/elements/python_runtime.py").read_text(encoding="utf-8")
+    assert re.search(r'^VERSION = "\d+\.\d+\.\d+"$', installer, re.M)
+    assert re.search(r'^SHA256 = "[0-9a-f]{64}"$', installer, re.M)
+    assert 'URL = f"https://github.com/pyodide/pyodide/releases/download/{VERSION}/pyodide-{VERSION}.tar.bz2"' in installer
+    assert "refusing it" in installer                                                 # a tarball with another hash is not unpacked
     assert "drishti-console/web/static/vendor/pyodide/" in (REPO / ".gitignore").read_text(encoding="utf-8").splitlines()
     for name in ("console.Dockerfile", "ecs/console.Dockerfile"):
         docker = (REPO / "deploy/docker" / name).read_text(encoding="utf-8")
         assert "RUN python tools/calcruntime.py" in docker, name     # the image carries it: no internet at run time
         before = docker.split("RUN python tools/calcruntime.py")[0]
         copied = {w for line in re.findall(r"(?m)^COPY (.+)$", before) for w in line.split()}
-        assert {"tools/calcruntime.py", "tools/javacmd.py"} <= copied, f"{name}: the stage lacks a file the script starts with"
+        assert {"tools/calcruntime.py", "tools/javacmd.py", "vendor/drishti-elements/"} <= copied, f"{name}: the stage lacks a file the script needs"
 
 
 def test_an_installed_runtime_is_whole_and_names_only_local_files():

@@ -18,8 +18,7 @@
   not on the gallery's sandbox frame, not on a BI page; the runner's worker answers 404 while elements.python.enabled is off;
 * the sandbox site (the GenUI code sandbox host, when this console has it) answers 404 for both workers and /pyodide/;
 * the table route and the function files: 404 while off; on, only an accepted function's file at the address of its SHA-256, immutable;
-* the review rules of module check, one refusal per rule;
-* the runtime pin of Drishti Elements' installer equals Calc's (one runtime, one pin: a temporary duplicate until Elements 5.2)."""
+* the review rules of module check, one refusal per rule."""
 import hashlib
 import importlib.util
 import re

@@ -287,7 +287,9 @@ def test_calc_install_unpacks_only_the_wanted_closure_and_refuses_another_hash(t
     assert sorted(json.loads((tmp_path / "out" / "pyodide-lock.json").read_text())["packages"]) == ["numpy", "pandas"]
     said = []
     dest.mkdir()
-    (dest / CR.STAMP).write_text(f"version={CR.VERSION}\nsha256={CR.SHA256}\n")
+    (dest / CR.STAMP).write_text(f"version={CR.VERSION}\nsha256={CR.SHA256}\npackages=numpy scipy\n")
+    assert not CR.installed(dest), "a folder without Calc's packages (drishti-python's profile) is not Calc's runtime"
+    (dest / CR.STAMP).write_text(f"version={CR.VERSION}\nsha256={CR.SHA256}\npackages={' '.join(CR.PACKAGES)}\n")
     assert CR.install(dest, tarball, say=lambda *a, **k: said.append(a[0])) == 0 and "already installed" in said[-1]
 
 

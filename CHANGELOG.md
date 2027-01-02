@@ -15,6 +15,15 @@
 -->
 # Changelog
 
+## 2027.1.0 (unreleased)
+
+- **One Pyodide installer and one start-up.** `drishti.py calc install` now installs through the vendored Drishti Elements' installer, and
+  Calc's worker starts Python through the same start module as Elements' Python runner. The pinned release, the cache and the download are
+  the same. **Behaviour change:** a runtime folder counts as "already installed" only when it holds every package Calc needs; before, the
+  version and hash were enough, so a folder installed for the runner alone (numpy, scipy) was wrongly taken as Calc's. The installed
+  folder now also holds each package's licence files (`licenses/`), the installer's scratch folder is made beside the destination instead
+  of under the temp folder, and its messages start `python runtime:`. Calc's worker refuses a runtime address on another origin.
+
 ## 2.9.11.i16 (unreleased)
 
 - **Module menu entries open.** An entry that opens the first or the newest record now picks it from the dates a record page reads

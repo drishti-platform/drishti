@@ -63,6 +63,7 @@ import re
 import shutil
 import signal
 import socket
+import stat
 import subprocess
 import tempfile
 import sys
@@ -275,6 +276,17 @@ def unscoped_reads(state: dict) -> float | None:
     return max((float(v) for v in found), default=None)
 
 
+def _unseal(work: str | None) -> None:
+    """Gives the owner write permission back on a stopped server's work folder: the server keeps its engines' code and SDK copies
+    read-only while it runs, and a clean of the lane (``mvn clean``) could not delete them. Only here: a running server's copies and an
+    installation's stay sealed."""
+    for root, _dirs, files in os.walk(work) if work else ():          # links are not followed
+        for p in [root, *(os.path.join(root, f) for f in files)]:
+            if not os.path.islink(p):
+                with contextlib.suppress(OSError):
+                    os.chmod(p, os.stat(p).st_mode | stat.S_IWUSR)
+
+
 def _stop_locked(d: Path, state: dict | None) -> None:
     if state:
         n = unscoped_reads(state)
@@ -282,6 +294,7 @@ def _stop_locked(d: Path, state: dict | None) -> None:
             UNSCOPED_AT_STOP.append(f"{d.name} {int(n)}")
         _kill([p for p in state.get("pids", []) if p])
         _save_evidence(d, state)
+        _unseal(state.get("work"))
         wd = state.get("watchdog")
         if wd and wd != os.getpid():
             _kill([wd])

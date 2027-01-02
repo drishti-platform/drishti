@@ -61,7 +61,19 @@ HERE = pathlib.Path(__file__).resolve().parent
 #: where a dead click lands: the product's Home after a refused Home, My modules, or the command line's refusal
 DEAD_ENDS = (re.compile(r"[?&]home=none\b"), re.compile(r"/modules\?open="), re.compile(r"/t\?error="), re.compile(r"/playgrounds\?missing="))   # the last: PLAY <MEASURE> nothing opens
 #: a console page that is the error page or the sign-in form, not the door's page
-ERROR_PAGE = re.compile(r"There is no page|data-error-page|<title>[^<]*(?:Error|Not found)[^<]*</title>", re.I)
+#: the error page's marks; a title counts only as the document's own (the first one, in the head): a chart's SVG tooltip on a working page
+#: (Health's "3 errors" in a minute) is not the page's title
+ERROR_PAGE = re.compile(r"There is no page|data-error-page", re.I)
+ERROR_TITLE = re.compile(r"(?:Error|Not found)", re.I)
+
+
+def error_page(body: str) -> bool:
+    """Whether a page is the console's error page: its marks, or the document's own title saying Error or Not found."""
+    if ERROR_PAGE.search(body):
+        return True
+    head = body.split("</head>", 1)[0] if "</head>" in body else ""
+    m = re.search(r"<title>([^<]*)</title>", head, re.I)
+    return bool(m and ERROR_TITLE.search(m.group(1)))
 CHECK_PREFIX = "doors-check-"
 ADMIN_USER = "drishti-dev-admin"
 
@@ -232,7 +244,7 @@ def opened(o: Opener, address: str, want_home: str = "", person_admin: bool = Tr
         return False, c, f"landed on /{d}"
     if "/login" in urllib.parse.urlparse(url).path:
         return False, c, "landed on the sign-in page"
-    if ERROR_PAGE.search(body):
+    if error_page(body):
         return False, c, "the page is the error page"
     if want_home:
         m = re.search(r'data-role-home="([^"]*)"', body)

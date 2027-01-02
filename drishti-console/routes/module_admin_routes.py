@@ -17,7 +17,7 @@ beside the server and a restart: nothing here installs, upgrades or removes one 
 from __future__ import annotations
 
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, unquote
 
 from fastapi import APIRouter, Request
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
@@ -293,8 +293,11 @@ async def module_page(request: Request, module: str, rest: str):
     path = f"/m/{module}/{rest}"
     p = _hosted(request, module)
     if p is not None:
+        raw = _raw_rest(request, module)
         for route in p.routes:
-            params = route.match(rest)
+            params = route.match(rest) if raw is None else route.match(raw)
+            if params is not None and raw is not None:
+                params = {k: unquote(v) for k, v in params.items()}
             if params is not None and (out := render_route(request, p, route, params, me)) is not None:
                 return out
     try:
@@ -307,6 +310,18 @@ async def module_page(request: Request, module: str, rest: str):
     resp = render(request, "module_unavailable.html", route=r, path=path, me=me, status_code=403 if status == 403 else 404)
     resp.headers["Cache-Control"] = "no-store"
     return resp
+
+
+def _raw_rest(request: Request, module: str) -> str | None:
+    """The rest of the address as it was sent, still encoded: a record id with a slash (a time zone, ``Africa%2FAbidjan``) is one segment
+    there, as the route's address builder wrote it, while the decoded path would split it in two. None when the server gives no raw path."""
+    raw = request.scope.get("raw_path")
+    if not raw:
+        return None
+    text = raw.decode("latin-1").split("?", 1)[0]
+    head = f"/m/{quote(module, safe='')}/"
+    at = text.find(head)
+    return text[at + len(head):] if at >= 0 else None
 
 
 def render_route(request: Request, p, route, params: dict, me, canonical: str = ""):

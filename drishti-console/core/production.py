@@ -21,6 +21,7 @@ stops the process (``enforce``)."""
 from __future__ import annotations
 
 import functools
+import hashlib
 import ipaddress
 import json
 import os
@@ -35,6 +36,13 @@ _LOOPBACK_NAMES = {"localhost"}
 
 #: the one list of profile names, shared with the server (built into its jar) and the upgrade check
 NAMES_FILE = Path(__file__).resolve().parents[2] / "config" / "profiles" / "profile-names.json"
+
+
+@functools.lru_cache(maxsize=1)
+def published_hashes() -> frozenset[str]:
+    """SHA-256 of the secrets this organisation's repositories publish (``published-secrets.json``, shared with the server)."""
+    listed = json.loads(NAMES_FILE.with_name("published-secrets.json").read_text(encoding="utf-8"))["secrets"]
+    return frozenset(x["sha256"] for x in listed)
 
 
 @functools.lru_cache(maxsize=1)
@@ -102,6 +110,10 @@ def refusals(settings) -> list[str]:
         out.append("auth.session_secret (DRISHTI_SESSION_SECRET) is missing or shorter than 32 characters. Fix: set a random secret of at least 32 characters")
     if len(str(settings.get("auth.token_secret") or "")) < 32:
         out.append("auth.token_secret (DRISHTI_TOKEN_SECRET) is missing or shorter than 32 characters. Fix: set the server's drishti.security.secret here too")
+    for key, var in (("auth.session_secret", "DRISHTI_SESSION_SECRET"), ("auth.token_secret", "DRISHTI_TOKEN_SECRET")):
+        if hashlib.sha256(str(settings.get(key) or "").encode("utf-8")).hexdigest() in published_hashes():      # the line never holds the value
+            out.append(f"{key} ({var}) is a value published in Drishti's repositories (a drill or development secret), so anyone can use it. "
+                       f"Fix: set {var} to a random secret of your own, at least 32 characters")
     if not bool(settings.get("auth.secure_cookie", True)):
         out.append("auth.secure_cookie is off: the session cookie would travel over plain HTTP. Fix: remove DRISHTI_SECURE_COOKIE=false (cookies are also HttpOnly and SameSite=Lax)")
     host = str(settings.get("server.host", "") or "").strip()

@@ -105,6 +105,25 @@ class ProductionProfileTest {
         assertEquals(List.of(), ProductionProfile.refusals(env(dev)));                  // development and demo keep the binding
     }
 
+    /** P2: a secret published in the repositories (drills, development starts) is refused, however long; its value is never in the line. */
+    @Test
+    void aPublishedSecretIsRefused() throws IOException {
+        String launcher = Files.readString(Path.of(System.getProperty("basedir", ".")).resolve("../../tools/launch/devsecrets.py"));
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("\"DRISHTI_(TOKEN|SESSION|NET)_SECRET\":\\s*\"([^\"]+)\"").matcher(launcher);
+        int seen = 0;
+        while (m.find()) {                                                               // the drift guard: every development secret is listed
+            seen++;
+            String value = m.group(2);
+            for (String key : List.of("drishti.security.secret", "DRISHTI_SESSION_SECRET")) {
+                List<String> lines = refusals(x -> x.put(key, value));
+                assertOne(lines, "published");
+                assertTrue(lines.get(0).contains(key) && !lines.get(0).contains(value), "the line names " + key + " and never the value");
+            }
+        }
+        assertEquals(3, seen, "tools/launch/devsecrets.py spells three secrets");
+        assertEquals(List.of(), refusals(x -> x.put("DRISHTI_SESSION_SECRET", "a-session-secret-of-this-site-alone-0123")));
+    }
+
     /** R2: the server's address has one name; the retired ones refuse and name their replacement. */
     @Test
     void aRetiredNameOfTheServersAddressIsRefused() {

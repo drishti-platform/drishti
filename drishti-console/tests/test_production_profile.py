@@ -14,6 +14,8 @@
 
 """The console's production profile (core/production.py, docs/admin/PRODUCTION_STANDARD.md): a safe configuration starts, each unsafe
 setting is refused by one line naming the setting and the fix, and nothing is refused outside production."""
+import re
+
 import pytest
 
 from core import production
@@ -57,6 +59,7 @@ def one(settings, names):
     lines = production.refusals(settings)
     assert len(lines) == 1, lines
     assert names in lines[0] and "Fix:" in lines[0] and "\n" not in lines[0]
+    return lines[0]
 
 
 def test_a_safe_console_starts():
@@ -70,6 +73,17 @@ def test_a_proxy_stated_console_may_bind_the_network():
 
 def test_sign_in_off_is_refused():
     one(safe(auth__enabled=False), "auth.enabled")
+
+
+def test_published_secrets_are_refused():
+    """A secret this repository publishes (development starts) is refused however long it is; the line never holds the value."""
+    src = (Path(__file__).resolve().parents[2] / "tools" / "launch" / "devsecrets.py").read_text(encoding="utf-8")
+    dev = dict(re.findall(r'"DRISHTI_(TOKEN|SESSION)_SECRET": "([^"]+)"', src))
+    assert set(dev) == {"TOKEN", "SESSION"}
+    for value in dev.values():
+        for key in ("auth.session_secret", "auth.token_secret"):
+            line = one(safe(**{key.replace(".", "__"): value}), "published")
+            assert key in line and value not in line
 
 
 def test_weak_secrets_are_refused():

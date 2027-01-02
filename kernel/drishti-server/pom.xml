@@ -152,7 +152,7 @@
       <!-- the one list of profile names (config/profiles/profile-names.json), read by the server, the console and the upgrade check -->
       <resource>
         <directory>${project.basedir}/../../config/profiles</directory>
-        <includes><include>profile-names.json</include></includes>
+        <includes><include>profile-names.json</include><include>published-secrets.json</include></includes>
         <targetPath>drishti</targetPath>
       </resource>
     </resources>

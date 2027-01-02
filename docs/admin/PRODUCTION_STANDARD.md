@@ -60,7 +60,7 @@ Every line names the setting and the fix; the console does the same (`The consol
 | # | Rule | Safe default under `production` | Refused when | Enforced by |
 |---|---|---|---|---|
 | P1 | Sign-in is on at the server | `drishti.security.enabled=true` | it is `false` | `ProductionProfile` start check; `ProductionProfileTest` |
-| P2 | The token secret is long and shared | none: you set `DRISHTI_TOKEN_SECRET` | missing or under 32 bytes (server and console) | server check; `core/production.py`; `test_production_profile.py` |
+| P2 | The token and session secrets are long, your own and shared | none: you set `DRISHTI_TOKEN_SECRET` and `DRISHTI_SESSION_SECRET` | missing or under 32 bytes, or a value published in Drishti's repositories (the drill and development secrets, listed by hash in `config/profiles/published-secrets.json`) (server and console) | server check; `core/production.py`; `ProductionProfileTest`, `test_production_profile.py` |
 | P3 | No built-in administrator | `drishti.identity.seed-admin=false` | seeding is on with the built-in name `drishti-dev-admin` or the built-in password; a first administrator of your own (`DRISHTI_SEED_USERNAME`, a password from the secrets file, `DRISHTI_SEED_ADMIN=true`) is allowed | server check; `ProductionProfileTest`, `ProductionProfileStartTest` (seeds nobody) |
 | P4 | No demo users | none are created | `drishti.identity.seed-demo-users` is `true` | server check; `DemoUsersTest` (the demo profile makes them, production never) |
 | P5 | The demo source is off | `drishti.sources.plugins.demo.enabled=false` | it is `true` | server check |
@@ -77,6 +77,9 @@ Every line names the setting and the fix; the console does the same (`The consol
 | P16 | The data folder is named and outside the release | none: you set `drishti.data.dir` (`DRISHTI_DATA_DIR`, `/srv/drishti/data`) | it is unset (it would be `<home>/data`), relative, or inside the release folder | server check; `ProductionProfileTest` |
 | P17 | No published password signs in | none: a store made under demo or development keeps `drishti-dev-admin` and the demo users | any of them, enabled, still signs in with its published password (checked when the beans are built) | `ProductionAccountsCheck`; `ProductionAccountsCheckTest` |
 | P18 | The engines a module requires are installed, at the version it wants | none: the module's manifest (`compute.engines`, each `{id, required, version}`) says what it needs | a module needs an engine with `required: true` and it is not installed, or its version is outside the range (the line names the engine, the version found and the version wanted). An optional engine that is missing only turns its feature off | `ModuleEnginesCheck` (when the server is ready); `ModuleEnginesTest`, `ProductionProfileStartTest` |
+
+P2: make each secret yourself (for example `python -c "import secrets; print(secrets.token_hex(32))"`) and keep it out of version control. The drill and
+development secrets are public, and outside the production profile nothing checks them: never use them for anything shared.
 
 The checks run before any bean is built (`kernel/drishti-server`, `com.ash.drishtiplatform.framework.server.profile.ProductionProfile`, run by
 `ProductionProfileProcessor`) and before the console's first request (`drishti-console/core/production.py`, called by

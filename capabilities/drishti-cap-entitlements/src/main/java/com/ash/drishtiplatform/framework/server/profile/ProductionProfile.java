@@ -135,6 +135,7 @@ public final class ProductionProfile {
         if (secret.getBytes(StandardCharsets.UTF_8).length < 32) {
             out.add("drishti.security.secret (DRISHTI_TOKEN_SECRET) is missing or shorter than 32 bytes. Fix: set a random secret of at least 32 bytes, the same on the console");
         }
+        publishedSecrets(env, out);
         if (bool(env, "drishti.identity.seed-admin", false)) {
             String user = env.getProperty("drishti.identity.seed-username", BUILT_IN_ADMIN);
             String password = env.getProperty("drishti.identity.seed-password", "");
@@ -210,6 +211,46 @@ public final class ProductionProfile {
         }
         out.addAll(IdentitySchemaRule.refusals(env));                                     // R9: the server only verifies the identity schema
         return out;
+    }
+
+    /** SHA-256 of the secrets this organisation's repositories publish: {@code config/profiles/published-secrets.json}, built into the jar. */
+    static final String PUBLISHED = "drishti/published-secrets.json";
+
+    /** The settings that carry a secret, with the environment name of each; a server and a console share one settings file and one environment. */
+    private static final List<String[]> SECRET_SETTINGS = List.of(new String[] {"drishti.security.secret", "DRISHTI_TOKEN_SECRET"},
+            new String[] {"DRISHTI_SESSION_SECRET", "DRISHTI_SESSION_SECRET"});
+
+    /** A published secret is no secret, however long it is (rule P2). The line names the setting, never the value. */
+    private static void publishedSecrets(PropertyResolver env, List<String> out) {
+        java.util.Set<String> published = publishedHashes();
+        for (String[] s : SECRET_SETTINGS) {
+            String v = env.getProperty(s[0], "");
+            if (!v.isEmpty() && published.contains(sha256(v))) {
+                out.add(s[0] + (s[0].equals(s[1]) ? "" : " (" + s[1] + ")") + " is a value published in Drishti's repositories (a drill or development secret), "
+                        + "so anyone can use it. Fix: set " + s[1] + " to a random secret of your own, at least 32 bytes");
+            }
+        }
+    }
+
+    private static java.util.Set<String> publishedHashes() {
+        try (java.io.InputStream in = ProductionProfile.class.getClassLoader().getResourceAsStream(PUBLISHED)) {
+            if (in == null) {
+                throw new IllegalStateException("the published secrets' list (" + PUBLISHED + ") is not in the server's jar: the build is incomplete");
+            }
+            java.util.Set<String> out = new java.util.HashSet<>();
+            new com.fasterxml.jackson.databind.ObjectMapper().readTree(in).path("secrets").forEach(e -> out.add(e.path("sha256").asText()));
+            return out;
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
+    private static String sha256(String v) {
+        try {
+            return java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(v.getBytes(StandardCharsets.UTF_8)));
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /** The retired environment names of the server's address (rule R2) and their replacement: a server and a console share one settings file and one environment. */

@@ -42,19 +42,18 @@ The versions of the other products are set when the release is cut.
 - **A connector that is switched off no longer marks its module degraded.**
 - **Fixed:** a fixed time on the day clocks change runs once; scheduled reports and subscriptions are sent once in a cluster on one database; the write-back sheet keeps saying who it waits for; a submit that sends a password from its own form is accepted; search on a weekend or holiday date answers faster.
 - **Live lookup of one quote or one name's headlines** is available but off as shipped, and for internal use only.
-- **Browser analytics** is a preview and off as shipped; nothing changes unless a site turns it on.
 
 ## What changes for operators
 
 - **One scheduler.** Everything timed is a job you can list (`GET /api/v1/admin/jobs`), run, pause and resume; each action is audited and a pause survives a restart. Data feeds and the lake build keep their outside scheduler. Lake maintenance times missed while the server was down run once at the next start.
-- **New settings** (all in `docs/admin/CONFIGURATION.md`): `drishti.jobs.*`, `drishti.uploads.*`, `drishti.notices.max-per-hour`, `drishti.desktop.analytics.*`, `elements.analytics.enabled`, `drishti.lookup.*`, `drishti.genui.kernel-apps.dir`, `drishti.admin.change.approval` and `drishti.identity.access-change.approval`.
-- **Administration as published actions.** Data loads, tokens, modules, packs, caches, members, sessions and user administration can be used by applications (GenUI on). A change to roles or access that an application asks for waits for an administrator's approval; set `drishti.identity.access-change.approval` to `none` to apply it directly. The Admin pages work as before: an administrator changes roles, resets passwords and disables accounts directly.
+- **New settings** (all in `docs/admin/CONFIGURATION.md`): `drishti.jobs.*`, `drishti.uploads.*`, `drishti.notices.max-per-hour`, `drishti.lookup.*` and `drishti.genui.kernel-apps.dir`.
+- **Administration as published actions.** Data loads, tokens, modules, packs, caches, members, sessions and user administration can be used by applications (GenUI on). The Admin pages work as before: an administrator changes roles, resets passwords and disables accounts directly.
 - **Two new token scopes:** `jobs:admin` and `lookup:use`.
 - **A worker input that is copied instead of read in place** is now said in one log line.
 
 ## What changes for developers
 
-- The kernel API (preview) adds service actions and published reads, jobs, upload and notice contracts, `once:` on an action contract, `ScheduleTexts` (the server's one schedule parser) and desktop data sources.
+- The kernel API (preview) adds service actions and published reads, jobs, upload and notice contracts, `once:` on an action contract and `ScheduleTexts` (the server's one schedule parser).
 - A site's own audit store must implement `AuditLog.recordAllOrThrow`.
 - A module declares its own doors: no playground is inferred from a route, and two entries sharing a label are reported.
 - An application folder may name pages `<name>.v<N>.sutra.yaml` and carry `brief.yaml`, `plan.yaml` and `README.md`.
@@ -68,6 +67,109 @@ The versions of the other products are set when the release is cut.
 4. **Labels:** some fields shared between modules are now named the same everywhere, so headings change: "Country" and "Country Iso2" read "Country iso2", "Region" (retail sales) reads "Admin1 iso", "City Id" reads "City". Where two domains use a field for their own kinds, it now links within its own pack only.
 5. Module release `it_operations` and `retail_sales` 0.1.2 read their own packaged test data.
 6. Restart. The database gains two columns for notices by itself.
+
+# Drishti 2.9.11.i15: release notes
+
+Release date: 2027-01-01. Tag: `v2.9.11.i_15`.
+
+*The module doors and applications release.* i15 reads every door of a module from one table, lets generated applications be kept, reviewed and shipped in a module, reads news and quotes only from the lake, and closes rule-less tables to people a row rule limits.
+
+| Product | Version | Tag |
+|---|---|---|
+| Drishti (this framework) | 2.9.11.i15 | `v2.9.11.i_15` |
+| Drishti API | 1.3.0 | `v1.3.0` |
+| Drishti AI (optional add-on) | 0.10.3 | `v0.10.3` |
+| Drishti Platform Engines | 0.7.1 | `v0.7.1` |
+| Drishti Math | 0.4.0 | `v0.4.0` |
+| Rachana (language levels 1.10 to 1.12) | 1.12.0 | `v1.12.0` |
+| Drishti Elements | 5.1.0 | `v5.1.0` |
+| Drishti Lake | 0.11.3 | `v0.11.3` |
+| Drishti Tools | 1.3.1 | `v1.3.1` |
+| Drishti Risk | 0.7.1 | `v0.7.1` |
+| Drishti Events (first release) | 0.1.0 | `v0.1.0` |
+| Drishti Rūpaka | 0.15.0 | `v0.15.0` |
+| Drishti Banking | 1.8.0 | `v1.8.0` |
+| Drishti Genomics | 0.2.3 | `v0.2.3` |
+| Drishti GenUI sample | 1.7.0 | `v1.7.0` |
+
+## What changes for users
+
+- **Module Homes are offered to everyone entitled to the module.** Every door of a module (Home, View as, menu, command words, playgrounds) is read from one table, and a link to a page you may not open is drawn disabled with the reason.
+- **`PLAY <MEASURE>` opens any module's playground.** The older `<MEASURE>PLAY` words stay as aliases.
+- **A new Help centre front,** with Help search, `HELP <WORD>` and the product documents.
+- **Generated applications.** An approved application is kept as a reviewed, versioned folder, can ship in a module, and runs its code panels in a separate sandbox that acts only as the person.
+- **Search is steadier.** A search by name or ticker finds the same records on a weekend or holiday, and a source whose names cannot be read is said, not silently left out.
+- **A form's rules are checked when a change is submitted,** not only when it is applied.
+- **A name or a ticker outside the feed's list is "not held"** until it is added to the feed's scope.
+- **Python in the browser for previews** is available and off as shipped.
+
+## What changes for operators
+
+- **Check your tables (a deliberate change).** A person a row rule limits now sees no rows of a table over that kind that has no rules of its own. Give the table rules, or `rows: open` if it is public reference data. Banking's tables without rules stay open to everyone else, as before.
+- **The server no longer fetches news or quotes.** The `news` and `yfinance` connectors are gone, and `DRISHTI_NEWS_ENABLED` and `DRISHTI_YFINANCE_ENABLED` with them. Load headlines and quotes with `feed run`. `news-feed-store` is on by default and reads the lake only.
+- **New reserved command words:** `HEALTH`, `LOADS`, `FEEDS`, `ALERTS`, `APPROVALS` and `MODULES`. A site pack that uses one as its own mnemonic stops loading: rename it first.
+- **Readiness** waits for connectors that are starting, and a connector that stays down no longer makes the server unready. `doctor --acceptance --wait` waits for a ready server.
+- **`drishti.py doors`** opens every door of every installed module.
+- **Archive limits** apply to every loader input (total size, entries, size and ratio per entry, line length).
+- The VaR access default is unchanged: `all`.
+
+## What changes for developers
+
+- `module.yaml` may declare `acceptance:` proofs, and the conformance check "Doors open" covers every door of a module.
+- Two unrelated packs may use one field name.
+- Arrow answers are streamed in batches, and a cut answer is never a shorter table.
+- Rachana language levels 1.10 to 1.12 (applications, element panels and code panels) and Elements 5.1.0, which has breaking changes: read its change log before you upgrade your own pages.
+
+## Upgrade steps from i14
+
+Check tables over row-ruled kinds, rename pack mnemonics that are now reserved words, delete your own `news.yaml`, `yfinance.yaml` and `us-equities-prices.yaml` connector files, and load news and quotes with `feed run`.
+
+# Drishti 2.9.11.i14: release notes
+
+Release date: 2026-12-30. Tag: `v2.9.11.i_14`.
+
+*The data quality and node limits release.* i14 checks data after every load, applies a person's VaR node limits inside the market-risk engine, lets Python engines read hot data in place, and moves to Drishti Elements 5.0.0.
+
+| Product | Version | Tag |
+|---|---|---|
+| Drishti (this framework) | 2.9.11.i14 | `v2.9.11.i_14` |
+| Drishti API | 1.2.0 | `v1.2.0` |
+| Drishti AI (optional add-on) | 0.10.2 | `v0.10.2` |
+| Drishti Platform Engines | 0.7.0 | `v0.7.0` |
+| Drishti Math | 0.3.1 | `v0.3.1` |
+| Rachana (language level 1.9) | 1.11.0 | `v1.11.0` |
+| Drishti Elements | 5.0.0 | `v5.0.0` |
+| Drishti Lake | 0.11.2 | `v0.11.2` |
+| Drishti Tools | 1.3.1 | `v1.3.1` |
+| Drishti Risk | 0.7.0 | `v0.7.0` |
+| Drishti Rūpaka | 0.14.0 | `v0.14.0` |
+| Drishti Banking | 1.7.0 | `v1.7.0` |
+| Drishti Genomics | 0.2.2 | `v0.2.2` |
+| Drishti GenUI sample | 1.6.0 | `v1.6.0` |
+
+## What changes for users
+
+- **Data quality.** The rules of a data contract run after each load. A failed hold rule stops official publishes of that date until a person releases it, and each failure opens an issue that closes itself when the rule passes. New Data quality and Issues pages.
+- **A module's menu entry opens the module's own Home.**
+- **A search of an earlier day lists that day's records.**
+- **Elements 5.0.0,** with maths libraries in preview and its documents in Help.
+
+## What changes for operators
+
+- **Node limits are applied more strictly.** A role listed under the node grants never sees more than its entries: an entry that names no usable node now means no node.
+- **`doctor --acceptance`** asks each kind as the server stores it, skips connectors that are off in the settings, and checks the platform's own state.
+- **Leasing several dates** to an engine is a setting, off as shipped (`drishti.engine-lib.lease-several-dates`).
+- **New permissions and settings** for data quality: `quality:run`, `quality:hold`, `quality:release`, `issues:manage` and `drishti.quality.*`. Its tables are created at start.
+
+## What changes for developers
+
+- The server reads Drishti API 1.2.0: an engine may name where node grants live, and is told which nodes each caller may see.
+- Python engines read their inputs through one SDK reader, several dates in place, and report data quality findings.
+- Sutras that use a Rachana library are written at language level 1.9.
+
+## Upgrade steps from i13
+
+Give each role with node grants an entry that names a usable node, then rebuild your applications against Drishti API 1.2.0.
 
 # Drishti 2.9.11.i13: release notes
 

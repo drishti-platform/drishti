@@ -16,7 +16,8 @@
 console (tests/news_stack.py), never the internet: the sources are the local stand-in of tools/loaders/news/tests/fakeweb.py (made-up
 answers in the recorded shapes, calls counted).
 
-As shipped the lookup is off. A not-held quote says so in the server's words, with no button. LOOKUP <id> also says so.
+As shipped the lookup is off. A not-held quote's page says only that no source holds it, with no button; LOOKUP <id> says the lookup is off,
+in the server's words.
 
 With the lookup on, compute on and the terms acknowledged, the API answers what is offered. Then, in Chromium, a not-held quote's page
 shows the notice of where the typed name goes and Look up live. The button does nothing until the notice is ticked. Then it fetches
@@ -102,7 +103,8 @@ def test_as_shipped_the_lookup_is_off_and_says_so(lookup, browser):
     assert offer["lookup"] is False and "DRISHTI_NEWS_LOOKUP_ENABLED" in offer["why"], offer
     page = browser.new_page(viewport={"width": 1400, "height": 1000})
     page.goto(news_stack.CONSOLE_URL + "/v/quote/QUOTE-ACME")
-    expect(page.locator("body")).to_contain_text("Live lookup is off on this site")
+    expect(page.locator("body")).to_contain_text("no source holds quote/QUOTE-ACME")   # the off feature does not advertise itself here
+    expect(page.locator("[data-lookup-why]")).to_have_count(0)
     expect(page.locator("[data-lookup-go]")).to_have_count(0)
     page.goto(news_stack.CONSOLE_URL + "/go?q=" + urllib.parse.quote("LOOKUP QUOTE-ACME <GO>"))
     expect(page.locator("[data-lookup-words]")).to_contain_text("DRISHTI_NEWS_LOOKUP_ENABLED")
@@ -114,7 +116,7 @@ def test_as_shipped_the_lookup_is_off_and_says_so(lookup, browser):
 def test_a_live_answer_after_the_notice_fetched_once_and_kept(lookup, browser):
     stack, web = lookup
     status = _json("/api/v1/lookup")
-    assert status["news-lookup"]["health"] == "UP", status                   # the connector runs, its pool is there
+    assert status["connectors"]["news-lookup"]["health"] == "UP", status                   # the connector runs, its pool is there
     offer = _json("/api/v1/lookup/offer?id=QUOTE-ACME")
     assert offer["lookup"] and offer["offered"] and offer["kind"] == "quote", offer
     assert "sends \"ACME\" to 127.0.0.1" in offer["notice"] and "Yahoo's terms" in offer["notice"], offer
@@ -151,7 +153,7 @@ def test_a_live_answer_after_the_notice_fetched_once_and_kept(lookup, browser):
     while time.monotonic() < until and not (cache.is_dir() and any(cache.glob("*.json"))):
         time.sleep(2)  # wait-ok: the server writes the lake behind the answer (no page signal); polls for the commit file
     assert cache.is_dir() and any(cache.glob("*.json")), f"no lookup-quote rows in newslake: {_json('/api/v1/lookup')}"
-    assert _json("/api/v1/lookup")["news-lookup"]["stats"]["fetches"] == 2
+    assert _json("/api/v1/lookup")["connectors"]["news-lookup"]["stats"]["fetches"] == 2
 
 
 # --- test tags (tools/test_tags.py) ---

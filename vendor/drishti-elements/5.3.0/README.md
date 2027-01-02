@@ -26,14 +26,16 @@ every figure; Elements draws it.
 > not copy, use, modify or distribute this code without the copyright holder's written permission. See [LICENSE](LICENSE). Third-party libraries under
 > `vendor/` keep their own licences, listed in [vendor/VENDOR.md](vendor/VENDOR.md). Contributions are not accepted at this time.
 
-## Version 5.1.0
+## Version 5.3.0
 
-Drishti Elements 5.1.0 is the screen layer of Drishti s15: Drishti 2.9.11.i15, Rachana 1.12.0, Rūpaka 0.15.0 and the GenUI sample 1.7.0 vendor it. New:
+Drishti Elements 5.3.0 is the screen layer of Drishti s16: the Drishti framework, Rachana 1.13.0, Rūpaka and the GenUI sample of s16 vendor it. New:
 
-- **Option schemas** for every stable element, one per library, so a tool or a model can write options that are checked.
-- **`drishti-sandbox`** (preview): runs a reviewed script's drawing in a sandboxed frame with a closed vocabulary.
-- **Arrow stays columnar** in the data library; the **high-contrast** theme is a kernel theme.
-- **Breaking changes** (select with a `name`, `on...` attribute names, preview maths renames and others): read [the 5.1.0 entry](CHANGELOG.md) before upgrading.
+- **drishti-inputs-runs** (preview): `<drishti-progress>` draws the runs of a long job, `<drishti-bulk-bar>` saves the changes made in a table or
+  grid in one go, and `<drishti-upload-list>` is a drop area with one card per file and the server's checks.
+- **drishti-views-drag** (preview): the drag layer of a painted view: reorder, reparent, move and drop, with the host's answer or refusal in words.
+- **Row keys in the page**, a **rows field for forms** (line items) and **tree reparenting by drag**.
+- **A containment suite for generated code**: one case per file checks that code in the sandbox cannot reach outside it.
+- No breaking changes since 5.1.0: read [the 5.3.0 entry](CHANGELOG.md) for the details.
 
 ## The libraries
 

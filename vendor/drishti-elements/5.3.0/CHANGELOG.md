@@ -44,6 +44,8 @@ Each release lists what changed, by library. One version for every library: the 
   description; the × stays for the pointer. Focus goes to the tab that opens instead.
 - **Sunburst and icicle slices are tree items** (drishti-tree-core), with their level and selection, so assistive technology can tell what is
   selected; before they were pictures the keyboard stopped on.
+- **Containment suite for generated code.** One harness and one case per file check that code in the sandbox cannot reach outside it. A
+  browser in which no blocking case ran is reported as not run, never as a pass, and the runner then exits with code 3.
 
 ## 5.1.0 (2027-01-01)
 

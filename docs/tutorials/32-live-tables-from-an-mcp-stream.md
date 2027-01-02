@@ -169,9 +169,7 @@ role is refused as for any other table; nothing per person is held by the feed.
 
 ## Step 7 · Health and GenUI
 
-**In the UI.** Admin → Health carries the figure **mcp-feeds**:
-
-*(Picture pending: Admin, Health: the mcp-feeds figure.)*
+**In the UI.** Admin → Health does not draw the feeds (its *frames sent* count is of all live channels): each feed's state is in the `mcp-feeds` figure of `GET /api/v1/admin/health`.
 
 **On the command line:**
 

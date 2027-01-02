@@ -14,11 +14,12 @@
 
 """UX-03: every option of every panel kind in the Rachana schema has an editor in the inspector that works: numbers take numbers,
 fixed sets are selects, and markers, the table's pivot object and the pivot's `by` list are structured. Fixtures: test_workbench_browser.py's."""
+import json
 from pathlib import Path
 
 import yaml
 
-from test_workbench_browser import browser, new_design, open_design, page, settle, state, type_formula, wait  # noqa: F401 - fixtures and helpers
+from test_workbench_browser import _poll, browser, new_design, open_design, page, settle, state, type_formula, wait  # noqa: F401 - fixtures and helpers
 from wb_live import EXAMPLES, live_console, showcase_json, showcase_sutra  # noqa: F401 - the fixture
 import pytest
 
@@ -58,6 +59,15 @@ def pick(page, panel):
     page.locator("[data-inspector] .bs-role").first.wait_for()
 
 
+def editors(page, then):
+    """The inspector's names once every option of the panel's kind has its editor (they are drawn after the panel's role); an option still
+    without one when the wait ends is left for the caller to report."""
+    want = [o for o in then["x-rachana-options"] if o not in ("id", "kind")]
+    _poll(page, f"(() => {{ const names = ({NAMES})().names; return {json.dumps(want)}.every(o => names.includes(o)); }})()", 10)
+    got = page.evaluate(NAMES)
+    return got, [o for o in want if o not in got["names"]]
+
+
 def option_value(page, panel, option):
     return page.evaluate("([p, o]) => window.Drishti.WB.model(window.Drishti.workbench.store.state.yaml).panels.filter(x => x.id === p)[0].values[o]", [panel, option])
 
@@ -85,22 +95,23 @@ def test_every_option_of_every_kind_in_the_schema_has_a_labelled_editor(live_con
             then = kinds[kind]
             pick(page, ids[kind])
             wait(page, f"document.querySelector('[data-inspector] .bs-role').textContent === '{kind}'")
-            got = page.evaluate(NAMES)
+            got, without = editors(page, then)
             assert not got["yamlOnly"], f"{kind}: an option is left to the YAML tab"
             assert not got["unnamed"], f"{kind}: controls without a name {got['unnamed']}"
-            missing += [f"{kind}.{o}" for o in then["x-rachana-options"] if o not in ("id", "kind") and o not in got["names"]]
+            missing += [f"{kind}.{o}" for o in without]
     # progress: the same inspector, the panel selected on the canvas without a drawn preview
     page13 = yaml.safe_load(LEVEL_1_13.read_text())
     id_ = new_design(page, live_console, "every option, level 1.13", sutra=yaml.safe_dump(dict(page13, match={"kind": "trade"}), sort_keys=False),
                      files={"runs.json": '{"runs": []}'}, kind="trade")
     page.goto(f"{live_console}/build/d/{id_}")
-    wait(page, "window.Drishti.workbench && window.Drishti.workbench.store.state.id")
+    # the page's first answer is on the canvas (it says the Sutra cannot be drawn): an earlier selection would be dropped when it arrives
+    page.locator("[data-preview] p.bs-status.wb-empty").wait_for()
     for panel in page13["panels"]:
         page.evaluate("id => window.Drishti.workbench.canvas.select({type: 'panel', id})", panel["id"])
         wait(page, f"(document.querySelector('[data-inspector] .bs-role') || {{}}).textContent === '{panel['kind']}'")
-        got = page.evaluate(NAMES)
+        got, without = editors(page, kinds[panel["kind"]])
         assert not got["yamlOnly"] and not got["unnamed"], (panel["kind"], got)
-        missing += [f"{panel['kind']}.{o}" for o in kinds[panel["kind"]]["x-rachana-options"] if o not in ("id", "kind") and o not in got["names"]]
+        missing += [f"{panel['kind']}.{o}" for o in without]
         seen.add(panel["kind"])
     assert seen == set(kinds), sorted(set(kinds) ^ seen)      # every kind the server's schema gives options to
     assert not missing, missing

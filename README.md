@@ -11,6 +11,8 @@
 
 # Drishti
 
+> Part of **Drishti 2027.1**, limited availability (internal and partner sites): [release page](https://github.com/drishti-platform/drishti-platform/releases) · [known limitations](https://github.com/drishti-platform/drishti/blob/main/docs/KNOWN_LIMITATIONS.md).
+
 **Any data. Any domain. One grammar.**
 
 *Your data is a treasury;* **Drishti is its sentinel.**

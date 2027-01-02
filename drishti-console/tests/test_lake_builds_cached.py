@@ -96,6 +96,34 @@ def test_every_server_over_the_shared_lake_has_the_lake_s_last_date_for_today():
     assert not bad, "a server over the shared lake without its today at the lake's last date (var_stack.SHARED_TODAY): " + ", ".join(bad)
 
 
+def _lake_folder(tmp_path, monkeypatch, lake_file: str) -> Path:
+    import var_stack
+
+    (tmp_path / "lakes").mkdir()
+    (tmp_path / "lakes" / "demo.yaml").write_text(lake_file, encoding="utf-8")
+    monkeypatch.setattr(var_stack, "shared_folder", lambda _factory: tmp_path)
+    return tmp_path / "delta"
+
+
+@pytest.mark.parametrize("store", ["postgres", "aerospike"])
+def test_a_database_shared_lake_has_its_tables_in_the_lake_file_not_in_folders(tmp_path, monkeypatch, store):
+    """A postgres or aerospike lake writes no table folder: the guard reads the lake file the lake was built with (stores leg)."""
+    import var_stack
+
+    lake = _lake_folder(tmp_path, monkeypatch, f"lake: demo\nformat: {store}\ntables:\n  market.ir-curve: {{contract: ir-curve@1}}\n")
+    assert var_stack.shared_lake(None) == lake
+    with pytest.raises(AssertionError, match="has no funds/fund"):
+        var_stack.shared_lake(None, needs="funds/fund")
+
+
+def test_a_folder_shared_lake_without_the_table_s_folder_is_refused(tmp_path, monkeypatch):
+    import var_stack
+
+    _lake_folder(tmp_path, monkeypatch, "lake: demo\nformat: iceberg\ntables:\n  market.ir-curve: {format: iceberg}\n")
+    with pytest.raises(AssertionError, match="has no market/ir-curve"):
+        var_stack.shared_lake(None)
+
+
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']

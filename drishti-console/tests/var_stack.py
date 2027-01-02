@@ -113,8 +113,23 @@ def shared_connectors(folder: Path, dest: Path) -> Path:
 def shared_lake(tmp_path_factory, needs: str = "market/ir-curve") -> Path:
     """The ONE shared lake (``delta/``), read only; fails when it lacks ``needs`` (a table folder a file reads)."""
     lake = shared_folder(tmp_path_factory) / "delta"
-    assert (lake / needs).is_dir(), f"the shared lake {lake} has no {needs}"
+    assert lake_holds(lake, needs), f"the shared lake {lake} has no {needs}"
     return lake
+
+
+def lake_holds(lake: Path, table: str) -> bool:
+    """Whether the lake holds ``table`` (``domain/kind``): a folder of the lake; a postgres or aerospike lake writes no folder, its tables are named in
+    the lake file it was built with (tools/lake/storelakes.py; tools/drillkit/store_stack.py compares their rows with the Delta run)."""
+    lake_file = lake.parent / "lakes" / "demo.yaml"
+    if lake_file.is_file():
+        if str(ROOT / "tools" / "lake") not in sys.path:
+            sys.path.insert(0, str(ROOT / "tools" / "lake"))
+        import storelakes
+        import yaml
+        doc = yaml.safe_load(lake_file.read_text(encoding="utf-8")) or {}
+        if doc.get("format") in storelakes.DATABASES:
+            return table.replace("/", ".") in (doc.get("tables") or {})
+    return (lake / table).is_dir()
 
 
 def own_folders(tmp_path_factory, shared: bool = False) -> dict[str, str]:

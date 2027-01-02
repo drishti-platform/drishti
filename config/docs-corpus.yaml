@@ -433,6 +433,7 @@ files:
   - {path: 'docs/products/elements/v5.3.0/docs/api/drishti-inputs-filters.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v5.3.0/docs/api/drishti-inputs-forms.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v5.3.0/docs/api/drishti-inputs-more.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v5.3.0/docs/api/drishti-inputs-runs.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v5.3.0/docs/api/drishti-kernel.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v5.3.0/docs/api/drishti-keys.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v5.3.0/docs/api/drishti-kits.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
@@ -458,6 +459,7 @@ files:
   - {path: 'docs/products/elements/v5.3.0/docs/api/drishti-views-board.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v5.3.0/docs/api/drishti-views-core.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v5.3.0/docs/api/drishti-views-dense.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v5.3.0/docs/api/drishti-views-drag.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v5.3.0/docs/api/drishti-views-kinds.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v5.3.0/docs/api/drishti-views-makers.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v5.3.0/docs/api/drishti-views-overlays.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
@@ -470,6 +472,7 @@ files:
   - {path: 'docs/products/elements/v5.3.0/docs/components/README.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v5.3.0/docs/components/drishti-accordion.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v5.3.0/docs/components/drishti-board.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v5.3.0/docs/components/drishti-bulk-bar.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v5.3.0/docs/components/drishti-button-group.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v5.3.0/docs/components/drishti-button.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v5.3.0/docs/components/drishti-chart.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
@@ -495,6 +498,7 @@ files:
   - {path: 'docs/products/elements/v5.3.0/docs/components/drishti-number.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v5.3.0/docs/components/drishti-outline.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v5.3.0/docs/components/drishti-palette.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v5.3.0/docs/components/drishti-progress.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v5.3.0/docs/components/drishti-select.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v5.3.0/docs/components/drishti-sequence.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v5.3.0/docs/components/drishti-slider.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
@@ -509,6 +513,7 @@ files:
   - {path: 'docs/products/elements/v5.3.0/docs/components/drishti-tree-picker.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v5.3.0/docs/components/drishti-tree.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v5.3.0/docs/components/drishti-turn.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v5.3.0/docs/components/drishti-upload-list.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v5.3.0/docs/components/drishti-wizard.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v5.3.0/docs/components/drishti-yaml-pane.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v5.3.0/docs/components/elements-shell.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
@@ -597,6 +602,7 @@ files:
   - {path: 'docs/products/elements/v5.3.0/docs/features/drishti-tree-grid.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v5.3.0/docs/features/drishti-values.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v5.3.0/docs/features/drishti-views-dense.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/elements/v5.3.0/docs/features/drishti-views-drag.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v5.3.0/docs/features/drishti-views-kinds.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v5.3.0/docs/features/drishti-views-makers.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v5.3.0/docs/features/drishti-views-overlays.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
@@ -756,6 +762,7 @@ files:
   - {path: 'docs/products/rachana/v1.13.0/spec/1/LEVEL-1.10.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/rachana/v1.13.0/spec/1/LEVEL-1.11.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/rachana/v1.13.0/spec/1/LEVEL-1.12.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/rachana/v1.13.0/spec/1/LEVEL-1.13.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/rachana/v1.13.0/spec/1/LEVEL-1.4.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/rachana/v1.13.0/spec/1/LEVEL-1.5.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/rachana/v1.13.0/spec/1/LEVEL-1.6.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}

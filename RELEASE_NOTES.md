@@ -81,6 +81,7 @@ Release date: 2027-01-02. Tag: `v2.9.11.i_16`.
 - Tutorials 30, 31, 32 and 34 have fewer pictures than the other tutorials; the pictures follow in the first patch.
 - The PostgreSQL and Aerospike Lake stores were not re-proven in this release.
 - A whole lake on plain files cannot be configured; a lake is Delta, Iceberg, PostgreSQL or Aerospike.
+- The sample module it_operations stops the server from starting in this release; leave it uninstalled until the next release.
 
 ## Upgrade steps from i15
 

@@ -24,7 +24,7 @@ import java.util.function.Predicate;
  * own fragments) is everyone's. A fragment of a pack is seen only while the pack is on for the caller; a fragment of a module's pack
  * also needs the module on here. Switches are read at every call, never cached in the answer.
  */
-public final class GenUiVisibility {
+public final class GenUiVisibility implements com.ash.drishtiplatform.framework.server.rachana.RachanaAsCaller {
 
     /** The questions the rule asks of the platform. */
     public interface Access {
@@ -142,9 +142,16 @@ public final class GenUiVisibility {
      * host kind of a module they may not use ({@link #usesModule}), no library they may not fetch ({@link #seesLibrary}), no fragment of a pack
      * they may not see ({@link #sees}). Every compile made for a caller takes this one.
      */
+    @Override
     public com.ash.drishtiplatform.rachana.Rachana rachana(Principal who) {
         return com.ash.drishtiplatform.framework.rachana.DrishtiRachana.seenBy(new com.ash.drishtiplatform.framework.rachana.DrishtiRachana.Seen(
                 m -> usesModule(who, m), l -> seesLibrary(who, l), p -> sees(who, p, null)));
+    }
+
+    /** Whether the caller sees the fragments of {@code pack} ({@link #sees} with no module named). */
+    @Override
+    public boolean seesPack(Principal who, String pack) {
+        return sees(who, pack, null);
     }
 
     /** Whether the caller may use the host kind {@code kind}: a kernel kind (no module declares it), or a kind of a module they may use. */

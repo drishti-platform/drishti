@@ -15,7 +15,7 @@
 -->
 # Changelog
 
-## 2.9.11.i16 (unreleased)
+## 2.9.11.i16 (unreleased; tag `v2.9.11.i_16`)
 
 - **Module menu entries open.** An entry that opens the first or the newest record now picks it from the dates a record page reads
   (none after the business today), so it no longer names a record that answers 404. When a kind's rows cannot be read yet (a module whose

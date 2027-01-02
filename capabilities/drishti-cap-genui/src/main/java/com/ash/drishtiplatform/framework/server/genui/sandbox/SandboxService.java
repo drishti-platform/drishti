@@ -266,6 +266,9 @@ public final class SandboxService implements GenUiLayers.SandboxHealth {
         out.put("panel", panelView(who, f));
         out.put("review", f.approved() ? "approved" : "not-reviewed");
         out.put("limits", hostLimits());
+        if (settings.harness()) {
+            out.put("harness", true);                                      // absent, never false, when the mode is off
+        }
         return out;
     }
 
@@ -363,8 +366,13 @@ public final class SandboxService implements GenUiLayers.SandboxHealth {
             }
             CodePanels.Found f = panels.find(who, p.app(), p.ver(), p.page(), p.panel()).orElse(null);
             BundleStore.Stored b = f == null || !f.bundle().equals(p.bundle()) ? null : bundles.get(p.bundle()).orElse(null);
-            if (f == null || b == null || !bundles.passed(p.bundle(), f.declHash()) || !settings.consoleOrigins().contains(p.anc())) {
+            String checker = f == null || b == null ? null : bundles.checker(p.bundle(), f.declHash()).orElse(null);
+            if (checker == null || !settings.consoleOrigins().contains(p.anc())) {
                 return refuseFrame(409, "FRAME-412", user, app, mid);
+            }
+            if (BundleStore.HARNESS.equals(checker) && !settings.harness()) {
+                // a bundle the containment harness stored unchecked is never served once harness mode is off
+                return refuseFrame(409, "FRAME-412", user, app, mid + " checker=" + BundleStore.HARNESS);
             }
             ObjectNode limits = files.limits().deepCopy() instanceof ObjectNode l ? l : JSON.createObjectNode();
             limits.put("nodes", settings.nodes());
@@ -653,6 +661,22 @@ public final class SandboxService implements GenUiLayers.SandboxHealth {
      * that declaration, recorded with the checker's version. Answers {@code {ok, bundle, problems}}.
      */
     public Map<String, Object> publish(Principal who, String script, JsonNode codePanel) {
+        return store(who, script, codePanel, false);
+    }
+
+    /**
+     * Harness mode only (the containment suite): stores a bundle as {@link #publish} does but without {@code check_code}, its pass recorded
+     * with the checker {@link BundleStore#HARNESS}, so the suite measures the sandbox and not the checker. Such a bundle is served only while
+     * harness mode is on (the frame service refuses it otherwise), and harness mode is refused on a production site.
+     */
+    public Map<String, Object> publishUnchecked(Principal who, String script, JsonNode codePanel) {
+        if (!settings.harness()) {
+            throw new GenUiException(404, "DRS-404", "not found");
+        }
+        return store(who, script, codePanel, true);
+    }
+
+    private Map<String, Object> store(Principal who, String script, JsonNode codePanel, boolean unchecked) {
         if (!apps.holds(who, GenUiApps.CODE_AUTHOR)) {
             throw new GenUiException(403, "DRS-403", "storing a bundle needs the permission " + GenUiApps.CODE_AUTHOR);
         }
@@ -666,6 +690,15 @@ public final class SandboxService implements GenUiLayers.SandboxHealth {
         String name = BundleStore.name(script);
         if (!name.equals(decl.get("bundle"))) {
             throw new GenUiException(422, "RCH-2181", "the declaration names " + decl.get("bundle") + "; this script is " + name);
+        }
+        if (unchecked) {
+            bundles.put(script, CodePanels.hash(decl), BundleStore.HARNESS, who.user());
+            record(who.user(), "genui.code.harness-bundle", null, "bundle=" + name + " declaration=" + CodePanels.hash(decl) + " checker=" + BundleStore.HARNESS + " code=ok");
+            Map<String, Object> out = new LinkedHashMap<>();
+            out.put("ok", true);
+            out.put("bundle", name);
+            out.put("problems", List.of());
+            return out;
         }
         CodeCheck.Result r = checker.check(script, decl);
         Map<String, Object> out = new LinkedHashMap<>();

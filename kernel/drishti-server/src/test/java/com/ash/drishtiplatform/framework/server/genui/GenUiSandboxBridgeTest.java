@@ -922,4 +922,105 @@ class GenUiSandboxBridgeTest {
         }
         assertThat(asked.get()).as("one compile under the real stamp").isEqualTo(1);
     }
+
+    // ---- harness mode (the containment suite): one route, one mount field, one serve-path lock ------------------------------------
+
+    static final String AUDIT_JS = "/* containment audit */ window.__drishtiAudit = function () { return { ok: true }; };";
+
+    static SandboxSettings harnessSettings(boolean production) {
+        return SandboxSettings.of(List.of("sutra", "code"), SANDBOX, CONSOLE, 60, 60, true, production, "chromium>=156", 3, 262_144, 5000, 3000, 480, 120, 6);
+    }
+
+    /** The Elements files as a release ships them since the audit script joined the frame files. */
+    static Map<String, byte[]> elementsFilesWithAudit() {
+        Map<String, byte[]> m = elementsFiles();
+        m.remove(SandboxFiles.MANIFEST);
+        m.put(SandboxFiles.AUDIT, AUDIT_JS.getBytes(StandardCharsets.UTF_8));
+        ObjectNode files = JSON.createObjectNode();
+        m.forEach((k, v) -> files.put(k, hex(v)));
+        ObjectNode manifest = JSON.createObjectNode();
+        manifest.put("contract", "1.0");
+        manifest.set("files", files);
+        m.put(SandboxFiles.MANIFEST, manifest.toString().getBytes(StandardCharsets.UTF_8));
+        return m;
+    }
+
+    @Test
+    void harnessModeIsRefusedExactlyWhenTheSiteIsProduction() {
+        assertThat(harnessSettings(true).problems()).containsExactly("harness mode is on and the site is marked production");
+        assertThat(harnessSettings(false).problems()).isEmpty();
+        assertThat(SandboxSettings.of(List.of("sutra", "code"), SANDBOX, CONSOLE, 60, 60, false, true, "chromium>=156", 3, 262_144, 5000, 3000, 480, 120, 6).problems())
+                .as("production without harness mode").isEmpty();
+        Map<String, byte[]> files = elementsFilesWithAudit();
+        SandboxService prod = service(harnessSettings(true), files::get);
+        assertThat(code(() -> prod.mount(RIA, names(), CONSOLE))).as("the code layer answers no request").isNotEqualTo("ok");
+    }
+
+    @Test
+    void theMountAnswerSaysHarnessOnlyInHarnessModeAndIsAbsentOtherwise() {
+        assertThat(mount(RIA)).containsEntry("ok", true).doesNotContainKey("harness");
+        Map<String, byte[]> files = elementsFilesWithAudit();
+        assertThat(service(settings(), files::get).mount(RIA, names(), CONSOLE)).as("a release's files alone change nothing").doesNotContainKey("harness");
+        assertThat(service(harnessSettings(false), files::get).mount(RIA, names(), CONSOLE)).containsEntry("harness", true);
+    }
+
+    @Test
+    void aFrameDocumentBuiltWithHarnessOffNeverHoldsTheAuditScript() {
+        Map<String, byte[]> files = elementsFilesWithAudit();
+        SandboxService off = service(settings(), files::get);
+        assertThat(off.healthWords()).isEqualTo("ok");
+        SandboxService.FrameAnswer a = off.frame(token(off.mount(RIA, names(), CONSOLE)), good());
+        assertThat(a.status()).isEqualTo(200);
+        assertThat(a.body()).doesNotContain(AUDIT_JS).doesNotContain("__drishtiAudit").doesNotContain("containment audit");
+        assertThat(a.headers().get("Content-Security-Policy")).doesNotContain(b64sha(AUDIT_JS));
+        SandboxService on = service(harnessSettings(false), files::get);
+        assertThat(on.healthWords()).isEqualTo("ok (harness mode: test builds only)");
+        SandboxService.FrameAnswer h = on.frame(token(on.mount(RIA, names(), CONSOLE)), good());
+        assertThat(h.status()).isEqualTo(200);
+        assertThat(h.body()).contains("<script>" + AUDIT_JS + "</script>");
+    }
+
+    @Test
+    void anUncheckedBundleIsStoredOnlyInHarnessModeAndServedOnlyWhileItLasts() {
+        String n = name();
+        String hostile = "drishti.render(drishti.h('span', {}, 'unchecked'));\n";
+        approved(folder(n, codePanel(bundleName(hostile))));
+        ObjectNode m = names();
+        m.put("app", n);
+        m.put("version", apps.approvedHash(n).substring(0, 32));
+        checkOk.set(false);                                                    // the checker would refuse it
+        assertThatThrownBy(() -> sandbox.publishUnchecked(ANA, hostile, declaration(bundleName(hostile)))).as("harness mode off")
+                .isInstanceOf(GenUiException.class).satisfies(e -> assertThat(((GenUiException) e).status()).isEqualTo(404));
+        assertThat(frame(token(sandbox.mount(RIA, m, CONSOLE)))).isEqualTo("409 FRAME-412");
+
+        Map<String, byte[]> files = elementsFilesWithAudit();
+        SandboxService on = service(harnessSettings(false), files::get);
+        assertThatThrownBy(() -> on.publishUnchecked(RIA, hostile, declaration(bundleName(hostile)))).as("genui:code still").isInstanceOf(GenUiException.class);
+        assertThat(on.publishUnchecked(ANA, hostile, declaration(bundleName(hostile)))).containsEntry("ok", true).containsEntry("bundle", bundleName(hostile));
+        String declHash = allAudit().replaceAll("(?s).*harness-bundle [^\\n]* declaration=(\\S+) .*", "$1");
+        assertThat(new BundleStore(db(), now::get).checker(bundleName(hostile), declHash)).contains(BundleStore.HARNESS);
+        assertThat(new BundleStore(db(), now::get).checker(bundleName(hostile), "sha256:" + "0".repeat(64))).isEmpty();
+        assertThat(allAudit()).contains("ana genui.code.harness-bundle genui-code - bundle=" + bundleName(hostile)).contains("checker=harness code=ok");
+        assertThat(on.frame(token(on.mount(RIA, m, CONSOLE)), good()).status()).as("served in harness mode").isEqualTo(200);
+
+        events.clear();
+        SandboxService.FrameAnswer after = sandbox.frame(token(sandbox.mount(RIA, m, CONSOLE)), good());
+        assertThat(after.status() + " " + after.body()).as("the same database after the switch went off").isEqualTo("409 FRAME-412");
+        assertThat(allAudit()).contains("genui.code.frame genui-code " + n).contains("checker=harness code=FRAME-412");
+        checkOk.set(true);
+    }
+
+    @Test
+    void theHarnessRouteExistsOnlyWithTheSwitchOn() {
+        org.springframework.boot.test.context.runner.ApplicationContextRunner runner = new org.springframework.boot.test.context.runner.ApplicationContextRunner()
+                .withBean(SandboxService.class, () -> sandbox)
+                .withUserConfiguration(com.ash.drishtiplatform.framework.server.genui.sandbox.SandboxHarnessController.class);
+        runner.run(c -> assertThat(c).doesNotHaveBean(com.ash.drishtiplatform.framework.server.genui.sandbox.SandboxHarnessController.class));
+        runner.withPropertyValues("drishti.genui.enabled=true").run(c -> assertThat(c)
+                .doesNotHaveBean(com.ash.drishtiplatform.framework.server.genui.sandbox.SandboxHarnessController.class));
+        runner.withPropertyValues("drishti.genui.enabled=true", "drishti.genui.sandbox.harness=false").run(c -> assertThat(c)
+                .doesNotHaveBean(com.ash.drishtiplatform.framework.server.genui.sandbox.SandboxHarnessController.class));
+        runner.withPropertyValues("drishti.genui.enabled=true", "drishti.genui.sandbox.harness=true").run(c -> assertThat(c)
+                .hasSingleBean(com.ash.drishtiplatform.framework.server.genui.sandbox.SandboxHarnessController.class));
+    }
 }

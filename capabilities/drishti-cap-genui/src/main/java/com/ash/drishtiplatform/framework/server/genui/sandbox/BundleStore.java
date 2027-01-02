@@ -128,6 +128,22 @@ public final class BundleStore {
         }
     }
 
+    /** The checker name recorded for a pass the containment harness stored without {@code check_code} (harness mode only). */
+    public static final String HARNESS = "harness";
+
+    /** The checker of the pass recorded for the bundle with that declaration, when there is one. */
+    public Optional<String> checker(String name, String declarationHash) {
+        try (Connection c = ds.getConnection(); PreparedStatement s = c.prepareStatement("SELECT checker FROM drishti_genui_bundle_check WHERE bundle = ? AND declaration = ?")) {
+            s.setString(1, name);
+            s.setString(2, declarationHash);
+            try (ResultSet r = s.executeQuery()) {
+                return r.next() ? Optional.ofNullable(r.getString(1)) : Optional.empty();
+            }
+        } catch (SQLException e) {
+            throw new IllegalStateException("the bundle store could not be reached: " + e.getMessage(), e);
+        }
+    }
+
     /** Whether a pass of {@code check_code} is recorded for the bundle with that declaration. */
     public boolean passed(String name, String declarationHash) {
         try (Connection c = ds.getConnection()) {

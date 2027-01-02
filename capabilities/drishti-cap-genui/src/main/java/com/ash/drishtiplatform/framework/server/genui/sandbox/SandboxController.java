@@ -85,10 +85,15 @@ public class SandboxController {
     @PostMapping("/bundles")
     public Map<String, Object> bundle(HttpServletRequest req, @RequestAttribute(Principal.ATTRIBUTE) Principal who) {
         JsonNode body = body(req);
+        bundleBody(body);
+        return sandbox.publish(who, body.get("script").textValue(), body.get("panel"));
+    }
+
+    /** {@code {script, panel}}, as {@code /bundles} and the harness route take it. */
+    static void bundleBody(JsonNode body) {
         if (!body.path("script").isTextual() || !body.path("panel").isObject() || body.size() != 2) {
             throw GenUiException.bad("{script, panel}: the bundle's text and the code panel's declaration in its stored form");
         }
-        return sandbox.publish(who, body.get("script").textValue(), body.get("panel"));
     }
 
     /** The frame document (contract 4.4): no identity; the facts the console edge saw travel as headers and are checked again here. */
@@ -103,7 +108,7 @@ public class SandboxController {
     }
 
     /** The JSON body: a cross-site call, a body that is not JSON or one over 1 MB is refused before anything is read into a decision. */
-    private static JsonNode body(HttpServletRequest req) {
+    static JsonNode body(HttpServletRequest req) {
         String site = req.getHeader("Sec-Fetch-Site");
         if (site != null && !site.equals("same-origin")) {
             throw new SandboxService.Refusal(200, "BR-403", "not the console origin");
@@ -137,6 +142,10 @@ public class SandboxController {
 
     @ExceptionHandler(SandboxService.Refusal.class)
     ResponseEntity<Map<String, Object>> refused(SandboxService.Refusal r) {
+        return answer(r);
+    }
+
+    static ResponseEntity<Map<String, Object>> answer(SandboxService.Refusal r) {
         ResponseEntity.BodyBuilder b = ResponseEntity.status(r.status()).header(HttpHeaders.CACHE_CONTROL, "no-store");
         if (r.status() == 429) {
             b.header(HttpHeaders.RETRY_AFTER, "60");
@@ -146,6 +155,10 @@ public class SandboxController {
 
     @ExceptionHandler(GenUiException.class)
     ResponseEntity<Map<String, Object>> genui(GenUiException e) {
+        return answer(e);
+    }
+
+    static ResponseEntity<Map<String, Object>> answer(GenUiException e) {
         return ResponseEntity.status(e.status()).body(Map.of("error", Map.of("code", e.code(), "message", e.getMessage() == null ? e.code() : e.getMessage())));
     }
 }

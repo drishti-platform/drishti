@@ -25,8 +25,16 @@ Release date: to be set. Tag: `v2.9.11.i_16`.
 | Rachana (language level 1.13) | 1.13.0 |
 | Drishti Elements | 5.3.0 |
 | Drishti Lake | 0.11.4 |
-
-The versions of the other products are set when the release is cut.
+| Drishti API | 1.4.0 |
+| Drishti Math | 0.4.0 |
+| Drishti Tools | 1.3.1 |
+| Drishti AI | 0.10.3 |
+| Drishti Platform Engines | 0.7.2 |
+| Drishti Risk | 0.7.2 |
+| Drishti Rūpaka | 0.16.0 |
+| Drishti Banking | 1.9.0 |
+| Drishti Genomics | 0.2.4 |
+| GenUI sample | 1.8.0 |
 
 ## What changes for users
 
@@ -62,6 +70,9 @@ The versions of the other products are set when the release is cut.
 ## Known limitations
 
 - Code panels (the GenUI code layer) are a preview and are off as shipped. The browser containment suite for generated code ships with Elements in this release, but it has not yet been run against the product in Chromium, Chrome and Firefox. Do not turn the code layer on for production sites until a release states that the suite has passed.
+- The setting `drishti.genui.sandbox.harness` is for the containment suite's own test runs only: keep it off on every site.
+- The packaged Rachana single-page application bundles are not attached to Rachana 1.13.0; build them from the repository if you need them.
+- A GenUI check message can name an installed module that the caller is not entitled to. This is fixed in the next release.
 
 ## Upgrade steps from i15
 

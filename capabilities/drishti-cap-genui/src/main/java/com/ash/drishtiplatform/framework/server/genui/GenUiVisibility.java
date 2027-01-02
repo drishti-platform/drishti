@@ -129,6 +129,14 @@ public final class GenUiVisibility {
         return (owner == null || access.moduleAllowed(who, owner)) && access.packVisible(who, pack);
     }
 
+    /**
+     * Whether a check made for the caller may use the module's functions and panel kinds: the module is on here and the caller is entitled to it.
+     * A module that fails this is, for that caller, a module that is not installed.
+     */
+    public boolean usesModule(Principal who, String module) {
+        return access.moduleOn(module) && access.moduleAllowed(who, module);
+    }
+
     /** The module that owns the pack, or null. */
     public String moduleOfPack(String pack) {
         return access.moduleOfPack(pack);

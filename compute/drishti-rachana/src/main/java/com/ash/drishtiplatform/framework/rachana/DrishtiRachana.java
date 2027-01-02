@@ -47,6 +47,11 @@ public final class DrishtiRachana {
     private static final Map<String, java.util.Deque<FunctionProvider>> MODULES = new LinkedHashMap<>();
     /** The host kinds the started modules declare (Rachana level 1.4, SPEC 2.11.12: {@code bi.report}), by kind name; the newest declaration wins. */
     private static final Map<String, com.ash.drishtiplatform.rachana.model.HostKind> HOST_KINDS = new LinkedHashMap<>();
+    /** The module that declared each of {@link #HOST_KINDS}, by kind name. */
+    private static final Map<String, String> KIND_MODULES = new LinkedHashMap<>();
+    /** The instances {@link #without} built, by the modules they leave out; dropped at every change of instance, at most {@link #WITHOUT_KEPT}. */
+    private static final Map<java.util.Set<String>, Rachana> WITHOUT = new LinkedHashMap<>();
+    private static final int WITHOUT_KEPT = 64;
     private static volatile RachanaOptions options = RachanaOptions.DEFAULTS;
     private static volatile Supplier<? extends Collection<String>> kinds = List::of;
     private static volatile Rachana current;
@@ -288,13 +293,20 @@ public final class DrishtiRachana {
             return () -> {};
         }
         synchronized (LOCK) {
-            kinds.forEach(k -> HOST_KINDS.put(k.kind(), k));
+            kinds.forEach(k -> {
+                HOST_KINDS.put(k.kind(), k);
+                KIND_MODULES.put(k.kind(), module);
+            });
             changed();
         }
         hostKindsChanged();                                   // outside the lock: a registry reloading takes its own
         return () -> {
             synchronized (LOCK) {
-                kinds.forEach(k -> HOST_KINDS.remove(k.kind(), k));
+                kinds.forEach(k -> {
+                    if (HOST_KINDS.remove(k.kind(), k)) {
+                        KIND_MODULES.remove(k.kind());
+                    }
+                });
                 changed();
             }
             hostKindsChanged();
@@ -333,6 +345,7 @@ public final class DrishtiRachana {
     /** The instance changes (under the lock): the next reader builds the new one; nothing built on the older one is kept. */
     private static void changed() {
         current = null;
+        WITHOUT.clear();
         FOLLOWERS.forEach(LiveCompiler.Follower::forget);
     }
 
@@ -341,6 +354,7 @@ public final class DrishtiRachana {
         synchronized (LOCK) {
             MODULES.clear();
             HOST_KINDS.clear();
+            KIND_MODULES.clear();
             OFF.clear();
             SERVED.clear();
             options = RachanaOptions.DEFAULTS;
@@ -402,16 +416,67 @@ public final class DrishtiRachana {
         return problems == null ? null : problems.stream().map(DrishtiRachana::drs).toList();
     }
 
+    /** The ids of the started modules that add functions or host kinds to the instance, in code-point order. */
+    public static java.util.SortedSet<String> startedModules() {
+        java.util.SortedSet<String> out = new java.util.TreeSet<>();
+        synchronized (LOCK) {
+            MODULES.keySet().forEach(k -> out.add(moduleOfKey(k)));
+            out.addAll(KIND_MODULES.values());
+        }
+        return out;
+    }
+
+    /**
+     * The instance now as it would be had {@code modules} never started: none of their functions, none of their host kinds. A check made for a
+     * caller who is not entitled to a module compiles with this one, so the module's names are unknown to that caller exactly as the names of a
+     * module that is not installed (no answer tells the two apart). Built once per set of modules and kept until the instance changes.
+     */
+    public static Rachana without(java.util.Collection<String> modules) {
+        java.util.Set<String> out = modules == null ? java.util.Set.of() : new java.util.TreeSet<>(modules);
+        out.retainAll(startedModules());
+        if (out.isEmpty()) {
+            return current();
+        }
+        synchronized (LOCK) {
+            Rachana r = WITHOUT.get(out);
+            if (r == null) {
+                if (WITHOUT.size() >= WITHOUT_KEPT) {
+                    WITHOUT.clear();
+                }
+                r = build(out);
+                WITHOUT.put(java.util.Set.copyOf(out), r);
+            }
+            return r;
+        }
+    }
+
+    private static String moduleOfKey(String key) {
+        return key.substring(0, key.indexOf('\u001f'));
+    }
+
     private static Rachana build() {
+        return build(java.util.Set.of());
+    }
+
+    private static Rachana build(java.util.Set<String> leftOut) {
         List<FunctionProvider> providers = new ArrayList<>();
         for (FunctionProvider p : ServiceLoader.load(FunctionProvider.class)) {
             providers.add(p);
         }
-        MODULES.values().forEach(d -> providers.add(d.peek()));
+        MODULES.forEach((k, d) -> {
+            if (!leftOut.contains(moduleOfKey(k))) {
+                providers.add(d.peek());
+            }
+        });
         Profile.Builder b = Entities.addTo(Profile.named("drishti"), () -> kinds.get(), BLOCKS)
                 .functions(providers.toArray(FunctionProvider[]::new))
                 .calendars(spec -> BusinessCalendar.of(spec));
-        HOST_KINDS.values().forEach(b::hostKind);                     // the modules' host kinds (level 1.4: a 1.3 host parses none of them)
+        HOST_KINDS.forEach((name, k) -> {                            // the modules' host kinds (level 1.4: a 1.3 host parses none of them)
+            String module = KIND_MODULES.get(name);
+            if (module == null || !leftOut.contains(module)) {
+                b.hostKind(k);
+            }
+        });
         Profile drishti = b.build();
         return Rachana.at(LEVEL, options, Profile.core(), drishti).libraries(libraries);   // the host names its level once; a Sutra uses fragments of its own level only
     }

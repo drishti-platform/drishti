@@ -18,9 +18,11 @@ package com.ash.drishtiplatform.framework.server.genui;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.rachana.DrishtiRachana;
 import com.ash.drishtiplatform.framework.rachana.LiveCompiler;
+import com.ash.drishtiplatform.rachana.Rachana;
 import com.ash.drishtiplatform.rachana.SutraException;
 import com.ash.drishtiplatform.rachana.SutraExpressions;
 import com.ash.drishtiplatform.rachana.SutraProblem;
+import com.ash.drishtiplatform.rachana.el.ElCompiler;
 import com.ash.drishtiplatform.rachana.el.EvalContext;
 import com.ash.drishtiplatform.rachana.model.Sutra;
 import com.ash.drishtiplatform.rachana.parse.SutraParser;
@@ -39,7 +41,9 @@ import org.yaml.snakeyaml.nodes.Node;
 /**
  * {@code check_sutra}: a posted Sutra compiled AS THE CALLER (design 3.3, 3.4). The compiler runs over exactly the tables and fragments the
  * caller may use ({@link GenUiData}, {@link GenUiVisibility}); one they may not see is "not offered" or "not in the catalogue", with only
- * the caller's own names in {@code expected}, so a check cannot map what exists. The kit's rules ({@link GenUiRules}) come first, then the
+ * the caller's own names in {@code expected}, so a check cannot map what exists. A module the caller is not entitled to is not installed for
+ * their check ({@link DrishtiRachana#without}): its functions and panel kinds are unknown words, the same answer as for a module that is not
+ * there. A fragment the caller may not see stops the check at the rules, so the compiler never tells its shape. The kit's rules ({@link GenUiRules}) come first, then the
  * Rachana parser and expression check, then the plan of each table the Sutra reads against the caller's columns (a filter on a masked column
  * is refused). Nothing here reads a row. Attempts are counted per caller and Sutra name (a caller's count is never another's) and stop at
  * {@code max}; an ok check clears the count. The check token is the Sutra's hash and carries no trust: publish compiles again.
@@ -215,9 +219,22 @@ public final class GenUiCheck {
         if (root != null && !(root instanceof org.yaml.snakeyaml.nodes.MappingNode)) {
             return;                                        // RGK-102 said it
         }
+        if (problems.has("RGK-121")) {
+            return;                                        // a fragment the caller may not see is never read by the compiler: the answer is the one for a fragment that does not exist
+        }
+        // the modules the caller is not entitled to are not installed for this check: their functions and panel kinds are unknown words
+        java.util.Set<String> hidden = new java.util.TreeSet<>();
+        for (String m : DrishtiRachana.startedModules()) {
+            if (!visibility.usesModule(who, m)) {
+                hidden.add(m);
+            }
+        }
+        Rachana rachana = DrishtiRachana.without(hidden);
+        ElCompiler el = hidden.isEmpty() ? compiler.get() : rachana.compiler();
+        SutraExpressions exprs = hidden.isEmpty() ? expressions.get() : new SutraExpressions(el);
         Sutra sutra;
         try {
-            sutra = DrishtiRachana.parser().parse(asScreen(text, root), SutraParser.STUDIO, "genui");
+            sutra = rachana.parser().parse(asScreen(text, root), SutraParser.STUDIO, "genui");
         } catch (SutraException e) {
             e.problems().forEach(p -> place(problems, p));
             return;
@@ -225,7 +242,7 @@ public final class GenUiCheck {
             problems.error("RCH-2001", "the text could not be read as a Sutra: " + plain(e.getMessage()), "", null);
             return;
         }
-        expressions.get().check(sutra).forEach(p -> place(problems, p));
+        exprs.check(sutra).forEach(p -> place(problems, p));
         Map<String, TableSchema> schemas = new LinkedHashMap<>();
         for (GenUiData.Table t : mine) {
             List<TableSchema.Column> cols = new ArrayList<>();
@@ -235,7 +252,7 @@ public final class GenUiCheck {
             schemas.put(t.name(), new TableSchema(t.name(), cols, List.of(), java.util.Set.of(), Map.of("name", t.name())));
         }
         try {
-            Map<String, Object> planDoc = DataPlan.plan(sutra, schemas, compiler.get(), EvalContext.of(null, DrishtiRachana.formats()),
+            Map<String, Object> planDoc = DataPlan.plan(sutra, schemas, el, EvalContext.of(null, DrishtiRachana.formats()),
                     SutraParser.declaredLevel(text));
             for (Object o : (List<?>) planDoc.getOrDefault("problems", List.of())) {
                 if (!(o instanceof Map<?, ?> p)) {

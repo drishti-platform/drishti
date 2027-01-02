@@ -113,6 +113,11 @@ final class GenUiProblems {
         return r;
     }
 
+    /** Whether a problem with {@code code} was added. */
+    boolean has(String code) {
+        return items.stream().anyMatch(p -> code.equals(p.get("code")));
+    }
+
     boolean hasErrors() {
         return items.stream().anyMatch(p -> "error".equals(p.get("severity")));
     }

@@ -44,8 +44,8 @@ _BOX = {"tip": "tip", "warning": "warn", "danger": "warn", "note": "concept", "i
 _TAG = re.compile(r"<[^>]+>")
 # Rendered pages by file, shared by every library (each pack set has its own library, the same core guides): rendering all of them takes
 # seconds, and the global search reads every page's text, so warm() fills it once in a worker thread when the console starts.
-_RENDERED: dict[tuple[Path, str, str], tuple[tuple[int, int], dict]] = {}
-_RENDER_LOCKS: dict[tuple[Path, str, str], threading.Lock] = {}
+_RENDERED: dict[tuple[Path, str, str, str], tuple[tuple[int, int], dict]] = {}
+_RENDER_LOCKS: dict[tuple[Path, str, str, str], threading.Lock] = {}
 _ANCHORS: dict[Path, tuple[tuple[int, int], tuple]] = {}
 _FAMILIES: dict[tuple, dict] = {}
 _EXPLICIT = re.compile(r'<a\s+(?:id|name)="([^"]+)"')
@@ -453,7 +453,7 @@ class Library:
         g = self.guides[slug]
         st = g.path.stat()
         stamp = (st.st_mtime_ns, st.st_size)                  # the source's version: a page renders once per version, never per request
-        key = (g.path, g.section, g.until)
+        key = (g.path, g.section, g.until, g.category)
         hit = _RENDERED.get(key)
         if hit and hit[0] == stamp:
             return hit[1]

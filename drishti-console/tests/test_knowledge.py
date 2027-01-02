@@ -128,6 +128,21 @@ def test_knowledge_is_in_the_help_menu_once(client):
     assert page.count('class="tbp-item" href="/what"') == 1                                         # and once in the phone top bar's navigation sheet, which reads the same sitemap
 
 
+def test_a_page_listed_in_two_sections_keeps_its_term_anchors_in_knowledge(tmp_path):
+    """A module's Knowledge page is often also one of its Help pages: the same file, whole. Whichever renders first (the Help page, as
+    the warm-up does), the Knowledge page keeps the term anchors a glossary link lands on."""
+    from core.guides import Library
+
+    (tmp_path / "terms.md").write_text("# Terms\n\n## Words\n\n- **Yield**: what it pays.\n", encoding="utf-8")
+    catalogue = tmp_path / "help.yaml"
+    catalogue.write_text(yaml.safe_dump({"sections": [
+        {"id": sid, "groups": [{"title": "t", "guides": [{"slug": slug, "title": "Terms", "doc": "terms.md"}]}]}
+        for sid, slug in (("demo", "module-terms"), ("knowledge", "knowledge-terms"))]}), encoding="utf-8")
+    library = Library(CONSOLE, catalogue, tmp_path, sections=[{"id": "demo", "name": "Demo"}, {"id": "knowledge", "name": "Knowledge"}])
+    assert 'id="term-yield"' not in library.render("module-terms")["html"]
+    assert 'id="term-yield"' in library.render("knowledge-terms")["html"]
+
+
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']

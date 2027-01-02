@@ -19,8 +19,8 @@ ticks; the console starts on a, so a live view is relayed from b) and small synt
 security is off on the servers and sign-in off on the console, so a test drives the pages without a password. Everything lives in a scratch
 folder; a port in use refuses the start; processes are stopped by PID. Under pytest-xdist each worker adds 100 to every port.
 
-A cross-process lock (the same file the Java in-process cluster tests hold, kernel/drishti-server/target/net-it.lock) keeps one cluster at a time on
-these ports.
+A cross-process lock keeps one cluster at a time on these ports (lock_path: in the temp folder, keyed by the console port, never in the
+repository's build output, which the drill copies while other lanes run).
 """
 from __future__ import annotations
 
@@ -31,6 +31,7 @@ import os
 from testenv import clean_env  # noqa: E402 - the one environment scrub (tools/testenv.py)
 import signal
 import subprocess
+import tempfile
 import sys
 import time
 import urllib.error
@@ -75,6 +76,11 @@ def trades(name: str, n: int = 40) -> list[dict]:
         rows.append({"TRADE_ID": "SHARED-1", "BOOKING_SYSTEM": "MUREX", "LEGAL_ENTITY": "LE-NY", "COUNTERPARTY": "CP-00001", "NOTIONAL": 7_777_777,
                      "CURRENCY": "USD"})
     return rows
+
+
+def lock_path() -> Path:
+    """The file whose lock keeps one cluster at a time on this worker's ports: in the temp folder (TMPDIR), named by the console port."""
+    return Path(tempfile.gettempdir()) / f"drishti-net-stack-{CONSOLE_PORT}.lock"
 
 
 class NetStack:
@@ -135,10 +141,8 @@ class NetStack:
         wait(CONSOLE_URL + "/healthz", proc=self.procs["console"])
 
     def start(self) -> "NetStack":
-        lock_path = ROOT / "kernel/drishti-server" / "target" / "net-it.lock"
-        lock_path.parent.mkdir(parents=True, exist_ok=True)
-        self._lock = open(lock_path, "a")
-        fcntl.lockf(self._lock, fcntl.LOCK_EX)             # one cluster at a time on these ports, Java's or this one
+        self._lock = open(lock_path(), "a")
+        fcntl.lockf(self._lock, fcntl.LOCK_EX)             # one cluster at a time on these ports
         try:
             for port in (*SERVER_PORTS, CONSOLE_PORT):
                 assert port not in FORBIDDEN and not listening(port), f"port {port} is in use: stop whatever listens there"

@@ -138,3 +138,13 @@ import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]
+
+
+def test_the_net_stack_lock_is_outside_the_repository():
+    """The cluster lock of tests/net_stack.py lives in the temp folder, keyed by the console port: a lock file in a module's target/ changed
+    that folder while the drill's Java parts copied it (GNU tar: 'file changed as we read it'), and each part failed before any test."""
+    import net_stack
+    root = Path(__file__).resolve().parents[2]
+    lock = net_stack.lock_path().resolve()
+    assert not lock.is_relative_to(root), f"{lock} is inside the repository {root}"
+    assert str(net_stack.CONSOLE_PORT) in lock.name

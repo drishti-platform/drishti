@@ -668,7 +668,8 @@ copy_verify() {   # name, JDK, whether the copy's data/ and config/ are checked;
     local m
     while read -r m; do
       [[ -d "$REPO/$m/target" ]] || continue
-      mkdir -p "$copy/$m/target" && tar -C "$REPO/$m/target" --exclude=./tmp --exclude=./surefire-reports --exclude=./test-data -cf - . | tar -C "$copy/$m/target" -xf - || return 1
+      # no lock files: a test's lock is run state, not build output (and one made while this copy reads changes the folder under tar)
+      mkdir -p "$copy/$m/target" && tar -C "$REPO/$m/target" --exclude=./tmp --exclude=./surefire-reports --exclude=./test-data --exclude='*.lock' -cf - . | tar -C "$copy/$m/target" -xf - || return 1
     done < <(python3 "$REPO/$PARTS_PY" modules)
   fi
   cd "$copy"

@@ -58,7 +58,8 @@ def _endpoints() -> set[tuple[str, str]]:
         else:
             prefix = base.group(1) if base else ""
         for m in ANNOTATION.finditer(text):
-            quoted = re.search(r'"([^"]*)"', m.group(2) or "")
+            args = re.sub(r'\b(?:params|headers|produces|consumes)\s*=\s*(?:\{[^}]*\}|"[^"]*")', "", m.group(2) or "")   # a filter, not a path
+            quoted = re.search(r'"([^"]*)"', args)
             found.add((m.group(1).upper(), prefix + (quoted.group(1) if quoted else "")))
     return found
 

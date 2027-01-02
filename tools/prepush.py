@@ -17,12 +17,12 @@
     tags       tools/test_tags.py --check          every test file has its lane tag
     settings   tools/settings_catalogue.py --check every setting has its words and CONFIGURATION.md is current (Tools and AI checkouts beside the kit)
     boundary   tools/domain_boundary.py            the core names no domain
-    format     ./mvnw spotless:check               offline, into DRISHTI_LOCAL_MAVEN_REPO (never ~/.m2)
+    format     ./mvnw spotless:check               offline, into DRISHTI_LOCAL_MAVEN_REPO (never the user's own Maven repository)
     kit        drill/gate0.py --tree               Elements API breaks and the line cap
     hygiene    tools/hygiene.py                    what a public commit may not hold (messages and diff against the base)
 
     python3 tools/prepush.py --release s16         the base is origin/s16/develop
-    python3 tools/prepush.py --base origin/develop --repo ../drishti-engines
+    python3 tools/prepush.py --base origin/develop --repo <engines checkout>
     python3 tools/prepush.py --release s16 --skip format
 
 A check whose script the repository does not have does not apply to it. The release kit (the index repository) is found beside this checkout, or

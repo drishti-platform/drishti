@@ -2651,6 +2651,15 @@ with errors), `403 DRS-9002` for draft YAML without `bi-author`.
 
 A model query (`/bi/mq`, `mq: 2`) may name a field parameter of measures among `select.measures` (`param.metric`), and `param.<name>` in `sort`, as in `select.fields`.
 
+## 26. Drishti Jobs, the live lookup's offer and job-action runs
+
+| Method | Path | What it does |
+|---|---|---|
+| `GET` | `/admin/jobs` | admin. Every job of this node by module then id, with `health` and `doctor`; `?module=<id>` gives one module's jobs (the command line's filter) |
+| `GET` | `/admin/jobs/{module}/{name}` | admin. One job and its runs in flight on this node; `404` for an unknown job |
+| `GET` | `/lookup/offer?id=&kind=` | what the caller is offered for one id (the console's Look up live and LOOKUP draw it): `{id, lookup, offered, why, notice, connector}`; without `kind`, the kind whose ids start `<KIND>-`; fetches nothing |
+| `GET` | `/genui/runs/{id}` | one run of a job action the caller sees; `404 ACT-404` for a run the caller does not see, as for an unknown one |
+
 ## 27. The console's own JSON routes
 
 Everything above is the **server's** API, on port 18480. The **console** (port 17480) has a second set of JSON routes that its pages call with `fetch`;

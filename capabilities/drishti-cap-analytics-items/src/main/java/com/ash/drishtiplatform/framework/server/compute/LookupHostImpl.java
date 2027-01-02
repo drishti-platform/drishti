@@ -31,7 +31,6 @@ import com.ash.drishtiplatform.framework.lakehost.DrishtiLake;
 import com.ash.drishtiplatform.framework.lakehost.LakeRowsLoad;
 import com.ash.drishtiplatform.framework.server.net.NetCaller;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
-import com.ash.drishtiplatform.lake.common.FileDates;
 import com.ash.drishtiplatform.lake.config.Lake;
 import com.ash.drishtiplatform.lake.config.LakeTable;
 import com.ash.drishtiplatform.lake.config.Lakes;
@@ -123,7 +122,19 @@ final class LookupHostImpl implements LookupHost {
 
     @Override
     public LocalDate businessToday() {
-        return FileDates.businessToday(DrishtiLake.runtime().options().today());      // the loader's own rule for a load that names no date
+        return businessDay(DrishtiLake.runtime().options().today());
+    }
+
+    /**
+     * The business day of a calendar day, by the loader's own rule for a load that names no date: a Saturday or a Sunday belongs to the
+     * Friday before, any other day to itself. Kept here because the loader's helper is not in a public package of Drishti Lake.
+     */
+    static LocalDate businessDay(LocalDate today) {
+        return switch (today.getDayOfWeek()) {
+            case SATURDAY -> today.minusDays(1);
+            case SUNDAY -> today.minusDays(2);
+            default -> today;
+        };
     }
 
     @Override

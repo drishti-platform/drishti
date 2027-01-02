@@ -19,9 +19,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.ash.drishtiplatform.lake.common.FileDates;
 import java.time.LocalDate;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The lookup host's business day agrees with the loader's rule on every day of the week, across a month and a year end. */
+@Tag("kernel")
 class LookupHostBusinessDayTest {
 
     @Test

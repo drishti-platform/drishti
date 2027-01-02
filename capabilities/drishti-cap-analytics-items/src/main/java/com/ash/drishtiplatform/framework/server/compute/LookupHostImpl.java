@@ -122,19 +122,7 @@ final class LookupHostImpl implements LookupHost {
 
     @Override
     public LocalDate businessToday() {
-        return businessDay(DrishtiLake.runtime().options().today());
-    }
-
-    /**
-     * The business day of a calendar day, by the loader's own rule for a load that names no date: a Saturday or a Sunday belongs to the
-     * Friday before, any other day to itself. Kept here because the loader's helper is not in a public package of Drishti Lake.
-     */
-    static LocalDate businessDay(LocalDate today) {
-        return switch (today.getDayOfWeek()) {
-            case SATURDAY -> today.minusDays(1);
-            case SUNDAY -> today.minusDays(2);
-            default -> today;
-        };
+        return DrishtiLake.runtime().options().businessToday();
     }
 
     @Override

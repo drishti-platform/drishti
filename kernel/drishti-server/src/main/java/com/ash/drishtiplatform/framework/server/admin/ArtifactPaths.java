@@ -42,7 +42,7 @@ public final class ArtifactPaths {
     /** A table's name, {@code <domain>.<name>}. */
     public static final Pattern TABLE_NAME = Pattern.compile("([a-z][a-z0-9_]{0,63})\\.([a-z][a-z0-9_]{0,79})");
     /** A model's name, {@code <name>} or {@code <domain>.<name>}. */
-    public static final Pattern MODEL_NAME = Pattern.compile("(?:([a-z][a-z0-9_]{0,63})\\.)?([a-z0-9][a-z0-9-]{0,79})");
+    public static final Pattern MODEL_NAME = Pattern.compile("(?:([a-z][a-z0-9_]{0,63})\\.)?([a-z0-9][a-z0-9_-]{0,79})");
     /** The domain folder a model without a domain in its name is written to. */
     public static final String DEFAULT_DOMAIN = "bi";
 
@@ -262,7 +262,7 @@ public final class ArtifactPaths {
         }
         Matcher m = name == null ? null : MODEL_NAME.matcher(name);
         if (m == null || !m.matches()) {
-            throw new DrishtiException(ErrorCode.ARTIFACT_INVALID, "'" + name + "' is not a model name (lower case, letters, digits, hyphens; a domain before a dot)");
+            throw new DrishtiException(ErrorCode.ARTIFACT_INVALID, "'" + name + "' is not a model name (lower case, letters, digits, underscores, hyphens; a domain before a dot)");
         }
         String file = m.group(2) + ".model.yaml";
         if (m.group(1) != null) {

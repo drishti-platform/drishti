@@ -77,6 +77,15 @@ class ArtifactPathsOverrideTest {
     }
 
     @Test
+    void aModelNamedWithAnUnderscoreHasItsFileAsTheModelsOwnRuleAllows() throws IOException {
+        write("modules/banking/module.yaml", "id: banking\nversion: 1.0.0\n");
+        write("config/tables/trials/clinical_trials.model.yaml", "model: clinical_trials\n");    // a module's model: its id as the name
+        ArtifactPaths p = paths(List.of());
+        assertThat(p.biKey("model", "clinical_trials")).isEqualTo("tables/trials/clinical_trials.model.yaml");
+        assertThat(p.biKey("model", "trials.clinical_trials")).isEqualTo("tables/trials/clinical_trials.model.yaml");
+    }
+
+    @Test
     void aModulesFileWithNoOverrideFolderIsRefusedInWords() throws IOException {
         write("modules/banking/module.yaml", "id: banking\nversion: 1.0.0\n");
         write("modules/banking/tables/banking/var.table.yaml", "table: banking.var\n");

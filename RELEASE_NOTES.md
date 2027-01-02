@@ -42,13 +42,13 @@ The versions of the other products are set when the release is cut.
 - **A connector that is switched off no longer marks its module degraded.**
 - **Fixed:** a fixed time on the day clocks change runs once; scheduled reports and subscriptions are sent once in a cluster on one database; the write-back sheet keeps saying who it waits for; a submit that sends a password from its own form is accepted; search on a weekend or holiday date answers faster.
 - **Live lookup of one quote or one name's headlines** is available but off as shipped, and for internal use only.
-- **Browser analytics** (server side and console, preview) is off as shipped.
+- **Browser analytics** is a preview and off as shipped; nothing changes unless a site turns it on.
 
 ## What changes for operators
 
 - **One scheduler.** Everything timed is a job you can list (`GET /api/v1/admin/jobs`), run, pause and resume; each action is audited and a pause survives a restart. Data feeds and the lake build keep their outside scheduler. Lake maintenance times missed while the server was down run once at the next start.
 - **New settings** (all in `docs/admin/CONFIGURATION.md`): `drishti.jobs.*`, `drishti.uploads.*`, `drishti.notices.max-per-hour`, `drishti.desktop.analytics.*`, `elements.analytics.enabled`, `drishti.lookup.*`, `drishti.genui.kernel-apps.dir`, `drishti.admin.change.approval` and `drishti.identity.access-change.approval`.
-- **Administration as published actions.** Data loads, tokens, modules, packs, caches, members, sessions and user administration can be used by applications; changes to roles and access wait for a second administrator unless your site sets the approval settings to `none`.
+- **Administration as published actions.** Data loads, tokens, modules, packs, caches, members, sessions and user administration can be used by applications (GenUI on). A change to roles or access that an application asks for waits for an administrator's approval; set `drishti.identity.access-change.approval` to `none` to apply it directly. The Admin pages work as before: an administrator changes roles, resets passwords and disables accounts directly.
 - **Two new token scopes:** `jobs:admin` and `lookup:use`.
 - **A worker input that is copied instead of read in place** is now said in one log line.
 

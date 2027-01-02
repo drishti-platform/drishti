@@ -28,6 +28,7 @@ every drill server does, so every request is the administrator's); the one Pytho
 """
 from __future__ import annotations
 
+import gzip
 import json
 import os
 from testenv import install_env  # noqa: E402 - the one environment scrub (tools/testenv.py)
@@ -195,10 +196,11 @@ class Server:
 
     def log(self) -> str:
         parts = []
-        for name in ("server.log", "server.out"):
-            f = self.data / "logs" / name
+        logs = self.data / "logs"
+        rolled = sorted(logs.glob("server.log.*"), key=lambda f: [int(n) for n in re.findall(r"\d+", f.name)])   # date, then index: oldest first
+        for f in [*rolled, logs / "server.log", logs / "server.out"]:
             if f.is_file():
-                parts.append(f.read_text(errors="replace"))
+                parts.append((gzip.decompress(f.read_bytes()) if f.suffix == ".gz" else f.read_bytes()).decode(errors="replace"))
         return "\n".join(parts)
 
 
@@ -265,6 +267,17 @@ def _resolved(log: str) -> dict[str, str]:
         out[m.group(1).strip()] = m.group(2)
     assert len(out) >= 8, f"the 'resolved paths:' block is short: {out}"
     return out
+
+
+def test_the_log_read_includes_what_midnight_rolled_away():
+    """The server rolls its log by day: a run across midnight finds the start's block in the rolled file (gzipped), before today's lines."""
+    with tempfile.TemporaryDirectory() as d:
+        data = Path(d)
+        (data / "logs").mkdir()
+        with gzip.open(data / "logs" / "server.log.2027-01-01.0.gz", "wt") as f:
+            f.write("resolved paths:\nyesterday\n")
+        (data / "logs" / "server.log").write_text("today\n")
+        assert Server(data, data, data, data, 0).log().split() == ["resolved", "paths:", "yesterday", "today"]
 
 
 @pytest.mark.slow_test(seconds=900, reason="starts the release from another folder, stops and restarts it: three server starts (measured 560 s at machine load 40, 60 s alone)")

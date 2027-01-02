@@ -77,6 +77,21 @@ NO_CALL = re.compile(r"logout|signout|sign-out|shutdown|/restart|/drain|/stop$|/
 REFUSED = re.compile(r"switched off|turned off|not enabled|is off|disabled|not active|not part of|DRS-4023|DRS-1020|not configured|not available|"
                      r"not running|engine off|keeps no daily history|DRS-1012|compliance power|another Drishti.?net member|on-behalf-of|embed token|"
                      r"verified by the console only|is for people who may edit|no official|declares no settings|service (role|identity)|embedding is off", re.I)
+#: what the server says to a token on a route no token may call (DRS-5002); a clean refusal only for the routes listed so
+NO_TOKEN = "API tokens may not call this endpoint"
+
+
+def token_never_gets(text: str | None = None) -> list[re.Pattern]:
+    """The GET routes of ``token-never`` in the server's application.yaml (``*`` one segment, ``**`` any), read from the file so that the list
+    is kept in one place only."""
+    if text is None:
+        text = (ROOT / "kernel/drishti-server/src/main/resources/application.yaml").read_text(encoding="utf-8")
+    block = re.search(r"^( *)token-never:.*\n((?:\1 .*\n|\s*\n)+)", text, re.M)
+    routes = re.findall(r"^\s*- +(?:GET|\*) +(/\S+)", block.group(2), re.M) if block else []
+    return [re.compile("[^/]+".join(re.escape(x) for x in r.split("*")) if "**" not in r else
+                       ".*".join(re.escape(x) for x in r.split("**"))) for r in routes]
+
+
 #: a route the console does not mount (embedding, a module) answers its own "no page" 404; one a module of the source tree owns may be absent
 NOT_MOUNTED = re.compile(r"has no page at|\\?\"error\\?\":\\?\"Not Found\\?\"")      # the console wraps the server's body inside its own JSON: the quotes arrive escaped
 #: the BI product's API prefix (the rupaka module's): a bare 404 under it means the module is not installed
@@ -490,6 +505,8 @@ def check(t: Target, e: dict, res: Resolver) -> dict:
             if status in (400, 403, 404, 405, 422):
                 return done("missing-id ok", f"HTTP {status} for a missing id")
             return done("FAIL", f"HTTP {status} for a missing id")
+        if status == 403 and NO_TOKEN in text and any(p.fullmatch(e["path"]) for p in token_never_gets()):
+            return done("refused", "HTTP 403: no token may call this route (token-never)")
         if REFUSED.search(text) and status in (400, 401, 403, 404, 409, 502, 503):
             return done("refused", f"HTTP {status}: {re.sub(r'<[^>]+>', ' ', text)[:140]}")
         if status == 404 and "genui" in e["source"].lower():       # GenUI's controllers are mounted only when drishti.genui.enabled (and drishti.ai.enabled): off by default

@@ -49,6 +49,20 @@ class Resolve:
         return ""
 
 
+class TokenNever(unittest.TestCase):
+    """The sweep calls with a token: the routes no token may call answer 403, which is their clean refusal. Read from the server's list."""
+
+    def judged(self, path):
+        entry = {"side": "server", "path": path, "params": {}, "source": "t"}
+        refusal = '{"status":403,"code":"DRS-5002","detail":"API tokens may not call this endpoint"}'
+        return S.check(Fake(ans(403, refusal, 0.1)), entry, Resolve())["result"]
+
+    def test_a_listed_route_is_refused_and_any_other_route_answering_so_fails(self):
+        self.assertEqual(self.judged("/api/v1/genui/reads"), "refused")
+        self.assertEqual(self.judged("/api/v1/genui/runs/{id}"), "refused")
+        self.assertEqual(self.judged("/api/v1/homes/facts"), "FAIL")
+
+
 class TimeoutRetry(unittest.TestCase):
     def run_check(self, *answers):
         t = Fake(*answers)

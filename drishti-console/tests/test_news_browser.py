@@ -107,7 +107,7 @@ def test_with_no_lake_the_pages_open_and_say_where_the_data_comes_from(no_lake_s
 
 
 def test_the_shipped_state_serves_the_snapshot_from_its_store(lake_stack, browser):
-    """The shipped state over the demo lake: no connector of the pack reaches the internet; news and quote are read from news-store (the
+    """The shipped state over the demo lake: no connector of the pack reaches the internet (the live lookup is off); news and quote are read from news-store (the
     committed snapshot), and the feed's own store, on as shipped, is healthy and empty. A name the lake does not hold is not held."""
     import json
     import urllib.error
@@ -122,7 +122,9 @@ def test_the_shipped_state_serves_the_snapshot_from_its_store(lake_stack, browse
     found = urllib.request.urlopen(news_stack.SERVER + "/api/v1/search?q=NEWS&limit=1000", timeout=20).read().decode()
     answer = json.loads(found)
     assert answer["rows"] and not answer["partial"] and not answer["failed"] and "no such folder" not in found, answer
-    assert not {c["plugin"] for c in listed if c["name"].startswith("news")} - {"lake"}, listed
+    # every news store reads the lake; the one other news plugin is the lookup connector, off as shipped
+    others = {c["name"]: c["state"] for c in listed if c["name"].startswith("news") and c["plugin"] != "lake"}
+    assert set(others) == {"news-lookup"} and others["news-lookup"] != "RUNNING", listed
     view = json.load(urllib.request.urlopen(news_stack.SERVER + "/api/v1/views/news/NEWS-Federal_Reserve", timeout=20))
     assert view["ref"]["id"] == "NEWS-Federal_Reserve"
     with pytest.raises(urllib.error.HTTPError) as not_held:                    # outside the feed's list: not held, and nothing is fetched

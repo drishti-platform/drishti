@@ -24,7 +24,6 @@ import com.ash.drishtiplatform.framework.identity.UserService;
 import com.ash.drishtiplatform.framework.registry.AccessRegistry;
 import com.ash.drishtiplatform.framework.registry.ModuleManifest;
 import com.ash.drishtiplatform.framework.server.api.ApiTokenController;
-import com.ash.drishtiplatform.framework.server.api.access.ApprovalPolicy;
 import com.ash.drishtiplatform.framework.identity.ApiTokenStore;
 import com.ash.drishtiplatform.framework.server.api.CacheController;
 import com.ash.drishtiplatform.framework.server.api.PackAdminController;
@@ -41,7 +40,6 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -123,23 +121,11 @@ public class AdminActionHandlers {
         }
     }
 
-    /** An administration change the site's policy may lower ({@link ApprovalPolicy}). */
+    /** An administration change (a module, a pack, a cluster member): an administrator's change runs at once, once confirmed. */
     abstract static class SiteApproved extends Admin {
-        final ApprovalPolicy policy;
 
-        SiteApproved(String id, String subject, Entitlements entitlements, ApprovalPolicy policy) {
+        SiteApproved(String id, String subject, Entitlements entitlements) {
             super(id, subject, entitlements);
-            this.policy = policy;
-        }
-
-        @Override
-        public int approval(int declared) {
-            return policy.approval(declared);
-        }
-
-        @Override
-        public String approvalSetting() {
-            return policy.setting();
         }
     }
 
@@ -267,8 +253,8 @@ public class AdminActionHandlers {
         private final Supplier<ModuleAdminController> route;
         private final AccessRegistry registry;
 
-        SetModuleEnabled(Supplier<ModuleAdminController> route, AccessRegistry registry, Entitlements e, ApprovalPolicy policy) {
-            super("kernel.modules.set-enabled", "module", e, policy);
+        SetModuleEnabled(Supplier<ModuleAdminController> route, AccessRegistry registry, Entitlements e) {
+            super("kernel.modules.set-enabled", "module", e);
             this.route = route;
             this.registry = registry;
         }
@@ -315,8 +301,8 @@ public class AdminActionHandlers {
         private final Supplier<ModuleAdminController> route;
         private final AccessRegistry registry;
 
-        SetModuleAccess(Supplier<ModuleAdminController> route, AccessRegistry registry, Entitlements e, ApprovalPolicy policy) {
-            super("kernel.modules.set-access", "module", e, policy);
+        SetModuleAccess(Supplier<ModuleAdminController> route, AccessRegistry registry, Entitlements e) {
+            super("kernel.modules.set-access", "module", e);
             this.route = route;
             this.registry = registry;
         }
@@ -367,8 +353,8 @@ public class AdminActionHandlers {
     static final class SetPackEnabled extends SiteApproved {
         private final Supplier<PackAdminController> route;
 
-        SetPackEnabled(Supplier<PackAdminController> route, Entitlements e, ApprovalPolicy policy) {
-            super("kernel.packs.set-enabled", "pack", e, policy);
+        SetPackEnabled(Supplier<PackAdminController> route, Entitlements e) {
+            super("kernel.packs.set-enabled", "pack", e);
             this.route = route;
         }
 
@@ -504,8 +490,8 @@ public class AdminActionHandlers {
         private final Supplier<NetAdminController> route;
         private final Supplier<NetService> net;
 
-        RemoveMember(Supplier<NetAdminController> route, Supplier<NetService> net, Entitlements e, ApprovalPolicy policy) {
-            super("kernel.members.remove", "node", e, policy);
+        RemoveMember(Supplier<NetAdminController> route, Supplier<NetService> net, Entitlements e) {
+            super("kernel.members.remove", "node", e);
             this.route = route;
             this.net = net;
         }
@@ -540,8 +526,8 @@ public class AdminActionHandlers {
     static final class SetDrained extends SiteApproved {
         private final Supplier<NetAdminController> route;
 
-        SetDrained(Supplier<NetAdminController> route, Entitlements e, ApprovalPolicy policy) {
-            super("kernel.members.set-drained", null, e, policy);
+        SetDrained(Supplier<NetAdminController> route, Entitlements e) {
+            super("kernel.members.set-drained", null, e);
             this.route = route;
         }
 
@@ -717,18 +703,18 @@ public class AdminActionHandlers {
     }
 
     @Bean
-    ActionHandler kernelModulesSetEnabledHandler(ObjectProvider<ModuleAdminController> route, AccessRegistry registry, Entitlements e, @Qualifier(ApprovalPolicy.Beans.OPERATIONS_BEAN) ApprovalPolicy p) {
-        return new SetModuleEnabled(lazy(route), registry, e, p);
+    ActionHandler kernelModulesSetEnabledHandler(ObjectProvider<ModuleAdminController> route, AccessRegistry registry, Entitlements e) {
+        return new SetModuleEnabled(lazy(route), registry, e);
     }
 
     @Bean
-    ActionHandler kernelModulesSetAccessHandler(ObjectProvider<ModuleAdminController> route, AccessRegistry registry, Entitlements e, @Qualifier(ApprovalPolicy.Beans.ACCESS_BEAN) ApprovalPolicy p) {
-        return new SetModuleAccess(lazy(route), registry, e, p);
+    ActionHandler kernelModulesSetAccessHandler(ObjectProvider<ModuleAdminController> route, AccessRegistry registry, Entitlements e) {
+        return new SetModuleAccess(lazy(route), registry, e);
     }
 
     @Bean
-    ActionHandler kernelPacksSetEnabledHandler(ObjectProvider<PackAdminController> route, Entitlements e, @Qualifier(ApprovalPolicy.Beans.OPERATIONS_BEAN) ApprovalPolicy p) {
-        return new SetPackEnabled(lazy(route), e, p);
+    ActionHandler kernelPacksSetEnabledHandler(ObjectProvider<PackAdminController> route, Entitlements e) {
+        return new SetPackEnabled(lazy(route), e);
     }
 
     @Bean
@@ -742,13 +728,13 @@ public class AdminActionHandlers {
     }
 
     @Bean
-    ActionHandler kernelMembersRemoveHandler(ObjectProvider<NetAdminController> route, ObjectProvider<NetService> net, Entitlements e, @Qualifier(ApprovalPolicy.Beans.OPERATIONS_BEAN) ApprovalPolicy p) {
-        return new RemoveMember(lazy(route), lazy(net), e, p);
+    ActionHandler kernelMembersRemoveHandler(ObjectProvider<NetAdminController> route, ObjectProvider<NetService> net, Entitlements e) {
+        return new RemoveMember(lazy(route), lazy(net), e);
     }
 
     @Bean
-    ActionHandler kernelMembersSetDrainedHandler(ObjectProvider<NetAdminController> route, Entitlements e, @Qualifier(ApprovalPolicy.Beans.OPERATIONS_BEAN) ApprovalPolicy p) {
-        return new SetDrained(lazy(route), e, p);
+    ActionHandler kernelMembersSetDrainedHandler(ObjectProvider<NetAdminController> route, Entitlements e) {
+        return new SetDrained(lazy(route), e);
     }
 
     @Bean

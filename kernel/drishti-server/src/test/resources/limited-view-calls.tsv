@@ -9,7 +9,6 @@ CommandController	boolean may = mnemonics.of(first).map(m -> edition.kindShown(m
 DatasetService	return ruled && entitlements.mayOpenKind(p, t.kind());	way: a generated dataset
 DatasetService	staged.kinds(inner).stream().filter(k -> viewAudit.audited(k) && entitlements.mayOpenKind(p, k)).map(viewAudit::auditedKind).forEach(kinds::add);	way: a generated dataset
 DatasetService	} else if (t != null && t.kind() != null && viewAudit.audited(t.kind()) && entitlements.mayOpenKind(p, t.kind())) {	way: a generated dataset
-DesktopPolicy	entitlements.requireOpenKind(p, k);	test: DesktopGrantsTest.aModuleSourceIsRefusedToAPersonWithARowRuleOnItsKind; test: DesktopGrantsTest.theBuiltInKindSourceAppliesThePersonsRowRule
 DrishtiLiveTables	return entitlements.mayOpenKind(p, kind);	way: live table, its rows; way: live table, a query; way: live table, a chart's bins
 Entitlements	List<PanelData.LinkItem> items = l.links().stream().map(i -> i.link() == null || mayOpenKind(p, i.link().kind()) ? i	test: LimitedViewTest.aRuleInEveryRoleThatOpensTheKindLimitsThePerson; way: suggest by id; way: linked entities of a page
 Entitlements	List<ViewModel.Cell> cells = r.cells() == null ? null : r.cells().stream().map(c -> c == null || c.link() == null || mayOpenKind(p, c.link().kind()) ? c	test: LimitedViewTest.aRuleInEveryRoleThatOpensTheKindLimitsThePerson; way: suggest by id; way: linked entities of a page

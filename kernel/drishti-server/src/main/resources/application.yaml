@@ -786,8 +786,6 @@ drishti:
       - POST /api/v1/genui/sandbox/bridge
       - POST /api/v1/genui/sandbox/confirm
       - POST /api/v1/genui/sandbox/bundles
-      - POST /api/v1/desktop/estimates   # desktop data: a person's console session only (DesktopPolicy.requireConsoleSession); a token never asks
-      - POST /api/v1/desktop/grants      # the desktop grant's Arrow stream: a person's console session only, never a token
       - POST /api/v1/events/ticket       # a Drishti Events ticket: the console asks for the signed-in person (server to server); a token never mints one
       - PUT /api/v1/homes/me             # the caller's own start Home: a person's choice in the console
       - POST /api/v1/homes/state         # the person's Home layout state (what they moved, hid or collapsed): personal state, saved from the console
@@ -1135,8 +1133,6 @@ drishti:
     hidden-bi-file: ${drishti.data.dir}/admin/bi-hidden.txt   # the shipped BI files an administrator disabled (hidden from the catalogue)
     bi-upload-max-bytes: 1048576                          # the largest BI file Admin, Artifacts accepts
     bi-uploads-dir: ${drishti.data.dir}/admin/bi-uploads    # where a BI file uploaded in Admin is kept (Drishti's own folder: bi/ and tables/; the site's BI folders are never written)
-    change:                                               # module, pack and member changes through the published actions (kernel.modules.set-enabled, kernel.packs.*, kernel.members.*; module access follows drishti.identity.access-change)
-      approval: ${DRISHTI_ADMIN_CHANGE_APPROVAL:contract}  # contract: the approvals each contract asks for; none: a site with fewer administrators (logged at start-up and in each audit event). The admin routes are not affected
   reports:                           # scheduled reports: a search delivered as CSV on a schedule
     enabled: ${DRISHTI_REPORTS_ENABLED:true}   # the scheduler; run it on one server of a group (reports still run by hand)
     folder: ${DRISHTI_REPORTS_DIR:${drishti.data.dir}/reports}  # where report files are written
@@ -1309,10 +1305,6 @@ drishti:
     force-password-change-on-create: ${DRISHTI_FORCE_PW_CHANGE_ON_CREATE:false}
     # after an administrator resets a password, the user must change it at the next sign-in
     force-password-change-on-reset: ${DRISHTI_FORCE_PW_CHANGE_ON_RESET:false}
-    access-change:
-      # A change of a user's roles or packs, or a module granted to a role, through the published actions needs a second administrator (one); a site
-      # with a single administrator may say none (logged at start-up and in each change's audit event). The admin routes are not affected.
-      approval: ${DRISHTI_ACCESS_CHANGE_APPROVAL:one}
     # On first start with no users, create a development admin. Change its password at once;
     # the console warns until you do. Turn off (DRISHTI_SEED_ADMIN=false) for production.
     seed-admin: ${DRISHTI_SEED_ADMIN:${drishti.defaults.open:true}}
@@ -1521,16 +1513,6 @@ drishti:
     batch-rows: 8192                 # rows a column read hands over at a time while a download streams
     list-limit: 200000               # most entities read from a source that cannot read a day in one pass (it lists them, then reads 500 at a time)
     read-budget: PT30S               # one listing, or one chunk of 500 entities, from such a source
-  desktop:                           # desktop data for browser analytics (docs/guides/DATA_GUIDE.md "Desktop analysis"): columns a person may analyse in their own browser, one Arrow stream per grant; marked previews only, the server's own figures stay the official ones
-    analytics:
-      enabled: false                 # lock 1, OFF by default: off, every /api/v1/desktop route answers 404
-      kinds: []                      # lock 2: the stored kinds the steward allows on the desktop (a kind not listed is never granted; a contract's desktop: never beats this list)
-      max-rows: 1000000              # most rows one grant holds; more is refused in words (DSK-413), never cut short
-      max-grant-mb: 256              # most Arrow body megabytes one grant holds; more is refused in words (DSK-413)
-      max-page-mb: 512               # told to the page: the browser refuses a grant that would take its page past this (64 to 2048)
-      grants-per-minute: 6           # grants one person may take a minute on this node; more: 429 in words (DSK-429)
-      max-in-flight: 2               # grants being built or sent at once on this node, one a person; more: 429 "busy, try again" (DSK-430)
-      idle-minutes: 15               # told to the page: the browser drops granted data after this quiet
   datamap:                           # the data map, DATAMAP (docs/admin/CONFIGURATION.md "drishti.datamap"): counts and joins checked in the background
     max-rows: 20000                  # rows of one kind read to count it and check its joins
     ttl: PT15M                       # a built map is read again after this

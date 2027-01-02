@@ -49,10 +49,9 @@
   spelling, while its YAML reader gives the key as the boolean true; a secret sent from the submitting form's password field is now
   accepted, and every other source is still refused (RGK-230). A retouched view also keeps a row's key and a panel's move, drag and
   drop settings.
-- **Tokens for the jobs and the live lookup; desktop grants for people only.** Two token scopes: `jobs:admin` (run now, pause, resume and
+- **Tokens for the jobs and the live lookup.** Two token scopes: `jobs:admin` (run now, pause, resume and
   skip a scheduled job, cancel a run; the admin role still needed) and `lookup:use` (`POST /api/v1/lookup/{kind}/{id}`, as
-  `drishti.py doctor --lookup-probe` calls it; `data:lookup` and the kind open to the caller still needed). `POST /api/v1/desktop/estimates`
-  and `/grants` are never open to a token (a console session only). Every new route of the jobs, desktop, GenUI reads, runs, confirmations and
+  `drishti.py doctor --lookup-probe` calls it; `data:lookup` and the kind open to the caller still needed). Every new route of the jobs, GenUI reads, runs, confirmations and
   uploads and the live lookup names the test that shows it keeps a hidden record hidden, or why it tells none.
 - **Doors: three tightenings of the one rule.** An address under a module's own prefix (`/m/<id>`, `/doors/open?module=<id>&`) is
   closed to a person without the module even when another module of theirs links to it: only that module can own such an address
@@ -76,37 +75,10 @@
 - **Example application: access review.** `examples/apps/access-review` holds a brief, a frozen plan, three pages written through the
   GenUI kit's build loop and their scenarios, on the kernel's published user contracts; `yardstick/` holds hand-written pages of the same
   application. A test compiles both with the kernel's contracts and holds the built pages to the plan.
-- **One Arrow stream writer.** Every Arrow IPC stream the server writes (the table answers, the desktop grants and the compute exchange's
+- **One Arrow stream writer.** Every Arrow IPC stream the server writes (the table answers and the compute exchange's
   tables between the server and its workers) is framed by one writer in the compute layer, `ArrowStreams.run`; the bytes are those of before.
   A compute-exchange table that fails part-way is no longer closed with an end marker, as a table answer already was not (a reader that
   checks for the marker can tell it from a whole table; one that stops at the end of the bytes cannot).
-- **Desktop data for browser analytics (server side; off by default).** New capability `drishti-cap-desktop`: `GET /api/v1/desktop/policy`,
-  `POST /api/v1/desktop/estimates` and `POST /api/v1/desktop/grants` (one Arrow IPC stream per grant, built whole off-heap first, then sent
-  with its `Content-Length`; no state kept). Three locks: `drishti.desktop.analytics.enabled` (false), the steward's list
-  `drishti.desktop.analytics.kinds` (empty), and `desktop: never` on a kind or a column of a data contract, which no list overrides. A
-  person's console session only; masked columns refuse the grant by name; row rules apply on the server; caps refuse in words, never cut
-  short (`DSK-400` to `DSK-503`, DATA_GUIDE.md 6.8). Every grant writes one `data.view` line per kind (surface `desktop`, new field `bytes`)
-  before its first byte, whatever the contract's `audit:` says; a refused audit refuses the grant (`AuditLog.recordAllOrThrow`). The built-in
-  source `kind:<kind>` reads through the Data view's own read; modules add sources through the kernel API's `preview.DesktopSource`. The Arrow
-  writer gains `ArrowIpcWriter.Batches` (many record batches, dictionary text, fixed-size float64 vectors). Admin → Data out lists the last
-  50 grants. Additive only: no server route, engine or screen changes. A row rule that the columns read cannot apply exactly (a nested,
-  undeclared or masked field) refuses the grant; `where` refuses masked and `desktop: never` columns; estimates count no further than one
-  past the cap, behind busy protection and a per-person rate (five times `grants-per-minute`); internal-only kinds are refused for every
-  source; refusals DSK-401/403/405 write a `data.desktop-refused` line; null and masked slots carry zeros on the wire.
-  `AuditLog.recordAllOrThrow` has no default (every store says how it fails).
-  A module's source is refused to any limited reader of its kinds (row rule, limited role, node grants); the built-in source applies a row
-  rule itself and refuses a reader limited by node grants alone. Any `desktop:` value, or a contract that does not parse, keeps the kind or
-  column on the server. One grant in flight a person. The audit line's scope is cut to 100 characters and can never pose as a field of the line.
-- **Browser analytics for previews, the console's side (preview, off as shipped).** New console setting `elements.analytics.enabled`
-  (`DRISHTI_ELEMENTS_ANALYTICS`, default `false`). On, and with the server's `drishti.desktop.analytics.enabled` on, `GET /api/elements/analytics`
-  hands a page the analytics worker's address, the vendored kernel's address and SHA-256 (held equal to its `.sha256` file) and the server's
-  desktop policy for that person, asked per request (no module `browser.wasm` file is offered yet: none is served). The analytics
-  worker, the third response allowed to compile WebAssembly, gets the second form of the worker policy: static files and `/api/v1/desktop/` only, no other API route. The console forwards the worker's
-  `POST /api/v1/desktop/estimates` and `POST /api/v1/desktop/grants` to the server as the signed-in person (naming the console as the surface,
-  which the server requires) and streams the answer back as sent: never held whole, never compressed (`no-transform`), `no-store`; a server
-  failure that is not a desktop answer reaches the worker in fixed words. A module's `browser.wasm` rows are read and checked from the module
-  part the server hands the console, never from the module's files. Every figure the worker answers
-  is a preview; the server computes risk, and server VaR is unchanged.
 - **Service actions and published reads.** An action contract may name a service handler (`handler:`) instead of a form; its inputs are
   typed (`secret` and `records` among them) and every call runs one pipeline in `GenUiActions`: offered to the person, inputs against the
   declaration, the handler's checks as the person, the server's words and a single-use confirmation (`POST /api/v1/genui/actions/{id}/confirm`,
@@ -119,8 +91,7 @@
 - **User administration as published contracts.** The kernel publishes `kernel.users` (with `stale`: no sign-in for 90 days or never, or
   disabled while holding access; `reviewedAt` from the audit trail), `kernel.roles`, `kernel.role-requests` and the actions
   `kernel.users.create` (no roles, no packs), `update-profile`, `set-roles`, `set-roles-many` (up to 200 users in one atomic write of the user
-  store, all or nothing) and `set-packs` (a second administrator approves; a one-administrator
-  site may set `drishti.identity.access-change.approval: none`), `set-enabled`, `reset-password`, `delete` and `confirm-access` (an audit event).
+  store, all or nothing) and `set-packs` (each runs once the administrator confirms it), `set-enabled`, `reset-password`, `delete` and `confirm-access` (an audit event).
   They change accounts through the same service as the admin routes, which are unchanged. No console screen changes.
 - **Jobs, uploads and notices.** A `job` action starts a run through the same pipeline (a job that changes is
   confirmed by a person) and answers `{job: <id>}`; runs are kept in a journal under `<data>/jobs/journal` (one file per node and month, no
@@ -139,14 +110,12 @@
   and each field's problem), `loads.push` and `loads.run` (jobs: the file onto the ready desk, checked, pushed with its `.ready` by the route's
   own push; `loads.run` then starts a load cycle by the route's own Load now). Personal API tokens: `kernel.tokens` (one's own, an
   administrator's every token, never a token's text), `kernel.tokens.issue` (for oneself, by the rules of `POST /me/tokens`; the token's text
-  is answered once, see below) and `kernel.tokens.revoke`. Modules and packs: `kernel.modules`, `kernel.packs`, `kernel.modules.set-enabled`
-  and `kernel.packs.set-enabled` (one approval), `kernel.modules.set-access` (an access change: at least one approval, as roles and packs).
+  is answered once, see below) and `kernel.tokens.revoke`. Modules and packs: `kernel.modules`, `kernel.packs`, `kernel.modules.set-enabled`,
+  `kernel.packs.set-enabled` and `kernel.modules.set-access`.
   Caches: `kernel.caches`, `kernel.memory`, `kernel.caches.clear`, `kernel.caches.warm` (a job). Health and the cluster: `kernel.health`,
-  `kernel.members`, `kernel.members.set-drained` (one approval), `kernel.members.remove` (two approvals). `kernel.audit`, `kernel.sessions`
+  `kernel.members`, `kernel.members.set-drained`, `kernel.members.remove`. `kernel.audit`, `kernel.sessions`
   (never a session's id) and `kernel.sessions.end`. Each read answers what its admin route answers, each action changes through the route's own
-  method (the same audit lines); the routes are unchanged. A site with fewer administrators may lower the module, pack and member approvals
-  with `drishti.admin.change.approval: none`, and module access only with `drishti.identity.access-change.approval: none` (each said at
-  start-up and in each audit event). No console screen changes.
+  method (the same audit lines); the routes are unchanged. An administrator's change runs once confirmed, with no second approval. No console screen changes.
 - **A value shown once.** An action contract may declare `once: <label>` (a write with a handler, no approval, no `records` input). Its
   confirmed submit answers the value once as `once: {label, value}`, beside the form answer and never in it, the changes, a confirmation, a
   log line or the audit (which says `shown-once`); nothing keeps it. `describe` says `once: true`. A handler or site policy that would make it

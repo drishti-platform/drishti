@@ -195,7 +195,7 @@ actions:
       reason: {type: text, required: true, max-length: 500}
     requires: [admin]
     confirm: "Switch this module on or off on every node"
-    approval: one
+    approval: none
     audit: module-switch
   - id: kernel.modules.set-access
     title: Grant or deny a module to a role
@@ -208,7 +208,7 @@ actions:
       reason: {type: text, required: true, max-length: 500}
     requires: [admin]
     confirm: "Change who is entitled to this module"
-    approval: one
+    approval: none
     audit: module-access
   - id: kernel.packs.set-enabled
     title: Switch a pack on or off
@@ -218,7 +218,7 @@ actions:
       enabled: {type: boolean, required: true}
     requires: [admin]
     confirm: "Switch this pack on or off"
-    approval: one
+    approval: none
     audit: pack-switch
   - id: kernel.caches.clear
     title: Purge a cache
@@ -256,7 +256,7 @@ actions:
       node: {type: text, required: true, max-length: 128}
     requires: [admin]
     confirm: "Take this member out of the cluster's member table"
-    approval: two
+    approval: none
     audit: member-remove
   - id: kernel.members.set-drained
     title: Drain or undrain this server
@@ -266,7 +266,7 @@ actions:
       drained: {type: boolean, required: true}
     requires: [admin]
     confirm: "Change whether this server takes forwarded work"
-    approval: one
+    approval: none
     audit: member-drain
   - id: kernel.sessions.end
     title: Sign a user out everywhere

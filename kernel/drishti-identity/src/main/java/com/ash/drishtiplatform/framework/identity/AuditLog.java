@@ -42,7 +42,7 @@ public interface AuditLog {
 
     /**
      * As {@link #recordAll}, but returns only when every event is stored and throws when the store refuses one, instead of logging it: for an
-     * action that must not happen without its record (a desktop grant's data.view lines, written before its first byte leaves). No default:
+     * action that must not happen without its record. No default:
      * every store says how it fails, so none can lose such a record silently. A store that writes events one by one throws at the first
      * failure; the events before it may stay (a line for an action that was then refused, never an action without its line).
      */

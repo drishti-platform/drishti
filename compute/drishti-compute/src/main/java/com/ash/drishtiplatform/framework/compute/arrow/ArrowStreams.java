@@ -26,7 +26,7 @@ import org.apache.arrow.vector.ipc.ArrowStreamWriter;
 import org.apache.arrow.vector.types.pojo.Schema;
 
 /**
- * The one Arrow IPC stream writer of the server: every Arrow stream Drishti writes (the table answers and desktop grants of
+ * The one Arrow IPC stream writer of the server: every Arrow stream Drishti writes (the table answers of
  * {@code ArrowIpcWriter}, the compute exchange's tables of {@link ArrowIpc}) goes through {@link #run}. It lives here, at the lowest layer that
  * writes Arrow, so both reach it. It owns the stream's framing only: the schema, the dictionaries once, the batches a {@link BatchFiller} puts
  * in one root, the end marker; what goes in the vectors is the caller's.

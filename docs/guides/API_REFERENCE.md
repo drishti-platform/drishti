@@ -3175,9 +3175,9 @@ The kernel's contracts (all `requires: [admin]`):
 | `kernel.role-requests` | read | waiting access changes, one row per user: `key, request, action, username, from, to, by, at` |
 | `kernel.users.create` | write, no approval | `username, display_name?, email?, desk?, enabled?, password (secret), must_change_password?`; a new user has **no roles and no packs** |
 | `kernel.users.update-profile` | write, no approval | `username, display_name?, email?, desk?` |
-| `kernel.users.set-roles` | write, **one approval** | `username, roles`; not your own `admin`; never the last enabled administrator |
-| `kernel.users.set-packs` | write, **one approval** | `username, packs` (installed packs; grants and removals alike) |
-| `kernel.users.set-roles-many` | write, **one approval** | `changes` (1 to 200 records `{username, roles}`): one confirmation and one approval; one atomic write of the user store, all or nothing. Every user named is a subject: none of them approves it, and none may be named by another waiting request. Not offered to code panels |
+| `kernel.users.set-roles` | write, no approval | `username, roles`; not your own `admin`; never the last enabled administrator |
+| `kernel.users.set-packs` | write, no approval | `username, packs` (installed packs; grants and removals alike) |
+| `kernel.users.set-roles-many` | write, no approval | `changes` (1 to 200 records `{username, roles}`): one confirmation; one atomic write of the user store, all or nothing. Every user named is a subject: none of them approves it, and none may be named by another waiting request. Not offered to code panels |
 | `kernel.users.set-enabled` | write, no approval | `username, enabled`; not yourself; never the last enabled administrator; disabling signs the user out |
 | `kernel.users.reset-password` | write, no approval | `username, password (secret)`; signs the user out everywhere |
 | `kernel.users.delete` | write, no approval | `username`; not yourself; never the last enabled administrator |
@@ -3197,23 +3197,21 @@ through the route's own method, with the route's audit line; the routes are unch
 | `kernel.tokens.issue` | write, no approval (anyone), `once` | `name, days?, scopes?` for oneself, by the rules of `POST /me/tokens`; the confirmed submit answer carries the token's text once as `once: {label, value}` (see below) |
 | `kernel.tokens.revoke` | write, no approval (anyone) | `id`: one's own token, or any for an administrator |
 | `kernel.modules`, `kernel.packs` | read | the modules with their switch and state; the packs as `GET /admin/packs` lists them |
-| `kernel.modules.set-enabled` | write, **one approval** | `module, enabled, reason`: the cluster's switch ledger; never the core |
-| `kernel.modules.set-access` | write, **one approval** (an access change) | `module, role` (or `*`), `granted, reason` |
-| `kernel.packs.set-enabled` | write, **one approval** | `pack, enabled` |
+| `kernel.modules.set-enabled` | write, no approval | `module, enabled, reason`: the cluster's switch ledger; never the core |
+| `kernel.modules.set-access` | write, no approval (an access change) | `module, role` (or `*`), `granted, reason` |
+| `kernel.packs.set-enabled` | write, no approval | `pack, enabled` |
 | `kernel.caches`, `kernel.memory` | read | the caches of this server; its memory figures |
 | `kernel.caches.clear` | write, no approval | `cache` (or `all`), `date?`, `everywhere?` (every live member too) |
 | `kernel.caches.warm` | job | `target, date, variant?`: a hot target built now |
 | `kernel.health`, `kernel.members` | read, live | the server's verdict and each connector, pack, engine and module; the cluster's member table |
-| `kernel.members.set-drained` | write, **one approval** | `drained`: this server (the one that answers) |
-| `kernel.members.remove` | write, **two approvals** | `node`: out of the member table; never this server |
+| `kernel.members.set-drained` | write, no approval | `drained`: this server (the one that answers) |
+| `kernel.members.remove` | write, no approval | `node`: out of the member table; never this server |
 | `kernel.audit` | read | the newest 1000 events, or those about the filtered `subject` |
 | `kernel.sessions`, `kernel.sessions.end` | read, live; write, no approval | the standing sessions by a short reference (never an id); `username`: every session of the user ended on every node, never one's own |
 | `kernel.jobs` | read, live | the jobs of this server's scheduler as `GET /api/v1/admin/jobs` lists them, with `moduleHealth` (each module's jobs in one line); their runs are rows of `kernel.job-runs` (with `trigger`, `scheduledFor` and `seconds`), cancelled by `kernel.job-runs.cancel` (audited `genui.job.cancel`); a quiet job's runs (every under 5 minutes) are not rows |
 | `kernel.jobs.run`, `.pause`, `.resume`, `.skip-next` | write, no approval | `job, reason?`: the route's own method (`POST /api/v1/admin/jobs/<module>/<name>/<verb>`), audited `job-<verb>` |
 
-A site with fewer administrators may lower the module, pack and member approvals with `drishti.admin.change.approval: none`; granting a
-module to a role is an access change and is lowered only by `drishti.identity.access-change.approval: none`, as roles and packs (each said at
-start-up and in each such change's audit event).
+An administrator's module, pack and member changes, and module access, run as soon as they are confirmed: no second approval.
 
 **A value shown once.** A contract that declares `once: <label>` (only a write with a `handler`, `approval: none` and no `records` input;
 anything else is refused at load) makes a secret the person sees one time, such as a new API token's text. `describe` answers `once: true`.
@@ -3240,11 +3238,8 @@ upload door, never held whole: the answer is the door's typed reply, `{handle, n
 route takes no event. Input names of action contracts are snake_case (`^[a-z][a-z0-9_]{0,31}$`). A Java module raises its declared notices through its own `preview.Notices` (a bean of its context,
 bound to it).
 
-A site with a single administrator may lower the approval of role and pack changes with `drishti.identity.access-change.approval: none`; the
-start-up log says so and each such change's audit event names the setting; no contract can ask for less than one. The admin routes
-(`/admin/users...`) stay as they are and call the same service, so both doors leave the same state. **Four eyes binds the action door only**:
-`/api/v1/admin/users` still changes roles and packs with one administrator, and an administrator who resets a colleague's password can sign in
-as them; both are in the audit trail.
+Role and pack changes run as soon as the administrator confirms them: no second approval. The admin routes (`/admin/users...`) stay as
+they are and call the same service, so both doors leave the same state; both are in the audit trail.
 
 | Code | Meaning |
 |---|---|
@@ -3349,16 +3344,6 @@ the answers leave out the sample keys and the masked figures. Acting needs a per
 | `GET` | `/issues/{id}` | one issue with its history |
 | `POST` | `/issues` | `{pack, kind, date, rule?, title, severity?}`: opens an issue by hand |
 | `POST` | `/issues/{id}/{action}` | `acknowledge`, `assign` (`{user}`), `resolve`, `waive` (`{reason, until?}`) or `reopen` (`{reason}`) |
-
-## 44. Desktop data for browser analytics: `/api/v1/desktop`
-
-Grants of columns a person may analyse in their own browser (one Arrow stream per grant; marked previews only, the server's figures stay
-the official ones). Off by default. `GET /api/v1/desktop/policy`, `POST /api/v1/desktop/estimates`, `POST /api/v1/desktop/grants`
-(console sessions only) and `GET /api/v1/admin/desktop` (administrators: the settings and the last 50 grants from the audit trail). The
-locks, the order of checks, the `DSK-` codes and the stream are in
-[DATA_GUIDE.md › 6.8 Desktop analysis](DATA_GUIDE.md#68-desktop-analysis-data-for-browser-analytics). `bytes` in an estimate, in the stream's `drishti.grant`
-facts and in the caps are Arrow body bytes; `bytes` in the audit line and the admin list are bytes sent (`Content-Length`). The header
-`X-Drishti-Surface: console` is a label the console sets, not a credential: the person's signed sign-in is the only proof.
 
 ## Error code table
 

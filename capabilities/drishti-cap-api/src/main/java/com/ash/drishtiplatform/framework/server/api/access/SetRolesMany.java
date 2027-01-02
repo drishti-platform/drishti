@@ -32,7 +32,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -52,9 +51,9 @@ public class SetRolesMany {
     static final class Handler extends UserActionHandlers.AccessChange {
         private final UserActionHandlers.SetRoles one;
 
-        Handler(UserService u, UserAdministration a, Entitlements e, PackAccess p, ApprovalPolicy policy) {
-            super(u, a, e, p, policy);
-            this.one = new UserActionHandlers.SetRoles(u, a, e, p, policy);
+        Handler(UserService u, UserAdministration a, Entitlements e, PackAccess p) {
+            super(u, a, e, p);
+            this.one = new UserActionHandlers.SetRoles(u, a, e, p);
         }
 
         @Override
@@ -149,7 +148,7 @@ public class SetRolesMany {
     }
 
     @Bean
-    ActionHandler userSetRolesManyHandler(UserService u, UserAdministration a, Entitlements e, PackAccess p, @Qualifier(ApprovalPolicy.Beans.ACCESS_BEAN) ApprovalPolicy policy) {
-        return new Handler(u, a, e, p, policy);
+    ActionHandler userSetRolesManyHandler(UserService u, UserAdministration a, Entitlements e, PackAccess p) {
+        return new Handler(u, a, e, p);
     }
 }

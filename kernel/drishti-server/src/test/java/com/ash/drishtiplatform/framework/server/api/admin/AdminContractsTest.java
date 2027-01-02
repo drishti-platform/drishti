@@ -34,7 +34,6 @@ import com.ash.drishtiplatform.framework.server.api.ApiTokenController;
 import com.ash.drishtiplatform.framework.identity.ApiTokenStore;
 import com.ash.drishtiplatform.framework.server.api.CacheController;
 import com.ash.drishtiplatform.framework.server.api.PackAdminController;
-import com.ash.drishtiplatform.framework.server.api.access.ApprovalPolicy;
 import com.ash.drishtiplatform.framework.server.collab.ModuleNotices;
 import com.ash.drishtiplatform.framework.server.modules.ModuleAdminController;
 import com.ash.drishtiplatform.framework.server.net.NetAdminController;
@@ -67,9 +66,6 @@ class AdminContractsTest {
     static final Principal CAL = new Principal("cal", List.of("analyst"));
 
     final Entitlements entitlements = Mockito.mock(Entitlements.class);
-    final ApprovalPolicy contract = ApprovalPolicy.operations("contract");
-    final ApprovalPolicy lowered = ApprovalPolicy.operations("none");
-    final ApprovalPolicy access = ApprovalPolicy.access("one");
 
     @BeforeEach
     void setUp() {
@@ -106,8 +102,8 @@ class AdminContractsTest {
         assertThat(byId.get("kernel.caches.warm").isJob()).isTrue();
         assertThat(byId.get("kernel.tokens.issue").approval()).isZero();
         assertThat(byId.get("kernel.tokens.issue").once()).isEqualTo("The token's text");
-        assertThat(byId.get("kernel.modules.set-enabled").approval()).isEqualTo(1);
-        assertThat(byId.get("kernel.members.remove").approval()).isEqualTo(2);
+        assertThat(byId.get("kernel.modules.set-enabled").approval()).as("an administrator's change runs once confirmed").isZero();
+        assertThat(byId.get("kernel.members.remove").approval()).isZero();
 
         List<ActionHandler> handlers = handlers();
         Map<String, ActionHandler> hs = new LinkedHashMap<>();
@@ -135,13 +131,13 @@ class AdminContractsTest {
         AccessRegistry registry = Mockito.mock(AccessRegistry.class);
         out.add(c.kernelTokensIssueHandler(none(), tokens, entitlements));
         out.add(c.kernelTokensRevokeHandler(none(), tokens, entitlements));
-        out.add(c.kernelModulesSetEnabledHandler(none(), registry, entitlements, contract));
-        out.add(c.kernelModulesSetAccessHandler(none(), registry, entitlements, access));
-        out.add(c.kernelPacksSetEnabledHandler(none(), entitlements, contract));
+        out.add(c.kernelModulesSetEnabledHandler(none(), registry, entitlements));
+        out.add(c.kernelModulesSetAccessHandler(none(), registry, entitlements));
+        out.add(c.kernelPacksSetEnabledHandler(none(), entitlements));
         out.add(c.kernelCachesClearHandler(none(), entitlements));
         out.add(c.kernelCachesWarmHandler(none(), entitlements));
-        out.add(c.kernelMembersRemoveHandler(none(), none(), entitlements, contract));
-        out.add(c.kernelMembersSetDrainedHandler(none(), entitlements, contract));
+        out.add(c.kernelMembersRemoveHandler(none(), none(), entitlements));
+        out.add(c.kernelMembersSetDrainedHandler(none(), entitlements));
         out.add(c.kernelSessionsEndHandler(Mockito.mock(SessionStore.class), Mockito.mock(UserService.class), entitlements));
         out.add(c.kernelJobsRunHandler(none(), none(), entitlements));
         out.add(c.kernelJobsPauseHandler(none(), none(), entitlements));
@@ -200,7 +196,7 @@ class AdminContractsTest {
         Mockito.when(registry.module("shop")).thenReturn(Optional.of(new ModuleState("shop", "Shop", "risk", true, true, true, true, null, "ledger")));
         Mockito.when(registry.module("nope")).thenReturn(Optional.empty());
         Mockito.when(route.change(Mockito.any(), Mockito.any())).thenReturn(Map.of("enabled", false, "on", false));
-        var h = new AdminActionHandlers.SetModuleEnabled(of(route), registry, entitlements, contract);
+        var h = new AdminActionHandlers.SetModuleEnabled(of(route), registry, entitlements);
         assertThat(h.check(CAL, in("module", "shop", "enabled", false, "reason", "r"))).extracting(ActionHandler.Problem::message)
                 .containsExactly("only an administrator makes this change");
         assertThat(h.check(ADA, in("module", "core", "enabled", false, "reason", "r"))).extracting(ActionHandler.Problem::message)
@@ -211,23 +207,15 @@ class AdminContractsTest {
         assertThat(h.summary(ADA, input)).isEqualTo("Switch Shop (shop) off on every node, because: quarter end");
         assertThat(h.apply(ADA, input, ActionHandler.Run.NONE).done()).isTrue();
         Mockito.verify(route).change(new ModuleAdminController.Change("shop", false, "quarter end"), ADA);
-        assertThat(h.approval(1)).isEqualTo(1);
-        assertThat(new AdminActionHandlers.SetModuleEnabled(of(route), registry, entitlements, lowered).approval(1)).isZero();
-        assertThat(new AdminActionHandlers.SetModuleEnabled(of(route), registry, entitlements, lowered).approvalSetting())
-                .isEqualTo(ApprovalPolicy.OPERATIONS);
-        assertThatThrownBy(() -> ApprovalPolicy.operations("two")).hasMessageContaining("contract or none");
-        assertThatThrownBy(() -> ApprovalPolicy.access("contract")).hasMessageContaining("one or none");
-        var grant = new AdminActionHandlers.SetModuleAccess(of(route), registry, entitlements, ApprovalPolicy.access("one"));
-        assertThat(grant.approval(0)).as("module access is access: at least one approval, as roles and packs").isEqualTo(1);
-        assertThat(new AdminActionHandlers.SetModuleAccess(of(route), registry, entitlements, ApprovalPolicy.access("none")).approvalSetting())
-                .as("lowered only by the access setting").isEqualTo(ApprovalPolicy.ACCESS);
+        assertThat(h.approval(0)).isZero();
+        assertThat(new AdminActionHandlers.SetModuleAccess(of(route), registry, entitlements).approval(0)).isZero();
     }
 
     @Test
     void packsCachesMembersAndSessionsChangeThroughTheirRoutes() {
         PackAdminController packs = Mockito.mock(PackAdminController.class);
         Mockito.when(packs.change(Mockito.eq("fx"), Mockito.any(), Mockito.eq(ADA))).thenReturn(Map.of("name", "fx", "enabled", true));
-        assertThat(new AdminActionHandlers.SetPackEnabled(of(packs), entitlements, contract).apply(ADA, in("pack", "fx", "enabled", true),
+        assertThat(new AdminActionHandlers.SetPackEnabled(of(packs), entitlements).apply(ADA, in("pack", "fx", "enabled", true),
                 ActionHandler.Run.NONE).words()).isEqualTo("The pack fx is on");
 
         CacheController caches = Mockito.mock(CacheController.class);
@@ -241,12 +229,12 @@ class AdminContractsTest {
         NetService service = Mockito.mock(NetService.class);
         Mockito.when(service.running()).thenReturn(true);
         Mockito.when(service.nodeId()).thenReturn("node-a");
-        var remove = new AdminActionHandlers.RemoveMember(of(net), of(service), entitlements, contract);
+        var remove = new AdminActionHandlers.RemoveMember(of(net), of(service), entitlements);
         assertThat(remove.check(ADA, in("node", "node-a"))).extracting(ActionHandler.Problem::message).first().asString().contains("cannot take itself out");
         assertThat(remove.check(ADA, in("node", "node-b"))).isEmpty();
         remove.apply(ADA, in("node", "node-b"), ActionHandler.Run.NONE);
         Mockito.verify(net).remove("node-b", ADA);
-        new AdminActionHandlers.SetDrained(of(net), entitlements, contract).apply(ADA, in("drained", true), ActionHandler.Run.NONE);
+        new AdminActionHandlers.SetDrained(of(net), entitlements).apply(ADA, in("drained", true), ActionHandler.Run.NONE);
         Mockito.verify(net).drain(ADA);
 
         SessionStore sessions = Mockito.mock(SessionStore.class);

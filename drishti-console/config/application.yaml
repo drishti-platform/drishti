@@ -233,8 +233,6 @@ data_view:                   # Export data (EXPORT, /data; docs/guides/DATA_GUID
 elements:                    # Drishti Elements in the console's pages (docs/architecture/THIN_CONSOLE_DESIGN.md)
   python:
     enabled: ${DRISHTI_ELEMENTS_PYTHON:false}   # Python in the browser for previews (drishti-python, preview): the modules' reviewed browser functions run in a worker on Calc's runtime (calc install); off (as shipped): the runner's worker, its function table and files answer 404
-  analytics:
-    enabled: ${DRISHTI_ELEMENTS_ANALYTICS:false}   # Browser analytics for previews (drishti-analytics, preview): slices, groups and tails in a worker over the drishti-math kernel, every figure a preview (the server computes risk); needs the server's drishti.desktop.analytics.enabled as well; off (as shipped): the analytics worker and its options answer 404
 form:                        # query by form (FORM <pack>; docs/guides/USER_GUIDE.md)
   collapse_on_submit: true   # after Search the form folds to one line of its criteria so the results get the room; Show form (Alt+F) brings it back
 labs:                        # Labs: features outside the product's one way per job, each off as shipped (docs/guides/USER_GUIDE.md › Calc: Python on any view)

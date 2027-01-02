@@ -31,7 +31,6 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -115,23 +114,11 @@ public class UserActionHandlers {
         }
     }
 
-    /** A change of roles or packs: four eyes by the contract, lowered only by the site's setting. */
+    /** A change of roles or packs: an administrator's change runs at once, once confirmed. */
     abstract static class AccessChange extends Base {
-        final ApprovalPolicy policy;
 
-        AccessChange(UserService users, UserAdministration administration, Entitlements entitlements, PackAccess packs, ApprovalPolicy policy) {
+        AccessChange(UserService users, UserAdministration administration, Entitlements entitlements, PackAccess packs) {
             super(users, administration, entitlements, packs);
-            this.policy = policy;
-        }
-
-        @Override
-        public int approval(int declared) {
-            return policy.approval(declared);
-        }
-
-        @Override
-        public String approvalSetting() {
-            return policy.setting();
         }
     }
 
@@ -157,7 +144,7 @@ public class UserActionHandlers {
 
     // ------------------------------------------------------------------------------------------------------------ the handlers
 
-    /** {@code kernel.users.create}: a new account with no roles and no packs (they are access changes, approved by a second administrator). */
+    /** {@code kernel.users.create}: a new account with no roles and no packs (they are access changes). */
     static final class Create extends Base {
         Create(UserService u, UserAdministration a, Entitlements e, PackAccess p) {
             super(u, a, e, p);
@@ -239,8 +226,8 @@ public class UserActionHandlers {
 
     /** {@code kernel.users.set-roles}: the whole set of a user's roles. */
     static final class SetRoles extends AccessChange {
-        SetRoles(UserService u, UserAdministration a, Entitlements e, PackAccess p, ApprovalPolicy policy) {
-            super(u, a, e, p, policy);
+        SetRoles(UserService u, UserAdministration a, Entitlements e, PackAccess p) {
+            super(u, a, e, p);
         }
 
         @Override
@@ -293,10 +280,10 @@ public class UserActionHandlers {
         }
     }
 
-    /** {@code kernel.users.set-packs}: the whole set of a user's packs (grants and removals alike need the second administrator). */
+    /** {@code kernel.users.set-packs}: the whole set of a user's packs (grants and removals alike). */
     static final class SetPacks extends AccessChange {
-        SetPacks(UserService u, UserAdministration a, Entitlements e, PackAccess p, ApprovalPolicy policy) {
-            super(u, a, e, p, policy);
+        SetPacks(UserService u, UserAdministration a, Entitlements e, PackAccess p) {
+            super(u, a, e, p);
         }
 
         @Override
@@ -504,13 +491,13 @@ public class UserActionHandlers {
     }
 
     @Bean
-    ActionHandler userSetRolesHandler(UserService u, UserAdministration a, Entitlements e, PackAccess p, @Qualifier(ApprovalPolicy.Beans.ACCESS_BEAN) ApprovalPolicy policy) {
-        return new SetRoles(u, a, e, p, policy);
+    ActionHandler userSetRolesHandler(UserService u, UserAdministration a, Entitlements e, PackAccess p) {
+        return new SetRoles(u, a, e, p);
     }
 
     @Bean
-    ActionHandler userSetPacksHandler(UserService u, UserAdministration a, Entitlements e, PackAccess p, @Qualifier(ApprovalPolicy.Beans.ACCESS_BEAN) ApprovalPolicy policy) {
-        return new SetPacks(u, a, e, p, policy);
+    ActionHandler userSetPacksHandler(UserService u, UserAdministration a, Entitlements e, PackAccess p) {
+        return new SetPacks(u, a, e, p);
     }
 
     @Bean

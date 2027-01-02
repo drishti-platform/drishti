@@ -26,6 +26,7 @@ import com.ash.drishtiplatform.framework.server.security.Entitlements;
 import com.ash.drishtiplatform.framework.server.security.PackAccess;
 import java.time.Instant;
 import java.util.LinkedHashMap;
+import com.ash.drishtiplatform.api.kernel.preview.ActionContract;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -50,8 +51,6 @@ class UserActionHandlersTest {
     final UserAdministration admin = Mockito.mock(UserAdministration.class);
     final Entitlements entitlements = Mockito.mock(Entitlements.class);
     final PackAccess packs = Mockito.mock(PackAccess.class);
-    final ApprovalPolicy four = ApprovalPolicy.access("one");
-    final ApprovalPolicy lowered = ApprovalPolicy.access("none");
     final Map<String, User> people = new LinkedHashMap<>();
 
     static User user(String name, boolean enabled, String... roles) {
@@ -90,7 +89,7 @@ class UserActionHandlersTest {
 
     @Test
     void theLastAdministratorAndOnesOwnAdminRoleAreKept() {
-        var roles = new UserActionHandlers.SetRoles(users, admin, entitlements, packs, four);
+        var roles = new UserActionHandlers.SetRoles(users, admin, entitlements, packs);
         assertThat(messages(roles.check(ADA, in("username", "ada", "roles", List.of("analyst"))))).containsExactly("you cannot remove your own admin role");
         assertThat(messages(roles.check(ADA, in("username", "eve", "roles", List.of("wizard"))))).anyMatch(m -> m.startsWith("unknown role wizard"));
         people.put("bob", user("bob", true, "admin"));
@@ -107,16 +106,15 @@ class UserActionHandlersTest {
     }
 
     @Test
-    void roleAndPackChangesNeedASecondAdministratorUnlessTheSiteLowersIt() {
-        assertThat(new UserActionHandlers.SetRoles(users, admin, entitlements, packs, four).approval(1)).isEqualTo(1);
-        assertThat(new UserActionHandlers.SetPacks(users, admin, entitlements, packs, four).approval(1)).isEqualTo(1);
-        var low = new UserActionHandlers.SetRoles(users, admin, entitlements, packs, lowered);
-        assertThat(low.approval(1)).isZero();
-        assertThat(low.approvalSetting()).isEqualTo(ApprovalPolicy.ACCESS);
-        assertThat(new UserActionHandlers.SetEnabled(users, admin, entitlements, packs).approval(0)).isZero();
-        assertThat(new UserActionHandlers.SetRoles(users, admin, entitlements, packs, four).approval(0)).as("no contract drops four eyes").isEqualTo(1);
-        assertThat(new UserActionHandlers.SetPacks(users, admin, entitlements, packs, four).approval(0)).isEqualTo(1);
-        assertThat(new UserActionHandlers.SetRoles(users, admin, entitlements, packs, four).owner()).isEqualTo("core");
+    void roleAndPackChangesRunOnceConfirmedWithNoSecondAdministrator() {
+        for (String id : List.of("kernel.users.set-roles", "kernel.users.set-packs", "kernel.users.set-roles-many")) {
+            ActionContract c = new KernelContracts().actions().stream().filter(a -> a.id().equals(id)).findFirst().orElseThrow();
+            assertThat(c.approval()).as(id).isZero();
+        }
+        assertThat(new UserActionHandlers.SetRoles(users, admin, entitlements, packs).approval(0)).isZero();
+        assertThat(new UserActionHandlers.SetPacks(users, admin, entitlements, packs).approval(0)).isZero();
+        assertThat(new UserActionHandlers.SetRoles(users, admin, entitlements, packs).approvalSetting()).isNull();
+        assertThat(new UserActionHandlers.SetRoles(users, admin, entitlements, packs).owner()).isEqualTo("core");
     }
 
     @Test

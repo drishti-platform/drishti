@@ -53,6 +53,8 @@ About 25 minutes.
 
 **In the UI.** Admin → Health: the figure **frames** names the setting, the engine serving, the Polars version and what Polars cannot run. Admin → Compute lists the pool `frames` among the pools.
 
+![The compute pools: frames, served by the Polars frame engine](img/frame-engines/02-frames-pool.jpg)
+
 **On the command line.**
 
 ```bash

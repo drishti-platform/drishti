@@ -97,6 +97,7 @@ function node(tag) {
     appendChild(c) { c.parentNode = this; this.children.push(c); return c; },
     removeChild(c) { this.children = this.children.filter(x => x !== c); c.parentNode = null; return c; },
     addEventListener(ev, f) { (this.listeners[ev] = this.listeners[ev] || []).push(f); },
+    removeEventListener(ev, f) { this.listeners[ev] = (this.listeners[ev] || []).filter(x => x !== f); },
     click() { (this.listeners.click || []).forEach(f => f({})); }, focus() { this.focused = true; }, select() { this.selected = true; } };
   return n;
 }
@@ -145,7 +146,9 @@ const fire = (ls, ev, e) => (ls[ev] || []).slice().forEach(f => f(e || {}));
   O.take(given); fire(winListeners, 'pagehide'); out.pagehide = [O.showing(), body.children.length];
   O.take(given); fire(winListeners, 'popstate'); out.popstate = O.showing();
   O.take(given); fire(winListeners, 'hashchange'); out.hashchange = O.showing();
-  O.take(given); fire(docListeners, 'keydown', { key: 'Enter' }); out.enterKeeps = O.showing(); fire(docListeners, 'keydown', { key: 'Escape' }); out.escape = O.showing();
+  O.take(given); const keyed = body.children[0].listeners;
+  fire(keyed, 'keydown', { key: 'Enter' }); out.enterKeeps = O.showing(); fire(keyed, 'keydown', { key: 'Escape' }); out.escape = O.showing();
+  out.escapeLeft = (keyed.keydown || []).length;
   O.take(given); O.take(given); out.oneAtATime = body.children.length; O.close();
   const r = await O.submit('kernel.tokens.issue', { input: { name: 'ci' }, confirmation: 'c-1' });
   out.submit = { status: r.status, body: r.body, showing: O.showing(), fetched };
@@ -174,7 +177,7 @@ def test_the_host_takes_once_out_shows_it_once_and_keeps_nothing(tmp_path):
     assert out["copied"] == [MARKER] and out["said"] == "Copied."
     assert out["afterClose"] == {"showing": False, "inBody": 0, "field": "", "win": 0, "keys": 0}
     assert out["pagehide"] == [False, 0] and out["popstate"] is False and out["hashchange"] is False
-    assert out["enterKeeps"] is True and out["escape"] is False
+    assert out["enterKeeps"] is True and out["escape"] is False and out["escapeLeft"] == 0      # Escape on the dialog closes it, and its key listener goes with it
     assert out["oneAtATime"] == 1
     sub = out["submit"]
     assert sub["status"] == 202 and sub["body"] == {"answer": {"outcome": "sent"}} and sub["showing"] is True

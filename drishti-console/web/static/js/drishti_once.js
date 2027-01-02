@@ -25,7 +25,7 @@
   var open = null;                                         /* the one dialog showing, or null */
 
   function csrf() { var m = g.document.querySelector('meta[name="csrf-token"]'); return m ? m.getAttribute('content') : ''; }
-  function base(p) { return typeof g.drishti_url === 'function' ? g.drishti_url(p) : p; }
+  function basePath(p) { return typeof g.drishti_url === 'function' ? g.drishti_url(p) : p; }
 
   /* The answer without `once`, and the value apart: {answer, once} where once is {label, value} or null. Never changes the answer it is given. */
   function strip(answer) {
@@ -45,7 +45,7 @@
     d.field.value = '';
     d.field = null;
     ['pagehide', 'popstate', 'hashchange'].forEach(function (ev) { g.removeEventListener(ev, close); });
-    g.document.removeEventListener('keydown', d.key);
+    if (d.root) { d.root.removeEventListener('keydown', d.key); }
     if (d.root.parentNode) { d.root.parentNode.removeChild(d.root); }
   }
 
@@ -92,7 +92,7 @@
     var key = function (e) { if (e && e.key === 'Escape') { close(); } };
     open = { root: root, field: field, key: key };
     ['pagehide', 'popstate', 'hashchange'].forEach(function (ev) { g.addEventListener(ev, close); });
-    g.document.addEventListener('keydown', key);
+    root.addEventListener('keydown', key);
     g.document.body.appendChild(root);
     if (typeof field.focus === 'function') { field.focus(); }
   }
@@ -106,7 +106,7 @@
 
   /* POSTs to the console's edge for an action (path: 'confirm' or ''), never cached; resolves {ok, status, body} with `once` already taken. */
   function post(name, path, body) {
-    var url = base('/api/genui/actions/' + encodeURIComponent(name) + (path ? '/' + path : ''));
+    var url = basePath('/api/genui/actions/' + encodeURIComponent(name) + (path ? '/' + path : ''));
     return g.fetch(url, { method: 'POST', credentials: 'same-origin', cache: 'no-store',
       headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf() }, body: JSON.stringify(body || {}) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (b) { return { ok: r.ok, status: r.status, body: take(b) }; }); });

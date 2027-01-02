@@ -31,6 +31,7 @@ import com.ash.drishtiplatform.framework.lakehost.DrishtiLake;
 import com.ash.drishtiplatform.framework.lakehost.LakeRowsLoad;
 import com.ash.drishtiplatform.framework.server.net.NetCaller;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
+import com.ash.drishtiplatform.lake.common.FileDates;
 import com.ash.drishtiplatform.lake.config.Lake;
 import com.ash.drishtiplatform.lake.config.LakeTable;
 import com.ash.drishtiplatform.lake.config.Lakes;
@@ -118,6 +119,11 @@ final class LookupHostImpl implements LookupHost {
             });
             return row;
         }
+    }
+
+    @Override
+    public LocalDate businessToday() {
+        return FileDates.businessToday(DrishtiLake.runtime().options().today());      // the loader's own rule for a load that names no date
     }
 
     @Override

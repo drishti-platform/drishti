@@ -13,28 +13,29 @@
 
   See the LICENSE file in the root of this repository for the full terms.
 -->
-# Drishti 2.9.11.i16: release notes (draft)
+# Drishti 2.9.11.i16: release notes
 
-Release date: to be set. Tag: `v2.9.11.i_16`.
+Release date: 2027-01-02. Tag: `v2.9.11.i_16`.
 
 *The complete applications and scheduled jobs release.* i16 gives the server one scheduler with a page to watch it, lets a generated application run long jobs, take files and send notices, opens the Banking trade, VaR, exposure and limit tables to every desk, and moves Rachana to language level 1.13.
 
-| Product | Version |
-|---|---|
-| Drishti (this framework) | 2.9.11.i16 |
-| Rachana (language level 1.13) | 1.13.0 |
-| Drishti Elements | 5.3.0 |
-| Drishti Lake | 0.11.4 |
-| Drishti API | 1.4.0 |
-| Drishti Math | 0.4.0 |
-| Drishti Tools | 1.3.1 |
-| Drishti AI | 0.10.3 |
-| Drishti Platform Engines | 0.7.2 |
-| Drishti Risk | 0.7.2 |
-| Drishti Rūpaka | 0.16.0 |
-| Drishti Banking | 1.9.0 |
-| Drishti Genomics | 0.2.4 |
-| GenUI sample | 1.8.0 |
+| Product | Version | Tag |
+|---|---|---|
+| Drishti (this framework) | 2.9.11.i16 | `v2.9.11.i_16` |
+| Drishti API | 1.4.0 | `v1.4.0` |
+| Drishti AI (optional add-on) | 0.10.3 | `v0.10.3` |
+| Drishti Platform Engines | 0.7.2 | `v0.7.2` |
+| Drishti Math | 0.4.0 | `v0.4.0` |
+| Rachana (language levels 1.10 to 1.13) | 1.13.0 | `v1.13.0` |
+| Drishti Elements | 5.3.0 | `v5.3.0` |
+| Drishti Lake | 0.11.4 | `v0.11.4` |
+| Drishti Tools | 1.3.1 | `v1.3.1` |
+| Drishti Risk | 0.7.2 | `v0.7.2` |
+| Drishti Events | 0.1.0 | `v0.1.0` |
+| Drishti Rūpaka | 0.16.0 | `v0.16.0` |
+| Drishti Banking | 1.9.0 | `v1.9.0` |
+| Drishti Genomics | 0.2.4 | `v0.2.4` |
+| GenUI sample | 1.8.0 | `v1.8.0` |
 
 ## What changes for users
 
@@ -48,6 +49,8 @@ Release date: to be set. Tag: `v2.9.11.i_16`.
 - **Drishti Elements 5.3:** job progress, a bulk save bar, an upload list, a rows field for line items, dragging in tables, grids, ladders and trees, and Hindi labels for all of them (preview).
 - **A Home offers only what you may run,** and links to a module you do not have are closed in more places.
 - **A connector that is switched off no longer marks its module degraded.**
+- **Every module menu entry opens.** An entry that opens the first or the newest record picks one the record page can read, and an entry whose data is not there yet opens the module's first-use page, which says why. A record whose id holds a slash (a time zone such as `Africa/Abidjan`) opens its page.
+- **A pack that does not load says why, and only it:** Admin, Installed items still opens, and the module's doors are closed with the reason.
 - **Fixed:** a fixed time on the day clocks change runs once; scheduled reports and subscriptions are sent once in a cluster on one database; the write-back sheet keeps saying who it waits for; a submit that sends a password from its own form is accepted; search on a weekend or holiday date answers faster.
 - **Live lookup of one quote or one name's headlines** is available but off as shipped, and for internal use only.
 

@@ -185,7 +185,7 @@
             <phase>package</phase>
             <goals><goal>run</goal></goals>
             <configuration>
-              <skip>${drishti.install.skip}</skip>
+              <skip>${drishti.install.engines.skip}</skip>
               <target>
                 <property name="v" value="${drishti.engines.version}"/>
                 <property name="j" value="${drishti.engines.home}/java"/>

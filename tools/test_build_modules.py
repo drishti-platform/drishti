@@ -251,3 +251,18 @@ def test_build_names_the_maven_repository_and_the_engines_folder(tmp_path):
     assert modulesbuild.engines_properties(home, None, {"DRISHTI_ENGINES_HOME": str(explicit)}) == [f"-Ddrishti.engines.home={explicit}"]
     with pytest.raises(procs.LaunchError, match="is not a folder"):
         modulesbuild.engines_properties(home, None, {"DRISHTI_ENGINES_HOME": str(tmp_path / "nope")})
+
+
+def test_build_modules_installs_no_platform_engines_so_it_needs_no_engines_checkout():
+    """``build modules`` runs the modules-only profile: the step that copies the platform engines' JARs (and stops without that checkout) is
+    off there, and stays on for ``build all`` unless nothing at all is installed."""
+    import xml.etree.ElementTree as et
+    ns = {"m": "http://maven.apache.org/POM/4.0.0"}
+    parent = et.parse(ROOT / "pom.xml").getroot()
+    prop = "m:properties/m:drishti.install.engines.skip"
+    assert parent.findtext(prop, namespaces=ns) == "${drishti.install.skip}"
+    (profile,) = [p for p in parent.findall("m:profiles/m:profile", ns) if p.findtext("m:id", namespaces=ns) == "modules-only"]
+    assert profile.findtext(prop, namespaces=ns) == "true"
+    dist = et.parse(ROOT / "packaging" / "dist" / "pom.xml").getroot()
+    (step,) = [e for e in dist.iter(f"{{{ns['m']}}}execution") if e.findtext("m:id", namespaces=ns) == "install-platform-engines"]
+    assert step.findtext("m:configuration/m:skip", namespaces=ns) == "${drishti.install.engines.skip}"

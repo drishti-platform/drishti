@@ -85,6 +85,7 @@
     <spring-boot.repackage.skip>false</spring-boot.repackage.skip>
     <drishti.install.skip>false</drishti.install.skip>
     <drishti.install.jar.skip>${drishti.install.skip}</drishti.install.jar.skip>
+    <drishti.install.engines.skip>${drishti.install.skip}</drishti.install.engines.skip>
     <drishti.home.lib>${maven.multiModuleProjectDirectory}/lib</drishti.home.lib>
     <drishti.home.modules>${maven.multiModuleProjectDirectory}/modules</drishti.home.modules>
     <drishti.kernel.jar>${maven.multiModuleProjectDirectory}/kernel/drishti-server/target/drishti-server-${revision}-exec.jar</drishti.kernel.jar>
@@ -537,11 +538,13 @@
   <profiles>
     <profile>
       <!-- drishti.py build modules (and IntelliJ's "Drishti build modules"): the packages built and stamped for the server jar already in
-           lib/; no new exec jar is made or installed -->
+           lib/; no new exec jar is made or installed, and the platform engines' JARs
+           are not copied (so no engines checkout is needed) -->
       <id>modules-only</id>
       <properties>
         <spring-boot.repackage.skip>true</spring-boot.repackage.skip>
         <drishti.install.jar.skip>true</drishti.install.jar.skip>
+        <drishti.install.engines.skip>true</drishti.install.engines.skip>
         <drishti.kernel.jar>${maven.multiModuleProjectDirectory}/lib/drishti-server-${revision}-exec.jar</drishti.kernel.jar>
       </properties>
     </profile>

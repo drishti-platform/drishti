@@ -184,6 +184,25 @@ def _markdown(slugify) -> markdown.Markdown:
                              extension_configs={"toc": {"toc_depth": "2-3", "slugify": slugify}})
 
 
+_TERM_ITEM = re.compile(r"<li><strong>([^<]+)</strong>:")
+
+
+def term_ids(body: str) -> str:
+    """A Knowledge page's glossary bullets (``- **Term**: meaning``, a module's page) get the term's anchor, the kernel's scheme
+    (``term-<x>``, core/knowledge.py), so a link to a term lands on it; an anchor the page already has is not given twice."""
+    from core.knowledge import anchor
+
+    have = set(re.findall(r'id="([^"]+)"', body))
+
+    def one(m: re.Match) -> str:
+        a = anchor(html.unescape(m.group(1)))
+        if a in have:
+            return m.group(0)
+        have.add(a)
+        return f'<li id="{a}"><strong>{m.group(1)}</strong>:'
+    return _TERM_ITEM.sub(one, body)
+
+
 @dataclass(frozen=True)
 class Guide:
     slug: str
@@ -443,6 +462,8 @@ class Library:
             if hit and hit[0] == stamp:
                 return hit[1]
             body, md = self._html(g.path, section=g.section, until=g.until, page=slug)
+            if g.category == "knowledge":
+                body = term_ids(body)
             toc = [{"id": t["id"], "name": t["name"], "children": [{"id": c["id"], "name": c["name"]} for c in t.get("children", [])]}
                    for t in md.toc_tokens]
             text = html.unescape(_TAG.sub(" ", body))

@@ -54,7 +54,7 @@ GLOSSARY = """domains:
 terms:
   - { term: HELLOWORLD, name: hello world, synonyms: [salutation], domain: hello, meaning: "What the greeter module says first." }
 """
-HELLO_MD = "# Greetings\n\nThe greeter module's Knowledge page.\n\n## HELLOWORLD\n"
+HELLO_MD = "# Greetings\n\nThe greeter module's Knowledge page.\n\n## Glossary\n\n- **HELLOWORLD**: The first words.\n"
 EXTRA = {"console/plugin.yaml": PLUGIN.encode(), "console/pivot-presets.yaml": PRESETS.encode(),
          "docs/knowledge/hello.md": HELLO_MD.encode(), "docs/knowledge/glossary.yaml": GLOSSARY.encode()}
 CONSOLE = Path(__file__).resolve().parent.parent
@@ -116,6 +116,9 @@ def test_knowledge_glossary_and_pages(client, backend, monkeypatch, tmp_path):
     home = c.get("/what", follow_redirects=False).headers["location"]
     assert "What the greeter module says first." in c.get(home).text                    # the Knowledge home's glossary holds the module's term
     assert "What the greeter module says first." not in c.get("/help/knowledge-greeter-hello").text
+    link = re.search(r'href="(/help/knowledge-greeter-hello)#([^"]+)"', c.get(home).text)
+    assert link and link.group(2) == "term-helloworld", "the Knowledge home links the module's term by its anchor"
+    assert f'id="{link.group(2)}"' in c.get(link.group(1)).text, "the module's page has the anchor the link names: the click lands on the term"
     reg.state = "off"
     c.get("/t")
     assert c.app.state.glossary.find("salutation") is None

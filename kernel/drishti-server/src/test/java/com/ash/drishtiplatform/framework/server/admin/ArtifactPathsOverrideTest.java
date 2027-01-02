@@ -39,6 +39,9 @@ import org.junit.jupiter.api.io.TempDir;
 @Tag("kernel")
 class ArtifactPathsOverrideTest {
 
+    /** The folder of the module these tests install (ModuleHomes reads its manifest). */
+    private static final String MODULE = "modules/banking";
+
     @TempDir
     Path tmp;
 
@@ -49,10 +52,15 @@ class ArtifactPathsOverrideTest {
         return p.toAbsolutePath().normalize();
     }
 
+    /** The one module of these tests (the folder paths() names), with its manifest. */
+    private void theModule() throws IOException {
+        write(MODULE + "/module.yaml", "id: " + MODULE.substring(MODULE.indexOf('/') + 1) + "\nversion: 1.0.0\n");
+    }
+
     private ArtifactPaths paths(List<Path> overrides) {
         Path config = tmp.resolve("config");
         Path site = config.resolve("packs");
-        ModuleHomes homes = ModuleHomes.of(List.of(ModuleHomes.development(tmp.resolve("modules/banking").toAbsolutePath())));
+        ModuleHomes homes = ModuleHomes.of(List.of(ModuleHomes.development(tmp.resolve(MODULE).toAbsolutePath())));
         ConfigResolution r = ConfigResolution.build(new ResolutionSettings(site, site.resolve("none"), site.resolve("core"), tmp.resolve("modules"),
                 List.of(), homes, ModuleResources.dirsOf(config)), id -> true);
         return new ArtifactPaths(site, site.resolve("installed"), config.resolve("connectors"), config.resolve("rupaka"), config.resolve("tables"), () -> r)
@@ -61,7 +69,7 @@ class ArtifactPathsOverrideTest {
 
     @Test
     void aReplacementOfAModulesFileGoesInTheOverrideFolderAtTheModulesPath() throws IOException {
-        write("modules/banking/module.yaml", "id: banking\nversion: 1.0.0\n");
+        theModule();
         Path shipped = write("modules/banking/tables/banking/var.table.yaml", "table: banking.var\n");
         Path shippedReport = write("modules/banking/rupaka/reports/banking/desk.report.yaml", "title: desk\n");
         Path ours = write("config/tables/site/ours.table.yaml", "table: site.ours\n");
@@ -78,7 +86,7 @@ class ArtifactPathsOverrideTest {
 
     @Test
     void aModelNamedWithAnUnderscoreHasItsFileAsTheModelsOwnRuleAllows() throws IOException {
-        write("modules/banking/module.yaml", "id: banking\nversion: 1.0.0\n");
+        theModule();
         write("config/tables/trials/clinical_trials.model.yaml", "model: clinical_trials\n");    // a module's model: its id as the name
         ArtifactPaths p = paths(List.of());
         assertThat(p.biKey("model", "clinical_trials")).isEqualTo("tables/trials/clinical_trials.model.yaml");
@@ -87,7 +95,7 @@ class ArtifactPathsOverrideTest {
 
     @Test
     void aModulesFileWithNoOverrideFolderIsRefusedInWords() throws IOException {
-        write("modules/banking/module.yaml", "id: banking\nversion: 1.0.0\n");
+        theModule();
         write("modules/banking/tables/banking/var.table.yaml", "table: banking.var\n");
         assertThatThrownBy(() -> paths(List.of()).overrideFor("table", "banking.var")).isInstanceOf(DrishtiException.class)
                 .hasMessageContaining("shipped by the module banking").hasMessageContaining("drishti.overrides.dir");

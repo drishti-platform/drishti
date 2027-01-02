@@ -20,6 +20,8 @@
 - **A pack function's calls back to the server work again.** Under the Python worker cap they were refused (`ENG-7002`), so `ctx.call` failed
   (also in 2.9.11.i15). The live lookup now names its sources to the web broker whenever it is used, and keeps looked-up rows under the
   business today, so they are written at any hour.
+- **`drishti.py build modules` needs no platform-engines checkout.** It no longer runs the step that installs the engine JARs, which stopped
+  the build when that checkout was not beside the repository.
 - **Drishti Elements 5.3.0.** The vendored release tree is 5.3.0,
   with the render folder, the pinned paths and drishti-insight moved with it; a module is built for `elements: '>=5.3 <6'`.
 - **A pack that does not load says why, and only it.** Each refused pack is told its own clash, Admin -> Installed items still opens with

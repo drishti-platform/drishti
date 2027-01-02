@@ -225,14 +225,14 @@ public final class GenUiCheck {
             sutra = rachana.parser().parse(asScreen(text, root), SutraParser.STUDIO, "genui");
         } catch (SutraException e) {
             Inside inside = new Inside(root, text, plan.fragments());
-            e.problems().forEach(p -> place(problems, p, inside, false));
+            e.problems().forEach(p -> place(problems, p, inside));
             return;
         } catch (RuntimeException e) {
             problems.error("RCH-2001", "the text could not be read as a Sutra: " + plain(e.getMessage()), "", null);
             return;
         }
         Inside inside = new Inside(root, text, plan.fragments());
-        exprs.check(sutra).forEach(p -> place(problems, p, inside, true));
+        exprs.check(sutra).forEach(p -> place(problems, p, inside));
         if (inside.said()) {
             return;                                        // a fragment that cannot be used here: no plan of what it expands to
         }
@@ -294,7 +294,6 @@ public final class GenUiCheck {
      * answer is the same.
      */
     static final class Inside {
-        private static final java.util.regex.Pattern QUOTED = java.util.regex.Pattern.compile("'([^']+)'");
         private final Node root;
         private final String text;
         private final List<String> uses;
@@ -313,18 +312,85 @@ public final class GenUiCheck {
         }
 
         /**
-         * Whether an expression problem (or a plan's) quotes words the caller did not write: a fragment's body expanded into the Sutra is
-         * checked as the Sutra's own text, so the words it quotes tell whose they are. A caller's own expression passed through a parameter
-         * unchanged is theirs and is said as it is.
+         * Whether {@code p} is placed in the caller's own YAML: when the Sutra uses no fragment, always; otherwise its place must be where a
+         * node of {@link #root} starts or within one of its scalars, with the line, column and offset of that place in {@link #text}. A fragment's body expanded into the Sutra
+         * is checked under the Sutra's file name but keeps the fragment's own places, so it is not the caller's (and is said as the
+         * fragment's, whatever its words). A problem with no place is the document's own.
          */
-        boolean quotesOthers(String message) {
-            return quotesOthers(message, text);
+        boolean theirs(SutraProblem p) {
+            return uses.isEmpty() || placedIn(text, root, p);
         }
 
-        /** Whether the first words {@code message} quotes are not in {@code written} (what the caller sent). */
-        static boolean quotesOthers(String message, String written) {
-            java.util.regex.Matcher m = QUOTED.matcher(message == null ? "" : message);
-            return m.find() && !written.contains(m.group(1));
+        /** Whether {@code p}'s place is at a node of {@code root} in {@code text} (see {@link #atNode}): its line, column and offset all agree. */
+        static boolean placedIn(String text, Node root, SutraProblem p) {
+            var r = p.range();
+            if (r == null) {
+                return true;
+            }
+            int offset = r.offset();
+            if (offset < 0 || offset > text.length()) {
+                return false;
+            }
+            int line = 1, start = 0;
+            for (int i = 0; i < offset; i++) {
+                if (text.charAt(i) == '\n') {
+                    line++;
+                    start = i + 1;
+                }
+            }
+            if (line != r.line() || text.codePointCount(start, offset) + 1 != r.column()) {
+                return false;
+            }
+            int cp = text.codePointCount(0, offset);
+            return atNode(root, cp);
+        }
+
+        /** Whether the code point index {@code cp} is where a node of {@code n} starts, or lies within a scalar (a key or a value). */
+        private static boolean atNode(Node n, int cp) {
+            if (n == null || n.getStartMark() == null) {
+                return false;
+            }
+            if (n.getStartMark().getIndex() == cp) {
+                return true;
+            }
+            if (n instanceof org.yaml.snakeyaml.nodes.ScalarNode sc) {
+                return sc.getEndMark() != null && sc.getStartMark().getIndex() <= cp && cp <= sc.getEndMark().getIndex();
+            }
+            if (n instanceof org.yaml.snakeyaml.nodes.MappingNode m) {
+                for (org.yaml.snakeyaml.nodes.NodeTuple t : m.getValue()) {
+                    if (atNode(t.getKeyNode(), cp) || atNode(t.getValueNode(), cp)) {
+                        return true;
+                    }
+                }
+            } else if (n instanceof org.yaml.snakeyaml.nodes.SequenceNode q) {
+                for (Node c : q.getValue()) {
+                    if (atNode(c, cp)) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        /** Whether the Sutra under {@code n} has a {@code use:} (a fragment). */
+        static boolean usesFragments(Node n) {
+            if (n instanceof org.yaml.snakeyaml.nodes.MappingNode m) {
+                if (GenUiRules.get(m, "use") instanceof org.yaml.snakeyaml.nodes.ScalarNode) {
+                    return true;
+                }
+                for (org.yaml.snakeyaml.nodes.NodeTuple t : m.getValue()) {
+                    if (usesFragments(t.getValueNode())) {
+                        return true;
+                    }
+                }
+            } else if (n instanceof org.yaml.snakeyaml.nodes.SequenceNode q) {
+                for (Node c : q.getValue()) {
+                    if (usesFragments(c)) {
+                        return true;
+                    }
+                }
+            }
+            return false;
         }
 
         boolean said() {
@@ -384,8 +450,8 @@ public final class GenUiCheck {
         }
     }
 
-    private static void place(GenUiProblems out, SutraProblem p, Inside inside, boolean expression) {
-        if (Inside.inFragmentFile(p) || expression && inside.quotesOthers(p.message())) {
+    private static void place(GenUiProblems out, SutraProblem p, Inside inside) {
+        if (Inside.inFragmentFile(p) || !inside.theirs(p)) {
             inside.say(out, p);
             return;
         }

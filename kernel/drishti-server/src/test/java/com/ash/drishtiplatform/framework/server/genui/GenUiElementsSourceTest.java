@@ -114,6 +114,6 @@ class GenUiElementsSourceTest {
                 + "state:\n  v: { type: number, default: 1 }\npanels:\n  - { id: m, kind: markdown, text: \"x\", visible: \"" + deep + " > 0\" }\n");
         List<GenUiAppFolder.Problem> ps = compiler.check(new Principal("ana", List.of("author")), files);
         assertThat(ps).as("answered as problems, never thrown").isNotNull();
-        compiler.page(files, "pages/dials-home.sutra.yaml");                     // answers a page or null, never throws
+        compiler.page(new Principal("ana", List.of("author")), files, "pages/dials-home.sutra.yaml");                     // answers a page or null, never throws
     }
 }

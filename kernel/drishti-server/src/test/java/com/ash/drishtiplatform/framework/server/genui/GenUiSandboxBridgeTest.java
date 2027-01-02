@@ -99,6 +99,11 @@ class GenUiSandboxBridgeTest {
     final List<Object[]> reads = new CopyOnWriteArrayList<>();
     final Set<String> standing = new java.util.HashSet<>(Set.of("ana", "cod", "ria", "rae"));
     final AtomicBoolean checkOk = new AtomicBoolean(true);
+    /** The readers for whom a page does not compile (a module function it uses they may not use); each such reader has an instance of their own. */
+    final Set<String> cannotCompile = new java.util.HashSet<>();
+    final CodePanels.Readers readers = new CodePanels.Readers(who -> who.user() + (cannotCompile.contains(who.user()) ? "|refused" : ""),
+            (who, files, page) -> !cannotCompile.contains(who.user()));
+    static final CodePanels.Readers ANYONE = new CodePanels.Readers(who -> "", (who, files, page) -> true);
     FrameToken tokens;
     GenUiApps apps;
     SandboxService sandbox;
@@ -240,7 +245,7 @@ class GenUiSandboxBridgeTest {
             @Override public String version() { return "test-1"; }
         };
         Map<String, Principal> people = Map.of("ana", ANA, "cod", COD, "ria", RIA, "rae", RAE);
-        return new SandboxService(settings, SandboxFiles.load(files, settings.harness()), tokens, new CodePanels(apps, GenUiSandboxBridgeTest::compiled), new BundleStore(db(), now::get),
+        return new SandboxService(settings, SandboxFiles.load(files, settings.harness()), tokens, new CodePanels(apps, GenUiSandboxBridgeTest::compiled, () -> "", readers), new BundleStore(db(), now::get),
                 new MountLedger(db()), data(), actions, apps, check, user -> standing.contains(user) ? Optional.ofNullable(people.get(user)) : Optional.empty(),
                 events::add, now::get);
     }
@@ -432,6 +437,24 @@ class GenUiSandboxBridgeTest {
         ObjectNode shortVer = names();
         shortVer.put("version", version.substring(0, 12));
         assertThat(code(() -> sandbox.mount(RIA, shortVer, CONSOLE))).as("a prefix under 16 characters names nothing").isEqualTo("SBX-107");
+    }
+
+    @Test
+    void aPageThatDoesNotCompileForTheReaderAnswersAsAPanelThatDoesNotExist() {
+        String minted = token(mount(RIA));                                   // minted while the page was the reader's
+        ObjectNode none = names();
+        none.put("panel", "no-such-panel");
+        String absent = code(() -> sandbox.mount(RIA, none, CONSOLE));
+        assertThat(absent).isEqualTo("SBX-107");
+        String absentRead = code(() -> sandbox.bridge(RIA, read("rows", 0, 10, Map.of()).put("panel", "no-such-panel")));
+        cannotCompile.add("ria");                                            // a module the page uses is no longer theirs
+        assertThat(code(() -> sandbox.mount(RIA, names(), CONSOLE))).as("mount: the answer for a panel that does not exist").isEqualTo(absent);
+        assertThat(frame(minted)).as("frame: the answer for a panel that is gone").isEqualTo("409 FRAME-412");
+        assertThat(code(() -> sandbox.bridge(RIA, read("rows", 0, 10, Map.of())))).as("bridge").isEqualTo(absentRead);
+        assertThat(reads).isEmpty();
+        assertThat(code(() -> sandbox.mount(ANA, names(), CONSOLE))).as("another reader still has it").isEqualTo("ok");
+        cannotCompile.remove("ria");
+        assertThat(code(() -> sandbox.mount(RIA, names(), CONSOLE))).isEqualTo("ok");
     }
 
     // ---- 4.2 rule 2: reads, as the caller ----------------------------------------------------------------------------------------
@@ -887,7 +910,7 @@ class GenUiSandboxBridgeTest {
         CodePanels panels = new CodePanels(apps, (files, page) -> {
             asked.incrementAndGet();
             return compiles.get() ? compiled(files, page) : null;
-        }, stamp::get);
+        }, stamp::get, ANYONE);
         assertThat(panels.find(ANA, app, version, "list", "curve")).isPresent();
         assertThat(panels.find(ANA, app, version, "list", "curve")).isPresent();
         assertThat(asked.get()).as("one compile while nothing it depends on changed").isEqualTo(1);
@@ -916,7 +939,7 @@ class GenUiSandboxBridgeTest {
         CodePanels panels = new CodePanels(apps, (files, page) -> {
             asked.incrementAndGet();
             return compiled(files, page);
-        }, real::stamp);
+        }, real::stamp, ANYONE);
         for (int i = 0; i < 3; i++) {
             assertThat(panels.find(ANA, app, version, "list", "curve")).isPresent();
         }

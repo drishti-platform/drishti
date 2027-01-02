@@ -56,7 +56,7 @@ public final class GenUiAppCompiler implements GenUiAppCheck.Language {
     private final ElementsManifest elements;
     private final Supplier<com.ash.drishtiplatform.rachana.app.ActionContracts> contracts;
     private final Supplier<String> modules;
-    /** The instance as one person may use it ({@link GenUiVisibility#rachana}), or null: the grammar and compiler above for everyone. */
+    /** The instance as one person may use it ({@link GenUiVisibility#rachana}); null only for a compiler made with a fixed grammar (a test, a tool). */
     private final java.util.function.Function<Principal, com.ash.drishtiplatform.rachana.Rachana> asCaller;
 
     /**
@@ -86,20 +86,23 @@ public final class GenUiAppCompiler implements GenUiAppCheck.Language {
      *
      * @param elements the server's Elements source (the tools read the same one); null: none
      */
-    public static GenUiAppCompiler drishti(Supplier<com.ash.drishtiplatform.rachana.app.ActionContracts> contracts, GenUiElementsSource elements) {
-        return drishti(contracts, elements, null);
+    /** For tests of this package only: the instance now for everyone. */
+    static GenUiAppCompiler drishti(Supplier<com.ash.drishtiplatform.rachana.app.ActionContracts> contracts, GenUiElementsSource elements) {
+        return new GenUiAppCompiler(() -> DrishtiRachana.current().grammar(), DrishtiRachana::compiler, elements == null ? null : elements.manifest(), contracts,
+                () -> System.identityHashCode(DrishtiRachana.current()) + "|" + DrishtiRachana.hostKinds() + "|" + new java.util.TreeMap<>(DrishtiRachana.hostFunctions()),
+                null);
     }
 
     /**
-     * Drishti's compiler, and a check or a page view made for a person compiles with the instance as they may use it ({@code visibility}, null:
-     * the instance now for everyone): a function, host kind, library or fragment they may not use is unknown to their compile. The stored forms
+     * Drishti's compiler, and a check or a page view made for a person compiles with the instance as they may use it ({@code visibility}):
+     * a function, host kind, library or fragment they may not use is unknown to their compile. The stored forms
      * ({@link #declarations}, keyed by {@link #stamp}) are the author's and the approvers' only and compile with the instance now.
      */
     public static GenUiAppCompiler drishti(Supplier<com.ash.drishtiplatform.rachana.app.ActionContracts> contracts, GenUiElementsSource elements,
             GenUiVisibility visibility) {
         return new GenUiAppCompiler(() -> DrishtiRachana.current().grammar(), DrishtiRachana::compiler, elements == null ? null : elements.manifest(), contracts,
                 () -> System.identityHashCode(DrishtiRachana.current()) + "|" + DrishtiRachana.hostKinds() + "|" + new java.util.TreeMap<>(DrishtiRachana.hostFunctions()),
-                visibility == null ? null : visibility::rachana);
+                java.util.Objects.requireNonNull(visibility, "visibility")::rachana);
     }
 
     /**
@@ -142,18 +145,18 @@ public final class GenUiAppCompiler implements GenUiAppCheck.Language {
         }
         List<GenUiAppFolder.Problem> out = new ArrayList<>();
         try {
-            com.ash.drishtiplatform.rachana.Rachana mine = asCaller == null || who == null ? null : asCaller.apply(who);
+            com.ash.drishtiplatform.rachana.Rachana mine = asCaller == null ? null : asCaller.apply(java.util.Objects.requireNonNull(who, "who"));
             Grammar g = mine == null ? grammar() : grammar(mine.grammar());
             ElCompiler compiler = mine == null ? el.get() : mine.compiler();
-            String written = String.join("\n", files.values());
+
             List<SutraProblem> ps = AppCheck.check(f.appText(), f.appFile(), g, f.pages(), compiler,
                     (gr, text, file) -> new SutraParser(gr).parse(asScreen(text), file, "genui"),
                     (gr, sutra) -> new SutraExpressions(compiler).check(sutra));
             for (SutraProblem p : ps) {
                 if (SutraProblem.ERROR.equals(p.severity())) {
                     String at = p.location() == null ? null : p.location().file();
-                    boolean theirs = at == null || at.equals(f.appFile()) || f.back().containsKey(at);
-                    if (!theirs || GenUiCheck.Inside.quotesOthers(p.message(), written)) {
+                    boolean theirs = at == null || at.equals(f.appFile()) || f.back().containsKey(at) && placedInPage(f, at, p);
+                    if (!theirs) {
                         // a fragment's own text (a file not in the folder, or words the folder does not hold): one line, none of its words
                         GenUiAppFolder.Problem one = new GenUiAppFolder.Problem("RGK-122", "a fragment this application uses cannot be used here", f.appFile(), "");
                         if (!out.contains(one)) {
@@ -178,7 +181,7 @@ public final class GenUiAppCompiler implements GenUiAppCheck.Language {
      * when the page does not compile as a page of its application (then no panel of it is served).
      */
     public Map<String, Map<String, Object>> declarations(Map<String, String> files, String pageFile) {
-        Sutra sutra = page(files, pageFile);
+        Sutra sutra = stored(files, pageFile);
         if (sutra == null) {
             return null;
         }
@@ -195,20 +198,23 @@ public final class GenUiAppCompiler implements GenUiAppCheck.Language {
         return Collections.unmodifiableMap(out);
     }
 
-    /** One page of a folder compiled as a page of its application with the instance now, or null when it does not compile (the author's and the approvers' reads). */
-    public Sutra page(Map<String, String> files, String pageFile) {
-        return page(null, files, pageFile);
+    /** One page compiled as the stored forms are (the instance now), or null: the author's and the approvers' reads and the stored declarations only. */
+    private Sutra stored(Map<String, String> files, String pageFile) {
+        return compilePage(null, files, pageFile);
     }
 
-    /** One page compiled for {@code who} (null: the instance now), or null when it does not compile for them. */
+    /** One page of a folder compiled for {@code who} as a page of its application, or null when it does not compile for them. */
     public Sutra page(Principal who, Map<String, String> files, String pageFile) {
+        return compilePage(asCaller == null ? null : asCaller.apply(java.util.Objects.requireNonNull(who, "who")), files, pageFile);
+    }
+
+    private Sutra compilePage(com.ash.drishtiplatform.rachana.Rachana mine, Map<String, String> files, String pageFile) {
         Folder f = folder(files);
         String text = files.get(pageFile);
         if (f == null || text == null) {
             return null;
         }
         try {
-            com.ash.drishtiplatform.rachana.Rachana mine = asCaller == null || who == null ? null : asCaller.apply(who);
             Grammar g = mine == null ? grammar() : grammar(mine.grammar());
             AppDocument doc = AppDocument.read(f.appText(), f.appFile(), g.level(), mine == null ? el.get() : mine.compiler()).doc();
             if (doc == null) {
@@ -218,6 +224,24 @@ public final class GenUiAppCompiler implements GenUiAppCheck.Language {
         } catch (RuntimeException | StackOverflowError e) { // a SutraException included: the page does not compile
             return null;
         }
+    }
+
+    /**
+     * Whether a problem of page {@code at} is placed in that page's own YAML ({@link GenUiCheck.Inside#placedIn}): always when the page uses no
+     * fragment; otherwise a fragment's body expanded into it keeps the fragment's places and is said as the fragment's.
+     */
+    private static boolean placedInPage(Folder f, String at, SutraProblem p) {
+        String text = f.pages().get(at);
+        if (text == null) {
+            return true;
+        }
+        org.yaml.snakeyaml.nodes.Node root;
+        try {
+            root = GenUiYaml.compose(text);
+        } catch (RuntimeException e) {
+            return true;                                     // the page itself does not read: its problems are its own
+        }
+        return !GenUiCheck.Inside.usesFragments(root) || GenUiCheck.Inside.placedIn(text, root, p);
     }
 
     private Grammar grammar() {

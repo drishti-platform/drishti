@@ -110,7 +110,8 @@ public class ViewEventController {
      *
      * @throws DrishtiException {@code DRS-5001} for a Design without a Sutra or of another kind
      */
-    public static Optional<Sutra> chosen(SutraRegistry registry, DesignService designs, Principal who, String kind, HttpServletRequest request) {
+    public static Optional<Sutra> chosen(SutraRegistry registry, DesignService designs, com.ash.drishtiplatform.framework.server.rachana.RachanaAsCaller asCaller, Principal who, String kind,
+            HttpServletRequest request) {
         String design = request.getParameter("design");
         if (design == null || design.isBlank() || designs == null || registry == null || who == null) {
             return chosen(registry, kind, request.getParameter("sutra"));
@@ -119,7 +120,7 @@ public class ViewEventController {
         if (d.sutra == null || d.sutra.isBlank()) {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, "the design '" + design + "' has no Sutra yet");
         }
-        Sutra s = registry.check(d.sutra);
+        Sutra s = registry.check(d.sutra, com.ash.drishtiplatform.framework.server.rachana.RachanaAsCaller.of(asCaller, who));   // the person's own Sutra, as they may use Rachana
         if (!kind.equals(s.match().kind())) {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, "the design '" + design + "' draws " + s.match().kind() + " entities, not " + kind);
         }
@@ -132,6 +133,13 @@ public class ViewEventController {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     void designs(DesignService d) {
         this.designs = d;
+    }
+
+    private com.ash.drishtiplatform.framework.server.rachana.RachanaAsCaller asCaller;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void asCaller(com.ash.drishtiplatform.framework.server.rachana.RachanaAsCaller r) {
+        this.asCaller = r;
     }
 
     /** The tokens' store (tests: another person's resolve). */
@@ -149,7 +157,7 @@ public class ViewEventController {
         String scope = kind + "\u0000" + id;
         List<ScreenWire.Selection> fired = resolve(principal, scope, click.selections());
         ScreenWire.Result r = pipeline.event(EntityRef.of(kind, id), asOf, entitlements.viewer(principal, request),
-                ControlValues.of(request.getParameterMap()), chosen(registry, designs, principal, kind, request), fired, click.panel(), click.event(),
+                ControlValues.of(request.getParameterMap()), chosen(registry, designs, asCaller, principal, kind, request), fired, click.panel(), click.event(),
                 click.row());
         Map<String, Object> sel = new LinkedHashMap<>();
         sel.put("panel", r.selection().panel());
@@ -177,7 +185,7 @@ public class ViewEventController {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, "a sent form names its trigger, submit or cancel, and its values: {trigger, values}");
         }
         ScreenWire.Submitted done = pipeline.submit(EntityRef.of(kind, id), asOf, entitlements.viewer(principal, request), ControlValues.of(request.getParameterMap()),
-                chosen(registry, designs, principal, kind, request), panel, sent.trigger(), sent.values());
+                chosen(registry, designs, asCaller, principal, kind, request), panel, sent.trigger(), sent.values());
         return com.ash.drishtiplatform.framework.engine.rachana.HostAnswers.answer(done, sent.trigger()).json();
     }
 
@@ -188,7 +196,7 @@ public class ViewEventController {
         entitlements.requireOpenKind(principal, kind);
         List<ScreenWire.Selection> fired = resolve(principal, kind + "\u0000" + id, sel);
         return pipeline.children(EntityRef.of(kind, id), asOf, entitlements.viewer(principal, request),
-                ControlValues.of(request.getParameterMap()), chosen(registry, designs, principal, kind, request), fired, panel).stream().map(c -> children(principal, c)).toList();
+                ControlValues.of(request.getParameterMap()), chosen(registry, designs, asCaller, principal, kind, request), fired, panel).stream().map(c -> children(principal, c)).toList();
     }
 
     private List<ScreenWire.Selection> resolve(Principal principal, String scope, List<String> tokenList) {

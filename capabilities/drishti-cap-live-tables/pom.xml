@@ -16,7 +16,7 @@
   </parent>
   <artifactId>drishti-cap-live-tables</artifactId>
   <name>drishti-cap-live-tables</name>
-  <description>Capability live-tables: the live tables and their editing: the packages live, edit of com.ash.drishtiplatform.framework.server (kernel/drishti-server guards/capability-modules.yaml); may depend on: entitlements, cluster, collab, links, lake-access, module-host</description>
+  <description>Capability live-tables: the live tables and their editing: the packages live, edit of com.ash.drishtiplatform.framework.server (kernel/drishti-server guards/capability-modules.yaml); may depend on: entitlements, cluster, collab, links, lake-access, module-host, rachana-host</description>
   <dependencies>
     <!-- capabilities below -->
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-cap-entitlements</artifactId><version>${project.version}</version></dependency>
@@ -25,6 +25,7 @@
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-cap-links</artifactId><version>${project.version}</version></dependency>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-cap-lake-access</artifactId><version>${project.version}</version></dependency>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-cap-module-host</artifactId><version>${project.version}</version></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-cap-rachana-host</artifactId><version>${project.version}</version></dependency>
     <!-- kernel artefacts and libraries this capability's code uses (mvn dependency:analyze) -->
     <dependency><groupId>com.ash.drishtiplatform.ai</groupId><artifactId>drishti-ai-api</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-kernel-api</artifactId></dependency>

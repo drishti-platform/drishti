@@ -60,6 +60,14 @@ public final class LiveCompiler implements Supplier<ElCompiler> {
         return get().compile(source);
     }
 
+    /**
+     * This holder as one caller may use Rachana: the compiler of {@code as} (the caller's instance, {@link DrishtiRachana#seenBy}), so a
+     * function of a module they may not use is unknown to what they write. A holder of one fixed compiler (a test, a tool) stays as it is.
+     */
+    public LiveCompiler as(com.ash.drishtiplatform.rachana.Rachana as) {
+        return fixed != null ? this : new LiveCompiler(Objects.requireNonNull(as, "as").compiler());
+    }
+
     /** A template compiled by the compiler now. */
     public Template template(String source) {
         return get().template(source);

@@ -105,7 +105,7 @@ public final class ServerAlertSources implements AlertEnvironment.Checker, Alert
             case "field" -> {
                 entitlements.requireOpen(who, s.kind());
                 try {
-                    fields.check(s.field());
+                    fields.check(s.field(), who);
                 } catch (com.ash.drishtiplatform.rachana.el.ElException e) {
                     throw new DrishtiException(ErrorCode.EL_SYNTAX, "field: " + e.getMessage());
                 }

@@ -16,7 +16,7 @@
   </parent>
   <artifactId>drishti-cap-rachana-host</artifactId>
   <name>drishti-cap-rachana-host</name>
-  <description>Capability rachana-host: the packages design, layout, governance, deploy, cli, explain, facts, uikit, ai of com.ash.drishtiplatform.framework.server (kernel/drishti-server guards/capability-modules.yaml); may depend on: entitlements, cluster, lake-access, module-host</description>
+  <description>Capability rachana-host: the packages design, layout, governance, deploy, cli, explain, facts, uikit, ai, rachana of com.ash.drishtiplatform.framework.server (kernel/drishti-server guards/capability-modules.yaml); may depend on: entitlements, cluster, lake-access, module-host</description>
   <dependencies>
     <!-- capabilities below -->
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-cap-entitlements</artifactId><version>${project.version}</version></dependency>

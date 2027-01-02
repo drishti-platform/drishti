@@ -532,4 +532,138 @@ class StudioEntitlementTest {
             }
         }
     }
+
+    // ---- the person's own Sutra and expressions on other routes --------------------------------------------------------------------------
+
+    /** A package-private setter, as Spring calls it. */
+    static void inject(Object on, String name, Object value) {
+        try {
+            for (java.lang.reflect.Method m : on.getClass().getDeclaredMethods()) {
+                if (m.getName().equals(name) && m.getParameterCount() == 1) {
+                    m.setAccessible(true);
+                    m.invoke(on, value);
+                    return;
+                }
+            }
+            throw new IllegalStateException("no " + name + " on " + on.getClass());
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** The outsider's answer is the answer with the module absent, and the entitled caller's is past it. */
+    static void asCaller(java.util.function.Function<Principal, String> answer) {
+        String absent = answer.apply(OUTSIDER);
+        assertThat(absent).contains("unknown function '" + FUNCTION + "'");
+        Runnable stop = startModule();
+        try {
+            assertThat(answer.apply(OUTSIDER)).as("as with the module not installed").isEqualTo(absent);
+            assertThat(answer.apply(INSIDER)).as("the entitled caller's is past the check").doesNotContain("unknown function '" + FUNCTION + "'");
+        } finally {
+            stop.run();
+        }
+    }
+
+    static final String FN_POS = FN_SUTRA;               // match kind pos, a metric calling the module's function
+    static final String FN_EXPR = FUNCTION + "($.a, 1)";
+
+    @Test
+    void aPageDrawnWithThePersonsOwnDesignReadsItAsTheyMayUseRachana() {
+        var designs = designs(design(FN_POS));
+        asCaller(who -> {
+            var request = new org.springframework.mock.web.MockHttpServletRequest();
+            request.setParameter("design", "d1");
+            return refusal(() -> com.ash.drishtiplatform.framework.server.api.ViewEventController.chosen(checkingSutras(), designs, VISIBILITY, who, "pos", request));
+        });
+    }
+
+    @Test
+    void aDraftFormFromThePersonsOwnDesignReadsItAsTheyMayUseRachana() throws Exception {
+        var drafts = new com.ash.drishtiplatform.framework.server.api.DraftsController(null, checkingSutras(),
+                mock(com.ash.drishtiplatform.framework.server.security.Entitlements.class), null, null);
+        inject(drafts, "designs", designs(design(FN_POS)));
+        inject(drafts, "asCaller", VISIBILITY);
+        var form = drafts.getClass().getDeclaredMethod("form", Principal.class, String.class, String.class, String.class);
+        form.setAccessible(true);
+        asCaller(who -> refusal(() -> call(() -> invoke(form, drafts, who, "d1", "", "m"))));
+    }
+
+    @Test
+    void aFormCheckOnThePersonsOwnDesignReadsItAsTheyMayUseRachana() {
+        var forms = new com.ash.drishtiplatform.framework.server.edit.FormCheckController(checkingSutras(),
+                mock(com.ash.drishtiplatform.framework.server.security.Entitlements.class), mock(com.ash.drishtiplatform.framework.engine.time.BusinessDates.class));
+        inject(forms, "designs", designs(design(FN_POS)));
+        inject(forms, "asCaller", VISIBILITY);
+        com.fasterxml.jackson.databind.JsonNode body;
+        try {
+            body = new com.fasterxml.jackson.databind.ObjectMapper().readTree("{\"sutra\": \"probe\", \"panel\": \"m\", \"values\": {}, \"design\": \"d1\"}");
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException(e);
+        }
+        asCaller(who -> refusal(() -> forms.check(body, who)));
+    }
+
+    @Test
+    void aProposalIsCheckedAsItsAuthorMayUseRachana() {
+        var sutras = checkingSutras();
+        org.mockito.Mockito.doReturn(java.util.Optional.of(FN_POS)).when(sutras).source(anyString(), org.mockito.ArgumentMatchers.anyInt());
+        var entitlements = mock(com.ash.drishtiplatform.framework.server.security.Entitlements.class);
+        when(entitlements.mayAuthor(any())).thenReturn(true);
+        var governance = new com.ash.drishtiplatform.framework.server.governance.SutraGovernance(null, sutras, entitlements, null, null, null);
+        inject(governance, "asCaller", VISIBILITY);
+        asCaller(who -> refusal(() -> governance.propose(FN_POS, "", who)));
+    }
+
+    @Test
+    void aHistoryPathIsCompiledAsThePersonMayUseRachana() {
+        var entitlements = mock(com.ash.drishtiplatform.framework.server.security.Entitlements.class);
+        var reads = new com.ash.drishtiplatform.framework.server.api.RecordReads(null, mock(com.ash.drishtiplatform.framework.engine.time.BusinessDates.class), entitlements,
+                com.ash.drishtiplatform.framework.rachana.LiveCompiler.current(), null, null, null);
+        inject(reads, "asCaller", VISIBILITY);
+        asCaller(who -> refusal(() -> reads.series("pos", "p1", "$.a + " + FUNCTION + "(1, 2)", 5, null, null, who)));
+    }
+
+    @Test
+    void anAlertFieldIsCompiledAsItsOwnerMayUseRachana() {
+        var fields = new com.ash.drishtiplatform.framework.server.alerts.FieldValueReader(null, com.ash.drishtiplatform.framework.rachana.LiveCompiler.current(), null, null, VISIBILITY);
+        asCaller(who -> refusal(() -> call(() -> {
+            fields.check(FN_EXPR, who);
+            return null;
+        })));
+        var closed = new com.ash.drishtiplatform.framework.server.alerts.FieldValueReader(null, com.ash.drishtiplatform.framework.rachana.LiveCompiler.current(), null, null, null);
+        Runnable stop = startModule();
+        try {
+            assertThat(refusal(() -> call(() -> {
+                closed.check(FN_EXPR, INSIDER);
+                return null;
+            }))).as("no rule wired: nobody's modules").contains("unknown function '" + FUNCTION + "'");
+        } finally {
+            stop.run();
+        }
+    }
+
+    @Test
+    void aPivotPathKnowsNoModulesFunctionForAnyone() {
+        String absent = refusal(() -> com.ash.drishtiplatform.framework.server.analytics.host.pivot.DocPath.parse(FN_EXPR));
+        assertThat(absent).contains("unknown function '" + FUNCTION + "'");
+        Runnable stop = startModule();
+        try {
+            assertThat(refusal(() -> com.ash.drishtiplatform.framework.server.analytics.host.pivot.DocPath.parse(FN_EXPR))).isEqualTo(absent);
+        } finally {
+            stop.run();
+        }
+    }
+
+    @Test
+    void aDesignsAboutTextIsCompiledAsThePersonMayUseRachana() {
+        var d = design("");
+        d.kind = "pos";
+        var catalog = mock(com.ash.drishtiplatform.framework.rachana.about.AboutCatalog.class);
+        when(catalog.maxText()).thenReturn(100_000);
+        when(catalog.forKind(anyString())).thenReturn(java.util.Optional.empty());
+        var about = new com.ash.drishtiplatform.framework.server.design.DesignAboutService(designs(d), checkingSutras(), null, null, null, catalog,
+                com.ash.drishtiplatform.framework.rachana.LiveCompiler.current(), null, VISIBILITY);
+        String text = "about: 1\nkinds:\n  pos:\n    title: A position\n    about: \"${" + FN_EXPR + "}\"\n";
+        asCaller(who -> about.answer(who, "d1", text, null).path("problems").toString());
+    }
 }

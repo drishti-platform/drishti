@@ -28,6 +28,15 @@ public interface RachanaAsCaller {
     /** The instance as {@code who} may use it (the same instance for every caller refused the same names). */
     Rachana rachana(Principal who);
 
+    /**
+     * The instance as {@code who} may use it through {@code rules}, closed when either is missing (no module's function or kind, no library,
+     * no pack fragment): a route whose rule is not wired answers as for a caller entitled to nothing, never as the instance for everyone.
+     */
+    static Rachana of(RachanaAsCaller rules, Principal who) {
+        return rules != null && who != null ? rules.rachana(who)
+                : com.ash.drishtiplatform.framework.rachana.DrishtiRachana.seenBy(new com.ash.drishtiplatform.framework.rachana.DrishtiRachana.Seen(m -> false, l -> false, p -> false));
+    }
+
     /** Whether {@code who} sees the fragments of {@code pack} (the pack is on for them and they are entitled to the module that owns it). */
     boolean seesPack(Principal who, String pack);
 

@@ -47,7 +47,15 @@ public final class FieldValueReader {
     private final Formats formats;
     private final Entitlements entitlements;
 
+    private final com.ash.drishtiplatform.framework.server.rachana.RachanaAsCaller rules;
+
     public FieldValueReader(SourceRouter router, LiveCompiler el, Formats formats, Entitlements entitlements) {
+        this(router, el, formats, entitlements, null);
+    }
+
+    /** @param rules what each person may use of Rachana (null: nobody's modules, the closed instance) */
+    public FieldValueReader(SourceRouter router, LiveCompiler el, Formats formats, Entitlements entitlements, com.ash.drishtiplatform.framework.server.rachana.RachanaAsCaller rules) {
+        this.rules = rules;
         this.router = router;
         this.el = el;
         this.formats = formats;
@@ -60,9 +68,9 @@ public final class FieldValueReader {
         return f.startsWith("$") || f.matches(".*[()+*/<>=!?\\s-].*") ? f : "$." + f;
     }
 
-    /** Throws {@code DRS-2xxx} when the expression does not compile (used when an alert is saved). */
-    public void check(String field) throws ElException {
-        el.compile(expression(field));
+    /** Throws {@code DRS-2xxx} when the expression does not compile as {@code who} may use Rachana (used when an alert is saved). */
+    public void check(String field, Principal who) throws ElException {
+        el.as(com.ash.drishtiplatform.framework.server.rachana.RachanaAsCaller.of(rules, who)).compile(expression(field));
     }
 
     public Reading read(AlertSpec spec, Principal who, LocalDate date) {
@@ -87,7 +95,8 @@ public final class FieldValueReader {
             return Reading.noData(s.kind() + "/" + s.id() + " was deleted");
         }
         try {
-            Object v = el.compile(expression(s.field())).eval(EvalContext.of(entitlements.redactor(who).apply(doc.data()), formats));
+            Object v = el.as(com.ash.drishtiplatform.framework.server.rachana.RachanaAsCaller.of(rules, who)).compile(expression(s.field())).eval(   // as the alert's owner may use Rachana, in the background too
+                    EvalContext.of(entitlements.redactor(who).apply(doc.data()), formats));
             if (Values.masked(v)) {
                 return Reading.masked(s.field());
             }

@@ -24,8 +24,8 @@ modules:
   lake-access: { packages: [loads, lakes, memlake, dataload, datamap, feeds, data, caches, disk, connectors, metrics, hot], depends: [entitlements, cluster, collab] }
   quality: { packages: [quality], depends: [entitlements, cluster, collab, lake-access] }
   module-host: { packages: [modules, enginehost, lifecycle, registry, sources, bindings], depends: [entitlements, cluster, lake-access] }
-  rachana-host: { packages: [design, layout, governance, deploy, cli, explain, facts, uikit, ai], depends: [entitlements, cluster, lake-access, module-host] }
-  live-tables: { packages: [live, edit], depends: [entitlements, cluster, collab, links, lake-access, module-host] }
+  rachana-host: { packages: [design, layout, governance, deploy, cli, explain, facts, uikit, ai, rachana], depends: [entitlements, cluster, lake-access, module-host] }
+  live-tables: { packages: [live, edit], depends: [entitlements, cluster, collab, links, lake-access, module-host, rachana-host] }
   items: { packages: [items], depends: [entitlements, cluster, rachana-host] }
   model: { packages: [model], depends: [entitlements, items, lake-access] }
   analytics-host: { packages: [analytics.host], depends: [entitlements, items, cluster, collab, model, lake-access, rachana-host] }

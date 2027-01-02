@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.framework.server.governance;
 
+import com.ash.drishtiplatform.framework.server.rachana.RachanaAsCaller;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.framework.identity.UserService;
@@ -43,6 +44,14 @@ public class SutraGovernance {
     private final GovernanceProperties props;
     private final SecurityProperties security;
     private final UserService users;
+
+    private RachanaAsCaller asCaller;
+
+    /** What each author may use of Rachana (not wired: nobody's modules, libraries or pack fragments, {@link RachanaAsCaller#of}). */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void asCaller(RachanaAsCaller r) {
+        this.asCaller = r;
+    }
 
     public SutraGovernance(ProposalStore store, SutraRegistry sutras, Entitlements entitlements, GovernanceProperties props,
             SecurityProperties security, UserService users) {
@@ -85,7 +94,7 @@ public class SutraGovernance {
     /** As {@link #propose(String, String, Principal)}, with the evidence the workbench attaches (shown to reviewers). */
     public Proposal propose(String text, String note, Principal p, com.fasterxml.jackson.databind.JsonNode evidence) {
         requireAuthor(p);
-        Sutra s = sutras.check(text);
+        Sutra s = sutras.check(text, RachanaAsCaller.of(asCaller, p));   // what the author may use of Rachana: a hidden function is unknown, as anywhere
         String base = sutras.source(s.name(), s.version()).orElse("");
         if (base.equals(text)) {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, s.id() + " is already live exactly as proposed");

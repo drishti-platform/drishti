@@ -44,6 +44,13 @@ import org.springframework.stereotype.Component;
 @Component
 public class RecordReads {
 
+    private com.ash.drishtiplatform.framework.server.rachana.RachanaAsCaller asCaller;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void asCaller(com.ash.drishtiplatform.framework.server.rachana.RachanaAsCaller r) {
+        this.asCaller = r;
+    }
+
     private final SourceRouter router;
     private final BusinessDates dates;
     private final Entitlements entitlements;
@@ -86,7 +93,7 @@ public class RecordReads {
         String expr = path.startsWith("$") ? path : "$." + path;
         com.ash.drishtiplatform.rachana.el.Expr compiled;
         try {
-            compiled = el.compile(expr);
+            compiled = el.as(com.ash.drishtiplatform.framework.server.rachana.RachanaAsCaller.of(asCaller, principal)).compile(expr);   // the path as the person may use Rachana
         } catch (RuntimeException e) {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, "cannot read the path '" + path + "': " + e.getMessage());
         }

@@ -888,9 +888,11 @@ class GenUiApiShapeTest {
         org.mockito.Mockito.when(entitlements.mayApprove(org.mockito.ArgumentMatchers.any())).thenReturn(true);
         var security = org.mockito.Mockito.mock(com.ash.drishtiplatform.framework.server.security.SecurityProperties.class);
         org.mockito.Mockito.when(security.enabled()).thenReturn(true);
-        return new com.ash.drishtiplatform.framework.server.governance.SutraGovernance(new com.ash.drishtiplatform.framework.server.governance.ProposalStore(dir.resolve("proposals")), sutras, entitlements,
+        var governance = new com.ash.drishtiplatform.framework.server.governance.SutraGovernance(new com.ash.drishtiplatform.framework.server.governance.ProposalStore(dir.resolve("proposals")), sutras, entitlements,
                 new com.ash.drishtiplatform.framework.server.governance.GovernanceProperties(true, fourEyesSetting, dir.resolve("gov").toString()), security,
                 org.mockito.Mockito.mock(com.ash.drishtiplatform.framework.identity.UserService.class));
+        governance.asCaller(new com.ash.drishtiplatform.framework.server.rachana.RachanaVisibility(ACCESS));    // as Spring wires it: what each author may use
+        return governance;
     }
 
     @Test

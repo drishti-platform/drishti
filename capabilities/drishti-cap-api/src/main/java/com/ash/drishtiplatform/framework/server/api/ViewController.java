@@ -75,7 +75,7 @@ public class ViewController {
         }
         EntityRef ref = EntityRef.of(kind, id);
         long started = System.nanoTime();
-        var chosen = ViewEventController.chosen(registry, designs, principal, kind, request);   // ?sutra=book-desk, or ?design=<id>: the reader's own
+        var chosen = ViewEventController.chosen(registry, designs, asCaller, principal, kind, request);   // ?sutra=book-desk, or ?design=<id>: the reader's own
         ViewModel v = entitlements.restrict(principal, timer.record(() -> pipeline.view(ref, asOf, entitlements.viewer(principal, request),
                 ControlValues.of(request.getParameterMap()), chosen)));
         pageTimes.record(kind, System.nanoTime() - started);
@@ -119,6 +119,13 @@ public class ViewController {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     void designs(com.ash.drishtiplatform.framework.identity.design.DesignService d) {
         this.designs = d;
+    }
+
+    private com.ash.drishtiplatform.framework.server.rachana.RachanaAsCaller asCaller;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void asCaller(com.ash.drishtiplatform.framework.server.rachana.RachanaAsCaller r) {
+        this.asCaller = r;
     }
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)

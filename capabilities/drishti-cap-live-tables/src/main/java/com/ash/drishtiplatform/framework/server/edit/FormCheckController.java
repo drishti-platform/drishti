@@ -85,6 +85,13 @@ public class FormCheckController {
         this.designs = d;
     }
 
+    private com.ash.drishtiplatform.framework.server.rachana.RachanaAsCaller asCaller;
+
+    @Autowired(required = false)
+    void asCaller(com.ash.drishtiplatform.framework.server.rachana.RachanaAsCaller r) {
+        this.asCaller = r;
+    }
+
     @PostMapping("/forms/check")
     public Map<String, Object> check(@RequestBody JsonNode body, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
         String name = body.path("sutra").asText("");
@@ -99,7 +106,7 @@ public class FormCheckController {
             if (d.sutra == null || d.sutra.isBlank()) {
                 throw new DrishtiException(ErrorCode.BAD_REQUEST, "the design '" + design + "' has no Sutra yet");
             }
-            sutra = sutras.check(d.sutra);
+            sutra = sutras.check(d.sutra, com.ash.drishtiplatform.framework.server.rachana.RachanaAsCaller.of(asCaller, p));   // the person's own Sutra, as they may use Rachana
         } else {
             sutra = sutras.latest(name).orElseThrow(() -> new DrishtiException(ErrorCode.SUTRA_NOT_FOUND, "no Sutra " + name));
         }

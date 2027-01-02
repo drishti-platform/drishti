@@ -55,8 +55,9 @@ import org.springframework.mail.javamail.JavaMailSender;
 public class AlertConfiguration {
 
     @Bean
-    public FieldValueReader fieldValueReader(SourceRouter router, LiveCompiler el, Formats formats, Entitlements entitlements) {
-        return new FieldValueReader(router, el, formats, entitlements);
+    public FieldValueReader fieldValueReader(SourceRouter router, LiveCompiler el, Formats formats, Entitlements entitlements,
+            org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.rachana.RachanaAsCaller> rules) {
+        return new FieldValueReader(router, el, formats, entitlements, rules.getIfAvailable());
     }
 
     @Bean

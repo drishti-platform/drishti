@@ -17,6 +17,7 @@ package com.ash.drishtiplatform.framework.server.analytics.host.pivot;
 
 import com.ash.drishtiplatform.tools.codec.Hashes;
 import com.ash.drishtiplatform.api.analytics.preview.PivotView;
+import com.ash.drishtiplatform.framework.rachana.DrishtiRachana;
 import com.ash.drishtiplatform.framework.rachana.LiveCompiler;
 import com.ash.drishtiplatform.rachana.el.ElException;
 import com.ash.drishtiplatform.rachana.el.Expr;
@@ -48,8 +49,11 @@ public record DocPath(String text, String id, List<Level> levels, List<Step> lea
     /** One step inside a level: a field, an index, or a filter followed by an index (the first matching element). */
     record Step(String field, Integer index, Expr filter) {}
 
-    /** The server's one compiler holder: the instance now (Core's functions, the engine's and a running module's), as every reader. */
-    private static final LiveCompiler EL = LiveCompiler.current();
+    /**
+     * The compiler a path is read with: the instance with no module's function or kind ({@link DrishtiRachana#seenBy} of nothing). A path
+     * takes no function but {@code size}, so no module's is ever needed, and a name of one is unknown to everyone, as one that does not exist.
+     */
+    private static final DrishtiRachana.Seen NO_MODULE = new DrishtiRachana.Seen(m -> false, l -> false, p -> false);
 
     /** The grain the path's lists make: {@code ""} for the entity, {@code LEGS}, {@code LEGS.CASH_FLOWS}. */
     String grain() {
@@ -79,7 +83,7 @@ public record DocPath(String text, String id, List<Level> levels, List<Step> lea
     public static DocPath parse(String text) {
         Expr e;
         try {
-            e = EL.compile(text.strip());
+            e = DrishtiRachana.seenBy(NO_MODULE).compiler().compile(text.strip());
         } catch (ElException ex) {
             throw PivotView.bad("'" + text + "' is not a Rachana path: " + ex.getMessage());
         }

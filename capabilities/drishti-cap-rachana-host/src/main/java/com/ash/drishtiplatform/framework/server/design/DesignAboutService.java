@@ -104,7 +104,7 @@ public class DesignAboutService {
         }
         String kind = s != null && s.match() != null && s.match().kind() != null && !s.match().kind().isBlank() ? s.match().kind() : d.kind;
         out.put("kind", kind);
-        DesignAbout source = DesignAbout.of(catalog, el, catalog.maxText(), about, kind);
+        DesignAbout source = DesignAbout.of(catalog, el.as(asCaller.rachana(who)), catalog.maxText(), about, kind);   // the about text as the person may use Rachana
         ArrayNode problems = out.putArray("problems");
         source.problems().forEach(p -> problems.add(problem(p, "error")));
         ArrayNode lint = out.putArray("lint");

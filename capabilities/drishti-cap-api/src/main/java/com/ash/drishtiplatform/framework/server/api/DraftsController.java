@@ -88,6 +88,13 @@ public class DraftsController {
         this.designs = d;
     }
 
+    private com.ash.drishtiplatform.framework.server.rachana.RachanaAsCaller asCaller;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void asCaller(com.ash.drishtiplatform.framework.server.rachana.RachanaAsCaller r) {
+        this.asCaller = r;
+    }
+
     /** The entity lookups: an entity field's id is checked to name a record (absent in a test that makes the controller itself). */
     private FormLookupController lookups;
 
@@ -288,7 +295,7 @@ public class DraftsController {
             if (d.sutra == null || d.sutra.isBlank()) {
                 throw new DrishtiException(ErrorCode.BAD_REQUEST, "the design '" + design + "' has no Sutra yet");
             }
-            s = sutras.check(d.sutra);
+            s = sutras.check(d.sutra, com.ash.drishtiplatform.framework.server.rachana.RachanaAsCaller.of(asCaller, who));   // the person's own Sutra, as they may use Rachana
         } else {
             s = sutras.latest(sutra).orElseThrow(() -> new DrishtiException(ErrorCode.SUTRA_NOT_FOUND, "no Sutra '" + sutra + "'"));
         }

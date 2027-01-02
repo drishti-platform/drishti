@@ -119,7 +119,9 @@ final class ModuleBridge {
         live(CapacityFigures.class, Contributions.Surface.SPI);
         live(Explainer.class, Contributions.Surface.SPI);
         live(ViewAugmenter.class, Contributions.Surface.SPI);
-        live(PivotSourceProvider.class, Contributions.Surface.SPI);
+        // a module's pivot sources: offered and served only to a person entitled to the module (ModulePivotSources), the one rule for every module
+        port(PivotSourceProvider.class, Contributions.Surface.SPI, (m, o) -> Extensions.add(PivotSourceProvider.class, m,
+                ModulePivotSources.gate(m, guard.guard(m, Contributions.Surface.SPI, PivotSourceProvider.class, o), () -> entitled.get())));
         live(DomainVocabulary.class, Contributions.Surface.GLOSSARY);
         live(OfficialResults.class, Contributions.Surface.SPI);
         live(AiToolProvider.class, Contributions.Surface.AI_TOOL);
@@ -151,6 +153,13 @@ final class ModuleBridge {
 
     private <T> void port(Class<T> type, Contributions.Surface surface, BiFunction<String, T, Runnable> attach) {
         ports.add(new Port<>(type, surface, attach));
+    }
+
+    private volatile Supplier<java.util.function.BiPredicate<com.ash.drishtiplatform.api.kernel.security.Principal, String>> entitled = () -> null;
+
+    /** The server's rule "this person may use this module" ({@link ModulePivotSources}); until given, a module's pivot sources are offered to nobody. */
+    void entitled(Supplier<java.util.function.BiPredicate<com.ash.drishtiplatform.api.kernel.security.Principal, String>> rule) {
+        this.entitled = rule == null ? () -> null : rule;
     }
 
     private volatile Supplier<List<ModuleSpi>> spiBeans = List::of;

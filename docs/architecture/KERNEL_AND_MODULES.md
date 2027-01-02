@@ -201,7 +201,7 @@ Still at their own homes, off this jar: `FunctionProvider` (its `EvalContext` ca
 |---|---|---|
 | `ComputeEngine` (`drishti-api`, `com.ash.drishtiplatform.api.compute`: the one engine interface, its switch and the reactive computation) | a compute engine with its switch, words and health | a module's compute engine |
 | `PivotProvider` (`engine-analytics` spi) | measures the pivot engine computes per cell (non-additive totals) | a measure that is not a plain sum, by any grouping |
-| `PivotSourceProvider` (`server.pivot`) | a source the pivot asks before the tabular provider | a module's own data source for the pivot |
+| `PivotSourceProvider` (`server.pivot`) | a source the pivot asks before the tabular provider; the kernel lists and serves it only to a person entitled to the module (anyone else finds the source absent, as a name that does not exist) | a module's own data source for the pivot |
 | `FunctionProvider` (`drishti-rachana` el) | Rachana functions | a module's own functions in BI and Sutras |
 | `ViewAugmenter` (`drishti-engine`) | fields added to a kind's view as the page opens | a module's computed fields on an entity page |
 | `Explainer` (`server.explain`) | the Explain drawer's formula, inputs and lineage for its numbers | a module's own figures |
@@ -2959,7 +2959,7 @@ Where the core would otherwise name a module's code, it asks an interface a modu
 
 | # | Core side | Interface a module fills |
 |---|---|---|
-| J1 | `server.pivot.PivotConfiguration` | `PivotSourceProvider`: the pivot engine asks every one before the tabular provider |
+| J1 | `server.pivot.PivotConfiguration` | `PivotSourceProvider`: the pivot engine asks every one before the tabular provider; the module host puts each module's behind the module's entitlement (`ModulePivotSources`) |
 | J2 | `server.caches.CachesConfiguration` | `CacheGroup`, joined in `@Order` |
 | J3 | `server.capacity.CapacityController`, `CapacityLive` | `CapacityFigures` (its key, figures and planner inputs) |
 | J4 | `server.api.HealthController` | `HealthFigures` |

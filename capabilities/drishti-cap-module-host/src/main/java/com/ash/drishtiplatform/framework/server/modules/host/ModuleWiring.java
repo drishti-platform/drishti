@@ -147,6 +147,18 @@ public final class ModuleWiring {
         return this;
     }
 
+    /**
+     * The server's entitlements: a module's pivot sources are offered only to a person entitled to the module; with none, to nobody
+     * ({@link ModulePivotSources}).
+     */
+    public ModuleWiring entitlements(Supplier<com.ash.drishtiplatform.framework.server.security.Entitlements> entitlements) {
+        bridge.entitled(() -> {
+            com.ash.drishtiplatform.framework.server.security.Entitlements e = entitlements == null ? null : entitlements.get();
+            return e == null ? null : e::mayModule;
+        });
+        return this;
+    }
+
     private volatile Supplier<com.ash.drishtiplatform.framework.server.lifecycle.PackReloader> packs = () -> null;
     private volatile Supplier<com.ash.drishtiplatform.framework.server.feeds.ModuleFeedRefresh> feedRefresh = () -> null;
 

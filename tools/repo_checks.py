@@ -12,7 +12,11 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""The checks to run before a push, in one command: each is the repository's or the release kit's own, run here, none rewritten.
+"""The repository's own checks of a branch, each the repository's or the release kit's own, run here, none rewritten.
+
+Before a merge or a push run the ONE command of the release kit (the index repository), which runs these as its part `repo` beside the
+drill's gate: `python3 drill/prepush.py --drishti <this checkout> --release <label>` (its drill/README.md). Run this script alone for a
+checkout that is not drishti.
 
     tags       tools/test_tags.py --check          every test file has its lane tag
     settings   tools/settings_catalogue.py --check every setting has its words and CONFIGURATION.md is current (Tools and AI checkouts beside the kit)
@@ -21,9 +25,9 @@
     kit        drill/gate0.py --tree               Elements API breaks and the line cap
     hygiene    tools/hygiene.py                    what a public commit may not hold (messages and diff against the base)
 
-    python3 tools/prepush.py --release s16         the base is origin/s16/develop
-    python3 tools/prepush.py --base origin/develop --repo <engines checkout>
-    python3 tools/prepush.py --release s16 --skip format
+    python3 tools/repo_checks.py --release s16         the base is origin/s16/develop
+    python3 tools/repo_checks.py --base origin/develop --repo <engines checkout>
+    python3 tools/repo_checks.py --release s16 --skip format
 
 A check whose script the repository does not have does not apply to it. The release kit (the index repository) is found beside this checkout, or
 named by DRISHTI_PLATFORM_HOME; without it the push is not checked, so that is a failure. Exit 0 when every check passed, 1 otherwise."""
@@ -120,15 +124,15 @@ def main(argv: list[str] | None = None) -> int:
     with ThreadPoolExecutor(max_workers=len(todo) or 1) as pool:
         got = list(pool.map(lambda item: check(item[0], *item[1], repo, env), todo.items()))
     for name, ok, detail in got:
-        print(f"prepush: {'OK  ' if ok else 'FAIL'} {name}" + (f": {detail}" if ok and detail else ""))
+        print(f"repo-checks: {'OK  ' if ok else 'FAIL'} {name}" + (f": {detail}" if ok and detail else ""))
         if not ok:
             print(detail[-3000:])
     note = answers_reminder(repo, a)
     if note:
-        print(f"prepush: NOTE {note}")
+        print(f"repo-checks: NOTE {note}")
     bad = [name for name, ok, _ in got if not ok]
     skipped = f" (skipped: {', '.join(a.skip)})" if a.skip else ""
-    print(f"prepush: STOP: {', '.join(bad)}{skipped}" if bad else f"prepush: passed{skipped}")
+    print(f"repo-checks: STOP: {', '.join(bad)}{skipped}" if bad else f"repo-checks: passed{skipped}")
     return 1 if bad else 0
 
 

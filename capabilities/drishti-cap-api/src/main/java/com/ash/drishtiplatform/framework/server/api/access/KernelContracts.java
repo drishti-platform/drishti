@@ -31,7 +31,7 @@ import org.yaml.snakeyaml.constructor.SafeConstructor;
 
 /**
  * The kernel's published contracts for user administration: the reads {@code kernel.users},
- * {@code kernel.roles}, {@code kernel.role-requests} and the actions {@code kernel.users.*}, read once from {@code kernel-contracts.yaml} beside
+ * {@code kernel.roles} and the actions {@code kernel.users.*}, read once from {@code kernel-contracts.yaml} beside
  * this class with the same readers as a module's {@code reads:} and {@code actions:}, so a contract that cannot stand stops the start. They
  * belong to the core module (always on): the contracts' {@code requires} decide who is offered them.
  */

@@ -1,8 +1,0 @@
-# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved.
-# Proprietary and confidential: see the LICENSE file at the root of this repository.
-scenario: waiting
-covers: [A7]
-about: "The waiting changes, with who asked and both lists."
-steps:
-- {open: requests}
-- expect: {page: requests, panel: queue}

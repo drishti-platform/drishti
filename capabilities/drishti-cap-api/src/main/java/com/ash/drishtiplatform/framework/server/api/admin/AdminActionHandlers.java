@@ -121,14 +121,6 @@ public class AdminActionHandlers {
         }
     }
 
-    /** An administration change (a module, a pack, a cluster member): an administrator's change runs at once, once confirmed. */
-    abstract static class SiteApproved extends Admin {
-
-        SiteApproved(String id, String subject, Entitlements entitlements) {
-            super(id, subject, entitlements);
-        }
-    }
-
     static Integer whole(Object v) {
         return v instanceof Number n ? Integer.valueOf(n.intValue()) : null;
     }
@@ -249,7 +241,7 @@ public class AdminActionHandlers {
     // ------------------------------------------------------------------------------------------------------------ modules, packs
 
     /** {@code kernel.modules.set-enabled}: the switch of {@code POST /admin/modules} (the switch ledger, every node; audited there). */
-    static final class SetModuleEnabled extends SiteApproved {
+    static final class SetModuleEnabled extends Admin {
         private final Supplier<ModuleAdminController> route;
         private final AccessRegistry registry;
 
@@ -297,7 +289,7 @@ public class AdminActionHandlers {
     }
 
     /** {@code kernel.modules.set-access}: a role granted or denied the module ({@code POST /admin/modules} with a grantee; audited there). */
-    static final class SetModuleAccess extends SiteApproved {
+    static final class SetModuleAccess extends Admin {
         private final Supplier<ModuleAdminController> route;
         private final AccessRegistry registry;
 
@@ -350,7 +342,7 @@ public class AdminActionHandlers {
     }
 
     /** {@code kernel.packs.set-enabled}: the switch of {@code PUT /admin/packs/{name}}. */
-    static final class SetPackEnabled extends SiteApproved {
+    static final class SetPackEnabled extends Admin {
         private final Supplier<PackAdminController> route;
 
         SetPackEnabled(Supplier<PackAdminController> route, Entitlements e) {
@@ -486,7 +478,7 @@ public class AdminActionHandlers {
     // ------------------------------------------------------------------------------------------------------------ members
 
     /** {@code kernel.members.remove}: {@code DELETE /net/members/{id}} (audited there); never this server itself. */
-    static final class RemoveMember extends SiteApproved {
+    static final class RemoveMember extends Admin {
         private final Supplier<NetAdminController> route;
         private final Supplier<NetService> net;
 
@@ -523,7 +515,7 @@ public class AdminActionHandlers {
     }
 
     /** {@code kernel.members.set-drained}: {@code POST /net/drain} or {@code /net/undrain} on this server (audited there). */
-    static final class SetDrained extends SiteApproved {
+    static final class SetDrained extends Admin {
         private final Supplier<NetAdminController> route;
 
         SetDrained(Supplier<NetAdminController> route, Entitlements e) {

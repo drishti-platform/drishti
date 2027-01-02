@@ -57,7 +57,7 @@ class GenUiRepositoryAppsTest {
     private static final Path EXAMPLE = Path.of(TestRoots.repo(), "examples", "apps", "access-review");
     private static final Path YARDSTICK = EXAMPLE.resolve("yardstick");
     private static final Path KERNEL_APPS = Path.of(TestRoots.repo(), "kernel", "apps");
-    private static final List<String> EXAMPLE_PAGES = List.of("access-review-people", "access-review-person", "access-review-requests");
+    private static final List<String> EXAMPLE_PAGES = List.of("access-review-people", "access-review-person");
 
     /** The folders: the example, then every application of {@code kernel/apps} (a new one is held to the same checks without a change here). */
     static List<Folder> folders() {

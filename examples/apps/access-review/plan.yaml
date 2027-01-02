@@ -4,7 +4,7 @@
 app-plan: 1
 brief: sha256:5d74cbd7d84abf99ff20e0edbaf3de5d011278f71bb93c293e61042d213120f7
 contracts:
-  reads: [kernel.users, kernel.roles, kernel.role-requests]
+  reads: [kernel.users, kernel.roles]
   actions: [kernel.users.create, kernel.users.update-profile, kernel.users.set-roles, kernel.users.set-packs, kernel.users.set-enabled, kernel.users.reset-password, kernel.users.delete, kernel.users.confirm-access]
 app: access-review.app.yaml
 pages:
@@ -15,7 +15,7 @@ pages:
     actions: [kernel.users.create, kernel.users.set-roles, kernel.users.set-packs, kernel.users.confirm-access]
     fires: [user-changed]
     hears: [user-changed]
-    goes: [person, requests]
+    goes: [person]
     overlays: [new]
     covers: [A1, A2, A3, A4, A5, A8]
     writer: page
@@ -27,14 +27,6 @@ pages:
     args: [user]
     fires: [user-changed]
     hears: [user-changed]
-    goes: [people, requests]
+    goes: [people]
     covers: [A3, A5, A6, A9]
-    writer: page
-  requests:
-    archetype: approval-queue@1
-    layer: core
-    reads: [kernel.role-requests]
-    actions: []
-    hears: [user-changed]
-    covers: [A7]
     writer: page

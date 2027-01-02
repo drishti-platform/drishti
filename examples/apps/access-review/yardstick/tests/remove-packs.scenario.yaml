@@ -2,7 +2,7 @@
 # Proprietary and confidential: see the LICENSE file at the root of this repository.
 scenario: remove-packs
 covers: [A5]
-about: "Every pack of the picked person at once; a second administrator approves."
+about: "Every pack of the picked person at once."
 steps:
 - {open: people}
 - click: {panel: queue, row: 1}

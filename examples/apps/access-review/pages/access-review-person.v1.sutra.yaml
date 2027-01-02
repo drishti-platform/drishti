@@ -9,7 +9,7 @@ title: {id: "'Account ' + args.user"}
 doc:
   summary: "One account: its profile, roles and packs, whether it may sign in, its password, and deleting it."
   description: >-
-    One account of the access-review example application, opened from the queue: its profile, its roles and packs, whether it may sign in, a new password, and deleting the account. Changes of role or packs wait for a second administrator.
+    One account of the access-review example application, opened from the queue: its profile, its roles and packs, whether it may sign in, a new password, and deleting the account.
 args:
   user: {type: text, required: true, label: Account, missing: "Pick an account in the review queue"}
 controls:
@@ -22,7 +22,6 @@ on:
 page:
   breadcrumb: [{label: Review queue, link: {page: people}}, {label: "${args.user}"}]
   tools:
-  - {id: waiting, label: Waiting changes, do: [{go: requests}]}
   - id: add-role
     label: "Add the role ${ctl.add}"
     icon: add-circle
@@ -30,7 +29,7 @@ page:
     do:
     - {host: kernel.users.set-roles, with: {username: "args.user", roles: "union($.account[0].roles, [ctl.add])"}}
     - {fire: user-changed, with: {user: "args.user"}}
-    - {notify: "Sent: a second administrator decides", tone: ok}
+    - {notify: "Changed", tone: ok}
 panels:
 - id: self
   kind: alert
@@ -78,7 +77,7 @@ panels:
     do:
     - {host: kernel.users.set-roles, with: {username: "args.user", roles: "difference($.account[0].roles, [@.role])"}}
     - {fire: user-changed, with: {user: "args.user"}}
-    - {notify: "Sent: a second administrator decides", tone: ok}
+    - {notify: "Changed", tone: ok}
 - id: packs
   kind: table
   title: Packs
@@ -93,7 +92,7 @@ panels:
     do:
     - {host: kernel.users.set-packs, with: {username: "args.user", packs: "[]"}}
     - {fire: user-changed, with: {user: "args.user"}}
-    - {notify: "Sent: a second administrator decides", tone: ok}
+    - {notify: "Changed", tone: ok}
 - id: password
   kind: form
   title: Reset the password

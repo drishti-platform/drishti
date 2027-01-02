@@ -142,10 +142,9 @@ final class GenUiServiceActions {
         return moduleOpen.test(p, h.declared().module()) && holds(p, a.requires());
     }
 
-    /** The approvals this site asks for: the contract's, as the handler's site setting may lower it. */
+    /** The approvals the contract asks for. */
     int approval(Handled h) {
-        int n = h.handler().approval(h.contract().approval());
-        return Math.max(0, Math.min(2, n));
+        return h.contract().approval();
     }
 
     /** One offered service action as {@code describe_actions} answers it: names, words and the input's shape; never a value. */
@@ -179,16 +178,6 @@ final class GenUiServiceActions {
             m.put("once", true);                                      // that it shows a value once: never the value
         }
         return m;
-    }
-
-    /**
-     * An action that shows a value once may not wait for approval (a waiting request would show it to nobody): a handler or a site policy that
-     * raises its approval above none refuses it before anything runs.
-     */
-    private static void onceNeedsNoApproval(ActionContract a, int approval) {
-        if (a.showsOnce() && approval > 0) {
-            throw new GenUiException(503, "ACT-503", "this action shows a value once and cannot wait for approval: it is not available on this server");
-        }
     }
 
     /**
@@ -477,7 +466,6 @@ final class GenUiServiceActions {
         out.put("problems", c.problems().stream().map(GenUiServiceActions::problem).toList());
         out.put("confirm", a.confirm());
         int approval = approval(h);
-        onceNeedsNoApproval(a, approval);
         out.put("approval", ActionContract.APPROVALS.get(approval));
         if (c.ok()) {
             out.put("summary", h.handler().summary(p, c.input()));
@@ -501,7 +489,6 @@ final class GenUiServiceActions {
         Call c = read(p, a, body, false);
         check(p, h, c);
         int approval = approval(h);
-        onceNeedsNoApproval(a, approval);
         String verdict;
         List<Map<String, Object>> effects = new ArrayList<>();
         String code = null;
@@ -545,7 +532,7 @@ final class GenUiServiceActions {
                 Map<String, Object> e = effect(a, "awaiting");
                 e.put("request", id);
                 effects.add(e);
-                verdict = "awaiting " + id + " needs=" + approval + policy(h);
+                verdict = "awaiting " + id + " needs=" + approval;
             }
         } else {
             Ran ran = a.isJob() ? start(p, h, c.input()) : run(p, h, c.input());
@@ -555,7 +542,7 @@ final class GenUiServiceActions {
                 e.put("job", o.words());                              // the answer is {job: <id>} and nothing else
                 effects.add(e);
                 jobId = o.words();
-                verdict = "started job=" + o.words() + policy(h);
+                verdict = "started job=" + o.words();
             } else if (o.done()) {
                 Map<String, Object> e = effect(a, "done");
                 if (!o.words().isEmpty()) {
@@ -566,7 +553,7 @@ final class GenUiServiceActions {
                 }
                 effects.add(e);
                 once = onceOf(a, o, onceDropped);                     // shown once to the person: never in the changes, the answer or the audit
-                verdict = "done" + policy(h);
+                verdict = "done";
             } else {
                 o.problems().forEach(pr -> c.problems().add(new FormAnswer.FormProblem(pr.field(), pr.message(), "error")));
                 code = ran.code() == null ? "ACT-422" : ran.code();
@@ -812,11 +799,6 @@ final class GenUiServiceActions {
         }
         Object w = effects.isEmpty() ? null : effects.get(0).get("words");
         return new ViewModel.Notice("action-done", w == null ? "Done." : String.valueOf(w), "ok");
-    }
-
-    private String policy(Handled h) {
-        String s = h.handler().approvalSetting();
-        return s == null || approval(h) == h.contract().approval() ? "" : " approval=" + ActionContract.APPROVALS.get(approval(h)) + " (site setting " + s + ")";
     }
 
     /** One audit line: the action, module, subject, the input names, the verdict; never a value. */

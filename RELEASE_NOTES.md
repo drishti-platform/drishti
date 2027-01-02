@@ -30,7 +30,7 @@ The versions of the other products are set when the release is cut.
 
 ## What changes for users
 
-- **Banking: the tables are open to every desk.** The trade, cash-flow, counterparty, netting-set, VaR, exposure and limit tables declare `rows: open`. A person whose row rule limits them on one of these kinds (also the shipped `trader-<system>` roles) now sees every row, as every other reader does. Column masks still apply. The five `banking.trading_risk_*` tables keep their rules by desk.
+- **Banking: the tables are open to every desk.** The trade, cash-flow, counterparty, netting-set, VaR, exposure and limit tables declare `rows: open`. A person whose row rule limits them on one of these kinds (also the shipped `trader-<system>` roles) now sees every row, as every other reader does. Column masks still apply, and so do the VaR node limits (`drishti.var.access`, closed by default). The five `banking.trading_risk_*` tables keep their rules by desk.
 - **Banking: a new module's lens appears by itself.** The risk and banking distributions list their lenses as `risk, trading, default`.
 - **The official results stores are healthy on a fresh install.** They read "empty: nothing loaded yet" until the first official capture, and the capture is read at once.
 - **The Knowledge home lists your modules' terms** under the framework's glossary, each linking to its page, and links your modules' pages.

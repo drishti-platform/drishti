@@ -68,7 +68,6 @@ class GenUiServiceActionsTest {
         final String id;
         final List<String> applied = new CopyOnWriteArrayList<>();
         final List<String> seenSecrets = new CopyOnWriteArrayList<>();
-        int approval = -1;
         boolean explode;
         boolean refuseAtApply;
 
@@ -115,16 +114,6 @@ class GenUiServiceActionsTest {
             List<Map<String, Object>> rs = in.records("changes");
             return rs == null ? ActionHandler.super.subjects(in) : rs.stream().map(r -> String.valueOf(r.get("username"))).toList();
         }
-
-        @Override
-        public int approval(int declared) {
-            return approval < 0 ? declared : approval;
-        }
-
-        @Override
-        public String approvalSetting() {
-            return approval < 0 ? null : "site.setting";
-        }
     }
 
     static ActionContract contract(String yaml) {
@@ -135,6 +124,11 @@ class GenUiServiceActionsTest {
     static final ActionContract SET_ROLES = contract("""
             {id: kernel.users.set-roles, title: Change roles, handler: identity.users.set-roles, requires: [admin], confirm: Change the roles,
              approval: one, approve-requires: [admin],
+             input: {username: {type: text, required: true, max-length: 16}, roles: {type: list, required: true, max: 3}}}""");
+    /** The same action with no approval: the change runs at the submit. */
+    static final ActionContract SET_ROLES_DIRECT = contract("""
+            {id: kernel.users.set-roles, title: Change roles, handler: identity.users.set-roles, requires: [admin], confirm: Change the roles,
+             approval: none,
              input: {username: {type: text, required: true, max-length: 16}, roles: {type: list, required: true, max: 3}}}""");
     static final ActionContract RESET = contract("""
             {id: kernel.users.reset-password, title: Reset, handler: identity.users.reset-password, requires: [admin], confirm: Reset the password,
@@ -178,6 +172,11 @@ class GenUiServiceActionsTest {
                 new GenUiActions.Declared("core", MANY), new GenUiActions.Declared("shop", GenUiActionsTest.explain())));
         actions = new GenUiActions(() -> declared, fake, fake, audit, () -> LocalDate.of(2026, 12, 29));
         actions.services(services);
+    }
+
+    /** Declares set-roles with no approval in place of the one that asks for one. */
+    void direct() {
+        declared.set(0, new GenUiActions.Declared("core", SET_ROLES_DIRECT));
     }
 
     @AfterEach
@@ -256,7 +255,7 @@ class GenUiServiceActionsTest {
     @Test
     void nothingRunsWithoutTheConfirmationOfThatPersonForThatRequestOnce() {
         Map<String, Object> input = in("username", "eve", "roles", List.of("analyst"));
-        roles.approval = 0;                                                       // no approval: the change runs at the submit
+        direct();                                                                 // no approval: the change runs at the submit
         assertThatThrownBy(() -> actions.submit(ADA, "kernel.users.set-roles", body("input", input)))
                 .satisfies(t -> assertThat(code(t)).isEqualTo("ACT-428"));
         String t = token(ADA, "kernel.users.set-roles", body("input", input));
@@ -276,7 +275,7 @@ class GenUiServiceActionsTest {
         now.addAndGet(GenUiConfirmations.TTL_SECONDS * 1000L + 1);
         assertThatThrownBy(() -> actions.submit(ADA, "kernel.users.set-roles", body("input", input, "confirmation", late)))
                 .satisfies(x -> assertThat(code(x)).isEqualTo("ACT-410")).hasMessageContaining("expired");
-        assertThat(String.valueOf(events)).contains("verdict=done approval=none (site setting site.setting)").doesNotContain("analyst]");
+        assertThat(String.valueOf(events)).contains("verdict=done").doesNotContain("analyst]");
     }
 
     @Test
@@ -390,7 +389,7 @@ class GenUiServiceActionsTest {
 
     @Test
     void aFailureAtApplyIsAuditedAndAnsweredHonestly() {
-        roles.approval = 0;
+        direct();
         roles.explode = true;
         Map<String, Object> out = run(ADA, "kernel.users.set-roles", in("username", "eve", "roles", List.of("analyst")));
         assertThat(out.get("code")).isEqualTo("ACT-422");

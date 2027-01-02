@@ -21,7 +21,6 @@ import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.identity.AuditLog;
 import com.ash.drishtiplatform.framework.identity.User;
 import com.ash.drishtiplatform.framework.identity.UserService;
-import com.ash.drishtiplatform.framework.server.genui.GenUiActionRequests;
 import com.ash.drishtiplatform.framework.server.genui.ReadWindow;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
 import com.ash.drishtiplatform.framework.server.security.PackAccess;
@@ -30,18 +29,16 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Supplier;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
  * The providers of the kernel's user-administration reads ({@code kernel-contracts.yaml}): {@code kernel.users} ({@code identity.users}),
- * {@code kernel.roles} ({@code identity.roles}) and {@code kernel.role-requests} ({@code identity.access-requests}). Each answers as the person:
+ * and {@code kernel.roles} ({@code identity.roles}). Each answers as the person:
  * an administrator only (others get no row, though the read's {@code requires} already keeps them out), {@code self} marks the reader's own row.
  * Filters, search, sort and the window run here, on the server, over the declared columns.
  *
@@ -56,8 +53,6 @@ public class UserReadProviders {
     public static final int STALE_DAYS = 90;
     /** How many of a user's newest audit events are read to find the last access review. */
     static final int REVIEW_WINDOW = 200;
-    /** The actions whose waiting requests are access changes. */
-    static final Set<String> ACCESS_ACTIONS = Set.of("kernel.users.set-roles", "kernel.users.set-packs", "kernel.users.set-roles-many");
 
     // ------------------------------------------------------------------------------------------------------------ shared window logic
 
@@ -191,69 +186,6 @@ public class UserReadProviders {
         }
     }
 
-    // ------------------------------------------------------------------------------------------------------------ kernel.role-requests
-
-    /** {@code identity.access-requests}: one row per user in a waiting access change (roles or packs). */
-    static final class AccessRequests implements ReadProvider {
-        private final ObjectProvider<GenUiActionRequests> requests;
-        private final UserService users;
-        private final PackAccess packs;
-        private final Entitlements entitlements;
-
-        AccessRequests(ObjectProvider<GenUiActionRequests> requests, UserService users, PackAccess packs, Entitlements entitlements) {
-            this.requests = requests;
-            this.users = users;
-            this.packs = packs;
-            this.entitlements = entitlements;
-        }
-
-        @Override
-        public String id() {
-            return "identity.access-requests";
-        }
-
-        @Override
-        public Page rows(Principal who, ReadContract read, Query q) {
-            GenUiActionRequests store = requests.getIfAvailable();
-            if (!entitlements.isAdmin(who) || store == null) {
-                return new Page(List.of(), 0, "");
-            }
-            List<Map<String, Object>> rows = new ArrayList<>();
-            for (GenUiActionRequests.Request r : store.list(com.ash.drishtiplatform.framework.server.edit.ChangeRequests.AWAITING, null, null, 1000)) {
-                if (!ACCESS_ACTIONS.contains(r.action())) {
-                    continue;
-                }
-                if (r.action().equals("kernel.users.set-roles-many") && r.input().get("changes") instanceof List<?> l) {
-                    for (Object o : l) {
-                        if (o instanceof Map<?, ?> m) {
-                            rows.add(row(r, String.valueOf(m.get("username")).toLowerCase(Locale.ROOT), "roles", m.get("roles")));
-                        }
-                    }
-                } else {
-                    boolean roles = r.action().equals("kernel.users.set-roles");
-                    rows.add(row(r, r.entity(), roles ? "roles" : "packs", r.input().get(roles ? "roles" : "packs")));
-                }
-            }
-            return window(rows, read, q, Set.of(), rows.size() + "-" + rows.hashCode());
-        }
-
-        private Map<String, Object> row(GenUiActionRequests.Request r, String user, String what, Object to) {
-            User u = user == null ? null : users.find(user).orElse(null);
-            List<String> from = u == null ? List.of() : what.equals("roles") ? List.copyOf(new TreeSet<>(u.roles()))
-                    : List.copyOf(new TreeSet<>(u.packs() == null ? packs.assigned(u.username()) : u.packs()));
-            Map<String, Object> m = new LinkedHashMap<>();
-            m.put("key", r.id() + ":" + user);
-            m.put("request", r.id());
-            m.put("action", r.action());
-            m.put("username", user);
-            m.put("from", from);
-            m.put("to", to instanceof List<?> l ? l.stream().map(String::valueOf).sorted().toList() : List.of());
-            m.put("by", r.by());
-            m.put("at", r.at() == null ? null : r.at().toString());
-            return m;
-        }
-    }
-
     // ------------------------------------------------------------------------------------------------------------ beans
 
     @Bean
@@ -264,10 +196,5 @@ public class UserReadProviders {
     @Bean
     ReadProvider kernelRolesRead(UserService users, Entitlements entitlements) {
         return new Roles(users, entitlements);
-    }
-
-    @Bean
-    ReadProvider kernelAccessRequestsRead(ObjectProvider<GenUiActionRequests> requests, UserService users, PackAccess packs, Entitlements entitlements) {
-        return new AccessRequests(requests, users, packs, entitlements);
     }
 }

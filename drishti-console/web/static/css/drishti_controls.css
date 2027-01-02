@@ -87,10 +87,10 @@
 }
 
 /* A value shown once (drishti_once.js): the host's own dialog over the page. */
-.dg-once { position: fixed; inset: 0; z-index: 1080; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, .45); }
-.dg-once-box { background: var(--bs-body-bg, #fff); color: var(--bs-body-color, #212529); border-radius: .5rem; padding: 1.25rem; width: min(36rem, 92vw); box-shadow: 0 .5rem 1.5rem rgba(0, 0, 0, .3); }
-.dg-once-title { font-size: 1.1rem; margin: 0 0 .75rem; }
-.dg-once-value { width: 100%; font-family: var(--bs-font-monospace, monospace); padding: .4rem .5rem; margin-bottom: .5rem; }
+.dg-once { position: fixed; inset: 0; z-index: 1080; display: flex; align-items: center; justify-content: center; background: var(--d-scrim); }
+.dg-once-box { background: var(--d-surface); color: var(--d-ink); border-radius: var(--d-radius-8); padding: 1.25rem; width: min(36rem, 92vw); box-shadow: var(--d-shadow); }
+.dg-once-title { font-size: var(--d-fs-17_6); margin: 0 0 .75rem; }
+.dg-once-value { width: 100%; font-family: var(--d-font-mono); padding: .4rem .5rem; margin-bottom: .5rem; }
 .dg-once-warn { font-weight: 600; margin: 0 0 .25rem; }
-.dg-once-said { min-height: 1.25rem; margin: 0 0 .75rem; font-size: .9rem; }
+.dg-once-said { min-height: 1.25rem; margin: 0 0 .75rem; font-size: var(--d-fs-14_4); }
 .dg-once-copy, .dg-once-close { margin-right: .5rem; padding: .35rem .9rem; }

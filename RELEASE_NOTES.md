@@ -59,6 +59,10 @@ The versions of the other products are set when the release is cut.
 - An application folder may name pages `<name>.v<N>.sutra.yaml` and carry `brief.yaml`, `plan.yaml` and `README.md`.
 - Rūpaka board triggers are checked through the kernel API.
 
+## Known limitations
+
+- Code panels (the GenUI code layer) are a preview and are off as shipped. The browser containment suite for generated code ships with Elements in this release, but it has not yet been run against the product in Chromium, Chrome and Firefox. Do not turn the code layer on for production sites until a release states that the suite has passed.
+
 ## Upgrade steps from i15
 
 1. Upgrade the framework, Rachana, Elements, Lake, Banking, Rūpaka and your modules together.

@@ -122,6 +122,7 @@ public final class RachanaVisibility implements RachanaAsCaller {
     }
 
     /** Whether a compile made for the caller may use the module's functions and panel kinds: it is on here and they are entitled to it. */
+    @Override
     public boolean usesModule(Principal who, String module) {
         return access.moduleOn(module) && access.moduleAllowed(who, module);
     }

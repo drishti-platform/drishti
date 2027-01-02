@@ -55,6 +55,8 @@ class SutraOffWordsTest {
         RachanaAsCaller rules = mock(RachanaAsCaller.class);
         when(rules.entitledTo(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyString()))
                 .thenAnswer(i -> ((Principal) i.getArgument(0)).user().equals(INSIDER.user()) || !MODULE.equals(i.getArgument(1)));
+        when(rules.usesModule(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyString()))
+                .thenAnswer(i -> ((Principal) i.getArgument(0)).user().equals(INSIDER.user()) || !MODULE.equals(i.getArgument(1)));
         return new ApiExceptionHandler(sutras, new RefusalLog(LoggerFactory.getLogger(SutraOffWordsTest.class), System::currentTimeMillis, 60_000), rules);
     }
 
@@ -65,7 +67,11 @@ class SutraOffWordsTest {
     }
 
     static void stoppedModule() {
-        DrishtiRachana.addFunctions(MODULE, new com.ash.drishtiplatform.rachana.el.FunctionProvider() {
+        startedModule().run();                                              // started, then stopped: remembered as off
+    }
+
+    static Runnable startedModule() {
+        return DrishtiRachana.addFunctions(MODULE, new com.ash.drishtiplatform.rachana.el.FunctionProvider() {
             @Override
             public String source() {
                 return "module " + MODULE;
@@ -75,7 +81,7 @@ class SutraOffWordsTest {
             public List<Provided> functions() {
                 return List.of(new Provided(FUNCTION, 2, 2, "a, b", "scalar", "a module's function", "", (args, ctx) -> 1));
             }
-        }).run();                                                           // started, then stopped: remembered as off
+        });
     }
 
     @Test
@@ -96,5 +102,61 @@ class SutraOffWordsTest {
         assertThat(detail(off, INSIDER)).contains("is off: its module '" + MODULE + "'");
         var request = new org.springframework.mock.web.MockHttpServletRequest();                 // no caller: nobody is entitled
         assertThat(handler().sutra(new SutraException(List.of(new SutraProblem("RCH-2101", off, null))), request).getDetail()).doesNotContain(MODULE);
+    }
+
+    static String detail(SutraException e, Principal who) {
+        var request = new org.springframework.mock.web.MockHttpServletRequest();
+        if (who != null) {
+            request.setAttribute(Principal.ATTRIBUTE, who);
+        }
+        return handler().sutra(e, request).getDetail();
+    }
+
+    @Test
+    void aListOfKnownNamesFromTheSharedCompilerNamesNoFunctionOfAModuleTheCallerMayNotUse() {
+        Runnable stop = startedModule();
+        try {
+            SutraRegistry global = mock(SutraRegistry.class, org.mockito.Mockito.withSettings().defaultAnswer(org.mockito.Mockito.CALLS_REAL_METHODS));
+            String yaml = "rachana: 1.9\nsutra: probe\nversion: 1\nmatch: { kind: pos }\npanels:\n  - { id: m, kind: metric, title: M, value: \"nosuchfn(1)\" }\n";
+            SutraException e = org.assertj.core.api.Assertions.catchThrowableOfType(SutraException.class, () -> global.check(yaml, DrishtiRachana.current()));
+            assertThat(e.getMessage()).as("the shared compiler lists every function").contains(FUNCTION);
+            assertThat(detail(e, OUTSIDER)).contains("unknown function 'nosuchfn'").contains("abs").doesNotContain(FUNCTION);
+            assertThat(detail(e, null)).as("no caller: closed").doesNotContain(FUNCTION);
+            assertThat(detail(e, INSIDER)).contains(FUNCTION);
+            String words = "unknown function 'vaultsecretfm'; did you mean vaultsecretfn?; known: abs, " + FUNCTION + ", zeta at 3";
+            assertThat(detail(words, OUTSIDER)).isEqualTo(detail("unknown function 'vaultsecretfm'; known: abs, zeta at 3", OUTSIDER));
+        } finally {
+            stop.run();
+        }
+    }
+
+    @Test
+    void anExpressionRefusedByAnotherRouteListsNoFunctionOfAModuleTheCallerMayNotUse() {
+        Runnable stop = startedModule();
+        try {
+            String words;
+            try {
+                com.ash.drishtiplatform.framework.rachana.LiveCompiler.current().compile("nosuchfn($.a)");
+                throw new AssertionError("compiled");
+            } catch (RuntimeException e) {
+                words = "cannot read the path 'x': " + e.getMessage();        // as the history route says it
+            }
+            assertThat(words).as("the shared compiler lists every function").contains(FUNCTION);
+            var d = new com.ash.drishtiplatform.api.error.DrishtiException(com.ash.drishtiplatform.api.error.ErrorCode.BAD_REQUEST, words);
+            var outsider = new org.springframework.mock.web.MockHttpServletRequest();
+            outsider.setAttribute(Principal.ATTRIBUTE, OUTSIDER);
+            var insider = new org.springframework.mock.web.MockHttpServletRequest();
+            insider.setAttribute(Principal.ATTRIBUTE, INSIDER);
+            try {
+                org.springframework.web.context.request.RequestContextHolder.setRequestAttributes(new org.springframework.web.context.request.ServletRequestAttributes(outsider));
+                assertThat(handler().drishti(d).getDetail()).contains("unknown function 'nosuchfn'").contains("abs").doesNotContain(FUNCTION);
+                org.springframework.web.context.request.RequestContextHolder.setRequestAttributes(new org.springframework.web.context.request.ServletRequestAttributes(insider));
+                assertThat(handler().drishti(d).getDetail()).contains(FUNCTION);
+            } finally {
+                org.springframework.web.context.request.RequestContextHolder.resetRequestAttributes();
+            }
+        } finally {
+            stop.run();
+        }
     }
 }

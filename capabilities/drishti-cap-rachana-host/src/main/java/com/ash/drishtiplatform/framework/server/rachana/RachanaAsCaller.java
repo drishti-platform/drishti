@@ -42,6 +42,9 @@ public interface RachanaAsCaller {
         return com.ash.drishtiplatform.framework.rachana.DrishtiRachana.blocksSeen(p -> seesPack(who, p));
     }
 
+    /** Whether the caller may use the module now (on, and theirs): the names of one they may not use are never listed to them. */
+    boolean usesModule(Principal who, String module);
+
     /** Whether a stopped module may be named to {@code who} as off (they are entitled to it); to anyone else its functions are unknown. */
     boolean entitledTo(Principal who, String module);
 }

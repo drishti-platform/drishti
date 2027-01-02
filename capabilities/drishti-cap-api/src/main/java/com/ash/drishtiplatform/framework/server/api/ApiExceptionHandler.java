@@ -55,14 +55,43 @@ public class ApiExceptionHandler {
     }
 
     /**
+     * The one place a refusal's words meet the caller (modules just work, and absent is not forbidden): a stopped module is named as off only
+     * to whom it is theirs ({@link com.ash.drishtiplatform.framework.server.rachana.RachanaAsCaller#entitledTo}), and the names the words list ("; known: ...", "expected one of ...", "did you
+     * mean ...") hold no function or host kind of a module the caller may not use ({@link com.ash.drishtiplatform.framework.server.rachana.RachanaAsCaller#usesModule}). No caller: nobody's.
+     */
+    String callerWords(String words, jakarta.servlet.http.HttpServletRequest request) {
+        return com.ash.drishtiplatform.framework.rachana.DrishtiRachana.seenWords(
+                com.ash.drishtiplatform.framework.rachana.DrishtiRachana.offWords(words, entitled(request)), uses(request));
+    }
+
+    private java.util.function.Predicate<String> entitled(jakarta.servlet.http.HttpServletRequest request) {
+        com.ash.drishtiplatform.api.kernel.security.Principal who = callerOf(request);
+        return module -> rules != null && who != null && rules.entitledTo(who, module);
+    }
+
+    private java.util.function.Predicate<String> uses(jakarta.servlet.http.HttpServletRequest request) {
+        com.ash.drishtiplatform.api.kernel.security.Principal who = callerOf(request);
+        return module -> rules != null && who != null && rules.usesModule(who, module);
+    }
+
+    private static com.ash.drishtiplatform.api.kernel.security.Principal callerOf(jakarta.servlet.http.HttpServletRequest request) {
+        return request != null && request.getAttribute(com.ash.drishtiplatform.api.kernel.security.Principal.ATTRIBUTE)
+                instanceof com.ash.drishtiplatform.api.kernel.security.Principal p ? p : null;
+    }
+
+    private static jakarta.servlet.http.HttpServletRequest currentRequest() {
+        return org.springframework.web.context.request.RequestContextHolder.getRequestAttributes()
+                instanceof org.springframework.web.context.request.ServletRequestAttributes r ? r.getRequest() : null;
+    }
+
+    /**
      * The problem an exception answers on a REST path, from this one table (the handlers below): what a typed kernel call refuses with
      * (KERNEL_AND_MODULES.md section 2.3), so its status, code and words are the REST path's. Null for an exception no handler maps
      * (the framework's own 500).
      */
     public ProblemDetail problem(RuntimeException e) {
         if (e instanceof SutraException x) {
-            return sutra(x, org.springframework.web.context.request.RequestContextHolder.getRequestAttributes()
-                    instanceof org.springframework.web.context.request.ServletRequestAttributes r ? r.getRequest() : null);
+            return sutra(x, currentRequest());
         }
         if (e instanceof com.ash.drishtiplatform.framework.server.collab.RateLimitedException x) {
             return rateLimited(x).getBody();
@@ -113,10 +142,7 @@ public class ApiExceptionHandler {
     @ExceptionHandler(SutraException.class)
     ProblemDetail sutra(SutraException e, jakarta.servlet.http.HttpServletRequest request) {
         LOG.info("Sutra rejected: {}", e.getMessage());
-        Object who = request == null ? null : request.getAttribute(com.ash.drishtiplatform.api.kernel.security.Principal.ATTRIBUTE);
-        java.util.function.Predicate<String> entitled = module -> rules != null && who instanceof com.ash.drishtiplatform.api.kernel.security.Principal p
-                && rules.entitledTo(p, module);          // a stopped module is named as off only to whom it is theirs; to anyone else its functions are unknown
-        List<SutraProblem> shown = sutras.relative(com.ash.drishtiplatform.framework.rachana.DrishtiRachana.drs(e.problems(), entitled));
+        List<SutraProblem> shown = sutras.relative(com.ash.drishtiplatform.framework.rachana.DrishtiRachana.drs(e.problems(), entitled(request), uses(request)));
         ProblemDetail p = ProblemDetail.forStatusAndDetail(HttpStatus.valueOf(ErrorCode.SUTRA_INVALID.httpStatus()),   // Core's code carries no status: the host's table does
                 shown.size() + " problem(s): " + shown);
         p.setTitle(ErrorCode.SUTRA_INVALID.name().toLowerCase().replace('_', ' '));
@@ -250,6 +276,7 @@ public class ApiExceptionHandler {
         }
         // the query engine's own words (a file that broke mid-read) name the file by its server path: never shown
         String words = e.errorCode() == ErrorCode.QUERY_ENGINE ? com.ash.drishtiplatform.framework.common.sources.PathWords.hide(e.getMessage()) : e.getMessage();
+        words = callerWords(words, currentRequest());      // an expression's words ("; known: ...") as the caller may read them
         ProblemDetail p = ProblemDetail.forStatusAndDetail(status, words);
         p.setTitle(e.errorCode().name().toLowerCase().replace('_', ' '));
         p.setProperty("code", e.errorCode().code());
@@ -369,7 +396,7 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(IllegalArgumentException.class)
     ProblemDetail bad(IllegalArgumentException e) {
-        ProblemDetail p = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
+        ProblemDetail p = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, callerWords(e.getMessage(), currentRequest()));
         p.setProperty("code", "DRS-5001");
         return p;
     }

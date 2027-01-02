@@ -66,6 +66,9 @@ public final class DrishtiRachana {
     private static final Map<String, String> OFF = new java.util.concurrent.ConcurrentHashMap<>();
     private static final java.util.regex.Pattern OFF_SAID = java.util.regex.Pattern.compile(
             "the function '([^']+)' is off: its module '([^']*)' is not running on this server");
+    private static final java.util.regex.Pattern LISTED = java.util.regex.Pattern.compile("(known: |expected one of )([^\\n\\]]*)");
+    private static final java.util.regex.Pattern DID_YOU_MEAN = java.util.regex.Pattern.compile("; did you mean ([A-Za-z0-9_.]+)\\?");
+    private static final java.util.regex.Pattern NAME = java.util.regex.Pattern.compile("[A-Za-z0-9_.]+");
     private static final java.util.regex.Pattern UNKNOWN = java.util.regex.Pattern.compile("unknown function '([^']+)'(; known: [^\\n]*)?");
 
     private DrishtiRachana() {
@@ -397,10 +400,19 @@ public final class DrishtiRachana {
 
     /** {@link #drs(com.ash.drishtiplatform.rachana.SutraProblem)} for one caller: a stopped module is named as off only when {@code entitled} says so. */
     public static com.ash.drishtiplatform.rachana.SutraProblem drs(com.ash.drishtiplatform.rachana.SutraProblem p, java.util.function.Predicate<String> entitled) {
+        return drs(p, entitled, module -> true);
+    }
+
+    /**
+     * {@link #drs(com.ash.drishtiplatform.rachana.SutraProblem, java.util.function.Predicate)} for one caller who {@code uses} only some
+     * modules: the lists in the words ({@link #seenWords}) name no function or host kind of a module they may not use.
+     */
+    public static com.ash.drishtiplatform.rachana.SutraProblem drs(com.ash.drishtiplatform.rachana.SutraProblem p, java.util.function.Predicate<String> entitled,
+            java.util.function.Predicate<String> uses) {
         if (p == null) {
             return null;
         }
-        String words = offWords(p.message(), entitled);
+        String words = seenWords(offWords(p.message(), entitled), uses);
         return (p.code() == null || !p.code().startsWith("RCH-")) && words.equals(p.message()) ? p
                 : new com.ash.drishtiplatform.rachana.SutraProblem(drs(p.code()), p.severity(), words, p.location(), p.path(), p.range());
     }
@@ -460,7 +472,71 @@ public final class DrishtiRachana {
     /** The problems with their codes mapped, as one caller reads them ({@link #offWords(String, java.util.function.Predicate)}). */
     public static List<com.ash.drishtiplatform.rachana.SutraProblem> drs(List<com.ash.drishtiplatform.rachana.SutraProblem> problems,
             java.util.function.Predicate<String> entitled) {
-        return problems == null ? null : problems.stream().map(p -> drs(p, entitled)).toList();
+        return drs(problems, entitled, module -> true);
+    }
+
+    /** The problems as one caller reads them: off words by {@code entitled}, lists by {@code uses} ({@link #seenWords}). */
+    public static List<com.ash.drishtiplatform.rachana.SutraProblem> drs(List<com.ash.drishtiplatform.rachana.SutraProblem> problems,
+            java.util.function.Predicate<String> entitled, java.util.function.Predicate<String> uses) {
+        return problems == null ? null : problems.stream().map(p -> drs(p, entitled, uses)).toList();
+    }
+
+    /**
+     * A refusal's words with the names it lists ("; known: a, b", "expected one of a, b", "; did you mean a?") cut to what the caller may
+     * use: a function or host kind of a started module they may not use ({@code uses} false) is left out, as a name that does not exist.
+     */
+    public static String seenWords(String message, java.util.function.Predicate<String> uses) {
+        if (message == null || !LISTED.matcher(message).find() && !DID_YOU_MEAN.matcher(message).find()) {
+            return message;                                                  // nothing listed: nothing to cut
+        }
+        java.util.Set<String> hidden = new java.util.HashSet<>();
+        synchronized (LOCK) {
+            MODULES.forEach((k, d) -> {
+                FunctionProvider p = d.peek();
+                if (p != null && !uses.test(moduleOfKey(k))) {
+                    p.functions().forEach(f -> hidden.add(plainName(f.name())));
+                }
+            });
+            KIND_MODULES.forEach((kind, module) -> {
+                if (!uses.test(module)) {
+                    hidden.add(plainName(kind));
+                }
+            });
+        }
+        if (hidden.isEmpty()) {
+            return message;
+        }
+        java.util.regex.Matcher d = DID_YOU_MEAN.matcher(message);
+        StringBuilder out = new StringBuilder();
+        while (d.find()) {
+            d.appendReplacement(out, java.util.regex.Matcher.quoteReplacement(hidden.contains(plainName(d.group(1))) ? "" : d.group()));
+        }
+        d.appendTail(out);
+        java.util.regex.Matcher m = LISTED.matcher(out.toString());
+        StringBuilder cut = new StringBuilder();
+        while (m.find()) {
+            List<String> kept = new ArrayList<>();
+            String rest = "";
+            String[] items = m.group(2).split(", ", -1);
+            for (int i = 0; i < items.length; i++) {
+                java.util.regex.Matcher n = NAME.matcher(items[i]);
+                String name = n.lookingAt() ? n.group() : items[i];
+                if (i == items.length - 1) {
+                    rest = items[i].substring(name.length());         // what follows the list (" at 3", "]", ")")
+                }
+                if (!hidden.contains(plainName(name))) {
+                    kept.add(name);
+                }
+            }
+            m.appendReplacement(cut, java.util.regex.Matcher.quoteReplacement(m.group(1) + String.join(", ", kept) + rest));
+        }
+        m.appendTail(cut);
+        return cut.toString();
+    }
+
+    /** A name as the engine may spell it (lower_snake or lowerCamel): lower case without underscores. */
+    private static String plainName(String name) {
+        return name.replace("_", "").toLowerCase(java.util.Locale.ROOT);
     }
 
     /** The module that declared the host kind {@code kind}, or null when no started module declares it. */

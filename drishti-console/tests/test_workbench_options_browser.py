@@ -18,7 +18,7 @@ from pathlib import Path
 
 import yaml
 
-from test_workbench_browser import browser, open_design, page, settle, state, type_formula, wait  # noqa: F401 - fixtures and helpers
+from test_workbench_browser import browser, new_design, open_design, page, settle, state, type_formula, wait  # noqa: F401 - fixtures and helpers
 from wb_live import EXAMPLES, live_console, showcase_json, showcase_sutra  # noqa: F401 - the fixture
 import pytest
 
@@ -30,6 +30,8 @@ LEVEL_1_2 = "level-1-2-panels"
 LEVEL_1_3 = EXAMPLES.parents[2] / "kernel" / "drishti-server" / "src" / "test" / "resources" / "viewmodel" / "level-1-3-panels"
 LEVEL_1_4 = LEVEL_1_3.with_name("level-1-4-panels")      # Rachana 1.4's content kinds: alert, group, image, prose
 LEVEL_1_10 = LEVEL_1_3.with_name("level-1-10-panels")    # Level 1.10's flow (a guided form of steps)
+# Level 1.13's progress draws a job's runs: it sits only in a page of an application (DRS-2155), so a Design of it draws no preview
+LEVEL_1_13 = LEVEL_1_3.with_name("level-1-13-app") / "pages" / "home.sutra.yaml"
 
 NAMES = r"""() => {
   const box = document.querySelector('[data-inspector]'), out = new Set(), unnamed = [];
@@ -87,7 +89,20 @@ def test_every_option_of_every_kind_in_the_schema_has_a_labelled_editor(live_con
             assert not got["yamlOnly"], f"{kind}: an option is left to the YAML tab"
             assert not got["unnamed"], f"{kind}: controls without a name {got['unnamed']}"
             missing += [f"{kind}.{o}" for o in then["x-rachana-options"] if o not in ("id", "kind") and o not in got["names"]]
-    assert seen == set(kinds) and len(kinds) == 38, sorted(set(kinds) ^ seen)      # the showcase's 22, the Level 1.2 grammar's 7, the Level 1.3 grammar's 4, the Level 1.4 grammar's 4 and Level 1.10's flow
+    # progress: the same inspector, the panel selected on the canvas without a drawn preview
+    page13 = yaml.safe_load(LEVEL_1_13.read_text())
+    id_ = new_design(page, live_console, "every option, level 1.13", sutra=yaml.safe_dump(dict(page13, match={"kind": "trade"}), sort_keys=False),
+                     files={"runs.json": '{"runs": []}'}, kind="trade")
+    page.goto(f"{live_console}/build/d/{id_}")
+    wait(page, "window.Drishti.workbench && window.Drishti.workbench.store.state.id")
+    for panel in page13["panels"]:
+        page.evaluate("id => window.Drishti.workbench.canvas.select({type: 'panel', id})", panel["id"])
+        wait(page, f"(document.querySelector('[data-inspector] .bs-role') || {{}}).textContent === '{panel['kind']}'")
+        got = page.evaluate(NAMES)
+        assert not got["yamlOnly"] and not got["unnamed"], (panel["kind"], got)
+        missing += [f"{panel['kind']}.{o}" for o in kinds[panel["kind"]]["x-rachana-options"] if o not in ("id", "kind") and o not in got["names"]]
+        seen.add(panel["kind"])
+    assert seen == set(kinds), sorted(set(kinds) ^ seen)      # every kind the server's schema gives options to
     assert not missing, missing
 
 

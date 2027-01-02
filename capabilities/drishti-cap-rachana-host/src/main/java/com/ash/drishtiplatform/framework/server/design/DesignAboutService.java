@@ -70,8 +70,11 @@ public class DesignAboutService {
     private final LiveCompiler el;
     private final AboutPreview preview;
 
+    private final com.ash.drishtiplatform.framework.server.rachana.RachanaAsCaller asCaller;
+
     public DesignAboutService(DesignService designs, SutraRegistry sutras, ViewPipeline pipeline, Entitlements entitlements, JsonCodec codec,
-            AboutCatalog catalog, LiveCompiler el, AboutPreview preview) {
+            AboutCatalog catalog, LiveCompiler el, AboutPreview preview, com.ash.drishtiplatform.framework.server.rachana.RachanaAsCaller asCaller) {
+        this.asCaller = asCaller;
         this.designs = designs;
         this.sutras = sutras;
         this.pipeline = pipeline;
@@ -95,7 +98,7 @@ public class DesignAboutService {
         out.put("rev", d.rev).put("about", about == null ? "" : about);
         Sutra s = null;
         try {
-            s = d.sutra == null || d.sutra.isBlank() ? null : sutras.check(d.sutra);
+            s = d.sutra == null || d.sutra.isBlank() ? null : sutras.check(d.sutra, asCaller.rachana(who));
         } catch (DrishtiException e) {
             out.put("error", "the Sutra does not check yet: " + e.getMessage());
         }

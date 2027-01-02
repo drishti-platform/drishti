@@ -72,7 +72,7 @@ class StudioEntitlementTest {
             return true;
         }
     };
-    static final GenUiVisibility VISIBILITY = new GenUiVisibility(ACCESS);
+    static final com.ash.drishtiplatform.framework.server.rachana.RachanaVisibility VISIBILITY = new com.ash.drishtiplatform.framework.server.rachana.RachanaVisibility(ACCESS);
 
     @AfterEach
     void reset() {
@@ -395,6 +395,141 @@ class StudioEntitlementTest {
             assertThat(refusal(() -> call(() -> c.promote(req, INSIDER)))).as("the entitled caller's kind is known").doesNotContain("unknown panel kind");
         } finally {
             stop.run();
+        }
+    }
+
+    // ---- the other design services -----------------------------------------------------------------------------------------------------
+
+    static final String FN_SUTRA = SUTRA.replace("value: \"1\"", "value: \"" + FUNCTION + "(1, 2)\"");
+    static final String KIND_SUTRA = SUTRA.replace("match: { kind: pos }", "match: { kind: vaultrec }") + "  - { id: k, kind: " + KIND + ", report: r, alt: A vault }\n";
+
+    static com.ash.drishtiplatform.framework.rachana.SutraRegistry checkingSutras() {
+        return mock(com.ash.drishtiplatform.framework.rachana.SutraRegistry.class,
+                org.mockito.Mockito.withSettings().defaultAnswer(org.mockito.Mockito.CALLS_REAL_METHODS));      // check(yaml, as) reads no field
+    }
+
+    @Test
+    void aDesignsFormKindIsReadAsTheCallerMayUseRachana() {
+        var d = design(KIND_SUTRA);
+        d.kind = "sample";
+        var forms = new com.ash.drishtiplatform.framework.server.design.DesignFormService(designs(d), checkingSutras(), null, null, null, null, VISIBILITY);
+        String absent = refusal(() -> forms.kindOf(OUTSIDER, d));
+        assertThat(absent).as("the kind panel is unknown").contains("unknown panel kind");
+        Runnable stop = startModule();
+        try {
+            assertThat(refusal(() -> forms.kindOf(OUTSIDER, d))).as("as with the module not installed").isEqualTo(absent);
+            assertThat(forms.kindOf(INSIDER, d)).as("the entitled caller's Sutra reads").isEqualTo("vaultrec");
+        } finally {
+            stop.run();
+        }
+    }
+
+    @Test
+    void anImportedSutraIsCheckedAsTheCallerMayUseRachana() throws Exception {
+        var d = design("");
+        var designs = designs(d);
+        when(designs.create(anyString(), anyString(), any(), any(), anyString(), any())).thenReturn(d);
+        var fragment = new com.ash.drishtiplatform.framework.server.design.PackFragment(designs, checkingSutras(), VISIBILITY);
+        var bytes = new java.io.ByteArrayOutputStream();
+        try (var zip = new java.util.zip.ZipOutputStream(bytes)) {
+            zip.putNextEntry(new java.util.zip.ZipEntry("vault/sutras/probe.v1.sutra.yaml"));
+            zip.write(FN_SUTRA.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            zip.closeEntry();
+        }
+        String absent = String.valueOf(fragment.importZip(OUTSIDER, bytes.toByteArray(), 1 << 20).skipped());
+        assertThat(absent).contains("unknown function '" + FUNCTION + "'");
+        Runnable stop = startModule();
+        try {
+            String outsider = String.valueOf(fragment.importZip(OUTSIDER, bytes.toByteArray(), 1 << 20).skipped());
+            assertThat(outsider).as("as with the module not installed").isEqualTo(absent).doesNotContain(MODULE);
+            assertThat(String.valueOf(fragment.importZip(INSIDER, bytes.toByteArray(), 1 << 20).skipped())).as("the entitled caller's Sutra checks").doesNotContain(FUNCTION);
+        } finally {
+            stop.run();
+        }
+    }
+
+    @Test
+    void aDesignsAboutAndItsProposalNumberingCheckAsTheCallerMayUseRachana() throws Exception {
+        var d = design(FN_SUTRA);
+        var about = new com.ash.drishtiplatform.framework.server.design.DesignAboutService(designs(d), checkingSutras(), null, null, null,
+                mock(com.ash.drishtiplatform.framework.rachana.about.AboutCatalog.class), mock(com.ash.drishtiplatform.framework.rachana.LiveCompiler.class),
+                null, VISIBILITY);
+        String absent = refusal(() -> about.answer(OUTSIDER, "d1", "", null));
+        assertThat(absent).contains("unknown function '" + FUNCTION + "'");
+        var ship = new com.ash.drishtiplatform.framework.server.design.DesignShip(designs(d), null, null, checkingSutras(), null, null, null, null, null, VISIBILITY);
+        var numbered = com.ash.drishtiplatform.framework.server.design.DesignShip.class.getDeclaredMethod("numbered", Principal.class,
+                com.ash.drishtiplatform.framework.identity.design.StoredDesign.class);
+        numbered.setAccessible(true);
+        String absentShip = refusal(() -> call(() -> invoke(numbered, ship, OUTSIDER, d)));
+        assertThat(absentShip).contains("unknown function '" + FUNCTION + "'");
+        Runnable stop = startModule();
+        try {
+            assertThat(refusal(() -> about.answer(OUTSIDER, "d1", "", null))).as("about: as with the module not installed").isEqualTo(absent);
+            assertThat(refusal(() -> about.answer(INSIDER, "d1", "", null))).doesNotContain("unknown function");
+            assertThat(refusal(() -> call(() -> invoke(numbered, ship, OUTSIDER, d)))).as("numbering: as with the module not installed").isEqualTo(absentShip);
+            assertThat(refusal(() -> call(() -> invoke(numbered, ship, INSIDER, d)))).doesNotContain("unknown function");
+        } finally {
+            stop.run();
+        }
+    }
+
+    static Object invoke(java.lang.reflect.Method m, Object on, Object... args) throws Exception {
+        try {
+            return m.invoke(on, args);
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            throw e.getCause() instanceof Exception x ? x : new IllegalStateException(e.getCause());
+        }
+    }
+
+    @Test
+    void aBoundFileIsSavedOnlyAfterTheCallersCheck() throws Exception {
+        var d = design(FN_SUTRA);
+        d.boundFile = "probe.v1.sutra.yaml";
+        var entitlements = mock(com.ash.drishtiplatform.framework.server.security.Entitlements.class);
+        when(entitlements.mayAuthor(any())).thenReturn(true);
+        when(entitlements.isAdmin(any())).thenReturn(true);
+        var binding = new com.ash.drishtiplatform.framework.server.design.DesignBinding(designs(d), checkingSutras(), studioSave(), entitlements, true,
+                dir.resolve("dev").toString(), VISIBILITY);
+        String absent = refusal(() -> binding.saveFile(OUTSIDER, "d1"));
+        assertThat(absent).contains("unknown function '" + FUNCTION + "'");
+        Runnable stop = startModule();
+        try {
+            assertThat(refusal(() -> binding.saveFile(OUTSIDER, "d1"))).as("as with the module not installed").isEqualTo(absent);
+            assertThat(refusal(() -> binding.saveFile(INSIDER, "d1"))).doesNotContain("unknown function");
+        } finally {
+            stop.run();
+        }
+    }
+
+    // ---- wiring: the rule without GenUI ------------------------------------------------------------------------------------------------
+
+    @Test
+    void aContextWithTheRachanaHostButNoGenUiStartsAndIsClosedByDefault() {
+        try (var ctx = new org.springframework.context.annotation.AnnotationConfigApplicationContext()) {
+            var registry = mock(com.ash.drishtiplatform.framework.registry.AccessRegistry.class);      // answers no: nobody is entitled to any module
+            when(registry.moduleOfPack(anyString())).thenReturn(java.util.Optional.of(MODULE));
+            var libraries = mock(com.ash.drishtiplatform.framework.rachana.LibraryProperties.class);
+            when(libraries.bundledNames()).thenReturn(List.of());
+            ctx.registerBean(com.ash.drishtiplatform.framework.registry.AccessRegistry.class, () -> registry);
+            ctx.registerBean(com.ash.drishtiplatform.framework.server.security.PackAccess.class, () -> mock(com.ash.drishtiplatform.framework.server.security.PackAccess.class));
+            ctx.registerBean(com.ash.drishtiplatform.framework.server.security.Entitlements.class, () -> mock(com.ash.drishtiplatform.framework.server.security.Entitlements.class));
+            ctx.registerBean(com.ash.drishtiplatform.framework.rachana.LibraryProperties.class, () -> libraries);
+            ctx.registerBean(com.ash.drishtiplatform.framework.identity.design.DesignService.class, () -> mock(com.ash.drishtiplatform.framework.identity.design.DesignService.class));
+            ctx.registerBean(com.ash.drishtiplatform.framework.rachana.SutraRegistry.class, () -> checkingSutras());
+            ctx.register(com.ash.drishtiplatform.framework.server.rachana.RachanaVisibilityConfiguration.class,
+                    com.ash.drishtiplatform.framework.server.design.DesignRebase.class, com.ash.drishtiplatform.framework.server.design.PackFragment.class);
+            ctx.refresh();
+            var rules = ctx.getBean(com.ash.drishtiplatform.framework.server.rachana.RachanaAsCaller.class);
+            assertThat(ctx.getBeansOfType(GenUiVisibility.class)).as("no GenUI").isEmpty();
+            assertThat(ctx.getBean(com.ash.drishtiplatform.framework.server.design.DesignRebase.class)).isNotNull();
+            assertThat(rules.seesPack(INSIDER, "vaultpack")).as("closed: a module's pack is nobody's until the registry says so").isFalse();
+            assertThat(rules.entitledTo(INSIDER, MODULE)).isFalse();
+            Runnable stop = startModule();
+            try {
+                assertThat(rules.rachana(INSIDER)).as("a started module nobody is entitled to is not installed for them").isNotSameAs(DrishtiRachana.current());
+            } finally {
+                stop.run();
+            }
         }
     }
 }

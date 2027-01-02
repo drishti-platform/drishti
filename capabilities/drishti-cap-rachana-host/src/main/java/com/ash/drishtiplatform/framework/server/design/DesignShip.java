@@ -73,8 +73,11 @@ public class DesignShip {
     private final FormDefinitions formDefinitions;
     private final DesignFormService formService;
 
+    private final com.ash.drishtiplatform.framework.server.rachana.RachanaAsCaller asCaller;
+
     public DesignShip(DesignService designs, DesignCheck designApi, SutraGovernance governance, SutraRegistry sutras, RachanaProperties props,
-            Entitlements entitlements, DesignRebase rebase, FormDefinitions formDefinitions, DesignFormService formService) {
+            Entitlements entitlements, DesignRebase rebase, FormDefinitions formDefinitions, DesignFormService formService, com.ash.drishtiplatform.framework.server.rachana.RachanaAsCaller asCaller) {
+        this.asCaller = asCaller;
         this.rebase = rebase;
         this.formDefinitions = formDefinitions;
         this.formService = formService;
@@ -110,13 +113,13 @@ public class DesignShip {
             d = designs.get(who.user(), id);
         }
         if (governance.enabled()) {
-            Proposal pr = governance.propose(d.sutra, note, who, evidence(d, matrix));
+            Proposal pr = governance.propose(d.sutra, note, who, evidence(who, d, matrix));
             designs.markStatus(who.user(), id, PROPOSED + pr.id() + ")", d.rev);
             return new Proposed(pr, null);
         }
         Sutra s = sutras.save(d.sutra);
-        if (formChanged(d)) {                                  // no review is configured: the form is in force at once, as the Sutra is
-            formDefinitions.approve(formService.kindOf(d), d.form, who.user(), null);
+        if (formChanged(who, d)) {                                  // no review is configured: the form is in force at once, as the Sutra is
+            formDefinitions.approve(formService.kindOf(who, d), d.form, who.user(), null);
         }
         designs.markStatus(who.user(), id, LIVE + s.version() + ")", d.rev);
         return new Proposed(null, s);
@@ -133,7 +136,7 @@ public class DesignShip {
         if (d.sutra == null || d.sutra.isBlank()) {
             return d;
         }
-        Sutra s = sutras.check(d.sutra);
+        Sutra s = sutras.check(d.sutra, asCaller.rachana(who));
         Optional<Sutra> latest = sutras.latest(s.name());
         Optional<String> live = sutras.source(s.name(), s.version());
         if (latest.isEmpty() || live.isEmpty() || live.get().equals(d.sutra)) {
@@ -159,20 +162,20 @@ public class DesignShip {
                 || !f.toAbsolutePath().normalize().startsWith(Path.of(props.dirs().get(0)).toAbsolutePath().normalize())).orElse(false);
     }
 
-    private boolean formChanged(StoredDesign d) {
-        return d.form != null && !d.form.isBlank() && !d.form.strip().equals(formDefinitions.yamlOf(formService.kindOf(d)).strip());
+    private boolean formChanged(Principal who, StoredDesign d) {
+        return d.form != null && !d.form.isBlank() && !d.form.strip().equals(formDefinitions.yamlOf(formService.kindOf(who, d)).strip());
     }
 
     /** The evidence that goes to the reviewers; sample contents are never part of it. */
-    ObjectNode evidence(StoredDesign d, JsonNode matrix) {
+    ObjectNode evidence(Principal who, StoredDesign d, JsonNode matrix) {
         ObjectNode e = JSON.createObjectNode();
         e.put("designId", d.id).put("designName", d.name).put("owner", d.owner).put("rev", d.rev).put("kind", d.kind);
         if (d.base != null) {
             e.put("base", d.base);
         }
         e.put("notes", d.notes == null ? "" : d.notes);
-        if (formChanged(d)) {                                  // a change to the search form is reviewed with the Sutra: before and after
-            String kind = formService.kindOf(d);
+        if (formChanged(who, d)) {                                  // a change to the search form is reviewed with the Sutra: before and after
+            String kind = formService.kindOf(who, d);
             e.putObject("form").put("kind", kind).put("before", formDefinitions.yamlOf(kind)).put("after", d.form);
         }
         ObjectNode moved = rebase.moved(d);

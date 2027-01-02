@@ -62,7 +62,10 @@ public class PackFragment {
     private final DesignService designs;
     private final SutraRegistry sutras;
 
-    public PackFragment(DesignService designs, SutraRegistry sutras) {
+    private final com.ash.drishtiplatform.framework.server.rachana.RachanaAsCaller asCaller;
+
+    public PackFragment(DesignService designs, SutraRegistry sutras, com.ash.drishtiplatform.framework.server.rachana.RachanaAsCaller asCaller) {
+        this.asCaller = asCaller;
         this.designs = designs;
         this.sutras = sutras;
     }
@@ -118,14 +121,14 @@ public class PackFragment {
      * @param documents its kept sample documents by name (references are not exported: they are data, not design)
      * @param matrix the last check matrix, or null; panels that are {@code ok} on every sample become {@code nonEmpty}
      */
-    public byte[] export(StoredDesign d, Map<String, JsonNode> documents, JsonNode matrix) throws IOException {
+    public byte[] export(com.ash.drishtiplatform.api.kernel.security.Principal who, StoredDesign d, Map<String, JsonNode> documents, JsonNode matrix) throws IOException {
         String pack = packName(d);
         String kind = d.kind == null || d.kind.isBlank() ? "sample" : d.kind;
         String sutraName = pack;
         String domain = "custom";
         int version = 1;
         try {
-            Sutra s = sutras.check(d.sutra);
+            Sutra s = sutras.check(d.sutra, asCaller.rachana(who));
             sutraName = s.name();
             domain = s.domain() == null || s.domain().isBlank() ? domain : s.domain();
             version = s.version();
@@ -291,7 +294,8 @@ public class PackFragment {
      *
      * @param maxBytes the most the unpacked files may add up to
      */
-    public Imported importZip(String user, byte[] zip, long maxBytes) throws IOException {
+    public Imported importZip(com.ash.drishtiplatform.api.kernel.security.Principal who, byte[] zip, long maxBytes) throws IOException {
+        String user = who.user();
         List<Item> items = new ArrayList<>();
         long total = 0;
         int seen = 0;
@@ -340,7 +344,7 @@ public class PackFragment {
             String name = fileName.replaceAll("\\.sutra\\.ya?ml$", "").replaceAll("\\.ya?ml$", "").replaceAll("\\.v\\d+$", "");
             String kind = null;
             try {
-                Sutra s = sutras.check(sutraFile.text());
+                Sutra s = sutras.check(sutraFile.text(), asCaller.rachana(who));
                 name = s.name();
                 kind = s.match() == null ? null : s.match().kind();
             } catch (RuntimeException ex) {

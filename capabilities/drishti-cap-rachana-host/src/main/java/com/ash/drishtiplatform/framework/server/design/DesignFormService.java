@@ -64,8 +64,11 @@ public class DesignFormService {
     private final FormDefinitions definitions;
     private final FormInference inference = new FormInference();
 
+    private final com.ash.drishtiplatform.framework.server.rachana.RachanaAsCaller asCaller;
+
     public DesignFormService(DesignService designs, SutraRegistry sutras, ViewPipeline pipeline, Entitlements entitlements, JsonCodec codec,
-            FormDefinitions definitions) {
+            FormDefinitions definitions, com.ash.drishtiplatform.framework.server.rachana.RachanaAsCaller asCaller) {
+        this.asCaller = asCaller;
         this.designs = designs;
         this.sutras = sutras;
         this.pipeline = pipeline;
@@ -74,10 +77,10 @@ public class DesignFormService {
         this.definitions = definitions;
     }
 
-    /** The kind the Design's form is for: its Sutra's match kind, else the Design's kind. */
-    public String kindOf(StoredDesign d) {
+    /** The kind the Design's form is for: its Sutra's match kind (read as {@code who} may use Rachana), else the Design's kind. */
+    public String kindOf(com.ash.drishtiplatform.api.kernel.security.Principal who, StoredDesign d) {
         try {
-            Sutra s = d.sutra == null || d.sutra.isBlank() ? null : sutras.check(d.sutra);
+            Sutra s = d.sutra == null || d.sutra.isBlank() ? null : sutras.check(d.sutra, asCaller.rachana(who));
             if (s != null && s.match() != null && s.match().kind() != null && !s.match().kind().isBlank()) {
                 return s.match().kind();
             }
@@ -91,7 +94,7 @@ public class DesignFormService {
     public ObjectNode answer(Principal who, String id, String text) {
         StoredDesign d = designs.get(who.user(), id);
         String form = text == null ? d.form : text;
-        String kind = kindOf(d);
+        String kind = kindOf(who, d);
         ObjectNode out = JSON.createObjectNode();
         out.put("rev", d.rev).put("kind", kind).put("form", form == null ? "" : form).put("effective", definitions.yamlOf(kind));
         definitions.packOf(kind).ifPresent(p -> out.put("pack", p.name()));

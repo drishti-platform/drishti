@@ -140,7 +140,7 @@ public class DesignShipController {
                 matrix = null;      // the fragment is still exported; its expect.yaml then asks only for no errors
             }
         }
-        byte[] zip = fragment.export(d, docs, matrix);
+        byte[] zip = fragment.export(who, d, docs, matrix);
         return ResponseEntity.ok().header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + PackFragment.packName(d) + "-fragment.zip\"")
                 .contentType(MediaType.parseMediaType("application/zip")).body(zip);
     }
@@ -160,7 +160,7 @@ public class DesignShipController {
         if (zip.length > max) {
             throw new DrishtiException(ErrorCode.PAYLOAD_TOO_LARGE, "the zip is over " + shapes.limits().maxTotalMb() + " MiB (drishti.builder.max-total-mb)");
         }
-        PackFragment.Imported r = fragment.importZip(who.user(), zip, max);
+        PackFragment.Imported r = fragment.importZip(who, zip, max);
         return PackFragment.toJson(r, d -> api.view(designs.summary(d), false));
     }
 

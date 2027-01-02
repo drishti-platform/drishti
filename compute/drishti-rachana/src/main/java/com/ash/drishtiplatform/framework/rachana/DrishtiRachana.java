@@ -64,6 +64,8 @@ public final class DrishtiRachana {
     private static final java.util.Set<LiveCompiler.Follower<?>> FOLLOWERS = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
     /** The functions of a module that was stopped, by name: the module's id (a Sutra calling one is told the module is off). */
     private static final Map<String, String> OFF = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.regex.Pattern OFF_SAID = java.util.regex.Pattern.compile(
+            "the function '([^']+)' is off: its module '([^']*)' is not running on this server");
     private static final java.util.regex.Pattern UNKNOWN = java.util.regex.Pattern.compile("unknown function '([^']+)'(; known: [^\\n]*)?");
 
     private DrishtiRachana() {
@@ -390,10 +392,15 @@ public final class DrishtiRachana {
      * ({@link #offWords(String)}).
      */
     public static com.ash.drishtiplatform.rachana.SutraProblem drs(com.ash.drishtiplatform.rachana.SutraProblem p) {
+        return drs(p, module -> true);
+    }
+
+    /** {@link #drs(com.ash.drishtiplatform.rachana.SutraProblem)} for one caller: a stopped module is named as off only when {@code entitled} says so. */
+    public static com.ash.drishtiplatform.rachana.SutraProblem drs(com.ash.drishtiplatform.rachana.SutraProblem p, java.util.function.Predicate<String> entitled) {
         if (p == null) {
             return null;
         }
-        String words = offWords(p.message());
+        String words = offWords(p.message(), entitled);
         return (p.code() == null || !p.code().startsWith("RCH-")) && words.equals(p.message()) ? p
                 : new com.ash.drishtiplatform.rachana.SutraProblem(drs(p.code()), p.severity(), words, p.location(), p.path(), p.range());
     }
@@ -413,14 +420,32 @@ public final class DrishtiRachana {
 
     /** A refusal's words with "unknown function 'f'" of a stopped module's function said as "the module is off". */
     public static String offWords(String message) {
-        if (message == null || OFF.isEmpty()) {
-            return message;
+        return offWords(message, module -> true);
+    }
+
+    /**
+     * A refusal's words as one caller reads them, the one place a stopped module is named: "unknown function 'f'" of a stopped module's
+     * function is said as "the module is off" when the caller is {@code entitled} to that module (modules just work), and words already saying
+     * a module is off are said as the plain unknown function to anyone who is not: a module they are not entitled to is never named to them.
+     */
+    public static String offWords(String message, java.util.function.Predicate<String> entitled) {
+        if (message == null) {
+            return null;
         }
-        java.util.regex.Matcher m = UNKNOWN.matcher(message);
+        java.util.regex.Matcher o = OFF_SAID.matcher(message);
+        StringBuilder plain = new StringBuilder();
+        while (o.find()) {
+            o.appendReplacement(plain, java.util.regex.Matcher.quoteReplacement(entitled.test(o.group(2)) ? o.group() : "unknown function '" + o.group(1) + "'"));
+        }
+        o.appendTail(plain);
+        if (OFF.isEmpty()) {
+            return plain.toString();
+        }
+        java.util.regex.Matcher m = UNKNOWN.matcher(plain.toString());
         StringBuilder out = new StringBuilder();
         while (m.find()) {
             String module = OFF.get(m.group(1));
-            m.appendReplacement(out, java.util.regex.Matcher.quoteReplacement(module == null ? m.group()
+            m.appendReplacement(out, java.util.regex.Matcher.quoteReplacement(module == null || !entitled.test(module) ? m.group()
                     : "the function '" + m.group(1) + "' is off: its module '" + module + "' is not running on this server"));
         }
         m.appendTail(out);
@@ -429,7 +454,13 @@ public final class DrishtiRachana {
 
     /** The problems with their codes mapped. */
     public static List<com.ash.drishtiplatform.rachana.SutraProblem> drs(List<com.ash.drishtiplatform.rachana.SutraProblem> problems) {
-        return problems == null ? null : problems.stream().map(DrishtiRachana::drs).toList();
+        return drs(problems, module -> true);
+    }
+
+    /** The problems with their codes mapped, as one caller reads them ({@link #offWords(String, java.util.function.Predicate)}). */
+    public static List<com.ash.drishtiplatform.rachana.SutraProblem> drs(List<com.ash.drishtiplatform.rachana.SutraProblem> problems,
+            java.util.function.Predicate<String> entitled) {
+        return problems == null ? null : problems.stream().map(p -> drs(p, entitled)).toList();
     }
 
     /** The module that declared the host kind {@code kind}, or null when no started module declares it. */

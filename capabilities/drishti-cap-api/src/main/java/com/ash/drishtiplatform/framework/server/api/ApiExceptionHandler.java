@@ -36,15 +36,22 @@ public class ApiExceptionHandler {
 
     private final SutraRegistry sutras;
     private final RefusalLog refusals;
+    /** Who may read a stopped module named as off (null: nobody, its functions are unknown to all). */
+    private final com.ash.drishtiplatform.framework.server.rachana.RachanaAsCaller rules;
 
     @org.springframework.beans.factory.annotation.Autowired
-    ApiExceptionHandler(SutraRegistry sutras) {
-        this(sutras, new RefusalLog(LOG, System::currentTimeMillis, 60_000));
+    ApiExceptionHandler(SutraRegistry sutras, com.ash.drishtiplatform.framework.server.rachana.RachanaAsCaller rules) {
+        this(sutras, new RefusalLog(LOG, System::currentTimeMillis, 60_000), rules);
     }
 
     ApiExceptionHandler(SutraRegistry sutras, RefusalLog refusals) {
+        this(sutras, refusals, null);
+    }
+
+    ApiExceptionHandler(SutraRegistry sutras, RefusalLog refusals, com.ash.drishtiplatform.framework.server.rachana.RachanaAsCaller rules) {
         this.sutras = sutras;
         this.refusals = refusals;
+        this.rules = rules;
     }
 
     /**
@@ -54,7 +61,8 @@ public class ApiExceptionHandler {
      */
     public ProblemDetail problem(RuntimeException e) {
         if (e instanceof SutraException x) {
-            return sutra(x);
+            return sutra(x, org.springframework.web.context.request.RequestContextHolder.getRequestAttributes()
+                    instanceof org.springframework.web.context.request.ServletRequestAttributes r ? r.getRequest() : null);
         }
         if (e instanceof com.ash.drishtiplatform.framework.server.collab.RateLimitedException x) {
             return rateLimited(x).getBody();
@@ -103,9 +111,12 @@ public class ApiExceptionHandler {
 
     /** A Sutra problem names its file relative to the Sutra root; the absolute paths stay in the log only (SEC-11). */
     @ExceptionHandler(SutraException.class)
-    ProblemDetail sutra(SutraException e) {
+    ProblemDetail sutra(SutraException e, jakarta.servlet.http.HttpServletRequest request) {
         LOG.info("Sutra rejected: {}", e.getMessage());
-        List<SutraProblem> shown = sutras.relative(com.ash.drishtiplatform.framework.rachana.DrishtiRachana.drs(e.problems()));
+        Object who = request == null ? null : request.getAttribute(com.ash.drishtiplatform.api.kernel.security.Principal.ATTRIBUTE);
+        java.util.function.Predicate<String> entitled = module -> rules != null && who instanceof com.ash.drishtiplatform.api.kernel.security.Principal p
+                && rules.entitledTo(p, module);          // a stopped module is named as off only to whom it is theirs; to anyone else its functions are unknown
+        List<SutraProblem> shown = sutras.relative(com.ash.drishtiplatform.framework.rachana.DrishtiRachana.drs(e.problems(), entitled));
         ProblemDetail p = ProblemDetail.forStatusAndDetail(HttpStatus.valueOf(ErrorCode.SUTRA_INVALID.httpStatus()),   // Core's code carries no status: the host's table does
                 shown.size() + " problem(s): " + shown);
         p.setTitle(ErrorCode.SUTRA_INVALID.name().toLowerCase().replace('_', ' '));

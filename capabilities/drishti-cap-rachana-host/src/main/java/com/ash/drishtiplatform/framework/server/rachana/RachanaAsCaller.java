@@ -41,4 +41,7 @@ public interface RachanaAsCaller {
     default com.ash.drishtiplatform.rachana.parse.FragmentResolver blocks(Principal who) {
         return com.ash.drishtiplatform.framework.rachana.DrishtiRachana.blocksSeen(p -> seesPack(who, p));
     }
+
+    /** Whether a stopped module may be named to {@code who} as off (they are entitled to it); to anyone else its functions are unknown. */
+    boolean entitledTo(Principal who, String module);
 }

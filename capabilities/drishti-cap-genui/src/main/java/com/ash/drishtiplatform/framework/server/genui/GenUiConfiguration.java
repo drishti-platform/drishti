@@ -515,50 +515,7 @@ public class GenUiConfiguration {
     }
 
     @Bean
-    GenUiVisibility genUiVisibility(AccessRegistry registry, PackAccess packs, Entitlements entitlements,
-            org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.api.kernel.module.ActiveModules> activation,
-            com.ash.drishtiplatform.framework.rachana.LibraryProperties libraryProps) {
-        return new GenUiVisibility(new GenUiVisibility.Access() {
-            @Override
-            public java.util.List<String> modulesOfLibrary(String library) {
-                return registry.modulesOfLibrary(library);
-            }
-
-            /** A framework library, or one no module names (a site folder's: platform and site vocabulary is everyone's). */
-            @Override
-            public boolean libraryEveryones(String library) {
-                return libraryProps.bundledNames().contains(library) || registry.modulesOfLibrary(library).isEmpty();
-            }
-
-            @Override
-            public boolean moduleOn(String module) {
-                return registry.moduleOn(module);
-            }
-
-            @Override
-            public boolean moduleAllowed(Principal who, String module) {
-                return registry.moduleAllowed(entitlements.subject(who), module);
-            }
-
-            @Override
-            public boolean moduleActive(Principal who, String module) {
-                com.ash.drishtiplatform.api.kernel.module.ActiveModules act = activation == null ? null : activation.getIfAvailable();
-                return act == null || act.active(who).contains(module);
-            }
-
-            @Override
-            public String moduleOfPack(String pack) {
-                return registry.moduleOfPack(pack).orElse(null);
-            }
-
-            @Override
-            public boolean packVisible(Principal who, String pack) {
-                if (!packs.isEnabled(pack) || packs.hidden(pack) || !packs.effective(who.user()).contains(pack)) {
-                    return false;
-                }
-                var owned = packs.ownedKinds().stream().filter(k -> pack.equals(packs.ownerOf(k))).toList();
-                return owned.isEmpty() || owned.stream().anyMatch(k -> entitlements.mayOpenKind(who, k));
-            }
-        });
+    GenUiVisibility genUiVisibility(com.ash.drishtiplatform.framework.server.rachana.RachanaVisibility rules) {
+        return new GenUiVisibility(rules);
     }
 }

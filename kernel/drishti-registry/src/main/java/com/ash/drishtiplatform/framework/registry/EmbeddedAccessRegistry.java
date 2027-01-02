@@ -439,6 +439,16 @@ public final class EmbeddedAccessRegistry implements AccessRegistry, AutoCloseab
      * {@code role:*}) is granted or they are an administrator; with no role row the setting decides. Pure over one snapshot: nothing
      * is kept per person.
      */
+    @Override
+    public boolean moduleEntitled(Subject subject, String id) {
+        String n = ModuleManifest.id(id);
+        Snapshot s = snapshot;
+        if (subject == null) {
+            return false;
+        }
+        return s.byId.containsKey(n) && entitled(s, subject, n);
+    }
+
     private boolean allowed(Snapshot s, Subject subject, String module) {
         if (ModuleManifest.CORE.equals(module)) {
             return true;
@@ -446,6 +456,14 @@ public final class EmbeddedAccessRegistry implements AccessRegistry, AutoCloseab
         ModuleState st = s.byId.get(module);
         if (st == null || !st.on() || !s.loaded.contains(module)) {
             return false;
+        }
+        return entitled(s, subject, module);
+    }
+
+    /** The roles' answer for a module the registry knows, on or not (the core is everyone's). */
+    private boolean entitled(Snapshot s, Subject subject, String module) {
+        if (ModuleManifest.CORE.equals(module)) {
+            return true;
         }
         if (s.required.contains(module)) {
             return true;                                                        // required by the application: entitled for everyone

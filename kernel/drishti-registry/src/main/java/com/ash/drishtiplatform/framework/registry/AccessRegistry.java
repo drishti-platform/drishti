@@ -97,6 +97,14 @@ public interface AccessRegistry {
      */
     boolean moduleAllowed(Subject subject, String id);
 
+    /**
+     * True when the person's roles entitle them to the module whether or not it is on or loaded now ({@link #moduleAllowed} without its
+     * "on and loaded"): what decides whether a stopped module may be named to them as off. By default, {@link #moduleAllowed}.
+     */
+    default boolean moduleEntitled(Subject subject, String id) {
+        return moduleAllowed(subject, id);
+    }
+
     /** The module whose manifest lists the pack; empty for a pack no module lists (the core's). */
     default Optional<String> moduleOfPack(String pack) {
         for (ModuleState s : modules()) {

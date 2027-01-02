@@ -231,13 +231,13 @@ public final class SutraRegistry implements AutoCloseable {
 
     /**
      * {@link #check(String)} with the instance as one caller may use it ({@code as}, {@link DrishtiRachana#seenBy}): a function, panel kind or
-     * fragment they may not use is unknown to this check, as one that does not exist.
+     * fragment they may not use is unknown to this check, as one that does not exist; no stopped module is named as off in the problems.
      */
     public Sutra check(String yaml, com.ash.drishtiplatform.rachana.Rachana as) {
         Sutra s = as.parser().parse(yaml, SutraParser.STUDIO, "studio");
         List<SutraProblem> problems = new SutraExpressions(as.compiler()).check(s);
         if (!problems.isEmpty()) {
-            throw new SutraException(DrishtiRachana.drs(problems));
+            throw new SutraException(DrishtiRachana.drs(problems, module -> false));   // no module named here: the API edge names a stopped one to whom it is theirs
         }
         return s;
     }

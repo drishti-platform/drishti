@@ -62,8 +62,12 @@ public class DesignBinding {
     private final boolean enabled;
     private final String devDir;
 
+    private final com.ash.drishtiplatform.framework.server.rachana.RachanaAsCaller asCaller;
+
     public DesignBinding(DesignService designs, SutraRegistry sutras, RachanaProperties props, Entitlements entitlements,
-            @Value("${drishti.builder.file-binding:false}") boolean enabled, @Value("${drishti.builder.dev-dir:${drishti.data.dir}/dev-sutras}") String devDir) {
+            @Value("${drishti.builder.file-binding:false}") boolean enabled, @Value("${drishti.builder.dev-dir:${drishti.data.dir}/dev-sutras}") String devDir,
+            com.ash.drishtiplatform.framework.server.rachana.RachanaAsCaller asCaller) {
+        this.asCaller = asCaller;
         this.designs = designs;
         this.sutras = sutras;
         this.props = props;
@@ -254,7 +258,7 @@ public class DesignBinding {
                 throw new DrishtiException(ErrorCode.STALE_REVISION, d.boundFile + " changed on disk after the design last read it: load it first (or unbind)");
             }
         }
-        sutras.check(d.sutra);
+        sutras.check(d.sutra, asCaller.rachana(who));
         write(file, d.sutra);
         return designs.setBinding(who.user(), id, d.boundFile, DesignShip.hash(d.sutra));
     }

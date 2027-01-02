@@ -356,3 +356,32 @@ def test_a_git_ignored_generated_folder_is_not_scanned(tmp_path, monkeypatch):
     found = _files("java")
     assert "kernel/x/src/main/java/Own.java" in found
     assert not any(f.startswith("sdk/") for f in found)
+
+
+# --- a developer's own home folder, in ANY tracked file: tests, fixtures and changelogs included (the repository is public) ---
+#: the maintainer's account names under a home root; other names (/home/ops, /home/u) are made-up examples and stay allowed in tests
+OWN_HOME = _re.compile(r"(?:/home/|/Users/|Users\\{1,2})(?:ashutosh|ajsinha)(?![A-Za-z0-9_])", _re.IGNORECASE)
+
+
+def own_home_findings(root: Path = ROOT) -> list[str]:
+    import subprocess
+    r = subprocess.run(["git", "-C", str(root), "grep", "-I", "-n", "-z", "-i", "-E", "ashutosh|ajsinha"], capture_output=True, text=True, errors="replace")
+    assert r.returncode in (0, 1), r.stderr
+    rows = (x.split("\0", 2) for x in r.stdout.split("\n") if x)
+    return [f"{path}:{line}" for path, line, text in rows if OWN_HOME.search(text)]
+
+
+def test_a_home_path_is_found_in_a_test_folder_and_a_changelog(tmp_path):
+    import subprocess
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "fixture.txt").write_text("cd /home/" + "ashutosh/work\n")
+    (tmp_path / "CHANGELOG.md").write_text("ran in C:\\Users\\" + "Ashutosh\\work\n")
+    (tmp_path / "fine.md").write_text("Copyright Ashutosh Sinha <ajsinha@gmail.com>; /home/ops/data\n")
+    subprocess.run(["git", "-C", str(tmp_path), "add", "-A"], check=True)
+    assert sorted(own_home_findings(tmp_path)) == ["CHANGELOG.md:1", "tests/fixture.txt:1"]
+
+
+def test_no_tracked_file_names_a_developers_own_home():
+    found = own_home_findings()
+    assert not found, "a developer's home path in a tracked file (name the folder by a setting or a <placeholder>):\n" + "\n".join(found)

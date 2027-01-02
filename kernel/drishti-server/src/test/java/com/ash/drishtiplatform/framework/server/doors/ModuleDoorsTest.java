@@ -473,7 +473,7 @@ class ModuleDoorsTest {
         ids.addAll(List.of("G-1", "G-2", "G-3"));
         ModuleDoors d = doors(mine("doors_i", true), List.of(home("doors_i")), "doors_i");
         when(entitlements.limited(any(), org.mockito.ArgumentMatchers.eq("greeting"))).thenReturn(true);
-        when(router.fetchAll(any(), any(Duration.class))).thenAnswer(i -> {
+        when(router.fetchAll(any(), any(Duration.class), any())).thenAnswer(i -> {
             Map<EntityRef, com.ash.drishtiplatform.api.EntityDocument> out = new java.util.LinkedHashMap<>();
             for (Object o : (java.util.Collection<?>) i.getArgument(0)) {
                 EntityRef ref = (EntityRef) o;
@@ -486,7 +486,7 @@ class ModuleDoorsTest {
         // newest first: G-3 is outside their rule, G-2 inside: the door opens G-2, never G-3
         when(entitlements.mayView(any(), anyString(), any())).thenReturn(false, true);
         java.util.concurrent.atomic.AtomicInteger asked = new java.util.concurrent.atomic.AtomicInteger();
-        when(router.fetchAll(any(), any(Duration.class))).thenAnswer(i -> {
+        when(router.fetchAll(any(), any(Duration.class), any())).thenAnswer(i -> {
             Map<EntityRef, com.ash.drishtiplatform.api.EntityDocument> out = new java.util.LinkedHashMap<>();
             for (Object o : (java.util.Collection<?>) i.getArgument(0)) {
                 EntityRef ref = (EntityRef) o;
@@ -581,6 +581,36 @@ class ModuleDoorsTest {
         when(today.resolve(com.ash.drishtiplatform.api.AsOf.LATEST)).thenReturn(new com.ash.drishtiplatform.api.AsOf(monday, null, true));
         d.forget();
         assertThat(d.open(ana, "doors_v", "menu", "Latest")).contains("/m/doors_v/rec/P-1");
+    }
+
+    @Test
+    void aRowRuleIsJudgedOnTheVersionThePageShowsNotOnALaterOne() {
+        ids.addAll(List.of("G-1", "G-2"));
+        var friday = java.time.LocalDate.of(2026, 12, 4);
+        var shown = new com.ash.drishtiplatform.api.AsOf(friday, null, true);
+        var today = mock(com.ash.drishtiplatform.framework.engine.time.BusinessDates.class);
+        when(today.current()).thenReturn(friday);
+        when(today.resolve(com.ash.drishtiplatform.api.AsOf.LATEST)).thenReturn(shown);
+        ModuleDoors d = doors(mine("doors_w", true), List.of(home("doors_w")), "doors_w");
+        d.businessDates(today);
+        when(entitlements.limited(any(), org.mockito.ArgumentMatchers.eq("greeting"))).thenReturn(true);
+        var theirs = com.ash.drishtiplatform.api.DataNode.of("theirs");
+        var notTheirs = com.ash.drishtiplatform.api.DataNode.of("not theirs");
+        when(entitlements.mayView(any(), anyString(), any())).thenAnswer(i -> i.getArgument(2) == theirs);
+        // G-2 is outside their rule as the page shows it; only its version after business today is inside. G-1 is inside on both
+        when(router.fetchAll(any(), any(Duration.class), any())).thenAnswer(i -> documents(i.getArgument(0),
+                shown.equals(i.getArgument(2)) ? Map.of("G-1", theirs, "G-2", notTheirs) : Map.of("G-1", theirs, "G-2", theirs)));
+        assertThat(d.open(ana, "doors_w", "menu", "Latest")).contains("/m/doors_w/rec/G-1");
+    }
+
+    private static Map<EntityRef, com.ash.drishtiplatform.api.EntityDocument> documents(java.util.Collection<?> refs,
+            Map<String, com.ash.drishtiplatform.api.DataNode> data) {
+        Map<EntityRef, com.ash.drishtiplatform.api.EntityDocument> out = new java.util.LinkedHashMap<>();
+        for (Object o : refs) {
+            EntityRef ref = (EntityRef) o;
+            out.put(ref, new com.ash.drishtiplatform.api.EntityDocument(ref, data.get(ref.id()), null, false));
+        }
+        return out;
     }
 
     @Test

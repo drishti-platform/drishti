@@ -429,10 +429,11 @@ public class ModuleDoors {
             return Optional.empty();
         }
         List<String> tries = order.subList(0, Math.min(order.size(), ROW_RULE_TRIES));
+        com.ash.drishtiplatform.api.AsOf asOf = pageAsOf();             // the rule is judged on the version the record page shows
         for (int i = 0; i < tries.size(); i += 25) {
             List<com.ash.drishtiplatform.api.EntityRef> refs = tries.subList(i, Math.min(tries.size(), i + 25)).stream()
                     .map(x -> com.ash.drishtiplatform.api.EntityRef.of(kind, x)).toList();
-            Map<com.ash.drishtiplatform.api.EntityRef, com.ash.drishtiplatform.api.EntityDocument> docs = router.fetchAll(refs, SEARCH_BUDGET);
+            Map<com.ash.drishtiplatform.api.EntityRef, com.ash.drishtiplatform.api.EntityDocument> docs = router.fetchAll(refs, SEARCH_BUDGET, asOf);
             for (com.ash.drishtiplatform.api.EntityRef ref : refs) {
                 com.ash.drishtiplatform.api.EntityDocument doc = docs.get(ref);
                 if (doc != null && !doc.deleted() && entitlements.mayView(p, kind, doc.data())) {
@@ -709,9 +710,7 @@ public class ModuleDoors {
         }
         String bare = kindOf(record);
         com.ash.drishtiplatform.rachana.bind.SourceFailures failures = new com.ash.drishtiplatform.rachana.bind.SourceFailures();
-        // listed as of the date a record page reads (the store probe's bound): a later-dated record would answer 404
-        com.ash.drishtiplatform.api.AsOf asOf = businessDates == null ? com.ash.drishtiplatform.api.AsOf.LATEST
-                : businessDates.resolve(com.ash.drishtiplatform.api.AsOf.LATEST);
+        com.ash.drishtiplatform.api.AsOf asOf = pageAsOf();             // a later-dated record would answer 404
         List<String> ids = new ArrayList<>();
         for (String name : bare.equals(record) ? List.of(record) : List.of(bare, record)) {
             try {
@@ -731,6 +730,11 @@ public class ModuleDoors {
                     .map(e -> e.getKey() + ": " + e.getValue()).collect(java.util.stream.Collectors.joining("; ")) + ")");
         }
         return new Probe(Probe.EMPTY, List.of(), null);
+    }
+
+    /** What a record page reads by default, and so what a door may pick from and judge: as of business today (the store probe's bound). */
+    private com.ash.drishtiplatform.api.AsOf pageAsOf() {
+        return businessDates == null ? com.ash.drishtiplatform.api.AsOf.LATEST : businessDates.resolve(com.ash.drishtiplatform.api.AsOf.LATEST);
     }
 
     /** Two values of a date column in order (none first): as dates when they compare as one type, else as text (ISO dates sort as text). */

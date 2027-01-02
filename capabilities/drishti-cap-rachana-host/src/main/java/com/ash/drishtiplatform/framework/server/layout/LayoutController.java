@@ -65,13 +65,16 @@ public class LayoutController {
     private final SutraRegistry sutras;
     private final SutraGovernance governance;
     private final RachanaProperties rachana;
-    /** Built at each use, never held: a module started later adds host kinds to the instance, and a parser of an older one refuses them (DRS-2021). */
-    private SutraLayoutEditor editor() {
-        return new SutraLayoutEditor(com.ash.drishtiplatform.framework.rachana.DrishtiRachana.parser());
+    private final com.ash.drishtiplatform.framework.server.rachana.RachanaAsCaller asCaller;
+
+    /** Built at each use, never held, as the caller may use the instance (a module started later adds host kinds, DRS-2021; one they are not entitled to is not installed for them). */
+    private SutraLayoutEditor editor(Principal who) {
+        return new SutraLayoutEditor(asCaller.rachana(who).parser());
     }
 
     public LayoutController(LayoutProperties props, Entitlements entitlements, PreferenceStore store, SutraRegistry sutras,
-            SutraGovernance governance, RachanaProperties rachana) {
+            SutraGovernance governance, RachanaProperties rachana, com.ash.drishtiplatform.framework.server.rachana.RachanaAsCaller asCaller) {
+        this.asCaller = asCaller;
         this.props = props;
         this.entitlements = entitlements;
         this.store = store;
@@ -152,7 +155,7 @@ public class LayoutController {
                 .orElseThrow(() -> new DrishtiException(ErrorCode.SUTRA_NOT_FOUND, s.id()));
         SutraLayoutEditor.Edit edit;
         try {
-            edit = editor().apply(base, LayoutOverlay.placements(layout), dropHidden);
+            edit = editor(p).apply(base, LayoutOverlay.placements(layout), dropHidden);
         } catch (IllegalArgumentException | IllegalStateException e) {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, "cannot write this layout into " + s.id() + ": " + e.getMessage());
         }

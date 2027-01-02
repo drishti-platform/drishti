@@ -54,12 +54,16 @@ public class PivotPromoteController {
     private final SutraRegistry sutras;
     private final SutraGovernance governance;
     private final RachanaProperties rachana;
-    /** Built at each use, never held: a module started later adds host kinds to the instance, and a parser of an older one refuses them (DRS-2021). */
-    private SutraPivotEditor editor() {
-        return new SutraPivotEditor(com.ash.drishtiplatform.framework.rachana.DrishtiRachana.parser());
+    private final com.ash.drishtiplatform.framework.server.rachana.RachanaAsCaller asCaller;
+
+    /** Built at each use, never held, as the caller may use the instance (a module started later adds host kinds, DRS-2021; one they are not entitled to is not installed for them). */
+    private SutraPivotEditor editor(Principal who) {
+        return new SutraPivotEditor(asCaller.rachana(who).parser());
     }
 
-    public PivotPromoteController(Entitlements entitlements, SutraRegistry sutras, SutraGovernance governance, RachanaProperties rachana) {
+    public PivotPromoteController(Entitlements entitlements, SutraRegistry sutras, SutraGovernance governance, RachanaProperties rachana,
+            com.ash.drishtiplatform.framework.server.rachana.RachanaAsCaller asCaller) {
+        this.asCaller = asCaller;
         this.entitlements = entitlements;
         this.sutras = sutras;
         this.governance = governance;
@@ -103,7 +107,7 @@ public class PivotPromoteController {
         String base = sutras.source(s.name(), s.version()).orElseThrow(() -> new DrishtiException(ErrorCode.SUTRA_NOT_FOUND, s.id()));
         SutraLayoutEditor.Edit edit;
         try {
-            edit = editor().apply(base, panel, parsed.spec());
+            edit = editor(p).apply(base, panel, parsed.spec());
         } catch (IllegalArgumentException | IllegalStateException e) {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, "cannot write this pivot into " + s.id() + ": " + e.getMessage());
         }

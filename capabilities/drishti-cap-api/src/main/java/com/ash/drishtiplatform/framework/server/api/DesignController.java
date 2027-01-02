@@ -103,16 +103,19 @@ public class DesignController implements com.ash.drishtiplatform.framework.serve
     private final BuilderProperties limits;
     private final ObjectMapper mapper;
     private final SampleCheckService checks;
-    /** Built at each use, never held: a module started later adds host kinds to the instance, and a parser of an older one refuses them (DRS-2021). */
-    private OpApplier applier() {
-        return new OpApplier(com.ash.drishtiplatform.framework.rachana.DrishtiRachana.parser());
+    private final com.ash.drishtiplatform.framework.server.rachana.RachanaAsCaller asCaller;
+
+    /** Built at each use, never held, as the caller may use the instance (a module started later adds host kinds, DRS-2021; one they are not entitled to is not installed for them). */
+    private OpApplier applier(Principal who) {
+        return new OpApplier(asCaller.rachana(who).parser());
     }
     private final DesignRebase rebase;
     private final com.ash.drishtiplatform.framework.server.design.PackSamplePicker picker;
 
     public DesignController(DesignService designs, ShapeService shapes, AutoDesigner designer, BuilderController builder, ViewPipeline pipeline,
             SutraRegistry sutras, SourceRouter router, Entitlements entitlements, JsonCodec codec, SampleCheckService checks, DesignRebase rebase,
-            com.ash.drishtiplatform.framework.server.design.PackSamplePicker picker) {
+            com.ash.drishtiplatform.framework.server.design.PackSamplePicker picker, com.ash.drishtiplatform.framework.server.rachana.RachanaAsCaller asCaller) {
+        this.asCaller = asCaller;
         this.picker = picker;
         this.checks = checks;
         this.rebase = rebase;
@@ -291,7 +294,7 @@ public class DesignController implements com.ash.drishtiplatform.framework.serve
         StoredDesign d = designs.get(who.user(), id);
         ObjectNode out = mapper.createObjectNode();
         ArrayNode uses = out.putArray("uses");
-        for (var u : com.ash.drishtiplatform.rachana.parse.BlockUses.of(d.sutra, com.ash.drishtiplatform.framework.rachana.DrishtiRachana.blocks())) {
+        for (var u : com.ash.drishtiplatform.rachana.parse.BlockUses.of(d.sutra, asCaller.blocks(who))) {
             ObjectNode n = uses.addObject().put("item", u.item()).put("at", u.at()).put("line", u.line()).put("column", u.column())
                     .put("ref", u.ref()).put("name", u.name()).put("description", u.description());
             if (u.version() != null) {
@@ -395,7 +398,7 @@ public class DesignController implements com.ash.drishtiplatform.framework.serve
             throw new DrishtiException(ErrorCode.BAD_REQUEST, sample == null || sample.isBlank() ? "this design has no samples to preview against"
                     : "no sample '" + sample + "' in this design");
         }
-        Sutra s = sutras.check(d.sutra);
+        Sutra s = sutras.check(d.sutra, asCaller.rachana(who));
         java.util.function.Predicate<String> mayOpen = k -> entitlements.mayOpen(who, k);
         if (StoredDesign.REF.equals(info.type())) {
             if (!mayOpen.test(info.refKind())) {
@@ -442,7 +445,7 @@ public class DesignController implements com.ash.drishtiplatform.framework.serve
         List<Op> ops = BuilderController.ops(b);
         OpResult[] result = new OpResult[1];
         StoredDesign d = designs.applyOps(who.user(), id, baseRev, yaml -> {
-            OpResult r = com.ash.drishtiplatform.framework.rachana.DrishtiRachana.drs(applier().apply(yaml, ops));
+            OpResult r = com.ash.drishtiplatform.framework.rachana.DrishtiRachana.drs(applier(who).apply(yaml, ops));
             result[0] = r;
             java.util.Set<Integer> failed = new java.util.HashSet<>();
             r.problems().forEach(p -> failed.add(p.op()));
@@ -523,7 +526,7 @@ public class DesignController implements com.ash.drishtiplatform.framework.serve
             inputs.add(StoredDesign.REF.equals(s.type()) ? new SampleChecker.Input(s.name(), null, EntityRef.of(s.refKind(), s.refId()))
                     : new SampleChecker.Input(s.name(), mapper.readTree(designs.sample(who.user(), id, s.name())), null));
         }
-        SampleChecker.Matrix m = checks.check(sutras.check(d.sutra), d.kind, inputs, who);
+        SampleChecker.Matrix m = checks.check(sutras.check(d.sutra, asCaller.rachana(who)), d.kind, inputs, who);
         designs.markChecked(who.user(), id, d.rev, m.ok());
         ObjectNode out = mapper.valueToTree(m);
         out.put("rev", d.rev);

@@ -237,4 +237,164 @@ class StudioEntitlementTest {
             throw new IllegalStateException(e);
         }
     }
+
+    // ---- /api/v1/builder/designs ------------------------------------------------------------------------------------------------------
+
+    static final String DS = "com.ash.drishtiplatform.framework.identity.design.";
+
+    static com.ash.drishtiplatform.framework.identity.design.DesignService designs(com.ash.drishtiplatform.framework.identity.design.StoredDesign d) {
+        var designs = mock(com.ash.drishtiplatform.framework.identity.design.DesignService.class);
+        when(designs.get(anyString(), anyString())).thenReturn(d);
+        var limits = mock(com.ash.drishtiplatform.framework.identity.design.DesignProperties.class);
+        when(limits.maxOps()).thenReturn(1000);
+        when(designs.limits()).thenReturn(limits);
+        when(designs.applyOps(anyString(), anyString(), org.mockito.ArgumentMatchers.anyInt(), any())).thenAnswer(i -> {
+            java.util.function.Function<String, com.ash.drishtiplatform.framework.identity.design.DesignService.Applied> f = i.getArgument(3);
+            var out = d.copy();
+            out.sutra = f.apply(d.sutra).yaml();
+            return out;
+        });
+        when(designs.rebase(anyString(), anyString(), org.mockito.ArgumentMatchers.anyInt(), anyString(), anyString(), anyString(), any())).thenReturn(d);
+        return designs;
+    }
+
+    static com.ash.drishtiplatform.framework.identity.design.StoredDesign design(String sutra) {
+        var d = new com.ash.drishtiplatform.framework.identity.design.StoredDesign();
+        d.id = "d1";
+        d.owner = "outsider";
+        d.sutra = sutra;
+        return d;
+    }
+
+    static com.ash.drishtiplatform.framework.server.api.DesignController designController(com.ash.drishtiplatform.framework.identity.design.DesignService designs,
+            com.ash.drishtiplatform.framework.rachana.SutraRegistry sutras) {
+        com.ash.drishtiplatform.framework.engine.shape.ShapeService shapes = mock(com.ash.drishtiplatform.framework.engine.shape.ShapeService.class);
+        when(shapes.limits()).thenReturn(com.ash.drishtiplatform.framework.engine.shape.BuilderProperties.defaults());
+        return new com.ash.drishtiplatform.framework.server.api.DesignController(designs, shapes, mock(com.ash.drishtiplatform.framework.engine.design.AutoDesigner.class),
+                mock(com.ash.drishtiplatform.framework.server.api.BuilderController.class), mock(com.ash.drishtiplatform.framework.engine.ViewPipeline.class), sutras,
+                mock(com.ash.drishtiplatform.framework.engine.source.SourceRouter.class), mock(com.ash.drishtiplatform.framework.server.security.Entitlements.class),
+                mock(com.ash.drishtiplatform.framework.common.JsonCodec.class), mock(com.ash.drishtiplatform.framework.server.api.SampleCheckService.class),
+                mock(com.ash.drishtiplatform.framework.server.design.DesignRebase.class), mock(com.ash.drishtiplatform.framework.server.design.PackSamplePicker.class), VISIBILITY);
+    }
+
+    static com.ash.drishtiplatform.framework.rachana.SutraRegistry relativeSutras() {
+        var sutras = mock(com.ash.drishtiplatform.framework.rachana.SutraRegistry.class);
+        when(sutras.relative(anyString())).thenAnswer(i -> i.getArgument(0));
+        return sutras;
+    }
+
+    @Test
+    void aDesignsBlocksShowNothingOfAFragmentOfAPackTheCallerMayNotSee() throws Exception {
+        var d = design(SUTRA + "  - { use: vaultpack/vaultcard@1, with: { value: \"1\" } }\n");
+        var c = designController(designs(d), relativeSutras());
+        Path vault = pack("vaultpack", "vaultcard");
+        String absent = c.blocks("d1", OUTSIDER).toString();
+        assertThat(DrishtiRachana.blocks().load(List.of(vault))).isEmpty();
+        assertThat(c.blocks("d1", OUTSIDER).toString()).as("as with the pack not loaded").isEqualTo(absent).doesNotContain("vaultcard.v1");
+        assertThat(c.blocks("d1", INSIDER).toString()).as("the entitled caller sees it").contains("vaultcard.v1");
+    }
+
+    @Test
+    void aDesignsOpsAnswerAsForAnUnknownKindOfAModuleTheCallerIsNotEntitledTo() throws Exception {
+        var d = design(SUTRA + "  - { id: k, kind: " + KIND + ", report: r, alt: A vault }\n");
+        var c = designController(designs(d), relativeSutras());
+        String op = json(Map.of("baseRev", 0, "ops", List.of(Map.of("op", "setOption", "panel", "m", "option", "title", "value", "N"))));
+        String absent = c.ops("d1", body(op), OUTSIDER).toString();
+        Runnable stop = startModule();
+        try {
+            String outsider = c.ops("d1", body(op), OUTSIDER).toString();
+            assertThat(outsider).as("as with the module not installed").isEqualTo(absent).contains("unknown panel kind");
+            assertThat(c.ops("d1", body(op), INSIDER).toString()).as("the entitled caller's kind is known").doesNotContain("unknown panel kind");
+        } finally {
+            stop.run();
+        }
+    }
+
+    @Test
+    void aRebaseAnswersAsForAnUnknownKindOfAModuleTheCallerIsNotEntitledTo() {
+        var d = design(SUTRA);
+        d.base = "probe@1";
+        d.ops = List.of(new com.fasterxml.jackson.databind.ObjectMapper().valueToTree(Map.of("ops", List.of(Map.of("op", "setOption", "panel", "m", "option", "title", "value", "N")))));
+        d.opsAt = 1;
+        var sutras = relativeSutras();
+        com.ash.drishtiplatform.rachana.model.Sutra latest = mock(com.ash.drishtiplatform.rachana.model.Sutra.class);
+        when(latest.version()).thenReturn(2);
+        when(sutras.latest("probe")).thenReturn(java.util.Optional.of(latest));
+        when(sutras.source("probe", 2)).thenReturn(java.util.Optional.of(SUTRA + "  - { id: k, kind: " + KIND + ", report: r, alt: A vault }\n"));
+        var rebase = new com.ash.drishtiplatform.framework.server.design.DesignRebase(designs(d), sutras, VISIBILITY);
+        String absent = String.valueOf(rebase.rebase(OUTSIDER, "d1", 0).problems());
+        Runnable stop = startModule();
+        try {
+            String outsider = String.valueOf(rebase.rebase(OUTSIDER, "d1", 0).problems());
+            assertThat(outsider).as("as with the module not installed").isEqualTo(absent).contains("unknown panel kind");
+            assertThat(String.valueOf(rebase.rebase(INSIDER, "d1", 0).problems())).as("the entitled caller's kind is known").doesNotContain("unknown panel kind");
+        } finally {
+            stop.run();
+        }
+    }
+
+    // ---- /api/v1/me/layouts and /api/v1/pivot/promote: a stored Sutra rewritten for the caller ---------------------------------------
+
+    static final String TABLE_SUTRA = "rachana: 1.9\nsutra: probe\nversion: 1\nmatch: { kind: pos }\npanels:\n"
+            + "  - id: t\n    kind: table\n    rows: $.rows\n    pivot: { rows: [product], values: [{ field: mtm, agg: sum }] }\n"
+            + "    columns:\n      - { label: Product, bind: \"@.product\" }\n      - { label: MTM, bind: \"@.mtm\" }\n"
+            + "  - { id: m, kind: metric, title: M, value: \"1\" }\n";
+    static final String WITH_HIDDEN = TABLE_SUTRA + "  - { id: k, kind: " + KIND + ", report: r, alt: A vault }\n";
+
+    /** The registry of one stored Sutra: read as everyone reads it, its text with a panel of the hidden module's kind. */
+    static com.ash.drishtiplatform.framework.rachana.SutraRegistry storedSutra() {
+        var sutras = relativeSutras();
+        var s = DrishtiRachana.parser().parse(TABLE_SUTRA, "probe.v1.sutra.yaml", "studio");
+        when(sutras.latest("probe")).thenReturn(java.util.Optional.of(s));
+        when(sutras.source("probe", 1)).thenReturn(java.util.Optional.of(WITH_HIDDEN));
+        return sutras;
+    }
+
+    static com.ash.drishtiplatform.framework.server.security.Entitlements author() {
+        var e = mock(com.ash.drishtiplatform.framework.server.security.Entitlements.class);
+        when(e.mayAuthor(any())).thenReturn(true);
+        when(e.mayLayout(any())).thenReturn(true);
+        return e;
+    }
+
+    static com.ash.drishtiplatform.framework.rachana.RachanaProperties studioSave() {
+        var r = mock(com.ash.drishtiplatform.framework.rachana.RachanaProperties.class);
+        when(r.studioSave()).thenReturn(true);
+        return r;
+    }
+
+    @Test
+    void aLayoutPromotionAnswersAsForAnUnknownKindOfAModuleTheCallerIsNotEntitledTo() {
+        var store = mock(com.ash.drishtiplatform.framework.identity.PreferenceStore.class);
+        when(store.get(anyString(), anyString(), anyString())).thenReturn(java.util.Optional.of(new com.fasterxml.jackson.databind.ObjectMapper()
+                .valueToTree(Map.of("sutra", "probe", "kind", "pos", "panels", List.of(Map.of("id", "m"), Map.of("id", "t"))))));
+        var c = new com.ash.drishtiplatform.framework.server.layout.LayoutController(new com.ash.drishtiplatform.framework.server.layout.LayoutProperties(true),
+                author(), store, storedSutra(), mock(com.ash.drishtiplatform.framework.server.governance.SutraGovernance.class), studioSave(), VISIBILITY);
+        String absent = refusal(() -> c.promotion("probe", "pos", false, OUTSIDER));
+        assertThat(absent).contains("unknown panel kind");
+        Runnable stop = startModule();
+        try {
+            assertThat(refusal(() -> c.promotion("probe", "pos", false, OUTSIDER))).as("as with the module not installed").isEqualTo(absent);
+            assertThat(refusal(() -> c.promotion("probe", "pos", false, INSIDER))).as("the entitled caller's kind is known").doesNotContain("unknown panel kind");
+        } finally {
+            stop.run();
+        }
+    }
+
+    @Test
+    void aPivotPromotionAnswersAsForAnUnknownKindOfAModuleTheCallerIsNotEntitledTo() {
+        var c = new com.ash.drishtiplatform.framework.server.pivot.PivotPromoteController(author(), storedSutra(),
+                mock(com.ash.drishtiplatform.framework.server.governance.SutraGovernance.class), studioSave(), VISIBILITY);
+        Map<String, Object> req = Map.of("sutra", "probe", "preview", true,
+                "view", Map.of("source", "panel/pos/t/x", "rows", List.of("product"), "values", List.of(Map.of("measure", "sum(mtm)", "as", "mtm"))));
+        String absent = refusal(() -> call(() -> c.promote(req, OUTSIDER)));
+        assertThat(absent).contains("unknown panel kind");
+        Runnable stop = startModule();
+        try {
+            assertThat(refusal(() -> call(() -> c.promote(req, OUTSIDER)))).as("as with the module not installed").isEqualTo(absent);
+            assertThat(refusal(() -> call(() -> c.promote(req, INSIDER)))).as("the entitled caller's kind is known").doesNotContain("unknown panel kind");
+        } finally {
+            stop.run();
+        }
+    }
 }

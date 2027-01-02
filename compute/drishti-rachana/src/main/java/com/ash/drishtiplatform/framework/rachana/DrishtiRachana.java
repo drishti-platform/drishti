@@ -537,7 +537,7 @@ public final class DrishtiRachana {
     }
 
     /** The block library as a caller sees it: a pack fragment of a pack they may not see is not found (read live, so a pack loaded later is judged too). */
-    private static com.ash.drishtiplatform.rachana.parse.FragmentResolver blocksSeen(java.util.function.Predicate<String> pack) {
+    public static com.ash.drishtiplatform.rachana.parse.FragmentResolver blocksSeen(java.util.function.Predicate<String> pack) {
         java.util.function.Predicate<String> mine = name -> {
             String p = packOf(name);
             return p == null || pack.test(p);

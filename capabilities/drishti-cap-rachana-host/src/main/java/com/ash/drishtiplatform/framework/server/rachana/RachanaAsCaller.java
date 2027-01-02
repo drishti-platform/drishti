@@ -36,4 +36,9 @@ public interface RachanaAsCaller {
         int slash = blockName == null ? -1 : blockName.indexOf('/');
         return slash <= 0 || seesPack(who, blockName.substring(0, slash));
     }
+
+    /** The shared fragments as {@code who} sees them: one of a pack they may not see is not found (as one that does not exist). */
+    default com.ash.drishtiplatform.rachana.parse.FragmentResolver blocks(Principal who) {
+        return com.ash.drishtiplatform.framework.rachana.DrishtiRachana.blocksSeen(p -> seesPack(who, p));
+    }
 }

@@ -116,7 +116,7 @@ public class DesignShipController {
         if (!body.path("baseRev").isIntegralNumber()) {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, "'baseRev' is required: the revision you built on (the 'rev' of the design)");
         }
-        DesignRebase.Rebased r = rebase.rebase(who.user(), id, body.get("baseRev").asInt());
+        DesignRebase.Rebased r = rebase.rebase(who, id, body.get("baseRev").asInt());
         ObjectNode out = api.view(designs.summary(r.design()), true);
         out.set("problems", mapper.valueToTree(r.problems()));
         out.put("replayed", r.replayed());

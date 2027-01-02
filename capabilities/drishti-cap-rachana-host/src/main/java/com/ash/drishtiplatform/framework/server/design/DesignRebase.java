@@ -50,12 +50,15 @@ public class DesignRebase {
 
     private final DesignService designs;
     private final SutraRegistry sutras;
-    /** Built at each use, never held: a module started later adds host kinds to the instance, and a parser of an older one refuses them (DRS-2021). */
-    private OpApplier applier() {
-        return new OpApplier(com.ash.drishtiplatform.framework.rachana.DrishtiRachana.parser());
+    private final com.ash.drishtiplatform.framework.server.rachana.RachanaAsCaller asCaller;
+
+    /** Built at each use, never held, as the caller may use the instance (a module started later adds host kinds, DRS-2021; one they are not entitled to is not installed for them). */
+    private OpApplier applier(com.ash.drishtiplatform.api.kernel.security.Principal who) {
+        return new OpApplier(asCaller.rachana(who).parser());
     }
 
-    public DesignRebase(DesignService designs, SutraRegistry sutras) {
+    public DesignRebase(DesignService designs, SutraRegistry sutras, com.ash.drishtiplatform.framework.server.rachana.RachanaAsCaller asCaller) {
+        this.asCaller = asCaller;
         this.designs = designs;
         this.sutras = sutras;
     }
@@ -95,7 +98,8 @@ public class DesignRebase {
     }
 
     /** Replays the Design's applied operations on the newest version of its base; the Design's base becomes that version. */
-    public Rebased rebase(String user, String id, int baseRev) {
+    public Rebased rebase(com.ash.drishtiplatform.api.kernel.security.Principal who, String id, int baseRev) {
+        String user = who.user();
         StoredDesign d = designs.get(user, id);
         Optional<int[]> v = newer(d);
         if (v.isEmpty()) {
@@ -128,7 +132,7 @@ public class DesignRebase {
             problems.add(new OpProblem(-1, "log", "DRS-5025", "the step log is full (drishti.builder.designs.max-ops): older steps were dropped and"
                     + " cannot be replayed on " + newBase, 0));
         }
-        OpResult r = com.ash.drishtiplatform.framework.rachana.DrishtiRachana.drs(applier().apply(baseText, flat));
+        OpResult r = com.ash.drishtiplatform.framework.rachana.DrishtiRachana.drs(applier(who).apply(baseText, flat));
         Set<Integer> failed = new HashSet<>();
         for (OpProblem p : r.problems()) {
             failed.add(p.op());

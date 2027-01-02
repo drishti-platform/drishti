@@ -2657,6 +2657,7 @@ A model query (`/bi/mq`, `mq: 2`) may name a field parameter of measures among `
 |---|---|---|
 | `GET` | `/admin/jobs` | admin. Every job of this node by module then id, with `health` and `doctor`; `?module=<id>` gives one module's jobs (the command line's filter) |
 | `GET` | `/admin/jobs/{module}/{name}` | admin. One job and its runs in flight on this node; `404` for an unknown job |
+| `POST` | `/lookup/{kind}/{id}` | one id to the outside source the notice names (`data:lookup` and the kind open to the caller): `{kind, id, status, fetched, ...}`; `404` when live lookup is off for the kind. Only this call fetches; a read never does |
 | `GET` | `/lookup/offer?id=&kind=` | what the caller is offered for one id (the console's Look up live and LOOKUP draw it): `{id, lookup, offered, why, notice, connector}`; without `kind`, the kind whose ids start `<KIND>-`; fetches nothing |
 | `GET` | `/genui/runs/{id}` | one run of a job action the caller sees; `404 ACT-404` for a run the caller does not see, as for an unknown one |
 

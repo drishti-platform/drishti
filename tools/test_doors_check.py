@@ -132,6 +132,16 @@ def test_a_403_on_a_door_the_person_was_offered_is_red():
     assert not d.opened(_Page(403), "/bi/catalogue", "", person_admin=True)[0]
 
 
+def test_a_chart_tooltip_that_counts_errors_is_not_the_error_page():
+    health = ("<html><head><title>Health · Drishti</title></head><body><svg role=\"img\"><rect><title>05:33 UTC: 40 requests, average 12 ms, "
+              "slowest 10018 ms, 2 errors</title></rect></svg></body></html>")
+    assert d.opened(_Page(200, health), "/admin/health", "") == (True, 200, ""), "a working page whose chart says a minute had errors"
+    for body in ("<html><head><title>Not found · Drishti</title></head><body></body></html>", "<div data-error-page>x</div>",
+                 "<p>There is no page at /x.</p>"):
+        ok, _, why = d.opened(_Page(200, body), "/admin/health", "")
+        assert not ok and why == "the page is the error page", body
+
+
 def test_two_modules_naming_one_playground_measure_is_a_fault():
     rows = [{"module": "sa_cva_py", "kind": "playground", "id": "CVA"}, {"module": "cva_two", "kind": "playground", "id": "cva"},
             {"module": "sa_ccr_py", "kind": "playground", "id": "CCR"}, {"module": "sa_ccr_py", "kind": "playground", "id": "CCR"}]

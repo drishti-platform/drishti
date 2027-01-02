@@ -13,7 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 """The server's lake-maintenance entry (maintapi.py), as the Java service uses it: a verb, a JSON request, a JSON answer; the ownership
-rule, the roots a request may name, settings and schedules in the one YAML, a due schedule once (and caught up after a stop), a run with
+rule, the roots a request may name, settings and schedules in the one YAML, a timed schedule listed and fired, an after-build one due once, a run with
 its progress file, its history, and a cancel file.
 
     python -m unittest tools/lake/test_maintapi.py
@@ -101,26 +101,34 @@ class MaintApiTest(unittest.TestCase):
         doc = yaml.safe_load((self.data / "lakes" / "lake-maintenance.yaml").read_text())
         self.assertEqual(doc["lakes"][0]["tables"]["trading/trade"], {"keep-business-days": 260, "vacuum-hours": 24})
         self.assertEqual(self.call("settings", {"tables": self.sel, "settings": {"keep-business-days": "-3"}})["error"]["status"], 400)
-        a = self.call("schedule-add", {"body": {"name": "nightly", "tables": self.sel, "days": ["tue", "wed", "thu", "fri", "sat"], "at": "02:30"}, "by": "ash", "roles": ["admin"]})
-        self.assertEqual((a["when"], a["friendly"]), ("30 2 * * 2,3,4,5,6", "Tue–Sat 02:30"))
-        self.assertEqual(self.call("schedule-add", {"body": {"name": "nightly", "tables": self.sel, "afterBuild": True}})["error"]["status"], 409)
-        self.assertEqual(self.call("schedule-add", {"body": {"name": "bad", "tables": self.sel, "cron": "99 * * * *"}})["error"]["status"], 400)
+        # the server reads the time (days and time, cron text, after-build) and hands it over as ``when``, or why it cannot as ``whenError``
+        add = lambda name, **time: self.call("schedule-add", {"body": {"name": name, "tables": self.sel}, "by": "ash", "roles": ["admin"], **time})  # noqa: E731
+        self.assertEqual(add("nightly", when="30 2 * * 2,3,4,5,6")["when"], "30 2 * * 2,3,4,5,6")
+        self.assertEqual(add("nightly", when="after-build")["error"]["status"], 409)
+        self.assertEqual(add("bad", whenError="the minute is 0 to 59")["error"]["status"], 400)
+        self.assertEqual(add("none")["error"]["status"], 400)
         self.assertTrue(self.call("schedule-pause", {"root": str(self.root), "name": "nightly", "paused": True})["paused"])
         self.assertEqual(self.call("schedule-pause", {"root": "/etc", "name": "nightly", "paused": True})["error"]["status"], 400)
         self.assertEqual(self.call("schedule-delete", {"root": str(self.root), "name": "none"})["error"]["status"], 404)
         self.assertTrue(self.call("schedule-delete", {"root": str(self.root), "name": "nightly"})["deleted"])
 
-    def test_due_runs_a_schedule_once_and_catches_up_after_a_stop(self):
-        self.call("schedule-add", {"body": {"name": "nightly", "tables": self.sel, "days": ["tue", "wed", "thu", "fri", "sat"], "at": "02:30"}, "by": "ash", "roles": ["admin"]})
+    def test_a_timed_schedule_is_listed_with_its_last_fire_and_fired_and_after_build_is_due_once(self):
+        add = lambda name, when: self.call("schedule-add", {"body": {"name": name, "tables": self.sel}, "by": "ash", "roles": ["admin"], "when": when})  # noqa: E731
+        add("nightly", "30 2 * * 2,3,4,5,6")
+        add("after", "after-build")
         now = lambda *a: datetime(*a, tzinfo=NY).isoformat()                      # noqa: E731
-        self.assertEqual(self.call("due", {"now": now(2026, 10, 15, 12, 0)})["due"], [])      # new: remembered, runs from its next time
-        d = self.call("due", {"now": now(2026, 10, 16, 2, 30, 30)})["due"]
-        self.assertEqual([(x["schedule"], x["tables"], x["by"]) for x in d], [("nightly", ["trading/trade"], "ash")])
-        self.assertEqual(self.call("due", {"now": now(2026, 10, 16, 2, 31, 30)})["due"], [])  # once
-        self.assertEqual(self.call("due", {"now": now(2026, 10, 17, 2, 30, 30), "busy": [str(self.root)]})["due"], [])   # busy lake: next tick
-        late = self.call("due", {"now": now(2026, 10, 18, 9, 0)})["due"]
-        self.assertEqual(len(late), 1)
-        self.assertTrue(late[0]["note"].startswith("catch-up"))
+        d = self.call("due", {"now": now(2026, 10, 15, 12, 0)})
+        self.assertEqual(d["due"], [])                                          # new: remembered
+        self.assertEqual([(t["name"], t["when"], t["since"]) for t in d["timed"]], [("nightly", "30 2 * * 2,3,4,5,6", now(2026, 10, 15, 12, 0))])
+        f = self.call("fire", {"root": str(self.root), "name": "nightly", "now": now(2026, 10, 16, 2, 30)})["fire"]
+        self.assertEqual((f["schedule"], f["tables"], f["by"]), ("nightly", ["trading/trade"], "ash"))
+        self.assertIsNone(self.call("fire", {"root": str(self.root), "name": "after"})["fire"])     # not a timed schedule
+        import ownership                                                        # a later build's record (its stamps are whole seconds: one is written here)
+        ownership.record(self.root, {"table": str(self.root / "trading" / "trade"), "finishedAt": "2099-01-01T00:00:00+00:00"})
+        d = self.call("due", {"now": now(2026, 10, 17, 9, 0)})
+        self.assertEqual([x["schedule"] for x in d["due"]], ["after"])           # a table was built again
+        self.assertEqual(d["timed"][0]["since"], now(2026, 10, 16, 2, 30))      # where a catch-up starts: its last fire
+        self.assertEqual(self.call("due", {"now": now(2026, 10, 17, 9, 1)})["due"], [])   # once
 
     @pytest.mark.needs_jar
     @unittest.skipUnless(_engine_here(), "a run starts Lake's LakeMaintain: needs the server's exec jar in lib/ (drishti.py build jar) or LAKE_CLASSPATH")

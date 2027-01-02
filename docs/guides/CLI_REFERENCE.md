@@ -1620,7 +1620,7 @@ The commands above are built from these scripts in `tools/lake/`; a person runs 
 | `tools/wheelpin.py` | the one finder both use: the pin's version and SHA-256, never the newest file, no pip install |
 | `tools/lake/deltaread.py` | how the Python tools read a Delta table's rows: through Delta Kernel, the reader the server uses |
 | `tools/lake/hostdates.py` | Drishti's half of the business-date rule: the calendar day of a moment and the date of a load input (the rest of the rule is the Lake wheel's) |
-| `tools/lake/storelakes.py` | the lake files of a demo stack that lives on one store (Delta, Iceberg, files, PostgreSQL, Aerospike): the committed `config/lakes` with `demo.yaml` made a lake of that store |
+| `tools/lake/storelakes.py` | the lake files of a demo stack that lives on one store (Delta, Iceberg, PostgreSQL, Aerospike): the committed `config/lakes` with `demo.yaml` made a lake of that store |
 | `tools/lake/ownership.py` | the record of the tables `lake build` made (`_drishti-lake/tables-built.json`), so maintenance touches only those |
 | `tools/lake/maintain.py` | `lake maintain` for Delta: retention, relayout, compaction, checkpoint and vacuum, through Drishti Lake's `LakeMaintain` |
 | `tools/lake/maintain_iceberg.py` | the same steps for an Iceberg lake, each one Iceberg commit |

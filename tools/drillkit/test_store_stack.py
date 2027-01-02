@@ -28,7 +28,7 @@ import store_stack  # noqa: E402
 DEMO = yaml.safe_load((ROOT / "config" / "lakes" / "demo.yaml").read_text(encoding="utf-8"))
 
 
-@pytest.mark.parametrize("store", ["iceberg", "files"])
+@pytest.mark.parametrize("store", ["iceberg"])
 def test_a_folder_store_makes_every_table_and_the_lake_that_store_and_keeps_the_root(store, tmp_path):
     lakes = storelakes.prepare(tmp_path / "lakes", store)
     doc = yaml.safe_load((lakes / "demo.yaml").read_text(encoding="utf-8"))
@@ -75,8 +75,14 @@ def test_a_database_lake_without_its_connection_is_refused_in_words(store, missi
 
 
 def test_an_unknown_store_is_refused_naming_the_stores():
-    with pytest.raises(ValueError, match="delta, iceberg, files, postgres, aerospike"):
+    with pytest.raises(ValueError, match="delta, iceberg, postgres, aerospike"):
         storelakes.check("sqlite")
+
+
+def test_plain_files_is_no_store_of_a_stack():
+    """A lake file cannot say ``format: files`` (docs/guides/stores/files.md), so no stack runs on it."""
+    with pytest.raises(ValueError, match="is not one a stack runs on"):
+        storelakes.check("files")
 
 
 def test_the_hash_and_name_of_the_lake_cover_the_store(monkeypatch):

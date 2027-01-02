@@ -17,7 +17,7 @@
     python3 tools/drillkit/store_stack.py run --store iceberg --work DIR [--compare DELTA_RUN_DIR] [--port 18900] [--no-pytest] [--only PREFIXES]
     python3 tools/drillkit/store_stack.py compare A_DIR B_DIR
 
-``run`` for a store (delta, iceberg, files, postgres, aerospike; the folders stores by lake files, the databases in a throw-away container started
+``run`` for a store (delta, iceberg, postgres, aerospike; the folder stores by lake files, the databases in a throw-away container started
 and removed here by name):
 
 1. the demo lake lives in the store: ``tools/lake/storelakes.py`` makes the lake files of the store (the lake file decides a table's store; the one

@@ -371,11 +371,11 @@ left unchanged.
 
 ### 3.15a The store stack: the whole stack on every store
 
-The stack does not belong to Delta. `python3 tools/drillkit/store_stack.py run --store <delta|iceberg|files|postgres|aerospike> --work DIR [--compare DELTA_RUN_DIR]`
+The stack does not belong to Delta. `python3 tools/drillkit/store_stack.py run --store <delta|iceberg|postgres|aerospike> --work DIR [--compare DELTA_RUN_DIR]`
 runs it on one store:
 
 1. **The lake files of the store.** The lake file decides a table's store and the one plugin reads it, so the stack of a store is `config/lakes` with
-   `demo.yaml` made a lake of that store (`tools/lake/storelakes.py`): a folder store changes every `format:`; a database store (PostgreSQL, Aerospike) has a
+   `demo.yaml` made a lake of that store (`tools/lake/storelakes.py`): a folder store changes every `format:` (plain files is no store of a stack: a lake file cannot say it); a database store (PostgreSQL, Aerospike) has a
    `database:` block (its password is named by an environment variable, never held), no root and no table uri. The database is a throw-away container started
    and removed by its id by the harness.
 2. **The shared lake of the store.** `APP_TEST_LANE_STORE` (and `APP_TEST_LANE_STORE_CONNECTION` for a database) makes `lake_cache.py` build the lake of that

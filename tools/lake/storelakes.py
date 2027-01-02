@@ -16,7 +16,7 @@
 The lake file decides a table's store (docs/guides/DATA_LAKE_GUIDE.md section 2.1; the one plugin reads the store of each table). So the stack of a
 store is the committed ``config/lakes`` copied with ``demo.yaml`` made a lake of that store:
 
-- ``delta``, ``iceberg``, ``files``: every ``format:`` of the file is the store; the root and the tables' uris stay (a folder in the cached lake).
+- ``delta``, ``iceberg``: every ``format:`` of the file is the store; the root and the tables' uris stay (a folder in the cached lake).
 - ``postgres``, ``aerospike``: a database lake (Lake guide, "A postgres lake" and "An aerospike lake"): ``format``, a ``database:`` block, no root and no table uri.
 
 One copy of the other lake files stays as they are (they read Delta in every stack). Standard library and PyYAML only; nothing here starts a server.
@@ -29,7 +29,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 
 #: the stores a whole stack can run on, the reference first
-STORES = ("delta", "iceberg", "files", "postgres", "aerospike")
+STORES = ("delta", "iceberg", "postgres", "aerospike")
 #: the stores that are a database, not a folder
 DATABASES = ("postgres", "aerospike")
 #: the environment variable that holds a database lake's password (the lake file names it, never holds it)

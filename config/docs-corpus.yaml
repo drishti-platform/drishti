@@ -69,9 +69,13 @@ files:
   - {path: 'deploy/aws/s3-tables/README.md', class: merge, lane: A}
   - {path: 'deploy/stack/README.md', class: merge, lane: A}
   - {path: 'docs/DEPLOYMENT_AND_QA_GUIDE.md', class: keep, lane: A}
+  - {path: 'docs/INSTALL.md', class: keep, lane: A}
+  - {path: 'docs/KNOWN_LIMITATIONS.md', class: keep, lane: A}
+  - {path: 'docs/OVERVIEW.md', class: keep, lane: A}
   - {path: 'docs/PRODUCTION_DEPLOYMENT.md', class: merge, lane: A}
   - {path: 'docs/QUICKSTART_DEVELOPERS.md', class: keep, lane: A}
   - {path: 'docs/README.md', class: keep, lane: A}
+  - {path: 'docs/UPGRADE.md', class: keep, lane: A}
   - {path: 'docs/WINDOWS_DEPLOYMENT.md', class: keep, lane: A}
   - {path: 'docs/admin/BENCHMARK.md', class: keep, lane: B}
   - {path: 'docs/admin/CONFIGURATION.md', class: generate, lane: B, tool: 'tools/settings_catalogue.py'}

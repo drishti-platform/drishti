@@ -76,6 +76,7 @@ R: list[tuple[str, str, str, str, str]] = [
     (r"data/testdata/README\.md", "keep", "C", "", ""),
     (r"deploy/aws/[^/]+/README\.md", "merge", "A", GL + "CLUSTER_GUIDE.md", ""),
     (r"deploy/stack/README\.md", "merge", "A", GL + "CLUSTER_GUIDE.md", ""),
+    (r"docs/(OVERVIEW|INSTALL|UPGRADE|KNOWN_LIMITATIONS)\.md", "keep", "A", "", ""),
     (r"docs/(DEPLOYMENT_AND_QA_GUIDE|QUICKSTART_DEVELOPERS|WINDOWS_DEPLOYMENT|README)\.md", "keep", "A", "", ""),
     (r"docs/PRODUCTION_DEPLOYMENT\.md", "merge", "A", GL + "OPERATIONS_GUIDE.md", ""),
     (r"docs/admin/BENCHMARK\.md", "keep", "B", "", ""),

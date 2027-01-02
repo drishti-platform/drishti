@@ -13,6 +13,48 @@
 
   See the LICENSE file in the root of this repository for the full terms.
 -->
+# Drishti 2027.1.0, limited availability: release notes
+
+Release date: unreleased. Build: 2.9.11.i17. Tags: `v2.9.11.i_17` and `v2027.1.0`.
+
+Drishti 2027.1 is the s16 release hardened, under one public name. It closes access gaps, fixes what s16 carried over, and comes with
+five short documents: [overview](docs/OVERVIEW.md), [install](docs/INSTALL.md), [upgrade from s16](docs/UPGRADE.md), these notes and the
+[known limitations](docs/KNOWN_LIMITATIONS.md). It is for internal and partner sites.
+
+| Product | Version | Tag |
+|---|---|---|
+TODO at the cut: one row per repository
+
+## What changes for users
+
+- **One name.** The release is Drishti 2027.1; About shows "Drishti 2027.1 (build 2.9.11.i17)".
+- **Product and sample modules** are labelled: see the [overview](docs/OVERVIEW.md#product-modules-and-sample-modules).
+- **Access is applied everywhere a screen is built.** In Studio, in generated screens and fragments, a person's own Sutra, expressions and
+  previews are read with only the modules that person is entitled to; refusals list only names they may use. A module's pivot sources,
+  including VaR, are offered only to people entitled to them.
+- **Module menus name records as of the business day,** so an entry no longer opens a record dated in the future or hidden by a row rule.
+- **Help:** a term link on a Knowledge page opens at its term.
+- **IT operations and Retail sales** start and their Homes open.
+- **Sample data** of AML and private markets is dated on business days.
+- **Banking works without the three Python risk samples.** The described what-if and pre-deal need the SA-CCR sample and say how to add it;
+  the pre-deal answer no longer shows an SA-CCR incremental EAD line.
+<!-- rachana-riders: remove these lines if the language additions are not in this release -->
+- **Rachana:** compile problems can carry the one repair that fixes them; nine fragments for operations and AI work; a prompt kit generated
+  from the language; GenUI kit tools to describe a table and update a published board.
+
+## What changes for operators
+
+- **Production profile:** a token or session secret published in Drishti's repositories is refused. Use your own.
+- **Module engine stores** now default to the module's own lake folder under the data folder, so an install that sets no `lake.root` can
+  store engine results. A `[lake.<name>] root` of your own still moves them.
+- **Upgrade and back-out:** [upgrade from s16](docs/UPGRADE.md).
+
+## Known limitations
+
+See [known limitations](docs/KNOWN_LIMITATIONS.md).
+
+----
+
 # Drishti 2.9.11.i16: release notes
 
 Release date: 2027-01-02. Tag: `v2.9.11.i_16`.

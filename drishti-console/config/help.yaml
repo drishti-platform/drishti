@@ -146,6 +146,9 @@ sections:
     groups:
       - title: "Begin here"
         guides:
+          - { slug: overview, domain: core, doc: OVERVIEW.md, title: "Overview", icon: compass, summary: "What {product} is, its parts, and which modules are products and which are samples." }
+          - { slug: install, domain: core, doc: INSTALL.md, title: "Install", icon: download, summary: "The short path to a working installation on one machine." }
+          - { slug: upgrade, domain: core, doc: UPGRADE.md, title: "Upgrade from s16", icon: arrow-up-circle, summary: "What to replace, the backup, the switch and the way back." }
           - { slug: how-it-fits, domain: core, doc: ../HOW_IT_FITS.md, title: "How {product} fits together", icon: diagram-3, summary: "The kernel, the console and modules; what each YAML file and .dmod decides and how they point at each other; bindings, placement, deploy and distributions, with diagrams and one request (WDI WDI-CAN) traced through every file" }
   - id: use
     groups:
@@ -410,6 +413,7 @@ sections:
     groups:
       - title: "What's new"
         guides:
+          - { slug: known-limitations, domain: core, doc: KNOWN_LIMITATIONS.md, title: "Known limitations", icon: exclamation-triangle, summary: "What this release does not do or has not proven." }
           - { slug: release-notes, domain: core, doc: ../RELEASE_NOTES.md, title: Release notes, icon: tag, summary: "What each release contains and its known limits." }
   - id: knowledge
     groups:

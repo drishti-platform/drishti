@@ -83,6 +83,7 @@ Release date: 2027-01-02. Tag: `v2.9.11.i_16`.
 - A whole lake on plain files cannot be configured; a lake is Delta, Iceberg, PostgreSQL or Aerospike.
 - The sample modules it_operations and retail_sales do not work in this release (it_operations stops the server from starting; retail_sales opens no pages); leave them uninstalled until the next release.
 - Three checks timed out under heavy load in this release's proof and passed when run alone.
+- The opt-in Arrow benchmark is skipped in the second application's proof; it runs only when asked for.
 
 ## Upgrade steps from i15
 

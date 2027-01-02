@@ -8,7 +8,7 @@ title: {id: args.user}
 doc:
   summary: "One account: its profile, roles and packs, whether it may sign in, its password, and deleting it."
   description: >-
-    One account of the access-review example application, opened from the queue: its profile, its roles and packs, whether it may sign in, a new password, and deleting the account. Changes of role or packs wait for a second administrator.
+    One account of the access-review example application, opened from the queue: its profile, its roles and packs, whether it may sign in, a new password, and deleting the account.
 args:
   user: {type: text, required: true}
 data:
@@ -97,7 +97,7 @@ panels:
       with: {user: args.user}
 - id: roles
   kind: table
-  title: Roles (a second administrator approves each change)
+  title: Roles
   rows: $.roles
   columns:
   - {label: Role, bind: '@.name'}
@@ -121,7 +121,7 @@ panels:
       with: {user: args.user}
 - id: packs
   kind: markdown
-  text: Packs held are removed all at once; a second administrator approves.
+  text: Packs held are removed all at once.
   actions:
   - id: strip-packs
     label: Remove every pack

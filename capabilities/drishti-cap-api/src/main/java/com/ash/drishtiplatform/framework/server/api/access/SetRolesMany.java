@@ -48,7 +48,7 @@ import org.springframework.context.annotation.Configuration;
 public class SetRolesMany {
 
     /** {@code kernel.users.set-roles-many}: up to 200 users' roles at once, all or nothing. */
-    static final class Handler extends UserActionHandlers.AccessChange {
+    static final class Handler extends UserActionHandlers.Base {
         private final UserActionHandlers.SetRoles one;
 
         Handler(UserService u, UserAdministration a, Entitlements e, PackAccess p) {

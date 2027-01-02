@@ -3172,7 +3172,6 @@ The kernel's contracts (all `requires: [admin]`):
 |---|---|---|
 | `kernel.users` | read | `username, displayName, email, desk, roles, packs, enabled, locked, mustChangePassword, lastLoginAt, stale, staleWhy, reviewedAt, reviewedBy, self`; search on name, display name and email. `stale`: no sign-in for 90 days (or never), or disabled while holding a role or a pack. `reviewedAt`, `reviewedBy` come from the newest `identity.access.confirmed` audit event (neither sorted nor filtered) |
 | `kernel.roles` | read | `name, users` |
-| `kernel.role-requests` | read | waiting access changes, one row per user: `key, request, action, username, from, to, by, at` |
 | `kernel.users.create` | write, no approval | `username, display_name?, email?, desk?, enabled?, password (secret), must_change_password?`; a new user has **no roles and no packs** |
 | `kernel.users.update-profile` | write, no approval | `username, display_name?, email?, desk?` |
 | `kernel.users.set-roles` | write, no approval | `username, roles`; not your own `admin`; never the last enabled administrator |
@@ -3218,8 +3217,7 @@ anything else is refused at load) makes a secret the person sees one time, such 
 The value travels only in the body of the confirmed submit answer, as the top-level member `once: {label, value}` beside `answer` and
 `changes`; never in a dry run, a confirmation, a refusal, a job, a compute, an approval decision, a read, a log line or the audit (which says
 `shown-once`). The server keeps nothing: a lost answer (a dropped connection, a retry; a second submit is `ACT-410`) means the value was never
-seen, and the person revokes that token and makes another. A handler or site policy that would make such an action wait for approval refuses
-it (`ACT-503`) before it runs. Every answer of `POST /genui/actions/{id}/confirm` and `POST /genui/actions/{id}` carries
+seen, and the person revokes that token and makes another. Every answer of `POST /genui/actions/{id}/confirm` and `POST /genui/actions/{id}` carries
 `Cache-Control: no-store` and `Pragma: no-cache`. The console forwards both as the person at `POST /api/genui/actions/{id}/confirm` and
 `POST /api/genui/actions/{id}`, with the same headers, the server's status and words, and no second try. The console's host script takes
 `once` out of the answer before the page sees it. It shows the value in its own dialog: the label, the value in a read-only field, Copy, and
@@ -3255,7 +3253,7 @@ they are and call the same service, so both doors leave the same state; both are
 | `ACT-423` | this file is not yours, not for this action, already used, or no longer kept |
 | `ACT-428` | this action must be confirmed by a person |
 | `ACT-429` | too many: runs waiting or running for one person or one job, files kept for one person, or notices from one module to one person in an hour |
-| `ACT-503` | the action's module or handler is not available, or an action that shows a value once would have to wait for approval |
+| `ACT-503` | the action's module or handler is not available |
 
 #### Applications: promotion, drive and test
 

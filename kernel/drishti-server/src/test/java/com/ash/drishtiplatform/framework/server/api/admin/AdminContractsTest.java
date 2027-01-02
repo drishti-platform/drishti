@@ -207,8 +207,6 @@ class AdminContractsTest {
         assertThat(h.summary(ADA, input)).isEqualTo("Switch Shop (shop) off on every node, because: quarter end");
         assertThat(h.apply(ADA, input, ActionHandler.Run.NONE).done()).isTrue();
         Mockito.verify(route).change(new ModuleAdminController.Change("shop", false, "quarter end"), ADA);
-        assertThat(h.approval(0)).isZero();
-        assertThat(new AdminActionHandlers.SetModuleAccess(of(route), registry, entitlements).approval(0)).isZero();
     }
 
     @Test

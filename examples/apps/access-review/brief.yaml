@@ -3,31 +3,27 @@
 # The application brief (brief: 3, draft) of Access review. Names and words only.
 brief: 3
 app: access-review
-purpose: "Administrators review who holds which role, keep or remove stale access one person at a time, and see the changes that wait."
+purpose: "Administrators review who holds which role, keep or remove stale access one person at a time, and manage accounts."
 readers:
 - {role: admin, does: "everything in this application"}
 pages:
 - {id: people, title: Review queue, archetype: list-detail, intents: [search, filter-role, filter-stale, table, keep, remove, new]}
 - {id: person, title: Account, archetype: admin-crud, args: [{name: user, type: string}], intents: [profile, roles, packs, enable, reset-password, delete]}
-- {id: requests, title: Waiting changes, archetype: approval-queue, intents: [queue]}
 data:
 - {use: kernel.users, for: "the queue and the person"}
 - {use: kernel.roles, for: "role choices"}
-- {use: kernel.role-requests, for: "the waiting changes"}
 actions: [kernel.users.create, kernel.users.update-profile, kernel.users.set-roles, kernel.users.set-packs, kernel.users.set-enabled, kernel.users.reset-password, kernel.users.delete, kernel.users.confirm-access]
 events:
 - {name: user-changed, fields: {user: text}}
 acceptance:
 - {id: A1, text: "An administrator searches by name or e-mail and sees matching users."}
 - {id: A2, text: "The queue shows stale accounts with why each is stale; everyone can be shown and the list narrowed by role."}
-- {id: A3, text: "Removing or adding one person's role asks for confirmation and waits for a second administrator."}
+- {id: A3, text: "Removing or adding one person's role asks for confirmation."}
 - {id: A4, text: "An administrator keeps a person's access, and the review is recorded."}
-- {id: A5, text: "Removing a person's packs asks for confirmation and waits for a second administrator."}
+- {id: A5, text: "Removing a person's packs asks for confirmation."}
 - {id: A6, text: "An administrator cannot disable or delete their own account; the page says why."}
-- {id: A7, text: "Waiting changes show who asked, what the person holds and what was asked for; the requester cannot decide."}
 - {id: A8, text: "A new account starts with no roles and no packs, and its password is never shown."}
 - {id: A9, text: "An administrator edits a profile, resets a password, disables, enables and deletes an account."}
 findings:
-- "Approve and reject have no published action: a second administrator decides in the host's Approvals."
 - "Proposing for many people at once needs level 1.13; one person at a time here."
 - "Packs cannot be removed one by one: no contract lists a person's packs as rows."

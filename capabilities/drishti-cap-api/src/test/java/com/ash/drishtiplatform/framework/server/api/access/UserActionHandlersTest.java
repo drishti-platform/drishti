@@ -111,9 +111,6 @@ class UserActionHandlersTest {
             ActionContract c = new KernelContracts().actions().stream().filter(a -> a.id().equals(id)).findFirst().orElseThrow();
             assertThat(c.approval()).as(id).isZero();
         }
-        assertThat(new UserActionHandlers.SetRoles(users, admin, entitlements, packs).approval(0)).isZero();
-        assertThat(new UserActionHandlers.SetPacks(users, admin, entitlements, packs).approval(0)).isZero();
-        assertThat(new UserActionHandlers.SetRoles(users, admin, entitlements, packs).approvalSetting()).isNull();
         assertThat(new UserActionHandlers.SetRoles(users, admin, entitlements, packs).owner()).isEqualTo("core");
     }
 

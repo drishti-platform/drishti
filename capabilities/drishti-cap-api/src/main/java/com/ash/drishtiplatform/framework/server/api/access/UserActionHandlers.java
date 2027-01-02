@@ -114,14 +114,6 @@ public class UserActionHandlers {
         }
     }
 
-    /** A change of roles or packs: an administrator's change runs at once, once confirmed. */
-    abstract static class AccessChange extends Base {
-
-        AccessChange(UserService users, UserAdministration administration, Entitlements entitlements, PackAccess packs) {
-            super(users, administration, entitlements, packs);
-        }
-    }
-
     /** "give a, b; remove c" between two sets, or "no change". */
     static String change(String noun, Set<String> before, Set<String> after) {
         Set<String> add = new TreeSet<>(after);
@@ -225,7 +217,7 @@ public class UserActionHandlers {
     }
 
     /** {@code kernel.users.set-roles}: the whole set of a user's roles. */
-    static final class SetRoles extends AccessChange {
+    static final class SetRoles extends Base {
         SetRoles(UserService u, UserAdministration a, Entitlements e, PackAccess p) {
             super(u, a, e, p);
         }
@@ -281,7 +273,7 @@ public class UserActionHandlers {
     }
 
     /** {@code kernel.users.set-packs}: the whole set of a user's packs (grants and removals alike). */
-    static final class SetPacks extends AccessChange {
+    static final class SetPacks extends Base {
         SetPacks(UserService u, UserAdministration a, Entitlements e, PackAccess p) {
             super(u, a, e, p);
         }

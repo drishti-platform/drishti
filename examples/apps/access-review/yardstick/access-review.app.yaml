@@ -1,23 +1,21 @@
 # Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved.
 # Proprietary and confidential: see the LICENSE file at the root of this repository.
-# Golden application: administrators review who holds which role, keep or remove access one person at a time (a second administrator
-# approves a removal) and manage accounts. It binds only to the kernel's published contracts (kernel-contracts.yaml).
+# Golden application: administrators review who holds which role, keep or remove access one person at a time and manage
+# accounts. It binds only to the kernel's published contracts (kernel-contracts.yaml).
 rachana: 1.10
 app: access-review
 version: 1
 title: Access review
-doc: {summary: "Review who holds which role, keep or remove stale access one person at a time, and see the changes waiting for a second administrator."}
+doc: {summary: "Review who holds which role, keep or remove stale access one person at a time, and manage accounts."}
 requires: [admin]
 start: people
 pages:
   people: {sutra: access-review-people@1, title: Review queue}
   person: {sutra: access-review-person@1, title: Account}
-  requests: {sutra: access-review-requests@1, title: Waiting changes}
 nav:
 - label: Review
   entries:
   - {page: people}
-  - {page: requests}
 events:
   user-changed: {user: text}
 actions: [kernel.users.create, kernel.users.update-profile, kernel.users.set-roles, kernel.users.set-packs, kernel.users.set-enabled, kernel.users.reset-password, kernel.users.delete, kernel.users.confirm-access]

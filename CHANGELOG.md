@@ -17,7 +17,7 @@
 
 ## 2.9.11.i16 (unreleased)
 
-- **Drishti Elements 5.3.0.** The vendored release tree is 5.3.0 (commit aa0f2231, prepared; the release cut checks it against the tag),
+- **Drishti Elements 5.3.0.** The vendored release tree is 5.3.0,
   with the render folder, the pinned paths and drishti-insight moved with it; a module is built for `elements: '>=5.3 <6'`.
 - **A pack that does not load says why, and only it.** Each refused pack is told its own clash, Admin -> Installed items still opens with
   a refused extra, and the module's doors are closed with the reason. A refused reload that keeps the last good version running leaves the
@@ -100,7 +100,7 @@
   handler belongs to one module (only its contracts may name it); nobody the request changes may approve it; deciding is never a token's call; a
   module's `reads:` is refused at load (only the kernel publishes reads in this release).
 - **User administration as published contracts.** The kernel publishes `kernel.users` (with `stale`: no sign-in for 90 days or never, or
-  disabled while holding access; `reviewedAt` from the audit trail), `kernel.roles`, `kernel.role-requests` and the actions
+  disabled while holding access; `reviewedAt` from the audit trail), `kernel.roles` and the actions
   `kernel.users.create` (no roles, no packs), `update-profile`, `set-roles`, `set-roles-many` (up to 200 users in one atomic write of the user
   store, all or nothing) and `set-packs` (each runs once the administrator confirms it), `set-enabled`, `reset-password`, `delete` and `confirm-access` (an audit event).
   They change accounts through the same service as the admin routes, which are unchanged. No console screen changes.

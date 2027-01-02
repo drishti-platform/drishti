@@ -54,7 +54,7 @@ import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
  * A value shown once (a new API token's text, {@code ActionHandler.Outcome.shownOnce}) through the one action pipeline: declared by the
  * contract ({@code once:}) and said by {@code describe}; the person who confirmed gets it once as {@code once: {label, value}}, beside the answer;
  * it is in no form answer, change, confirmation, dry run, audit event, log line or approvals row (marker test); a used confirmation answers
- * {@code ACT-410} and makes nothing; a handler that raises the approval refuses before it runs ({@code ACT-503}); a value the contract does not
+ * {@code ACT-410} and makes nothing; a value the contract does not
  * declare is dropped and said ({@code once-dropped}); a code panel never calls it.
  */
 @Tag("kernel")
@@ -75,7 +75,6 @@ class GenUiShownOnceTest {
     static final class Issuing implements ActionHandler {
         final String id;
         final AtomicInteger made = new AtomicInteger();
-        int approval = -1;
 
         Issuing(String id) {
             this.id = id;
@@ -93,11 +92,6 @@ class GenUiShownOnceTest {
         public Outcome apply(Principal who, Input in, Run run) {
             made.incrementAndGet();
             return Outcome.shownOnce("Made the token " + in.text("name"), MARKER);
-        }
-
-        @Override
-        public int approval(int declared) {
-            return approval < 0 ? declared : approval;
         }
     }
 
@@ -179,14 +173,6 @@ class GenUiShownOnceTest {
                 .isInstanceOfSatisfying(GenUiException.class, e -> assertThat(e.code()).isEqualTo("ACT-410"));
         assertThat(issuing.made).hasValue(1);
         assertThat(actions.bridgeRefusal("kernel.tokens.issue")).as("a code panel never calls it").contains("confirmed on the page");
-    }
-
-    @Test
-    void aRaisedApprovalRefusesBeforeTheHandlerRuns() {
-        issuing.approval = 1;
-        assertThatThrownBy(() -> confirm("kernel.tokens.issue")).isInstanceOfSatisfying(GenUiException.class, e -> assertThat(e.code()).isEqualTo("ACT-503"));
-        assertThatThrownBy(() -> submit("kernel.tokens.issue", "t")).isInstanceOfSatisfying(GenUiException.class, e -> assertThat(e.code()).isEqualTo("ACT-503"));
-        assertThat(issuing.made).hasValue(0);
     }
 
     @Test

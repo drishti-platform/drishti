@@ -94,7 +94,6 @@ class SetRolesManyTest {
         assertThat(many.subjects(in(changes))).containsExactly("eve", "fay");
         assertThat(many.entity(in(changes))).isNull();
         assertThat(many.owner()).isEqualTo("core");
-        assertThat(many.approval(0)).as("an administrator's change runs once confirmed").isZero();
         List<Map<String, Object>> twice = List.of(Map.of("username", "eve", "roles", List.of()), Map.of("username", "EVE", "roles", List.of()));
         assertThat(many.check(ADA, in(twice))).extracting(ActionHandler.Problem::message).anyMatch(m -> m.contains("a second time"));
         List<Map<String, Object>> self = List.of(Map.of("username", "ada", "roles", List.of("viewer")));

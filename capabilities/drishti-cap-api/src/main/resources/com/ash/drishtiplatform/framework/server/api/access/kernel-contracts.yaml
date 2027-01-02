@@ -36,21 +36,6 @@ reads:
     columns:
       name: {type: text}
       users: {type: integer, words: "how many users hold it"}
-  - name: role-requests
-    title: Waiting access changes
-    about: One row per user in an access change (roles or packs) that waits in the approvals queue.
-    key: key
-    requires: [admin]
-    provider: identity.access-requests
-    columns:
-      key: {type: text, words: "the request and the user"}
-      request: {type: text, words: "the request's id in the approvals queue"}
-      action: {type: text}
-      username: {type: text}
-      from: {type: list, words: "what the user holds now"}
-      to: {type: list, words: "what the request asks for"}
-      by: {type: text, words: "who asked"}
-      at: {type: timestamp}
   - name: job-runs
     title: Runs of jobs
     about: One row per run of a job the reader sees (their own; an administrator's every run, scheduled jobs' runs among them; the runs of jobs whose watch roles they hold).

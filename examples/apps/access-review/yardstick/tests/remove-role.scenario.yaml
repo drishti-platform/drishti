@@ -2,7 +2,7 @@
 # Proprietary and confidential: see the LICENSE file at the root of this repository.
 scenario: remove-role
 covers: [A3]
-about: "One person, one role; the server's confirmation and a second administrator are the contract's (approval one)."
+about: "One person, one role; the server's confirmation is the contract's."
 steps:
 - {open: people}
 - click: {panel: queue, row: 1}

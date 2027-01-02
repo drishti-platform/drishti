@@ -7,9 +7,9 @@ version: 1
 app: access-review
 title: {id: "'Review queue'"}
 doc:
-  summary: "Who holds which role: stale accounts first, with why each is stale; keep a person's access or send a change of role or packs for a second administrator."
+  summary: "Who holds which role: stale accounts first, with why each is stale; keep a person's access or change a person's role or packs."
   description: >-
-    The review queue of the access-review example application: every account with its roles and packs, the stale ones first with the reason each is stale. Picking a person shows their access beside the list; an administrator keeps it as it is or sends a change, which waits for a second administrator.
+    The review queue of the access-review example application: every account with its roles and packs, the stale ones first with the reason each is stale. Picking a person shows their access beside the list; an administrator keeps it as it is or changes it.
 controls:
 - {id: q, kind: search, label: "Search by name or e-mail"}
 - {id: show, kind: segmented, label: Show, options: [{value: stale, label: Stale only}, {value: all, label: Everyone}], default: stale}
@@ -50,7 +50,6 @@ overlays:
 page:
   tools:
   - {id: new, label: New account, icon: add-circle, do: [{open: new}]}
-  - {id: waiting, label: Waiting changes, do: [{go: requests}]}
 panels:
 - id: queue
   kind: table

@@ -17,6 +17,15 @@
 
 ## 2.9.11.i16 (unreleased)
 
+- **A pack that does not load says why, and only it.** Each refused pack is told its own clash, Admin -> Installed items still opens with
+  a refused extra, and the module's doors are closed with the reason. A refused reload that keeps the last good version running leaves the
+  doors open.
+- **A module declares its doors.** No playground is inferred from a word in a route any more, and two entries that share a label are shown
+  as one missing door with the reason: a module names both in its manifest.
+- **Derived pages on disk have one owner.** Two live builds of the same derived pages can no longer open one store folder, a start-up
+  removes only true left-overs, and a disk cache never deletes a generation folder that another cache has open.
+- **Search on a weekend or holiday date is quicker to type in, and says when it is partial.** The earlier day's listing is kept while the
+  table and day are the same. A failed read of the type-ahead words is logged once and the kind's list says it is partial until they read again.
 - **A store that may be empty stays healthy when its folder is there but none of its tables yet.** A `may-be-empty` store whose
   folder another table made first (two result stores in one folder) reads "empty: nothing loaded yet" instead of DOWN "no Delta tables",
   and reads its first table at the write's data-load signal, with no restart.

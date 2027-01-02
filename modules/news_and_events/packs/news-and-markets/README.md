@@ -36,12 +36,19 @@ depends-on:
   packs: []
   connectors:
   - news-feed-store
+  - news-lookup
+  - news-lookup-cache
   - news-store
   plugins:
   - lake
+  - lookup
   settings:
   - DRISHTI_LAKE_ENABLED
   - DRISHTI_NEWS_FEED_ENABLED
+  - DRISHTI_NEWS_LOOKUP_ENABLED
+  - DRISHTI_NEWS_LOOKUP_INTERNAL_OK
+  - DRISHTI_NEWS_URL
+  - DRISHTI_YFINANCE_URL
 sources:
 - name: Hand-written reference data (topics and listed companies)
   licence: Proprietary (part of Drishti)
@@ -212,9 +219,11 @@ The connectors it brings (written once to `config/connectors/<name>.yaml`, then 
 | Connector | Plugin | Kinds | Enabled |
 |---|---|---|---|
 | `news-feed-store` | `lake` | `news`, `quote` | `${DRISHTI_NEWS_FEED_ENABLED:true}` |
+| `news-lookup` | `lookup` | `news`, `quote` | `${DRISHTI_NEWS_LOOKUP_ENABLED:false}` |
+| `news-lookup-cache` | `lake` | `lookup-news`, `lookup-quote` | `${DRISHTI_NEWS_LOOKUP_ENABLED:false}` |
 | `news-store` | `lake` | `news-topic`, `listed-company`, `news`, `quote` | `${DRISHTI_LAKE_ENABLED:true}` |
 
-Settings (environment variables) its connectors read: `DRISHTI_LAKE_ENABLED`, `DRISHTI_NEWS_FEED_ENABLED`.
+Settings (environment variables) its connectors read: `DRISHTI_LAKE_ENABLED`, `DRISHTI_NEWS_FEED_ENABLED`, `DRISHTI_NEWS_LOOKUP_ENABLED`, `DRISHTI_NEWS_LOOKUP_INTERNAL_OK`, `DRISHTI_NEWS_URL`, `DRISHTI_YFINANCE_URL`.
 
 ## Refreshing the data
 

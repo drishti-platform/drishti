@@ -13,6 +13,62 @@
 
   See the LICENSE file in the root of this repository for the full terms.
 -->
+# Drishti 2.9.11.i16: release notes (draft)
+
+Release date: to be set. Tag: `v2.9.11.i_16`.
+
+*The complete applications and scheduled jobs release.* i16 gives the server one scheduler with a page to watch it, lets a generated application run long jobs, take files and send notices, opens the Banking trade, VaR, exposure and limit tables to every desk, and moves Rachana to language level 1.13.
+
+| Product | Version |
+|---|---|
+| Drishti (this framework) | 2.9.11.i16 |
+| Rachana (language level 1.13) | 1.13.0 |
+| Drishti Elements | 5.3.0 |
+| Drishti Lake | 0.11.4 |
+
+The versions of the other products are set when the release is cut.
+
+## What changes for users
+
+- **Banking: the tables are open to every desk.** The trade, cash-flow, counterparty, netting-set, VaR, exposure and limit tables declare `rows: open`. A person whose row rule limits them on one of these kinds (also the shipped `trader-<system>` roles) now sees every row, as every other reader does. Column masks still apply. The five `banking.trading_risk_*` tables keep their rules by desk.
+- **Banking: a new module's lens appears by itself.** The risk and banking distributions list their lenses as `risk, trading, default`.
+- **The official results stores are healthy on a fresh install.** They read "empty: nothing loaded yet" until the first official capture, and the capture is read at once.
+- **The Knowledge home lists your modules' terms** under the framework's glossary, each linking to its page, and links your modules' pages.
+- **The type-ahead says when its list is partial:** a source that could not list a kind in full is named under the list with why.
+- **Admin, Jobs.** One page of everything the server does on a clock: schedule, next run, last runs, health, and Run now, Pause, Resume and Skip next. It needs GenUI on.
+- **Complete applications (Rachana 1.13).** A generated application can run long jobs with progress, take file uploads, receive server notices, save many rows at once, edit line items, drag and reorder rows (also by keyboard) and link to another application. A value such as a new access token is shown once and never kept.
+- **Drishti Elements 5.3:** job progress, a bulk save bar, an upload list, a rows field for line items, dragging in tables, grids, ladders and trees, and Hindi labels for all of them (preview).
+- **A Home offers only what you may run,** and links to a module you do not have are closed in more places.
+- **A connector that is switched off no longer marks its module degraded.**
+- **Fixed:** a fixed time on the day clocks change runs once; scheduled reports and subscriptions are sent once in a cluster on one database; the write-back sheet keeps saying who it waits for; a submit that sends a password from its own form is accepted; search on a weekend or holiday date answers faster.
+- **Live lookup of one quote or one name's headlines** is available but off as shipped, and for internal use only.
+- **Browser analytics** (server side and console, preview) is off as shipped.
+
+## What changes for operators
+
+- **One scheduler.** Everything timed is a job you can list (`GET /api/v1/admin/jobs`), run, pause and resume; each action is audited and a pause survives a restart. Data feeds and the lake build keep their outside scheduler. Lake maintenance times missed while the server was down run once at the next start.
+- **New settings** (all in `docs/admin/CONFIGURATION.md`): `drishti.jobs.*`, `drishti.uploads.*`, `drishti.notices.max-per-hour`, `drishti.desktop.analytics.*`, `elements.analytics.enabled`, `drishti.lookup.*`, `drishti.genui.kernel-apps.dir`, `drishti.admin.change.approval` and `drishti.identity.access-change.approval`.
+- **Administration as published actions.** Data loads, tokens, modules, packs, caches, members, sessions and user administration can be used by applications; changes to roles and access wait for a second administrator unless your site sets the approval settings to `none`.
+- **Two new token scopes:** `jobs:admin` and `lookup:use`.
+- **A worker input that is copied instead of read in place** is now said in one log line.
+
+## What changes for developers
+
+- The kernel API (preview) adds service actions and published reads, jobs, upload and notice contracts, `once:` on an action contract, `ScheduleTexts` (the server's one schedule parser) and desktop data sources.
+- A site's own audit store must implement `AuditLog.recordAllOrThrow`.
+- A module declares its own doors: no playground is inferred from a route, and two entries sharing a label are reported.
+- An application folder may name pages `<name>.v<N>.sutra.yaml` and carry `brief.yaml`, `plan.yaml` and `README.md`.
+- Rūpaka board triggers are checked through the kernel API.
+
+## Upgrade steps from i15
+
+1. Upgrade the framework, Rachana, Elements, Lake, Banking, Rūpaka and your modules together.
+2. **Check your row rules.** People limited on Banking's trade, counterparty, netting-set, VaR, exposure or limit kinds now see every row of them. To keep a limit, give the table its rules in your own copy, in place of `rows: open`.
+3. **`public_finance`:** its kind `jurisdiction` is now `pf-jurisdiction` (the lake table keeps its name). Change role entries, saved links, workspaces and bookmarks that name the old kind.
+4. **Labels:** some fields shared between modules are now named the same everywhere, so headings change: "Country" and "Country Iso2" read "Country iso2", "Region" (retail sales) reads "Admin1 iso", "City Id" reads "City". Where two domains use a field for their own kinds, it now links within its own pack only.
+5. Module release `it_operations` and `retail_sales` 0.1.2 read their own packaged test data.
+6. Restart. The database gains two columns for notices by itself.
+
 # Drishti 2.9.11.i13: release notes
 
 Release date: 2026-12-29. Tag: `v2.9.11.i_13`.

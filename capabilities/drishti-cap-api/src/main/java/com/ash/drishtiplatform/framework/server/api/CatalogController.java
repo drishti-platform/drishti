@@ -206,21 +206,32 @@ public class CatalogController {
     }
 
     @GetMapping("/sutras")
-    public List<ApiDtos.SutraInfo> sutras() {
-        return sutras.all().stream().map(s -> new ApiDtos.SutraInfo(s.name(), s.version(), sutras.versions(s.name()), s.domain(),
-                s.match().kind(), s.match().where(), s.match().priority())).toList();
+    public List<ApiDtos.SutraInfo> sutras(@RequestAttribute(Principal.ATTRIBUTE) Principal who) {
+        return sutras.all().stream().filter(s -> com.ash.drishtiplatform.framework.server.rachana.SutraSeen.seen(sutras, entitlements, who, s)).map(s -> new ApiDtos.SutraInfo(s.name(), s.version(),
+                sutras.versions(s.name()), s.domain(), s.match().kind(), s.match().where(), s.match().priority())).toList();
     }
 
     @GetMapping("/sutras/{name}/{version}")
-    public Sutra sutra(@PathVariable String name, @PathVariable int version) {
-        return sutras.require(name, version);
+    public Sutra sutra(@PathVariable String name, @PathVariable int version, @RequestAttribute(Principal.ATTRIBUTE) Principal who) {
+        return sutras.get(name, version).filter(s -> com.ash.drishtiplatform.framework.server.rachana.SutraSeen.seen(sutras, entitlements, who, s))
+                .orElseThrow(() -> new com.ash.drishtiplatform.api.error.DrishtiException(com.ash.drishtiplatform.api.error.ErrorCode.SUTRA_NOT_FOUND, name + "@" + version));
     }
 
+    /** The load problems of the Sutra folders and the packs' about files, leaving out those of a pack whose module is not the caller's. */
     @GetMapping("/sutras/problems")
-    public Map<String, List<SutraProblem>> problems() {
+    public Map<String, List<SutraProblem>> problems(@RequestAttribute(Principal.ATTRIBUTE) Principal who) {
         Map<String, List<SutraProblem>> out = new java.util.LinkedHashMap<>();
-        sutras.problems().forEach((file, ps) -> out.put(sutras.relative(file), sutras.relative(ps)));      // SEC-11: no server paths
-        out.putAll(about.problems());                                  // packs' about files (DRS-2040 to 2044), named pack/file
+        sutras.problems().forEach((file, ps) -> {
+            if (sutras.packOf(java.nio.file.Path.of(file)).map(p -> entitlements.mayPack(who, p)).orElse(true)) {
+                out.put(sutras.relative(file), sutras.relative(ps));      // SEC-11: no server paths
+            }
+        });
+        about.problems().forEach((file, ps) -> {                       // packs' about files (DRS-2040 to 2044), named pack/file
+            int slash = file.indexOf('/');
+            if (slash <= 0 || entitlements.mayPack(who, file.substring(0, slash))) {
+                out.put(file, ps);
+            }
+        });
         return out;
     }
 }

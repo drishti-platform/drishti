@@ -112,6 +112,14 @@ public final class Entitlements {
         return r == null || r.moduleOfPack(pack).map(m -> r.moduleAllowed(subject(p), m)).orElse(true);
     }
 
+    /**
+     * The person is entitled to the module that brings the kind's pack (a kind of the core or of no module: always): what decides whether a
+     * name that carries the kind (a Sutra in the catalogue, its source) may be told to them at all.
+     */
+    public boolean mayKindModule(Principal p, String kind) {
+        return moduleAllows(p, kind);
+    }
+
     /** The person is entitled to the module that brings the kind's pack (a kind of the core or of no module: always). */
     private boolean moduleAllows(Principal p, String kind) {
         com.ash.drishtiplatform.framework.registry.AccessRegistry r = modules;

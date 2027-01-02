@@ -15,6 +15,15 @@
 -->
 # Changelog
 
+## 2.9.11.i17 (unreleased; tag `v2.9.11.i_17`)
+
+- **Studio, authoring and GenUI routes answer as the caller.** A signed-in person no longer learns the names of kinds, fragments, layouts,
+  designs or Sutras of a module they are not entitled to, nor reads the text of its fragments or Sutras: the Rachana schema and blocks, the
+  fragment library and UI kit, the Sutra catalogue, one Sutra and its source, the load problems and the Sutra proposals leave them out, and
+  one asked for by name answers as one that does not exist. The builder, the Designs, layouts, pivot promotion, the Studio preview and save,
+  and the GenUI check, boards and streamed panels compile with what the caller may use, so a function or panel kind of such a module is an
+  unknown one and a GenUI check message never names the module. A Sutra name of such a module cannot be proposed or saved over.
+
 ## 2.9.11.i16 (2027-01-02; tag `v2.9.11.i_16`)
 
 - **Module menu entries open.** An entry that opens the first or the newest record now picks it from the dates a record page reads

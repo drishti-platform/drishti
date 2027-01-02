@@ -354,6 +354,7 @@ class StudioEntitlementTest {
         var e = mock(com.ash.drishtiplatform.framework.server.security.Entitlements.class);
         when(e.mayAuthor(any())).thenReturn(true);
         when(e.mayLayout(any())).thenReturn(true);
+        when(e.mayKindModule(any(), anyString())).thenReturn(true);       // the Sutra's kind is everyone's: only its panels are of the module
         return e;
     }
 

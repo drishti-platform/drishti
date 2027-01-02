@@ -89,9 +89,23 @@ public class StudioController {
         this.entitlements = entitlements;
     }
 
+    private com.ash.drishtiplatform.framework.server.rachana.RachanaAsCaller asCaller;
+
+    /** What the caller may use of Rachana: unwired, a check answers closed ({@link com.ash.drishtiplatform.framework.server.rachana.RachanaAsCaller#of}). */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void asCaller(com.ash.drishtiplatform.framework.server.rachana.RachanaAsCaller r) {
+        this.asCaller = r;
+    }
+
+    /** The Sutra text checked as the caller may use Rachana: a function or panel kind of a module that is not theirs is unknown. */
+    private Sutra checked(String yaml, Principal who) {
+        return sutras.check(yaml, com.ash.drishtiplatform.framework.server.rachana.RachanaAsCaller.of(asCaller, who));
+    }
+
+    /** The text of a loaded Sutra; one the caller may not know of ({@link com.ash.drishtiplatform.framework.server.rachana.SutraSeen}) is read as one that does not exist. */
     @GetMapping(path = "/sutras/{name}/{version}/source", produces = "text/yaml")
-    public String source(@PathVariable String name, @PathVariable int version) {
-        return sutras.source(name, version)
+    public String source(@PathVariable String name, @PathVariable int version, @RequestAttribute(Principal.ATTRIBUTE) Principal principal) {
+        return sutras.get(name, version).filter(s -> com.ash.drishtiplatform.framework.server.rachana.SutraSeen.seen(sutras, entitlements, principal, s)).flatMap(s -> sutras.source(name, version))
                 .orElseThrow(() -> new DrishtiException(ErrorCode.SUTRA_NOT_FOUND, name + "@" + version));
     }
 
@@ -109,7 +123,7 @@ public class StudioController {
         if (!pasted && (req.id() == null || req.id().isBlank())) {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, "'id' is required: the entity to preview against (or a pasted 'document')");
         }
-        Sutra s = sutras.check(req.yaml());
+        Sutra s = checked(req.yaml(), principal);
         java.util.function.Predicate<String> mayOpen = k -> entitlements.mayOpen(principal, k);
         if (pasted) {
             // designing is open to every signed-in user: the kind of a pasted document is a label, not a permission
@@ -160,6 +174,10 @@ public class StudioController {
             var pr = governance.propose(yaml, note, principal);
             return org.springframework.http.ResponseEntity.accepted().body(Map.of("proposal", Map.of("id", pr.id(), "name", pr.name(),
                     "version", pr.version(), "status", pr.status())));
+        }
+        Sutra c = checked(yaml, principal);                            // what the author may use; the save then writes the file
+        if (!com.ash.drishtiplatform.framework.server.rachana.SutraSeen.seenName(sutras, entitlements, principal, c.name())) {
+            throw new DrishtiException(ErrorCode.BAD_REQUEST, c.name() + " is taken: choose another name");
         }
         Sutra s = sutras.save(yaml);
         return org.springframework.http.ResponseEntity.ok(new ApiDtos.SutraInfo(s.name(), s.version(), sutras.versions(s.name()), s.domain(),

@@ -95,6 +95,9 @@ public class SutraGovernance {
     public Proposal propose(String text, String note, Principal p, com.fasterxml.jackson.databind.JsonNode evidence) {
         requireAuthor(p);
         Sutra s = sutras.check(text, RachanaAsCaller.of(asCaller, p));   // what the author may use of Rachana: a hidden function is unknown, as anywhere
+        if (!com.ash.drishtiplatform.framework.server.rachana.SutraSeen.seenName(sutras, entitlements, p, s.name())) {
+            throw new DrishtiException(ErrorCode.BAD_REQUEST, s.name() + " is taken: choose another name");   // a module's Sutra that is not theirs
+        }
         String base = sutras.source(s.name(), s.version()).orElse("");
         if (base.equals(text)) {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, s.id() + " is already live exactly as proposed");
@@ -106,6 +109,7 @@ public class SutraGovernance {
 
     public Proposal approve(String id, String comment, Principal p) {
         requireApprover(p);
+        get(id, p);                                                    // one they may not know of is a proposal that does not exist
         Proposal done = store.decide(id, current -> {
             if (secondPerson(current) && same(current.author(), p.user())) {
                 throw new DrishtiException(ErrorCode.FOUR_EYES, "four eyes: " + p.user() + " proposed " + id + " and cannot approve it");
@@ -121,6 +125,7 @@ public class SutraGovernance {
 
     public Proposal reject(String id, String comment, Principal p) {
         requireApprover(p);
+        get(id, p);                                                    // one they may not know of is a proposal that does not exist
         if (comment == null || comment.isBlank()) {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, "say why the proposal is rejected");
         }
@@ -139,14 +144,24 @@ public class SutraGovernance {
         return told(done);
     }
 
+    /** The proposals {@code p} may read: none of a Sutra they may not know of ({@link com.ash.drishtiplatform.framework.server.rachana.SutraSeen}). */
     public List<Proposal> list(String status, String name, Principal p) {
         requireReader(p);
-        return store.list(status, name);
+        return store.list(status, name).stream().filter(x -> seen(p, x)).toList();
     }
 
+    /** One proposal; one of a Sutra {@code p} may not know of is read as a proposal that does not exist. */
     public Proposal get(String id, Principal p) {
         requireReader(p);
-        return store.require(id);
+        Proposal pr = store.require(id);
+        if (!seen(p, pr)) {
+            throw new DrishtiException(ErrorCode.PROPOSAL_NOT_FOUND, "no Sutra proposal '" + id + "'");
+        }
+        return pr;
+    }
+
+    private boolean seen(Principal p, Proposal pr) {
+        return com.ash.drishtiplatform.framework.server.rachana.SutraSeen.seenName(sutras, entitlements, p, pr.name());
     }
 
     /**

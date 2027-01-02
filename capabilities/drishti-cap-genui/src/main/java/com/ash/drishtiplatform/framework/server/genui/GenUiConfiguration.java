@@ -18,7 +18,6 @@ package com.ash.drishtiplatform.framework.server.genui;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.registry.AccessRegistry;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
-import com.ash.drishtiplatform.framework.server.security.PackAccess;
 import com.ash.drishtiplatform.framework.server.data.DataViewService;
 import com.ash.drishtiplatform.framework.server.tables.TablesService;
 import java.util.List;

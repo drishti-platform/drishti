@@ -99,7 +99,7 @@ public class LayoutController {
         List<JsonNode> layouts = new ArrayList<>();
         if (allowed) {
             for (String name : store.keys(p.user(), NS)) {
-                store.get(p.user(), NS, name).flatMap(stored -> current(stored)).ifPresent(layouts::add);
+                store.get(p.user(), NS, name).flatMap(stored -> current(stored, p)).ifPresent(layouts::add);
             }
         }
         out.put("layouts", layouts);
@@ -110,7 +110,7 @@ public class LayoutController {
     @GetMapping("/{sutra}/{kind}")
     public JsonNode get(@PathVariable String sutra, @PathVariable String kind, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
         require(p);
-        return stored(p, sutra, kind).flatMap(this::current)
+        return stored(p, sutra, kind).flatMap(stored -> current(stored, p))
                 .orElseThrow(() -> new DrishtiException(ErrorCode.ENTITY_NOT_FOUND, "no personal layout for " + sutra + " (" + kind + ")"));
     }
 
@@ -123,7 +123,7 @@ public class LayoutController {
     public JsonNode put(@PathVariable String sutra, @PathVariable String kind, @RequestBody JsonNode body,
             @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
         require(p);
-        Sutra s = sutraFor(sutra, kind);
+        Sutra s = sutraFor(sutra, kind, p);
         entitlements.requireOpenKind(p, kind);
         ObjectNode doc = LayoutOverlay.validate(body, s, kind);
         store.put(p.user(), NS, s.name(), doc);
@@ -150,7 +150,7 @@ public class LayoutController {
             @RequestParam(defaultValue = "false") boolean dropHidden, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
         requirePromote(p);
         JsonNode layout = get(sutra, kind, p);
-        Sutra s = sutraFor(sutra, kind);
+        Sutra s = sutraFor(sutra, kind, p);
         String base = sutras.source(s.name(), s.version())
                 .orElseThrow(() -> new DrishtiException(ErrorCode.SUTRA_NOT_FOUND, s.id()));
         SutraLayoutEditor.Edit edit;
@@ -201,15 +201,20 @@ public class LayoutController {
         return store.get(p.user(), NS, sutra).filter(d -> kind.equals(d.path("kind").asText()));
     }
 
-    /** The stored layout against the latest version of its Sutra, if that Sutra still lays out the stored kind. */
-    private Optional<JsonNode> current(JsonNode stored) {
+    /**
+     * The stored layout against the latest version of its Sutra, if that Sutra still lays out the stored kind and the caller may know of it
+     * ({@link com.ash.drishtiplatform.framework.server.rachana.SutraSeen}): one of a module that is no longer theirs is as a Sutra that is gone.
+     */
+    private Optional<JsonNode> current(JsonNode stored, Principal p) {
         return sutras.latest(stored.path("sutra").asText(""))
+                .filter(s -> com.ash.drishtiplatform.framework.server.rachana.SutraSeen.seen(sutras, entitlements, p, s))
                 .filter(s -> s.match().kind().equals(stored.path("kind").asText()))
                 .map(s -> LayoutOverlay.resolve(stored, s));
     }
 
-    private Sutra sutraFor(String name, String kind) {
-        Sutra s = sutras.latest(name).orElseThrow(() -> new DrishtiException(ErrorCode.SUTRA_NOT_FOUND, "no Sutra '" + name + "'"));
+    /** The latest version of the Sutra; one the caller may not know of is a Sutra that does not exist (its kind is never named). */
+    private Sutra sutraFor(String name, String kind, Principal p) {
+        Sutra s = sutras.latest(name).filter(x -> com.ash.drishtiplatform.framework.server.rachana.SutraSeen.seen(sutras, entitlements, p, x)).orElseThrow(() -> new DrishtiException(ErrorCode.SUTRA_NOT_FOUND, "no Sutra '" + name + "'"));
         if (!s.match().kind().equals(kind)) {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, s.name() + " lays out " + s.match().kind() + " entities, not " + kind);
         }

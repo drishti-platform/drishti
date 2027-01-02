@@ -194,9 +194,10 @@ class GenUiSandboxBridgeRulesTest {
         @Primary
         SandboxService rulesSandbox(SandboxSettings settings, FrameToken tokens, GenUiApps apps, GenUiActions actions, GenUiData tablesOffered,
                 TablesService tables, Entitlements entitlements, com.zaxxer.hikari.HikariDataSource identityDataSource, AccessLog accessLog,
-                GenUiAppCompiler compiler, BundleStore bundleStore) {
+                GenUiAppCompiler compiler, com.ash.drishtiplatform.framework.server.genui.GenUiVisibility visibility, BundleStore bundleStore) {
             Map<String, byte[]> files = elementsFiles();
-            return new SandboxService(settings, SandboxFiles.load(files::get, settings.harness()), tokens, new CodePanels(apps, compiler::declarations, compiler::stamp),
+            return new SandboxService(settings, SandboxFiles.load(files::get, settings.harness()), tokens, new CodePanels(apps, compiler::declarations, compiler::stamp,
+                    new CodePanels.Readers(visibility::rachana, (who, f, page) -> compiler.page(who, f, page) != null)),
                     bundleStore, new MountLedger(identityDataSource),
                     SandboxConfiguration.data(tablesOffered, tables, entitlements, new SandboxReads(16, 30_000L, 20_000, 100_000, System::currentTimeMillis)),
                     actions, apps, CodeCheck.NONE, user -> Optional.empty(), accessLog::record, System::currentTimeMillis);

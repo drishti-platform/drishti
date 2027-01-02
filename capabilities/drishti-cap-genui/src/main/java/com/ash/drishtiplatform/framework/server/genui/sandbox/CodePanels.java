@@ -37,7 +37,9 @@ import org.yaml.snakeyaml.Yaml;
  * <p>{@code version} in a body is the version's hash, or a prefix of it of 16 to 60 hexadecimal characters that names exactly one version the
  * caller may see (the contract's version pattern is at most 60 characters; a version hash has 64: addendum A2). A version is offered as
  * follows: an approved one to whom may open it; a draft to its author only; a proposal to its author and the approvers (to review it); a retired
- * one to nobody. A page whose {@code requires} the caller lacks is not offered.
+ * one to nobody. A page whose {@code requires} the caller lacks is not offered, nor a page that does not compile for the caller (a function, host
+ * kind, library or fragment it uses they may not use): they get the answer of a panel that does not exist. The stored declaration and its hash
+ * stay the compile's for everyone.
  */
 public final class CodePanels {
 
@@ -116,6 +118,26 @@ public final class CodePanels {
         Map<String, Map<String, Object>> of(Map<String, String> files, String pageFile);
     }
 
+    /** Whether a page compiles for one caller ({@code GenUiAppCompiler#page(Principal, Map, String)} not null). */
+    @FunctionalInterface
+    public interface Compiles {
+        boolean test(Principal who, Map<String, String> files, String pageFile);
+    }
+
+    /**
+     * How a page is judged for its reader.
+     *
+     * @param seen     what a caller's compile is made with ({@code GenUiVisibility#rachana}): the same instance for every caller refused the same
+     *                 names, so an answer is kept per instance
+     * @param compiles whether the page compiles for the caller
+     */
+    public record Readers(java.util.function.Function<Principal, Object> seen, Compiles compiles) {
+        public Readers {
+            java.util.Objects.requireNonNull(seen, "seen");
+            java.util.Objects.requireNonNull(compiles, "compiles");
+        }
+    }
+
     private static final int KEPT = 64;
 
     private final GenUiApps apps;
@@ -128,15 +150,42 @@ public final class CodePanels {
      */
     private final Map<String, Map<String, Map<String, Object>>> compiled = new LinkedHashMap<>(16, 0.75f, true);
 
-    public CodePanels(GenUiApps apps, Declarations declarations) {
-        this(apps, declarations, () -> "");
-    }
+    private final Readers readers;
+    /** The pages that compiled per caller's instance (held weakly: a replaced instance drops its answers), keyed as {@link #compiled}; a no is never kept. */
+    private final Map<Object, Set<String>> readable = new java.util.WeakHashMap<>();
 
-    /** @param stamp what the compile depends on besides the files ({@code GenUiAppCompiler#stamp}) */
-    public CodePanels(GenUiApps apps, Declarations declarations, java.util.function.Supplier<String> stamp) {
+    /**
+     * @param stamp   what the compile depends on besides the files ({@code GenUiAppCompiler#stamp})
+     * @param readers how a page is judged for its reader
+     */
+    public CodePanels(GenUiApps apps, Declarations declarations, java.util.function.Supplier<String> stamp, Readers readers) {
         this.apps = apps;
         this.declarations = declarations;
         this.stamp = stamp == null ? () -> "" : stamp;
+        this.readers = java.util.Objects.requireNonNull(readers, "readers");
+    }
+
+    /** Whether the page compiles for {@code who}, kept per (version, page, the caller's instance) under the compile's stamp. */
+    private boolean readable(Principal who, GenUiApps.Version v, Map<String, String> files, String pageFile) {
+        Object seen = readers.seen().apply(who);
+        String key = stamp.get() + "\u0000" + v.app() + "\u0000" + v.hash() + "\u0000" + pageFile;
+        synchronized (readable) {
+            Set<String> yes = readable.get(seen);
+            if (yes != null && yes.contains(key)) {
+                return true;
+            }
+        }
+        if (!readers.compiles().test(who, files, pageFile)) {
+            return false;
+        }
+        synchronized (readable) {
+            Set<String> yes = readable.computeIfAbsent(seen, k -> new java.util.LinkedHashSet<>());
+            yes.add(key);
+            while (yes.size() > KEPT) {
+                yes.remove(yes.iterator().next());
+            }
+        }
+        return true;
     }
 
     private Map<String, Map<String, Object>> compiled(GenUiApps.Version v, Map<String, String> files, String pageFile) {
@@ -183,6 +232,9 @@ public final class CodePanels {
             return Optional.empty();
         }
         Map<String, String> files = apps.files(v);
+        if (!readable(who, v, files, p.file())) {
+            return Optional.empty();                                           // a page that does not compile for the caller is not theirs (mount and frame alike)
+        }
         Map<?, ?> sutra = map(load(files.get(p.file())));
         if (sutra == null) {
             return Optional.empty();

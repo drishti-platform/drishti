@@ -103,10 +103,6 @@ class GenUiEntitlementTest {
         return "rachana: 1.9\nsutra: probe\nversion: 1\nlibraries: [core@1]\ntitle: { id: \"" + title + "\" }\ndata:\n  p: { table: pos_t }\npanels:\n" + panels;
     }
 
-    private static String figure(String value) {
-        return "  - { use: core/key-figure@1, with: { value: \"" + value + "\" } }\n";
-    }
-
     /** The answer without what differs by the text alone (the hash); verify() counts no attempt, so the rest is comparable. */
     private static Map<String, Object> comparable(Map<String, Object> r) {
         Map<String, Object> out = new LinkedHashMap<>(r);
@@ -121,7 +117,7 @@ class GenUiEntitlementTest {
 
     @Test
     void aFunctionOfAModuleTheCallerIsNotEntitledToIsUnknownAndNamesNothingOfTheModule() {
-        String text = board("'x'", figure(FUNCTION + "(1)"));      // one argument: the real function would say it wants two
+        String text = board("'x'", metric(FUNCTION + "(1)"));      // one argument: the real function would say it wants two
         Map<String, Object> absent = comparable(check().verify(OUTSIDER, text));
         Runnable stop = startFunction();
         try {
@@ -138,7 +134,7 @@ class GenUiEntitlementTest {
 
     @Test
     void aFunctionTheCallerMayUseCompilesForThem() {
-        String text = board("'x'", figure(FUNCTION + "(1, 2)"));
+        String text = board("'x'", metric(FUNCTION + "(1, 2)"));
         Runnable stop = startFunction();
         try {
             assertThat(messages(check().verify(INSIDER, text))).doesNotContain(FUNCTION);
@@ -233,6 +229,21 @@ class GenUiEntitlementTest {
     }
 
     @Test
+    void theFragmentsOwnWordsWrittenInACommentDoNotLetItsProblemsThrough() throws Exception {
+        openPack();
+        assertThat(DrishtiRachana.blocks().load(List.of(dir.resolve("openpack-folder/sutras")))).isEmpty();
+        String text = "# value: \"" + FUNCTION + "(1, 2)\" '" + FUNCTION + "'\n"
+                + board("'x'", "  - { use: openpack/opencard@1, with: { value: \"1\" } }\n") + "# '" + FUNCTION + "'\n";
+        Runnable stop = startFunction();
+        try {
+            Map<String, Object> outsider = comparable(check().verify(OUTSIDER, text));
+            assertThat(messages(outsider)).contains("fragment 'openpack/opencard@1' cannot be used here").doesNotContain("unknown function");
+        } finally {
+            stop.run();
+        }
+    }
+
+    @Test
     void aVisibleFragmentThatUsesAHiddenFragmentNamesItNowhere() throws Exception {
         nestPack();
         pack();
@@ -286,6 +297,43 @@ class GenUiEntitlementTest {
                     .doesNotContain("unknown function");
         } finally {
             kind.run();
+            fn.run();
+        }
+    }
+
+    @Test
+    void aCallersTestsAreAskedOutsideTheInstanceLockAndAChangeMeanwhileIsReadAgain() throws Exception {
+        Runnable fn = startFunction();
+        java.util.concurrent.atomic.AtomicBoolean first = new java.util.concurrent.atomic.AtomicBoolean(true);
+        java.util.concurrent.atomic.AtomicReference<Runnable> other = new java.util.concurrent.atomic.AtomicReference<>();
+        java.util.concurrent.atomic.AtomicBoolean done = new java.util.concurrent.atomic.AtomicBoolean();
+        try {
+            // a test that waits on another thread which changes the instance (the access registry's own locks, in a server): under the lock, a deadlock
+            java.util.function.Predicate<String> module = m -> {
+                if (first.getAndSet(false)) {
+                    Thread t = new Thread(() -> {
+                        other.set(DrishtiRachana.addHostKinds("othermod", List.of(Map.of("kind", "othermod.panel", "label", "Other", "alt", "Other",
+                                "options", Map.of("report", Map.of("type", "text"))))));
+                        done.set(true);
+                    });
+                    t.start();
+                    try {
+                        t.join(10_000);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                }
+                return !m.equals(MODULE);
+            };
+            var r = DrishtiRachana.seenBy(new DrishtiRachana.Seen(module, l -> true, p -> true));
+            assertThat(done).as("the other thread changed the instance while the test was asked").isTrue();
+            assertThat(r.parser()).isNotNull();
+            assertThat(DrishtiRachana.seenBy(new DrishtiRachana.Seen(m -> !m.equals(MODULE), l -> true, p -> true))).as("read again after the change: kept")
+                    .isSameAs(r);
+        } finally {
+            if (other.get() != null) {
+                other.get().run();
+            }
             fn.run();
         }
     }

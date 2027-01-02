@@ -91,7 +91,8 @@ public class SandboxConfiguration {
     SandboxService sandboxService(SandboxSettings settings, FrameToken tokens, GenUiApps apps, GenUiActions actions, GenUiData tablesOffered, TablesService tables,
             Entitlements entitlements, com.zaxxer.hikari.HikariDataSource identityDataSource, com.ash.drishtiplatform.framework.identity.AccessLog accessLog,
             SecurityProperties security, ObjectProvider<com.ash.drishtiplatform.framework.identity.UserService> users, ObjectProvider<CodeCheck> check,
-            com.ash.drishtiplatform.framework.server.genui.GenUiAppCompiler compiler, BundleStore bundleStore,
+            com.ash.drishtiplatform.framework.server.genui.GenUiAppCompiler compiler, com.ash.drishtiplatform.framework.server.genui.GenUiVisibility visibility,
+            BundleStore bundleStore,
             @Value("${drishti.genui.code.bridge.max-rows:20000}") long maxRows,
             @Value("${drishti.genui.code.bridge.max-staged-rows:100000}") long maxStagedRows,
             ObjectProvider<com.ash.drishtiplatform.framework.server.genui.GenUiReads> reads) {
@@ -103,7 +104,8 @@ public class SandboxConfiguration {
             return u == null ? Optional.empty() : u.find(user).filter(com.ash.drishtiplatform.framework.identity.User::enabled)
                     .map(x -> new Principal(x.username(), List.copyOf(x.roles())));
         };
-        SandboxService s = new SandboxService(settings, SandboxFiles.fromClassPath(settings.harness()), tokens, new CodePanels(apps, compiler::declarations, compiler::stamp),
+        SandboxService s = new SandboxService(settings, SandboxFiles.fromClassPath(settings.harness()), tokens, new CodePanels(apps, compiler::declarations, compiler::stamp,
+                        new CodePanels.Readers(visibility::rachana, (who, files, page) -> compiler.page(who, files, page) != null)),
                 bundleStore, new MountLedger(identityDataSource),
                 data(tablesOffered, tables, entitlements, new SandboxReads(16, 30_000L, maxRows, maxStagedRows, System::currentTimeMillis), table -> {
                     var r = reads.getIfAvailable();

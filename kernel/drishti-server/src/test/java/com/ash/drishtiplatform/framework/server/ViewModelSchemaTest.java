@@ -193,7 +193,7 @@ class ViewModelSchemaTest {
         var compiler = new com.ash.drishtiplatform.framework.server.genui.GenUiAppCompiler(() -> com.ash.drishtiplatform.framework.rachana.DrishtiRachana.current().grammar(),
                 com.ash.drishtiplatform.framework.rachana.DrishtiRachana::compiler, null, () -> contracts);
         assertThat(compiler.check(new com.ash.drishtiplatform.api.kernel.security.Principal("ana", List.of("author")), files)).as("the application " + folder.getFileName()).isEmpty();
-        Sutra s = compiler.page(files, page);
+        Sutra s = compiler.page(new com.ash.drishtiplatform.api.kernel.security.Principal("schema", java.util.List.of()), files, page);
         assertThat(s).as(page + " compiles as a page of its application").isNotNull();
         return pipeline.preview(Optional.of(s), new EntityDocument(EntityRef.of("notice", "NTC-1"),
                 codec.read(Files.readString(Path.of(TestRoots.repo(), "kernel", "drishti-server", "src", "test", "resources", "viewmodel", "level-1-4-panels.json"))),

@@ -325,17 +325,21 @@ public final class GenUiCheck {
          * Whether {@code p} is placed in the caller's own YAML: when the Sutra uses no fragment, always; otherwise its place must be where a
          * node of {@link #root} starts or within one of its scalars, with the line, column and offset of that place in {@link #text}. A fragment's body expanded into the Sutra
          * is checked under the Sutra's file name but keeps the fragment's own places, so it is not the caller's (and is said as the
-         * fragment's, whatever its words). A problem with no place is the document's own.
+         * fragment's, whatever its words). With a fragment in use, a problem with no place, or one placed on a {@code use:} (its mapping, its key
+         * or its value), is the fragment's: fail closed, since a fragment's own problem may be placed there.
          */
         boolean theirs(SutraProblem p) {
             return uses.isEmpty() || placedIn(text, root, p);
         }
 
-        /** Whether {@code p}'s place is at a node of {@code root} in {@code text} (see {@link #atNode}): its line, column and offset all agree. */
+        /**
+         * Whether {@code p}'s place is at a node of {@code root} in {@code text} (see {@link #atNode}): its line, column and offset all agree,
+         * and it is not on a {@code use:}. Asked only when the Sutra uses a fragment: a problem with no place is then not the caller's.
+         */
         static boolean placedIn(String text, Node root, SutraProblem p) {
             var r = p.range();
             if (r == null) {
-                return true;
+                return false;
             }
             int offset = r.offset();
             if (offset < 0 || offset > text.length()) {
@@ -352,7 +356,33 @@ public final class GenUiCheck {
                 return false;
             }
             int cp = text.codePointCount(0, offset);
-            return atNode(root, cp);
+            return !onUse(root, cp) && atNode(root, cp);
+        }
+
+        /** Whether the code point index {@code cp} is where a mapping with a {@code use:} starts, or within that key or its value. */
+        private static boolean onUse(Node n, int cp) {
+            if (n instanceof org.yaml.snakeyaml.nodes.MappingNode m) {
+                for (org.yaml.snakeyaml.nodes.NodeTuple t : m.getValue()) {
+                    if (t.getKeyNode() instanceof org.yaml.snakeyaml.nodes.ScalarNode k && "use".equals(k.getValue())
+                            && (m.getStartMark() != null && m.getStartMark().getIndex() == cp || within(k, cp) || within(t.getValueNode(), cp))) {
+                        return true;
+                    }
+                    if (onUse(t.getValueNode(), cp)) {
+                        return true;
+                    }
+                }
+            } else if (n instanceof org.yaml.snakeyaml.nodes.SequenceNode q) {
+                for (Node c : q.getValue()) {
+                    if (onUse(c, cp)) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        private static boolean within(Node n, int cp) {
+            return n != null && n.getStartMark() != null && n.getEndMark() != null && n.getStartMark().getIndex() <= cp && cp <= n.getEndMark().getIndex();
         }
 
         /** Whether the code point index {@code cp} is where a node of {@code n} starts, or lies within a scalar (a key or a value). */

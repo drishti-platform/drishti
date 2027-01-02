@@ -76,7 +76,9 @@ class GenUiCheckCasesTest {
             List<String> got = new ArrayList<>();
             for (Object p : (List<?>) result.get("problems")) {
                 Map<?, ?> m = (Map<?, ?>) p;
-                if ("error".equals(m.get("severity")) && String.valueOf(m.get("code")).startsWith("RGK-")) {   // the source checks only: the compiler's own problems (RCH-) belong to the language level the case is written at
+                // the source checks only: the compiler's own problems (RCH-) belong to the language level the case is written at, and so does
+                // RGK-122, which stands for compiler problems of a fragment (a case at 1.6 using a 1.9 kit fragment gets one)
+                if ("error".equals(m.get("severity")) && String.valueOf(m.get("code")).startsWith("RGK-") && !"RGK-122".equals(m.get("code"))) {
                     got.add(m.get("code") + " " + m.get("path"));
                 }
             }

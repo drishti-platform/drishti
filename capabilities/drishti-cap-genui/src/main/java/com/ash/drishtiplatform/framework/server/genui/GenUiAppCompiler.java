@@ -155,7 +155,7 @@ public final class GenUiAppCompiler implements GenUiAppCheck.Language {
             for (SutraProblem p : ps) {
                 if (SutraProblem.ERROR.equals(p.severity())) {
                     String at = p.location() == null ? null : p.location().file();
-                    boolean theirs = at == null || at.equals(f.appFile()) || f.back().containsKey(at) && placedInPage(f, at, p);
+                    boolean theirs = at == null ? !anyFragments(f) : at.equals(f.appFile()) || f.back().containsKey(at) && placedInPage(f, at, p);
                     if (!theirs) {
                         // a fragment's own text (a file not in the folder, or words the folder does not hold): one line, none of its words
                         GenUiAppFolder.Problem one = new GenUiAppFolder.Problem("RGK-122", "a fragment this application uses cannot be used here", f.appFile(), "");
@@ -230,6 +230,20 @@ public final class GenUiAppCompiler implements GenUiAppCheck.Language {
      * Whether a problem of page {@code at} is placed in that page's own YAML ({@link GenUiCheck.Inside#placedIn}): always when the page uses no
      * fragment; otherwise a fragment's body expanded into it keeps the fragment's places and is said as the fragment's.
      */
+    /** Whether a page of the folder uses a fragment (or does not read): then a problem with no file is not the folder's (fail closed). */
+    private static boolean anyFragments(Folder f) {
+        for (String text : f.pages().values()) {
+            try {
+                if (GenUiCheck.Inside.usesFragments(GenUiYaml.compose(text))) {
+                    return true;
+                }
+            } catch (RuntimeException e) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private static boolean placedInPage(Folder f, String at, SutraProblem p) {
         String text = f.pages().get(at);
         if (text == null) {

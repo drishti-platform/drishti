@@ -275,6 +275,14 @@ class LookupSourcePluginTest {
     }
 
     @Test
+    void healthAndTheDoctorAfterTheStopDoNotGiveThePackItsHostsBack() {
+        plugin.close();
+        assertThat(plugin.health().state()).isEqualTo(Health.State.DOWN);
+        plugin.checks();
+        assertThat(host.web.hosts("news-and-markets")).isEmpty();
+    }
+
+    @Test
     void rowsAreKeptUnderTheBusinessTodayNotTheUtcDate() throws IOException {
         clock.now = Instant.parse("2027-01-02T01:00:00Z");      // Friday evening in New York: Saturday in UTC
         host.today = LocalDate.parse("2027-01-01");

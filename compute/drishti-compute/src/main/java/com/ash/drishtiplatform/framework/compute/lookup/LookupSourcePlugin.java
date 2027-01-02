@@ -108,6 +108,7 @@ public final class LookupSourcePlugin implements SourcePlugin, NotHeldNote {
     private volatile LookupCache cache;
     private volatile SourceContext context;
     private volatile ScheduledFuture<?> flusher;
+    private volatile boolean closed;
     private final Map<String, CompletableFuture<Outcome>> inFlight = new ConcurrentHashMap<>();
     private final Map<String, ArrayDeque<Instant>> perUser = new ConcurrentHashMap<>();
     private final ExecutorService fetches = Executors.newThreadPerTaskExecutor(Thread.ofVirtual().name("lookup-", 0).factory());
@@ -223,6 +224,7 @@ public final class LookupSourcePlugin implements SourcePlugin, NotHeldNote {
         sources = List.copyOf(srcs);
         sourceAddresses = Map.copyOf(addresses);
         context = ctx;
+        closed = false;
         web();
         hub.register(this);
         long every = Math.max(1, flushEvery.toMillis());
@@ -610,8 +612,8 @@ public final class LookupSourcePlugin implements SourcePlugin, NotHeldNote {
     @Override
     public Health health() {
         Instant now = clock.instant();
-        if (cache == null) {
-            return Health.down(now, "not started");
+        if (cache == null || closed) {
+            return Health.down(now, closed ? "stopped" : "not started");
         }
         LookupHost host = hub.host();
         List<String> down = new ArrayList<>();
@@ -705,9 +707,12 @@ public final class LookupSourcePlugin implements SourcePlugin, NotHeldNote {
             f.cancel(false);
         }
         flushQuietly();
-        WebGet web = hub.host().web();
-        if (web != null && pack != null) {
-            web.withdraw(pack);
+        synchronized (this) {                                       // no health or doctor check registers the pack again after this
+            closed = true;
+            WebGet web = hub.host().web();
+            if (web != null && pack != null) {
+                web.withdraw(pack);
+            }
         }
         hub.unregister(this);
         fetches.shutdownNow();
@@ -720,9 +725,9 @@ public final class LookupSourcePlugin implements SourcePlugin, NotHeldNote {
     }
 
     /** The server's web broker with this connector's sources named to it (naming them again changes nothing); null when there is none. */
-    private WebGet web() {
+    private synchronized WebGet web() {
         WebGet web = hub.host().web();
-        if (web != null && pack != null) {
+        if (web != null && pack != null && !closed) {
             web.register(pack, sources);
         }
         return web;

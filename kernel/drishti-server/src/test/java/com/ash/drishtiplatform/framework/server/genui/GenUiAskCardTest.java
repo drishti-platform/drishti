@@ -55,7 +55,7 @@ class GenUiAskCardTest {
     private static final GenUiCatalogue CATALOGUE = new GenUiCatalogue(GenUiSource.live(p -> null));
 
     private static GenUiCheck checker(List<GenUiData.Table> tables) {
-        return GenUiAskCard.checker(tables, CATALOGUE, com.ash.drishtiplatform.framework.rachana.LiveCompiler.of(com.ash.drishtiplatform.framework.rachana.DrishtiRachana.compiler()));
+        return GenUiAskCard.checker(tables, CATALOGUE);
     }
 
     private static String card() {

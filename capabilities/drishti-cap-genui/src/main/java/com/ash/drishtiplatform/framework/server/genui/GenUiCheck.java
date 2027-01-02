@@ -17,7 +17,6 @@ package com.ash.drishtiplatform.framework.server.genui;
 
 import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.rachana.DrishtiRachana;
-import com.ash.drishtiplatform.framework.rachana.LiveCompiler;
 import com.ash.drishtiplatform.rachana.Rachana;
 import com.ash.drishtiplatform.rachana.SutraException;
 import com.ash.drishtiplatform.rachana.SutraExpressions;
@@ -34,7 +33,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
-import java.util.function.Supplier;
 import org.yaml.snakeyaml.error.YAMLException;
 import org.yaml.snakeyaml.nodes.Node;
 
@@ -42,7 +40,7 @@ import org.yaml.snakeyaml.nodes.Node;
  * {@code check_sutra}: a posted Sutra compiled AS THE CALLER (design 3.3, 3.4). The compiler runs over exactly the tables and fragments the
  * caller may use ({@link GenUiData}, {@link GenUiVisibility}); one they may not see is "not offered" or "not in the catalogue", with only
  * the caller's own names in {@code expected}, so a check cannot map what exists. A module the caller is not entitled to is not installed for
- * their check ({@link DrishtiRachana#without}): its functions and panel kinds are unknown words, the same answer as for a module that is not
+ * their check ({@link GenUiVisibility#rachana}): its functions and panel kinds are unknown words, the same answer as for a module that is not
  * there. A fragment the caller may not see stops the check at the rules, so the compiler never tells its shape. The kit's rules ({@link GenUiRules}) come first, then the
  * Rachana parser and expression check, then the plan of each table the Sutra reads against the caller's columns (a filter on a masked column
  * is refused). Nothing here reads a row. Attempts are counted per caller and Sutra name (a caller's count is never another's) and stop at
@@ -58,8 +56,6 @@ public final class GenUiCheck {
     private final GenUiData data;
     private final GenUiCatalogue catalogue;
     private final GenUiVisibility visibility;
-    private final LiveCompiler compiler;
-    private final Supplier<SutraExpressions> expressions;
     private final int maxAttempts;
     /** Per node, per caller: a bounded map of Sutra name to count (the oldest name goes first); one caller's names never evict another's counts until 5000 callers are tracked. */
     private final Lru<String, Lru<String, Integer>> attempts = new Lru<>(TRACKED_USERS);
@@ -118,12 +114,10 @@ public final class GenUiCheck {
         }
     }
 
-    public GenUiCheck(GenUiData data, GenUiCatalogue catalogue, GenUiVisibility visibility, LiveCompiler compiler, int maxAttempts) {
+    public GenUiCheck(GenUiData data, GenUiCatalogue catalogue, GenUiVisibility visibility, int maxAttempts) {
         this.data = data;
         this.catalogue = catalogue;
         this.visibility = visibility;
-        this.compiler = compiler;
-        this.expressions = compiler.follow(SutraExpressions::new);
         this.maxAttempts = Math.max(1, maxAttempts);
     }
 
@@ -222,27 +216,26 @@ public final class GenUiCheck {
         if (problems.has("RGK-121")) {
             return;                                        // a fragment the caller may not see is never read by the compiler: the answer is the one for a fragment that does not exist
         }
-        // the modules the caller is not entitled to are not installed for this check: their functions and panel kinds are unknown words
-        java.util.Set<String> hidden = new java.util.TreeSet<>();
-        for (String m : DrishtiRachana.startedModules()) {
-            if (!visibility.usesModule(who, m)) {
-                hidden.add(m);
-            }
-        }
-        Rachana rachana = DrishtiRachana.without(hidden);
-        ElCompiler el = hidden.isEmpty() ? compiler.get() : rachana.compiler();
-        SutraExpressions exprs = hidden.isEmpty() ? expressions.get() : new SutraExpressions(el);
+        // the instance as the caller may use it: what they may not use is not installed for this check (unknown words, no expansion)
+        Rachana rachana = visibility.rachana(who);
+        ElCompiler el = rachana.compiler();
+        SutraExpressions exprs = new SutraExpressions(el);
         Sutra sutra;
         try {
             sutra = rachana.parser().parse(asScreen(text, root), SutraParser.STUDIO, "genui");
         } catch (SutraException e) {
-            e.problems().forEach(p -> place(problems, p));
+            Inside inside = new Inside(root, text, plan.fragments());
+            e.problems().forEach(p -> place(problems, p, inside, false));
             return;
         } catch (RuntimeException e) {
             problems.error("RCH-2001", "the text could not be read as a Sutra: " + plain(e.getMessage()), "", null);
             return;
         }
-        exprs.check(sutra).forEach(p -> place(problems, p));
+        Inside inside = new Inside(root, text, plan.fragments());
+        exprs.check(sutra).forEach(p -> place(problems, p, inside, true));
+        if (inside.said()) {
+            return;                                        // a fragment that cannot be used here: no plan of what it expands to
+        }
         Map<String, TableSchema> schemas = new LinkedHashMap<>();
         for (GenUiData.Table t : mine) {
             List<TableSchema.Column> cols = new ArrayList<>();
@@ -262,8 +255,9 @@ public final class GenUiCheck {
                 if (code.equals("RCH-2070")) {
                     continue;                              // the rules said it: RGK-111, with the caller's names
                 }
+                String message = String.valueOf(p.get("message"));   // planned only when every expression compiled for the caller
                 List<String> expected = p.get("expected") instanceof List<?> l ? l.stream().map(String::valueOf).toList() : null;
-                problems.error(code.equals("RCH-2071") ? "RGK-112" : code, plain(String.valueOf(p.get("message"))), "", expected);
+                problems.error(code.equals("RCH-2071") ? "RGK-112" : code, plain(message), "", expected);
             }
         } catch (RuntimeException e) {
             problems.error("RCH-2001", "the tables could not be planned: " + plain(e.getMessage()), "", null);
@@ -291,6 +285,111 @@ public final class GenUiCheck {
         }
         String m = OFF_WORDS.matcher(message).replaceAll("unknown function '$1'");
         return KNOWN_TAIL.matcher(m).replaceAll("").stripTrailing();
+    }
+
+    /**
+     * The problems the compiler found inside a fragment's own text (not the caller's): said as one line per fragment, "fragment '<ref>' cannot
+     * be used here", at the caller's {@code use:}, with none of the fragment's inner words. The caller did not write that text, and it may name
+     * what they may not see (a function of a module they are not entitled to, a fragment of a pack they may not see): whatever the cause, the
+     * answer is the same.
+     */
+    static final class Inside {
+        private static final java.util.regex.Pattern QUOTED = java.util.regex.Pattern.compile("'([^']+)'");
+        private final Node root;
+        private final String text;
+        private final List<String> uses;
+        private final java.util.Set<String> said = new java.util.LinkedHashSet<>();
+
+        Inside(Node root, String text, java.util.Collection<String> uses) {
+            this.root = root;
+            this.text = text;
+            this.uses = List.copyOf(uses);
+        }
+
+        /** Whether {@code p} lies in a fragment's text: a file that is not the Sutra's own. */
+        static boolean inFragmentFile(SutraProblem p) {
+            String file = p.location() == null ? null : p.location().file();
+            return file != null && !file.isEmpty() && !file.equals(SutraParser.STUDIO);
+        }
+
+        /**
+         * Whether an expression problem (or a plan's) quotes words the caller did not write: a fragment's body expanded into the Sutra is
+         * checked as the Sutra's own text, so the words it quotes tell whose they are. A caller's own expression passed through a parameter
+         * unchanged is theirs and is said as it is.
+         */
+        boolean quotesOthers(String message) {
+            return quotesOthers(message, text);
+        }
+
+        /** Whether the first words {@code message} quotes are not in {@code written} (what the caller sent). */
+        static boolean quotesOthers(String message, String written) {
+            java.util.regex.Matcher m = QUOTED.matcher(message == null ? "" : message);
+            return m.find() && !written.contains(m.group(1));
+        }
+
+        boolean said() {
+            return !said.isEmpty();
+        }
+
+        void say(GenUiProblems out, SutraProblem p) {
+            String ref = refOf(p == null || p.location() == null ? "" : p.location().file());
+            if (!said.add(ref == null ? "" : ref)) {
+                return;
+            }
+            int[] at = ref == null ? new int[] {1, 1} : useAt(root, ref);
+            out.placed("RGK-122", "error", ref == null ? "a fragment this Sutra uses cannot be used here" : "fragment '" + ref + "' cannot be used here",
+                    at[0], at[1], 0, 0);
+        }
+
+        /** The caller's use whose fragment file is {@code file} ({@code <name>.v<major>.}...), else the only one the Sutra uses, else null. */
+        private String refOf(String file) {
+            String base = file.substring(Math.max(file.lastIndexOf('/'), file.lastIndexOf('\\')) + 1);
+            for (String ref : uses) {
+                int at = ref.lastIndexOf('@');
+                String name = ref.substring(ref.lastIndexOf('/') + 1, at < 0 ? ref.length() : at);
+                String major = at < 0 ? "" : ref.substring(at + 1);
+                if (base.startsWith(name + ".v" + major + ".") || base.startsWith(name + "@" + major + ".")) {
+                    return ref;
+                }
+            }
+            return uses.size() == 1 ? uses.get(0) : null;
+        }
+
+        /** The line and column of the first {@code use: ref} of the Sutra, else 1:1. */
+        private static int[] useAt(Node n, String ref) {
+            int[] found = find(n, ref);
+            return found == null ? new int[] {1, 1} : found;
+        }
+
+        private static int[] find(Node n, String ref) {
+            if (n instanceof org.yaml.snakeyaml.nodes.MappingNode m) {
+                if (GenUiRules.get(m, "use") instanceof org.yaml.snakeyaml.nodes.ScalarNode u && ref.equals(u.getValue())) {
+                    return new int[] {u.getStartMark().getLine() + 1, u.getStartMark().getColumn() + 1};
+                }
+                for (org.yaml.snakeyaml.nodes.NodeTuple t : m.getValue()) {
+                    int[] found = find(t.getValueNode(), ref);
+                    if (found != null) {
+                        return found;
+                    }
+                }
+            } else if (n instanceof org.yaml.snakeyaml.nodes.SequenceNode q) {
+                for (Node c : q.getValue()) {
+                    int[] found = find(c, ref);
+                    if (found != null) {
+                        return found;
+                    }
+                }
+            }
+            return null;
+        }
+    }
+
+    private static void place(GenUiProblems out, SutraProblem p, Inside inside, boolean expression) {
+        if (Inside.inFragmentFile(p) || expression && inside.quotesOthers(p.message())) {
+            inside.say(out, p);
+            return;
+        }
+        place(out, p);
     }
 
     private static void place(GenUiProblems out, SutraProblem p) {

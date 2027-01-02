@@ -33,8 +33,7 @@ class GenUiLinkRulesTest {
     private static final Principal WHO = new Principal("g1", List.of());
 
     private static GenUiCheck check() {
-        return new GenUiCheck(who -> List.of(), new GenUiCatalogue(GenUiSource.live(p -> null)), new GenUiVisibility(GenUiCheckCasesTest.ALL),
-                com.ash.drishtiplatform.framework.rachana.LiveCompiler.of(com.ash.drishtiplatform.framework.rachana.DrishtiRachana.compiler()), 50);
+        return new GenUiCheck(who -> List.of(), new GenUiCatalogue(GenUiSource.live(p -> null)), new GenUiVisibility(GenUiCheckCasesTest.ALL), 50);
     }
 
     private static List<String> rgk(String panels, String extra) {

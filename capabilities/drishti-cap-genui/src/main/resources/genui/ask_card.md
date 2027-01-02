@@ -171,6 +171,7 @@ After a failed check, change **only** the lines each problem's `path` names, usi
 | `RGK-113` | `$.name` that `data:` does not declare | add `name: { table: name }` to `data:`, or use a declared name |
 | `RGK-114` | an aggregate over a non-additive figure | remove the `sum`/`avg`/`group`/`agg:`; show the rows as supplied, or decline with the non-additive sentence |
 | `RGK-121` | a fragment that is not in the catalogue | take the `use` of a `search_fragments` result, unchanged |
+| `RGK-122` | a fragment that cannot be used here | use another fragment from `search_fragments`; the problem is in the fragment, not in your lines |
 | `RCH-2048` | a fragment whose library is missing from `libraries:` | add `<library>@<major>` |
 | `RCH-2008` | a level mix | set `rachana: 1.9` |
 | `RCH-2114` | a parameter or mapped column the fragment does not have | delete it, or rename it to one in `expected` |

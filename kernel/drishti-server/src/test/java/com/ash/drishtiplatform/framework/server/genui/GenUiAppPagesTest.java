@@ -122,8 +122,8 @@ class GenUiAppPagesTest {
     @SuppressWarnings("unchecked")
     GenUiAppPagesController controller(GenUiApps apps) {
         GenUiAppCompiler compiler = mock(GenUiAppCompiler.class);
-        when(compiler.page(any(), anyString())).thenAnswer(i -> {
-            compiledPages.add(i.getArgument(1));
+        when(compiler.page(any(), any(), anyString())).thenAnswer(i -> {
+            compiledPages.add(i.getArgument(2));
             return compiles ? mock(Sutra.class) : null;
         });
         when(compiler.declarations(any(), anyString())).thenAnswer(i -> compiles

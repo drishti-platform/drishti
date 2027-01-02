@@ -101,7 +101,7 @@ public class GenUiAppPagesController {
             audit.app(who, "genui.app.view", app, "version=" + o.version() + " page=" + page + " verdict=RGK-214", false);
             throw new GenUiException(422, "RGK-214", layers.get(0).message() + " (" + layers.get(0).file() + ")");
         }
-        Sutra sutra = compiler.page(o.files(), p.file());
+        Sutra sutra = compiler.page(who, o.files(), p.file());                // as the reader may use it: a module they may not use does not compile for them
         if (sutra == null) {
             audit.app(who, "genui.app.view", app, "version=" + o.version() + " page=" + page + " verdict=RGK-172", false);
             throw new GenUiException(422, "RGK-172", "the page does not compile as a page of its application on this server");
@@ -121,7 +121,10 @@ public class GenUiAppPagesController {
         return model;
     }
 
-    /** Each code panel of a version, its script and the installed check's report; the author and the approvers only. */
+    /**
+     * Each code panel of a version, its script and the installed check's report; the author and the approvers only (anyone else: 404), so the
+     * stored forms compile with the instance now and its answer names no compile problem (only RGK-172 or the code check's own report).
+     */
     @GetMapping("/{app}/versions/{version}/code")
     public Map<String, Object> code(@PathVariable String app, @PathVariable String version, @RequestAttribute(Principal.ATTRIBUTE) Principal who) {
         GenUiApps.Version v = apps.get(who, app, version).orElseThrow(() -> GenUiException.notFound("version"));

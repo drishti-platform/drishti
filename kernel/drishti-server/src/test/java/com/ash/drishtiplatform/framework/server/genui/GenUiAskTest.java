@@ -233,7 +233,7 @@ class GenUiAskTest {
         AiRuntime ai = runtime(dir, env::get, "bank/ask", policy, modelAudit::add);
         GenUiCatalogue catalogue = new GenUiCatalogue(GenUiSource.live(pk -> null));
         GenUiVisibility visibility = new GenUiVisibility(ALL);
-        GenUiCheck check = new GenUiCheck(DATA, catalogue, visibility, com.ash.drishtiplatform.framework.rachana.LiveCompiler.of(com.ash.drishtiplatform.framework.rachana.DrishtiRachana.compiler()), 3);
+        GenUiCheck check = new GenUiCheck(DATA, catalogue, visibility, 3);
         java.util.function.Consumer<AccessLog.Event> sink = e -> {
             if (auditFails && "genui.publish".equals(e.action())) {
                 throw new IllegalStateException("the log is down");
@@ -247,7 +247,7 @@ class GenUiAskTest {
 
     private GenUiAskCard card() {
         GenUiCatalogue catalogue = new GenUiCatalogue(GenUiSource.live(pk -> null));
-        return GenUiAskCard.load("", GenUiAskCard.checker(GenUiAskCard.tables(), catalogue, com.ash.drishtiplatform.framework.rachana.LiveCompiler.of(com.ash.drishtiplatform.framework.rachana.DrishtiRachana.compiler())));
+        return GenUiAskCard.load("", GenUiAskCard.checker(GenUiAskCard.tables(), catalogue));
     }
 
     private static Principal ann() {
@@ -503,7 +503,7 @@ class GenUiAskTest {
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> new GenUiAskController(badCard, "").available()).isInstanceOf(GenUiException.class)
                 .satisfies(e -> assertThat(((GenUiException) e).status()).isEqualTo(404));
         GenUiAskCard missing = GenUiAskCard.load(dir.resolve("secret-place").resolve("card.md").toString(), GenUiAskCard.checker(GenUiAskCard.tables(),
-                new GenUiCatalogue(GenUiSource.live(pk -> null)), com.ash.drishtiplatform.framework.rachana.LiveCompiler.of(com.ash.drishtiplatform.framework.rachana.DrishtiRachana.compiler())));
+                new GenUiCatalogue(GenUiSource.live(pk -> null))));
         GenUiAsk.Answer a = ask(0, GenUiAsk.Settings.defaults(), missing).ask(ann(), QUESTION);
         assertThat(a.outcome()).isEqualTo("switched-off");
         assertThat(a.message()).doesNotContain("secret-place").doesNotContain(dir.toString());

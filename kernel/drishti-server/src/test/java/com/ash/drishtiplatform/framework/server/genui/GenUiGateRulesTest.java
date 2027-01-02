@@ -37,7 +37,7 @@ class GenUiGateRulesTest {
         List<GenUiData.Col> cols = List.of(new GenUiData.Col("CLASS", "text", null, null, false, null), new GenUiData.Col("VAR", "number", null, null, false, null),
                 new GenUiData.Col("QTY", "number", null, null, false, null));
         List<GenUiData.Table> tables = List.of(new GenUiData.Table("risk_t", "Risk", "", null, false, true, "risk", true, cols));
-        return GenUiAskCard.checker(tables, CATALOGUE, com.ash.drishtiplatform.framework.rachana.LiveCompiler.of(com.ash.drishtiplatform.framework.rachana.DrishtiRachana.compiler()));
+        return GenUiAskCard.checker(tables, CATALOGUE);
     }
 
     private static List<String> codes(Map<String, Object> r) {

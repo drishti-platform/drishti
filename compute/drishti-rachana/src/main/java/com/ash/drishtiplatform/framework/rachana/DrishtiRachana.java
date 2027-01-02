@@ -49,8 +49,8 @@ public final class DrishtiRachana {
     private static final Map<String, com.ash.drishtiplatform.rachana.model.HostKind> HOST_KINDS = new LinkedHashMap<>();
     /** The module that declared each of {@link #HOST_KINDS}, by kind name. */
     private static final Map<String, String> KIND_MODULES = new LinkedHashMap<>();
-    /** The instances {@link #without} built, by the modules they leave out; dropped at every change of instance, at most {@link #WITHOUT_KEPT}. */
-    private static final Map<java.util.Set<String>, Rachana> WITHOUT = new LinkedHashMap<>();
+    /** The instances {@link #seenBy} built, by what they leave out; dropped at every change of instance, at most {@link #WITHOUT_KEPT}. */
+    private static final Map<Hidden, Rachana> WITHOUT = new LinkedHashMap<>();
     private static final int WITHOUT_KEPT = 64;
     private static volatile RachanaOptions options = RachanaOptions.DEFAULTS;
     private static volatile Supplier<? extends Collection<String>> kinds = List::of;
@@ -416,49 +416,140 @@ public final class DrishtiRachana {
         return problems == null ? null : problems.stream().map(DrishtiRachana::drs).toList();
     }
 
-    /** The ids of the started modules that add functions or host kinds to the instance, in code-point order. */
-    public static java.util.SortedSet<String> startedModules() {
-        java.util.SortedSet<String> out = new java.util.TreeSet<>();
+    /** The module that declared the host kind {@code kind}, or null when no started module declares it. */
+    public static String moduleOfHostKind(String kind) {
         synchronized (LOCK) {
-            MODULES.keySet().forEach(k -> out.add(moduleOfKey(k)));
-            out.addAll(KIND_MODULES.values());
+            return KIND_MODULES.get(kind);
         }
-        return out;
     }
 
     /**
-     * The instance now as it would be had {@code modules} never started: none of their functions, none of their host kinds. A check made for a
-     * caller who is not entitled to a module compiles with this one, so the module's names are unknown to that caller exactly as the names of a
-     * module that is not installed (no answer tells the two apart). Built once per set of modules and kept until the instance changes.
+     * What one caller may use, asked of each name: a started module (its functions and host kinds), a Rachana library, a pack (the first part
+     * of a pack fragment's name, {@code <pack>/<name>}). The kit's and the site's fragments (no pack) are everyone's.
      */
-    public static Rachana without(java.util.Collection<String> modules) {
-        java.util.Set<String> out = modules == null ? java.util.Set.of() : new java.util.TreeSet<>(modules);
-        out.retainAll(startedModules());
-        if (out.isEmpty()) {
-            return current();
+    public record Seen(java.util.function.Predicate<String> module, java.util.function.Predicate<String> library, java.util.function.Predicate<String> pack) {
+    }
+
+    /** What an instance for one caller leaves out, in code-point order (the key of {@link #WITHOUT}). */
+    private record Hidden(java.util.SortedSet<String> modules, java.util.SortedSet<String> libraries, java.util.SortedSet<String> packs) {
+        boolean none() {
+            return modules.isEmpty() && libraries.isEmpty() && packs.isEmpty();
         }
+    }
+
+    /**
+     * The instance now as one caller may use it: as if the modules they may not use had never started (none of their functions, none of their
+     * host kinds), with no Rachana library and no pack fragment they may not see. A check made for the caller compiles with this one, so a
+     * name they may not use is unknown to them exactly as a name that does not exist (no answer tells the two apart), and a fragment they may
+     * use never expands with one they may not. What is left out is decided under the instance's lock, so a module that starts meanwhile is
+     * either in the instance and judged, or not in it. Built once per set of names left out and kept until the instance changes; the instance
+     * now when nothing is left out.
+     */
+    public static Rachana seenBy(Seen seen) {
         synchronized (LOCK) {
-            Rachana r = WITHOUT.get(out);
+            java.util.SortedSet<String> modules = new java.util.TreeSet<>();
+            MODULES.keySet().forEach(k -> modules.add(moduleOfKey(k)));
+            modules.addAll(KIND_MODULES.values());
+            modules.removeIf(seen.module());
+            java.util.SortedSet<String> libs = new java.util.TreeSet<>();
+            boolean listed = true;
+            try {
+                libraries.resolver().list().forEach(r -> libs.add(r.name()));
+            } catch (RuntimeException e) {
+                listed = false;                                       // asked by name instead, for this call only (below)
+            }
+            libs.removeIf(seen.library());
+            java.util.SortedSet<String> packs = new java.util.TreeSet<>();
+            for (com.ash.drishtiplatform.rachana.parse.SutraBlocks.Block b : BLOCKS.blocks()) {
+                String pack = packOf(b.name());
+                if (pack != null) {
+                    packs.add(pack);
+                }
+            }
+            packs.removeIf(seen.pack());
+            Hidden h = new Hidden(modules, libs, packs);
+            if (!listed) {
+                return build(h, seen.library());                      // a library that cannot be listed is judged by the caller's own test, never kept
+            }
+            if (h.none()) {
+                return current();
+            }
+            Rachana r = WITHOUT.get(h);
             if (r == null) {
                 if (WITHOUT.size() >= WITHOUT_KEPT) {
                     WITHOUT.clear();
                 }
-                r = build(out);
-                WITHOUT.put(java.util.Set.copyOf(out), r);
+                r = build(h, null);
+                WITHOUT.put(h, r);
             }
             return r;
         }
+    }
+
+    /** The pack of a fragment name {@code <pack>/<name>}, or null (the kit's and the site's). */
+    private static String packOf(String blockName) {
+        int slash = blockName == null ? -1 : blockName.indexOf('/');
+        return slash > 0 ? blockName.substring(0, slash) : null;
     }
 
     private static String moduleOfKey(String key) {
         return key.substring(0, key.indexOf('\u001f'));
     }
 
-    private static Rachana build() {
-        return build(java.util.Set.of());
+    /** The block library as a caller sees it: a pack fragment of a pack they may not see is not found (read live, so a pack loaded later is judged too). */
+    private static com.ash.drishtiplatform.rachana.parse.FragmentResolver blocksSeen(java.util.function.Predicate<String> pack) {
+        java.util.function.Predicate<String> mine = name -> {
+            String p = packOf(name);
+            return p == null || pack.test(p);
+        };
+        return new com.ash.drishtiplatform.rachana.parse.FragmentResolver() {
+            @Override
+            public java.util.Optional<com.ash.drishtiplatform.rachana.parse.SutraBlocks.Block> find(String ref) {
+                return BLOCKS.find(ref).filter(blk -> mine.test(blk.name()));
+            }
+
+            @Override
+            public Collection<String> names() {
+                return BLOCKS.names().stream().filter(n -> mine.test(n) && BLOCKS.find(n).map(blk -> mine.test(blk.name())).orElse(true)).toList();
+            }
+
+            @Override
+            public java.util.Optional<String> contract(com.ash.drishtiplatform.rachana.parse.SutraBlocks.Block fragment, String name) {
+                return BLOCKS.contract(fragment, name);
+            }
+        };
     }
 
-    private static Rachana build(java.util.Set<String> leftOut) {
+    /** The libraries as a caller sees them: one they may not see resolves nowhere, as a library that is not installed; the lock is the same. */
+    private static com.ash.drishtiplatform.rachana.lib.LibrarySet librariesSeen(com.ash.drishtiplatform.rachana.lib.LibrarySet set,
+            java.util.function.Predicate<String> library) {
+        com.ash.drishtiplatform.rachana.lib.LibraryResolver all = set.resolver();
+        com.ash.drishtiplatform.rachana.lib.LibrarySet seen = com.ash.drishtiplatform.rachana.lib.LibrarySet.of(new com.ash.drishtiplatform.rachana.lib.LibraryResolver() {
+            @Override
+            public java.util.Optional<com.ash.drishtiplatform.rachana.lib.LibraryBundle> resolve(String name, String version) {
+                return library.test(name) ? all.resolve(name, version) : java.util.Optional.empty();
+            }
+
+            @Override
+            public List<com.ash.drishtiplatform.rachana.lib.LibraryRef> list() {
+                return all.list().stream().filter(r -> library.test(r.name())).toList();
+            }
+        });
+        return set.lock() == null ? seen : seen.locked(set.lock());
+    }
+
+    private static Rachana build() {
+        return build(null, null);
+    }
+
+    /**
+     * An instance without what {@code h} names (null: nothing left out, the instance now). Only names, never a caller's test, are built in,
+     * so one instance serves every caller who is refused the same names; {@code library} (else null) judges libraries instead when they could
+     * not be listed, for an instance that is not kept.
+     */
+    private static Rachana build(Hidden h, java.util.function.Predicate<String> library) {
+        boolean all = h == null;
+        java.util.Set<String> leftOut = all ? java.util.Set.of() : h.modules();
         List<FunctionProvider> providers = new ArrayList<>();
         for (FunctionProvider p : ServiceLoader.load(FunctionProvider.class)) {
             providers.add(p);
@@ -471,6 +562,9 @@ public final class DrishtiRachana {
         Profile.Builder b = Entities.addTo(Profile.named("drishti"), () -> kinds.get(), BLOCKS)
                 .functions(providers.toArray(FunctionProvider[]::new))
                 .calendars(spec -> BusinessCalendar.of(spec));
+        if (!all && !h.packs().isEmpty()) {
+            b.fragments(blocksSeen(p -> !h.packs().contains(p)));
+        }
         HOST_KINDS.forEach((name, k) -> {                            // the modules' host kinds (level 1.4: a 1.3 host parses none of them)
             String module = KIND_MODULES.get(name);
             if (module == null || !leftOut.contains(module)) {
@@ -478,6 +572,7 @@ public final class DrishtiRachana {
             }
         });
         Profile drishti = b.build();
-        return Rachana.at(LEVEL, options, Profile.core(), drishti).libraries(libraries);   // the host names its level once; a Sutra uses fragments of its own level only
+        return Rachana.at(LEVEL, options, Profile.core(), drishti).libraries(library != null ? librariesSeen(libraries, library)
+                : all || h.libraries().isEmpty() ? libraries : librariesSeen(libraries, l -> !h.libraries().contains(l)));   // the host names its level once; a Sutra uses fragments of its own level only
     }
 }

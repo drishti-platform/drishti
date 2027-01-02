@@ -71,8 +71,7 @@ class GenUiCheckCasesTest {
                 }
                 tables.add(new GenUiData.Table(e.getKey(), e.getKey(), "", null, false, true, "case", false, cols));
             });
-            GenUiCheck check = new GenUiCheck(who -> tables, catalogue, new GenUiVisibility(ALL),
-                    com.ash.drishtiplatform.framework.rachana.LiveCompiler.of(com.ash.drishtiplatform.framework.rachana.DrishtiRachana.compiler()), 50);
+            GenUiCheck check = new GenUiCheck(who -> tables, catalogue, new GenUiVisibility(ALL), 50);
             Map<String, Object> result = check.verify(new Principal("case", List.of()), c.get("sutra").asText());
             List<String> got = new ArrayList<>();
             for (Object p : (List<?>) result.get("problems")) {

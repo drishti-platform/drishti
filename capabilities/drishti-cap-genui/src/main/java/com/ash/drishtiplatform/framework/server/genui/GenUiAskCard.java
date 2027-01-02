@@ -16,7 +16,6 @@
 package com.ash.drishtiplatform.framework.server.genui;
 
 import com.ash.drishtiplatform.api.kernel.security.Principal;
-import com.ash.drishtiplatform.framework.rachana.LiveCompiler;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
@@ -152,7 +151,7 @@ public final class GenUiAskCard {
     }
 
     /** A check over {@code tables} for everyone, with every fragment of {@code catalogue} visible: the card's own examples are judged by the server's own rules. */
-    public static GenUiCheck checker(List<GenUiData.Table> tables, GenUiCatalogue catalogue, LiveCompiler compiler) {
+    public static GenUiCheck checker(List<GenUiData.Table> tables, GenUiCatalogue catalogue) {
         GenUiVisibility.Access all = new GenUiVisibility.Access() {
             @Override
             public boolean moduleOn(String module) {
@@ -169,7 +168,7 @@ public final class GenUiAskCard {
                 return true;
             }
         };
-        return new GenUiCheck(who -> tables, catalogue, new GenUiVisibility(all), compiler, 100);
+        return new GenUiCheck(who -> tables, catalogue, new GenUiVisibility(all), 100);
     }
 
     /** The reasons a card is refused: empty when it passes (size, blocks that compile with no warning, blocks that obey the card, a question in every doc). */

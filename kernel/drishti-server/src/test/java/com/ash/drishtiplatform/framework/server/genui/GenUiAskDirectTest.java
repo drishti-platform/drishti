@@ -132,10 +132,9 @@ class GenUiAskDirectTest {
                 com.ash.drishtiplatform.ai.api.McpGateway.Settings.defaults(), a -> { }, List.of(), List.of()));
         GenUiCatalogue catalogue = new GenUiCatalogue(GenUiSource.live(pk -> null));
         GenUiVisibility visibility = new GenUiVisibility(ALL);
-        var compiler = com.ash.drishtiplatform.framework.rachana.LiveCompiler.of(com.ash.drishtiplatform.framework.rachana.DrishtiRachana.compiler());
-        GenUiCheck check = new GenUiCheck(DATA, catalogue, visibility, compiler, 3);
+        GenUiCheck check = new GenUiCheck(DATA, catalogue, visibility, 3);
         java.util.function.Consumer<AccessLog.Event> sink = events::add;
-        GenUiAskCard toolCard = GenUiAskCard.load("", GenUiAskCard.checker(GenUiAskCard.tables(), catalogue, compiler));
+        GenUiAskCard toolCard = GenUiAskCard.load("", GenUiAskCard.checker(GenUiAskCard.tables(), catalogue));
         String cardPath = "";
         if (cardText != null) {
             Path card = dir.resolve("direct-card.md");

@@ -19,7 +19,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.rachana.DrishtiRachana;
-import com.ash.drishtiplatform.framework.rachana.LiveCompiler;
 import com.ash.drishtiplatform.rachana.el.FunctionProvider;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -73,7 +72,7 @@ class GenUiEntitlementTest {
         List<GenUiData.Col> cols = List.of(new GenUiData.Col("CLASS", "text", null, null, false, null), new GenUiData.Col("QTY", "number", null, null, false, null));
         List<GenUiData.Table> tables = List.of(new GenUiData.Table("pos_t", "Positions", "", null, false, true, "pos", false, cols));
         GenUiCatalogue catalogue = new GenUiCatalogue(GenUiSource.live(ACCESS::moduleOfPack));
-        return new GenUiCheck(who -> tables, catalogue, new GenUiVisibility(ACCESS), LiveCompiler.current(), 100);
+        return new GenUiCheck(who -> tables, catalogue, new GenUiVisibility(ACCESS), 100);
     }
 
     @AfterEach
@@ -187,5 +186,120 @@ class GenUiEntitlementTest {
         assertThat(outsider.toString()).doesNotContain("caption").doesNotContain("fmt").doesNotContain(MODULE);
         assertThat(outsider).as("the same answer as with the pack not loaded").isEqualTo(absent);
         assertThat(messages(check().verify(INSIDER, text))).as("the entitled caller is told the fragment's parameters").contains("caption");
+    }
+
+    /** A pack no module owns, everyone's: a card whose body calls the hidden module's function, and a card whose body uses the hidden pack's card. */
+    private void openPack() throws Exception {
+        Path lib = Files.createDirectories(dir.resolve("openpack-folder").resolve("sutras").resolve("common"));
+        Files.writeString(lib.resolve("..").resolve("..").resolve("pack.yaml"), "name: openpack\ntitle: openpack\n");
+        String keyFigure = Files.readString(Path.of(com.ash.drishtiplatform.lake.tck.TestRoots.repo(), "config", "ui-kit", "fragments", "key-figure.v1.fragment.yaml"));
+        Files.writeString(lib.resolve("opencard.v1.fragment.yaml"), keyFigure.replace("key-figure", "opencard")
+                .replace("    value: \"%{value}\"\n", "    value: \"" + FUNCTION + "(%{value}, 2)\"\n"));
+    }
+
+    /** A pack no module owns whose card's body uses the hidden pack's card (a fragment loads only beside the fragments it uses). */
+    private void nestPack() throws Exception {
+        Path lib = Files.createDirectories(dir.resolve("nestpack-folder").resolve("sutras").resolve("common"));
+        Files.writeString(lib.resolve("..").resolve("..").resolve("pack.yaml"), "name: nestpack\ntitle: nestpack\n");
+        String keyFigure = Files.readString(Path.of(com.ash.drishtiplatform.lake.tck.TestRoots.repo(), "config", "ui-kit", "fragments", "key-figure.v1.fragment.yaml"));
+        String nest = keyFigure.replace("key-figure", "opennest").replace("\ndoc:\n", "\ndoc:\n  uses: [vaultpack/vaultcard@1]\n");
+        nest = nest.substring(0, nest.indexOf("\npanels:\n")) + "\npanels:\n  - use: vaultpack/vaultcard@1\n    with: { id: \"%{id}\", value: \"%{value}\" }\n";
+        Files.writeString(lib.resolve("opennest.v1.fragment.yaml"), nest);
+    }
+
+    /** The hidden card with another shape: an answer that changed with it would tell the outsider what it is. */
+    private void reshapeVaultCard() throws Exception {
+        Path f = dir.resolve("vaultpack-folder/sutras/common/vaultcard.v1.fragment.yaml");
+        Files.writeString(f, Files.readString(f).replace("  caption: ''\n", "  caption: ''\n  vaultsecretparam: ''\n")
+                .replace("  params:\n", "  params:\n    vaultsecretparam: { type: text, default: '', meaning: \"A hidden parameter\" }\n"));
+    }
+
+    @Test
+    void aVisibleFragmentThatCallsAHiddenFunctionNamesItNowhere() throws Exception {
+        openPack();
+        assertThat(DrishtiRachana.blocks().load(List.of(dir.resolve("openpack-folder/sutras")))).isEmpty();
+        String text = board("'x'", "  - { use: openpack/opencard@1, with: { value: \"1\" } }\n");
+        Map<String, Object> absent = comparable(check().verify(OUTSIDER, text));
+        Runnable stop = startFunction();
+        try {
+            Map<String, Object> outsider = comparable(check().verify(OUTSIDER, text));
+            assertThat(outsider.toString()).doesNotContain(FUNCTION).doesNotContain(MODULE);
+            assertThat(messages(outsider)).contains("fragment 'openpack/opencard@1' cannot be used here");
+            assertThat(outsider).as("the same answer as with the module not installed").isEqualTo(absent);
+            assertThat(messages(check().verify(INSIDER, text))).as("the entitled caller uses the card").doesNotContain("cannot be used here");
+        } finally {
+            stop.run();
+        }
+    }
+
+    @Test
+    void aVisibleFragmentThatUsesAHiddenFragmentNamesItNowhere() throws Exception {
+        nestPack();
+        pack();
+        List<Path> both = List.of(dir.resolve("vaultpack-folder/sutras"), dir.resolve("nestpack-folder/sutras"));
+        String text = board("'x'", "  - { use: nestpack/opennest@1, with: { value: \"1\" } }\n");
+        assertThat(DrishtiRachana.blocks().load(both)).isEmpty();
+        Map<String, Object> outsider = comparable(check().verify(OUTSIDER, text));
+        assertThat(outsider.toString()).doesNotContain("vaultpack").doesNotContain("vaultcard").doesNotContain("caption").doesNotContain(MODULE);
+        assertThat(messages(outsider)).contains("fragment 'nestpack/opennest@1' cannot be used here");
+        reshapeVaultCard();
+        assertThat(DrishtiRachana.blocks().load(both)).isEmpty();
+        assertThat(comparable(check().verify(OUTSIDER, text))).as("the answer does not change with the hidden card").isEqualTo(outsider);
+        assertThat(messages(check().verify(INSIDER, text))).as("the entitled caller uses the card").doesNotContain("cannot be used here");
+    }
+
+    private static String metric(String value) {
+        return "  - { id: m, kind: metric, title: M, value: \"" + value + "\" }\n";
+    }
+
+    private static String panel(String kind) {
+        return "  - { id: k, kind: " + kind + ", report: r, alt: A panel }\n";
+    }
+
+    /** An application of one page of {@code panels} as a person's application check compiles it. */
+    private static List<String> appCheck(Principal who, String panels) {
+        Map<String, String> files = new java.util.TreeMap<>();
+        files.put("probe.app.yaml", "rachana: " + DrishtiRachana.LEVEL + "\napp: probe\npages:\n  home: { sutra: probe-home@1 }\n");
+        files.put("pages/probe-home.sutra.yaml", "rachana: " + DrishtiRachana.LEVEL + "\nsutra: probe-home\nversion: 1\napp: probe\npanels:\n"
+                + panels);
+        GenUiAppCompiler c = GenUiAppCompiler.drishti(null, GenUiElementsSource.none(), new GenUiVisibility(ACCESS));
+        return c.check(who, files).stream().map(x -> x.code() + " " + x.message() + " " + x.file() + " " + x.path()).toList();
+    }
+
+    @Test
+    void anApplicationCheckKnowsNoFunctionOrKindOfAModuleTheCallerIsNotEntitledTo() {
+        List<String> absentFn = appCheck(OUTSIDER, metric(FUNCTION + "(1)"));
+        List<String> absentKind = appCheck(OUTSIDER, panel(KIND));
+        List<String> absentUnknown = appCheck(OUTSIDER, panel("nosuchkind"));
+        Runnable fn = startFunction();
+        Runnable kind = startKind();
+        try {
+            List<String> outsider = appCheck(OUTSIDER, metric(FUNCTION + "(1)"));
+            assertThat(String.join("\n", outsider)).contains("unknown function '" + FUNCTION + "'").doesNotContain(MODULE).doesNotContain("takes 2");
+            assertThat(outsider).as("the same answer as with the module not installed").isEqualTo(absentFn);
+            assertThat(appCheck(OUTSIDER, panel(KIND))).as("a kind of the module is unknown to the outsider").isEqualTo(absentKind);
+            List<String> unknown = appCheck(OUTSIDER, panel("nosuchkind"));
+            assertThat(String.join("\n", unknown)).contains("RCH-2021").doesNotContain(MODULE);
+            assertThat(unknown).isEqualTo(absentUnknown);
+            assertThat(String.join("\n", appCheck(INSIDER, panel("nosuchkind")))).as("the entitled caller's list has the kind").contains(KIND);
+            assertThat(String.join("\n", appCheck(INSIDER, metric(FUNCTION + "(1)")))).as("the entitled caller's compile has the function")
+                    .doesNotContain("unknown function");
+        } finally {
+            kind.run();
+            fn.run();
+        }
+    }
+
+    @Test
+    void aSeenByInstanceIsOneAnswerForEveryCallerRefusedTheSameNames() {
+        Runnable fn = startFunction();
+        try {
+            var seen = new GenUiVisibility(ACCESS);
+            assertThat(seen.rachana(OUTSIDER)).as("kept: the same names refused").isSameAs(seen.rachana(new Principal("another", List.of())));
+            assertThat(seen.rachana(INSIDER)).as("nothing refused: the instance now").isSameAs(DrishtiRachana.current());
+        } finally {
+            fn.run();
+        }
+        assertThat(new GenUiVisibility(ACCESS).rachana(OUTSIDER)).as("the module stopped: nothing left to refuse").isSameAs(DrishtiRachana.current());
     }
 }

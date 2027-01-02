@@ -49,12 +49,25 @@ public final class GenUiBoardView {
     private final JsonCodec codec;
     private final com.ash.drishtiplatform.framework.server.tables.TablesService tables;
 
+    /** The instance as the viewer may use it ({@link GenUiVisibility#rachana}), or null: the instance now for everyone. */
+    private final java.util.function.Function<Principal, com.ash.drishtiplatform.rachana.Rachana> asCaller;
+
     public GenUiBoardView(ViewPipeline pipeline, Entitlements entitlements, JsonCodec codec) {
         this(pipeline, entitlements, codec, null);
     }
 
     /** With the tables catalogue, so a board's tables can be named by the kinds they are rooted in (the view audit's subject). */
     public GenUiBoardView(ViewPipeline pipeline, Entitlements entitlements, JsonCodec codec, com.ash.drishtiplatform.framework.server.tables.TablesService tables) {
+        this(pipeline, entitlements, codec, tables, null);
+    }
+
+    /**
+     * Each board compiled for its viewer ({@code asCaller}, {@link GenUiVisibility#rachana}; null: the instance now for everyone): a function,
+     * host kind, library or fragment they may not use does not compile for them.
+     */
+    public GenUiBoardView(ViewPipeline pipeline, Entitlements entitlements, JsonCodec codec, com.ash.drishtiplatform.framework.server.tables.TablesService tables,
+            java.util.function.Function<Principal, com.ash.drishtiplatform.rachana.Rachana> asCaller) {
+        this.asCaller = asCaller;
         this.pipeline = pipeline;
         this.entitlements = entitlements;
         this.codec = codec;
@@ -94,9 +107,10 @@ public final class GenUiBoardView {
         Sutra sutra;
         try {
             Node root = GenUiYaml.compose(text);
-            sutra = DrishtiRachana.parser().parse(GenUiCheck.asScreen(text, root), SutraParser.STUDIO, "genui");
-        } catch (SutraException e) {
-            throw new GenUiException(422, "RGK-172", "the board's Sutra no longer compiles: " + e.getMessage());
+            SutraParser parser = asCaller == null ? DrishtiRachana.parser() : asCaller.apply(who).parser();
+            sutra = parser.parse(GenUiCheck.asScreen(text, root), SutraParser.STUDIO, "genui");
+        } catch (SutraException e) {                          // no compiler words: the board may name what this viewer may not use
+            throw new GenUiException(422, "RGK-172", "the board's Sutra does not compile for you on this server");
         } catch (RuntimeException e) {
             throw new GenUiException(422, "RGK-172", "the board's text could not be read as a Sutra");
         }

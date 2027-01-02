@@ -56,6 +56,8 @@ public final class GenUiAppCompiler implements GenUiAppCheck.Language {
     private final ElementsManifest elements;
     private final Supplier<com.ash.drishtiplatform.rachana.app.ActionContracts> contracts;
     private final Supplier<String> modules;
+    /** The instance as one person may use it ({@link GenUiVisibility#rachana}), or null: the grammar and compiler above for everyone. */
+    private final java.util.function.Function<Principal, com.ash.drishtiplatform.rachana.Rachana> asCaller;
 
     /**
      * @param grammar  the host's grammar now (Core, the host profile, its kinds and functions)
@@ -65,11 +67,13 @@ public final class GenUiAppCompiler implements GenUiAppCheck.Language {
      */
     public GenUiAppCompiler(Supplier<Grammar> grammar, Supplier<ElCompiler> el, ElementsManifest elements,
             Supplier<com.ash.drishtiplatform.rachana.app.ActionContracts> contracts) {
-        this(grammar, el, elements, contracts, () -> String.valueOf(System.identityHashCode(grammar.get())));
+        this(grammar, el, elements, contracts, () -> String.valueOf(System.identityHashCode(grammar.get())), null);
     }
 
     private GenUiAppCompiler(Supplier<Grammar> grammar, Supplier<ElCompiler> el, ElementsManifest elements,
-            Supplier<com.ash.drishtiplatform.rachana.app.ActionContracts> contracts, Supplier<String> modules) {
+            Supplier<com.ash.drishtiplatform.rachana.app.ActionContracts> contracts, Supplier<String> modules,
+            java.util.function.Function<Principal, com.ash.drishtiplatform.rachana.Rachana> asCaller) {
+        this.asCaller = asCaller;
         this.grammar = grammar;
         this.el = el;
         this.elements = elements;
@@ -83,8 +87,19 @@ public final class GenUiAppCompiler implements GenUiAppCheck.Language {
      * @param elements the server's Elements source (the tools read the same one); null: none
      */
     public static GenUiAppCompiler drishti(Supplier<com.ash.drishtiplatform.rachana.app.ActionContracts> contracts, GenUiElementsSource elements) {
+        return drishti(contracts, elements, null);
+    }
+
+    /**
+     * Drishti's compiler, and a check or a page view made for a person compiles with the instance as they may use it ({@code visibility}, null:
+     * the instance now for everyone): a function, host kind, library or fragment they may not use is unknown to their compile. The stored forms
+     * ({@link #declarations}, keyed by {@link #stamp}) are the author's and the approvers' only and compile with the instance now.
+     */
+    public static GenUiAppCompiler drishti(Supplier<com.ash.drishtiplatform.rachana.app.ActionContracts> contracts, GenUiElementsSource elements,
+            GenUiVisibility visibility) {
         return new GenUiAppCompiler(() -> DrishtiRachana.current().grammar(), DrishtiRachana::compiler, elements == null ? null : elements.manifest(), contracts,
-                () -> System.identityHashCode(DrishtiRachana.current()) + "|" + DrishtiRachana.hostKinds() + "|" + new java.util.TreeMap<>(DrishtiRachana.hostFunctions()));
+                () -> System.identityHashCode(DrishtiRachana.current()) + "|" + DrishtiRachana.hostKinds() + "|" + new java.util.TreeMap<>(DrishtiRachana.hostFunctions()),
+                visibility == null ? null : visibility::rachana);
     }
 
     /**
@@ -127,14 +142,26 @@ public final class GenUiAppCompiler implements GenUiAppCheck.Language {
         }
         List<GenUiAppFolder.Problem> out = new ArrayList<>();
         try {
-            Grammar g = grammar();
-            ElCompiler compiler = el.get();
+            com.ash.drishtiplatform.rachana.Rachana mine = asCaller == null || who == null ? null : asCaller.apply(who);
+            Grammar g = mine == null ? grammar() : grammar(mine.grammar());
+            ElCompiler compiler = mine == null ? el.get() : mine.compiler();
+            String written = String.join("\n", files.values());
             List<SutraProblem> ps = AppCheck.check(f.appText(), f.appFile(), g, f.pages(), compiler,
                     (gr, text, file) -> new SutraParser(gr).parse(asScreen(text), file, "genui"),
                     (gr, sutra) -> new SutraExpressions(compiler).check(sutra));
             for (SutraProblem p : ps) {
                 if (SutraProblem.ERROR.equals(p.severity())) {
-                    String file = p.location() == null ? f.appFile() : f.back().getOrDefault(p.location().file(), p.location().file());
+                    String at = p.location() == null ? null : p.location().file();
+                    boolean theirs = at == null || at.equals(f.appFile()) || f.back().containsKey(at);
+                    if (!theirs || GenUiCheck.Inside.quotesOthers(p.message(), written)) {
+                        // a fragment's own text (a file not in the folder, or words the folder does not hold): one line, none of its words
+                        GenUiAppFolder.Problem one = new GenUiAppFolder.Problem("RGK-122", "a fragment this application uses cannot be used here", f.appFile(), "");
+                        if (!out.contains(one)) {
+                            out.add(one);
+                        }
+                        continue;
+                    }
+                    String file = f.back().getOrDefault(at == null ? "" : at, at == null ? f.appFile() : at);
                     out.add(new GenUiAppFolder.Problem(p.code(), GenUiCheck.plain(p.message()), file, p.path() == null ? "" : p.path()));
                 }
             }
@@ -168,16 +195,22 @@ public final class GenUiAppCompiler implements GenUiAppCheck.Language {
         return Collections.unmodifiableMap(out);
     }
 
-    /** One page of a folder compiled as a page of its application, or null when it does not compile. */
+    /** One page of a folder compiled as a page of its application with the instance now, or null when it does not compile (the author's and the approvers' reads). */
     public Sutra page(Map<String, String> files, String pageFile) {
+        return page(null, files, pageFile);
+    }
+
+    /** One page compiled for {@code who} (null: the instance now), or null when it does not compile for them. */
+    public Sutra page(Principal who, Map<String, String> files, String pageFile) {
         Folder f = folder(files);
         String text = files.get(pageFile);
         if (f == null || text == null) {
             return null;
         }
         try {
-            Grammar g = grammar();
-            AppDocument doc = AppDocument.read(f.appText(), f.appFile(), g.level(), el.get()).doc();
+            com.ash.drishtiplatform.rachana.Rachana mine = asCaller == null || who == null ? null : asCaller.apply(who);
+            Grammar g = mine == null ? grammar() : grammar(mine.grammar());
+            AppDocument doc = AppDocument.read(f.appText(), f.appFile(), g.level(), mine == null ? el.get() : mine.compiler()).doc();
             if (doc == null) {
                 return null;
             }
@@ -188,7 +221,11 @@ public final class GenUiAppCompiler implements GenUiAppCheck.Language {
     }
 
     private Grammar grammar() {
-        Grammar g = grammar.get().withCode(true);
+        return grammar(grammar.get());
+    }
+
+    private Grammar grammar(Grammar base) {
+        Grammar g = base.withCode(true);
         if (contracts != null) {
             g = g.withActions(contracts.get());
         }

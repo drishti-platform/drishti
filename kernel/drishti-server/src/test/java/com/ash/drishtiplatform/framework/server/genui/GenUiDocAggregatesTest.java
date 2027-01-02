@@ -51,7 +51,7 @@ class GenUiDocAggregatesTest {
         List<GenUiData.Col> cols = List.of(new GenUiData.Col("CLASS", "text", null, null, false, null), new GenUiData.Col("REGION", "text", null, null, false, null),
                 new GenUiData.Col("MV", "number", null, null, false, additive), new GenUiData.Col("NAV", "number", null, null, false, additive));
         List<GenUiData.Table> tables = List.of(new GenUiData.Table("alloc", "Allocation", "", null, false, true, risk ? "risk" : "plain", risk, cols));
-        return GenUiAskCard.checker(tables, CATALOGUE, com.ash.drishtiplatform.framework.rachana.LiveCompiler.of(com.ash.drishtiplatform.framework.rachana.DrishtiRachana.compiler()));
+        return GenUiAskCard.checker(tables, CATALOGUE);
     }
 
     private static String sutra(String lib, String panel) {

@@ -323,7 +323,7 @@ class GenUiApiShapeTest {
             + " { name: LIMIT_NAME, limit: LIMIT_USD, used: USED_USD } } }\n";
 
     private GenUiCheck checker(int attempts) {
-        return new GenUiCheck(DATA, catalogue, new GenUiVisibility(ACCESS), com.ash.drishtiplatform.framework.rachana.LiveCompiler.of(com.ash.drishtiplatform.framework.rachana.DrishtiRachana.compiler()), attempts);
+        return new GenUiCheck(DATA, catalogue, new GenUiVisibility(ACCESS), attempts);
     }
 
     private MockMvc dataMvc(boolean words, int attempts) {

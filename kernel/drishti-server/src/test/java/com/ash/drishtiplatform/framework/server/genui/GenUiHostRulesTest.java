@@ -78,8 +78,7 @@ class GenUiHostRulesTest {
 
     @Test
     void theCheckRefusesThemAsTheCaller() {
-        GenUiCheck check = new GenUiCheck(who -> List.of(), new GenUiCatalogue(GenUiSource.live(p -> null)), new GenUiVisibility(GenUiCheckCasesTest.ALL),
-                com.ash.drishtiplatform.framework.rachana.LiveCompiler.of(com.ash.drishtiplatform.framework.rachana.DrishtiRachana.compiler()), 50);
+        GenUiCheck check = new GenUiCheck(who -> List.of(), new GenUiCatalogue(GenUiSource.live(p -> null)), new GenUiVisibility(GenUiCheckCasesTest.ALL), 50);
         Map<String, Object> r = check.verify(new Principal("case", List.of()), BASE.formatted("1.3", "page: { chrome: embed }", OK_PANELS));
         assertThat(((List<?>) r.get("problems")).stream().map(p -> String.valueOf(((Map<?, ?>) p).get("code"))))
                 .contains("RGK-131", "RGK-132");

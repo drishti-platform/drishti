@@ -107,6 +107,7 @@ public final class GenUiAppCheck {
     private volatile Ladder ladder = Ladder.NONE;
     private volatile Supplier<Map<String, List<String>>> secrets = Map::of;
     private volatile java.util.function.Predicate<String> storable = com.ash.drishtiplatform.framework.identity.RoleDefinition::isPermission;
+    private volatile java.util.function.BiPredicate<Principal, String> kindSeen = (who, kind) -> true;
 
     /**
      * @param tables    the names of the tables offered to a person
@@ -116,6 +117,15 @@ public final class GenUiAppCheck {
     /** The test of a permission name a role can store (default: the role catalogue's own, {@code RoleDefinition.isPermission}). */
     public GenUiAppCheck storable(java.util.function.Predicate<String> s) {
         this.storable = s == null ? com.ash.drishtiplatform.framework.identity.RoleDefinition::isPermission : s;
+        return this;
+    }
+
+    /**
+     * Which host kinds a person's check knows (default: all): a kind of a module they may not use ({@link GenUiVisibility#usesHostKind}) is,
+     * for their check, a kind this server does not have.
+     */
+    public GenUiAppCheck kindSeen(java.util.function.BiPredicate<Principal, String> seen) {
+        this.kindSeen = seen == null ? (who, kind) -> true : seen;
         return this;
     }
 
@@ -159,7 +169,8 @@ public final class GenUiAppCheck {
     /** The whole check of a sent folder as {@code who}, with the lock written from {@code provenance}. */
     public Result check(Principal who, Map<String, String> sent, Map<String, String> provenance) {
         List<GenUiAppFolder.Problem> problems = new ArrayList<>();
-        Map<String, String> kinds = hostKinds.get();
+        Map<String, String> kinds = new TreeMap<>(hostKinds.get());
+        kinds.keySet().removeIf(k -> !kindSeen.test(who, k));
         GenUiAppFolder.Folder f = GenUiAppFolder.read(sent, limits, kinds.keySet(), problems);
         if (f == null) {
             return new Result(false, problems, null, null, null, false, language.available());

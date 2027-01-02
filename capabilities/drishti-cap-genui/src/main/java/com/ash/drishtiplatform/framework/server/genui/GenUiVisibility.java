@@ -137,6 +137,22 @@ public final class GenUiVisibility {
         return access.moduleOn(module) && access.moduleAllowed(who, module);
     }
 
+    /**
+     * The Rachana instance as the caller may use it ({@link com.ash.drishtiplatform.framework.rachana.DrishtiRachana#seenBy}): no function or
+     * host kind of a module they may not use ({@link #usesModule}), no library they may not fetch ({@link #seesLibrary}), no fragment of a pack
+     * they may not see ({@link #sees}). Every compile made for a caller takes this one.
+     */
+    public com.ash.drishtiplatform.rachana.Rachana rachana(Principal who) {
+        return com.ash.drishtiplatform.framework.rachana.DrishtiRachana.seenBy(new com.ash.drishtiplatform.framework.rachana.DrishtiRachana.Seen(
+                m -> usesModule(who, m), l -> seesLibrary(who, l), p -> sees(who, p, null)));
+    }
+
+    /** Whether the caller may use the host kind {@code kind}: a kernel kind (no module declares it), or a kind of a module they may use. */
+    public boolean usesHostKind(Principal who, String kind) {
+        String module = com.ash.drishtiplatform.framework.rachana.DrishtiRachana.moduleOfHostKind(kind);
+        return module == null || usesModule(who, module);
+    }
+
     /** The module that owns the pack, or null. */
     public String moduleOfPack(String pack) {
         return access.moduleOfPack(pack);

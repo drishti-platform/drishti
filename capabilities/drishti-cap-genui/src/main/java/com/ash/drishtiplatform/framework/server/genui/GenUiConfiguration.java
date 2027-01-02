@@ -19,7 +19,6 @@ import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.registry.AccessRegistry;
 import com.ash.drishtiplatform.framework.server.security.Entitlements;
 import com.ash.drishtiplatform.framework.server.security.PackAccess;
-import com.ash.drishtiplatform.framework.rachana.LiveCompiler;
 import com.ash.drishtiplatform.framework.server.data.DataViewService;
 import com.ash.drishtiplatform.framework.server.tables.TablesService;
 import java.util.List;
@@ -81,7 +80,7 @@ public class GenUiConfiguration {
     @Bean
     @ConditionalOnProperty(name = "drishti.genui.enabled", havingValue = "true")
     GenUiCheck genUiCheck(GenUiData data, GenUiCatalogue catalogue, GenUiVisibility visibility, @Value("${drishti.genui.check-attempts:3}") int attempts) {
-        return new GenUiCheck(data, catalogue, visibility, LiveCompiler.current(), attempts);
+        return new GenUiCheck(data, catalogue, visibility, attempts);
     }
 
     @Bean
@@ -94,8 +93,8 @@ public class GenUiConfiguration {
     @Bean
     @ConditionalOnProperty(name = "drishti.genui.enabled", havingValue = "true")
     GenUiBoardView genUiBoardView(com.ash.drishtiplatform.framework.engine.ViewPipeline pipeline, Entitlements entitlements, com.ash.drishtiplatform.framework.common.JsonCodec codec,
-            TablesService tables) {
-        return new GenUiBoardView(pipeline, entitlements, codec, tables);
+            TablesService tables, GenUiVisibility visibility) {
+        return new GenUiBoardView(pipeline, entitlements, codec, tables, visibility::rachana);
     }
 
     @Bean
@@ -108,7 +107,7 @@ public class GenUiConfiguration {
     @Bean
     @ConditionalOnProperty(name = {"drishti.genui.enabled", "drishti.ai.enabled"}, havingValue = "true")
     GenUiAskCard genUiAskCard(GenUiCatalogue catalogue, @Value("${drishti.genui.ask.card:}") String override) {
-        GenUiAskCard card = GenUiAskCard.load(override, GenUiAskCard.checker(GenUiAskCard.tables(), catalogue, LiveCompiler.current()));
+        GenUiAskCard card = GenUiAskCard.load(override, GenUiAskCard.checker(GenUiAskCard.tables(), catalogue));
         if (!card.usable()) {
             org.slf4j.LoggerFactory.getLogger(GenUiConfiguration.class).warn("GenUI Ask is switched off: its prompt card was refused: {}", card.problem());
         }
@@ -287,14 +286,14 @@ public class GenUiConfiguration {
     /** Rachana's compile of applications: propose and approve of the elements and code layers hold the language's rules. */
     @Bean
     @ConditionalOnProperty(name = "drishti.genui.enabled", havingValue = "true")
-    GenUiAppCompiler genUiAppCompiler(GenUiActions actions, GenUiElementsSource elements) {
-        return GenUiAppCompiler.drishti(actions::rachanaContracts, elements);
+    GenUiAppCompiler genUiAppCompiler(GenUiActions actions, GenUiElementsSource elements, GenUiVisibility visibility) {
+        return GenUiAppCompiler.drishti(actions::rachanaContracts, elements, visibility);
     }
 
     /** The check of an application folder as a person: the folder, the layers, the person's tables and actions, the lock. */
     @Bean
     @ConditionalOnProperty(name = "drishti.genui.enabled", havingValue = "true")
-    GenUiAppCheck genUiAppCheck(GenUiData data, GenUiActions actions, GenUiLayers layers, GenUiElementsSource elements,
+    GenUiAppCheck genUiAppCheck(GenUiData data, GenUiActions actions, GenUiLayers layers, GenUiElementsSource elements, GenUiVisibility visibility,
             org.springframework.beans.factory.ObjectProvider<GenUiAppCheck.Language> language,
             org.springframework.beans.factory.ObjectProvider<GenUiAppCompiler> compiler,
             org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.genui.sandbox.CodeCheck> codeCheck,
@@ -304,7 +303,7 @@ public class GenUiConfiguration {
         java.util.function.Supplier<java.util.Map<String, String>> kinds = GenUiConfiguration::hostKindPins;
         return new GenUiAppCheck(who -> GenUiAppCheck.names(data.tables(who)), actions::pins, kinds, layers, language.getIfAvailable(() -> GenUiAppCheck.Language.NONE),
                 new GenUiAppFolder.Limits(Math.max(1, pages), Math.max(1, panels), Math.max(2, files), GenUiCheck.MAX_BYTES, Math.min(3, Math.max(1, codePanels))),
-                elements).secrets(actions::secretInputs).ladder(ladder((f, page) -> {
+                elements).kindSeen(visibility::usesHostKind).secrets(actions::secretInputs).ladder(ladder((f, page) -> {
                     GenUiAppCompiler c = compiler.getIfAvailable();
                     return c == null ? null : c.declarations(f, page);
                 }, codeCheck::getIfAvailable, bundles::getIfAvailable));

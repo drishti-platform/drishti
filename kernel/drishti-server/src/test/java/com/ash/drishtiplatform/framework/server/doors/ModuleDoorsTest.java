@@ -514,6 +514,7 @@ class ModuleDoorsTest {
         assertThat(home.state()).isEqualTo("unknown");
         assertThat(home.reason()).contains("timed out");
         assertThat(d.firstUse("doors_k").get("empty")).isEqualTo(false);
+        assertThat(d.open(ana, "doors_k", "menu", "Latest")).contains("/modules/doors_k/first-use");   // a page that says why, never a 404
         searchFails = null;                                                   // the source answers again: asked again at once, not 60 s later
         assertThat(byId(d.of(ana)).get("home:doors_k").state()).isEqualTo("open");
     }
@@ -541,6 +542,24 @@ class ModuleDoorsTest {
         assertThat(d.open(ana, "doors_n", "menu", "Latest")).contains("/m/doors_n/rec/B-2");    // the newest day's latest row, though Z-9 sorts last
         assertThat(d.ids("testing/greeting")).containsExactly("Y-1", "Z-9", "C-3", "B-2");
         assertThat(ModuleDoors.byDate(null, "2026-12-01")).isNegative();
+    }
+
+    @Test
+    void latestIsTheNewestDateARecordPageReadsNeverOneAfterBusinessToday() {
+        java.time.LocalDate d1 = java.time.LocalDate.of(2026, 12, 1);
+        java.time.LocalDate d2 = java.time.LocalDate.of(2026, 12, 30);
+        days = new java.util.TreeMap<>(Map.of(
+                d1, List.of(Map.of("greetingId", "Z-9", "AT", "2026-12-01T09:00:00Z"), Map.of("greetingId", "Y-1", "AT", "2026-12-01T08:00:00Z")),
+                d2, List.of(Map.of("greetingId", "B-2", "AT", "2026-12-30T17:00:00Z"))));
+        ModuleDoors d = doors(mine("doors_t", true), List.of(home("doors_t")), "doors_t");
+        var today = mock(com.ash.drishtiplatform.framework.engine.time.BusinessDates.class);
+        when(today.current()).thenReturn(java.time.LocalDate.of(2026, 12, 10));     // the store holds a later date than the pages read
+        d.businessDates(today);
+        assertThat(d.open(ana, "doors_t", "menu", "Latest")).contains("/m/doors_t/rec/Z-9");   // B-2 (the 30th) would not open as of the 10th
+        when(today.current()).thenReturn(java.time.LocalDate.of(2026, 11, 30));
+        ModuleDoors before = doors(mine("doors_u", true), List.of(home("doors_u")), "doors_u");
+        before.businessDates(today);
+        assertThat(before.open(ana, "doors_u", "menu", "Latest")).contains("/modules/doors_u/first-use");   // nothing on or before today: first use
     }
 
     @Test

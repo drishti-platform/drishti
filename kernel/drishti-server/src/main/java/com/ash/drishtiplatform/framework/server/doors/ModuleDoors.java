@@ -163,6 +163,13 @@ public class ModuleDoors {
 
     private com.ash.drishtiplatform.framework.server.security.Entitlements entitlements;
     private com.ash.drishtiplatform.framework.server.data.DataViewService data;
+    private com.ash.drishtiplatform.framework.engine.time.BusinessDates businessDates;
+
+    /** Business today: a door that picks its record picks it from the dates a record page reads (on or before it), never a later one. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void businessDates(com.ash.drishtiplatform.framework.engine.time.BusinessDates b) {
+        this.businessDates = b;
+    }
 
     /** Whether the person may open a record kind (their roles; a row rule limits which records): an open: door asks before it picks. */
     @org.springframework.beans.factory.annotation.Autowired(required = false)
@@ -389,8 +396,8 @@ public class ModuleDoors {
                     return Optional.of(r.address());
                 }
                 Probe probe = probe(d.record());
-                if (probe.state().equals(Probe.EMPTY)) {
-                    return Optional.of(FIRST_USE.formatted(module));
+                if (probe.state().equals(Probe.EMPTY) || probe.state().equals(Probe.UNKNOWN) && probe.ids().isEmpty()) {
+                    return Optional.of(FIRST_USE.formatted(module));            // no rows, or whether it has any could not be told: its first-use page says which
                 }
                 List<String> order = new ArrayList<>(probe.ids());
                 if (!d.open().equals("first")) {
@@ -772,6 +779,10 @@ public class ModuleDoors {
             List<java.time.LocalDate> days = new ArrayList<>();
             if (ds.dated()) {
                 List<java.time.LocalDate> dates = dv.dates(kind);
+                if (businessDates != null) {                            // the record page reads on or before business today: a later date's id would not open
+                    java.time.LocalDate today = businessDates.current();
+                    dates = dates.stream().filter(x -> !x.isAfter(today)).toList();
+                }
                 if (dates.isEmpty()) {
                     return new Probe(Probe.EMPTY, List.of(), null);
                 }

@@ -53,6 +53,15 @@ def _menu_links(page: str) -> list[str]:
     return re.findall(r'class="mega-item[^"]*" href="([^"]+)"', page)
 
 
+def test_a_module_page_opens_a_record_whose_id_has_a_slash(client, backend, monkeypatch, tmp_path):
+    reg = Registry()
+    c = _console(client, tmp_path, reg, backend, monkeypatch)
+    reg.state = "active"
+    zone = c.get("/m/greeter/hello/Africa%2FAbidjan")                                  # one segment, as the route's address builder writes it
+    assert zone.status_code == 200 and "Hello, Africa/Abidjan" in zone.text, zone.text[:300]
+    assert c.get("/m/greeter/hello/Africa/Abidjan").status_code == 404                # two segments are not the route's one
+
+
 def test_install_remove_and_reinstall_take_every_surface_with_them(client, backend, monkeypatch, tmp_path):
     reg = Registry()
     c = _console(client, tmp_path, reg, backend, monkeypatch)

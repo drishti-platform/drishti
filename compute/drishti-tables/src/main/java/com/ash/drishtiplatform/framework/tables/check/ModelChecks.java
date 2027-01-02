@@ -60,7 +60,7 @@ public final class ModelChecks {
     public List<Problem> check(ModelDef m, Function<TableName.Ref, Optional<TableDef>> tables) {
         List<Problem> out = new ArrayList<>();
         if (!TableName.isModel(m.name())) {
-            out.add(Problem.error(TableCodes.NAME, "model", "'" + m.name() + "' is not a model name (lower case, letters, digits, hyphens; a domain before a dot)"));
+            out.add(Problem.error(TableCodes.NAME, "model", "'" + m.name() + "' is not a model name (lower case, letters, digits, underscores, hyphens; a domain before a dot)"));
         }
         if (m.tables().isEmpty()) {
             out.add(Problem.error(TableCodes.UNREADABLE, "tables", "a model reads at least one table"));

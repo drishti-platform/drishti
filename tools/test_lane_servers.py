@@ -79,6 +79,29 @@ def test_a_holder_keeps_it_until_stopped(tmp_path, monkeypatch):
     assert lane_servers.stop_all(tmp_path) == 1 and _gone(pid)
 
 
+def _start_sealed(work: Path) -> dict:
+    """A server that keeps a read-only copy in its work folder, as a server with a Python engine does."""
+    copy = work / "engines" / "work" / "e" / "code" / "0af3"
+    copy.mkdir(parents=True)
+    (copy / "module.py").write_text("x = 1\n")
+    for p in (copy / "module.py", copy):
+        p.chmod(p.stat().st_mode & ~0o222)
+    return _start(work)
+
+
+def test_a_stopped_servers_sealed_copies_can_be_removed(tmp_path, monkeypatch):
+    monkeypatch.setenv(lane_servers.ENV_HOLDER, str(os.getpid()))
+    monkeypatch.setenv(lane_servers.ENV_HOLDER_KIND, "drill")
+    lane = tmp_path / "lane"
+    work = Path(lane_servers.attach(lane, "k", _start_sealed)["work"])
+    lane_servers.release(lane / "k")
+    copy = work / "engines" / "work" / "e" / "code" / "0af3"
+    assert not copy.stat().st_mode & 0o200                          # sealed while it runs
+    assert lane_servers.stop_all(lane) == 1
+    shutil.rmtree(lane)
+    assert not lane.exists()
+
+
 def test_the_watchdog_stops_the_server_of_a_killed_lane(tmp_path):
     code = (f"import sys, time; sys.path.insert(0, {str(HERE)!r}); import lane_servers, subprocess; from pathlib import Path\n"
             "def start(work):\n"

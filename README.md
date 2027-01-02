@@ -89,16 +89,15 @@ PIVOT <GO>                                     →  any table or measure as a pi
 
 ## Compatibility
 
-This is **release s15** of Drishti, version 2.9.11.i15 (tag v2.9.11.i_15; the version is in [.mvn/maven.config](.mvn/maven.config)). It goes with Drishti API 1.3.0, Rachana 1.12.0, Drishti Elements 5.1.0, Drishti Lake 0.11.3, Drishti Math 0.4.0,
-Drishti AI 0.10.3, Drishti Platform Engines 0.7.1 and, if you use it, Drishti Events 0.1.0. What is new for its reader:
+This is **release s16** of Drishti (tag v2.9.11.i_16; the version number is in [.mvn/maven.config](.mvn/maven.config)). It goes with Drishti API 1.4.0, Rachana 1.13.0, Drishti Elements 5.3.0, Drishti Lake 0.11.4, Drishti Math 0.4.0,
+Drishti AI 0.10.4, Drishti Platform Engines 0.7.2 and, if you use it, Drishti Events 0.1.0. What is new for its reader:
 
-- **Every way into a module works from one table**: Home, View as, menus, words and `PLAY <measure>` (`drishti.py doors` opens each); a link the person may not open is drawn disabled, with the reason.
-- **A new Help centre front**, with search and `HELP <WORD>`.
-- **GenUI applications**: several pages kept as reviewed, versioned folders, checked by the server, with declared actions and code panels in their own sandbox site.
-- **Behaviour changes**: a person limited by a row rule no longer sees tables without row rules unless the table declares `rows: open`; a form's rules are checked at submit;
-  news and quotes are read from the lake that the feeds load (the server fetches none itself); a module's Home is offered to everyone
-  entitled to the module; `HEALTH`, `LOADS`, `FEEDS`, `ALERTS`, `APPROVALS` and `MODULES` are reserved words, and a site pack that uses one
-  as its own mnemonic stops loading.
+- **One scheduler** for everything the server does on a clock, with an Admin **Jobs** page (schedule, next run, last runs, Run now, Pause, Resume, Skip next);
+  scheduled reports and subscriptions are sent once in a cluster on one database.
+- **Complete applications** (Rachana 1.13): long jobs with progress, file uploads, server notices, bulk saves, line items, drag and reorder, links between applications.
+- **Drishti Elements 5.3**: job progress, a bulk save bar, an upload list, a rows field and dragging in tables, grids, ladders and trees.
+- **A Home that offers only what the person may run**, tables a module declares `rows: open` read by everyone, and a switched-off connector no longer marks its module degraded.
+- **Live lookup** of one quote or one name's headlines: off as shipped, internal use only.
 
 It is the domain-free framework (its version is the `revision` in `.mvn/maven.config`; `pom.xml` carries the pins). It is built from products that live in their own
 repositories under [github.com/drishti-platform](https://github.com/drishti-platform): Rachana (the Sutra language), Drishti Elements (JavaScript libraries), Drishti Lake,

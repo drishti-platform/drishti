@@ -2355,16 +2355,16 @@
   ],
   "files": {
     "CHANGELOG.md": {
-      "bytes": 257520,
-      "integrity": "sha384-ao53KXpUm24R720UUpPSDffqX3dg3kWXjKJWUuDU0mZHoRzYcCFVNaI5V7vL7KES"
+      "bytes": 257776,
+      "integrity": "sha384-WiNguIZ+k7FBkeX41G0AQpRxZrXYI6qmZkKUUM+6RKO9YWWKLAE523DJfzpmc7OQ"
     },
     "LICENSE": {
       "bytes": 3869,
       "integrity": "sha384-OuPtHtkYl/4wSmHIH96jhY9MOPPK9nl2oEH3a6WCfGQtWsQh8a0mBI85HsYmsDco"
     },
     "README.md": {
-      "bytes": 22401,
-      "integrity": "sha384-TllTP7iF6wzmLjtycxtiL6wdhEXEvp2w5r3epvlR1T1IlASV+ZGZlnjXmwmQq/ob"
+      "bytes": 22621,
+      "integrity": "sha384-c04NNRtsL4gnL/vz0QxKiFUlcCk42vjsYDRgPppv2h1IEpxjBc1MtEPFw2TCfx7f"
     },
     "SECURITY.md": {
       "bytes": 4559,
@@ -2479,8 +2479,8 @@
       "integrity": "sha384-UN+7apsXuOBd1LCUFxzknCaDjmDKEtEQtaHGIlDHeJ58S3Y3pwTqqgtxdopGlAz6"
     },
     "drishti-elements-5.3.0.tgz": {
-      "bytes": 8368128,
-      "integrity": "sha384-ZCOFuYh9T8IITHi6m5hnTB4i84pWZIlv20MLhq+i/AVsYoy6NpHo5lGYf7iKDpJH"
+      "bytes": 8368290,
+      "integrity": "sha384-ElRsOVPchijYSMY8i4smFl4jsRalbUwvoUS+bsile+FpusayxNAURbX24amEG+Kx"
     },
     "drishti-elements.cdx.json": {
       "bytes": 119367,

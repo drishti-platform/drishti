@@ -821,6 +821,48 @@ def test_searched_falls_back_to_a_search_when_the_server_cannot_say():
     assert doctor.searched("k", [], states, lambda c: off)
 
 
+def test_a_store_off_as_shipped_is_skipped_and_a_store_on_as_shipped_but_off_still_fails(tmp_path):
+    """A store whose pack ships it off (its ``enabled`` a setting that defaults to false, such as a live lookup's cache behind the site's terms
+    acknowledgement) is skipped while it is off in the settings: a default install has it off by design. A store the pack ships on (no
+    ``enabled``, or one defaulting to true) that is off in the settings (DRISHTI_LAKE_ENABLED=false) still fails: the module has no data."""
+    pack = tmp_path / "pack.yaml"
+    pack.write_text("pack: news-and-markets\nkinds: [news, lookup-news]\nmnemonics:\n  NEWS: {kind: news}\n"
+                    "connectors:\n  news-store: {plugin: lake, enabled: '${SAMPLE_NEWS_STORE:true}', kinds: [news]}\n"
+                    "  news-lookup-cache: {plugin: lake, enabled: '${SAMPLE_LOOKUP_ENABLED:false}', kinds: [lookup-news]}\n", encoding="utf-8")
+    refs = ["news-store", "news-lookup-cache"]
+    health = {"packsNotLoaded": {}, "packs": [{"name": "news-and-markets", "connectors": refs, "connectorsDown": [], "connectorsOff": ["news-lookup-cache"]}]}
+    store = {"name": "news-store", "plugin": "lake", "state": "RUNNING", "enabled": True, "health": "UP", "kinds": ["news"]}
+    cache = {"name": "news-lookup-cache", "plugin": "lake", "state": "DISABLED", "enabled": False, "kinds": ["lookup-news"]}
+    good = {"/api/v1/admin/health": health, "/api/v1/admin/connectors": {"connectors": [store, cache]}, "/api/v1/alerts": [],
+            "/api/v1/search?q=NEWS": {"rows": [{"id": "NEWS-1"}]}}
+    s = _platform_server()
+    run = lambda: {r["name"]: (r["level"], r["detail"]) for r in doctor.platform_checks(   # noqa: E731
+        f"http://127.0.0.1:{s.server_port}", "drishti-dev-admin", lambda *a: "drishti.py " + " ".join(a),
+        env={"DRISHTI_TOKEN_SECRET": "t" * 40}, module_packs={"news_and_events": [pack]})}
+    try:
+        _Platform.answers = good
+        said = run()
+        assert said["connector news-lookup-cache"] == ("skip", "of the module news_and_events (pack news-and-markets): off as shipped "
+                                                       "(SAMPLE_LOOKUP_ENABLED turns it on)"), said
+        assert not [n for n, (lvl, _) in said.items() if lvl == "fail"], said
+
+        _Platform.answers = {**good, "/api/v1/admin/connectors": {"connectors": [store, {**cache, "state": "NOT_LOADED"}]}}
+        assert run()["connector news-lookup-cache"][0] == "skip", "not loaded, its enabled false: off as shipped"
+        _Platform.answers = {**good, "/api/v1/admin/connectors": {"connectors": [store, {**cache, "state": "FAILED", "enabled": True}]}}
+        assert run()["connector news-lookup-cache"][0] == "fail", "turned on and failed: a failure"
+        _Platform.answers = {**good, "/api/v1/admin/connectors": {"connectors": [store, {**cache, "state": "IDLE", "enabled": True}]}}
+        assert run()["connector news-lookup-cache"][0] == "fail", "turned on, left without its lake: a failure"
+
+        lake_off = {"connectors": [{**store, "state": "DISABLED", "enabled": False}, cache]}      # DRISHTI_LAKE_ENABLED=false
+        _Platform.answers = {**good, "/api/v1/admin/health": {**health, "packs": [{**health["packs"][0], "connectorsOff": refs}]},
+                             "/api/v1/admin/connectors": lake_off}
+        said = run()
+        assert said["connector news-store"][0] == "fail", "a store the pack ships on, off in the settings: still a failure"
+        assert said["connector news-lookup-cache"][0] == "skip", said
+    finally:
+        s.shutdown()
+
+
 def test_a_store_only_lake_feeds_fill_is_skipped_when_they_are_off_and_never_ran(tmp_path):
     """A store DOWN is skipped only when every kind it carries is a dataset of a lake feed on the store's lake, every such feed is off in the
     server's resolved feed list (GET /api/v1/admin/feeds ``enabled``) and none ever loaded. Never filled is read from the feed list's own

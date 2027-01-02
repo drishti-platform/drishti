@@ -203,7 +203,7 @@
   shipped state: the offer and the lookup say it is off, and an analyst is refused for lacking `data:lookup`. Without the
   acknowledgement, an API copy and a Data view download of `lookup-quote` and `lookup-news` are refused in the server's words. The Data
   view now refuses before it looks the dataset up, so the refusal comes even when the kind holds nothing on the node. The browser case
-  is `drishti-console/tests/test_lookup_browser.py`, run with the real server, its Python worker and the local stand-in. It covers the
+  is in `drishti-console/tests/test_news_browser.py`, run with the real server, its Python worker and the local stand-in. It covers the
   off words, the notice and its tick box, a live answer fetched once and then read from the cache, the write-behind to newslake, and
   the lookup's answer coming before the committed snapshot's.
 - **One scheduler: Drishti Jobs.** Everything the server does on a clock is now a job of its one scheduler: hot memory's tick, keeper and

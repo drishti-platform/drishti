@@ -28,7 +28,7 @@ import org.springframework.mock.web.MockHttpServletResponse;
  * The live lookup as a server ships it (docs/guides/WORLD_DATA_GUIDE.md, "Live lookup"), over the public packs' lakes. It is off: the
  * offer and the lookup say so in the server's words (after the permission: an analyst does not hold data:lookup). Without the terms acknowledgement (DRISHTI_NEWS_LOOKUP_INTERNAL_OK), the cache kinds
  * lookup-quote and lookup-news never leave: an API copy and a Data view download are refused in the server's words. The live answer, its
- * write-behind and its order before the snapshot are proved over the real server and worker (drishti-console/tests/test_lookup_browser.py).
+ * write-behind and its order before the snapshot are proved over the real server and worker (drishti-console/tests/test_news_browser.py).
  */
 @Tag("kernel")
 class LookupOffAndExitsTest extends PublicPacksOnLakes {

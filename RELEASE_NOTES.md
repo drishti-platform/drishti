@@ -23,7 +23,7 @@ Release date: 2027-01-02. Tag: `v2.9.11.i_16`.
 |---|---|---|
 | Drishti (this framework) | 2.9.11.i16 | `v2.9.11.i_16` |
 | Drishti API | 1.4.0 | `v1.4.0` |
-| Drishti AI (optional add-on) | 0.10.3 | `v0.10.3` |
+| Drishti AI (optional add-on) | 0.10.4 | `v0.10.4` |
 | Drishti Platform Engines | 0.7.2 | `v0.7.2` |
 | Drishti Math | 0.4.0 | `v0.4.0` |
 | Rachana (language levels 1.10 to 1.13) | 1.13.0 | `v1.13.0` |

@@ -90,7 +90,7 @@ PIVOT <GO>                                     →  any table or measure as a pi
 ## Compatibility
 
 This is **release s16** of Drishti (tag v2.9.11.i_16; the version number is in [.mvn/maven.config](.mvn/maven.config)). It goes with Drishti API 1.4.0, Rachana 1.13.0, Drishti Elements 5.3.0, Drishti Lake 0.11.4, Drishti Math 0.4.0,
-Drishti AI 0.10.3, Drishti Platform Engines 0.7.2 and, if you use it, Drishti Events 0.1.0. What is new for its reader:
+Drishti AI 0.10.4, Drishti Platform Engines 0.7.2 and, if you use it, Drishti Events 0.1.0. What is new for its reader:
 
 - **One scheduler** for everything the server does on a clock, with an Admin **Jobs** page (schedule, next run, last runs, Run now, Pause, Resume, Skip next);
   scheduled reports and subscriptions are sent once in a cluster on one database.

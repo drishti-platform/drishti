@@ -17,6 +17,11 @@
 
 ## 2.9.11.i16 (unreleased)
 
+- **Module menu entries open.** An entry that opens the first or the newest record now picks it from the dates a record page reads
+  (none after the business today), so it no longer names a record that answers 404. When a kind's rows cannot be read yet (a module whose
+  outputs are not computed), the entry opens the module's first-use page, which says why, instead of a 404. A record id with a slash (a time
+  zone, `Africa/Abidjan`) opens its module page. Admin -> Installed items lists a model whose name has an underscore instead of refusing
+  the whole list.
 - **A pack function's calls back to the server work again.** Under the Python worker cap they were refused (`ENG-7002`), so `ctx.call` failed
   (also in 2.9.11.i15). The live lookup now names its sources to the web broker whenever it is used, and keeps looked-up rows under the
   business today, so they are written at any hour.

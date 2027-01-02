@@ -17,7 +17,7 @@
 
 ## 2.9.11.i16 (unreleased)
 
-- **Drishti Elements 5.3.0.** The vendored release tree is 5.3.0 (commit dbfb12c0, prepared; the release cut checks it against the tag),
+- **Drishti Elements 5.3.0.** The vendored release tree is 5.3.0 (commit aa0f2231, prepared; the release cut checks it against the tag),
   with the render folder, the pinned paths and drishti-insight moved with it; a module is built for `elements: '>=5.3 <6'`.
 - **A store that may be empty stays healthy when its folder is there but none of its tables yet.** A `may-be-empty` store whose
   folder another table made first (two result stores in one folder) reads "empty: nothing loaded yet" instead of DOWN "no Delta tables",

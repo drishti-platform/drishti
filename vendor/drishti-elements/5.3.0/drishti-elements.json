@@ -2084,16 +2084,16 @@
         ]
       },
       "bundle": "elements/drishti-views-drag/drishti_views_drag.js",
-      "bundleBytes": 32906,
-      "bundleIntegrity": "sha384-TWE1Ng7YJ6I1ukAWVOI7ro5AUrFAkDgB1bcgZp/IxO1Z5T0YBt/XIN9bkYWSOV86",
+      "bundleBytes": 33046,
+      "bundleIntegrity": "sha384-zgASqa8JqNIjIk/WkOMVTWkfjk9Y84pvPc+4FIzv+vA1Mc/yxCzkd0WwernxfxOv",
       "entry": "elements/drishti-views-drag/src/drishti_index.js",
       "types": "elements/drishti-views-drag/drishti-views-drag.d.ts",
       "css": [
         "elements/drishti-views-drag/drishti_views-drag.css"
       ],
       "files": 9,
-      "bytes": 133008,
-      "digest": "sha384-3VTlGAy+GvWP9zlFDUDsEBCNEtnIPSecSzO639qJDjnMydYiYkbeVCVz6mjjJX9f"
+      "bytes": 133614,
+      "digest": "sha384-WegMNETl3NrWwRGU7+JTG3dL8BbY/x/M5PRwheEVekKUyTCsJepavYlLlyZSXE59"
     },
     "drishti-views-makers": {
       "title": "The drill table and the painters of the dataset kinds (grid, live, tree, chart) and of the flow kinds (spans, sequence, thread, board)",
@@ -2479,12 +2479,12 @@
       "integrity": "sha384-UN+7apsXuOBd1LCUFxzknCaDjmDKEtEQtaHGIlDHeJ58S3Y3pwTqqgtxdopGlAz6"
     },
     "drishti-elements-5.3.0.tgz": {
-      "bytes": 8367965,
-      "integrity": "sha384-PS4cnNemd/Tcy2QoChc5x65j9s8ih6p8HZAOIhYaLVGFPNeGQ83pLND4u+QqI7XE"
+      "bytes": 8368128,
+      "integrity": "sha384-ZCOFuYh9T8IITHi6m5hnTB4i84pWZIlv20MLhq+i/AVsYoy6NpHo5lGYf7iKDpJH"
     },
     "drishti-elements.cdx.json": {
       "bytes": 119367,
-      "integrity": "sha384-zd6abOnyig108Eo8SJBUCo+ImpqhSMengWojZEg+8a2mAUHalZ7lCzpqmWFSpOa6"
+      "integrity": "sha384-BcUkJxEE96Q91dTgE9yHxLOKABOFVzvDs56vU5En+Rd2wQgbVHDvvd7g7+W1Uq8y"
     },
     "drishti-elements.importmap.json": {
       "bytes": 7582,
@@ -6099,20 +6099,20 @@
       "integrity": "sha384-z+6hv4CPTU67UT754ePg66sZzngac6A46+/tBbTzlyhnUbPYU0lNn8uFgx63Y6gw"
     },
     "elements/drishti-views-drag/drishti_views_drag.js": {
-      "bytes": 32906,
-      "integrity": "sha384-TWE1Ng7YJ6I1ukAWVOI7ro5AUrFAkDgB1bcgZp/IxO1Z5T0YBt/XIN9bkYWSOV86"
+      "bytes": 33046,
+      "integrity": "sha384-zgASqa8JqNIjIk/WkOMVTWkfjk9Y84pvPc+4FIzv+vA1Mc/yxCzkd0WwernxfxOv"
     },
     "elements/drishti-views-drag/drishti_views_drag.min.js": {
-      "bytes": 20988,
-      "integrity": "sha384-zKZKzqhHAIUdoti+1meIrrJORWmw0RCdghDBlyNrE60EIRCt/dv9YxgZiQcNrW62"
+      "bytes": 21081,
+      "integrity": "sha384-Mqc5wLBz0JNZcKDj1ovsPLpQLhhwqXkhMQWKOsRQTFv3YdcrV8bbdQac1STZlR0g"
     },
     "elements/drishti-views-drag/drishti_views_drag.min.js.map": {
-      "bytes": 27372,
-      "integrity": "sha384-JZsoCEhwiue3ZeZJNr4PGxk7G5pqxymxsEGymuiML2ivp9sZ8IZNg8Re/hLJzFhw"
+      "bytes": 27482,
+      "integrity": "sha384-39YK//DAJfmrMtS527O4tV9grFI7mSndMWseFH5ymJJpF3nTFOt21ZpqggDj8BmJ"
     },
     "elements/drishti-views-drag/src/drishti_drag-layer.js": {
-      "bytes": 24590,
-      "integrity": "sha384-VQKPqT1PipXTBilogkxCK7ccQmshLDP6mzkruwVlfqQApmhkd+96jWh4E9uM7Fxp"
+      "bytes": 24853,
+      "integrity": "sha384-21ZIM8sI+or8zP2R8WIhHfyvO/24BKQwDO0mYtZ78p2uYvWAwijeP/j2UenfhFeM"
     },
     "elements/drishti-views-drag/src/drishti_drag-model.js": {
       "bytes": 6159,
@@ -6564,7 +6564,7 @@
     },
     "gallery/drishti_catalogue.js": {
       "bytes": 2069474,
-      "integrity": "sha384-E/usW5tkPWAE10mKBDTS/Dx+din6SQUSnPRASeQ9gmXaWYiYHVtIZl2O8lYTeWvQ"
+      "integrity": "sha384-1ukPepRKYxcA6iZmAJDD7l26r/vYDmJ4iD73EiG/k6CFXH6ME7oxwyIwsuBMBOcJ"
     },
     "gallery/drishti_example-frame.css": {
       "bytes": 1031,
@@ -6768,7 +6768,7 @@
     },
     "gallery/drishti_libraries.html": {
       "bytes": 33370,
-      "integrity": "sha384-3dgqUAh7jIwmPWUM8ZTBcXskV2I89IVdYW5X74qW+dhdF8QWAFoGdUfyWVjcOVBV"
+      "integrity": "sha384-kvZArbZ9MyfBpOtaZfhcEgywW8r6RuZNKy7Iaqe51/IPsc+PimyXIbwlEzUewbjZ"
     },
     "gallery/drishti_minimal.html": {
       "bytes": 1140,

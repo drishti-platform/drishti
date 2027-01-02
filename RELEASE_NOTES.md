@@ -76,6 +76,7 @@ Release date: 2027-01-02. Tag: `v2.9.11.i_16`.
 - The setting `drishti.genui.sandbox.harness` is for the containment suite's own test runs only: keep it off on every site.
 - The packaged Rachana single-page application bundles are not attached to Rachana 1.13.0; build them from the repository if you need them.
 - A GenUI check message can name an installed module that the caller is not entitled to. This is fixed in the next release.
+- A signed-in person can see the names of kinds, fragments, layouts and designs of modules they are not entitled to, and read the text of those modules' Rachana fragments. No data rows are shown. Do not keep confidential text in fragments of a restricted module until the fix in the next release.
 
 ## Upgrade steps from i15
 

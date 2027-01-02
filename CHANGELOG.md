@@ -25,6 +25,8 @@
 - **A pack function's calls back to the server work again.** Under the Python worker cap they were refused (`ENG-7002`), so `ctx.call` failed
   (also in 2.9.11.i15). The live lookup now names its sources to the web broker whenever it is used, and keeps looked-up rows under the
   business today, so they are written at any hour.
+- **`drishti.py doctor --acceptance` passes on a default install with the news module.** A store its pack ships off (the live lookup's
+  cache, on only with `DRISHTI_NEWS_LOOKUP_ENABLED`) is listed as off as shipped instead of failing the acceptance.
 - **`drishti.py build modules` needs no platform-engines checkout.** It no longer runs the step that installs the engine JARs, which stopped
   the build when that checkout was not beside the repository.
 - **Drishti Elements 5.3.0.** The vendored release tree is 5.3.0,

@@ -662,7 +662,7 @@ def platform_checks(server: str, user: str, cmd, env=None, module_packs: dict | 
     """The platform's own state after a start or an upgrade, beyond what a module declares, asked of the server as the administrator:
     every pack loaded (Health's ``packsNotLoaded``); every connector of a loaded module's packs running (Health's ``connectorsDown`` and
     ``connectorsOff`` of those packs), except one that is off in the settings or not configured (``off_reason``: a skip, never a fault, as
-    every module starts with no network or outside service; a store is never skipped, ``is_store``); no open critical ``source-down`` alert for one of them; and one record of each
+    every module starts with no network or outside service; a store is skipped only when its pack ships it off, ``shipped_off``); no open critical ``source-down`` alert for one of them; and one record of each
     kind of a loaded module's packs, except a kind whose every connector is a network feed off that way (a kind a store carries is always
     asked). A kind no connector carries, as the server lists them, is computed on demand and skipped; a kind its store indexes for search
     (``layout.<kind>.search``, the server's SearchScope rule over the connector's effective settings) is asked by a search ``<WORD>``; a
@@ -738,7 +738,8 @@ def platform_checks(server: str, user: str, cmd, env=None, module_packs: dict | 
             for c in dict.fromkeys([*(row.get("connectorsDown") or []), *(row.get("connectorsOff") or [])]):
                 st = states.get(str(c))
                 if is_store(str(c), doc, states):
-                    why = feed_only_off(str(c), st, settings(str(c)) if st else None, feed_list() if st else None, lake_tables() if st else None)
+                    why = shipped_off(str(c), doc, st) or feed_only_off(str(c), st, settings(str(c)) if st else None, feed_list() if st else None,
+                                                                        lake_tables() if st else None)
                 else:
                     why = off_reason(str(c), st, row.get("connectorsNotConfigured") or [])
                 if why:
@@ -945,6 +946,24 @@ def is_store(name: str, doc: dict, states: dict) -> bool:
     d = (doc.get("connectors") or {}).get(name)
     plugins = {str(d.get("plugin") or "") if isinstance(d, dict) else "", str((states.get(name) or {}).get("plugin") or "")}
     return bool(plugins & STORE_PLUGINS)
+
+
+SHIPPED_OFF = re.compile(r"^\$\{([A-Za-z0-9_.]+):false\}$")
+
+
+def shipped_off(name: str, doc: dict, state: dict | None) -> str:
+    """Why the store ``name``, not running, is skipped because its pack ships it off: its ``enabled`` is a setting that defaults to false
+    (``${SETTING:false}``, such as a live lookup's cache behind the site's terms acknowledgement) and the server lists it off in the settings
+    (DISABLED, or not loaded with ``enabled`` false). "" otherwise: a store the pack ships on that is off (DRISHTI_LAKE_ENABLED=false), or
+    one turned on that failed or is left without its lake, is a failure."""
+    d = (doc.get("connectors") or {}).get(name)
+    m = SHIPPED_OFF.match(str(d.get("enabled") or "").strip()) if isinstance(d, dict) else None
+    if not m or not isinstance(state, dict):
+        return ""
+    s = str(state.get("state") or "")
+    if s == "DISABLED" or (s == "NOT_LOADED" and state.get("enabled") is False):
+        return f"off as shipped ({m.group(1)} turns it on)"
+    return ""
 
 
 #: a connector's state (``GET /api/v1/admin/connectors``) that is off by the settings, never a fault: {state: what the skip line says}

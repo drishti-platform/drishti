@@ -111,7 +111,7 @@ Release date: 2027-01-01. Tag: `v2.9.11.i_15`.
 - **Readiness** waits for connectors that are starting, and a connector that stays down no longer makes the server unready. `doctor --acceptance --wait` waits for a ready server.
 - **`drishti.py doors`** opens every door of every installed module.
 - **Archive limits** apply to every loader input (total size, entries, size and ratio per entry, line length).
-- VaR access works as in i14: no setting changes.
+- VaR is closed by default (since Banking 1.6.0; unchanged in 1.8.0): a role with no `drishti.var.access` entry sees no node. Set `drishti.module.banking.var.access-default: all` to let such roles see every node.
 
 ## What changes for developers
 
@@ -122,7 +122,7 @@ Release date: 2027-01-01. Tag: `v2.9.11.i_15`.
 
 ## Upgrade steps from i14
 
-Check tables over row-ruled kinds, rename pack mnemonics that are now reserved words, delete your own `news.yaml`, `yfinance.yaml` and `us-equities-prices.yaml` connector files, and load news and quotes with `feed run`.
+Check tables over row-ruled kinds, rename pack mnemonics that are now reserved words, delete your own `news.yaml`, `yfinance.yaml` and `us-equities-prices.yaml` connector files, and load news and quotes with `feed run`. VaR stays closed by default: give each role that reads it its nodes in `drishti.var.access`, or set `drishti.module.banking.var.access-default: all`.
 
 # Drishti 2.9.11.i14: release notes
 

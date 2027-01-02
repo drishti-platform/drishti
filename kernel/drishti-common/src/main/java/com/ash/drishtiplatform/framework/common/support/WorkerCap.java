@@ -120,6 +120,12 @@ public final class WorkerCap {
         }
 
         @Override
+        public byte[] call(String requestId, String op, byte[] body, com.ash.drishtiplatform.api.engine.RequestClass c, com.ash.drishtiplatform.api.engine.Control control, Progress progress,
+                HostCalls hostCalls) throws EngineException {
+            return inner.call(requestId, op, body, c, control, progress, hostCalls);     // every form forwarded: a default would drop the host calls
+        }
+
+        @Override
         public void cancel(String requestId) {
             inner.cancel(requestId);
         }

@@ -101,6 +101,8 @@ class LookupSourcePluginTest {
         final List<String> written = new CopyOnWriteArrayList<>();
         final List<String> audit = new CopyOnWriteArrayList<>();
         volatile boolean lakeDown;
+        volatile LocalDate today = LocalDate.parse("2026-12-30");
+        final List<java.util.Set<String>> reachable = new CopyOnWriteArrayList<>();
         final WebGet web = new WebGet(() -> false);
 
         @Override
@@ -126,6 +128,7 @@ class LookupSourcePluginTest {
         @Override
         public Map<String, String> call(String ref, String pack, Map<String, Object> p, Duration budget) throws Exception {
             calls.incrementAndGet();
+            reachable.add(web.hosts(pack));
             params.add(new LinkedHashMap<>(p));
             CountDownLatch g = gate;
             if (g != null) {
@@ -136,6 +139,11 @@ class LookupSourcePluginTest {
                 throw new IllegalStateException("no answer recorded for " + p.get("id"));
             }
             return a;
+        }
+
+        @Override
+        public LocalDate businessToday() {
+            return today;
         }
 
         @Override
@@ -249,6 +257,31 @@ class LookupSourcePluginTest {
     void stop() {
         plugin.close();
         scheduler.shutdownNow();
+    }
+
+    @Test
+    void aConnectorStartedBeforeTheServersHostStillReachesItsSources() {
+        plugin.close();
+        LookupHub late = new LookupHub();
+        plugin = new LookupSourcePlugin(late, clock);
+        plugin.start(context(settings()));          // as on a server: the connector starts first, the host is installed after
+        late.install(host);
+        plugin.health();
+        assertThat(host.web.hosts("news-and-markets")).contains("query1.finance.yahoo.com", "news.google.com");
+        host.web.withdraw("news-and-markets");      // gone again (a restarted connector's close): a lookup must not depend on the start
+        host.answers.put("QUOTE-ACME", ok("ACME", 191.5));
+        assertThat(plugin.lookup(q("ACME"), ADMIN).status()).isEqualTo("ok");
+        assertThat(host.reachable.get(0)).contains("query1.finance.yahoo.com");
+    }
+
+    @Test
+    void rowsAreKeptUnderTheBusinessTodayNotTheUtcDate() throws IOException {
+        clock.now = Instant.parse("2027-01-02T01:00:00Z");      // Friday evening in New York: Saturday in UTC
+        host.today = LocalDate.parse("2027-01-01");
+        host.answers.put("QUOTE-ACME", ok("ACME", 191.5));
+        assertThat(plugin.lookup(q("ACME"), ADMIN).status()).isEqualTo("ok");
+        plugin.flush();
+        assertThat(host.written).singleElement().asString().startsWith("newslake news.lookup-quote 2027-01-01 QUOTE-ACME");
     }
 
     private static EntityRef q(String symbol) {

@@ -95,6 +95,11 @@ class LookupOfferControllerTest {
         }
 
         @Override
+        public LocalDate businessToday() {
+            return LocalDate.parse("2026-12-30");
+        }
+
+        @Override
         public void write(String lake, String domain, String kind, LocalDate date, List<Row> rows, List<String> promote) {
         }
 

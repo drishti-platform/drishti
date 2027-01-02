@@ -54,6 +54,9 @@ public interface LookupHost {
     /** Calls the pack function {@code ref} as {@code pack:<pack>} with the parameters, within {@code budget}: its first row by column. */
     Map<String, String> call(String ref, String pack, Map<String, Object> params, Duration budget) throws Exception;
 
+    /** The business today: the date what is fetched now is kept under, the one a load that names no date gets (never a date it refuses). */
+    LocalDate businessToday();
+
     /** Appends the rows to the table {@code domain.kind} of {@code lake}, business date {@code date}, in one commit. */
     void write(String lake, String domain, String kind, LocalDate date, List<Row> rows, List<String> promote) throws IOException;
 
@@ -91,6 +94,11 @@ public interface LookupHost {
         @Override
         public Map<String, String> call(String ref, String pack, Map<String, Object> params, Duration budget) {
             throw new IllegalStateException("this server has no function catalogue");
+        }
+
+        @Override
+        public LocalDate businessToday() {
+            return LocalDate.now(java.time.ZoneOffset.UTC);     // nothing is written without a server
         }
 
         @Override

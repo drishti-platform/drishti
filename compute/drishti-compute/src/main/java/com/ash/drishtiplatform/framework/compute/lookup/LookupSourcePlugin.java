@@ -36,7 +36,6 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneOffset;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -224,10 +223,7 @@ public final class LookupSourcePlugin implements SourcePlugin, NotHeldNote {
         sources = List.copyOf(srcs);
         sourceAddresses = Map.copyOf(addresses);
         context = ctx;
-        WebGet web = hub.host().web();
-        if (web != null) {
-            web.register(pack, sources);
-        }
+        web();
         hub.register(this);
         long every = Math.max(1, flushEvery.toMillis());
         flusher = ctx.scheduler().scheduleWithFixedDelay(this::flushQuietly, every, every, TimeUnit.MILLISECONDS);
@@ -413,6 +409,7 @@ public final class LookupSourcePlugin implements SourcePlugin, NotHeldNote {
             params.put("kind", k.kind());
             params.put("id", id);
             params.put("settings", sourceSettings);
+            web();                                     // before every fetch: the server's host may be installed after this connector started
             Map<String, String> row = host.call(function, pack, params, budget);
             fetched.incrementAndGet();
             String status = row.getOrDefault("STATUS", "failed");
@@ -492,16 +489,11 @@ public final class LookupSourcePlugin implements SourcePlugin, NotHeldNote {
         java.io.IOException first = null;
         for (Map.Entry<String, List<LookupCache.Pending>> e : byKind.entrySet()) {
             KindConf k = kinds.get(e.getKey());
-            Map<LocalDate, List<LookupHost.Row>> byDate = new TreeMap<>();
-            for (LookupCache.Pending p : e.getValue()) {
-                byDate.computeIfAbsent(LocalDate.ofInstant(p.fetchedAt(), ZoneOffset.UTC), d -> new ArrayList<>())
-                        .add(new LookupHost.Row(p.id(), p.json(), Map.of("FETCHED_AT", p.fetchedAt().toString())));
-            }
+            List<LookupHost.Row> out = e.getValue().stream()
+                    .map(p -> new LookupHost.Row(p.id(), p.json(), Map.of("FETCHED_AT", p.fetchedAt().toString()))).toList();
             try {
-                for (Map.Entry<LocalDate, List<LookupHost.Row>> d : byDate.entrySet()) {
-                    hub.host().write(cacheLake, k.cacheDomain(), k.cacheTable(), d.getKey(), d.getValue(), List.of("FETCHED_AT"));
-                    written += d.getValue().size();
-                }
+                hub.host().write(cacheLake, k.cacheDomain(), k.cacheTable(), today(), out, List.of("FETCHED_AT"));     // FETCHED_AT keeps when
+                written += out.size();
             } catch (java.io.IOException | RuntimeException x) {
                 c.requeue(e.getValue());
                 if (first == null) {
@@ -624,7 +616,8 @@ public final class LookupSourcePlugin implements SourcePlugin, NotHeldNote {
         LookupHost host = hub.host();
         List<String> down = new ArrayList<>();
         host.functionOff(function).ifPresent(w -> down.add("the pack function " + function + " is off: " + w));
-        if (host.web() == null) {
+        WebGet web = web();
+        if (web == null) {
             down.add("this server has no web broker (host/web-get@1)");
         }
         if (!down.isEmpty()) {
@@ -632,7 +625,7 @@ public final class LookupSourcePlugin implements SourcePlugin, NotHeldNote {
         }
         List<String> degraded = new ArrayList<>();
         for (WebGet.Source s : sources) {
-            host.web().paused(pack, s.name()).ifPresent(p -> degraded.add("the " + s.name() + " service is paused: " + p));
+            web.paused(pack, s.name()).ifPresent(p -> degraded.add("the " + s.name() + " service is paused: " + p));
         }
         if (cache.backlog() > 0 && cache.backlog() >= flushRows * 4) {
             degraded.add(cache.backlog() + " looked-up rows wait to be written into " + cacheLake);
@@ -679,7 +672,8 @@ public final class LookupSourcePlugin implements SourcePlugin, NotHeldNote {
         }
         Optional<String> off = host.functionOff(function);
         out.add(check("lookup function", off.isEmpty() ? "ok" : "fail", off.map(w -> function + " is off: " + w).orElse(function + " is available")));
-        out.add(check("lookup broker", host.web() != null ? "ok" : "fail", host.web() != null ? "host/web-get@1 holds the allow-list" : "no web broker"));
+        WebGet web = web();
+        out.add(check("lookup broker", web != null ? "ok" : "fail", web != null ? "host/web-get@1 holds the allow-list" : "no web broker"));
         for (KindConf k : kinds.values()) {
             Optional<String> p = host.tableProblem(cacheLake, k.cacheDomain(), k.cacheTable());
             out.add(check("lookup cache " + k.kind(), p.isEmpty() ? "ok" : "fail", p.orElse(cacheLake + " " + k.cacheDomain() + "." + k.cacheTable() + " can be written")));
@@ -722,7 +716,16 @@ public final class LookupSourcePlugin implements SourcePlugin, NotHeldNote {
     // ------------------------------------------------------------------------------------------------ small helpers
 
     private LocalDate today() {
-        return LocalDate.ofInstant(clock.instant(), ZoneOffset.UTC);
+        return hub.host().businessToday();
+    }
+
+    /** The server's web broker with this connector's sources named to it (naming them again changes nothing); null when there is none. */
+    private WebGet web() {
+        WebGet web = hub.host().web();
+        if (web != null && pack != null) {
+            web.register(pack, sources);
+        }
+        return web;
     }
 
     static String hostOf(String url) {

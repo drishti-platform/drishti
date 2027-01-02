@@ -47,6 +47,12 @@ class WorkerCapTest {
                 }
 
                 @Override
+                public byte[] call(String requestId, String op, byte[] body, com.ash.drishtiplatform.api.engine.RequestClass c, com.ash.drishtiplatform.api.engine.Control control,
+                        Progress progress, HostCalls hostCalls) throws EngineException {
+                    return hostCalls.call(op, body);
+                }
+
+                @Override
                 public void cancel(String requestId) {}
 
                 @Override
@@ -81,6 +87,13 @@ class WorkerCapTest {
         assertThat(cap.reserved()).isEqualTo(5);
         assertThatThrownBy(() -> w.start(spec("c", 0, 1))).isInstanceOf(EngineException.class).hasMessageContaining("cap of 5")
                 .hasMessageContaining("drishti.python-workers-max").extracting(e -> ((EngineException) e).code()).isEqualTo("ENG-7001");
+    }
+
+    @Test
+    void aCappedSetStillAnswersTheWorkersCallsBackToTheHost() throws Exception {
+        Worker w = new WorkerCap(5).wrap(new Fake()).start(spec("a", 0, 3));
+        byte[] out = w.call("r1", "run", new byte[] {1}, com.ash.drishtiplatform.api.engine.RequestClass.INTERACTIVE, null, null, (name, body) -> new byte[] {42});
+        assertThat(out).containsExactly(42);
     }
 
     @Test
